@@ -46,6 +46,55 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         Flow.StepApart("an agent's edit is written as given and never laid out", () => new FormatOnTypeTests(project), t => t.An_agents_edit_is_written_as_given_and_never_laid_out());
         Flow.StepApart("in Vim mode the layout joins the insert session's one step, and dot types again what the keys typed", () => new FormatOnTypeTests(project), t => t.In_vim_mode_the_layout_joins_the_insert_sessions_one_step_and_dot_types_again_what_the_keys_typed());
         Flow.StepApart("three slashes above a method write its doc comment with the caret in its summary, and Enter goes on in it", () => new FormatOnTypeTests(project), t => t.Three_slashes_above_a_method_write_its_doc_comment_with_the_caret_in_its_summary_and_enter_goes_on_in_it());
+        Flow.StepApart("the issue's chain goes a level in at Enter after its start and back after its semicolon, one Undo taking each with its Enter", () => new FormatOnTypeTests(project), t => t.The_issues_chain_goes_a_level_in_at_enter_after_its_start_and_back_after_its_semicolon_one_undo_taking_each_with_its_enter());
+    }
+
+    /// <summary>#2014's chain typed in a method as a person types it: Enter after its start goes a level in from the
+    /// statement, Enter after a link keeps the chain's level, and Enter after the ';' that ends it goes back to the
+    /// statement's. One Undo takes Enter and the indentation it was given back together.</summary>
+    private void The_issues_chain_goes_a_level_in_at_enter_after_its_start_and_back_after_its_semicolon_one_undo_taking_each_with_its_enter()
+    {
+        MainWindow window = project.Open("Blocks.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
+        void Enter()
+        {
+            Ui.Press(window, "ESCAPE");
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+        }
+        void AssertAt(string indent, string after)
+        {
+            Assert.True(Line() == indent && editor.CaretPosition.Column == indent.Length,
+                $"Enter after {after} did not put the caret at '{indent}': '{Line()}', the caret at {editor.CaretPosition.Column}\n{editor.Document.Snapshot}");
+        }
+        Ui.PlaceAfter(editor, "    {\n        ");
+        editor.Focus();
+        window.KeyTextInput("args");
+        Ui.Settle();
+        string started = editor.Document.Snapshot.ToString();
+        Enter();
+        AssertAt("            ", "the chain's start");
+        string continued = editor.Document.Snapshot.ToString();
+
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(editor.Document.Snapshot.ToString() == started, $"One Undo did not take Enter and its indentation back together:\n{editor.Document.Snapshot}");
+        Ui.Run(window, EditorActions.Redo);
+        Assert.True(editor.Document.Snapshot.ToString() == continued, $"Redo did not bring Enter back with its indentation:\n{editor.Document.Snapshot}");
+
+        window.KeyTextInput(".Reverse()");
+        Ui.Settle();
+        Enter();
+        AssertAt("            ", "a link of the chain");
+        window.KeyTextInput(".ToArray()");
+        Ui.Settle();
+        window.KeyTextInput(";");
+        Ui.Settle();
+        Enter();
+        AssertAt("        ", "the chain's ';'");
+        Assert.True(editor.Document.Snapshot.ToString() == Blocks.Replace("    {\n        \n", "    {\n        args\n            .Reverse()\n            .ToArray();\n        \n", StringComparison.Ordinal),
+            $"The chain was not laid out a level in from its statement:\n{editor.Document.Snapshot}");
+        window.Close();
     }
 
     /// <summary>The issue's loop typed at the left margin as a person types it here, '{' and Enter writing its '}': its

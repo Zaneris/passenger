@@ -73,5 +73,49 @@ public sealed class TypedFormattingTests
             ParsedText parsed = new(CSharpParsing.Parse(Braces), TextSnapshot.From(Braces));
             Assert.False(TypedFormatting.OpensBlock(parsed, 0), "A block was laid out at the file's start");
             Assert.False(TypedFormatting.OpensBlock(parsed, Braces.Length), "A block was laid out at the file's end");
+        }),
+        ("a line break goes a level in on an unfinished statement's first line and back to the statement after the ';' that ends it on a later line", () => Cases.Each(
+        [
+            // #2014's chain: Enter after its start goes a level in, after its ';' back to the statement.
+            ("serviceCollection\n|", "    "),
+            ("serviceCollection\n    .AddLogging()\n    .AddCors();\n|", ""),
+            ("serviceCollection\n|.AddLogging();", "    "),
+            ("var query = from x in items\n|", "    "),
+            ("var total = 1 +\n|", "    "),
+            ("if (ready)\n    Run();\n|", ""),
+            ("if (ready)\n    Run();\nelse\n    Stop();\n|", ""),
+            ("Run(1,\n    2);\n|", ""),
+            // Enter's own indentation stays: a continuation line, a one-line statement, brackets, bodies to come.
+            ("serviceCollection\n    .AddLogging()\n|", null),
+            ("var x = 1;\n|", null),
+            ("Run(\n|", null),
+            ("if (ready)\n|", null),
+            ("while (ready)\n|", null),
+            ("items.ForEach(x =>\n|", null),
+            ("done:\n|", null),
+            ("for (var i = 0;\n|", null),
+            ("var text = \"\"\"\n    a\n|", null),
+            ("/* a\n|", null),
+            ("var s = \"a;\n|", null),
+            ("// a\n|", null),
+        ], row =>
+        {
+            string body = row.Item1;
+            string prefix = "static class Chained\n{\n    static void Run()\n    {\n        ";
+            int mark = body.IndexOf('|', StringComparison.Ordinal);
+            string written = body.Replace("|", "", StringComparison.Ordinal).Replace("\n", "\n        ", StringComparison.Ordinal);
+            int caret = prefix.Length + body[..mark].Replace("\n", "\n        ", StringComparison.Ordinal).Length;
+            string code = prefix + written + "\n    }\n}\n";
+            ParsedText parsed = new(CSharpParsing.Parse(code), TextSnapshot.From(code));
+            string? indent = TypedFormatting.LineBreakIndent(parsed, caret, new IndentOptions());
+            string? expected = row.Item2 is { } relative ? "        " + relative : null;
+            Assert.True(indent == expected, $"The line after \"{body}\" took {(indent is null ? "Enter's own" : $"'{indent}'")}, not {(expected is null ? "Enter's own" : $"'{expected}'")}");
+        })),
+        ("a declaration's expression body ended on a later line goes back to the declaration", () =>
+        {
+            const string Members = "static class Bodied\n{\n    static int Answer =>\n        42;\n    \n}\n";
+            ParsedText parsed = new(CSharpParsing.Parse(Members), TextSnapshot.From(Members));
+            int caret = Members.IndexOf("42;\n", StringComparison.Ordinal) + "42;\n    ".Length;
+            Assert.Equal("    ", TypedFormatting.LineBreakIndent(parsed, caret, new IndentOptions()));
         }));
 }
