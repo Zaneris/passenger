@@ -1378,7 +1378,7 @@ public partial class ManagedDebugger
         try
         {
             // No code runs to read it once an evaluation past its time was stopped or is held unfinished, until the program runs on.
-            string? why = EvalStatus.ImplicitOff?.English;
+            Core.Words? why = EvalStatus.ImplicitOff;
             // Every Message first, as what the person reads; the stack trace, the costliest to make, last.
             foreach (ThrownException each in chain)
             {
@@ -1393,13 +1393,14 @@ public partial class ManagedDebugger
                 why ??= await Add(each, "StackTrace", said => each.StackTrace = said);
             }
             ThrownException top = chain[0];
+            // The program's type, assembly and message as written; with an inner exception, a line naming the innermost.
+            Core.Words thrown = top.Source is { Length: > 0 } source
+                ? DebuggerWords.ExceptionThrownIn(top.TypeName, source, top.Message) : DebuggerWords.ExceptionThrown(top.TypeName, top.Message);
+            Core.Words described = chain.Count > 1 ? DebuggerWords.ExceptionWithInner(thrown, DapRows.Exception, chain[^1].TypeName) : thrown;
             return new ExceptionInfo
             {
                 ExceptionId = $"CLR/{top.TypeName}",
-                // With an inner exception, a line naming the innermost.
-                Description = $"Exception thrown: '{top.TypeName}'{(top.Source is { Length: > 0 } source ? $" in {source}.dll" : "")}: '{top.Message}'"
-                    + (chain.Count > 1 ? $"\n Inner exceptions found, see {DapRows.Exception} in variables window for more details.\n Innermost exception: {chain[^1].TypeName}" : "")
-                    + (why is null ? "" : $"\n {why}"),
+                Description = why is null ? described : DebuggerWords.ExceptionWithWhy(described, why),
                 BreakMode = _exceptionBreakModes.GetValueOrDefault(threadId, ExceptionBreakMode.Unknown),
                 Code = 0,
                 Details = Details(0, DapRows.Exception),
@@ -1414,7 +1415,7 @@ public partial class ManagedDebugger
         }
 
         // A getter's words in place of what the fields gave, or why it could not be run.
-        async Task<string?> Add(ThrownException exception, string property, Action<string> said)
+        async Task<Core.Words?> Add(ThrownException exception, string property, Action<string> said)
         {
             ICorDebugValue? value;
             try
@@ -1424,11 +1425,11 @@ public partial class ManagedDebugger
             catch (EvalRefusedException refused) when (refused.HResult is Cor.CORDBG_E_ILLEGAL_AT_GC_UNSAFE_POINT or Cor.CORDBG_E_FUNC_EVAL_BAD_START_POINT)
             {
                 // A thread whose exception came while another thread's evaluation ran is held where no code can run on it.
-                return "It was thrown while the debugger ran code on another thread, so its thread is held where no code can run, and its properties cannot be read.";
+                return DebuggerWords.ThrownDuringEvaluation;
             }
             catch (Exception error) when (error is EvalException || Failures.OfRuntime(error))
             {
-                return $"Its {property} was not evaluated, nor what comes after it: {error.Message}";
+                return DebuggerWords.PropertyNotEvaluated(property, DebuggerException.Of(error));
             }
             try
             {

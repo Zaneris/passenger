@@ -485,8 +485,8 @@ public partial class ManagedDebugger
         ICorDebugFrame? top = TopFrame(thread);
         _writtenAt = top is null ? null : WritingStatement(thread, top);
         SourceInfo? source = top is ICorDebugILFrame ? GetSourceInfoAtFrame(top, JustMyCodeNow is false) : null;
-        string change = $"Previous Value: {before ?? "?"}, New Value: {target.Shown ?? "?"}";
-        _logger?.Invoke($"Data {target.Id}: {target.Description.English} is changed ({change})");
+        Core.Words change = DebuggerWords.ValueChanged(before ?? "?", target.Shown ?? "?");
+        _logger?.Invoke($"Data {target.Id}: {target.Description.English} is changed ({change.English})");
         ReportStop(thread.Id, StopReasons.DataBreakpoint, source?.FilePath, source?.StartLine ?? 0, source?.StartColumn ?? 0, [watch.Id], change);
     }
 

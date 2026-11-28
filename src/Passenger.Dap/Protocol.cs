@@ -538,7 +538,14 @@ public sealed record TerminateArguments(bool? Restart = null);
 public sealed record ExceptionInfoResponse
 {
     public string ExceptionId { get; init; } = string.Empty;
-    public string? Description { get; init; }
+
+    /// <summary>The exception as the debugger describes it, in English: said from <see cref="DescriptionWords"/> where the
+    /// debugger gave words, as written where it gave the runtime's or a game's own.</summary>
+    public string? Description { get => DescriptionWords?.Format ?? field; init; }
+
+    /// <summary>Passenger's own: <see cref="Description"/> as words, which the IDE says in the person's language, the
+    /// program's names and message in them as written.</summary>
+    public DapMessage? DescriptionWords { get; init; }
 
     /// <summary>When the exception stopped the program, by <see cref="DapBreakModes"/>.</summary>
     [IdentifierOf(typeof(DapBreakModes))]
@@ -581,11 +588,22 @@ public sealed record StoppedEvent
 {
     /// <summary>step, breakpoint, exception, pause, entry, goto, function breakpoint, data breakpoint.</summary>
     public string Reason { get; init; } = StopReasons.Unknown;
-    public string? Description { get; init; }
 
-    /// <summary>More on the stop: at a data breakpoint, the value it watches before and after the write; at a stop made of
-    /// an event the debugger failed to handle, why.</summary>
-    public string? Text { get; init; }
+    /// <summary>The stop as the debugger describes it, in English: said from <see cref="DescriptionWords"/> where the
+    /// debugger gave words, as written where it gave a page's or a game's own.</summary>
+    public string? Description { get => DescriptionWords?.Format ?? field; init; }
+
+    /// <summary>Passenger's own: <see cref="Description"/> as words, which the IDE says in the person's language.</summary>
+    public DapMessage? DescriptionWords { get; init; }
+
+    /// <summary>More on the stop, in English: at a data breakpoint, the value it watches before and after the write; at a
+    /// stop made of an event the debugger failed to handle, why. Said from <see cref="TextWords"/> where the debugger gave
+    /// words, as written where it gave a page's or a game's own.</summary>
+    public string? Text { get => TextWords?.Format ?? field; init; }
+
+    /// <summary>Passenger's own: <see cref="Text"/> as words, which the IDE says in the person's language, the program's
+    /// values in them as written.</summary>
+    public DapMessage? TextWords { get; init; }
     public int? ThreadId { get; init; }
     public bool? AllThreadsStopped { get; init; }
     public IReadOnlyList<int>? HitBreakpointIds { get; init; }
@@ -593,8 +611,9 @@ public sealed record StoppedEvent
     /// <summary>This debugger's own: where it stopped, so the client need not ask before showing it.</summary>
     public DapSource? Source { get; init; }
 
-    /// <summary>This debugger's own: why no step goes on from this stop (a Godot script error, which only a continue leaves).</summary>
-    public string? NoSteps { get; init; }
+    /// <summary>This debugger's own: why no step goes on from this stop (a Godot script error, which only a continue leaves),
+    /// in words.</summary>
+    public DapMessage? NoSteps { get; init; }
 
     public int? Line { get; init; }
     public int? Column { get; init; }
@@ -602,9 +621,9 @@ public sealed record StoppedEvent
 
 public sealed record ExitedEvent(int ExitCode);
 
-/// <summary>The debugging ended; this debugger's own <paramref name="Failure"/> says why where nothing the client did and
-/// no end of the program did it (the runtime's debugging of the program failed).</summary>
-public sealed record TerminatedEvent(bool? Restart = null, string? Failure = null);
+/// <summary>The debugging ended; this debugger's own <paramref name="Failure"/> says why, in words, where nothing the client
+/// did and no end of the program did it (the runtime's debugging of the program failed).</summary>
+public sealed record TerminatedEvent(bool? Restart = null, DapMessage? Failure = null);
 
 /// <summary>The program went on from a stop that no continue or step of the client's left.</summary>
 public sealed record ContinuedEvent(int ThreadId, bool? AllThreadsContinued = null);

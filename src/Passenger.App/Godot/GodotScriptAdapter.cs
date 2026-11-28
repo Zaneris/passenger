@@ -22,7 +22,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     public const string NoInstance = "Godot evaluates GDScript only in a frame of a script's instance, and this one has none (a static function's)";
 
     /// <summary>Why steps are refused at a script error.</summary>
-    public const string NoStepFromError = "Godot steps on from no script error: Continue goes on past it";
+    public static Words NoStepFromError => DebuggerWords.NoStepFromError;
 
     /// <summary>Why a frame's local cannot be set.</summary>
     public const string NoLocalSet = "Godot's debugger sets no local of a frame, only a member or property of an object: set self's members instead";
@@ -926,7 +926,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
     }
 
-    private void Stopped(string reason, string? text, IReadOnlyList<int>? hit) =>
+    private void Stopped(string reason, Words? text, IReadOnlyList<int>? hit) =>
         Stopped(reason, text, hit, (int)stop!.Thread, allThreads: false, stop.CanStep ? null : NoStepFromError);
 
     /// <summary>The stop is over: what was read of it goes.</summary>

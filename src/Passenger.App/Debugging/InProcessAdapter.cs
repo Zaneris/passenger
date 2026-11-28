@@ -100,11 +100,11 @@ public abstract class InProcessAdapter
     /// <summary>An event for the session, unless it has gone: the program's last output, or its end, may come as the adapter ends.</summary>
     protected void Tell(string eventName, object? body) => End.SendEvent(Connection, eventName, body);
 
-    protected void Stopped(string reason, string? text, IReadOnlyList<int>? hit, int thread, bool allThreads, string? noSteps = null) => Tell(DapEvents.Stopped, new StoppedEvent
+    protected void Stopped(string reason, Words? text, IReadOnlyList<int>? hit, int thread, bool allThreads, Words? noSteps = null) => Tell(DapEvents.Stopped, new StoppedEvent
     {
         Reason = reason,
-        Text = text,
-        Description = text,
+        TextWords = text,
+        DescriptionWords = text,
         ThreadId = thread,
         AllThreadsStopped = allThreads,
         HitBreakpointIds = hit,
