@@ -132,3 +132,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{Debugging/BreakpointViews.cs,Debugging/HotReload.cs,Debugging/DebugController*.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Aspire/AspireController*.cs,MainWindow.Aspire.cs,MainWindow.AspireActions.cs,MainWindow.ContainerServices.cs}]
+dotnet_diagnostic.PSG0012.severity = warning

@@ -108,4 +108,12 @@
     <value>{name}, process {process}{container, select, true { in its container} other {}}: read every second</value>
     <comment>The Stats page's words once the program's metrics are read; {process} is its id.</comment>
   </data>
+  <data name="NoLogWithTrace" xml:space="preserve">
+    <value>No log with a trace is selected</value>
+    <comment>Show Trace refused: the log chosen carries no trace.</comment>
+  </data>
+  <data name="NoTraceSpan" xml:space="preserve">
+    <value>No trace span is selected</value>
+    <comment>Show Related Logs refused: no span of a trace is chosen.</comment>
+  </data>
 </root>
