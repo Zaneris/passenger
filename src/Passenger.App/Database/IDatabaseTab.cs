@@ -3,7 +3,7 @@ using Passenger.App.Workspace;
 
 namespace Passenger.App.Database;
 
-/// <summary>What the Database window shows among the editors, a tab of no file: a table's rows or a schema's diagram.</summary>
+/// <summary>What DB Deck shows among the editors, a tab of no file: a table's rows or a schema's diagram.</summary>
 public interface IDatabaseTab : IDisposable
 {
     /// <summary>Its tab's document, which holds no text.</summary>

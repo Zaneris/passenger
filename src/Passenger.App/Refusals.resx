@@ -609,7 +609,7 @@
   </data>
   <data name="NoDatabaseTable" xml:space="preserve">
     <value>Choose a table or view first</value>
-    <comment>Open Table Data with no table or view chosen in the Database window.</comment>
+    <comment>Open Table Data with no table or view chosen in DB Deck, the databases' tool window.</comment>
   </data>
   <data name="NoDatabaseOperation" xml:space="preserve">
     <value>No database operation is running</value>
@@ -641,7 +641,7 @@
   </data>
   <data name="DatabaseBusy" xml:space="preserve">
     <value>A database operation is under way</value>
-    <comment>A database action while the Database window reads a connection.</comment>
+    <comment>A database action while DB Deck, the databases' tool window, reads a connection.</comment>
   </data>
   <data name="NoRowEdits" xml:space="preserve">
     <value>{kind} changes rows by statements, not one by one: change them in a query console</value>
@@ -764,12 +764,12 @@
     <comment>A statement, or a table's changes, that would change data or schema on a connection marked read-only.</comment>
   </data>
   <data name="NoDefinition" xml:space="preserve">
-    <value>The database gives no definition of {name}: read it again in Database</value>
-    <comment>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read).</comment>
+    <value>The database gives no definition of {name}: read it again in DB Deck</value>
+    <comment>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</comment>
   </data>
   <data name="NoDatabaseObject" xml:space="preserve">
     <value>Choose a table, view, routine, trigger, index or column first</value>
-    <comment>Show DDL or a script with no table, view, routine, trigger, index or column chosen in the Database window.</comment>
+    <comment>Show DDL or a script with no table, view, routine, trigger, index or column chosen in DB Deck, the databases' tool window.</comment>
   </data>
   <data name="NoPrimaryKey" xml:space="preserve">
     <value>{table} has no primary key, so none of its rows can be found again to change</value>
@@ -896,8 +896,8 @@
     <comment>A Migrations action on a context before the project's contexts were listed.</comment>
   </data>
   <data name="NoDatabaseOf" xml:space="preserve">
-    <value>{connection} names no SQLite, PostgreSQL, SQL Server or MySQL database the Database window opens</value>
-    <comment>A connection string asked to open in the Database window that names no database of a kind it opens.</comment>
+    <value>{connection} names no SQLite, PostgreSQL, SQL Server or MySQL database DB Deck opens</value>
+    <comment>A connection string asked to open in DB Deck, the databases' tool window named as its title is, that names no database of a kind it opens.</comment>
   </data>
   <data name="AgentsQueryWrites" xml:space="preserve">
     <value>"{statement}" {what}: an agent's database queries only read, so nothing ran</value>
@@ -912,8 +912,8 @@
     <comment>A command whose app told no database Passenger opens (its connection of another provider, or none told).</comment>
   </data>
   <data name="NoConnectionReaching" xml:space="preserve">
-    <value>No connection in the Database window reaches {database} at {at}: add one with New Database Connection…</value>
-    <comment>A command's database that no connection of the Database window reaches.</comment>
+    <value>No connection in DB Deck reaches {database} at {at}: add one with New Database Connection…</value>
+    <comment>A command's database that no connection of DB Deck, the databases' tool window named as its title is, reaches.</comment>
   </data>
   <data name="NoEfConnection" xml:space="preserve">
     <value>Nothing tells {context}'s connection string in the {environment} environment: name it in the startup project's settings or its run's ConnectionStrings__ variables</value>

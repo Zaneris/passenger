@@ -814,7 +814,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
     }
 
-    /// <summary>A database an AppHost runs is one of the Database window's connections while it runs, whatever uses it, found
+    /// <summary>A database an AppHost runs is one of DB Deck's connections while it runs, whatever uses it, found
     /// as it starts with no Refresh: by the name shown, from the connection string the AppHost told and marks sensitive, its
     /// secret marked and never said; taken again as the AppHost tells another string; gone once the resource has ended.</summary>
     private void A_database_an_AppHost_runs_is_a_connection_while_it_runs_its_string_never_shown()

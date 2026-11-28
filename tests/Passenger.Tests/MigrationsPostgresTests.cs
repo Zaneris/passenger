@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 /// <summary>The Migrations window against the database a compose run uses: a web app's Postgres, which the app reaches by
 /// its service's name inside the run, updated by dotnet ef at the port Compose published it on, as this machine reaches it,
 /// its password in none of the command lines Passenger ran nor in the IDE's log; and the run's Redis, its password holding a
-/// comma, opened in the Database window. Skipped, saying why, without a Linux engine or the Postgres or Redis image, which it
+/// comma, opened in DB Deck. Skipped, saying why, without a Linux engine or the Postgres or Redis image, which it
 /// never pulls.</summary>
 public sealed class MigrationsPostgresTests
 {
@@ -45,7 +45,7 @@ public sealed class MigrationsPostgresTests
         window.ApplySettings(window.Settings with { LogEveryProgram = true });
         try
         {
-            // The Database window, shown before the run, finds the run's database as it comes up, with no Refresh.
+            // DB Deck, shown before the run, finds the run's database as it comes up, with no Refresh.
             window.ShowToolWindow(ToolWindowIds.Database);
             Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said);
             Assert.DoesNotContain(window.Database.Sources, s => s.Found?.Contains("running service", StringComparison.Ordinal) == true);
@@ -76,7 +76,7 @@ public sealed class MigrationsPostgresTests
             string applied = Docker.Run("compose", "-p", project, "exec", "-T", "db", "psql", "-U", "postgres", "-d", "shop", "-tAc", "select \"MigrationId\" from \"__EFMigrationsHistory\"");
             Assert.EndsWith("_Initial", applied.Trim(), StringComparison.Ordinal);
 
-            // The Database window finds the running service's database, opening it only as asked, down to the migrated table.
+            // DB Deck finds the running service's database, opening it only as asked, down to the migrated table.
             window.ShowToolWindow(ToolWindowIds.Database);
             Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Found?.Contains("running service", StringComparison.Ordinal) == true),
                 () => $"the run's database among the connections: {string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.Found}"))} ({window.Database.Said})");

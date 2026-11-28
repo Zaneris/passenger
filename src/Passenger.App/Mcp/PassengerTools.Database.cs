@@ -8,7 +8,7 @@ using Passenger.Core;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>The Database window's connections for an agent, read-only by design: its connections, what one holds, a table's
+/// <summary>DB Deck's connections for an agent, read-only by design: its connections, what one holds, a table's
 /// columns and keys, and a query's rows, each read on a connection of its own held to reading (the database's read-only
 /// session where it has one, in a transaction rolled back), a statement that would change anything refused before it runs.</summary>
 public sealed partial class PassengerTools
@@ -17,7 +17,7 @@ public sealed partial class PassengerTools
     private const int MostRows = 1000;
 
     [McpServerTool(Name = McpTools.Database, ReadOnly = true), Description(
-        "The Database window's connections, read-only. Alone: each connection with its kind, database and where it was found. " +
+        "DB Deck's connections, read-only. Alone: each connection with its kind, database and where it was found. " +
         "With connection (its name): its databases and each schema's tables, views and routines; with table too ([schema.]name), " +
         "its columns, keys, indexes and triggers; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), a statement that changes data or schema " +
         "or begins or ends a transaction refused. database reads another database of the connection's server.")]
@@ -38,7 +38,7 @@ public sealed partial class PassengerTools
         int chosen = Array.IndexOf(names, connection) is >= 0 and int exact ? exact : Array.FindIndex(names, n => n.Equals(connection, StringComparison.OrdinalIgnoreCase));
         DatabaseSource named = chosen >= 0 ? sources[chosen]
             : sources.Where(s => s.Name == connection).ToArray() is [var only] ? only
-            : throw new InvalidOperationException($"No connection {connection} in the Database window: {McpTools.Database} with no connection lists them, each by a name of its own");
+            : throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.Database} with no connection lists them, each by a name of its own");
         if (window.WhyNotOpened(named) is { } why)
         {
             throw new InvalidOperationException(why.English);
@@ -159,7 +159,7 @@ public sealed partial class PassengerTools
     }
 }
 
-/// <summary>The Database window's connections as an agent reads them.</summary>
+/// <summary>DB Deck's connections as an agent reads them.</summary>
 public sealed record DatabaseConnections(IReadOnlyList<DatabaseConnectionInfo> Connections);
 
 /// <summary>A connection: its name, kind, the database it opens, where it was found (or made by hand), and its mark.</summary>

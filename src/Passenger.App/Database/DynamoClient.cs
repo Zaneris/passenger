@@ -10,7 +10,7 @@ using MongoDB.Bson;
 
 namespace Passenger.App.Database;
 
-/// <summary>DynamoDB as the Database window reads and writes it, through the AWS SDK: a region's (or a local endpoint's)
+/// <summary>DynamoDB as DB Deck reads and writes it, through the AWS SDK: a region's (or a local endpoint's)
 /// tables with their partition and sort keys, a table's attributes as its first items have them, a page of its items as
 /// rows of their top-level attributes with each item whole beside, read by a scan to <see cref="MostItems"/> and sorted
 /// and paged here; a page's changes written in one transaction that holds only while each item stands as it was read;

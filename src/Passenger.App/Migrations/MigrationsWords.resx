@@ -430,11 +430,11 @@
   </data>
   <data name="UsedBy" xml:space="preserve">
     <value>used by {context}'s migrations</value>
-    <comment>Where the Database window found a connection: the context's migrations use it.</comment>
+    <comment>Where DB Deck, the databases' tool window, found a connection: the context's migrations use it.</comment>
   </data>
   <data name="UsedThrough" xml:space="preserve">
     <value>used by {context}'s migrations: {where}</value>
-    <comment>Where the Database window found a connection: the context's migrations use it, as a running compose project or AppHost gives it ({where}).</comment>
+    <comment>Where DB Deck, the databases' tool window, found a connection: the context's migrations use it, as a running compose project or AppHost gives it ({where}).</comment>
   </data>
   <data name="NoEnvironmentName" xml:space="preserve">
     <value>"{name}" names no environment: an environment's name is letters and digits, with '.', '-' or '_' after the first</value>
@@ -585,8 +585,8 @@
     <comment>Why Fix What Migrations Lack cannot run.</comment>
   </data>
   <data name="DatabaseShown" xml:space="preserve">
-    <value>{context}'s migrations use {connection}, the Database window's connection {name}</value>
-    <comment>The context's database opened in the Database window: the connection its migrations use and the Database window's name for it.</comment>
+    <value>{context}'s migrations use {connection}, DB Deck's connection {name}</value>
+    <comment>The context's database opened in DB Deck, the databases' tool window named as its title is: the connection its migrations use and DB Deck's name for it.</comment>
   </data>
   <data name="ForModelChanges" xml:space="preserve">
     <value>for {context}'s model changes</value>

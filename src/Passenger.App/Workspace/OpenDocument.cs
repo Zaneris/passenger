@@ -164,7 +164,7 @@ public sealed class OpenDocument : Observable
     /// for a file's.</summary>
     public Editors.ToolTab? Tool { get; private init; }
 
-    /// <summary>What the Database window shows in this tab of no file (<see cref="OfDatabase"/>); null for a file's.</summary>
+    /// <summary>What DB Deck shows in this tab of no file (<see cref="OfDatabase"/>); null for a file's.</summary>
     public Database.IDatabaseTab? DatabaseTab { get; private init; }
 
     /// <summary>The table whose rows this tab shows, where it shows one's.</summary>

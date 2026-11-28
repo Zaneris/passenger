@@ -30,6 +30,7 @@ public partial class MainWindow
         }, Docking.ToolAnchor.RightTop)
         {
             Action = AppActions.ShowDatabase,
+            ActionWords = ["Database"],
             Serves = ToolWindowServes.EveryFolder,
             Menus = [new MenuPlace("Tools", 0, 6)],
         };
@@ -843,7 +844,7 @@ public partial class MainWindow
         return values;
     }
 
-    /// <summary>What Export Data writes, by where it is asked: a table or view the Database window chooses (while it has the
+    /// <summary>What Export Data writes, by where it is asked: a table or view DB Deck chooses (while it has the
     /// keys, or nothing else is shown), the table shown, or the console's result shown.</summary>
     private sealed record ExportFrom(DatabaseNode? Node, DatabaseTableTab? Table, SqlConsoleView? Console);
 
@@ -954,7 +955,7 @@ public partial class MainWindow
         static string Shortened(string statement) => statement.Length > 200 ? statement[..200] + "…" : statement;
     }
 
-    /// <summary>Where Import Data writes, by where it is asked: the table shown (unless the Database window has the keys), else
+    /// <summary>Where Import Data writes, by where it is asked: the table shown (unless DB Deck has the keys), else
     /// the database of the window's chosen row, into its table or schema where it is one or under one.</summary>
     private sealed record ImportTo(DatabaseSource Source, string Database, string Schema, DatabaseTable? Table);
 
@@ -1219,7 +1220,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Shows a connection another window uses in the Database window and opens its row as a click would, the folder's
+    /// <summary>Shows a connection another window uses in DB Deck and opens its row as a click would, the folder's
     /// connections found first: one listed with its connection string taken, else <paramref name="wanted"/> listed beside them
     /// (until the folder's end where <paramref name="lasting"/>). Why not once refused, said.</summary>
     internal async Task<(DatabaseSource? Used, Words? Why)> ShowDatabaseOfAsync(DatabaseSource wanted, bool lasting)

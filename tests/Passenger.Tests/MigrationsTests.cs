@@ -103,7 +103,7 @@ public sealed class MigrationsTests
                 $"dotnet ef's lines did not reach the Build window as a program's output, which was:\n{programs}\nThe window's:\n{console}");
             runs.Ran("Updating the database after Add Migration", "database update");
 
-            // The context's database, written in its code, opens in the Database window down to the migrated table.
+            // The context's database, written in its code, opens in DB Deck down to the migrated table.
             Tool(window, AppActions.MigrationsDatabase);
             Ui.WaitFor(() => window.Database.Sources.Any(s => s.Found == "used by ShopContext's migrations") && !window.Database.Busy
                 && window.DatabaseExplorer.Rows.Any(r => r.Title == "Tables"), () => $"the context's database opened ({window.Status}; {window.Database.Said}; databases: {string.Join(", ", Directory.GetFiles(folder, "*.db", SearchOption.AllDirectories))}; "

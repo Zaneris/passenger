@@ -11,7 +11,7 @@ public sealed record FixedValue(string Text)
     public override string ToString() => Text;
 }
 
-/// <summary>Redis as the Database window reads and writes it, through StackExchange.Redis: a server's numbered databases
+/// <summary>Redis as DB Deck reads and writes it, through StackExchange.Redis: a server's numbered databases
 /// (db0, db1), a database's keys grouped by their type with each one's time to live, and a key's value as a table's rows
 /// (a string's one value, a hash's fields, a list's items, a set's members, a sorted set's members and scores, a stream's
 /// entries), read whole to <see cref="MostElements"/> and paged, sorted and filtered here, its changes written in one

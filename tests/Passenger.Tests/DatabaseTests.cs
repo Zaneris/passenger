@@ -17,7 +17,7 @@ using Passenger.TestTables;
 
 namespace Passenger.Tests;
 
-/// <summary>The Database window over a folder's SQLite database: connections found without connecting, the explorer read as
+/// <summary>DB Deck over a folder's SQLite database: connections found without connecting, the explorer read as
 /// it is opened, a table's data among the editors, an object's DDL and scripts, a console's parameters, history, files run
 /// whole and SQL laid out, rows copied, exported (a million of them streamed) and imported, and a connection made by hand
 /// kept with its password in the system's credential store (the test run's own, in memory).</summary>
@@ -62,6 +62,16 @@ public sealed class DatabaseTests
                 Assert.DoesNotContain(window.Database.Sources, s => window.Database.IsConnected(s));
                 Assert.False(File.Exists(Path.Combine(folder, "missing.db")), "Finding the connections made a SQLite file the folder names");
                 Assert.All(Explorer(window).Rows, r => Assert.DoesNotContain("database-test-secret", r.Title + r.Detail, StringComparison.Ordinal));
+                // The window is DB Deck on its header, and Find Action finds it by its older name too.
+                Assert.Contains("DB Deck", window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text is not null).Select(t => Ui.WordsOf(t)));
+                Assert.True(window.Perform(AppActions.FindAction));
+                Ui.Settle();
+                Passenger.App.Navigation.ActionPopup find = Assert.IsType<Passenger.App.Navigation.ActionPopup>(window.Popup);
+                find.Query = "database";
+                Ui.Settle();
+                Assert.True(find.Rows.Any(a => a.Id == AppActions.ShowDatabase && a.Title.English == "DB Deck"),
+                    $"Find Action, asked for database, lists no DB Deck: {string.Join(", ", find.Rows.Select(a => a.Title.English))}");
+                Ui.Press(window, "ESCAPE");
             });
             Flow.Step("opening a connection reads its tables and views, and a table its columns keys and indexes", () =>
             {

@@ -24,41 +24,41 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 
 | Package | In Passenger | Licence | Copyright |
 |---|---|---|---|
-| `Microsoft.Data.Sqlite`, `Microsoft.Data.Sqlite.Core` | The Database window's SQLite provider | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.Data.Sqlite`, `Microsoft.Data.Sqlite.Core` | DB Deck's SQLite provider | MIT | © Microsoft Corporation. All rights reserved. |
 | `SQLitePCLRaw.bundle_e_sqlite3`, `SQLitePCLRaw.lib.e_sqlite3`, `SQLitePCLRaw.provider.e_sqlite3` | The SQLite provider's native runtime and interop | Apache-2.0 | Copyright 2014-2024 SourceGear, LLC |
-| `Npgsql` | The Database window's PostgreSQL provider | PostgreSQL | Copyright 2025 © The Npgsql Development Team |
-| `MySqlConnector` | The Database window's MySQL and MariaDB provider | MIT | Copyright 2016–2026 Bradley Grainger |
+| `Npgsql` | DB Deck's PostgreSQL provider | PostgreSQL | Copyright 2025 © The Npgsql Development Team |
+| `MySqlConnector` | DB Deck's MySQL and MariaDB provider | MIT | Copyright 2016–2026 Bradley Grainger |
 | `SSH.NET` | A database connection's SSH tunnel through a bastion | MIT | Copyright © Renci 2010-2026 |
 | `BouncyCastle.Cryptography` | SSH.NET's ciphers, keys and key exchange | MIT | Copyright © Legion of the Bouncy Castle Inc. 2000-2026 |
-| `DuckDB.NET.Data.Full`, `DuckDB.NET.Bindings.Full` | The Database window's DuckDB provider, with DuckDB's own native library for each system (libduckdb, MIT, Copyright 2018-2026 Stichting DuckDB Foundation), which a release leaves out of its installers and portable builds as `Passenger-duckdb-<system>` of its own, downloaded into the state's cache the first time a DuckDB connection opens | MIT | Copyright © 2020 - 2026 Giorgi Dalakishvili |
+| `DuckDB.NET.Data.Full`, `DuckDB.NET.Bindings.Full` | DB Deck's DuckDB provider, with DuckDB's own native library for each system (libduckdb, MIT, Copyright 2018-2026 Stichting DuckDB Foundation), which a release leaves out of its installers and portable builds as `Passenger-duckdb-<system>` of its own, downloaded into the state's cache the first time a DuckDB connection opens | MIT | Copyright © 2020 - 2026 Giorgi Dalakishvili |
 | `Apache.Arrow`, `Apache.Arrow.Scalars` | Arrow's columns, which the DuckDB and Snowflake providers read results through | Apache-2.0 | Copyright 2016-2025 The Apache Software Foundation |
-| `ClickHouse.Driver` | The Database window's ClickHouse provider | MIT | ClickHouse |
+| `ClickHouse.Driver` | DB Deck's ClickHouse provider | MIT | ClickHouse |
 | `NodaTime` | the ClickHouse provider's dates and times | Apache-2.0 | Jon Skeet |
 | `Microsoft.IO.RecyclableMemoryStream` | the ClickHouse provider's buffers | MIT | © Microsoft Corporation. All rights reserved. |
-| `Snowflake.Data` | The Database window's Snowflake provider | Apache-2.0 | Snowflake |
+| `Snowflake.Data` | DB Deck's Snowflake provider | Apache-2.0 | Snowflake |
 | `AWSSDK.Core`, `AWSSDK.S3` | the Snowflake provider's stages on Amazon S3, which a query's large results and PUT and GET reach, and the DynamoDB provider's requests | Apache-2.0 | Amazon Web Services |
 | `Azure.Storage.Blobs`, `Azure.Storage.Common` | the Snowflake provider's stages on Azure | MIT | © Microsoft Corporation. All rights reserved. |
 | `Google.Cloud.Storage.V1`, `Google.Apis`, `Google.Apis.Auth`, `Google.Apis.Core`, `Google.Apis.Storage.v1` | the Snowflake provider's stages on Google Cloud | Apache-2.0 | Copyright 2021-2026 Google LLC |
 | `Google.Api.Gax`, `Google.Api.Gax.Rest` | Google Cloud Storage's client support | BSD-3-Clause | Copyright 2020 Google LLC |
 | `TimeZoneConverter` | the Snowflake provider's time zones | MIT | Matt Johnson-Pint |
 | `Tomlyn.Signed` | the Snowflake provider's connections.toml | BSD-2-Clause | Alexandre Mutel |
-| `MongoDB.Driver`, `MongoDB.Bson` | The Database window's MongoDB provider | Apache-2.0 | Copyright © 2010-present MongoDB Inc. |
+| `MongoDB.Driver`, `MongoDB.Bson` | DB Deck's MongoDB provider | Apache-2.0 | Copyright © 2010-present MongoDB Inc. |
 | `DnsClient` | the MongoDB provider's mongodb+srv:// lookups | Apache-2.0 | Copyright (c) 2021 Michael Conrad |
 | `SharpCompress` | the MongoDB provider's compression | MIT | Copyright (c) 2025 Adam Hathcock |
 | `Snappier` | the MongoDB provider's Snappy compression | BSD-3-Clause | Copyright 2011-2020, Google, Inc. and Snappier Authors |
 | `ZstdSharp.Port` | the MongoDB provider's Zstandard compression | MIT | Copyright Oleg Stepanischev 2023 |
-| `Microsoft.Azure.Cosmos` | The Database window's Cosmos DB provider | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.Azure.Cosmos` | DB Deck's Cosmos DB provider | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Bcl.HashCode` | the Cosmos DB provider's hashing | MIT | © Microsoft Corporation. All rights reserved. |
-| `StackExchange.Redis` | The Database window's Redis provider | MIT | 2014 - 2026 Stack Exchange, Inc. |
+| `StackExchange.Redis` | DB Deck's Redis provider | MIT | 2014 - 2026 Stack Exchange, Inc. |
 | `RESPite` | the Redis provider's protocol reader | MIT | 2025 - 2026 Marc Gravell |
-| `AWSSDK.DynamoDBv2` | The Database window's DynamoDB provider | Apache-2.0 | Amazon Web Services |
-| `AWSSDK.RDS`, `AWSSDK.Redshift`, `AWSSDK.RedshiftServerless`, `AWSSDK.SecretsManager` | The Database window's AWS sign-ins: RDS's IAM tokens, Redshift's credentials and Secrets Manager's secrets | Apache-2.0 | Amazon Web Services |
+| `AWSSDK.DynamoDBv2` | DB Deck's DynamoDB provider | Apache-2.0 | Amazon Web Services |
+| `AWSSDK.RDS`, `AWSSDK.Redshift`, `AWSSDK.RedshiftServerless`, `AWSSDK.SecretsManager` | DB Deck's AWS sign-ins: RDS's IAM tokens, Redshift's credentials and Secrets Manager's secrets | Apache-2.0 | Amazon Web Services |
 | `AWSSDK.SecurityToken`, `AWSSDK.SSO`, `AWSSDK.SSOOIDC` | an AWS profile's assumed role and IAM Identity Center sign-in | Apache-2.0 | Amazon Web Services |
 | `AWSSDK.Extensions.Numerics` | the AWS SDK's numbers carried whole | Apache-2.0 | Amazon Web Services |
-| `CassandraCSharpDriver` | The Database window's Cassandra provider | Apache-2.0 (the package's LICENSE.md) | Copyright © by DataStax |
+| `CassandraCSharpDriver` | DB Deck's Cassandra provider | Apache-2.0 (the package's LICENSE.md) | Copyright © by DataStax |
 | `K4os.Compression.LZ4` | the Cassandra provider's compression | MIT (its nuspec names only its licence's URL, the MIT License there) | Milosz Krajewski, as its nuspec states; the licence there: Copyright (c) 2017 Milosz Krajewski |
 | `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes | MIT | © Microsoft Corporation. All rights reserved. |
-| `Microsoft.Data.SqlClient`, `Microsoft.Data.SqlClient.Extensions.Abstractions`, `Microsoft.Data.SqlClient.Internal.Logging`, `Microsoft.Data.SqlClient.SNI.runtime` | The Database window's SQL Server provider and its native transport | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.Data.SqlClient`, `Microsoft.Data.SqlClient.Extensions.Abstractions`, `Microsoft.Data.SqlClient.Internal.Logging`, `Microsoft.Data.SqlClient.SNI.runtime` | DB Deck's SQL Server provider and its native transport | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Bcl.Cryptography`, `Microsoft.IdentityModel.JsonWebTokens`, `Microsoft.IdentityModel.Logging`, `Microsoft.IdentityModel.Protocols`, `Microsoft.IdentityModel.Protocols.OpenIdConnect`, `Microsoft.IdentityModel.Tokens`, `Microsoft.SqlServer.Server`, `System.IdentityModel.Tokens.Jwt`, `System.Threading.RateLimiting`, `System.Security.Cryptography.Pkcs` | SQL Server's authentication, cryptography and protocol dependencies | MIT | © Microsoft Corporation. All rights reserved. |
 | `Google.Protobuf` | Aspire resource service protocol messages | BSD-3-Clause | Copyright 2015, Google Inc. |
 | `Grpc.Net.Client`, `Grpc.Net.Common`, `Grpc.Core.Api` | Native Aspire interactions and resource commands | Apache-2.0 | Copyright 2019 The gRPC Authors |
@@ -105,7 +105,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Microsoft.Diagnostics.NETCore.Client` | the debugger's and the profiler's diagnostic port | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Diagnostics.Runtime` | ClrMD, reading the profiler's memory snapshots | MIT | © Microsoft Corporation. All rights reserved. |
 | `Azure.Identity`, `Azure.Core`, `System.ClientModel`, `System.Memory.Data`, `Microsoft.Identity.Client.Extensions.Msal`, `Microsoft.IdentityModel.Abstractions`, `Microsoft.Security.AntiSSRF`, `Microsoft.Bcl.AsyncInterfaces` | ClrMD's: its downloads from symbol servers and their Azure sign-in, which the profiler never asks for (its file locator finds nothing), carried because ClrMD loads Azure.Core as it reads a dump | MIT | © Microsoft Corporation. All rights reserved. |
-| `Microsoft.Identity.Client` | The Database window's Microsoft Entra ID sign-in to Azure's databases, and ClrMD's Azure sign-in | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.Identity.Client` | DB Deck's Microsoft Entra ID sign-in to Azure's databases, and ClrMD's Azure sign-in | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Diagnostics.Tracing.TraceEvent` | reading the profiler's EventPipe traces, with its COM interop assemblies `Dia2Lib.dll` and `TraceReloggerLib.dll`; its Windows natives (`msdia140.dll`, `KernelTraceControl.dll`), which reading EventPipe never loads, are left out of every publish (`Passenger.App.csproj`) | MIT | © Microsoft Corporation. All rights reserved. |
 | `Porta.Pty` | the terminal's pseudo-terminal, with its native forkpty shim (`libporta_pty`) | MIT | Tom Laird-McConnell All Rights Reserved |
 | `Microsoft.Windows.Console.ConPTY` | Porta.Pty's console host (`conpty.dll`, `OpenConsole.exe`), Windows only | MIT | © Microsoft Corporation |

@@ -18,7 +18,7 @@ using Passenger.Text;
 
 namespace Passenger.Tests;
 
-/// <summary>The Database window against a server in a container of the test's own: its connection found in the folder's
+/// <summary>DB Deck against a server in a container of the test's own: its connection found in the folder's
 /// settings, its explorer down to a table's key column and trigger, the table's DDL as the server gives it, a console's
 /// statement run into a grid, its parameter asked for and kept in its history, completion of the table's columns, a table's
 /// changes submitted as one, a console's manual transaction rolled back and committed, the table exported as CSV, its rows

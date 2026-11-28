@@ -10,7 +10,7 @@ using Passenger.Core;
 
 namespace Passenger.App.Database;
 
-/// <summary>A SQL file run against a connection: a console the Database window opens, or any .sql file once a connection is
+/// <summary>A SQL file run against a connection: a console DB Deck opens, or any .sql file once a connection is
 /// chosen for it, and what its last run came to, each result set and each statement's outcome.</summary>
 public sealed class SqlConsole(string path)
 {

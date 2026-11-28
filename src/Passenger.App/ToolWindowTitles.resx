@@ -133,8 +133,8 @@
     <comment>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action.</comment>
   </data>
   <data name="Database" xml:space="preserve">
-    <value>Database</value>
-    <comment>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action. The databases' connections, tables and queries.</comment>
+    <value>DB Deck</value>
+    <comment>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action. The databases' connections, tables and queries. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board.</comment>
   </data>
   <data name="Clones" xml:space="preserve">
     <value>Clones</value>

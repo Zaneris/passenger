@@ -17,7 +17,7 @@ public sealed record JsonText(string Json)
     public override string ToString() => Json;
 }
 
-/// <summary>MongoDB's and Cosmos DB's documents as the Database window reads and writes them, through each one's own client:
+/// <summary>MongoDB's and Cosmos DB's documents as DB Deck reads and writes them, through each one's own client:
 /// a database's collections (Cosmos DB's containers), a collection's fields as a sample of its documents has them, a page of
 /// its documents as rows of their top-level fields with each whole document beside, and a page's changes written document
 /// by document. Every failure of a client is said as an <see cref="IOException"/>, as a relational driver's is.</summary>
