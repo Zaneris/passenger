@@ -50,7 +50,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     private static bool IsDesigner(string path) => path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What the files' changes are called where Hot Reload says what they came to: design changes for designer code alone.</summary>
-    private static string Changes(IEnumerable<string> files) => files.All(IsDesigner) ? "Design changes" : "XAML changes";
+    private static string Changes(IEnumerable<string> files) => files.All(IsDesigner) ? "design" : "xaml";
 
     /// <summary>Whether its XAML reaches the app as code: a .NET MAUI app's, whose code MAUI's source generator writes, taken in
     /// with the program's C# update and patched into its open pages by MAUI's own XAML Incremental Hot Reload.</summary>
@@ -124,12 +124,12 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         string changes = Changes(files);
         if (ThroughCode)
         {
-            return new HotReloadOutcome(HotReloadResult.Failed, $"{changes} to {named} reach {app.Name} as code, through the debugger: Run it with Hot Reload on, or Debug it");
+            return new HotReloadOutcome(HotReloadResult.Failed, LiveTreeWords.ChangesThroughCode(changes, named, app.Name));
         }
         if (paused)
         {
             Waiting = true;
-            return new HotReloadOutcome(HotReloadResult.NothingToApply, $"{changes} to {named} apply once the program runs on");
+            return new HotReloadOutcome(HotReloadResult.NothingToApply, LiveTreeWords.ChangesApplyLater(changes, named));
         }
         Waiting = false;
         using IDisposable working = BackgroundWork.Scope();
@@ -137,9 +137,9 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         {
             return new HotReloadOutcome(HotReloadResult.Failed, app.State switch
             {
-                LiveAppState.Waiting => $"{changes} to {named} wait for {app.Name} to show its UI",
-                LiveAppState.Refused => $"{changes} to {named} cannot reach {app.Name}: {app.Problem}",
-                _ => $"{changes} to {named} cannot reach {app.Name}: it has ended",
+                LiveAppState.Waiting => LiveTreeWords.ChangesWait(changes, named, app.Name),
+                LiveAppState.Refused => LiveTreeWords.ChangesCannotReach(changes, named, app.Name, app.Problem ?? Words.Verbatim(string.Empty)),
+                _ => LiveTreeWords.ChangesCannotReachEnded(changes, named, app.Name),
             });
         }
         List<(string File, XamlReloaded Reloaded, TextSnapshot Text)> done = [];
@@ -208,7 +208,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         if (paused)
         {
             // The update kept the XAML as the app holds it: the edits go in with the next, once the program runs on.
-            return new HotReloadOutcome(HotReloadResult.NothingToApply, $"XAML changes to {named} apply once the program runs on");
+            return new HotReloadOutcome(HotReloadResult.NothingToApply, LiveTreeWords.ChangesApplyLater("xaml", named));
         }
         foreach (HotReloadMarkup file in markup)
         {
@@ -220,13 +220,13 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         if (heard is not int before)
         {
-            return new HotReloadOutcome(HotReloadResult.Failed, $"XAML changes to {named} went into {app.Name}'s code, but it cannot say what MAUI made of them: {app.Problem ?? "its inspector is not connected"}");
+            return new HotReloadOutcome(HotReloadResult.Failed, LiveTreeWords.MauiCannotSay(named, app.Name, app.Problem ?? LiveTreeWords.InspectorNotConnected));
         }
         // MAUI patches nothing of a change of comments or of the white space between tags alone, which shows as it is.
         List<HotReloadMarkup> patched = [.. files.Where(f => !ReadsSame(f.Before, f.Text))];
         if (patched.Count == 0)
         {
-            return new HotReloadOutcome(HotReloadResult.NothingToApply, $"XAML changes to {named} change nothing {app.Name} shows") { Files = [.. files.Select(f => f.Path)] };
+            return new HotReloadOutcome(HotReloadResult.NothingToApply, LiveTreeWords.ChangeNothingShown(named, app.Name)) { Files = [.. files.Select(f => f.Path)] };
         }
         List<(string File, XamlReloaded Reloaded, TextSnapshot Text)> done = [];
         foreach (HotReloadMarkup file in patched)
@@ -449,20 +449,20 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         List<string> applied = [.. done.Where(d => d.Reloaded.Refused is null && d.Reloaded.Objects.Count > 0)
             .Select(d => $"{Path.GetFileName(d.File)} ({Plural.Listed([.. d.Reloaded.Objects.Distinct()])})")];
         List<string> unmade = [.. done.Where(d => d.Reloaded.Refused is null && d.Reloaded.Objects.Count == 0).Select(d => Path.GetFileName(d.File))];
-        List<string> said = [];
+        List<Words> said = [];
         if (applied.Count > 0)
         {
-            said.Add($"{Changes(done.Select(d => d.File))} applied: {string.Join(", ", applied)}");
+            said.Add(LiveTreeWords.ChangesApplied(Changes(done.Select(d => d.File)), string.Join(", ", applied)));
         }
         if (unmade.Count > 0)
         {
-            said.Add($"Nothing open in {app.Name} was made from {Plural.Listed(unmade)}: what it makes from {Plural.Agreeing(unmade.Count, "it", "them")} from now takes the edit");
+            said.Add(LiveTreeWords.NothingMadeFrom(app.Name, Plural.Listed(Words.Names(unmade)), unmade.Count));
         }
-        said.AddRange(refused);
+        said.AddRange(refused.Select(Words.Verbatim));
         HotReloadResult result = refused.Count == 0 ? (applied.Count > 0 ? HotReloadResult.Applied : HotReloadResult.NothingToApply)
             : problems.Any(p => p.Severity == ProblemSeverity.Error) ? HotReloadResult.Errors
             : HotReloadResult.RestartNeeded;
-        return new HotReloadOutcome(result, string.Join("; ", said))
+        return new HotReloadOutcome(result, said.Count == 0 ? Words.Verbatim(string.Empty) : said.Aggregate(Clauses.Then))
         {
             Problems = problems,
             Files = [.. done.Where(d => d.Reloaded.Refused is null).Select(d => d.File)],

@@ -216,7 +216,7 @@ public partial class MainWindow
         {
             if (found is null)
             {
-                return new(null, null, null, null, null, GodotLaunch.NotFound);
+                return new(null, null, null, null, null, GodotLaunch.NoGodot);
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {

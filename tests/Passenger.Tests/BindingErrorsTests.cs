@@ -269,7 +269,7 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
         {
             throw new Xunit.Sdk.XunitException($"The Live Visual Tree showed no details of a flooded row within {LiveApp.AnswerLimit.TotalSeconds} s: \"{tree.StatusLine}\"");
         }
-        Assert.DoesNotContain(LiveApp.NotAnswered(window.LiveApp!.Name), tree.StatusLine, StringComparison.Ordinal);
+        Assert.DoesNotContain(LiveApp.NotAnswered(window.LiveApp!.Name).English, tree.StatusLine, StringComparison.Ordinal);
 
         window.ShowToolWindow(ToolWindowIds.Debug);
         window.BottomPanel.Debug.ShowTab(console: true);

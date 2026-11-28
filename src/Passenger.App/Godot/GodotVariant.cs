@@ -865,7 +865,7 @@ public static class GodotVariant
     /// numbers of a vector, colour, rectangle, transform, basis, box, plane, quaternion or projection separated by commas,
     /// their parentheses and parts' names as <see cref="Shown"/> writes them or left out; null with why not for text the type
     /// does not read or a type text cannot give.</summary>
-    public static (object? Value, string? WhyNot) Parse(GodotType type, string text)
+    public static (object? Value, Words? WhyNot) Parse(GodotType type, string text)
     {
         string trimmed = text.Trim();
         switch (type)
@@ -878,22 +878,22 @@ public static class GodotVariant
                 return (new GodotNodePath([.. trimmed.Split(':')[0].Split('/', StringSplitOptions.RemoveEmptyEntries)], [.. trimmed.Split(':').Skip(1)],
                     trimmed.StartsWith('/')), null);
             case GodotType.Bool:
-                return bool.TryParse(trimmed, out bool flag) ? (flag, null) : (null, "true or false");
+                return bool.TryParse(trimmed, out bool flag) ? (flag, null) : (null, GodotWording.TrueOrFalse);
             case GodotType.Int:
-                return long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long whole) ? (whole, null) : (null, "a whole number");
+                return long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long whole) ? (whole, null) : (null, GodotWording.AWholeNumber);
             case GodotType.Float:
                 return trimmed switch
                 {
                     "inf" => (double.PositiveInfinity, null),
                     "-inf" or "inf_neg" => (double.NegativeInfinity, null),
                     "nan" => (double.NaN, null),
-                    _ => double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double real) ? (real, null) : (null, "a number"),
+                    _ => double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double real) ? (real, null) : (null, GodotWording.ANumber),
                 };
         }
         int count = Count(type);
         if (count == 0)
         {
-            return (null, $"a {type} is not set from text");
+            return (null, GodotWording.NotSetFromText(type.ToString()));
         }
         StringBuilder numbersOnly = new();
         for (int i = 0; i < trimmed.Length; i++)
@@ -918,7 +918,7 @@ public static class GodotVariant
         {
             if (!double.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) || (integers && number != Math.Floor(number)))
             {
-                return (null, $"{Numbers.Said(count)} {(integers ? "whole numbers" : "numbers")} separated by commas");
+                return (null, GodotWording.NumbersApart(count, integers ? "true" : "false"));
             }
             numbers.Add(number);
         }
@@ -927,13 +927,13 @@ public static class GodotVariant
         {
             numbers.Add(1);
         }
-        return numbers.Count == count ? (new GodotMath(type, numbers), null) : (null, $"{Numbers.Said(count)} {(integers ? "whole numbers" : "numbers")} separated by commas");
+        return numbers.Count == count ? (new GodotMath(type, numbers), null) : (null, GodotWording.NumbersApart(count, integers ? "true" : "false"));
     }
 
     /// <summary>The value of a type as a scene or Godot's variant text writes it (<c>Vector2(10, 20)</c>, <c>"text"</c>,
     /// <c>&amp;"name"</c>, <c>NodePath("Hud")</c>, <c>2.5</c>, <c>null</c>); null with why not for text of a type it does not
     /// read (an array, a dictionary, a resource).</summary>
-    public static (object? Value, string? WhyNot) OfScene(GodotType type, string text)
+    public static (object? Value, Words? WhyNot) OfScene(GodotType type, string text)
     {
         string trimmed = text.Trim();
         if (trimmed == "null" && type is GodotType.Nil or GodotType.Object)
@@ -943,14 +943,14 @@ public static class GodotVariant
         if (type is GodotType.String or GodotType.StringName or GodotType.NodePath)
         {
             string inner = type == GodotType.NodePath && trimmed.StartsWith("NodePath(", StringComparison.Ordinal) && trimmed.EndsWith(')') ? trimmed["NodePath(".Length..^1] : trimmed;
-            return Quoted(inner, variantText: true) is { } literal ? Parse(type, literal) : (null, "a quoted string");
+            return Quoted(inner, variantText: true) is { } literal ? Parse(type, literal) : (null, GodotWording.AQuotedString);
         }
         if (Count(type) > 0)
         {
             int open = trimmed.IndexOf('(');
-            return open > 0 && trimmed.EndsWith(')') && trimmed[..open] == TypeName(type) ? Parse(type, trimmed[(open + 1)..^1]) : (null, $"a {TypeName(type)}(…)");
+            return open > 0 && trimmed.EndsWith(')') && trimmed[..open] == TypeName(type) ? Parse(type, trimmed[(open + 1)..^1]) : (null, GodotWording.ATypeCall(TypeName(type)));
         }
-        return type is GodotType.Bool or GodotType.Int or GodotType.Float ? Parse(type, trimmed) : (null, $"a {TypeName(type)} is not read from text");
+        return type is GodotType.Bool or GodotType.Int or GodotType.Float ? Parse(type, trimmed) : (null, GodotWording.NotReadFromText(TypeName(type)));
     }
 
     /// <summary>The value a typed text gives a property of <paramref name="type"/>, read one way wherever a Godot value is
@@ -958,9 +958,9 @@ public static class GodotVariant
     /// ("…", &amp;"…", ^"…") as the literal it is; where that reads nothing, as GDScript in the paused frame
     /// <paramref name="script"/> reads in ("speed * 2", "Vector2.ZERO", "null"), which a running game has none of. WhyNot
     /// says what the type takes, and what GDScript said, where neither reads it.</summary>
-    public static async Task<(object? Value, string? WhyNot)> ReadAsync(GodotType type, string text, Func<string, Task<(object? Value, string? Error)>>? script)
+    public static async Task<(object? Value, Words? WhyNot)> ReadAsync(GodotType type, string text, Func<string, Task<(object? Value, string? Error)>>? script)
     {
-        (object? value, string? wanted) = type is GodotType.String or GodotType.StringName or GodotType.NodePath && Literal(text) is { } literal
+        (object? value, Words? wanted) = type is GodotType.String or GodotType.StringName or GodotType.NodePath && Literal(text) is { } literal
             ? Parse(type, literal)
             : Parse(type, text);
         if (wanted is null || script is null)
@@ -968,7 +968,7 @@ public static class GodotVariant
             return (value, wanted);
         }
         (object? read, string? error) = await script(text);
-        return error is null ? (read, null) : (null, $"{wanted}, or GDScript that reads as one ({error})");
+        return error is null ? (read, null) : (null, GodotWording.OrGdscript(wanted, Words.Verbatim(error)));
     }
 
     /// <summary>A value as typed text reads with no type to read it as: null, true or false, a whole or real number, a

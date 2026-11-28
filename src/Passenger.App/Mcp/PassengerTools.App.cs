@@ -432,7 +432,7 @@ public sealed partial class PassengerTools
         {
             LiveAppState.Connected => chosen,
             LiveAppState.Waiting => throw new TimeoutException($"{chosen.Name} has not shown its UI in {Durations.Said(AppUiLimit)}"),
-            LiveAppState.Refused => throw new InvalidOperationException(chosen.Problem ?? $"{chosen.Name} cannot be inspected"),
+            LiveAppState.Refused => throw new InvalidOperationException(chosen.Problem?.English ?? $"{chosen.Name} cannot be inspected"),
             _ => throw new InvalidOperationException($"{chosen.Name} has ended"),
         };
     }
@@ -535,7 +535,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<InspectedApp> apps = Session.Inspecting;
         if (apps.FirstOrDefault(a => a.App.State == LiveAppState.Refused) is { } refused)
         {
-            return refused.App.Problem ?? $"{refused.App.Name} cannot be inspected";
+            return refused.App.Problem?.English ?? $"{refused.App.Name} cannot be inspected";
         }
         IReadOnlyList<RunningProgram> running = Session.Running;
         if (running.Select(p => p.App).FirstOrDefault(a => a is { State: LiveAppState.Ended }) is { } launched)

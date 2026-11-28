@@ -29,8 +29,11 @@ public sealed class BindingFailedEventArgs(BindingFailure failure, int times) : 
     public int Times { get; } = times;
 }
 
-/// <summary>Why the app could not answer: not connected, gone, or what the inspector in it said.</summary>
-public sealed class LiveAppException(string message) : Exception(message);
+/// <summary>Why the app could not answer: not connected, gone, or what the inspector in it said, in each reader's words.</summary>
+public sealed class LiveAppException(Words why) : Exception(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>The framework an inspected app is built on, which picks the inspector it is given.</summary>
 public enum LiveAppKind
@@ -68,7 +71,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     private NetworkStream? stream;
 
     private LiveApp(string name, string socket, Socket? listener, LaunchPlan? plan, IReadOnlyList<string> overlays, LiveAppKind kind = LiveAppKind.Avalonia,
-        string? uninspected = null, Run.Devices.DeviceInspector? device = null)
+        Words? uninspected = null, Run.Devices.DeviceInspector? device = null)
     {
         this.listener = listener;
         SocketPath = socket;
@@ -198,17 +201,17 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         }
         if (!File.Exists(InspectorPath))
         {
-            throw new LiveAppException("This build of Passenger carries no inspector");
+            throw new LiveAppException(LiveTreeWords.NoInspectorCarried);
         }
         // A Passenger another runs or debugs has that one's inspector, whose binding log a second would fight over the logger.
         if (AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "Passenger.Inspector"))
         {
-            throw new LiveAppException("This Passenger was started by another Passenger, whose inspector it carries: that one's app tools (app run or debug) look at its windows");
+            throw new LiveAppException(LiveTreeWords.StartedByAnother);
         }
-        (string socket, Socket? listener, string? problem) = Listen("Passenger");
+        (string socket, Socket? listener, Words? problem) = Listen("Passenger");
         if (listener is null)
         {
-            throw new LiveAppException(problem ?? "Passenger could not listen for its own inspector");
+            throw new LiveAppException(problem ?? LiveTreeWords.CouldNotListenOwn);
         }
         // Kept for the process, it starts in no call's context, whose window would ride along in its reads and threads for good.
         using (ExecutionContext.SuppressFlow())
@@ -227,7 +230,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             catch (Exception error) when (error is IOException or BadImageFormatException or TypeLoadException or MissingMethodException or TargetInvocationException)
             {
                 app.Dispose();
-                throw new LiveAppException($"Passenger's inspector could not start in Passenger: {error.GetBaseException().Message}");
+                throw new LiveAppException(LiveTreeWords.OwnInspectorUnstarted(Words.Verbatim(error.GetBaseException().Message)));
             }
             own = app;
             return app;
@@ -243,7 +246,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     public LiveAppState State { get; private set; }
 
     /// <summary>Why the inspector cannot serve the app, once refused.</summary>
-    public string? Problem { get; private set; }
+    public Words? Problem { get; private set; }
 
     /// <summary>The app's Avalonia, from its hello.</summary>
     public string? Avalonia { get; private set; }
@@ -297,7 +300,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             return null;
         }
-        (string socket, Socket? listener, string? problem) = Listen(plan.Name);
+        (string socket, Socket? listener, Words? problem) = Listen(plan.Name);
         return new LiveApp(plan.Name, socket, listener, plan, overlays ?? [], kind, problem);
     }
 
@@ -480,7 +483,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>A socket of its own in Passenger's socket folder for one app's inspector to connect to; where it cannot be
     /// made (its path too long for a socket's address, the folder not the user's), no listener and why the app runs
     /// uninspected.</summary>
-    private static (string Socket, Socket? Listener, string? Problem) Listen(string name)
+    private static (string Socket, Socket? Listener, Words? Problem) Listen(string name)
     {
         string socket = $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.inspector";
         Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -490,7 +493,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             if (!SocketFolders.Fits(socket))
             {
                 listener.Dispose();
-                return (socket, null, $"{name} runs uninspected: the Live Visual Tree's socket for its inspector is too long, as {SocketFolders.TooLong(socket)}");
+                return (socket, null, LiveTreeWords.SocketTooLong(name, Words.Verbatim(SocketFolders.TooLong(socket))));
             }
             // Only a dead Passenger that had this process's number leaves one by this name.
             File.Delete(socket);
@@ -501,7 +504,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             listener.Dispose();
             IdeErrors.Write($"The Live Visual Tree could not listen for {name} at {socket}, so it runs uninspected: {error.Message}");
-            return (socket, null, $"{name} runs uninspected: the Live Visual Tree could not listen for its inspector at {socket}: {error.Message}");
+            return (socket, null, LiveTreeWords.CouldNotListen(name, socket, Words.Verbatim(error.Message)));
         }
         return (socket, listener, null);
     }
@@ -513,7 +516,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// with the file of the designer code that makes it, found under its project's folder.</summary>
     public async Task<ElementDetails> DetailsAsync(long element)
     {
-        ElementDetails details = (await AskAsync(new Request(0, Wire.Details, element))).Details ?? throw new LiveAppException("The app said nothing of that element");
+        ElementDetails details = (await AskAsync(new Request(0, Wire.Details, element))).Details ?? throw new LiveAppException(LiveTreeWords.SaidNothingOfElement);
         if (details.Designed is not { File: null } designed || Plan?.Project is not { } project)
         {
             return details;
@@ -545,7 +548,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>A picture the app draws of a window, or of an element's part of it, or of an area of the window.</summary>
     public async Task<Picture> CaptureAsync(long element, double? scale, Box? area) =>
-        (await AskAsync(new Request(0, Wire.Capture, element) { Scale = scale, Area = area })).Picture ?? throw new LiveAppException($"{Name} drew nothing");
+        (await AskAsync(new Request(0, Wire.Capture, element) { Scale = scale, Area = area })).Picture ?? throw new LiveAppException(LiveTreeWords.DrewNothing(Name));
 
     /// <summary>The property breakpoints its inspector was told to watch, each with the hit count it was given: the Live
     /// Visual Tree's word to it, kept with the app so each app debugged at once keeps its own.</summary>
@@ -562,12 +565,12 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>A XAML file's bindings read with their values while the app runs, whose properties the app watches from now
     /// (<see cref="ValuesChanged"/>).</summary>
     public async Task<XamlValues> ValuesAsync(XamlRead read) =>
-        (await AskAsync(new Request(0, Wire.Values) { Xaml = read })).Values ?? throw new LiveAppException($"{Name} read no bindings");
+        (await AskAsync(new Request(0, Wire.Values) { Xaml = read })).Values ?? throw new LiveAppException(LiveTreeWords.ReadNoBindings(Name));
 
     /// <summary>The elements the app made at places of a XAML file, by the ids the tree knows them by, no bindings read; of
     /// several made at one, the one nearest the element chosen.</summary>
     public async Task<XamlValues> MadeAsync(XamlRead read) =>
-        (await AskAsync(new Request(0, Wire.Made) { Xaml = read })).Values ?? throw new LiveAppException($"{Name} did not say what it made there");
+        (await AskAsync(new Request(0, Wire.Made) { Xaml = read })).Values ?? throw new LiveAppException(LiveTreeWords.SaidNotMade(Name));
 
     /// <summary>Where the app shows each element it made from a XAML file of this name, in the newest window showing any.</summary>
     public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file) =>
@@ -575,16 +578,16 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>A XAML file's text applied to what the app made from it (XAML Hot Reload), answered with what it came to.</summary>
     public async Task<XamlReloaded> ReloadAsync(XamlChange change) =>
-        (await AskAsync(new Request(0, Wire.Reload) { Change = change }, running: ReloadLimit)).Reloaded ?? throw new LiveAppException($"{Name} did not say what the XAML came to");
+        (await AskAsync(new Request(0, Wire.Reload) { Change = change }, running: ReloadLimit)).Reloaded ?? throw new LiveAppException(LiveTreeWords.SaidNotXaml(Name));
 
     /// <summary>How many updates a .NET MAUI app's XAML Incremental Hot Reload has heard: asked before an update its XAML's
     /// code goes in, whose next one the reload of the XAML answers of.</summary>
     public async Task<int> UpdatesHeardAsync() =>
-        (await AskAsync(new Request(0, Wire.Updates))).Updates ?? throw new LiveAppException($"{Name} did not say how many XAML updates it has heard");
+        (await AskAsync(new Request(0, Wire.Updates))).Updates ?? throw new LiveAppException(LiveTreeWords.SaidNotUpdates(Name));
 
     /// <summary>A Windows Forms form's designer code run in the forms of its class the app has open (its Hot Reload).</summary>
     public async Task<XamlReloaded> DesignedAsync(DesignedChange change) =>
-        (await AskAsync(new Request(0, Wire.Designed) { Designed = change }, running: ReloadLimit)).Reloaded ?? throw new LiveAppException($"{Name} did not say what the designer code came to");
+        (await AskAsync(new Request(0, Wire.Designed) { Designed = change }, running: ReloadLimit)).Reloaded ?? throw new LiveAppException(LiveTreeWords.SaidNotDesigner(Name));
 
     /// <summary>How long the app may run before it says what a XAML file came to: its first compiles Avalonia's XAML compiler
     /// itself, slower again under the debugger, whose stops (<see cref="Held"/>) are left out, as one in the code that
@@ -631,7 +634,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>Input to the app, as a person gives it, answered once it has been handled and laid out.</summary>
     public async Task<InputDone> InputAsync(InputAction input, CancellationToken giveUp = default) =>
-        (await AskAsync(new Request(0, Wire.Input) { Input = input }, giveUp)).Done ?? throw new LiveAppException($"{Name} did not say what the input did");
+        (await AskAsync(new Request(0, Wire.Input) { Input = input }, giveUp)).Done ?? throw new LiveAppException(LiveTreeWords.SaidNotInput(Name));
 
     /// <summary>A request's answer within <see cref="AnswerLimit"/>, or within <paramref name="running"/> of the time the program
     /// runs (<see cref="Held"/>); <paramref name="giveUp"/> stops the wait for it (the app paused under the debugger before
@@ -642,9 +645,9 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             throw new LiveAppException(State switch
             {
-                LiveAppState.Waiting => $"{Name} has not shown its UI yet",
-                LiveAppState.Refused => Problem ?? $"{Name} cannot be inspected",
-                _ => $"{Name} has ended",
+                LiveAppState.Waiting => LiveTreeWords.NoUiYet(Name),
+                LiveAppState.Refused => Problem ?? LiveTreeWords.CannotBeInspected(Name),
+                _ => LiveTreeWords.HasEnded(Name),
             });
         }
         (int id, Task<Reply> answer) = asked.Add(request);
@@ -657,7 +660,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         catch (Exception error) when (error is IOException or ObjectDisposedException or SocketException)
         {
             asked.Forget(id, answer);
-            throw new LiveAppException($"{Name} has ended");
+            throw new LiveAppException(LiveTreeWords.HasEnded(Name));
         }
         finally
         {
@@ -677,9 +680,9 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             // Forgotten, so its answer, if it ever comes, finds no one waiting.
             asked.Forget(id, answer);
-            throw new LiveAppException(running is { } longer ? $"{Name} did not answer within {Durations.Said(longer)} of running" : NotAnswered(Name));
+            throw new LiveAppException(running is { } longer ? LiveTreeWords.NotAnsweredRunning(Name, Durations.Words(longer)) : NotAnswered(Name));
         }
-        return reply.Error is { } why ? throw new LiveAppException(why) : reply;
+        return reply.Error is { } why ? throw new LiveAppException(Words.Verbatim(why)) : reply;
     }
 
     /// <summary>An answer within <paramref name="limit"/> of the time the program runs: the clock stands while the debugger
@@ -727,7 +730,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     public static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(10);
 
     /// <summary>What a question the app left unanswered past <see cref="AnswerLimit"/> fails with.</summary>
-    public static string NotAnswered(string app) => $"{app} did not answer within {Durations.Said(AnswerLimit)}";
+    public static Words NotAnswered(string app) => LiveTreeWords.NotAnswered(app, Durations.Words(AnswerLimit));
 
     /// <summary>Takes the app's one connection, then reads what it says until it goes.</summary>
     private async Task ServeAsync()
@@ -793,7 +796,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         }
     }
 
-    private void FailAll() => asked.End(_ => new LiveAppException($"{Name} has ended"));
+    private void FailAll() => asked.End(_ => new LiveAppException(LiveTreeWords.HasEnded(Name)));
 
     /// <summary>Where Passenger reaches an app's inspector on a device in place of where its start says: a test's stand-in put
     /// between them (an adb as late as a loaded machine's). Null reaches it where the start says.</summary>
@@ -819,7 +822,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             UiThread.Post(() =>
             {
-                Problem = $"{Name} runs uninspected: {unforwarded.Message}";
+                Problem = LiveTreeWords.RunsUninspected(Name, Words.Verbatim(unforwarded.Message));
                 Become(LiveAppState.Refused);
             });
             return null;
@@ -901,7 +904,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             // Why an app was refused, heard as it ended, says why it ended: one nobody was to see, ended before its Main.
             if (reply is { Event: Wire.Hello, Hello.Problem: { } why })
             {
-                Problem ??= why;
+                Problem ??= Words.Verbatim(why);
             }
             return;
         }
@@ -915,11 +918,11 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
                 MainLeftOut = hello.MainLeftOut;
                 if (hello.Protocol != Wire.Version)
                 {
-                    Problem = $"{Name}'s inspector speaks version {hello.Protocol} of Passenger's protocol, not {Wire.Version}";
+                    Problem = LiveTreeWords.OtherProtocol(Name, hello.Protocol, Wire.Version);
                 }
                 else
                 {
-                    Problem = hello.Problem;
+                    Problem = hello.Problem is { } said ? Words.Verbatim(said) : null;
                 }
                 Become(Problem is null ? LiveAppState.Connected : LiveAppState.Refused);
                 break;

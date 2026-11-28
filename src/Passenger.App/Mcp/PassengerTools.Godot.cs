@@ -249,7 +249,7 @@ public sealed partial class PassengerTools
         return new AppElementDetails(AppQuery.Short(element.Element), details.Type, details.FullType, details.Name, [], [],
             details.Source is { } source ? Placed(source) : null, details.Source is null ? details.NoSource : null, null, null,
             [.. details.Properties.Where(p => typed.Length == 0 || p.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))
-                .Select(p => new AppProperty(p.Name, p.Value, p.Type, p.Source, null, null, null))], []) { Ran = game.RanByReading(element.Element.Id) };
+                .Select(p => new AppProperty(p.Name, p.Value, p.Type, p.Source, null, null, null))], []) { Ran = game.RanByReading(element.Element.Id)?.English };
     }
 
     /// <summary>Sets a node's property to the value a text gives, as the Live Visual Tree's are typed, and says what the game
@@ -348,7 +348,7 @@ public sealed partial class PassengerTools
         }
         if (game.Picks == picks || game.LastPick is not { } picked)
         {
-            return picking == GodotPicking.In3D && await game.MissedAsync() is { } missed ? $"; Select Element picked no node there: {missed}" : "; Select Element picked no node there";
+            return picking == GodotPicking.In3D && await game.MissedAsync() is { } missed ? $"; Select Element picked no node there: {missed.English}" : "; Select Element picked no node there";
         }
         string named = nodes.FirstOrDefault(n => n.Element.Id == (long)picked.Id) is { } node ? AppQuery.Short(node.Element) : $"{picked.Class} {Id((long)picked.Id)}";
         return $"; Select Element picked {named}, which the Live Visual Tree chose";

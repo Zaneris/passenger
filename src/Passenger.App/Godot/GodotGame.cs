@@ -168,7 +168,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
 
     /// <summary>Why Passenger leaves the game's loop and picking alone: Godot's editor holds them, for a game it plays; null for
     /// a game Passenger is the debugger of.</summary>
-    public string? EditorHolds => Relayed ? $"Godot's editor holds {Name}'s loop and its picking: pause, step and pick nodes in its Game view" : null;
+    public Words? EditorHolds => Relayed ? GodotWording.EditorHoldsLoop(Name) : null;
 
     /// <summary>Whether a relayed game is stopped in a script, its editor's to let go on.</summary>
     private bool stoppedInEditor;
@@ -262,7 +262,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
     /// becoming <see cref="LiveAppState.Connected"/>); read on any thread.</summary>
     public bool ConnectionTaken => taken;
 
-    public string? Problem => null;
+    public Words? Problem => null;
 
     public int? ProcessId { get; private set; }
 
@@ -547,19 +547,19 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         Picking = GodotPicking.Off;
         over.TrySetResult();
         Scripts?.GameEnded();
-        treeAsked?.TrySetException(new LiveAppException($"{Name} has ended"));
+        treeAsked?.TrySetException(new LiveAppException(LiveTree.LiveTreeWords.HasEnded(Name)));
         foreach (TaskCompletionSource<GodotObjectState> asked in objectsAsked.Values)
         {
-            asked.TrySetException(new LiveAppException($"{Name} has ended"));
+            asked.TrySetException(new LiveAppException(LiveTree.LiveTreeWords.HasEnded(Name)));
         }
         objectsAsked.Clear();
         foreach (TaskCompletionSource<(int, int, string)> asked in picturesAsked.Values)
         {
-            asked.TrySetException(new LiveAppException($"{Name} has ended"));
+            asked.TrySetException(new LiveAppException(LiveTree.LiveTreeWords.HasEnded(Name)));
         }
         foreach (TaskCompletionSource<List<object?>> asked in agentAsked.Values)
         {
-            asked.TrySetException(new LiveAppException($"{Name} has ended"));
+            asked.TrySetException(new LiveAppException(LiveTree.LiveTreeWords.HasEnded(Name)));
         }
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -604,14 +604,14 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             case GodotWords.Error when GodotError.Read(message.Data) is { } error && error.Function == GodotWords.ScreenshotFunction && picturesAsked.Count > 0:
                 foreach (TaskCompletionSource<(int, int, string)> asked in picturesAsked.Values)
                 {
-                    asked.TrySetException(new LiveAppException($"Godot took no picture of {Name}: {error.Said}"));
+                    asked.TrySetException(new LiveAppException(GodotWording.NoPicture(Name, Words.Verbatim(error.Said))));
                 }
                 break;
             case GodotWords.Error when GodotError.Read(message.Data) is { } error && GodotAgent.Raised(error):
                 // Passenger's own helper failed: the asks waiting on it say so, and the game's problems stay its own.
                 foreach (TaskCompletionSource<List<object?>> asked in agentAsked.Values.Where(_ => !error.Warning))
                 {
-                    asked.TrySetException(new LiveAppException($"Passenger's helper in {Name} failed: {error.Said}"));
+                    asked.TrySetException(new LiveAppException(GodotWording.HelperFailed(Name, Words.Verbatim(error.Said))));
                 }
                 break;
             case GodotWords.Error when GodotError.Read(message.Data) is { } error && Scripts?.Claims(error) == true:
@@ -774,7 +774,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
 
     /// <summary>What a message or question of an agent's call says once the call's limit is up, waiting on
     /// <paramref name="what"/>.</summary>
-    private string GivenUp(AgentAsking asking, string what) => $"{Name} did not answer within the {Durations.Said(asking.Limit)} an agent's call on it has, waiting {what}";
+    private Words GivenUp(AgentAsking asking, Words what) => GodotWording.GivenUp(Name, Durations.Words(asking.Limit), what);
 
     /// <summary>Sends a message to one of the game's threads: a thread stopped in a script reads only its own. Inside an
     /// agent's call (<see cref="Within"/>) it waits for its turn and its write no longer than the call may; a write given up
@@ -787,7 +787,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
     {
         if ((stream is null && relay is null) || !taken || disposed)
         {
-            throw new LiveAppException($"{Name} is not connected");
+            throw new LiveAppException(GodotWording.NotConnected(Name));
         }
         string name = Plural.Listed([.. messages.Select(m => m.Name)]);
         List<byte[]> frames = [.. messages.Select(m => GodotMessage.Frame(m.Name, thread, m.Data))];
@@ -802,7 +802,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             }
             catch (OperationCanceledException) when (giveUp.IsCancellationRequested)
             {
-                throw new LiveAppException(GivenUp(asking!, $"to tell it {name} behind another message that its connection had not taken"));
+                throw new LiveAppException(GivenUp(asking!, GodotWording.WaitingToTell(name)));
             }
         }
         using CancellationTokenSource writes = CancellationTokenSource.CreateLinkedTokenSource(ending.Token, giveUp);
@@ -819,11 +819,11 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         catch (OperationCanceledException) when (giveUp.IsCancellationRequested)
         {
             stream?.Dispose();
-            throw new LiveAppException(GivenUp(asking!, $"for its connection to take {name}, which it would not: Passenger let go of the connection"));
+            throw new LiveAppException(GivenUp(asking!, GodotWording.WaitingToTake(name)));
         }
         catch (Exception lost) when (lost is IOException or SocketException or ObjectDisposedException or OperationCanceledException)
         {
-            throw new LiveAppException($"{Name} could not be told: {lost.Message}");
+            throw new LiveAppException(GodotWording.CouldNotBeTold(Name, Words.Verbatim(lost.Message)));
         }
         finally
         {
@@ -861,7 +861,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         {
             if (Debugged is { State: Debugging.DebugState.Paused })
             {
-                throw new LiveAppException($"{Name} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_continue");
+                throw new LiveAppException(GodotWording.PausedBeforeScene(Name));
             }
             GodotNode tree = await SceneTreeAsync();
             autoloads ??= await BackgroundWork.Run(() => Autoloads(Folder));
@@ -872,7 +872,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             }
             if (System.Diagnostics.Stopwatch.GetElapsedTime(began) >= limit)
             {
-                throw new LiveAppException($"{Name} has opened no scene in the {Durations.Said(limit)} since it connected, and Passenger's helper comes into the game beside one");
+                throw new LiveAppException(GodotWording.NoSceneOpened(Name, Durations.Words(limit)));
             }
             Mcp.AgentCall.Say($"Waiting for {Name} to open its first scene");
             await Task.Delay(TimeSpan.FromMilliseconds(250), cancel);
@@ -891,7 +891,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         }
         if (Debugged is { State: Debugging.DebugState.Paused } || stoppedInEditor)
         {
-            throw new LiveAppException($"{Name} is paused in a script before Passenger's helper came into it, which it does once the game runs on");
+            throw new LiveAppException(GodotWording.PausedBeforeHelper(Name));
         }
         TimeSpan limit = Waits.Of(AnswerLimit);
         AgentAsking? asking = Asking.Value;
@@ -903,22 +903,20 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             Task came = await Task.WhenAny(beat, stopped, over.Task).WaitAsync(limit, asking?.GiveUp ?? CancellationToken.None);
             if (came == stopped)
             {
-                throw new LiveAppException($"{Name} stopped under the debugger before Passenger's helper came into it, which it does once the game runs on: "
-                    + "debug_state says where");
+                throw new LiveAppException(GodotWording.StoppedBeforeHelper(Name));
             }
             if (came == over.Task)
             {
-                throw new LiveAppException($"{Name} has ended");
+                throw new LiveAppException(LiveTree.LiveTreeWords.HasEnded(Name));
             }
         }
         catch (OperationCanceledException) when (asking is { GiveUp.IsCancellationRequested: true })
         {
-            throw new LiveAppException(GivenUp(asking, "for it to run its loop, before which Passenger's helper cannot come into its tree"));
+            throw new LiveAppException(GivenUp(asking, GodotWording.WaitingForLoop));
         }
         catch (TimeoutException)
         {
-            throw new LiveAppException($"{Name} ran no loop in {Durations.Said(limit)}, its tree setting nodes up all that time (a node's _ready running, or "
-                + "a script stopped in one), where Godot adds no node: Passenger's helper comes in once the game has run its loop");
+            throw new LiveAppException(GodotWording.RanNoLoop(Name, Durations.Words(limit)));
         }
     }
 
@@ -947,8 +945,8 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             : treeAsked = new TaskCompletionSource<(GodotNode? Tree, int Moves)>(brought, TaskCreationOptions.RunContinuationsAsynchronously);
         int sent = stops;
         await AskingAsync(asked.Task, GodotWords.RequestSceneTree);
-        (GodotNode? told, int moved) = await Answer(asked.Task, sent, "with its scene tree");
-        return (told ?? throw new LiveAppException($"{Name} sent a scene tree Passenger could not read"), (int)asked.Task.AsyncState!, moved);
+        (GodotNode? told, int moved) = await Answer(asked.Task, sent, GodotWording.WithItsSceneTree);
+        return (told ?? throw new LiveAppException(GodotWording.TreeUnread(Name)), (int)asked.Task.AsyncState!, moved);
     }
 
     /// <summary>Sends a question whose answer is waited for after: where it cannot be sent, no one waits for that answer, and
@@ -976,7 +974,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         }
         int sent = stops;
         await AskingAsync(asked.Task, GodotWords.InspectObjects, new List<object?> { (long)id }, false);
-        return await Answer(asked.Task, sent, "with the node's properties");
+        return await Answer(asked.Task, sent, GodotWording.WithNodesProperties);
     }
 
     /// <summary>Sets a property of an object to a value, which the game takes as it next reads its messages.</summary>
@@ -986,12 +984,14 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
     /// unanswered; the refusal says too whether the game went on sending its other messages meanwhile (a question lost, else a
     /// game or a connection held still), and the last error it raised meanwhile. A game the debugger stopped since the
     /// question was sent (<paramref name="stopsWhenSent"/>: a breakpoint in the handler a click ran) is said so at once.</summary>
-    private async Task<T> Answer<T>(Task<T> asked, int stopsWhenSent, string? what = null)
+    private async Task<T> Answer<T>(Task<T> asked, int stopsWhenSent, Words? what = null)
     {
         long since = System.Diagnostics.Stopwatch.GetTimestamp();
         TimeSpan limit = Waits.Of(AnswerLimit);
         AgentAsking? asking = Asking.Value;
-        Mcp.AgentCall.Say($"Waiting for {Name} to answer{(what is null ? string.Empty : $" {what}")}");
+        string with = what is null ? "false" : "true";
+        Words asked2 = what ?? Words.Verbatim(string.Empty);
+        Mcp.AgentCall.Say($"Waiting for {Name} to answer{(what is null ? string.Empty : $" {what.English}")}");
         Task stopped = stops != stopsWhenSent ? Task.CompletedTask : nextStop.Task;
         try
         {
@@ -1000,8 +1000,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             {
                 UnawaitedWork.Dismiss(answered);
                 UnawaitedWork.Dismiss(asked);
-                throw new LiveAppException($"{Name} stopped under the debugger before it answered{(what is null ? string.Empty : $" {what}")}, as it ran what it was asked: "
-                    + "debug_state says where, and it answers once it runs on");
+                throw new LiveAppException(GodotWording.StoppedBeforeAnswer(Name, with, asked2));
             }
             return await answered;
         }
@@ -1009,7 +1008,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         {
             // Given up on, the question fails later only as the game ends, which no one is to hear.
             UnawaitedWork.Dismiss(asked);
-            throw new LiveAppException(GivenUp(asking, $"for it to answer{(what is null ? string.Empty : $" {what}")}"));
+            throw new LiveAppException(GivenUp(asking, GodotWording.WaitingToAnswer(with, asked2)));
         }
         catch (TimeoutException)
         {
@@ -1017,18 +1016,17 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             Unanswered++;
             if (Debugged is { State: Debugging.DebugState.Paused })
             {
-                throw new LiveAppException($"{Name} is paused, and answers once it runs");
+                throw new LiveAppException(GodotWording.PausedAnswersLater(Name));
             }
             if (stoppedInEditor)
             {
-                throw new LiveAppException($"{Name} is stopped at a GDScript breakpoint in Godot's editor, and answers once it goes on there");
+                throw new LiveAppException(GodotWording.StoppedInEditor(Name));
             }
             long heard = Interlocked.Read(ref lastHeard);
-            string meanwhile = heard > since
-                ? $", though it went on sending its other messages, the last {Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(heard))} ago"
-                : ", and sent nothing else meanwhile";
-            string raised = lastRaised is { } error && error.At > since ? $"; the last error it raised meanwhile: {error.Said}" : string.Empty;
-            throw new LiveAppException($"{Name} did not answer{(what is null ? string.Empty : $" {what}")} in {Durations.Said(limit)}{meanwhile}{raised}");
+            Words ago = heard > since ? Durations.Words(System.Diagnostics.Stopwatch.GetElapsedTime(heard)) : Words.Verbatim(string.Empty);
+            string? raised = lastRaised is { } error && error.At > since ? error.Said : null;
+            throw new LiveAppException(GodotWording.DidNotAnswerIn(Name, with, asked2, Durations.Words(limit), heard > since ? "true" : "false", ago,
+                raised is null ? "false" : "true", Words.Verbatim(raised ?? string.Empty)));
         }
     }
 
@@ -1048,16 +1046,9 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
     private bool drawsOnServer;
 
     /// <summary>Why a game Godot runs headless has no picture.</summary>
-    public string HeadlessPicture => Unseen && OperatingSystem.IsLinux() && PassengerApp.ForAgent
-        ? $"{Name} runs headless, and Godot draws nothing for a headless game, so there is no picture of it: an agent's own Passenger draws its games on Linux "
-            + (Programs.OnPath(GodotExecutables.VirtualDisplay) is null
-                ? "on an X server of its own that shows nowhere, Xvfb, which is not installed here: install it (the xvfb package), then run the game again"
-                : "on an X server of its own that shows nowhere, Xvfb, which did not start here (Passenger's log says why)")
-        : Unseen
-        ? $"{Name} runs headless, as every Godot game a Passenger nobody sees starts does (an agent's own, a test's, a screenshot's), and Godot draws "
-            + "nothing for a headless game, so there is no picture of it: a person's Passenger runs it with a window"
-        : $"{Name} runs headless (--headless among its arguments), and Godot draws nothing for a headless game, "
-            + "so there is no picture of it: run it without --headless to take one";
+    public Words HeadlessPicture => Unseen && OperatingSystem.IsLinux() && PassengerApp.ForAgent
+        ? GodotWording.HeadlessOnXvfb(Name, Programs.OnPath(GodotExecutables.VirtualDisplay) is null ? "missing" : "unstarted")
+        : Unseen ? GodotWording.HeadlessUnseen(Name) : GodotWording.HeadlessByArgument(Name);
 
     /// <summary>A PNG of the game's window as Godot draws it (its root viewport), and its size in pixels, the file Godot
     /// wrote it to deleted once read; refused for a headless game, which draws nothing, and where the answer names any
@@ -1076,10 +1067,10 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         {
             int sent = stops;
             await SendAsync(GodotWords.Screenshot, ask);
-            (int width, int height, string path) = await Answer(asked.Task, sent, "with its picture");
+            (int width, int height, string path) = await Answer(asked.Task, sent, GodotWording.WithItsPicture);
             if (GodotPictures.WhyNot(path, temporary) is { } refused)
             {
-                throw new LiveAppException($"{Name}'s picture was not read: its answer named {path}, {refused}");
+                throw new LiveAppException(GodotWording.PictureNotRead(Name, path, Words.Verbatim(refused)));
             }
             try
             {
@@ -1087,7 +1078,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
             {
-                throw new LiveAppException($"{Name}'s picture could not be read from {path}: {unread.Message}");
+                throw new LiveAppException(GodotWording.PictureUnread(Name, path, Words.Verbatim(unread.Message)));
             }
             finally
             {
@@ -1149,7 +1140,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             GodotNode tree = asked.Value.Tree;
             List<GodotNode> all = [.. tree.All()];
             named = (tree.Children.Select(c => c.SceneFile).FirstOrDefault(f => f.Length > 0 && all.Count(n => n.SceneFile == f) == 1)
-                ?? throw new LiveAppException($"{Name} has no scene open once under its root, beside which Passenger's helper comes into the game"), asked.Value.Moves);
+                ?? throw new LiveAppException(GodotWording.NoSceneUnderRoot(Name)), asked.Value.Moves);
             if (!tree.Children.Any(GodotAgent.Is))
             {
                 await LoopedAsync();
@@ -1173,7 +1164,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
             {
                 bringing = null;
-                throw new LiveAppException($"Passenger's helper could not be written for {Name}: {unwritten.Message}");
+                throw new LiveAppException(GodotWording.HelperUnwritten(Name, Words.Verbatim(unwritten.Message)));
             }
         }
         long ask = ++asks;
@@ -1196,7 +1187,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             List<object?> said;
             try
             {
-                said = await Answer(answer.Task, sent, $"Passenger's helper's {call}");
+                said = await Answer(answer.Task, sent, GodotWording.HelpersCall(call));
             }
             catch (LiveAppException)
             {
@@ -1205,7 +1196,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             }
             beside = (scene, namedAt);
             return said[1] is true ? said[2..]
-                : throw new LiveAppException(said is [_, _, string why, ..] ? why : $"Passenger's helper in {Name} did not say why it could not");
+                : throw new LiveAppException(said is [_, _, string why, ..] ? Words.Verbatim(why) : GodotWording.HelperSaidNotWhy(Name));
         }
         finally
         {
@@ -1220,7 +1211,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
     {
         foreach (TaskCompletionSource<List<object?>> waiting in agentAsked.Values)
         {
-            waiting.TrySetException(new LiveAppException($"{Name} freed Passenger's helper before it answered its {waiting.Task.AsyncState}: the next call brings it in again"));
+            waiting.TrySetException(new LiveAppException(GodotWording.HelperFreed(Name, Words.Verbatim(waiting.Task.AsyncState?.ToString() ?? string.Empty))));
         }
     }
 
@@ -1247,7 +1238,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
     {
         List<object?> asked = [.. asks.Select(a => (object?)new List<object?> { a.Script, (long)a.Chosen, new List<object?>(a.Names) })];
         List<object?> said = await AskAsync("values", asked);
-        return GodotScriptRead.Read(said, asks) ?? throw new LiveAppException($"Passenger's helper in {Name} answered with values Passenger could not read");
+        return GodotScriptRead.Read(said, asks) ?? throw new LiveAppException(GodotWording.HelperValuesUnread(Name));
     }
 
     /// <summary>The object a node's property holds (a resource), by its id, class and file, read through Passenger's helper:
@@ -1262,7 +1253,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         List<object?> said = await AskAsync("held", element, property);
         if (said is not [long id, string named, string path, ..])
         {
-            throw new LiveAppException($"Passenger's helper in {Name} said no object for {property}");
+            throw new LiveAppException(GodotWording.HelperNoObject(Name, property));
         }
         heldObjects.Add((ulong)id);
         heldPaths[(ulong)id] = path;
@@ -1351,7 +1342,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
 
     /// <summary>What a 3D pick that found nothing says of the point, from the helper's own ray (<see cref="ShapeAtPressAsync"/>),
     /// in a game drawing nothing, whose pick takes only nodes with a collision shape: null where it cannot say.</summary>
-    public async Task<string?> MissedAsync()
+    public async Task<Words?> MissedAsync()
     {
         if (!Headless)
         {
@@ -1361,8 +1352,8 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         {
             return await ShapeAtPressAsync() switch
             {
-                "" => "no collision shape at this point: a headless game picks only nodes with one",
-                { } held => $"{held}'s shape is at this point, which Godot's pick did not take",
+                "" => GodotWording.NoCollisionShape,
+                { } held => GodotWording.ShapeNotTaken(held),
                 null => null,
             };
         }
@@ -1540,10 +1531,10 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         }
         if (!LoopHeld)
         {
-            throw new LiveAppException($"{Name}'s loop runs: hold it to step it a frame");
+            throw new LiveAppException(GodotWording.LoopRunsHoldIt(Name));
         }
         List<object?> said = await AskAsync("step", [Headless], () => SendAsync(GodotWords.NextFrame));
-        long stepped = said is [long frame, ..] ? frame : throw new LiveAppException($"Passenger's helper in {Name} said no frame count");
+        long stepped = said is [long frame, ..] ? frame : throw new LiveAppException(GodotWording.HelperNoFrame(Name));
         Frame = stepped;
         LoopChanged?.Invoke(this, EventArgs.Empty);
         return stepped;
@@ -1560,7 +1551,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             .Select(p => new PropertyValue(p.Name, p.Category, false, p.Type.ToString(), GodotVariant.Shown(p.Value), p.Category, null, null))];
         Box none = new(0, 0, 0, 0);
         Edges flat = new(0, 0, 0, 0);
-        return new ElementDetails(element, state.Class, state.Class, name, [], [], source, source is null ? "A node with no script of the project's" : null, null,
+        return new ElementDetails(element, state.Class, state.Class, name, [], [], source, source is null ? GodotWording.NoProjectScript.Shown : null, null,
             new LayoutInfo(none, null, 0, 0, flat, null, null, string.Empty, string.Empty), properties, []);
     }
 
@@ -1581,8 +1572,8 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
 
     /// <summary>What its last reading of a node ran of its script, said for the person or agent who asked for it, there being
     /// no reading a node's properties through Godot without its getters; null where it ran none.</summary>
-    public string? RanByReading(long element) => ranByReading.GetValueOrDefault((ulong)element) is { Count: > 0 } ran
-        ? $"Godot runs a script's getters to read its node: {Plural.Listed(ran)} ran as this was read, and run again on each read"
+    public Words? RanByReading(long element) => ranByReading.GetValueOrDefault((ulong)element) is { Count: > 0 } ran
+        ? GodotWording.GettersRan(Plural.Listed(Words.Names(ran)))
         : null;
 
     /// <summary>The values set from the properties pane, kept or not.</summary>
@@ -1627,18 +1618,18 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
         }
     }
 
-    public string? WhyNotSet(long element, PropertyValue value) => WhyNotSet(element, value.Name);
+    public Words? WhyNotSet(long element, PropertyValue value) => WhyNotSet(element, value.Name);
 
     /// <summary>Why a property of a node cannot be set now, or null when it can: a resource's only where the node is in a
     /// scene, which live editing reaches it through.</summary>
-    public string? WhyNotSet(long element, string name) =>
-        (State != LiveAppState.Connected ? Refusals.NotRunning(Name)
+    public Words? WhyNotSet(long element, string name) =>
+        State != LiveAppState.Connected ? Refusals.NotRunning(Name)
         : !inspected.TryGetValue((ulong)element, out GodotObjectState? state) || state.Properties.FirstOrDefault(p => p.Name == name) is not { } property
-            ? $"{name} is not one of the node's properties as last read"
+            ? GodotWording.NotAPropertyRead(name)
         : property.Settable ? null
         : property is { Type: GodotType.Object, Hint: GodotHints.ResourceType } && (property.Usage & (1 << 28)) == 0
-            ? PlaceOf((ulong)element) is { } place && place.Chain.Any(c => c.Scene.Length > 0) ? null : $"{name} is set through its scene, which {state.Class} is in none of"
-        : $"{name} is a {property.Type}{((property.Usage & (1 << 28)) != 0 ? ", read-only" : string.Empty)}, which is not set from here")?.Shown;
+            ? PlaceOf((ulong)element) is { } place && place.Chain.Any(c => c.Scene.Length > 0) ? null : GodotWording.SetThroughScene(name, state.Class)
+        : GodotWording.NotSetFromHere(name, property.Type.ToString(), (property.Usage & (1 << 28)) != 0 ? "true" : "false");
 
     public async Task SetAsync(long element, PropertyValue value, string text)
     {
@@ -1647,10 +1638,10 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             throw new LiveAppException(why);
         }
         GodotProperty property = inspected[(ulong)element].Properties.First(p => p.Name == value.Name);
-        (object? read, string? wanted) = await GodotVariant.ReadAsync(property.Type, text, script: null);
+        (object? read, Words? wanted) = await GodotVariant.ReadAsync(property.Type, text, script: null);
         if (wanted is not null)
         {
-            throw new LiveAppException($"{value.Name} takes {wanted}");
+            throw new LiveAppException(GodotWording.PropertyTakesValue(value.Name, wanted));
         }
         await SetValueAsync(element, value.Name, read);
     }
@@ -1696,7 +1687,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             await SetValueAsync(element, name, resource);
             return;
         }
-        GodotNodePlace place = PlaceOf((ulong)element) ?? throw new LiveAppException($"{name}'s node has left {Name}");
+        GodotNodePlace place = PlaceOf((ulong)element) ?? throw new LiveAppException(GodotWording.NodeHasLeft(name, Name));
         int root = place.Chain.ToList().FindLastIndex(c => c.Scene.Length > 0);
         string below = string.Join('/', place.Chain.Skip(root + 1).Select(c => c.Name));
         Tuning.Set((ulong)element, place, property, resource);

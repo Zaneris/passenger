@@ -94,8 +94,8 @@ public sealed class GodotItemsEditor : Border
         Classes.Add(StyleClasses.Popup);
         Width = PopupFrame.Narrow;
         Padding = PopupFrame.Inset;
-        empty = new EmptyState { Text = Entries ? "No entries" : "No items" };
-        Button add = new() { Content = Entries ? "Add Entry" : "Add Item", HorizontalAlignment = HorizontalAlignment.Left };
+        empty = new EmptyState(Entries ? GodotWording.NoEntries : GodotWording.NoItems);
+        Button add = new() { [ShownWords.ContentProperty] = Entries ? GodotWording.AddEntry : GodotWording.AddItem, HorizontalAlignment = HorizontalAlignment.Left };
         add.Click += (_, _) => IdeErrors.Observe(InTurnAsync(AddAsync));
         Add = add;
         string of = itemType == GodotType.Nil && keyType == GodotType.Nil ? GodotVariant.TypeName(type)
@@ -186,7 +186,7 @@ public sealed class GodotItemsEditor : Border
         Control field = Opens(Listed[index], $"{name}[{index}]", asked, Replaced) is { } opens ? opens
             : Field(Listed[index], asked, text => InTurn(asked, now => SetItemAsync(now, text)));
         Grid.SetColumn(field, 1);
-        Button remove = ToolButtons.Glyph(IconKeys.Close, $"Remove item {index}", () => Remove(asked));
+        Button remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveItem(index), () => Remove(asked));
         Grid.SetColumn(remove, 2);
         row.Children.Add(at);
         row.Children.Add(field);
@@ -204,7 +204,7 @@ public sealed class GodotItemsEditor : Border
             : Field(entry.Value, asked, text => InTurn(asked, now => SetEntryAsync(now, text, key: false)));
         value.Margin = new Thickness(Gaps.Tight, 0, 0, 0);
         Grid.SetColumn(value, 1);
-        Button remove = ToolButtons.Glyph(IconKeys.Close, $"Remove {GodotVariant.Shown(entry.Key, quoted: true)}", () => Remove(asked));
+        Button remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveEntry(GodotVariant.Shown(entry.Key, quoted: true)), () => Remove(asked));
         Grid.SetColumn(remove, 2);
         row.Children.Add(key);
         row.Children.Add(value);
@@ -231,7 +231,7 @@ public sealed class GodotItemsEditor : Border
             Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
             Content = words,
         };
-        ToolTip.SetTip(button, item is GodotObjectId ? $"{named}: its own properties, read and set in the game" : $"{named}: its items, set in the game");
+        button[ShownWords.TipProperty] = item is GodotObjectId ? GodotWording.OwnPropertiesTip(named) : GodotWording.ItemsTip(named);
         button.Click += (_, _) =>
         {
             Control form = item is GodotObjectId held
@@ -338,11 +338,11 @@ public sealed class GodotItemsEditor : Border
 
     /// <summary>A typed item read as <paramref name="of"/> reads it where that is known and reads it, else as the text
     /// reads (a number, true or false, a literal, a vector's numbers, null), else as the words typed.</summary>
-    private static async Task<(object? Value, string? WhyNot)> ReadAsync(GodotType of, bool strict, string text)
+    private static async Task<(object? Value, Words? WhyNot)> ReadAsync(GodotType of, bool strict, string text)
     {
         if (of != GodotType.Nil)
         {
-            (object? value, string? wanted) = await GodotVariant.ReadAsync(of, text, script: null);
+            (object? value, Words? wanted) = await GodotVariant.ReadAsync(of, text, script: null);
             if (wanted is null || strict)
             {
                 return (value, wanted);
@@ -358,10 +358,10 @@ public sealed class GodotItemsEditor : Border
             return;
         }
         GodotType of = itemType != GodotType.Nil ? itemType : GodotVariant.TypeOf(Listed[index]);
-        (object? read, string? wanted) = await ReadAsync(of, itemType != GodotType.Nil, text);
+        (object? read, Words? wanted) = await ReadAsync(of, itemType != GodotType.Nil, text);
         if (wanted is not null)
         {
-            Refused($"{name}[{index}] takes {wanted}");
+            Refused(GodotWording.PropertyTakesValue($"{name}[{index}]", wanted));
             return;
         }
         List<object?> changed = [.. Listed];
@@ -377,15 +377,15 @@ public sealed class GodotItemsEditor : Border
         }
         KeyValuePair<object?, object?> entry = Pairs[index];
         GodotType given = key ? keyType : itemType;
-        (object? read, string? wanted) = await ReadAsync(given != GodotType.Nil ? given : GodotVariant.TypeOf(key ? entry.Key : entry.Value), given != GodotType.Nil, text);
+        (object? read, Words? wanted) = await ReadAsync(given != GodotType.Nil ? given : GodotVariant.TypeOf(key ? entry.Key : entry.Value), given != GodotType.Nil, text);
         if (wanted is not null)
         {
-            Refused($"{(key ? "A key of " : string.Empty)}{name}{(key ? string.Empty : $"[{GodotVariant.Shown(entry.Key, quoted: true)}]")} takes {wanted}");
+            Refused(key ? GodotWording.KeyTakes(name, wanted) : GodotWording.PropertyTakesValue($"{name}[{GodotVariant.Shown(entry.Key, quoted: true)}]", wanted));
             return;
         }
         if (key && Pairs.Where((_, i) => i != index).Any(p => GodotVariant.Same(p.Key, read)))
         {
-            Refused($"{GodotVariant.Shown(read, quoted: true)} is a key of {name} already");
+            Refused(GodotWording.KeyAlready(GodotVariant.Shown(read, quoted: true), name));
             return;
         }
         List<KeyValuePair<object?, object?>> entries = [.. Pairs];
@@ -405,7 +405,7 @@ public sealed class GodotItemsEditor : Border
             GodotType newValue = itemType != GodotType.Nil ? itemType : entries.Count > 0 ? GodotVariant.TypeOf(entries[^1].Value) : GodotType.Nil;
             if (!GodotVariant.TryNewKey(newKey, taken, out object? key) && (keyType != GodotType.Nil || !GodotVariant.TryNewKey(GodotType.String, taken, out key)))
             {
-                Refused($"No new {GodotVariant.TypeName(newKey)} key can be made for {name}");
+                Refused(GodotWording.NoNewKey(GodotVariant.TypeName(newKey), name));
                 return;
             }
             entries.Add(new(key, GodotVariant.Default(newValue)));
@@ -444,7 +444,7 @@ public sealed class GodotItemsEditor : Border
         catch (LiveAppException failed)
         {
             refused?.Invoke();
-            Refused($"{name} was not set: {failed.Message}");
+            Refused(GodotWording.NotSetBecause(name, failed.Why));
             return;
         }
         settled();
@@ -459,7 +459,7 @@ public sealed class GodotItemsEditor : Border
         return held;
     }
 
-    private void Refused(string why)
+    private void Refused(Words why)
     {
         tuner.Say(why);
         Show(shown);
@@ -497,7 +497,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         Width = PopupFrame.Medium;
         Padding = PopupFrame.Inset;
         title = new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = property, TextTrimming = TextTrimming.CharacterEllipsis };
-        words.Text = $"Reading {property}'s properties…";
+        words.Say(GodotWording.ReadingProperties(property));
         Child = new StackPanel
         {
             Spacing = Gaps.Small,
@@ -524,7 +524,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         }
         catch (LiveAppException failed)
         {
-            words.Text = $"{property}'s properties could not be read: {failed.Message}";
+            words.Say(GodotWording.PropertiesUnread(property, failed.Why));
         }
     }
 
@@ -538,7 +538,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         }
         catch (LiveAppException failed)
         {
-            words.Text = $"{property}'s properties could not be read: {failed.Message}";
+            words.Say(GodotWording.PropertiesUnread(property, failed.Why));
         }
     }
 
@@ -546,7 +546,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
     {
         List<GodotProperty> shown = [.. state.Properties.Where(p => p.Name is not ("script" or "resource_path" or "resource_name" or "resource_local_to_scene" or "resource_scene_unique_id"))];
         words.IsVisible = shown.Count == 0;
-        words.Text = "It has no properties to show";
+        words.Say(GodotWording.NoPropertiesToShow);
         if (title.Text is { } named && !named.Contains(':', StringComparison.Ordinal))
         {
             title.Text = $"{named}: {state.Class}";
@@ -570,7 +570,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
                 row.Typed.Text = GodotVariant.Shown(property.Value);
             }
             row.Shown.Text = GodotVariant.Shown(property.Value);
-            ToolTip.SetTip(row.Shown, game.WhyNotSet((long)state.Id, property.Name) ?? GodotVariant.Shown(property.Value));
+            row.Shown[ShownWords.TipProperty] = game.WhyNotSet((long)state.Id, property.Name) ?? Words.Verbatim(GodotVariant.Shown(property.Value));
         }
     }
 
@@ -610,10 +610,10 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         {
             return;
         }
-        (object? read, string? wanted) = await GodotVariant.ReadAsync(property.Type, text, script: null);
+        (object? read, Words? wanted) = await GodotVariant.ReadAsync(property.Type, text, script: null);
         if (wanted is not null)
         {
-            tuner.Say($"{name} takes {wanted}");
+            tuner.Say(GodotWording.PropertyTakesValue(name, wanted));
             return;
         }
         try
@@ -622,7 +622,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         }
         catch (LiveAppException failed)
         {
-            tuner.Say($"{name} was not set: {failed.Message}");
+            tuner.Say(GodotWording.NotSetBecause(name, failed.Why));
             return;
         }
         Settled(resource);
@@ -645,7 +645,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         }
         catch (LiveAppException failed)
         {
-            tuner.Say($"The resource's properties could not be read again: {failed.Message}");
+            tuner.Say(GodotWording.ResourceUnreadAgain(failed.Why));
         }
     }
 
@@ -666,5 +666,5 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         slot.IsVisible = false;
     }
 
-    public void Say(string words) => tuner.Say(words);
+    public void Say(Words words) => tuner.Say(words);
 }

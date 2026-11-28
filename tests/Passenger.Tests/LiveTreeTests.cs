@@ -227,7 +227,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
             MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
             Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
             Ui.WaitFor(() => window.LiveApp is { State: LiveAppState.Refused }, () => $"the app's inspector refused for its socket's path, not {window.LiveApp?.State}");
-            Assert.Contains("a Unix socket's address holds", window.LiveApp!.Problem, StringComparison.Ordinal);
+            Assert.Contains("a Unix socket's address holds", window.LiveApp!.Problem?.English, StringComparison.Ordinal);
             Ui.WaitFor(() => window.LiveTree.PlaceholderText?.Contains("runs uninspected", StringComparison.Ordinal) == true,
                 () => $"the Live Visual Tree saying why it has no tree, where it says {window.LiveTree.PlaceholderText}");
             Ui.WaitFor(() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("Passenger's inspector is not in this app", StringComparison.Ordinal),

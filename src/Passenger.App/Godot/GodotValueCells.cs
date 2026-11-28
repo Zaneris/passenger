@@ -27,7 +27,7 @@ public interface IGodotTuner
 
     void ClosePopup();
 
-    void Say(string words);
+    void Say(Words words);
 }
 
 /// <summary>Where a value editor's values come from and go: a running game's nodes (<see cref="GodotGame"/>), or a scene's
@@ -38,7 +38,7 @@ public interface IGodotValues
     GodotProperty? PropertyOf(long element, string name);
 
     /// <summary>Why a property shown cannot be set, or null where it can.</summary>
-    string? WhyNotSet(long element, string name);
+    Words? WhyNotSet(long element, string name);
 
     /// <summary>A value an editor gave: <paramref name="settles"/> once the person lets go (a drag's end, a choice made), where
     /// a value moved before is only shown. Throws a <see cref="LiveAppException"/> saying why it was not set.</summary>
@@ -68,7 +68,7 @@ internal sealed class GodotValueCell : LiveValueCell
     private readonly Panel editor = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel note = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small };
     private readonly TextBlock changed = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button keep = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, Content = "Keep" };
+    private readonly Button keep = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = GodotWording.Keep };
 
     private CheckBox? check;
     private (DockPanel Panel, ValueSlider Track, ScrubField Number)? range;
@@ -98,7 +98,7 @@ internal sealed class GodotValueCell : LiveValueCell
         note.Children.Add(mark);
         note.Children.Add(changed);
         note.Children.Add(keep);
-        ToolTip.SetTip(keep, "Write this value where it comes from: its node's line in its scene, or its default in the C# that exports it");
+        keep[ShownWords.TipProperty] = GodotWording.KeepTip;
         keep.Click += (_, _) =>
         {
             if (property is { } shown && values.TunedOf(element, shown.Name) is { Changed: true } tuned)
@@ -122,7 +122,7 @@ internal sealed class GodotValueCell : LiveValueCell
             return (false, notes);
         }
         hint = GodotHints.Of(property);
-        string? whyNot = values.WhyNotSet(element, value.Name);
+        Words? whyNot = values.WhyNotSet(element, value.Name);
         // A resource's own properties are read and set by its id, however the node holds it.
         bool ownProperties = values is GodotGame && hint is { Editing: GodotEditing.Resource, PathString: false } && property.Value is string { Length: > 0 } or GodotObjectId;
         if (hint.Editing == GodotEditing.Text || whyNot is not null && !ownProperties || values is not GodotGame && hint.Editing is GodotEditing.Resource or GodotEditing.Items or GodotEditing.Entries)
@@ -157,8 +157,8 @@ internal sealed class GodotValueCell : LiveValueCell
     /// <summary>The note's words for a value changed: what it was, Keep beside them.</summary>
     private bool Noted(GodotTuned tuned)
     {
-        changed.Text = $"Changed from {Written(tuned.Original)}";
-        ToolTip.SetTip(changed, $"{tuned.Name} was {Written(tuned.Original)} before it was set; it is {Written(tuned.Value)} now");
+        ShownWords.Set(changed, TextBlock.TextProperty, GodotWording.ChangedFrom(Written(tuned.Original)));
+        changed[ShownWords.TipProperty] = GodotWording.ChangedTip(tuned.Name, Written(tuned.Original), Written(tuned.Value));
         return true;
     }
 
@@ -235,7 +235,7 @@ internal sealed class GodotValueCell : LiveValueCell
         rangeSlider.Show(now);
         rangeNumber.Show(now);
         string unit = given.Suffix is { Length: > 0 } suffix ? $" {suffix}" : given.Degrees ? "°" : string.Empty;
-        ToolTip.SetTip(rangeSlider, $"From {GodotText.Number(given.Min)}{unit} to {GodotText.Number(given.Max)}{unit}{(given.OrGreater ? ", or more as typed" : string.Empty)}");
+        rangeSlider[ShownWords.TipProperty] = GodotWording.RangeTip($"{GodotText.Number(given.Min)}{unit}", $"{GodotText.Number(given.Max)}{unit}", given.OrGreater ? "true" : "false");
         return rangePanel;
     }
 
@@ -307,7 +307,7 @@ internal sealed class GodotValueCell : LiveValueCell
                 Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { swatch, hex } },
             });
-            ToolTip.SetTip(button, values is GodotGame ? "Pick a colour: the game takes each one as the pointer moves" : "Pick a colour: the scene is written once one is chosen");
+            button[ShownWords.TipProperty] = values is GodotGame ? GodotWording.PickColourGame : GodotWording.PickColourScene;
             button.Click += (_, _) => PickColour(button);
             colour = (button, swatch, hex);
         }
@@ -417,7 +417,7 @@ internal sealed class GodotValueCell : LiveValueCell
 
     /// <summary>A resource's thumbnail and name, which opens the project's resources where the node takes another
     /// (<paramref name="whyNot"/> null), and its Properties, which opens its own where it holds one.</summary>
-    private Control ShowResource(object? value, string? whyNot, bool ownProperties)
+    private Control ShowResource(object? value, Words? whyNot, bool ownProperties)
     {
         if (resource is null)
         {
@@ -431,17 +431,17 @@ internal sealed class GodotValueCell : LiveValueCell
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { thumbnail, name } },
             };
             button.Click += (_, _) => PickResource(button);
-            Button properties = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, Content = "Properties", Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            Button properties = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = GodotWording.Properties, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             properties.Click += (_, _) => EditResource(properties);
             DockPanel.SetDock(properties, Dock.Right);
             DockPanel panel = Add(new DockPanel { Children = { properties, button } });
             resource = (panel, button, thumbnail, name, properties);
         }
         string? path = value as string;
-        resource.Value.Name.Text = path is { Length: > 0 } ? Path.GetFileName(path) : value is null ? "None" : GodotVariant.Shown(value);
-        ToolButtons.Grey(resource.Value.Button, whyNot, path is { Length: > 0 } ? $"{path}: choose another of the project's" : "Choose one of the project's");
+        ShownWords.Set(resource.Value.Name, TextBlock.TextProperty, path is { Length: > 0 } ? Words.Verbatim(Path.GetFileName(path)) : value is null ? GodotWording.None : Words.Verbatim(GodotVariant.Shown(value)));
+        ToolButtons.Grey(resource.Value.Button, whyNot, path is { Length: > 0 } ? GodotWording.ChooseAnother(path) : GodotWording.ChooseOne);
         resource.Value.Properties.IsVisible = ownProperties;
-        ToolTip.SetTip(resource.Value.Properties, "Its own properties, read and set in the game: a resource several nodes hold changes in each");
+        resource.Value.Properties[ShownWords.TipProperty] = GodotWording.ResourcePropertiesTip;
         IdeErrors.Observe(ThumbnailAsync(resource.Value.Thumbnail, path));
         return resource.Value.Panel;
     }
@@ -479,7 +479,7 @@ internal sealed class GodotValueCell : LiveValueCell
         }
         items.Value.Words.Text = GodotVariant.Shown(value);
         int count = hint.Editing == GodotEditing.Entries ? (value as GodotDictionary)?.Entries.Count ?? 0 : GodotVariant.Items(value)?.Count ?? 0;
-        ToolTip.SetTip(items.Value.Button, hint.Editing == GodotEditing.Entries ? $"{Plural.Of(count, "entry", "entries")}: set its keys and values" : $"{Plural.Of(count, "item")}: set them");
+        items.Value.Button[ShownWords.TipProperty] = hint.Editing == GodotEditing.Entries ? GodotWording.EntriesTip(count) : GodotWording.ItemsCountTip(count);
         return items.Value.Button;
     }
 
@@ -528,7 +528,7 @@ internal sealed class GodotValueCell : LiveValueCell
         }
         catch (LiveAppException failed)
         {
-            tuner.Say($"{name} was not set: {failed.Message}");
+            tuner.Say(GodotWording.NotSetBecause(name, failed.Why));
             return;
         }
         tuner.Settled(at);
@@ -572,7 +572,7 @@ internal sealed class GodotValueCell : LiveValueCell
         catch (LiveAppException failed)
         {
             pending = null;
-            tuner.Say($"The value was not set: {failed.Message}");
+            tuner.Say(GodotWording.ValueNotSet(failed.Why));
         }
         finally
         {

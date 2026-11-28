@@ -731,7 +731,7 @@ public sealed class DockingTests
         dock.Show(ToolWindowIds.LiveTree);
         Ui.Settle();
         Assert.Contains(window.LiveTree, dock.GetVisualDescendants());
-        Assert.Contains(window.LiveTree.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == Passenger.App.LiveTree.LiveTreeController.NothingShown);
+        Assert.Contains(window.LiveTree.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == Passenger.App.LiveTree.LiveTreeController.NothingShown.English);
         dock.Hide(ToolWindowIds.LiveTree);
         Ui.Settle();
 

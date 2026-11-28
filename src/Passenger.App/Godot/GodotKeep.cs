@@ -38,9 +38,9 @@ public sealed class GodotKeeping(Func<string, (string File, string Text)?> read)
 
     /// <summary>A value planned by <paramref name="plan"/> on the files as those planned so far leave them, read through what
     /// it is given; WhyNot says why it cannot be kept.</summary>
-    public (GodotKept? Kept, string? WhyNot) Add(Func<Func<string, (string File, string Text)?>, (GodotKept? Kept, string? WhyNot)> plan)
+    public (GodotKept? Kept, Words? WhyNot) Add(Func<Func<string, (string File, string Text)?>, (GodotKept? Kept, Words? WhyNot)> plan)
     {
-        (GodotKept? kept, string? whyNot) = plan(Read);
+        (GodotKept? kept, Words? whyNot) = plan(Read);
         if (kept is null)
         {
             return (null, whyNot);
@@ -48,7 +48,7 @@ public sealed class GodotKeeping(Func<string, (string File, string Text)?> read)
         List<GodotKept> moved = [.. planned.Select(p => PathNames.Same(p.File, kept.File) ? p with { Line = LineAfter(p.Line, kept) } : p)];
         if (kept.Before != kept.After && moved.Any(p => p.Line == kept.Line && p.After == kept.Before && PathNames.Same(p.File, kept.File)))
         {
-            return (null, $"another value is kept on that line of {System.IO.Path.GetFileName(kept.File)}");
+            return (null, GodotWording.KeptOnThatLine(System.IO.Path.GetFileName(kept.File)));
         }
         planned = [.. moved, kept];
         string was = files.TryGetValue(kept.File, out (string Was, string Now) earlier) ? earlier.Was : kept.Was;
@@ -77,7 +77,7 @@ public static class GodotKeep
     /// <summary>How a value is written where it is kept: the scene's line, or the edits that keep it, from the file's text
     /// as <paramref name="read"/> reads a <c>res://</c> path (its file and text, open or on disk; null where there is
     /// none), a script parsed with its file's options. WhyNot says why it cannot be kept.</summary>
-    public static (GodotKept? Kept, string? WhyNot) Plan(GodotNodePlace place, string property, object? value, GodotProperty? declared,
+    public static (GodotKept? Kept, Words? WhyNot) Plan(GodotNodePlace place, string property, object? value, GodotProperty? declared,
         Func<string, (string File, string Text)?> read, Func<string, CSharpParseOptions> parsing)
     {
         List<(string Scene, string Path)> scenes = [];
@@ -112,34 +112,34 @@ public static class GodotKeep
         };
         if (owner is not { } at || read(at.Scene) is not ({ } ownerFile, { } ownerText))
         {
-            return (null, $"{node} is in no scene of the project's: the game made it as it ran, so no scene keeps its values");
+            return (null, GodotWording.InNoScene(node));
         }
         return NodeIn(GodotFile.Parse(ownerText), at.Path) is { } written
             ? InScene(ownerFile, ownerText, written, property, value, declared)
-            : (null, $"{node} is not written in {System.IO.Path.GetFileName(ownerFile)}: the game made it as it ran, so no scene keeps its values");
+            : (null, GodotWording.NotWrittenIn(node, System.IO.Path.GetFileName(ownerFile)));
     }
 
     /// <summary>How a value of a resource's own property is written where the resource is: its file's <c>[resource]</c> section
     /// (<c>res://grass.tres</c>), or its <c>[sub_resource]</c> in the scene or resource that holds it, by its id there
     /// (<c>res://main.tscn::StyleBoxFlat_x1y2</c>), read as <see cref="Plan"/> reads; WhyNot says why it cannot be kept.</summary>
-    public static (GodotKept? Kept, string? WhyNot) InResource(string resource, string property, object? value, GodotProperty? declared,
+    public static (GodotKept? Kept, Words? WhyNot) InResource(string resource, string property, object? value, GodotProperty? declared,
         Func<string, (string File, string Text)?> read)
     {
         if (!resource.StartsWith(GodotResPaths.Scheme, StringComparison.Ordinal))
         {
-            return (null, "its resource was made as the game ran, so no file of the project's keeps its values");
+            return (null, GodotWording.ResourceMadeAsRan);
         }
         int split = resource.IndexOf("::", StringComparison.Ordinal);
         string path = split < 0 ? resource : resource[..split];
         string? id = split < 0 ? null : resource[(split + 2)..];
         if (read(path) is not ({ } file, { } text))
         {
-            return (null, $"{path} is not a file of the project's");
+            return (null, GodotWording.NotProjectsFile(path));
         }
         GodotFile parsed = GodotFile.Parse(text);
         GodotSection? section = id is null ? parsed.Resource : parsed.Sections.FirstOrDefault(s => s.Tag == "sub_resource" && s.Text("id") == id);
         return section is null
-            ? (null, id is null ? $"{System.IO.Path.GetFileName(file)} has no [resource] section to keep it in" : $"{System.IO.Path.GetFileName(file)} writes no resource {id} to keep it in")
+            ? (null, id is null ? GodotWording.NoResourceSection(System.IO.Path.GetFileName(file)) : GodotWording.NoResourceWritten(System.IO.Path.GetFileName(file), id))
             : InScene(file, text, section, property, value, declared);
     }
 
@@ -148,7 +148,7 @@ public static class GodotKeep
 
     /// <summary>A value written in a node's section of a scene: its property's value replaced where the section sets it,
     /// else a line added after the section's last; a resource by an external resource, the scene's own or one added.</summary>
-    public static (GodotKept? Kept, string? WhyNot) InScene(string file, string text, GodotSection section, string property, object? value, GodotProperty? declared)
+    public static (GodotKept? Kept, Words? WhyNot) InScene(string file, string text, GodotSection section, string property, object? value, GodotProperty? declared)
     {
         string lineEnding = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         List<TextEdit> edits = [];
@@ -178,7 +178,7 @@ public static class GodotKeep
         }
         if (written is null)
         {
-            return (null, $"{property} holds a {declared?.Type.ToString() ?? "value"} a scene does not write as text");
+            return (null, declared is null ? GodotWording.HoldsValueNotWritten(property) : GodotWording.HoldsTypeNotWritten(property, declared.Type.ToString()));
         }
         TextSnapshot snapshot = TextSnapshot.From(text);
         int at;

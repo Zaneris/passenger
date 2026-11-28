@@ -1184,4 +1184,496 @@
     <value>Reading the project's style</value>
     <comment>Write C# Script Templates for Godot: its first stage, reading the project's .editorconfig.</comment>
   </data>
+  <data name="KeptOnThatLine" xml:space="preserve">
+    <value>another value is kept on that line of {file}</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: two values would be written on one line.</comment>
+  </data>
+  <data name="InNoScene" xml:space="preserve">
+    <value>{node} is in no scene of the project's: the game made it as it ran, so no scene keeps its values</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the node is not in a scene.</comment>
+  </data>
+  <data name="NotWrittenIn" xml:space="preserve">
+    <value>{node} is not written in {file}: the game made it as it ran, so no scene keeps its values</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the node is not written in its scene's file.</comment>
+  </data>
+  <data name="ResourceMadeAsRan" xml:space="preserve">
+    <value>its resource was made as the game ran, so no file of the project's keeps its values</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the resource is not in a file.</comment>
+  </data>
+  <data name="NotProjectsFile" xml:space="preserve">
+    <value>{path} is not a file of the project's</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the resource's file is outside the project.</comment>
+  </data>
+  <data name="NoResourceSection" xml:space="preserve">
+    <value>{file} has no [resource] section to keep it in</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the resource file has no [resource] section, Godot's name.</comment>
+  </data>
+  <data name="NoResourceWritten" xml:space="preserve">
+    <value>{file} writes no resource {id} to keep it in</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the scene writes no sub_resource of that id.</comment>
+  </data>
+  <data name="HoldsValueNotWritten" xml:space="preserve">
+    <value>{property} holds a value a scene does not write as text</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the property's value cannot be written in a scene.</comment>
+  </data>
+  <data name="HoldsTypeNotWritten" xml:space="preserve">
+    <value>{property} holds a {type} a scene does not write as text</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the property's value of a Godot type ({type}) cannot be written in a scene.</comment>
+  </data>
+  <data name="ChooseResource" xml:space="preserve">
+    <value>Choose a Resource</value>
+    <comment>A Godot resource property's chooser: its title and its search box's name.</comment>
+  </data>
+  <data name="FilterClasses" xml:space="preserve">
+    <value>Filter {classes}</value>
+    <comment>A Godot resource property's chooser: its search box, naming the resource classes it lists.</comment>
+  </data>
+  <data name="FilterResources" xml:space="preserve">
+    <value>Filter resources</value>
+    <comment>A Godot resource property's chooser: its search box.</comment>
+  </data>
+  <data name="LookingForResources" xml:space="preserve">
+    <value>Looking for the project's resources…</value>
+    <comment>A Godot resource property's chooser while it lists the project's files.</comment>
+  </data>
+  <data name="NoResourceToTake" xml:space="preserve">
+    <value>The project has no resource it may take</value>
+    <comment>A Godot resource property's chooser with nothing to offer.</comment>
+  </data>
+  <data name="NoResourceMatches" xml:space="preserve">
+    <value>No resource's path has those letters</value>
+    <comment>A Godot resource property's chooser whose search matches nothing.</comment>
+  </data>
+  <data name="LineAdded" xml:space="preserve">
+    <value>{place}, a line added</value>
+    <comment>Keeping values set in a running Godot game: the preview of a write: a line added at the file and line.</comment>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Keeping values set in a running Godot game: the preview's button that writes the values.</comment>
+  </data>
+  <data name="KeepAllLink" xml:space="preserve">
+    <value>Keep All…</value>
+    <comment>Keeping values set in a running Godot game: the list of a game's values not kept: the button keeping them all.</comment>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Discard</value>
+    <comment>Keeping values set in a running Godot game: the list of a game's values not kept: the button letting them go.</comment>
+  </data>
+  <data name="DiscardTip" xml:space="preserve">
+    <value>Let go of these values, writing none of them</value>
+    <comment>Keeping values set in a running Godot game: the Discard button's tip.</comment>
+  </data>
+  <data name="EndedUnkept" xml:space="preserve">
+    <value>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them:</value>
+    <comment>Keeping values set in a running Godot game: over the list of a game's values not kept.</comment>
+  </data>
+  <data name="EndedUnkeptNext" xml:space="preserve">
+    <value>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them: {next} come next.</value>
+    <comment>Keeping values set in a running Godot game: over the list of a game's values not kept; {next} lists the other games' values waiting (Main's and Level's).</comment>
+  </data>
+  <data name="KeepLink" xml:space="preserve">
+    <value>Keep…</value>
+    <comment>Keeping values set in a running Godot game: a value's link keeping it.</comment>
+  </data>
+  <data name="KeepValue" xml:space="preserve">
+    <value>Keep {value}</value>
+    <comment>Keeping values set in a running Godot game: the name of a value's keeping in Undo and its preview's title; {value} is the node and property (Player.speed).</comment>
+  </data>
+  <data name="KeepAllCounted" xml:space="preserve">
+    <value>Keep All ({count, number})…</value>
+    <comment>Keeping values set in a running Godot game: the link keeping all of a node's changed values.</comment>
+  </data>
+  <data name="KeepAllOf" xml:space="preserve">
+    <value>Keep All of {name}</value>
+    <comment>Keeping values set in a running Godot game: the name of keeping all values in Undo and its preview's title; {name} is the node or the game.</comment>
+  </data>
+  <data name="EndedUnkeptListed" xml:space="preserve">
+    <value>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept: the Live Visual Tree lists them to keep</value>
+    <comment>Keeping values set in a running Godot game: the status bar's words as a game ends with values not kept.</comment>
+  </data>
+  <data name="NotKept" xml:space="preserve">
+    <value>{value} is not kept: {why}</value>
+    <comment>Keeping values set in a running Godot game: why a value cannot be kept; {value} is the node and property.</comment>
+  </data>
+  <data name="KeptOne" xml:space="preserve">
+    <value>Kept {property} in {place}</value>
+    <comment>Keeping values set in a running Godot game: done; {place} is the file and line.</comment>
+  </data>
+  <data name="KeptMany" xml:space="preserve">
+    <value>Kept {count, plural, one {# value} other {# values}} in {files}</value>
+    <comment>Keeping values set in a running Godot game: done; {files} lists the files written.</comment>
+  </data>
+  <data name="EditorHoldsLoop" xml:space="preserve">
+    <value>Godot's editor holds {game}'s loop and its picking: pause, step and pick nodes in its Game view</value>
+    <comment>Why the Live Visual Tree's game tools are greyed for a game Godot's editor plays; Game view is Godot's.</comment>
+  </data>
+  <data name="NoPicture" xml:space="preserve">
+    <value>Godot took no picture of {game}: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is Godot's words.</comment>
+  </data>
+  <data name="HelperFailed" xml:space="preserve">
+    <value>Passenger's helper in {game} failed: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is Godot's words; the helper is the node Passenger adds to the game.</comment>
+  </data>
+  <data name="GivenUp" xml:space="preserve">
+    <value>{game} did not answer within the {while} an agent's call on it has, waiting {what}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: an agent's call ran out of time; {what} is what it waited for (WaitingTo…'s words).</comment>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>{game} is not connected</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the game is not connected.</comment>
+  </data>
+  <data name="WaitingToTell" xml:space="preserve">
+    <value>to tell it {messages} behind another message that its connection had not taken</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words; {messages} names Godot's messages.</comment>
+  </data>
+  <data name="WaitingToTake" xml:space="preserve">
+    <value>for its connection to take {messages}, which it would not: Passenger let go of the connection</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</comment>
+  </data>
+  <data name="CouldNotBeTold" xml:space="preserve">
+    <value>{game} could not be told: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</comment>
+  </data>
+  <data name="PausedBeforeScene" xml:space="preserve">
+    <value>{game} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_continue</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_continue is an agent's tool.</comment>
+  </data>
+  <data name="NoSceneOpened" xml:space="preserve">
+    <value>{game} has opened no scene in the {while} since it connected, and Passenger's helper comes into the game beside one</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no scene opened in time.</comment>
+  </data>
+  <data name="PausedBeforeHelper" xml:space="preserve">
+    <value>{game} is paused in a script before Passenger's helper came into it, which it does once the game runs on</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: paused before the helper came in.</comment>
+  </data>
+  <data name="StoppedBeforeHelper" xml:space="preserve">
+    <value>{game} stopped under the debugger before Passenger's helper came into it, which it does once the game runs on: debug_state says where</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_state is an agent's tool.</comment>
+  </data>
+  <data name="WaitingForLoop" xml:space="preserve">
+    <value>for it to run its loop, before which Passenger's helper cannot come into its tree</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</comment>
+  </data>
+  <data name="RanNoLoop" xml:space="preserve">
+    <value>{game} ran no loop in {while}, its tree setting nodes up all that time (a node's _ready running, or a script stopped in one), where Godot adds no node: Passenger's helper comes in once the game has run its loop</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: _ready is Godot's method.</comment>
+  </data>
+  <data name="StoppedBeforeAnswer" xml:space="preserve">
+    <value>{game} stopped under the debugger before it answered{with, select, true { {what}} other {}}, as it ran what it was asked: debug_state says where, and it answers once it runs on</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {what} is what it was asked for (WithItsPicture's words).</comment>
+  </data>
+  <data name="WaitingToAnswer" xml:space="preserve">
+    <value>for it to answer{with, select, true { {what}} other {}}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</comment>
+  </data>
+  <data name="PausedAnswersLater" xml:space="preserve">
+    <value>{game} is paused, and answers once it runs</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: paused in the debugger.</comment>
+  </data>
+  <data name="StoppedInEditor" xml:space="preserve">
+    <value>{game} is stopped at a GDScript breakpoint in Godot's editor, and answers once it goes on there</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: stopped in Godot's editor.</comment>
+  </data>
+  <data name="DidNotAnswerIn" xml:space="preserve">
+    <value>{game} did not answer{with, select, true { {what}} other {}} in {while}{heard, select, true {, though it went on sending its other messages, the last {ago} ago} other {, and sent nothing else meanwhile}}{raised, select, true {; the last error it raised meanwhile: {error}} other {}}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no answer in time; {what} is what it was asked for, {ago} how long since it last sent anything, {error} Godot's words for its last error.</comment>
+  </data>
+  <data name="WithItsPicture" xml:space="preserve">
+    <value>with its picture</value>
+    <comment>What a Godot game was asked for, said after did not answer.</comment>
+  </data>
+  <data name="WithItsSceneTree" xml:space="preserve">
+    <value>with its scene tree</value>
+    <comment>What a Godot game was asked for, said after did not answer.</comment>
+  </data>
+  <data name="WithNodesProperties" xml:space="preserve">
+    <value>with the node's properties</value>
+    <comment>What a Godot game was asked for, said after did not answer.</comment>
+  </data>
+  <data name="HelpersCall" xml:space="preserve">
+    <value>Passenger's helper's {call}</value>
+    <comment>What a Godot game was asked for, said after did not answer: a call of Passenger's helper; {call} is its name.</comment>
+  </data>
+  <data name="PictureNotRead" xml:space="preserve">
+    <value>{game}'s picture was not read: its answer named {path}, {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the picture's file was refused; {why} says why.</comment>
+  </data>
+  <data name="PictureUnread" xml:space="preserve">
+    <value>{game}'s picture could not be read from {path}: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</comment>
+  </data>
+  <data name="NoSceneUnderRoot" xml:space="preserve">
+    <value>{game} has no scene open once under its root, beside which Passenger's helper comes into the game</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no scene for the helper.</comment>
+  </data>
+  <data name="HelperUnwritten" xml:space="preserve">
+    <value>Passenger's helper could not be written for {game}: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</comment>
+  </data>
+  <data name="HelperSaidNotWhy" xml:space="preserve">
+    <value>Passenger's helper in {game} did not say why it could not</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the helper refused without words.</comment>
+  </data>
+  <data name="HelperFreed" xml:space="preserve">
+    <value>{game} freed Passenger's helper before it answered its {call}: the next call brings it in again</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the game freed the helper's node.</comment>
+  </data>
+  <data name="HelperValuesUnread" xml:space="preserve">
+    <value>Passenger's helper in {game} answered with values Passenger could not read</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: unreadable values.</comment>
+  </data>
+  <data name="HelperNoObject" xml:space="preserve">
+    <value>Passenger's helper in {game} said no object for {property}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no object held by the property.</comment>
+  </data>
+  <data name="NoCollisionShape" xml:space="preserve">
+    <value>no collision shape at this point: a headless game picks only nodes with one</value>
+    <comment>Why Select Element picked nothing in a game drawing nothing.</comment>
+  </data>
+  <data name="ShapeNotTaken" xml:space="preserve">
+    <value>{node}'s shape is at this point, which Godot's pick did not take</value>
+    <comment>Why Select Element picked nothing in a game drawing nothing: a node's collision shape is there.</comment>
+  </data>
+  <data name="LoopRunsHoldIt" xml:space="preserve">
+    <value>{game}'s loop runs: hold it to step it a frame</value>
+    <comment>Why Next Frame did nothing.</comment>
+  </data>
+  <data name="HelperNoFrame" xml:space="preserve">
+    <value>Passenger's helper in {game} said no frame count</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no frame count.</comment>
+  </data>
+  <data name="NoProjectScript" xml:space="preserve">
+    <value>A node with no script of the project's</value>
+    <comment>The Live Visual Tree's details of a Godot node with no script of the project's.</comment>
+  </data>
+  <data name="GettersRan" xml:space="preserve">
+    <value>Godot runs a script's getters to read its node: {getters} ran as this was read, and run again on each read</value>
+    <comment>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</comment>
+  </data>
+  <data name="NotAPropertyRead" xml:space="preserve">
+    <value>{property} is not one of the node's properties as last read</value>
+    <comment>Why a Godot node's property cannot be set.</comment>
+  </data>
+  <data name="SetThroughScene" xml:space="preserve">
+    <value>{property} is set through its scene, which {class} is in none of</value>
+    <comment>Why a Godot node's resource property cannot be set: the node is in no scene.</comment>
+  </data>
+  <data name="NotSetFromHere" xml:space="preserve">
+    <value>{property} is a {type}{readOnly, select, true {, read-only} other {}}, which is not set from here</value>
+    <comment>Why a Godot node's property cannot be set; {type} is Godot's type.</comment>
+  </data>
+  <data name="PropertyTakesValue" xml:space="preserve">
+    <value>{property} takes {wanted}</value>
+    <comment>Why a value typed for a Godot property was refused; {wanted} says what it takes (a whole number).</comment>
+  </data>
+  <data name="NodeHasLeft" xml:space="preserve">
+    <value>{node}'s node has left {game}</value>
+    <comment>Why a Godot node's value could not be set: the node is gone.</comment>
+  </data>
+  <data name="HeadlessOnXvfb" xml:space="preserve">
+    <value>{game} runs headless, and Godot draws nothing for a headless game, so there is no picture of it: an agent's own Passenger draws its games on Linux on an X server of its own that shows nowhere, Xvfb, {xvfb, select, missing {which is not installed here: install it (the xvfb package), then run the game again} other {which did not start here (Passenger's log says why)}}</value>
+    <comment>Why a Godot game has no picture, for an agent's Passenger on Linux; Xvfb is the X server's name.</comment>
+  </data>
+  <data name="HeadlessUnseen" xml:space="preserve">
+    <value>{game} runs headless, as every Godot game a Passenger nobody sees starts does (an agent's own, a test's, a screenshot's), and Godot draws nothing for a headless game, so there is no picture of it: a person's Passenger runs it with a window</value>
+    <comment>Why a Godot game has no picture.</comment>
+  </data>
+  <data name="HeadlessByArgument" xml:space="preserve">
+    <value>{game} runs headless (--headless among its arguments), and Godot draws nothing for a headless game, so there is no picture of it: run it without --headless to take one</value>
+    <comment>Why a Godot game has no picture; --headless is Godot's argument.</comment>
+  </data>
+  <data name="OrGdscript" xml:space="preserve">
+    <value>{wanted}, or GDScript that reads as one ({error})</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): its type's value, or GDScript the paused game reads; {error} is Godot's words.</comment>
+  </data>
+  <data name="TrueOrFalse" xml:space="preserve">
+    <value>true or false</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a bool's words, written as GDScript writes them.</comment>
+  </data>
+  <data name="AWholeNumber" xml:space="preserve">
+    <value>a whole number</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): an int's.</comment>
+  </data>
+  <data name="ANumber" xml:space="preserve">
+    <value>a number</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a float's.</comment>
+  </data>
+  <data name="NotSetFromText" xml:space="preserve">
+    <value>a {type} is not set from text</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text sets; {type} is Godot's type.</comment>
+  </data>
+  <data name="NumbersApart" xml:space="preserve">
+    <value>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</comment>
+  </data>
+  <data name="AQuotedString" xml:space="preserve">
+    <value>a quoted string</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a string's.</comment>
+  </data>
+  <data name="ATypeCall" xml:space="preserve">
+    <value>a {type}(…)</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a value written as its type's constructor; {type} is Godot's type.</comment>
+  </data>
+  <data name="NotReadFromText" xml:space="preserve">
+    <value>a {type} is not read from text</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text reads; {type} is Godot's type.</comment>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>No entries</value>
+    <comment>A Godot value's editor in the properties pane: an empty dictionary's list.</comment>
+  </data>
+  <data name="NoItems" xml:space="preserve">
+    <value>No items</value>
+    <comment>A Godot value's editor in the properties pane: an empty array's list.</comment>
+  </data>
+  <data name="AddEntry" xml:space="preserve">
+    <value>Add Entry</value>
+    <comment>A Godot value's editor in the properties pane: a dictionary's button adding an entry.</comment>
+  </data>
+  <data name="AddItem" xml:space="preserve">
+    <value>Add Item</value>
+    <comment>A Godot value's editor in the properties pane: an array's button adding an item.</comment>
+  </data>
+  <data name="RemoveItem" xml:space="preserve">
+    <value>Remove item {index, number}</value>
+    <comment>A Godot value's editor in the properties pane: an array item's remove button's tip.</comment>
+  </data>
+  <data name="RemoveEntry" xml:space="preserve">
+    <value>Remove {key}</value>
+    <comment>A Godot value's editor in the properties pane: a dictionary entry's remove button's tip; {key} is the entry's key.</comment>
+  </data>
+  <data name="OwnPropertiesTip" xml:space="preserve">
+    <value>{name}: its own properties, read and set in the game</value>
+    <comment>A Godot value's editor in the properties pane: the tip of an object item's button.</comment>
+  </data>
+  <data name="ItemsTip" xml:space="preserve">
+    <value>{name}: its items, set in the game</value>
+    <comment>A Godot value's editor in the properties pane: the tip of an array or dictionary item's button.</comment>
+  </data>
+  <data name="KeyTakes" xml:space="preserve">
+    <value>A key of {name} takes {wanted}</value>
+    <comment>A Godot value's editor in the properties pane: a typed key was refused; {wanted} is what it takes.</comment>
+  </data>
+  <data name="KeyAlready" xml:space="preserve">
+    <value>{key} is a key of {name} already</value>
+    <comment>A Godot value's editor in the properties pane: a typed key was refused.</comment>
+  </data>
+  <data name="NoNewKey" xml:space="preserve">
+    <value>No new {type} key can be made for {name}</value>
+    <comment>A Godot value's editor in the properties pane: Add Entry found no key to make.</comment>
+  </data>
+  <data name="NotSetBecause" xml:space="preserve">
+    <value>{name} was not set: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a value was refused by the game.</comment>
+  </data>
+  <data name="ReadingProperties" xml:space="preserve">
+    <value>Reading {property}'s properties…</value>
+    <comment>A Godot value's editor in the properties pane: a resource's own properties being read.</comment>
+  </data>
+  <data name="PropertiesUnread" xml:space="preserve">
+    <value>{property}'s properties could not be read: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a resource's own properties could not be read.</comment>
+  </data>
+  <data name="NoPropertiesToShow" xml:space="preserve">
+    <value>It has no properties to show</value>
+    <comment>A Godot value's editor in the properties pane: a resource with no properties to show.</comment>
+  </data>
+  <data name="ResourceUnreadAgain" xml:space="preserve">
+    <value>The resource's properties could not be read again: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a resource's own properties could not be read again.</comment>
+  </data>
+  <data name="KeepTip" xml:space="preserve">
+    <value>Write this value where it comes from: its node's line in its scene, or its default in the C# that exports it</value>
+    <comment>A Godot value's editor in the properties pane: the tip of a changed value's Keep link.</comment>
+  </data>
+  <data name="ChangedFrom" xml:space="preserve">
+    <value>Changed from {value}</value>
+    <comment>A Godot value's editor in the properties pane: under a value changed in the game.</comment>
+  </data>
+  <data name="ChangedTip" xml:space="preserve">
+    <value>{property} was {before} before it was set; it is {now} now</value>
+    <comment>A Godot value's editor in the properties pane: the tip under a value changed in the game.</comment>
+  </data>
+  <data name="RangeTip" xml:space="preserve">
+    <value>From {min} to {max}{more, select, true {, or more as typed} other {}}</value>
+    <comment>A Godot value's editor in the properties pane: a slider's tip: its range, each with its unit.</comment>
+  </data>
+  <data name="PickColourGame" xml:space="preserve">
+    <value>Pick a colour: the game takes each one as the pointer moves</value>
+    <comment>A Godot value's editor in the properties pane: a colour swatch's tip in a running game.</comment>
+  </data>
+  <data name="PickColourScene" xml:space="preserve">
+    <value>Pick a colour: the scene is written once one is chosen</value>
+    <comment>A Godot value's editor in the properties pane: a colour swatch's tip in a scene.</comment>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>A Godot value's editor in the properties pane: a resource's link opening its own properties.</comment>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+    <comment>A Godot value's editor in the properties pane: a resource property holding nothing.</comment>
+  </data>
+  <data name="ChooseAnother" xml:space="preserve">
+    <value>{path}: choose another of the project's</value>
+    <comment>A Godot value's editor in the properties pane: a resource's button's tip.</comment>
+  </data>
+  <data name="ChooseOne" xml:space="preserve">
+    <value>Choose one of the project's</value>
+    <comment>A Godot value's editor in the properties pane: an empty resource's button's tip.</comment>
+  </data>
+  <data name="ResourcePropertiesTip" xml:space="preserve">
+    <value>Its own properties, read and set in the game: a resource several nodes hold changes in each</value>
+    <comment>A Godot value's editor in the properties pane: the tip of a resource's Properties link.</comment>
+  </data>
+  <data name="EntriesTip" xml:space="preserve">
+    <value>{count, plural, one {# entry} other {# entries}}: set its keys and values</value>
+    <comment>A Godot value's editor in the properties pane: a dictionary's button's tip.</comment>
+  </data>
+  <data name="ItemsCountTip" xml:space="preserve">
+    <value>{count, plural, one {# item} other {# items}}: set them</value>
+    <comment>A Godot value's editor in the properties pane: an array's button's tip.</comment>
+  </data>
+  <data name="ValueNotSet" xml:space="preserve">
+    <value>The value was not set: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a value was refused by the game.</comment>
+  </data>
+  <data name="HasNoProperty" xml:space="preserve">
+    <value>{node} has no {property}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: the node lacks the property.</comment>
+  </data>
+  <data name="SetInSceneText" xml:space="preserve">
+    <value>{property} is set in the scene's text</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why a property is not set from the pane.</comment>
+  </data>
+  <data name="OneValueOnLine" xml:space="preserve">
+    <value>{property} takes one value on its line</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why typed text was refused.</comment>
+  </data>
+  <data name="GodotWouldNotLoad" xml:space="preserve">
+    <value>Godot would not load it: {why}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why typed text was refused; {why} says where it does not read.</comment>
+  </data>
+  <data name="NoLongerWrites" xml:space="preserve">
+    <value>{file} no longer writes {node}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: the node is gone from the scene's file.</comment>
+  </data>
+  <data name="CannotBeWritten" xml:space="preserve">
+    <value>{property} cannot be written</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why a value was not written.</comment>
+  </data>
+  <data name="SetCommand" xml:space="preserve">
+    <value>Set {property}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: its name in Undo; {property} is the node and property (Player.speed).</comment>
+  </data>
+  <data name="Monitors" xml:space="preserve">
+    <value>{fps, number, integer} FPS · {process} ms process · {memory} · {objects, number, integer} objects · {nodes, number, integer} nodes</value>
+    <comment>A running Godot game's monitors in a line, in the Live Visual Tree: frames a second, a frame's process time in milliseconds, its static memory, how many objects and nodes.</comment>
+  </data>
+  <data name="TreeUnread" xml:space="preserve">
+    <value>{game} sent a scene tree Passenger could not read</value>
+    <comment>Why a running Godot game's tree could not be shown: Passenger could not read it.</comment>
+  </data>
 </root>

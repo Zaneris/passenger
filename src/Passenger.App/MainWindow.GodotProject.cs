@@ -104,7 +104,7 @@ public partial class MainWindow
 
             GodotFound? found = GodotLaunch.Found(setting);
             string? answer = found is null ? null : await GodotExecutables.AnswerAsync(found);
-            Words godot = found is null ? Capital(GodotLaunch.NotFound)
+            Words godot = found is null ? Capital(GodotLaunch.NoGodot)
                 : (scripts ? found.WhyNotScripts : found.WhyNot) is { } why ? Capital(why)
                 : (answer is null ? found.Version : GodotExecutables.ReadVersion(answer)?.Version) is { } said
                     ? GodotWording.GodotFound(said, found.Sharp is null ? "false" : "true", PathNames.Shown(found.Executable, null))
