@@ -148,20 +148,20 @@ public sealed class EditorConfig
     /// is the file's own, before its first section.</summary>
     public static readonly IReadOnlyList<StandardKey> Standard =
     [
-        new("root", "Whether this is the top .editorconfig: none above its folder is read.", ["true", "false"], Numbered: false),
-        new("indent_style", "Whether a line is indented with tabs or spaces.", ["tab", "space"], Numbered: false),
-        new("indent_size", "How many columns an indent is, or tab for tab_width's.", ["tab"], Numbered: true),
-        new("tab_width", "How many columns a tab is; indent_size's unless given.", [], Numbered: true),
-        new("end_of_line", "The line break a save writes.", [.. EndsOfLine.Keys], Numbered: false),
-        new("charset", "The encoding a save writes.", [.. Charsets.Keys], Numbered: false),
-        new("trim_trailing_whitespace", "Whether a save takes the white space off each line's end.", ["true", "false"], Numbered: false),
-        new("insert_final_newline", "Whether a save ends the file with a line break (true) or none (false).", ["true", "false"], Numbered: false),
+        new("root", TextWords.EditorConfigRoot, ["true", "false"], Numbered: false),
+        new("indent_style", TextWords.EditorConfigIndentStyle, ["tab", "space"], Numbered: false),
+        new("indent_size", TextWords.EditorConfigIndentSize, ["tab"], Numbered: true),
+        new("tab_width", TextWords.EditorConfigTabWidth, [], Numbered: true),
+        new("end_of_line", TextWords.EditorConfigEndOfLine, [.. EndsOfLine.Keys], Numbered: false),
+        new("charset", TextWords.EditorConfigCharset, [.. Charsets.Keys], Numbered: false),
+        new("trim_trailing_whitespace", TextWords.EditorConfigTrimTrailingWhitespace, ["true", "false"], Numbered: false),
+        new("insert_final_newline", TextWords.EditorConfigInsertFinalNewline, ["true", "false"], Numbered: false),
     ];
 
     /// <summary>What a property says and the .editorconfig it comes from, as the status bar's tips name it
     /// ("end_of_line = lf in /src/.editorconfig"); null when no section gives it.</summary>
-    public string? Said(string name) =>
-        properties.TryGetValue(name, out (string Value, string From) found) ? $"{name} = {Word(found.Value)} in {found.From}" : null;
+    public Words? Said(string name) =>
+        properties.TryGetValue(name, out (string Value, string From) found) ? TextWords.EditorConfigSays(name, Word(found.Value) ?? string.Empty, found.From) : null;
 
     /// <summary>A value's first word, lower case, or null for none: the values read are single words, so what follows one
     /// after a space, '#' or ';' (an inline comment, which older versions of the format allowed) is not part of it.</summary>
@@ -193,7 +193,7 @@ public sealed class EditorConfig
 
     /// <summary>A key editorconfig.org's format defines: its name, what it does, the words it takes, and whether it takes a
     /// number too.</summary>
-    public sealed record StandardKey(string Name, string Said, IReadOnlyList<string> Values, bool Numbered);
+    public sealed record StandardKey(string Name, Words Said, IReadOnlyList<string> Values, bool Numbered);
 
     /// <summary>A key a section sets as its text has it: the key in lower case, its value as written, the line it is on (from
     /// 1), and where the key and the value are in the text.</summary>

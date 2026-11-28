@@ -166,7 +166,7 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
             }
             catch (RegexMatchTimeoutException)
             {
-                return new ExpectationResult(this, false, TextSearch.RegexStopped);
+                return new ExpectationResult(this, false, TextSearch.RegexStopped.Shown);
             }
         }
         bool passed = Op switch

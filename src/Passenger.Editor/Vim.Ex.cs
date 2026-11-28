@@ -547,7 +547,7 @@ public sealed partial class Vim
         }
         catch (RegexMatchTimeoutException)
         {
-            return Said(TextSearch.RegexStopped);
+            return Said(TextSearch.RegexStopped.Shown);
         }
         int caretLine = text.GetLineFromOffset(selections.Primary.Caret);
         if (matched == 0)

@@ -86,3 +86,6 @@ dotnet_diagnostic.PSG0014.severity = none
 
 [src/Passenger.App/Explorer/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Text/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning

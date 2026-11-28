@@ -604,7 +604,7 @@ public partial class FindBar : UserControl
     /// <summary>The count, what Replace All came to while it stands, or that a regex too slow for the UI thread is being
     /// searched off it.</summary>
     private void ShowCount() =>
-        Count.Text = Told() ?? (result.Stopped && finding ? Searching : Counted(result.Problem, result.Matches.Count, result.Truncated));
+        Count.Text = Told() ?? (result.Stopped && finding ? Searching : Counted(result.Problem?.Shown, result.Matches.Count, result.Truncated));
 
     private string Counted(string? problem, int count, bool truncated) =>
         problem ?? (string.IsNullOrEmpty(Query.Text) ? string.Empty

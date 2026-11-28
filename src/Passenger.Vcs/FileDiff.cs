@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Vcs;
@@ -73,7 +74,7 @@ public sealed class FileDiff
 
     /// <summary>How the lines alike on both sides changed their separators, in words, which the hunks never show (a file
     /// turned from LF to CRLF); null where none did, or none git keeps.</summary>
-    public string? SeparatorChanges()
+    public Words? SeparatorChanges()
     {
         TextSnapshot text = Text;
         int lines = text.Length == 0 ? 0 : text.LineCount - (text[text.Length - 1] == '\n' ? 1 : 0);

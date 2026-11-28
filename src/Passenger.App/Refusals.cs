@@ -24,7 +24,7 @@ public static partial class Refusals
     public static Words RegexStopped => TextSearch.RegexStopped;
 
     /// <summary><see cref="RegexStopped"/> naming where it stopped: a file, or what it was matching.</summary>
-    public static Words RegexStoppedIn(string where) => TextSearch.RegexStoppedIn(where);
+    public static Words RegexStoppedIn(Words where) => TextSearch.RegexStoppedIn(where);
 
     /// <summary>The folder open is not trusted, so Passenger runs none of its code (<see cref="WorkspaceTrust"/>): no build,
     /// run, debug, test, profile, restore, Hot Reload, C# language server or previewer of its.</summary>

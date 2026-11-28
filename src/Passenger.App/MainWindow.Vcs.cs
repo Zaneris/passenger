@@ -635,7 +635,7 @@ public partial class MainWindow
             return null;
         }
         OpenDocument? open = Editors.Find(path) is { HoldsText: true } held ? held : null;
-        Task<string?> encoding = vcs.EncodingChangeAsync(path);
+        Task<Words?> encoding = vcs.EncodingChangeAsync(path);
         Task<bool> breaksAlike = vcs.BreaksStoredAlikeAsync(path);
         TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
         MergeSide? noFile = open is null && !File.Exists(path) ? MergeSide.Right : null;
@@ -648,7 +648,7 @@ public partial class MainWindow
             diff = await BackgroundWork.Run(() => FileDiff.Compare(head ?? string.Empty, text));
         }
         diff = diff.StoringBreaksAlike(await breaksAlike);
-        string[] besides = [.. new[] { await encoding, mode?.Said }.OfType<string>()];
+        string[] besides = [.. new[] { (await encoding)?.Shown, mode?.Said }.OfType<string>()];
         return LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : string.Join("; ", besides), again: () => ShowDiffAsync(path), noFile: noFile);
     }
 

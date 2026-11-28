@@ -125,14 +125,14 @@ public sealed partial class PassengerTools
         }
         // A side with no file (one new since the last commit, or one deleted) is /dev/null, as git names it.
         string? head = await Session.Vcs.HeadTextAsync(full);
-        string? encoding = await Session.Vcs.EncodingChangeAsync(full);
+        string? encoding = (await Session.Vcs.EncodingChangeAsync(full))?.English;
         bool breaksAlike = await Session.Vcs.BreaksStoredAlikeAsync(full);
         Passenger.App.Editors.OpenTexts texts = Editors.Texts();
         // Reading and comparing a large file would hold the person's window: the thread pool does both.
         (string diff, string? separators) = await BackgroundWork.Run(() =>
         {
             string? mine = texts.Text(full) ?? (File.Exists(full) ? string.Empty : null);
-            return (LineDiff.Unified(head, mine, name, from, carriageReturns: !breaksAlike), LineDiff.SeparatorChanges(head ?? string.Empty, mine ?? string.Empty, breaksAlike));
+            return (LineDiff.Unified(head, mine, name, from, carriageReturns: !breaksAlike), LineDiff.SeparatorChanges(head ?? string.Empty, mine ?? string.Empty, breaksAlike)?.English);
         }, cancel);
         // What git's index holds of it, where it holds a change the person or a tool staged.
         string? staged = change is { HoldsStaged: true } && await Session.Vcs.IndexTextAsync(full) is { } index

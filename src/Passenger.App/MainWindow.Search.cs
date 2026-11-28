@@ -261,7 +261,7 @@ public partial class MainWindow
             FilesReplaced done = await ReplaceInFilesAsync(asked.Query, asked.Replacement, found);
             IReadOnlyList<SearchMatch> replaced = done.Replaced(found.Matches);
             string? refused = done.NotReplaced(Path.GetFileName);
-            status.Text = string.Join("; ", [replaced.Count > 0 ? $"Replaced {FilesReplaced.Said(replaced)}" : "Nothing replaced", .. done.Converted, .. refused is null ? [] : new[] { refused }]);
+            status.Text = string.Join("; ", [replaced.Count > 0 ? $"Replaced {FilesReplaced.Said(replaced)}" : "Nothing replaced", .. done.Converted.Select(c => c.Shown), .. refused is null ? [] : new[] { refused }]);
             await popup.SearchAsync();
         }
     }
@@ -292,7 +292,7 @@ public partial class MainWindow
             return new FilesReplaced([], [.. refused, .. files.Select(f => (f.Path, held))]);
         }
         List<FileSearch.Replacing> planned = await BackgroundWork.Run(() => files.Select(f => FileSearch.Plan(f.Path, f.Open, pattern, replacement)).ToList());
-        List<(string Path, string? Note)> written = [];
+        List<(string Path, Words? Note)> written = [];
         string name = FilesReplaced.Title(query, replacement);
         using History.LocalHistory.Activity? activity = session.LocalHistory?.During(name);
         IReadOnlyList<(string Path, Exception Refused)> unlanded;
@@ -359,7 +359,7 @@ public partial class MainWindow
             }
         }
         refused.AddRange(unlanded.Select(u => (u.Path, FileSearch.Refusal(u.Refused))));
-        return new FilesReplaced([.. written.Where(w => !unlanded.Any(u => u.Path == w.Path)).Select(w => w.Note).OfType<string>()], refused) { Named = activity };
+        return new FilesReplaced([.. written.Where(w => !unlanded.Any(u => u.Path == w.Path)).Select(w => w.Note).OfType<Words>()], refused) { Named = activity };
     }
 
     /// <summary>The files of a search's matches to replace that Replace in Files leaves as they are whatever the replacement,

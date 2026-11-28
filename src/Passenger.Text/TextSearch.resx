@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RegexStopped" xml:space="preserve">
+    <value>The regex took too long and stopped</value>
+    <comment>What a regex stopped at its time limit is said as, wherever that cuts an answer short: a search's count, a check that could not finish, matches found only in part; it follows what it cut short ("4 matches in 3 files: The regex took too long and stopped").</comment>
+  </data>
+  <data name="RegexStoppedIn" xml:space="preserve">
+    <value>The regex took too long and stopped in {where}</value>
+    <comment>A regex stopped at its time limit, naming where: {where} is a file's name, a list of them, or what it was matching.</comment>
+  </data>
+</root>

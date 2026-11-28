@@ -240,7 +240,7 @@ public sealed partial class Vim
         SearchResult result = TextSearch.FindAll(text, query, TextSearch.AtOnce, int.MaxValue);
         if (result.Problem is { } why)
         {
-            problem = why;
+            problem = why.Shown;
             return null;
         }
         found = (text, query.Text, query.MatchCase, result.Matches);

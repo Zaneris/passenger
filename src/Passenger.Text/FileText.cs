@@ -292,7 +292,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// was opened is written anew, a read-only one refused. A text the encoding cannot hold is written as UTF-8, the
     /// result saying so; a CR file (<paramref name="crBreaks"/>) has each break written as '\r'.</summary>
     /// <param name="makeFolder">Whether a gone folder is made again for it (<see cref="FolderGoneException"/>).</param>
-    public static (FileText Written, string? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true)
+    public static (FileText Written, Words? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true)
     {
         string? unheld = Unheld(encoding, text);
         FileText written = unheld is null ? new FileText(text, encoding, bom, crBreaks) : new FileText(text, new UTF8Encoding(false), false, crBreaks);
@@ -302,12 +302,12 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     }
 
     /// <summary>What a save says of a text its encoding could not hold, written as UTF-8; null where it held it all.</summary>
-    private static string? Converted(string path, Encoding encoding, bool bom, string? unheld) =>
-        unheld is null ? null : $"{Path.GetFileName(path)} was saved as UTF-8: {FileEncoding.Of(encoding, bom).Name} cannot hold '{unheld}'";
+    private static Words? Converted(string path, Encoding encoding, bool bom, string? unheld) =>
+        unheld is null ? null : TextWords.SavedAsUtf8(Path.GetFileName(path), FileEncoding.Of(encoding, bom).Name, unheld);
 
     /// <summary>Writes a file the IDE makes as its .editorconfig asks, as <see cref="Save"/> writes: each of the text's breaks
     /// as <c>end_of_line</c> says (else '\n'), in the encoding <c>charset</c> names (else UTF-8 without a BOM).</summary>
-    public static (FileText Written, string? Converted) SaveNew(string path, string text)
+    public static (FileText Written, Words? Converted) SaveNew(string path, string text)
     {
         (string conventional, FileEncoding charset, bool crBreaks) = Conventional(path, text);
         return Save(path, conventional, charset.Encoding, charset.Bom, crBreaks);
@@ -316,7 +316,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// <summary>Writes a file the IDE makes, as <see cref="SaveNew"/> does, only where no file is there yet: one there
     /// already, or made by another program while this one is written, is left as it is. What was written, or null where a
     /// file was there.</summary>
-    public static (FileText Written, string? Converted)? SaveNewOnly(string path, string text)
+    public static (FileText Written, Words? Converted)? SaveNewOnly(string path, string text)
     {
         if (File.Exists(path) || new FileInfo(path).LinkTarget is not null)
         {
@@ -349,7 +349,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>Writes a file's new text as the file was stored (<paramref name="had"/>), as <see cref="Save"/> writes: its
     /// encoding and byte order mark, and a CR file's breaks as '\r'.</summary>
-    public static (FileText Written, string? Converted) SaveOver(string path, FileText had, string text) =>
+    public static (FileText Written, Words? Converted) SaveOver(string path, FileText had, string text) =>
         Save(path, text, had.Encoding, had.HasBom, had.CrBreaks);
 
     /// <summary>The line break its text holds, which what is added to it takes: "\r\n" where its first line ends so, else
@@ -649,19 +649,26 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// <summary>How the file stored as <paramref name="encoding"/>, with a BOM or without, differs from how this text is
     /// stored, in words: "Byte order mark added" or "removed", or "Encoding changed from UTF-8 to UTF-16 LE"; null where
     /// both store these characters as the same bytes.</summary>
-    public string? StoredChange(Encoding encoding, bool bom) =>
+    public Words? StoredChange(Encoding encoding, bool bom) =>
         IsStoredAs(encoding, bom) ? null
-        : encoding.CodePage == Encoding.CodePage ? (bom ? "Byte order mark added" : "Byte order mark removed")
-        : $"Encoding changed from {EncodingName} to {FileEncoding.Of(encoding, bom).Name}";
+        : encoding.CodePage == Encoding.CodePage ? (bom ? TextWords.ByteOrderMarkAdded : TextWords.ByteOrderMarkRemoved)
+        : TextWords.EncodingChanged(EncodingName, FileEncoding.Of(encoding, bom).Name);
 
     private byte[] Bytes(Encoding encoding, bool bom) => [.. bom ? Preamble(encoding) : [], .. encoding.GetBytes(Text)];
 }
 
 /// <summary>A save refused because the file's folder is no longer there (moved, renamed or deleted by another program),
 /// which only a save the person asked for makes again, so an autosave never brings back a folder moved away: an
-/// IOException, so every writer's failure says it.</summary>
-public sealed class FolderGoneException(string folder) : IOException($"its folder {Path.GetFileName(folder)} was moved or deleted, and only Save makes it again");
+/// IOException, so every writer's failure says it, its words kept (<see cref="Why"/>).</summary>
+public sealed class FolderGoneException(string folder) : IOException(TextWords.FolderGone(Path.GetFileName(folder)).English), IWordedFailure
+{
+    public Words Why { get; } = TextWords.FolderGone(Path.GetFileName(folder));
+}
 
 /// <summary>A write refused because the file is read-only (<see cref="FileText.IsReadOnly"/>), which only the person's
-/// Clear Read-Only Status makes writable: an IOException, so every writer's failure says it.</summary>
-public sealed class ReadOnlyFileException(string path) : IOException($"{Path.GetFileName(path)} is read-only");
+/// Clear Read-Only Status makes writable: an IOException, so every writer's failure says it, its words kept
+/// (<see cref="Why"/>).</summary>
+public sealed class ReadOnlyFileException(string path) : IOException(TextWords.FileReadOnly(Path.GetFileName(path)).English), IWordedFailure
+{
+    public Words Why { get; } = TextWords.FileReadOnly(Path.GetFileName(path));
+}
