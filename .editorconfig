@@ -123,3 +123,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 # What Discord shows of the person's work is read by other people there, in English whatever language the window is in.
 [src/Passenger.App/{Discord/**.cs,MainWindow.Discord.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/State/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning

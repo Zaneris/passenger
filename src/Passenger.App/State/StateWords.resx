@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DefaultsStand" xml:space="preserve">
+    <value>its defaults stand</value>
+    <comment>What stands in place of a state file that did not read, as the words saying it was set aside end.</comment>
+  </data>
+  <data name="InForceWritten" xml:space="preserve">
+    <value>what this Passenger has in force is written in its place</value>
+    <comment>What stands in place of a state file that did not read as it was written, as the words saying it was set aside end.</comment>
+  </data>
+  <data name="SetAside" xml:space="preserve">
+    <value>{file} did not read, so {stands}: what it held is kept as {kept}</value>
+    <comment>The status bar where a state file (settings.json) did not read and was set aside; {kept} is the file it was moved to.</comment>
+  </data>
+  <data name="Unread" xml:space="preserve">
+    <value>{file} does not read ({why}): the values in force stand until it reads</value>
+    <comment>The status bar where a state file read again does not read; {why} is the JSON reader's words.</comment>
+  </data>
+  <data name="Passed" xml:space="preserve">
+    <value>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</value>
+    <comment>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</comment>
+  </data>
+  <data name="PassedValue" xml:space="preserve">
+    <value>{name} is {value}, where {kind} goes</value>
+    <comment>One value of a state file passed over: its name, the value as written and the kind of value its setting takes.</comment>
+  </data>
+  <data name="AnotherKind" xml:space="preserve">
+    <value>another kind of value</value>
+    <comment>The kind of value a state file's unknown setting takes.</comment>
+  </data>
+  <data name="TrueOrFalse" xml:space="preserve">
+    <value>true or false</value>
+    <comment>The kind of value a state file's yes-or-no setting takes.</comment>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>text</value>
+    <comment>The kind of value a state file's setting of words takes.</comment>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>a number</value>
+    <comment>The kind of value a state file's numeric setting takes.</comment>
+  </data>
+  <data name="Object" xml:space="preserve">
+    <value>an object</value>
+    <comment>The kind of value a state file's setting of named values takes, as JSON names it.</comment>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>a list</value>
+    <comment>The kind of value a state file's setting of several values takes.</comment>
+  </data>
+</root>

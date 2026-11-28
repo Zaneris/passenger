@@ -1086,7 +1086,7 @@ public partial class MainWindow : IdeWindow
     {
         if (State.StateFile.TakeUnsaid(StateFolder) is { Count: > 0 } said)
         {
-            Say(string.Join("; ", said.Select(s => s.Said)), SetAsidePlace(said[0].Kept));
+            Say(said.Skip(1).Aggregate(said[0].Said, (all, next) => Clauses.Then(all, next.Said)), SetAsidePlace(said[0].Kept));
         }
     }
 
