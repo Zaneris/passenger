@@ -651,7 +651,7 @@ public sealed partial record LaunchPlan
         }
         catch (ProjectHostFailed failed)
         {
-            throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Name, failed.Reason));
+            throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Name, failed.Why));
         }
         return answer.Problem is { } problem
             ? throw new LaunchException(LaunchWords.BuildsUnknownBecause(project.Name, problem))

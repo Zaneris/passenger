@@ -199,7 +199,7 @@ public sealed class HotReload
         }
         catch (LanguageServerFailed failed)
         {
-            return DebuggingWords.HotReloadCouldNotStart(failed.Reason);
+            return DebuggingWords.HotReloadCouldNotStart(failed.Why);
         }
     }
 
@@ -308,7 +308,7 @@ public sealed class HotReload
         }
         catch (LanguageServerFailed failed)
         {
-            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.HotReloadFailedInServer(failed.Reason));
+            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.HotReloadFailedInServer(failed.Why));
         }
         if (emitted.Problem is { } problem)
         {

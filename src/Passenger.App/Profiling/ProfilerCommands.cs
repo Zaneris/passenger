@@ -1332,7 +1332,7 @@ public sealed class ProfilerCommands
         }
         catch (Lsp.LanguageServerFailed failed)
         {
-            parts.Say(ProfilingWords.NotLookedFor(method, failed.Reason));
+            parts.Say(ProfilingWords.NotLookedFor(method, failed.Why));
             return;
         }
         if (found.FirstOrDefault(s => s.Name.StartsWith(query, StringComparison.Ordinal) && InType(s.Owner, typeName))?.Location is not { } location)
