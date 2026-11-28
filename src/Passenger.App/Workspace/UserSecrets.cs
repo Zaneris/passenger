@@ -42,7 +42,7 @@ public static class UserSecrets
 
     /// <summary>A project's user secrets for a command to keep a value in: its id (<see cref="Of"/>), else a new GUID, as
     /// <c>dotnet user-secrets init</c> gives one, with the change that sets it in the project file; or why it can have none.</summary>
-    public static (UserSecretsFile? Secrets, string? Problem) Ensure(string project, string? evaluated, Func<string, string?> text)
+    public static (UserSecretsFile? Secrets, Words? Problem) Ensure(string project, string? evaluated, Func<string, string?> text)
     {
         string name = Path.GetFileNameWithoutExtension(project);
         string? id = Of(project, evaluated, text);
@@ -52,17 +52,17 @@ public static class UserSecrets
             string made = Guid.NewGuid().ToString();
             if (text(project) is not { } now)
             {
-                return (null, $"{name} has no UserSecretsId, and {Path.GetFileName(project)} does not read to be given one");
+                return (null, WorkspaceWords.NoSecretsIdUnread(name, Path.GetFileName(project)));
             }
             if (ProjectEdits.WithProperty(now, project, Passenger.Host.CarriedProperties.UserSecretsId, made) is { Text: null, Problem: var problem })
             {
-                return (null, $"{name} has no UserSecretsId, and could not be given one: {problem}");
+                return (null, WorkspaceWords.NoSecretsIdUngiven(name, Words.Verbatim(problem ?? string.Empty)));
             }
             id = made;
             given = new XamlFileChange(project, then => ProjectEdits.WithProperty(then, project, Passenger.Host.CarriedProperties.UserSecretsId, made) is { Text: { } changed } && changed != then
                 ? [Passenger.Text.TextEdit.Between(then, changed)] : []);
         }
         return FileOf(id) is { } file ? (new UserSecretsFile(id, PathNames.Canonical(file), given), null)
-            : (null, $"{name}'s UserSecretsId, {id}, names no folder for its secrets");
+            : (null, WorkspaceWords.SecretsIdNamesNoFolder(name, Words.Verbatim(id)));
     }
 }

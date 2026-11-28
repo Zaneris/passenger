@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="IndentTab" xml:space="preserve">
+    <value>Tab</value>
+    <comment>The status bar's indent widget and its menu: a file indents with tabs.</comment>
+  </data>
+  <data name="IndentSpaces" xml:space="preserve">
+    <value>{count, plural, one {# space} other {# spaces}}</value>
+    <comment>The status bar's indent widget and its menu: a file indents with {count} spaces a level.</comment>
+  </data>
+  <data name="IndentFromEditorConfig" xml:space="preserve">
+    <value>{indent}, from .editorconfig</value>
+    <comment>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as its .editorconfig asks.</comment>
+  </data>
+  <data name="IndentDetected" xml:space="preserve">
+    <value>{indent}, detected</value>
+    <comment>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), found from its own lines.</comment>
+  </data>
+  <data name="IndentChosen" xml:space="preserve">
+    <value>{indent}, chosen</value>
+    <comment>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as the person chose for it.</comment>
+  </data>
+  <data name="IndentDefault" xml:space="preserve">
+    <value>{indent}, default</value>
+    <comment>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), its language's default.</comment>
+  </data>
+  <data name="IndentTipFrom" xml:space="preserve">
+    <value>Indent: {indent}, from {file}</value>
+    <comment>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {file} the .editorconfig's path that asks it.</comment>
+  </data>
+  <data name="IndentTipDetected" xml:space="preserve">
+    <value>Indent: {indent}, detected from the file's own lines</value>
+    <comment>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces).</comment>
+  </data>
+  <data name="IndentTipChosen" xml:space="preserve">
+    <value>Indent: {indent}, chosen for this file</value>
+    <comment>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose.</comment>
+  </data>
+  <data name="IndentTipChosenOver" xml:space="preserve">
+    <value>Indent: {indent}, chosen over {file}</value>
+    <comment>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose over what {file}, an .editorconfig's path, asks.</comment>
+  </data>
+  <data name="IndentTipDefault" xml:space="preserve">
+    <value>Indent: {indent}, {language}'s default</value>
+    <comment>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {language} the file's language (C#), whose default it is.</comment>
+  </data>
+  <data name="TooLargeToOpen" xml:space="preserve">
+    <value>{file} is {size}: the editor opens a file of up to {largest} as text</value>
+    <comment>Why a file is not opened: {file} is its name, {size} its size (12.5 MB), {largest} the largest the editor opens as text.</comment>
+  </data>
+  <data name="LooksBinary" xml:space="preserve">
+    <value>{file} looks like a binary file.</value>
+    <comment>Why a file is not opened for what would edit it: {file} is its name.</comment>
+  </data>
+  <data name="PassengerFailed" xml:space="preserve">
+    <value>Passenger failed: {kind}: {message}</value>
+    <comment>Why an image's or font's preview could not be shown, a fault of Passenger's own: {kind} is the exception's type name, {message} its message, as written.</comment>
+  </data>
+  <data name="PreviewReloadFailed" xml:space="preserve">
+    <value>Preview reload failed; showing the previous version: {why}</value>
+    <comment>The banner over an image's or font's preview whose file changed and could not be read again: {why} says why.</comment>
+  </data>
+  <data name="EncodingCannotHold" xml:space="preserve">
+    <value>{encoding} cannot hold ''{character}'': the next save writes {file} as UTF-8</value>
+    <comment>The banner over a file whose encoding cannot hold a character typed in it: {encoding} is the encoding's name (windows-1252), {character} the character, {file} the file's name.</comment>
+  </data>
+  <data name="SeparatorTip" xml:space="preserve">
+    <value>Line Separator: {separator}</value>
+    <comment>The status bar's line separator widget's tip: {separator} is the file's line separator as written in code (\n, \r\n).</comment>
+  </data>
+  <data name="EncodingTip" xml:space="preserve">
+    <value>File Encoding: {encoding}</value>
+    <comment>The status bar's encoding widget's tip: {encoding} is the file's encoding's name (UTF-8).</comment>
+  </data>
+  <data name="AsEditorConfigAsks" xml:space="preserve">
+    <value>{tip}
+As the .editorconfig asks: {said}</value>
+    <comment>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said} (end_of_line = lf, in [*.cs] of /src/.editorconfig), which the file follows.</comment>
+  </data>
+  <data name="ChosenOverEditorConfig" xml:space="preserve">
+    <value>{tip}
+Chosen over the .editorconfig's {said}</value>
+    <comment>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said}, which the person chose otherwise for this file.</comment>
+  </data>
+  <data name="NextSaveMakesIt" xml:space="preserve">
+    <value>{tip}
+The next save makes it {asked}, as the .editorconfig asks: {said}</value>
+    <comment>A line separator's or encoding's tip, {tip}, over what the next save writes, {asked} (LF, UTF-8), as the .editorconfig's line {said} asks.</comment>
+  </data>
+  <data name="ShownAsImage" xml:space="preserve">
+    <value>an image, shown as a read-only preview</value>
+    <comment>What a file whose tab holds no text is shown as, said where something refuses its text (Find, Reformat Code): an image.</comment>
+  </data>
+  <data name="ShownAsFont" xml:space="preserve">
+    <value>a font, shown as a read-only preview</value>
+    <comment>What a file whose tab holds no text is shown as: a font.</comment>
+  </data>
+  <data name="ShownAsWorkbook" xml:space="preserve">
+    <value>an Excel workbook, shown as its sheets' cells</value>
+    <comment>What a file whose tab holds no text is shown as: an Excel workbook.</comment>
+  </data>
+  <data name="ShownAsBytes" xml:space="preserve">
+    <value>a binary file, shown as its bytes' text</value>
+    <comment>What a file whose tab holds no text is shown as: a binary file.</comment>
+  </data>
+  <data name="ShownAsReleaseNotes" xml:space="preserve">
+    <value>Passenger's release notes, shown rendered</value>
+    <comment>What a file whose tab holds no text is shown as: Passenger's own release notes.</comment>
+  </data>
+  <data name="ShownAsDiff" xml:space="preserve">
+    <value>shown here as a diff</value>
+    <comment>What a file whose tab holds no text is shown as: a diff of it.</comment>
+  </data>
+  <data name="OriginImage" xml:space="preserve">
+    <value>An image, shown as its pixels, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginFont" xml:space="preserve">
+    <value>A font, shown in its own glyphs, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginWorkbook" xml:space="preserve">
+    <value>An Excel workbook, shown as its sheets' cells, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginBytes" xml:space="preserve">
+    <value>A binary file, shown as its bytes' text, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginReleaseNotes" xml:space="preserve">
+    <value>Passenger's release notes, as the app carries them, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginDiff" xml:space="preserve">
+    <value>A diff of two versions of the file, side by side</value>
+    <comment>The banner over a diff's tab: what it shows.</comment>
+  </data>
+  <data name="OriginCarried" xml:space="preserve">
+    <value>Passenger's own file, as the app carries it, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginMSBuild" xml:space="preserve">
+    <value>An MSBuild file of the .NET SDK or a package, as installed, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginContainer" xml:space="preserve">
+    <value>A copy of what a container holds, or of what the engine says of it, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginSql" xml:space="preserve">
+    <value>SQL a running app issued, or an EF Core query's the debugger read, copied to read, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginGenerated" xml:space="preserve">
+    <value>Code a source generator made, as the C# language server has it, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginStylesheet" xml:space="preserve">
+    <value>A stylesheet a page links on the web, as it was downloaded, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginDatabase" xml:space="preserve">
+    <value>A database object's definition, as its database gives it, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginSourceLink" xml:space="preserve">
+    <value>Source from the library's Source Link or PDB, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from (Source Link is a name).</comment>
+  </data>
+  <data name="OriginDecompiled" xml:space="preserve">
+    <value>Decompiled code, made from the assembly, read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="OriginServerDecompiled" xml:space="preserve">
+    <value>Decompiled code: the language server made this from the assembly, so it is read-only</value>
+    <comment>The banner over a read-only file: what it is and where it came from.</comment>
+  </data>
+  <data name="WorkbookReadOnly" xml:space="preserve">
+    <value>{file} is a workbook, shown read-only.</value>
+    <comment>Why a file is not saved: {file} is its name.</comment>
+  </data>
+  <data name="BinaryReadOnly" xml:space="preserve">
+    <value>{file} is a binary file, shown read-only.</value>
+    <comment>Why a file is not saved: {file} is its name.</comment>
+  </data>
+  <data name="NeitherImageNorFont" xml:space="preserve">
+    <value>{file} is neither an image nor a font.</value>
+    <comment>Why a file is not previewed: {file} is its name.</comment>
+  </data>
+  <data name="FontSizeRefused" xml:space="preserve">
+    <value>The font must be non-empty and no larger than {largest}.</value>
+    <comment>Why a font is not previewed: {largest} is the largest the preview reads (32 MB).</comment>
+  </data>
+  <data name="ImageSizeRefused" xml:space="preserve">
+    <value>The image must be non-empty and no larger than {largest}.</value>
+    <comment>Why an image is not previewed: {largest} is the largest the preview reads (64 MB).</comment>
+  </data>
+  <data name="FontCollection" xml:space="preserve">
+    <value>Font collections are not supported.</value>
+    <comment>Why a font file is not previewed: it holds several fonts.</comment>
+  </data>
+  <data name="FontUndecodedBecause" xml:space="preserve">
+    <value>The font could not be decoded: {why}</value>
+    <comment>Why a font is not previewed: {why} is the decoder's own words.</comment>
+  </data>
+  <data name="ImageUndecodedBecause" xml:space="preserve">
+    <value>The image could not be decoded: {why}</value>
+    <comment>Why an image is not previewed: {why} is the decoder's own words.</comment>
+  </data>
+  <data name="FontUndecoded" xml:space="preserve">
+    <value>The local font could not be decoded.</value>
+    <comment>Why a font file is not previewed.</comment>
+  </data>
+  <data name="ImageUndecoded" xml:space="preserve">
+    <value>The image could not be decoded.</value>
+    <comment>Why an image is not previewed.</comment>
+  </data>
+  <data name="TooManyPixels" xml:space="preserve">
+    <value>The image must contain no more than 32 million pixels.</value>
+    <comment>Why an image is not previewed: it is too large.</comment>
+  </data>
+  <data name="PixelsIncomplete" xml:space="preserve">
+    <value>The image pixel data is incomplete or invalid.</value>
+    <comment>Why an image is not previewed: its pixels could not all be read.</comment>
+  </data>
+  <data name="ConfigurationNotOffered" xml:space="preserve">
+    <value>{configuration} is not one of the configurations offered</value>
+    <comment>Why a build configuration was not chosen: {configuration} names it as Configuration|Platform (Release|x64).</comment>
+  </data>
+  <data name="ConfigurationNotInSolution" xml:space="preserve">
+    <value>{configuration} is not one of the build configurations the solution declares</value>
+    <comment>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</comment>
+  </data>
+  <data name="ConfigurationNotInProjects" xml:space="preserve">
+    <value>{configuration} is not one of the build configurations the projects declare</value>
+    <comment>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</comment>
+  </data>
+  <data name="SolutionUnread" xml:space="preserve">
+    <value>MSBuild could not read {solution}: {why}</value>
+    <comment>Why the build configurations a solution declares are not known: {solution} is the solution's file name, {why} MSBuild's or Passenger's words.</comment>
+  </data>
+  <data name="SectionMatchesNoFile" xml:space="preserve">
+    <value>No file matches this section: {why}</value>
+    <comment>A mark on an .editorconfig section's glob that matches no file: {why} says what is wrong with it.</comment>
+  </data>
+  <data name="TakenBackByLine" xml:space="preserve">
+    <value>Ignores nothing: line {line} takes back everything it ignores</value>
+    <comment>A mark on a .gitignore line that a later line, {line} (its number), undoes whole.</comment>
+  </data>
+  <data name="KeepsNothing" xml:space="preserve">
+    <value>Keeps nothing in the working tree</value>
+    <comment>A faded mark on a .gitignore line starting with ! (it keeps files) that matches no file in the working tree.</comment>
+  </data>
+  <data name="IgnoresNothing" xml:space="preserve">
+    <value>Ignores nothing in the working tree</value>
+    <comment>A faded mark on a .gitignore line that matches no file in the working tree.</comment>
+  </data>
+  <data name="SolutionDoesNotRead" xml:space="preserve">
+    <value>The solution does not read: {why}</value>
+    <comment>A mark on a .slnx file's text where its XML reader stopped: {why} is the reader's own words.</comment>
+  </data>
+  <data name="ReplaceTitle" xml:space="preserve">
+    <value>Replace ''{text}'' with ''{replacement}''</value>
+    <comment>What Replace in Files is named as one command of Undo and one change set of Local History: {text} is what was searched for, {replacement} what replaced it.</comment>
+  </data>
+  <data name="MatchesInFiles" xml:space="preserve">
+    <value>{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}</value>
+    <comment>How many matches Find in Files found and in how many files, as Replace in Files says what it replaces or replaced.</comment>
+  </data>
+  <data name="NotReplaced" xml:space="preserve">
+    <value>not replaced: {files}</value>
+    <comment>What Replace in Files left as it was, after what it did: {files} lists each file with why (Kit.cs (read-only), Shop.cs (gone)).</comment>
+  </data>
+  <data name="FileWithWhy" xml:space="preserve">
+    <value>{file} ({why})</value>
+    <comment>A file Replace in Files left as it was, in a list of such: {file} is its name, {why} why (read-only).</comment>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>access denied</value>
+    <comment>Why Replace in Files left a file as it was: the system would not let it be read or written.</comment>
+  </data>
+  <data name="FileGone" xml:space="preserve">
+    <value>gone</value>
+    <comment>Why Replace in Files left a file as it was: it was no longer there.</comment>
+  </data>
+  <data name="EditedWhileSearched" xml:space="preserve">
+    <value>edited while it was searched</value>
+    <comment>Why Replace in Files left a file as it was: it changed after it was searched.</comment>
+  </data>
+  <data name="ReadOnlyWhy" xml:space="preserve">
+    <value>read-only</value>
+    <comment>Why Replace in Files left a file as it was: it is read-only, on disk, by where it lies or in its tab.</comment>
+  </data>
+  <data name="OutsideFolder" xml:space="preserve">
+    <value>outside the folder, where a link in it leads</value>
+    <comment>Why Replace in Files left a file as it was: it lies outside the folder searched, reached through a link in it.</comment>
+  </data>
+  <data name="NoProjectToSearch" xml:space="preserve">
+    <value>No project to search</value>
+    <comment>Why Find in Files cannot search its Project scope: none is chosen.</comment>
+  </data>
+  <data name="DirectoryNotFound" xml:space="preserve">
+    <value>Directory is not found</value>
+    <comment>Why Find in Files cannot search its Directory scope: the folder named is not there.</comment>
+  </data>
+  <data name="NoScopeToSearch" xml:space="preserve">
+    <value>No scope to search</value>
+    <comment>Why Find in Files cannot search its Scope: none is chosen.</comment>
+  </data>
+  <data name="EmptyFileMask" xml:space="preserve">
+    <value>Empty file mask</value>
+    <comment>Why Find in Files' file mask does not read: it holds nothing.</comment>
+  </data>
+  <data name="FileMasksCommas" xml:space="preserve">
+    <value>File masks should be comma-separated</value>
+    <comment>Why Find in Files' file mask does not read: its masks are apart by semicolons.</comment>
+  </data>
+  <data name="NoSecretsIdUnread" xml:space="preserve">
+    <value>{project} has no UserSecretsId, and {file} does not read to be given one</value>
+    <comment>Why a secret cannot be kept: {project} is the project's name, {file} its project file's name; UserSecretsId is MSBuild's property, written as it is.</comment>
+  </data>
+  <data name="NoSecretsIdUngiven" xml:space="preserve">
+    <value>{project} has no UserSecretsId, and could not be given one: {why}</value>
+    <comment>Why a secret cannot be kept: {project} is the project's name, {why} why its project file could not be changed.</comment>
+  </data>
+  <data name="SecretsIdNamesNoFolder" xml:space="preserve">
+    <value>{project}'s UserSecretsId, {id}, names no folder for its secrets</value>
+    <comment>Why a secret cannot be kept: {project} is the project's name, {id} its UserSecretsId's value.</comment>
+  </data>
+  <data name="ServiceNamedAlready" xml:space="preserve">
+    <value>it has a service named {service} already</value>
+    <comment>Why a compose file is not given a project's service, as a clause after its name: {service} is the service's name.</comment>
+  </data>
+  <data name="NoBlockOfServices" xml:space="preserve">
+    <value>it has no block of services</value>
+    <comment>Why a compose file is not given a project's service, as a clause after its name: it has no services: block.</comment>
+  </data>
+  <data name="ProgramsFile" xml:space="preserve">
+    <value>{program}'s {file}</value>
+    <comment>A program's configuration file as said of code another project runs: {program} is the program's project name, {file} its file (appsettings.json, user secrets).</comment>
+  </data>
+  <data name="TrustTakenBack" xml:space="preserve">
+    <value>the trust of {folder} was taken back</value>
+    <comment>Why the project host serving a folder was ended, as a clause after what failed: {folder} is the folder's path, no longer trusted.</comment>
+  </data>
+  <data name="FolderDeletedUnderBuild" xml:space="preserve">
+    <value>the folder of {project} was deleted under its design-time build</value>
+    <comment>Why the project host was ended, as a clause after what failed: {project} is the project file's path.</comment>
+  </data>
+</root>

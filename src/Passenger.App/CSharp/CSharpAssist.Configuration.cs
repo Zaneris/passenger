@@ -45,7 +45,7 @@ internal sealed partial class CSharpAssist
                         new LspLocation(DocumentUris.FromPath(g.Given.File!), new LspRange(start, end)));
                 })];
         });
-        return new Declared([.. given.Select(g => g.Place)], $"Nothing {code.Names} runs with gives {read.Key}")
+        return new Declared([.. given.Select(g => g.Place)], $"Nothing {code.Names.English} runs with gives {read.Key}")
         {
             Names = [.. given.Select(g => (string?)g.Named)],
         };
@@ -80,7 +80,7 @@ internal sealed partial class CSharpAssist
         }
         Func<string, string?> text = context.Editors.Texts().Text;
         IReadOnlyList<(ConfigurationProject Program, GivenKey Given)> given = await BackgroundWork.Run(() => code.Where(text, found.Key, found.Kind != ConfigurationKinds.Read));
-        return given.Count == 0 ? $"{found.Key}: given by nothing {code.Names} runs with"
+        return given.Count == 0 ? $"{found.Key}: given by nothing {code.Names.English} runs with"
             : $"{found.Key}:\n" + string.Join('\n', given.Select(g => code.Of(g.Program, g.Given.By == GivenBy.UserSecrets ? "user secrets" : Path.GetFileName(g.Given.File)!)
                 + (g.Given.Key.Equals(found.Key, StringComparison.OrdinalIgnoreCase) ? string.Empty : $" ({g.Given.Key})") + (g.Given.Value is null ? string.Empty : $" = {g.Given.Shown}")));
     }
@@ -100,7 +100,7 @@ internal sealed partial class CSharpAssist
     }
 
     private EditorFix KeyFix(OpenDocument file, ConfiguredCode code, ConfigurationProject program, TextRange range, string key, bool secret) =>
-        new($"Add {key} to {code.Of(program, secret ? "user secrets" : "appsettings.json")}…", "a configuration key nothing gives", range, string.Empty)
+        new($"Add {key} to {code.Of(program, secret ? "user secrets" : "appsettings.json").English}…", "a configuration key nothing gives", range, string.Empty)
         {
             Again = _ => context.CSharp?.For(file)?.ConfigurationMissingOn(null).FirstOrDefault(m => m.Key == key) is { } now && ConfiguredCodeOf?.Invoke(file.Path) is { } still
                 && still.Programs.FirstOrDefault(p => PathNames.Same(p.Project, program.Project)) is { } again ? KeyFix(file, still, again, now.Range, key, secret) : null,
@@ -124,10 +124,10 @@ internal sealed partial class CSharpAssist
         bool given = false;
         if (secret)
         {
-            (UserSecretsFile? secrets, string? unkept) = UserSecrets.Ensure(project.Project, project.UserSecretsId, text);
+            (UserSecretsFile? secrets, Words? unkept) = UserSecrets.Ensure(project.Project, project.UserSecretsId, text);
             if (secrets is null)
             {
-                return RefactorOutcome.Refused($"{key} was not set: {unkept}");
+                return RefactorOutcome.Refused($"{key} was not set: {unkept?.English}");
             }
             path = secrets.File;
             if (secrets.Given is { } id)

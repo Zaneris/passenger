@@ -276,7 +276,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(saved.GetProperty("title").GetString() == "Change",
                 $"The save made while the agent's replace wrote is filed as '{saved.GetProperty("title").GetString()}', not as the person's own change");
             JsonElement replaced = Await(Waiting.Apart(() => Call(client, McpTools.LocalHistory, new() { ["path"] = "Notes.txt" })), "Notes.txt's history").GetProperty("rows")[0];
-            Assert.Equal(global::Passenger.App.Workspace.FilesReplaced.Title(new global::Passenger.Text.SearchQuery("tally", WholeWords: true), "count"),
+            Assert.Equal(global::Passenger.App.Workspace.FilesReplaced.Title(new global::Passenger.Text.SearchQuery("tally", WholeWords: true), "count").English,
                 replaced.GetProperty("title").GetString());
         }
         finally

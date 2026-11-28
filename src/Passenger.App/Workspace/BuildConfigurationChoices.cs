@@ -34,7 +34,7 @@ public sealed class BuildConfigurationChoices
     public bool OfSolution { get; private set; }
 
     /// <summary>Why the solution's configurations could not be read, the last time they were asked; null when they were.</summary>
-    public string? Problem { get; private set; }
+    public Words? Problem { get; private set; }
 
     /// <summary>What builds are given: null for the one MSBuild takes given none, where it maps each project as a build of it
     /// given nothing builds it.</summary>
@@ -88,7 +88,7 @@ public sealed class BuildConfigurationChoices
             }
             return;
         }
-        (SolutionBuild? read, string? problem) = await AskAsync(folder, solution.Path, wanted);
+        (SolutionBuild? read, Words? problem) = await AskAsync(folder, solution.Path, wanted);
         if (mine != reads)
         {
             return;
@@ -117,12 +117,12 @@ public sealed class BuildConfigurationChoices
 
     /// <summary>Chooses one of those offered, its mapping asked of the solution first: nothing changes where it is chosen
     /// already; the folder keeps it. Why not, where the solution could not say.</summary>
-    public async Task<string?> ChooseAsync(string folder, WorkspaceModel workspace, BuildConfiguration configuration)
+    public async Task<Words?> ChooseAsync(string folder, WorkspaceModel workspace, BuildConfiguration configuration)
     {
         UiThread.Check();
         if (Offered.FirstOrDefault(o => o.Is(configuration)) is not { } offered)
         {
-            return $"{configuration.Key} is not one of the configurations offered";
+            return WorkspaceWords.ConfigurationNotOffered(configuration.Key);
         }
         if (Chosen is { } now && now.Is(offered))
         {
@@ -132,7 +132,7 @@ public sealed class BuildConfigurationChoices
         IReadOnlyList<SolutionBuilt> mapped = [];
         if (OfSolution && workspace.Solution is { } solution)
         {
-            (SolutionBuild? read, string? problem) = await AskAsync(folder, solution.Path, offered);
+            (SolutionBuild? read, Words? problem) = await AskAsync(folder, solution.Path, offered);
             if (read is null)
             {
                 return problem;
@@ -151,7 +151,7 @@ public sealed class BuildConfigurationChoices
     /// folder's choice where it names the one chosen, else the one named with what the solution maps each project to under
     /// it, asked of the solution, nothing for the one MSBuild takes given none where that changes nothing
     /// (<see cref="Of"/>); why not where it is not offered, or the solution could not say.</summary>
-    public async Task<(BuildChoice? Choice, string? Problem)> ForRunAsync(string folder, WorkspaceModel workspace, string named)
+    public async Task<(BuildChoice? Choice, Words? Problem)> ForRunAsync(string folder, WorkspaceModel workspace, string named)
     {
         UiThread.Check();
         if (BuildConfiguration.Of(named) is not { } wanted || (Chosen is { } now && now.Is(wanted)))
@@ -162,13 +162,13 @@ public sealed class BuildConfigurationChoices
         BuildConfiguration? offered = Offered.Count == 0 ? wanted : Offered.FirstOrDefault(o => o.Is(wanted));
         if (offered is null)
         {
-            return (null, $"{wanted.Key} is not one of the build configurations {(OfSolution ? "the solution declares" : "the projects declare")}");
+            return (null, OfSolution ? WorkspaceWords.ConfigurationNotInSolution(wanted.Key) : WorkspaceWords.ConfigurationNotInProjects(wanted.Key));
         }
         if (workspace.Solution is not { } solution)
         {
             return (Of(offered, ofSolution: false, []), null);
         }
-        (SolutionBuild? read, string? problem) = await AskAsync(folder, solution.Path, offered);
+        (SolutionBuild? read, Words? problem) = await AskAsync(folder, solution.Path, offered);
         return read is null ? (null, problem) : (Of(offered, ofSolution: true, read.Mapped), null);
     }
 
@@ -179,25 +179,25 @@ public sealed class BuildConfigurationChoices
         Default is { } fallback && offered.Is(fallback) && (ofSolution ? BuildConfigurations.MapsAsGivenNone(mapped) : offered.Is(BuildConfigurations.GivenNone)) ? null
         : new BuildChoice(offered, ofSolution) { Mapped = mapped };
 
-    private static async Task<(SolutionBuild? Read, string? Problem)> AskAsync(string folder, string solution, BuildConfiguration? chosen)
+    private static async Task<(SolutionBuild? Read, Words? Problem)> AskAsync(string folder, string solution, BuildConfiguration? chosen)
     {
         try
         {
             SolutionBuild read = await BackgroundWork.Run(async () => await (await ProjectHosts.ForAsync(folder)).SolutionBuildAsync(solution, CancellationToken.None,
                 chosen is null ? null : new SolutionConfiguration(chosen.Configuration, chosen.Platform)));
-            return read.Problem is { } problem ? (null, $"MSBuild could not read {Path.GetFileName(solution)}: {problem}") : (read, null);
+            return read.Problem is { } problem ? (null, WorkspaceWords.SolutionUnread(Path.GetFileName(solution), Words.Verbatim(problem))) : (read, null);
         }
         catch (ProjectHostFailed failed)
         {
-            return (null, $"MSBuild could not read {Path.GetFileName(solution)}: {failed.Reason}");
+            return (null, WorkspaceWords.SolutionUnread(Path.GetFileName(solution), failed.Why));
         }
         catch (Exception unread) when (unread is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            return (null, $"MSBuild could not read {Path.GetFileName(solution)}: {unread.Message}");
+            return (null, WorkspaceWords.SolutionUnread(Path.GetFileName(solution), RefusedException.Of(unread)));
         }
     }
 
-    private void Take(IReadOnlyList<BuildConfiguration> offered, BuildConfiguration? fallback, bool ofSolution, string? problem)
+    private void Take(IReadOnlyList<BuildConfiguration> offered, BuildConfiguration? fallback, bool ofSolution, Words? problem)
     {
         bool same = offered.Count == Offered.Count && offered.Zip(Offered).All(p => p.First.Is(p.Second) && p.First.Key == p.Second.Key)
             && (fallback?.Key == Default?.Key) && ofSolution == OfSolution;

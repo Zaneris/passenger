@@ -914,7 +914,7 @@ public sealed class LocalHistoryTests : IDisposable
             Ui.ChooseFromRowMenu(window, Show(window, notes), "Local History", "Show History…");
             HistoryTab replaced = window.LocalHistoryWindow.Shown!;
             Ui.Landed(() => replaced.Rows.Count > 0, "the replace's write of Notes.txt");
-            Assert.Equal(Passenger.App.Workspace.FilesReplaced.Title(query, "count"), replaced.Rows[0].Title.English);
+            Assert.Equal(Passenger.App.Workspace.FilesReplaced.Title(query, "count").English, replaced.Rows[0].Title.English);
         }
         finally
         {

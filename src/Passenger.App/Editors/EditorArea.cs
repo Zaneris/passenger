@@ -650,8 +650,8 @@ public sealed partial class EditorArea : UserControl
     /// lands, then closes; one that never lands comes back in a tab, its edits unsaved again, saying why once it is shown.</summary>
     private async Task KeptUntilLandedAsync(OpenDocument document, Task<bool> landing, IDisposable hold)
     {
-        string? why = null;
-        EventHandler<string> failed = (_, said) => why = said;
+        Words? why = null;
+        EventHandler<Words> failed = (_, said) => why = said;
         document.WriteFailed += failed;
         try
         {
@@ -660,7 +660,7 @@ public sealed partial class EditorArea : UserControl
                 Activate(document);
                 if (why is not null)
                 {
-                    SaveFailed?.Invoke(this, why);
+                    SaveFailed?.Invoke(this, why.Shown);
                 }
             }
         }
@@ -1332,12 +1332,12 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>An asset whose first decode failed closes, its tabs with it, as a file that could not be read never
     /// opens, and the window says why.</summary>
-    private void OnPreviewFailed(object? sender, string why)
+    private void OnPreviewFailed(object? sender, Words why)
     {
         if (sender is OpenDocument document && documents.Contains(document))
         {
             Close(document, forGood: true);
-            OpenFailed?.Invoke(this, why);
+            OpenFailed?.Invoke(this, why.Shown);
         }
     }
 

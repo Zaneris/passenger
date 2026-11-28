@@ -628,9 +628,9 @@ public sealed class ProjectHost : IAsyncDisposable
 
     /// <summary>Ends the host now, for a build in it that can never end: every request waiting fails as at the host's own
     /// end (<see cref="ProjectHostFailed.HostEnded"/>), so a host started anew may answer it.</summary>
-    public void End(string why)
+    public void End(Words why)
     {
-        PassengerLog.Write($"Project host (process {ProcessId}) was ended: {why}");
+        PassengerLog.Write($"Project host (process {ProcessId}) was ended: {why.English}");
         Fail(ProjectHostWords.WasEnded(why));
         ChildProcesses.Kill(process);
     }
@@ -734,7 +734,7 @@ public static class ProjectHosts
 
     /// <summary>Ends the hosts handed out for a folder or one under it (one whose trust was taken back), which may hold its
     /// tasks loaded: what each was asked fails as at a host's own end, so another window's asks go to a host started anew.</summary>
-    public static async Task EndServingAsync(string folder, string why)
+    public static async Task EndServingAsync(string folder, Words why)
     {
         await Gate.WaitAsync().ConfigureAwait(false);
         try

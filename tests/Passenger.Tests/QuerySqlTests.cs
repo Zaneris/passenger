@@ -62,7 +62,7 @@ public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, I
             string opened = Opened(window);
             Assert.Equal(sql.Value, window.EditorArea.CodeEditor.Document.Snapshot.ToString());
             Assert.True(window.EditorArea.CodeEditor.IsReadOnly, "The query's SQL opened as something to edit");
-            Assert.StartsWith("SQL ", window.EditorArea.Active!.Origin, StringComparison.Ordinal);
+            Assert.StartsWith("SQL ", window.EditorArea.Active!.Origin.English, StringComparison.Ordinal);
 
             VariableNode odd = variables.Tree.Rows.Single(r => r.Name == "odd" && r.Depth == 0);
             DebuggerHoverTests.Toggle(window, variables, Unread(window, variables, odd));

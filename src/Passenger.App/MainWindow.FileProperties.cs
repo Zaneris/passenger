@@ -56,7 +56,7 @@ public partial class MainWindow
         }
         Editors.Opened += (_, document) =>
         {
-            document.WriteFailed += (_, problem) => status.Text = problem;
+            document.WriteFailed += (_, problem) => status.Text = problem.Shown;
             // The widgets' tips say what the .editorconfig asks, read again on a change to it or a save.
             document.PropertyChanged += (_, e) =>
             {

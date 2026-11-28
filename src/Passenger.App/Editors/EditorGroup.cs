@@ -821,7 +821,7 @@ public sealed class EditorGroup : DockPanel
         // A diff's own bar says what it is, and a tool window is no file.
         bool file = document is { Diff: null, Tool: null, DatabaseTab: null };
         bool conflicted = file && document.InConflict;
-        string[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? Conflicted : null, document.Notice, document.EncodingWarning }.OfType<string>()];
+        string[] said = [.. new[] { document.IsReadOnly && file ? document.Origin.Shown : null, conflicted ? Conflicted : null, document.Notice, document.EncodingWarning?.Shown }.OfType<string>()];
         banner.Say(said.Length > 0 ? string.Join("  ·  ", said) : null);
         bannerLink.IsVisible = document.Notice is not null && document.NoticeAction is not null;
         bannerLink.Content = document.NoticeAction?.Text;

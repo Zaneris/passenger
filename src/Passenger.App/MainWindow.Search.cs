@@ -246,22 +246,23 @@ public partial class MainWindow
             }
             found = every;
         }
-        List<(string Path, string Why)> readOnly = ReadOnlyIn(found);
-        string? left = FilesReplaced.Listed([.. found.Unreplaceable, .. readOnly], Path.GetFileName);
+        List<(string Path, Words Why)> readOnly = ReadOnlyIn(found);
+        Words? left = FilesReplaced.Listed([.. found.Unreplaceable, .. readOnly], Path.GetFileName);
         List<SearchMatch> replacing = [.. found.Replaceable.Where(m => !readOnly.Any(r => r.Path == m.Path))];
         if (replacing.Count == 0)
         {
-            status.Text = $"Nothing replaced; not replaced: {left}";
+            status.Text = WindowWords.NothingReplacedLeft(left ?? Words.Verbatim(string.Empty)).Shown;
             return;
         }
-        string what = FilesReplaced.Said(replacing);
-        string leaving = left is null ? string.Empty : $" Not replaced: {left}.";
-        if (await Confirm("Replace in Files", $"Replace {what} with '{asked.Replacement}'? A closed file is written; one Undo takes back every file's change.{leaving}", "Replace All"))
+        Words what = FilesReplaced.Said(replacing);
+        Words question = left is null ? WindowWords.ReplaceAsked(what, asked.Replacement) : WindowWords.ReplaceAskedLeaving(what, asked.Replacement, left);
+        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, Navigation.NavigationWords.ReplaceAll, null))
         {
             FilesReplaced done = await ReplaceInFilesAsync(asked.Query, asked.Replacement, found);
             IReadOnlyList<SearchMatch> replaced = done.Replaced(found.Matches);
-            string? refused = done.NotReplaced(Path.GetFileName);
-            status.Text = string.Join("; ", [replaced.Count > 0 ? $"Replaced {FilesReplaced.Said(replaced)}" : "Nothing replaced", .. done.Converted.Select(c => c.Shown), .. refused is null ? [] : new[] { refused }]);
+            Words? refused = done.NotReplaced(Path.GetFileName);
+            status.Text = ((IEnumerable<Words>)[replaced.Count > 0 ? WindowWords.Replaced(FilesReplaced.Said(replaced)) : WindowWords.NothingReplaced, .. done.Converted,
+                .. refused is null ? [] : new[] { refused }]).Aggregate(Clauses.Then).Shown;
             await popup.SearchAsync();
         }
     }
@@ -275,8 +276,8 @@ public partial class MainWindow
     {
         SearchPattern pattern = SearchPattern.For(query, TextSearch.Apart);
         List<(string Path, TextSnapshot? Open)> files = [];
-        List<(string Path, string Why)> readOnly = ReadOnlyIn(found);
-        List<(string Path, string Why)> refused = [.. found.Unreplaceable, .. readOnly];
+        List<(string Path, Words Why)> readOnly = ReadOnlyIn(found);
+        List<(string Path, Words Why)> refused = [.. found.Unreplaceable, .. readOnly];
         foreach (string path in found.Replaceable.Select(m => m.Path).Distinct())
         {
             OpenDocument? open = Editors.Find(path);
@@ -289,12 +290,12 @@ public partial class MainWindow
         // Over what another program holds (Godot's editor's unsaved scene) only as the person lets it, asked before any file changes.
         if (files.Count > 0 && await Editors.ClearAsync([.. files.Select(f => f.Path)]) is { } held)
         {
-            return new FilesReplaced([], [.. refused, .. files.Select(f => (f.Path, held))]);
+            return new FilesReplaced([], [.. refused, .. files.Select(f => (f.Path, Words.Verbatim(held)))]);
         }
         List<FileSearch.Replacing> planned = await BackgroundWork.Run(() => files.Select(f => FileSearch.Plan(f.Path, f.Open, pattern, replacement)).ToList());
         List<(string Path, Words? Note)> written = [];
-        string name = FilesReplaced.Title(query, replacement);
-        using History.LocalHistory.Activity? activity = session.LocalHistory?.During(name);
+        Words name = FilesReplaced.Title(query, replacement);
+        using History.LocalHistory.Activity? activity = session.LocalHistory?.During(name.English);
         IReadOnlyList<(string Path, Exception Refused)> unlanded;
         using (CommandHistory.Recording recording = Editors.Commands.Record(name))
         {
@@ -365,15 +366,15 @@ public partial class MainWindow
     /// <summary>The files of a search's matches to replace that Replace in Files leaves as they are whatever the replacement,
     /// each with why: read-only by where it lies, open or not, a package's naming the package (<see cref="ReadOnlyFiles.Why"/>),
     /// or in its tab. A tab holding no text of its file is passed over.</summary>
-    private List<(string Path, string Why)> ReadOnlyIn(FilesFound found)
+    private List<(string Path, Words Why)> ReadOnlyIn(FilesFound found)
     {
-        List<(string Path, string Why)> left = [];
+        List<(string Path, Words Why)> left = [];
         foreach (string path in found.Replaceable.Select(m => m.Path).Distinct())
         {
             OpenDocument? open = Editors.Find(path);
             if (open is not { HoldsText: false } && (ReadOnlyFiles.Why(path) ?? (open is { IsReadOnly: true } ? FileSearch.ReadOnlyWhy : null)) is { } why)
             {
-                left.Add((path, why.Shown));
+                left.Add((path, why));
             }
         }
         return left;

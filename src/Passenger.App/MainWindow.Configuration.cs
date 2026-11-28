@@ -71,11 +71,11 @@ public partial class MainWindow
             return SecretsSaid(Refusals.NotOfFolder(Path.GetFileName(project)).Shown);
         }
         string name = Path.GetFileNameWithoutExtension(model.Path);
-        (UserSecretsFile? secrets, string? problem) = UserSecrets.Ensure(model.Path, model.Property(Passenger.Host.CarriedProperties.UserSecretsId),
+        (UserSecretsFile? secrets, Words? problem) = UserSecrets.Ensure(model.Path, model.Property(Passenger.Host.CarriedProperties.UserSecretsId),
             Editors.Texts().Text);
         if (secrets is null)
         {
-            return SecretsSaid(problem);
+            return SecretsSaid(problem?.Shown);
         }
         List<XamlFileChange> changes = [.. secrets.Given is { } given ? [given] : Array.Empty<XamlFileChange>()];
         if (!File.Exists(secrets.File))

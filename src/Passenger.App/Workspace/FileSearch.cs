@@ -59,21 +59,21 @@ public sealed record FilesFound(IReadOnlyList<SearchMatch> Matches, IReadOnlyLis
         : [.. Matches.Where(m => !Stopped.Contains(m.Path) && !Outside.Contains(m.Path))];
 
     /// <summary>The files Replace in Files leaves as they are whatever the replacement, each with why.</summary>
-    public IEnumerable<(string Path, string Why)> Unreplaceable =>
-        Stopped.Select(path => (path, FileSearch.StoppedWhy.Shown)).Concat(Outside.Select(path => (path, FileSearch.OutsideWhy)));
+    public IEnumerable<(string Path, Words Why)> Unreplaceable =>
+        Stopped.Select(path => (path, FileSearch.StoppedWhy)).Concat(Outside.Select(path => (path, FileSearch.OutsideWhy)));
 
     /// <summary>Where the search stopped, each file named as <paramref name="name"/> gives it; null when it stopped nowhere.</summary>
     public Words? StoppedIn(Func<string, string> name) =>
-        Stopped.Count == 0 ? null : Refusals.RegexStoppedIn(string.Join(", ", Stopped.Select(name)));
+        Stopped.Count == 0 ? null : Refusals.RegexStoppedIn(Words.Verbatim(string.Join(", ", Stopped.Select(name))));
 }
 
 /// <summary>What Replace in Files did beyond the matches: the files written as UTF-8 since their encoding could not hold
 /// the replacement, and those left as they were since the system refused the write (read-only, access denied, held),
 /// each with why.</summary>
-public sealed record FilesReplaced(IReadOnlyList<Words> Converted, IReadOnlyList<(string Path, string Why)> Refused)
+public sealed record FilesReplaced(IReadOnlyList<Words> Converted, IReadOnlyList<(string Path, Words Why)> Refused)
 {
     /// <summary>What a replace is named as one command of Undo and one change set of Local History.</summary>
-    public static string Title(SearchQuery query, string replacement) => $"Replace '{query.Text}' with '{replacement}'";
+    public static Words Title(SearchQuery query, string replacement) => WorkspaceWords.ReplaceTitle(Words.Verbatim(query.Text), Words.Verbatim(replacement));
 
     /// <summary>The change set Local History keeps the replace's writes in, which a save of what it changed in the open
     /// files joins when made within its <see cref="History.LocalHistory.Activity.Own"/>; null without a history.</summary>
@@ -83,18 +83,15 @@ public sealed record FilesReplaced(IReadOnlyList<Words> Converted, IReadOnlyList
     public IReadOnlyList<SearchMatch> Replaced(IEnumerable<SearchMatch> matches) => [.. matches.Where(m => !Refused.Any(r => r.Path == m.Path))];
 
     /// <summary>How many matches in how many files, as the window and an agent are told.</summary>
-    public static string Said(IReadOnlyCollection<SearchMatch> matches)
-    {
-        int files = matches.Select(m => m.Path).Distinct().Count();
-        return $"{Plural.Of(matches.Count, "match", "matches")} in {Plural.Of(files, "file")}";
-    }
+    public static Words Said(IReadOnlyCollection<SearchMatch> matches) =>
+        WorkspaceWords.MatchesInFiles(matches.Count, matches.Select(m => m.Path).Distinct().Count());
 
     /// <summary>The refused files, each named as <paramref name="name"/> gives it with why; null when none was.</summary>
-    public string? NotReplaced(Func<string, string> name) => Listed(Refused, name) is { } listed ? $"not replaced: {listed}" : null;
+    public Words? NotReplaced(Func<string, string> name) => Listed(Refused, name) is { } listed ? WorkspaceWords.NotReplaced(listed) : null;
 
     /// <summary>Files left as they were, each named as <paramref name="name"/> gives it with why; null for none.</summary>
-    public static string? Listed(IEnumerable<(string Path, string Why)> files, Func<string, string> name) =>
-        string.Join(", ", files.Select(r => $"{name(r.Path)} ({r.Why})")) is { Length: > 0 } listed ? listed : null;
+    public static Words? Listed(IEnumerable<(string Path, Words Why)> files, Func<string, string> name) =>
+        files.Select(r => WorkspaceWords.FileWithWhy(Words.Verbatim(name(r.Path)), r.Why)).ToList() is { Count: > 0 } listed ? listed.Aggregate(Clauses.Beside) : null;
 }
 
 /// <summary>Find in Files over the open folder's files, matching as the editor's Find bar does (the same query and
@@ -255,7 +252,7 @@ public static class FileSearch
     /// <summary>What replacing a query's matches in one file comes to, worked out off the UI thread: an open file's edits
     /// of the text searched, or a closed file as read and its text replaced, with its length and last write time as it was
     /// read; or why it is left as it was.</summary>
-    public sealed record Replacing(string Path, TextSnapshot? Searched, IReadOnlyList<TextEdit> Edits, FileText? Closed, string? After, string? Why)
+    public sealed record Replacing(string Path, TextSnapshot? Searched, IReadOnlyList<TextEdit> Edits, FileText? Closed, string? After, Words? Why)
     {
         public FileStamp? Read { get; init; }
     }
@@ -269,7 +266,7 @@ public static class FileSearch
         if (open is not null)
         {
             SearchResult found = TextSearch.FindAll(open, pattern, int.MaxValue);
-            string? why = Unreplaced(found, replacement);
+            Words? why = Unreplaced(found, replacement);
             return new Replacing(path, open, why is null ? found.Replacements(replacement) : [], null, null, why);
         }
         try
@@ -293,7 +290,7 @@ public static class FileSearch
     /// <summary>A closed file's replace as written, off the UI thread: its texts before and after, kept as the replace's Undo
     /// keeps them, and the save's word of a text written as UTF-8 that its encoding could not hold; or why it was left as it
     /// was.</summary>
-    public sealed record Written(string Path, TextSnapshot? Before, TextSnapshot? After, Words? Converted, string? Refused);
+    public sealed record Written(string Path, TextSnapshot? Before, TextSnapshot? After, Words? Converted, Words? Refused);
 
     /// <summary>Writes a closed file's replaced text in its own encoding, off the UI thread: null when the replace leaves its
     /// text as it was; left as it is, with why, when it was written since it was read.</summary>
@@ -320,30 +317,30 @@ public static class FileSearch
 
     /// <summary>Why a file's matches are left as they were: a regex ran too long there, or replacing them would make its
     /// text too long (<see cref="Refusals.TooLongReplaced"/>); null when they are replaced.</summary>
-    private static string? Unreplaced(SearchResult found, string replacement) =>
-        (found.Stopped ? StoppedWhy : Refusals.TooLongReplaced(found, replacement))?.Shown;
+    private static Words? Unreplaced(SearchResult found, string replacement) =>
+        found.Stopped ? StoppedWhy : Refusals.TooLongReplaced(found, replacement);
 
     /// <summary>Why a file the system would not let be read or written is left as it was.</summary>
-    public static string Refusal(Exception error) => error switch
+    public static Words Refusal(Exception error) => error switch
     {
         ReadOnlyFileException => ReadOnlyWhy,
-        UnauthorizedAccessException => "access denied",
-        FileNotFoundException or DirectoryNotFoundException => "gone",
-        _ => error.Message,
+        UnauthorizedAccessException => WorkspaceWords.AccessDenied,
+        FileNotFoundException or DirectoryNotFoundException => WorkspaceWords.FileGone,
+        _ => RefusedException.Of(error),
     };
 
     /// <summary>Why a file written since it was searched is left as it was.</summary>
-    public const string ChangedWhy = "edited while it was searched";
+    public static Words ChangedWhy => WorkspaceWords.EditedWhileSearched;
 
     /// <summary>Why a read-only file is left as it was: one marked so on disk, or one the editor shows read-only, by where it
     /// lies or in its tab (a package's names its package, <see cref="ReadOnlyFiles.Why"/>).</summary>
-    public const string ReadOnlyWhy = "read-only";
+    public static Words ReadOnlyWhy => WorkspaceWords.ReadOnlyWhy;
 
     /// <summary>Why a file a regex ran too long in is left as it was.</summary>
     public static Words StoppedWhy => TextSearch.RegexStopped;
 
     /// <summary>Why a file outside the folder searched, which a link inside it leads to, is left as it was.</summary>
-    public const string OutsideWhy = "outside the folder, where a link in it leads";
+    public static Words OutsideWhy => WorkspaceWords.OutsideFolder;
 
     private static string Applied(string text, IReadOnlyList<TextEdit> edits)
     {

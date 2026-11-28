@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.CSharp;
 using Passenger.App.Endpoints;
 using Passenger.Core;
@@ -50,7 +51,7 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
     {
         EditorConfigKnown known = EditorConfigKnown.For(service is null ? null : await service.EditorConfigKeysAsync(path));
         EditorConfig.ConfigText read = EditorConfig.Lines(text);
-        List<Marker> marks = [.. EditorConfig.Refused(read).Select(r => new Marker(r.Glob, MarkerKind.Warning, $"No file matches this section: {r.Why}"))];
+        List<Marker> marks = [.. EditorConfig.Refused(read).Select(r => Worded(r.Glob, MarkerKind.Warning, WorkspaceWords.SectionMatchesNoFile(Words.Verbatim(r.Why))))];
         foreach ((EditorConfig.ConfigPair pair, bool preamble) in read.Preamble.Select(p => (p, true)).Concat(read.Sections.SelectMany(s => s.Pairs).Select(p => (p, false))))
         {
             string key = text.Substring(pair.KeyAt.Start, pair.KeyAt.Length);
@@ -102,13 +103,13 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
             {
                 continue;
             }
-            (MarkerKind kind, string why) = answer switch
+            (MarkerKind kind, Words why) = answer switch
             {
-                { UndoneBy: { } by } => (MarkerKind.Warning, $"Ignores nothing: line {by} takes back everything it ignores"),
-                { Tracked.Count: > 0 } => (MarkerKind.Warning, string.Join(". ", GitIgnoreAssist.Said(pattern, answer))),
-                _ => (MarkerKind.Unnecessary, pattern.StartsWith('!') ? "Keeps nothing in the working tree" : "Ignores nothing in the working tree"),
+                { UndoneBy: { } by } => (MarkerKind.Warning, WorkspaceWords.TakenBackByLine(Words.Verbatim(by.ToString(CultureInfo.InvariantCulture)))),
+                { Tracked.Count: > 0 } => (MarkerKind.Warning, Words.Verbatim(string.Join(". ", GitIgnoreAssist.Said(pattern, answer)))),
+                _ => (MarkerKind.Unnecessary, pattern.StartsWith('!') ? WorkspaceWords.KeepsNothing : WorkspaceWords.IgnoresNothing),
             };
-            marks.Add(new Marker(written, kind, why));
+            marks.Add(Worded(written, kind, why));
         }
         return marks;
     }
@@ -144,7 +145,7 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
         {
             at--;
         }
-        return [new Marker(new TextRange(at, at < text.Length ? 1 : 0), MarkerKind.Error, $"The solution does not read: {unread.Why}")];
+        return [Worded(new TextRange(at, at < text.Length ? 1 : 0), MarkerKind.Error, WorkspaceWords.SolutionDoesNotRead(Words.Verbatim(unread.Why)))];
     }
 
     /// <summary>An .http file's lines that do not read as what they say, as errors on what does not read.</summary>
@@ -159,6 +160,9 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
         }
         return marks;
     }
+
+    /// <summary>A mark whose words are said in each reader's language, its message their English.</summary>
+    private static Marker Worded(TextRange range, MarkerKind kind, Words why) => new(range, kind, why.English) { Worded = why };
 
     /// <summary>A kind of file checked.</summary>
     internal sealed record Check(Func<string, bool> Takes, string Checker, Func<string, TextSnapshot, Task<IReadOnlyList<Marker>>> Marks);

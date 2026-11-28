@@ -32,14 +32,14 @@ public sealed record ConfigurationProject(string Project, string? UserSecretsId,
 public sealed record ConfiguredCode(string Project, IReadOnlyList<ConfigurationProject> Programs)
 {
     /// <summary>The programs by name, as a choice is said: "Shop", "Admin or Shop".</summary>
-    public string Names => Plural.Either([.. Programs.Select(p => p.Name)]);
+    public Words Names => Plural.Either(Words.Names(Programs.Select(p => p.Name)));
 
     /// <summary>Whether a program is another project's than the code's, which what is said of it names.</summary>
     public bool Apart(ConfigurationProject program) => !PathNames.Same(program.Project, Project);
 
     /// <summary>A program's file as said of the code: its name, after the program's where that is another project
     /// ("Shop's appsettings.json").</summary>
-    public string Of(ConfigurationProject program, string file) => Apart(program) ? $"{program.Name}'s {file}" : file;
+    public Words Of(ConfigurationProject program, Words file) => Apart(program) ? WorkspaceWords.ProgramsFile(program.Name, file) : file;
 
     /// <summary>Every key the programs' sources give (<see cref="ConfigurationFiles.Given"/>), each with the program it was
     /// found for, a place two programs share once.</summary>

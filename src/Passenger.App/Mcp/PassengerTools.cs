@@ -233,7 +233,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         await document.DecodedAsync().WaitAsync(cancel);
         if (document.PreviewFailure is { } failure)
         {
-            throw new InvalidOperationException($"{Relative(document.Path)} could not be opened: {failure}");
+            throw new InvalidOperationException($"{Relative(document.Path)} could not be opened: {failure.English}");
         }
     }
 

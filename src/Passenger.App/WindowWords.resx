@@ -110,4 +110,24 @@
     <value>Vim mode's mode, and a command typed so far ({place})</value>
     <comment>The tip of the status bar's Vim mode: its mode and the command typed so far; the place is Vim mode's row in Settings.</comment>
   </data>
+  <data name="NothingReplacedLeft" xml:space="preserve">
+    <value>Nothing replaced; not replaced: {files}</value>
+    <comment>The status bar after Replace in Files found nothing it could replace: {files} lists each file left with why (Kit.cs (read-only)).</comment>
+  </data>
+  <data name="ReplaceAsked" xml:space="preserve">
+    <value>Replace {what} with ''{replacement}''? A closed file is written; one Undo takes back every file's change.</value>
+    <comment>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them.</comment>
+  </data>
+  <data name="ReplaceAskedLeaving" xml:space="preserve">
+    <value>Replace {what} with ''{replacement}''? A closed file is written; one Undo takes back every file's change. Not replaced: {files}.</value>
+    <comment>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</comment>
+  </data>
+  <data name="Replaced" xml:space="preserve">
+    <value>Replaced {what}</value>
+    <comment>The status bar after Replace in Files: {what} counts the matches and files it replaced (3 matches in 2 files).</comment>
+  </data>
+  <data name="NothingReplaced" xml:space="preserve">
+    <value>Nothing replaced</value>
+    <comment>The status bar after Replace in Files replaced nothing.</comment>
+  </data>
 </root>

@@ -204,7 +204,7 @@ public sealed partial class FileTests : IDisposable
         window.OpenFile("data.bin");
         Ui.Settle();
         Assert.True(window.EditorArea.Active is { IsBinary: true, HoldsText: false }, "data.bin did not open as its bytes' text");
-        Assert.Equal("A binary file, shown as its bytes' text, read-only", window.EditorArea.Active!.Origin);
+        Assert.Equal("A binary file, shown as its bytes' text, read-only", window.EditorArea.Active!.Origin.English);
 
         Assert.False(window.FindControl<Button>("EncodingButton")!.IsVisible, "A binary file's tab shows a text encoding");
         Assert.False(window.Perform(AppActions.ToggleBookmark), "A bookmark was put on a line of a binary file");
