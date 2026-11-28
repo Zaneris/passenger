@@ -26,7 +26,7 @@ public sealed record SettingRow(string Page, Words Label, string Searched, Words
 }
 
 /// <summary>What a row takes effect under, and the words said on it while it does not.</summary>
-public sealed record SettingWhen(Func<AppSettings, bool> Holds, string Why);
+public sealed record SettingWhen(Func<AppSettings, bool> Holds, Words Why);
 
 /// <summary>The .editorconfig keys a file's .editorconfig says over a row's setting by, for <paramref name="Files"/>'
 /// files (null for every file); <see cref="Aliases"/> are read as well, under names the row's note leaves out.</summary>

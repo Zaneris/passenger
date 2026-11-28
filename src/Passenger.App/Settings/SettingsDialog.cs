@@ -782,7 +782,7 @@ public sealed partial class SettingsDialog : IdeWindow
     }
 
     /// <summary>Why a row is greyed as the settings stand; null where it takes effect, or is no row another greys.</summary>
-    public string? WhyGreyed(string label) =>
+    public Words? WhyGreyed(string label) =>
         Made(label) && dependents.FirstOrDefault(d => d.Label == label) is { Editor: { } editor, When: { } when } && !when.Holds(Working) && !editor.IsEnabled ? when.Why : null;
 
     /// <summary>Makes the row of a label, if not made yet, as its page shows it; whether there is one.</summary>

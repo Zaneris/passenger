@@ -159,3 +159,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{Aspire/DeployLogins.cs,Aspire/DeployLoginWords.cs,Containers/RegistryLogins.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Settings/Declared.cs]
+dotnet_diagnostic.PSG0012.severity = warning

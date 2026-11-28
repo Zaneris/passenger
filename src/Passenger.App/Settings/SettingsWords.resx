@@ -36,4 +36,900 @@
     <value>{note} {over}</value>
     <comment>Settings: a row's note followed by the sentence naming the .editorconfig keys that say over it.</comment>
   </data>
+  <data name="LookLabel" xml:space="preserve">
+    <value>Theme</value>
+    <comment>Settings row label: Look.</comment>
+  </data>
+  <data name="FollowSystemContrastLabel" xml:space="preserve">
+    <value>Use High Contrast while the system asks for it</value>
+    <comment>Settings row label: FollowSystemContrast.</comment>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>Dark or light</value>
+    <comment>Settings row label: Theme.</comment>
+  </data>
+  <data name="WindowFontFamilyLabel" xml:space="preserve">
+    <value>Font family</value>
+    <comment>Settings row label: WindowFontFamily.</comment>
+  </data>
+  <data name="WindowFontFamilyNote" xml:space="preserve">
+    <value>The font of the window's words: menus, tool windows, tabs, dialogs and popups. The system font is Segoe UI on Windows, San Francisco on macOS and the desktop's sans-serif on Linux. Code keeps the editor's font.</value>
+    <comment>Settings row note: WindowFontFamily.</comment>
+  </data>
+  <data name="DisplayScaleLabel" xml:space="preserve">
+    <value>Display scale</value>
+    <comment>Settings row label: DisplayScale.</comment>
+  </data>
+  <data name="DisplayScaleNote" xml:space="preserve">
+    <value>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen.</value>
+    <comment>Settings row note: DisplayScale.</comment>
+  </data>
+  <data name="MainMenuBarLabel" xml:space="preserve">
+    <value>Show main menu as a menu bar</value>
+    <comment>Settings row label: MainMenuBar.</comment>
+  </data>
+  <data name="MainMenuBarNote" xml:space="preserve">
+    <value>File, Edit, View and the rest side by side on the toolbar rather than behind its button. Those the toolbar has no room for go behind the button after them.</value>
+    <comment>Settings row note: MainMenuBar.</comment>
+  </data>
+  <data name="EditorTabsLabel" xml:space="preserve">
+    <value>Editor tabs</value>
+    <comment>Settings row label: EditorTabs.</comment>
+  </data>
+  <data name="EditorTabsNote" xml:space="preserve">
+    <value>Where each editor's tabs stand: a row across its top, or a column down its left or right side, which fits more of them.</value>
+    <comment>Settings row note: EditorTabs.</comment>
+  </data>
+  <data name="ToolWindowLookLabel" xml:space="preserve">
+    <value>Tool windows</value>
+    <comment>Settings row label: ToolWindowLook.</comment>
+  </data>
+  <data name="ToolWindowLookNote" xml:space="preserve">
+    <value>How tool windows are named and gone between: by their icons on the stripes down the window's sides, or by tabs with their names, no stripe standing: a place's windows along its foot, and a hidden one along the window's edge, a click on which opens it over the editors until you work elsewhere. A drag on an icon, a tab or a header moves the window.</value>
+    <comment>Settings row note: ToolWindowLook.</comment>
+  </data>
+  <data name="ClosedToolWindowsLabel" xml:space="preserve">
+    <value>Closed tool windows</value>
+    <comment>Settings row label: ClosedToolWindows.</comment>
+  </data>
+  <data name="ClosedToolWindowsNote" xml:space="preserve">
+    <value>Whether a tool window closed by its × keeps its icon on the stripe (or its tab, under titled tabs), or leaves until it is opened again from View | Tool Windows, Find Action or its keys. Hide always keeps it.</value>
+    <comment>Settings row note: ClosedToolWindows.</comment>
+  </data>
+  <data name="WideLayoutLabel" xml:space="preserve">
+    <value>Wide layout</value>
+    <comment>Settings row label: WideLayout.</comment>
+  </data>
+  <data name="FindResultsLabel" xml:space="preserve">
+    <value>Find in Files results</value>
+    <comment>Settings row label: FindResults.</comment>
+  </data>
+  <data name="FindResultsNote" xml:space="preserve">
+    <value>Where Find in Files' matches stay once one is gone to: in its popup, which closes, or kept in the Find window as well, a tab of their own to go back to; kept there, the places Go to Declaration, Go to Implementation and the like find to choose from are listed there too. Open in Find Window in the popup puts the matches there either way.</value>
+    <comment>Settings row note: FindResults.</comment>
+  </data>
+  <data name="PlainFolderIconsLabel" xml:space="preserve">
+    <value>Show icons on plain folders</value>
+    <comment>Settings row label: PlainFolderIcons.</comment>
+  </data>
+  <data name="PlainFolderIconsNote" xml:space="preserve">
+    <value>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer and the Commit window. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</value>
+    <comment>Settings row note: PlainFolderIcons.</comment>
+  </data>
+  <data name="StatePaletteLabel" xml:space="preserve">
+    <value>Colours of states</value>
+    <comment>Settings row label: StatePalette.</comment>
+  </data>
+  <data name="StatePaletteNote" xml:space="preserve">
+    <value>The colours tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Colour-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</value>
+    <comment>Settings row note: StatePalette.</comment>
+  </data>
+  <data name="SoundCuesLabel" xml:space="preserve">
+    <value>Play sound cues</value>
+    <comment>Settings row label: SoundCues.</comment>
+  </data>
+  <data name="SoundCuesNote" xml:space="preserve">
+    <value>Short sounds for what the caret comes to and for what ends, each turned on below. While a screen reader runs, they play only while the system says one does (VoiceOver, Narrator, NVDA, JAWS or Orca), so a person who sees the screen hears none.</value>
+    <comment>Settings row note: SoundCues.</comment>
+  </data>
+  <data name="ReopenProjectsOnStartupLabel" xml:space="preserve">
+    <value>Reopen projects on startup</value>
+    <comment>Settings row label: ReopenProjectsOnStartup.</comment>
+  </data>
+  <data name="ConfirmBeforeClosingLabel" xml:space="preserve">
+    <value>Confirm before closing</value>
+    <comment>Settings row label: ConfirmBeforeClosing.</comment>
+  </data>
+  <data name="SaveOnDeactivationLabel" xml:space="preserve">
+    <value>Save when leaving the IDE</value>
+    <comment>Settings row label: SaveOnDeactivation.</comment>
+  </data>
+  <data name="ChordWaitSecondsLabel" xml:space="preserve">
+    <value>Wait for a shortcut's second key</value>
+    <comment>Settings row label: ChordWaitSeconds.</comment>
+  </data>
+  <data name="ChordWaitSecondsNote" xml:space="preserve">
+    <value>How long the first key of a shortcut of two keys waits for the second before it is forgotten, the status bar saying what the second can run meanwhile.</value>
+    <comment>Settings row note: ChordWaitSeconds.</comment>
+  </data>
+  <data name="CheckForUpdatesLabel" xml:space="preserve">
+    <value>Check for updates</value>
+    <comment>Settings row label: CheckForUpdates.</comment>
+  </data>
+  <data name="CheckForUpdatesNote" xml:space="preserve">
+    <value>Passenger asks GitHub for its latest release when it starts and once a day. When a newer one is out, an installed Passenger downloads it, checks it against the SHA-256 the release gives, and installs it when it restarts; a copy built from source says in the status bar that it is out. Nothing is sent but the requests, which name Passenger and its version.</value>
+    <comment>Settings row note: CheckForUpdates.</comment>
+  </data>
+  <data name="AlwaysSelectOpenedFileLabel" xml:space="preserve">
+    <value>Always select opened file</value>
+    <comment>Settings row label: AlwaysSelectOpenedFile.</comment>
+  </data>
+  <data name="AlwaysSelectOpenedFileNote" xml:space="preserve">
+    <value>The Explorer chooses the file shown as a tab is switched to or a file opened. Off, it keeps the row chosen until Select Opened File asks for the file shown. Its options menu turns this on and off too.</value>
+    <comment>Settings row note: AlwaysSelectOpenedFile.</comment>
+  </data>
+  <data name="OpenFilesWithSingleClickLabel" xml:space="preserve">
+    <value>Open files with single click</value>
+    <comment>Settings row label: OpenFilesWithSingleClick.</comment>
+  </data>
+  <data name="OpenProjectFileOnDoubleClickLabel" xml:space="preserve">
+    <value>Open a project's file on double-click</value>
+    <comment>Settings row label: OpenProjectFileOnDoubleClick.</comment>
+  </data>
+  <data name="NestFilesLabel" xml:space="preserve">
+    <value>Show files with the same names as nested</value>
+    <comment>Settings row label: NestFiles.</comment>
+  </data>
+  <data name="NestFilesNote" xml:space="preserve">
+    <value>A file whose name carries another's, as Counter.razor.cs carries Counter.razor, shows under it in the Solution view. File Nesting… in the Explorer's options lists the rules.</value>
+    <comment>Settings row note: NestFiles.</comment>
+  </data>
+  <data name="ColourSchemeLabel" xml:space="preserve">
+    <value>Colour scheme</value>
+    <comment>Settings row label: ColourScheme.</comment>
+  </data>
+  <data name="ColourSchemeNote" xml:space="preserve">
+    <value>The colours the code is drawn in: the theme's own, or a code colour scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</value>
+    <comment>Settings row note: ColourScheme.</comment>
+  </data>
+  <data name="EditorFontFamilyLabel" xml:space="preserve">
+    <value>Font family</value>
+    <comment>Settings row label: EditorFontFamily.</comment>
+  </data>
+  <data name="EditorFontFamilyNote" xml:space="preserve">
+    <value>The font code is shown in: the editor's, the terminal's unless it has its own, and code's in popups and tool windows.</value>
+    <comment>Settings row note: EditorFontFamily.</comment>
+  </data>
+  <data name="EditorFontSizeLabel" xml:space="preserve">
+    <value>Font size</value>
+    <comment>Settings row label: EditorFontSize.</comment>
+  </data>
+  <data name="EditorFontSizeNote" xml:space="preserve">
+    <value>The code's size in points. Until you set one, the theme's size, else 13; View | Active Editor | Reset Font Size goes back to it.</value>
+    <comment>Settings row note: EditorFontSize.</comment>
+  </data>
+  <data name="EditorLineSpacingLabel" xml:space="preserve">
+    <value>Line spacing</value>
+    <comment>Settings row label: EditorLineSpacing.</comment>
+  </data>
+  <data name="CaretWidthLabel" xml:space="preserve">
+    <value>Caret width</value>
+    <comment>Settings row label: CaretWidth.</comment>
+  </data>
+  <data name="CaretWidthNote" xml:space="preserve">
+    <value>How broad the editor's caret is, and the terminal's Line and Underline cursors.</value>
+    <comment>Settings row note: CaretWidth.</comment>
+  </data>
+  <data name="LigaturesLabel" xml:space="preserve">
+    <value>Enable ligatures</value>
+    <comment>Settings row label: Ligatures.</comment>
+  </data>
+  <data name="ShowLineNumbersLabel" xml:space="preserve">
+    <value>Show line numbers</value>
+    <comment>Settings row label: ShowLineNumbers.</comment>
+  </data>
+  <data name="ShowNavigationBarLabel" xml:space="preserve">
+    <value>Show navigation bar</value>
+    <comment>Settings row label: ShowNavigationBar.</comment>
+  </data>
+  <data name="ShowNavigationBarNote" xml:space="preserve">
+    <value>Over each editor, where its caret is: a C# file's namespace, type and member, each listing what stands beside it.</value>
+    <comment>Settings row note: ShowNavigationBar.</comment>
+  </data>
+  <data name="RainbowBracesLabel" xml:space="preserve">
+    <value>Rainbow braces</value>
+    <comment>Settings row label: RainbowBraces.</comment>
+  </data>
+  <data name="VimModeLabel" xml:space="preserve">
+    <value>Vim mode</value>
+    <comment>Settings row label: VimMode.</comment>
+  </data>
+  <data name="VimKeysToKeymapLabel" xml:space="preserve">
+    <value>Vim mode's Ctrl keys</value>
+    <comment>Settings row label: VimKeysToKeymap.</comment>
+  </data>
+  <data name="VimKeysToKeymapNote" xml:space="preserve">
+    <value>Each key does what Vim mode does with it, or what the keymap does.</value>
+    <comment>Settings row note: VimKeysToKeymap.</comment>
+  </data>
+  <data name="CloseTagsLabel" xml:space="preserve">
+    <value>Close tags on '&gt;' and '&lt;/'</value>
+    <comment>Settings row label: CloseTags.</comment>
+  </data>
+  <data name="TabStepsOverClosersLabel" xml:space="preserve">
+    <value>Tab steps over a closing bracket or quote typed for you</value>
+    <comment>Settings row label: TabStepsOverClosers.</comment>
+  </data>
+  <data name="TabStepsOverClosersNote" xml:space="preserve">
+    <value>Typing an opening bracket or quote writes its closer after the caret; with the caret still right before it, Tab steps over it. Before a closer you typed yourself, or once the caret has left the pair, Tab indents as ever.</value>
+    <comment>Settings row note: TabStepsOverClosers.</comment>
+  </data>
+  <data name="CompletionParenthesesLabel" xml:space="preserve">
+    <value>Add parentheses to a method chosen from completion</value>
+    <comment>Settings row label: CompletionParentheses.</comment>
+  </data>
+  <data name="FormatOnTypeLabel" xml:space="preserve">
+    <value>Format a statement on ';' and a block on '''}'''</value>
+    <comment>Settings row label: FormatOnType.</comment>
+  </data>
+  <data name="XamlWorkspaceLabel" xml:space="preserve">
+    <value>Open XAML files in the XAML workspace</value>
+    <comment>Settings row label: XamlWorkspace.</comment>
+  </data>
+  <data name="XamlWorkspaceNote" xml:space="preserve">
+    <value>An Avalonia or WPF file opens beside its preview and, while its app runs, the Live Visual Tree, an element chosen in any of them chosen in the others.</value>
+    <comment>Settings row note: XamlWorkspace.</comment>
+  </data>
+  <data name="SolutionWideAnalysisLabel" xml:space="preserve">
+    <value>Solution-wide analysis</value>
+    <comment>Settings row label: SolutionWideAnalysis.</comment>
+  </data>
+  <data name="SolutionWideAnalysisNote" xml:space="preserve">
+    <value>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyses the whole solution for it, which in a large solution takes more processor time and memory; off, it analyses the open files alone. The status bar's analysis icon turns it on and off too.</value>
+    <comment>Settings row note: SolutionWideAnalysis.</comment>
+  </data>
+  <data name="ParameterHintsLabel" xml:space="preserve">
+    <value>Show parameter name hints</value>
+    <comment>Settings row label: ParameterHints.</comment>
+  </data>
+  <data name="TypeHintsLabel" xml:space="preserve">
+    <value>Show type name hints</value>
+    <comment>Settings row label: TypeHints.</comment>
+  </data>
+  <data name="SignpostsLabel" xml:space="preserve">
+    <value>Show signposts above types and members</value>
+    <comment>Settings row label: Signposts.</comment>
+  </data>
+  <data name="SignpostsNote" xml:space="preserve">
+    <value>A row above each C# type and member says how many places use it, what implements or overrides it, and who changed it most; a press shows them. The language server searches the solution for those on screen as typing and scrolling pause, which in a large solution takes processor time, and Git blames each open file once, again as it is saved.</value>
+    <comment>Settings row note: Signposts.</comment>
+  </data>
+  <data name="SignpostUsagesLabel" xml:space="preserve">
+    <value>Signposts: usages</value>
+    <comment>Settings row label: SignpostUsages.</comment>
+  </data>
+  <data name="SignpostInheritingLabel" xml:space="preserve">
+    <value>Signposts: implementations and overrides</value>
+    <comment>Settings row label: SignpostInheriting.</comment>
+  </data>
+  <data name="SignpostAuthorsLabel" xml:space="preserve">
+    <value>Signposts: authors</value>
+    <comment>Settings row label: SignpostAuthors.</comment>
+  </data>
+  <data name="SignpostComplexityLabel" xml:space="preserve">
+    <value>Signposts: cognitive complexity</value>
+    <comment>Settings row label: SignpostComplexity.</comment>
+  </data>
+  <data name="SignpostComplexityNote" xml:space="preserve">
+    <value>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its colour; a press shows what each of its lines adds, at the line's end.</value>
+    <comment>Settings row note: SignpostComplexity.</comment>
+  </data>
+  <data name="SignpostComplexityMinimumLabel" xml:space="preserve">
+    <value>Cognitive complexity: shown from</value>
+    <comment>Settings row label: SignpostComplexityMinimum.</comment>
+  </data>
+  <data name="SignpostComplexityMinimumNote" xml:space="preserve">
+    <value>A function of a lower score shows none; 0 shows every function's.</value>
+    <comment>Settings row note: SignpostComplexityMinimum.</comment>
+  </data>
+  <data name="SignpostComplexityYellowFromLabel" xml:space="preserve">
+    <value>Cognitive complexity: yellow from</value>
+    <comment>Settings row label: SignpostComplexityYellowFrom.</comment>
+  </data>
+  <data name="SignpostComplexityYellowFromNote" xml:space="preserve">
+    <value>A score from it up to red's is yellow, a lower one green.</value>
+    <comment>Settings row note: SignpostComplexityYellowFrom.</comment>
+  </data>
+  <data name="SignpostComplexityRedFromLabel" xml:space="preserve">
+    <value>Cognitive complexity: red from</value>
+    <comment>Settings row label: SignpostComplexityRedFrom.</comment>
+  </data>
+  <data name="SignpostComplexityRedFromNote" xml:space="preserve">
+    <value>A score from it up is red.</value>
+    <comment>Settings row note: SignpostComplexityRedFrom.</comment>
+  </data>
+  <data name="SoftWrapIndentLabel" xml:space="preserve">
+    <value>Use the original line's indent for wrapped fragments</value>
+    <comment>Settings row label: SoftWrapIndent.</comment>
+  </data>
+  <data name="ShowWhitespacesLabel" xml:space="preserve">
+    <value>Show whitespaces</value>
+    <comment>Settings row label: ShowWhitespaces.</comment>
+  </data>
+  <data name="ReformatOnSaveLabel" xml:space="preserve">
+    <value>Reformat on save</value>
+    <comment>Settings row label: ReformatOnSave.</comment>
+  </data>
+  <data name="OptimizeImportsOnSaveLabel" xml:space="preserve">
+    <value>Optimize imports on save</value>
+    <comment>Settings row label: OptimizeImportsOnSave.</comment>
+  </data>
+  <data name="OptimizeImportsOnSaveNote" xml:space="preserve">
+    <value>File, Save and Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</value>
+    <comment>Settings row note: OptimizeImportsOnSave.</comment>
+  </data>
+  <data name="CSharpFormatterLabel" xml:space="preserve">
+    <value>C# formatter</value>
+    <comment>Settings row label: CSharpFormatter.</comment>
+  </data>
+  <data name="CSharpFormatterNote" xml:space="preserve">
+    <value>What lays C# out for Reformat Code, Code Cleanup and Reformat on save, in the editor and over what the Explorer has chosen. Passenger's own: the C# language server, at once, a selection alone where one is chosen. dotnet format: the folder's .NET SDK runs dotnet format on the file's project or the solution, reading each .editorconfig as the build does, and the editor takes what it wrote, in the file's own line breaks, as one undoable step; Reformat Code fixes whitespace, Code Cleanup also the code style and analyzer findings set to warning or above. It saves the file first, lays out the whole file, and runs only in a trusted folder.</value>
+    <comment>Settings row note: CSharpFormatter.</comment>
+  </data>
+  <data name="EnsureFinalLineBreakLabel" xml:space="preserve">
+    <value>Ensure a final line break on save</value>
+    <comment>Settings row label: EnsureFinalLineBreak.</comment>
+  </data>
+  <data name="EnsureFinalLineBreakNote" xml:space="preserve">
+    <value>Every save, autosave too, ends a file with a line break; an insert_final_newline of false saves a file with none.</value>
+    <comment>Settings row note: EnsureFinalLineBreak.</comment>
+  </data>
+  <data name="FoldFileHeaderLabel" xml:space="preserve">
+    <value>File header</value>
+    <comment>Settings row label: FoldFileHeader.</comment>
+  </data>
+  <data name="FoldFileHeaderNote" xml:space="preserve">
+    <value>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</value>
+    <comment>Settings row note: FoldFileHeader.</comment>
+  </data>
+  <data name="FoldImportsLabel" xml:space="preserve">
+    <value>Imports</value>
+    <comment>Settings row label: FoldImports.</comment>
+  </data>
+  <data name="FoldDocCommentsLabel" xml:space="preserve">
+    <value>Documentation comments</value>
+    <comment>Settings row label: FoldDocComments.</comment>
+  </data>
+  <data name="FoldMethodBodiesLabel" xml:space="preserve">
+    <value>Method bodies</value>
+    <comment>Settings row label: FoldMethodBodies.</comment>
+  </data>
+  <data name="FoldPreprocessorRegionsLabel" xml:space="preserve">
+    <value>Preprocessor regions</value>
+    <comment>Settings row label: FoldPreprocessorRegions.</comment>
+  </data>
+  <data name="FoldCommentsLabel" xml:space="preserve">
+    <value>Line and block comments</value>
+    <comment>Settings row label: FoldComments.</comment>
+  </data>
+  <data name="FoldXmlTagsLabel" xml:space="preserve">
+    <value>XML tags</value>
+    <comment>Settings row label: FoldXmlTags.</comment>
+  </data>
+  <data name="AttributeStyleLabel" xml:space="preserve">
+    <value>Attributes format</value>
+    <comment>Settings row label: AttributeStyle.</comment>
+  </data>
+  <data name="AttributeStyleNote" xml:space="preserve">
+    <value>Reformat Code and Code Cleanup lay out .axaml and .xaml by these.</value>
+    <comment>Settings row note: AttributeStyle.</comment>
+  </data>
+  <data name="AttributeIndentLabel" xml:space="preserve">
+    <value>Attributes indenting</value>
+    <comment>Settings row label: AttributeIndent.</comment>
+  </data>
+  <data name="SpacesAroundEqualsLabel" xml:space="preserve">
+    <value>Spaces around '=' in attribute</value>
+    <comment>Settings row label: SpacesAroundEquals.</comment>
+  </data>
+  <data name="SpaceAfterLastAttributeLabel" xml:space="preserve">
+    <value>Space after last attribute</value>
+    <comment>Settings row label: SpaceAfterLastAttribute.</comment>
+  </data>
+  <data name="SpaceBeforeSelfClosingLabel" xml:space="preserve">
+    <value>Space before '/&gt;'</value>
+    <comment>Settings row label: SpaceBeforeSelfClosing.</comment>
+  </data>
+  <data name="KeepLineBreaksLabel" xml:space="preserve">
+    <value>Keep existing line breaks</value>
+    <comment>Settings row label: KeepLineBreaks.</comment>
+  </data>
+  <data name="MaxBlankLinesLabel" xml:space="preserve">
+    <value>Maximum blank lines between tags</value>
+    <comment>Settings row label: MaxBlankLines.</comment>
+  </data>
+  <data name="MultilineElementsOnNewLineLabel" xml:space="preserve">
+    <value>Place multiline elements on a new line</value>
+    <comment>Settings row label: MultilineElementsOnNewLine.</comment>
+  </data>
+  <data name="SinglelineElementsOnNewLineLabel" xml:space="preserve">
+    <value>Place single-line elements on a new line</value>
+    <comment>Settings row label: SinglelineElementsOnNewLine.</comment>
+  </data>
+  <data name="BreaksInsideElementsWithChildrenLabel" xml:space="preserve">
+    <value>Line breaks after start-tag and before end-tag in elements that contain other elements and no text</value>
+    <comment>Settings row label: BreaksInsideElementsWithChildren.</comment>
+  </data>
+  <data name="BreaksInsideMultilineElementsLabel" xml:space="preserve">
+    <value>Line breaks after start-tag and before end-tag in multiline elements</value>
+    <comment>Settings row label: BreaksInsideMultilineElements.</comment>
+  </data>
+  <data name="ChildIndentLabel" xml:space="preserve">
+    <value>Indent inside element that does not contain text</value>
+    <comment>Settings row label: ChildIndent.</comment>
+  </data>
+  <data name="TextIndentLabel" xml:space="preserve">
+    <value>Indent inside element that contains text</value>
+    <comment>Settings row label: TextIndent.</comment>
+  </data>
+  <data name="BlankLineAfterProcessingInstructionsLabel" xml:space="preserve">
+    <value>Blank line after processing instructions</value>
+    <comment>Settings row label: BlankLineAfterProcessingInstructions.</comment>
+  </data>
+  <data name="WrapTagsLabel" xml:space="preserve">
+    <value>Wrap tags and processing instructions</value>
+    <comment>Settings row label: WrapTags.</comment>
+  </data>
+  <data name="WrapAroundElementsLabel" xml:space="preserve">
+    <value>Wrap before and after elements</value>
+    <comment>Settings row label: WrapAroundElements.</comment>
+  </data>
+  <data name="RightMarginLabel" xml:space="preserve">
+    <value>Right margin (columns)</value>
+    <comment>Settings row label: RightMargin.</comment>
+  </data>
+  <data name="ReorderAttributesLabel" xml:space="preserve">
+    <value>Reorder attributes</value>
+    <comment>Settings row label: ReorderAttributes.</comment>
+  </data>
+  <data name="ReorderAttributesNote" xml:space="preserve">
+    <value>XAML Styler's Enable attribute reordering: each attribute in the group below that names it most nearly, a group to a line.</value>
+    <comment>Settings row note: ReorderAttributes.</comment>
+  </data>
+  <data name="CollapseEmptyElementsLabel" xml:space="preserve">
+    <value>Remove ending tag of empty element</value>
+    <comment>Settings row label: CollapseEmptyElements.</comment>
+  </data>
+  <data name="GDScriptWrapLongLinesLabel" xml:space="preserve">
+    <value>Wrap long lines inside brackets</value>
+    <comment>Settings row label: GDScriptWrapLongLines.</comment>
+  </data>
+  <data name="GDScriptWrapLongLinesNote" xml:space="preserve">
+    <value>Reformat Code lays a .gd script out by Godot's GDScript style guide, indented by its .editorconfig, else with Godot's tabs. A line past the line length breaks inside its brackets in the guide's multiline forms; a max_line_length of off leaves long lines as they are.</value>
+    <comment>Settings row note: GDScriptWrapLongLines.</comment>
+  </data>
+  <data name="GDScriptLineLengthLabel" xml:space="preserve">
+    <value>Line length (columns)</value>
+    <comment>Settings row label: GDScriptLineLength.</comment>
+  </data>
+  <data name="GDScriptLineLengthNote" xml:space="preserve">
+    <value>The style guide's is 100.</value>
+    <comment>Settings row note: GDScriptLineLength.</comment>
+  </data>
+  <data name="GDScriptBlankLinesLabel" xml:space="preserve">
+    <value>Blank lines around functions and classes</value>
+    <comment>Settings row label: GDScriptBlankLines.</comment>
+  </data>
+  <data name="GDScriptBlankLinesNote" xml:space="preserve">
+    <value>The style guide's is 2.</value>
+    <comment>Settings row note: GDScriptBlankLines.</comment>
+  </data>
+  <data name="GDScriptTrailingCommasLabel" xml:space="preserve">
+    <value>Trailing comma in multi-line arrays, dictionaries and enums</value>
+    <comment>Settings row label: GDScriptTrailingCommas.</comment>
+  </data>
+  <data name="GDScriptTrailingCommasNote" xml:space="preserve">
+    <value>A comma already written stays.</value>
+    <comment>Settings row note: GDScriptTrailingCommas.</comment>
+  </data>
+  <data name="GDScriptFormatOnSaveLabel" xml:space="preserve">
+    <value>Reformat on save</value>
+    <comment>Settings row label: GDScriptFormatOnSave.</comment>
+  </data>
+  <data name="GDScriptFormatOnSaveNote" xml:space="preserve">
+    <value>File, Save and Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</value>
+    <comment>Settings row note: GDScriptFormatOnSave.</comment>
+  </data>
+  <data name="SqlKeywordsLabel" xml:space="preserve">
+    <value>Keyword case</value>
+    <comment>Settings row label: SqlKeywords.</comment>
+  </data>
+  <data name="SqlKeywordsNote" xml:space="preserve">
+    <value>Reformat Code lays a .sql file out by its console's database, indented by its .editorconfig, else as its own lines are (four spaces where neither says), its line breaks kept. Keywords are upper-case unless chosen otherwise.</value>
+    <comment>Settings row note: SqlKeywords.</comment>
+  </data>
+  <data name="ShowBuildResultsLabel" xml:space="preserve">
+    <value>Bring the Build window forward as a build ends</value>
+    <comment>Settings row label: ShowBuildResults.</comment>
+  </data>
+  <data name="ContinuousTestingLabel" xml:space="preserve">
+    <value>Test continuously as files are saved, in this repository</value>
+    <comment>Settings row label: ContinuousTesting.</comment>
+  </data>
+  <data name="ContinuousTestingNote" xml:space="preserve">
+    <value>Passenger builds the test projects in a folder of its own and runs again, one at a time, the tests that ran the lines a save changed, each line then showing whether its tests pass. It counts each line a test runs, which adds a little to the memory the tests take: Passenger's own 606 unit tests peaked at 1.9 GB in their test host, about 0.1 GB above the same tests run one at a time uncounted. Tests that write to a database, files or containers do so at each save. What it builds is kept in Passenger's own cache, removed as it is turned off for a repository and for folders not opened for 30 days.</value>
+    <comment>Settings row note: ContinuousTesting.</comment>
+  </data>
+  <data name="HotReloadWhileDebuggingLabel" xml:space="preserve">
+    <value>Hot Reload when debugging (Edit and Continue)</value>
+    <comment>Settings row label: HotReloadWhileDebugging.</comment>
+  </data>
+  <data name="HotReloadLabel" xml:space="preserve">
+    <value>Hot Reload when running (dotnet watch)</value>
+    <comment>Settings row label: HotReload.</comment>
+  </data>
+  <data name="HotReloadOnSaveLabel" xml:space="preserve">
+    <value>Apply changes when a file is saved</value>
+    <comment>Settings row label: HotReloadOnSave.</comment>
+  </data>
+  <data name="XamlHotReloadOnSaveLabel" xml:space="preserve">
+    <value>Apply XAML and form design changes to the running app when their file is saved</value>
+    <comment>Settings row label: XamlHotReloadOnSave.</comment>
+  </data>
+  <data name="RestartOnRudeEditLabel" xml:space="preserve">
+    <value>Always restart for a change it cannot apply</value>
+    <comment>Settings row label: RestartOnRudeEdit.</comment>
+  </data>
+  <data name="WhenDebuggerStopsLabel" xml:space="preserve">
+    <value>When the debugger stops</value>
+    <comment>Settings row label: WhenDebuggerStops.</comment>
+  </data>
+  <data name="ShowElapsedAtStopsLabel" xml:space="preserve">
+    <value>Show how long the program ran at each stop</value>
+    <comment>Settings row label: ShowElapsedAtStops.</comment>
+  </data>
+  <data name="ShowElapsedAtStopsNote" xml:space="preserve">
+    <value>A chip after the line the program stopped at says how long it ran since its last continue, step or start, as Passenger timed it, the debugger's own few milliseconds in it. On at first.</value>
+    <comment>Settings row note: ShowElapsedAtStops.</comment>
+  </data>
+  <data name="GreyCodeAheadLabel" xml:space="preserve">
+    <value>Grey the code a stop won't run</value>
+    <comment>Settings row label: GreyCodeAhead.</comment>
+  </data>
+  <data name="GreyCodeAheadNote" xml:space="preserve">
+    <value>At a stop, the code ahead in its method that the values it stands with say won't run is faded (an if's other branch, a switch's other sections, a loop that won't turn, what an early return skips), and the values its locals will take are shown after the lines ahead. Nothing of the program runs for it: a condition only a call could answer leaves the rest as it is. On at first.</value>
+    <comment>Settings row note: GreyCodeAhead.</comment>
+  </data>
+  <data name="AskBeforeRerunLabel" xml:space="preserve">
+    <value>Ask before stopping a running configuration to start it again</value>
+    <comment>Settings row label: AskBeforeRerun.</comment>
+  </data>
+  <data name="AskBeforeRerunNote" xml:space="preserve">
+    <value>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</value>
+    <comment>Settings row note: AskBeforeRerun.</comment>
+  </data>
+  <data name="ConsoleBufferKbLabel" xml:space="preserve">
+    <value>Console buffer size</value>
+    <comment>Settings row label: ConsoleBufferKb.</comment>
+  </data>
+  <data name="ConsoleFontSizeLabel" xml:space="preserve">
+    <value>Console font size</value>
+    <comment>Settings row label: ConsoleFontSize.</comment>
+  </data>
+  <data name="ConsoleFontSizeNote" xml:space="preserve">
+    <value>The size in points of the text in the Run, Build and Debug consoles, a test's output and every other program's output or log a tool window shows. Same as the editor, it follows the editor's font size; the terminal has its own.</value>
+    <comment>Settings row note: ConsoleFontSize.</comment>
+  </data>
+  <data name="EslintFixOnSaveLabel" xml:space="preserve">
+    <value>Run eslint --fix on save</value>
+    <comment>Settings row label: EslintFixOnSave.</comment>
+  </data>
+  <data name="EslintFixOnSaveNote" xml:space="preserve">
+    <value>File, Save and Save All fix what ESLint can fix in each file it checks first.</value>
+    <comment>Settings row note: EslintFixOnSave.</comment>
+  </data>
+  <data name="PrettierOnReformatLabel" xml:space="preserve">
+    <value>Run on 'Reformat Code' action</value>
+    <comment>Settings row label: PrettierOnReformat.</comment>
+  </data>
+  <data name="PrettierOnSaveLabel" xml:space="preserve">
+    <value>Run on save</value>
+    <comment>Settings row label: PrettierOnSave.</comment>
+  </data>
+  <data name="PrettierOnSaveNote" xml:space="preserve">
+    <value>File, Save and Save All format each file the glob covers with Prettier first.</value>
+    <comment>Settings row note: PrettierOnSave.</comment>
+  </data>
+  <data name="DownloadJsonSchemasLabel" xml:space="preserve">
+    <value>Allow downloading JSON Schemas from remote sources</value>
+    <comment>Settings row label: DownloadJsonSchemas.</comment>
+  </data>
+  <data name="DownloadJsonSchemasNote" xml:space="preserve">
+    <value>A JSON file that names a schema on the web ($schema) has it downloaded to check and complete it. package.json, tsconfig.json, jsconfig.json, appsettings.json, launchSettings.json and global.json use the schemas Passenger carries from SchemaStore, which are never downloaded.</value>
+    <comment>Settings row note: DownloadJsonSchemas.</comment>
+  </data>
+  <data name="DownloadStylesheetsLabel" xml:space="preserve">
+    <value>Allow downloading the stylesheets a page links from the web</value>
+    <comment>Settings row label: DownloadStylesheets.</comment>
+  </data>
+  <data name="DownloadStylesheetsNote" xml:space="preserve">
+    <value>A page's &lt;link rel="stylesheet"&gt; to an address on the web (a CDN's Bootstrap) has the stylesheet downloaded once, kept in Passenger's cache, to complete, describe and check the classes it defines; one whose link gives an integrity hash is used only while it matches. The app's own stylesheets and its packages' are read from disk, never downloaded.</value>
+    <comment>Settings row note: DownloadStylesheets.</comment>
+  </data>
+  <data name="WebRuntimeLabel" xml:space="preserve">
+    <value>Runtime</value>
+    <comment>Settings row label: WebRuntime.</comment>
+  </data>
+  <data name="WebRuntimeNote" xml:space="preserve">
+    <value>What the JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile and YAML language servers, ESLint and Prettier run on. As the folder's lockfile says, a folder with a bun.lock (or a packageManager field naming Bun) runs them on Bun, one with a deno.lock on Deno, any other on Node.js. Bun and Deno are the first on the PATH.</value>
+    <comment>Settings row note: WebRuntime.</comment>
+  </data>
+  <data name="ContainerEngineLabel" xml:space="preserve">
+    <value>Container engine</value>
+    <comment>Settings row label: ContainerEngine.</comment>
+  </data>
+  <data name="ContainerEngineNote" xml:space="preserve">
+    <value>The CLI the Containers window, container runs, Testcontainers and Dockerfile checks reach the engine through: Docker's docker, through its context (Docker Desktop, Rancher Desktop, Podman), or WSL Containers' wslc, which comes with WSL. WSL Containers has no Compose, Buildx or Docker Scout, so a Compose run, BuildKit's checks and an image's vulnerabilities need Docker or Podman. Docker's CLI, else WSL Containers, takes docker where it is found.</value>
+    <comment>Settings row note: ContainerEngine.</comment>
+  </data>
+  <data name="DockerHubTagsLabel" xml:space="preserve">
+    <value>Complete image tags from Docker Hub</value>
+    <comment>Settings row label: DockerHubTags.</comment>
+  </data>
+  <data name="DockerHubTagsNote" xml:space="preserve">
+    <value>In a Dockerfile, completion after FROM image: lists the image's tags, which the Dockerfile language server asks Docker Hub for, naming the image. Off, it asks Docker Hub nothing and offers no tags.</value>
+    <comment>Settings row note: DockerHubTags.</comment>
+  </data>
+  <data name="BuildKitChecksLabel" xml:space="preserve">
+    <value>Check Dockerfiles with BuildKit</value>
+    <comment>Settings row label: BuildKitChecks.</comment>
+  </data>
+  <data name="BuildKitChecksNote" xml:space="preserve">
+    <value>As a Dockerfile opens and is saved, the container engine's BuildKit checks it by its build rules with the engine's own Dockerfile frontend, never one a # syntax= line names, which is neither pulled nor run. BuildKit reads each base image's metadata from its registry. Off, no check runs and no registry is asked; a compose file's values and errors, which Compose works out on this computer, stay.</value>
+    <comment>Settings row note: BuildKitChecks.</comment>
+  </data>
+  <data name="TerminalFontSizeLabel" xml:space="preserve">
+    <value>Font size</value>
+    <comment>Settings row label: TerminalFontSize.</comment>
+  </data>
+  <data name="TerminalFontFamilyLabel" xml:space="preserve">
+    <value>Font family</value>
+    <comment>Settings row label: TerminalFontFamily.</comment>
+  </data>
+  <data name="TerminalShellLabel" xml:space="preserve">
+    <value>Shell path</value>
+    <comment>Settings row label: TerminalShell.</comment>
+  </data>
+  <data name="BrowserNote" xml:space="preserve">
+    <value>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</value>
+    <comment>Settings row note: Browser.</comment>
+  </data>
+  <data name="GodotExecutableLabel" xml:space="preserve">
+    <value>Godot executable</value>
+    <comment>Settings row label: GodotExecutable.</comment>
+  </data>
+  <data name="GodotLiveValuesLabel" xml:space="preserve">
+    <value>Show a running game's values in the code</value>
+    <comment>Settings row label: GodotLiveValues.</comment>
+  </data>
+  <data name="GodotLiveValuesNote" xml:space="preserve">
+    <value>While a Godot game runs, each member of a script's class shows its value at the end of its line, read from the game once a second for the lines shown, from the node chosen in the Live Visual Tree where several run the script. Hovering a value shows its last minute.</value>
+    <comment>Settings row note: GodotLiveValues.</comment>
+  </data>
+  <data name="GodotTestsWindowedLabel" xml:space="preserve">
+    <value>Show the game's window as GUT and GoDotTest run its tests</value>
+    <comment>Settings row label: GodotTestsWindowed.</comment>
+  </data>
+  <data name="GodotTestsWindowedNote" xml:space="preserve">
+    <value>Off, Godot runs a game's GUT and GoDotTest tests headless, with no window; on, it shows the game's window as they run. GdUnit4 runs Godot as its run settings' parameters say. A Passenger nobody sees runs every Godot headless.</value>
+    <comment>Settings row note: GodotTestsWindowed.</comment>
+  </data>
+  <data name="GodotDebugPlaysLabel" xml:space="preserve">
+    <value>Debug what Godot's Play starts</value>
+    <comment>Settings row label: GodotDebugPlays.</comment>
+  </data>
+  <data name="GodotDebugPlaysNote" xml:space="preserve">
+    <value>With Passenger's addon in a project, each game Play starts in Godot's editor waits at its start for this Passenger's debugger, which attaches to it, so a breakpoint set here stops it. Off, Play still builds here, and the game runs undebugged.</value>
+    <comment>Settings row note: GodotDebugPlays.</comment>
+  </data>
+  <data name="GodotSelectionFollowsLabel" xml:space="preserve">
+    <value>Show here the node selected in Godot's editor</value>
+    <comment>Settings row label: GodotSelectionFollows.</comment>
+  </data>
+  <data name="GodotSelectionFollowsNote" xml:space="preserve">
+    <value>With Passenger's addon in a project, a node selected in the scene dock of Godot's editor shows here: its scene at the node, which the outline follows, and its script, behind, at its class. The keys stay where they are.</value>
+    <comment>Settings row note: GodotSelectionFollows.</comment>
+  </data>
+  <data name="TerminalCopyOnSelectionLabel" xml:space="preserve">
+    <value>Copy on selection</value>
+    <comment>Settings row label: TerminalCopyOnSelection.</comment>
+  </data>
+  <data name="TerminalCursorBlinkingLabel" xml:space="preserve">
+    <value>Cursor blinking</value>
+    <comment>Settings row label: TerminalCursorBlinking.</comment>
+  </data>
+  <data name="TerminalCursorBlinkingNote" xml:space="preserve">
+    <value>Programs can override this setting until the terminal is reset.</value>
+    <comment>Settings row note: TerminalCursorBlinking.</comment>
+  </data>
+  <data name="TerminalCursorStyleLabel" xml:space="preserve">
+    <value>Cursor style</value>
+    <comment>Settings row label: TerminalCursorStyle.</comment>
+  </data>
+  <data name="TerminalCursorStyleNote" xml:space="preserve">
+    <value>Programs can override this setting until the terminal is reset.</value>
+    <comment>Settings row note: TerminalCursorStyle.</comment>
+  </data>
+  <data name="McpServerLabel" xml:space="preserve">
+    <value>Enable MCP Server</value>
+    <comment>Settings row label: McpServer.</comment>
+  </data>
+  <data name="McpServerNote" xml:space="preserve">
+    <value>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</value>
+    <comment>Settings row note: McpServer.</comment>
+  </data>
+  <data name="TraceProtocolsLabel" xml:space="preserve">
+    <value>Trace protocol messages</value>
+    <comment>Settings row label: TraceProtocols.</comment>
+  </data>
+  <data name="TraceProtocolsNote" xml:space="preserve">
+    <value>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help, Show Log), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</value>
+    <comment>Settings row note: TraceProtocols.</comment>
+  </data>
+  <data name="LogEveryProgramLabel" xml:space="preserve">
+    <value>Log every program started</value>
+    <comment>Settings row label: LogEveryProgram.</comment>
+  </data>
+  <data name="LogEveryProgramNote" xml:space="preserve">
+    <value>Each program the IDE runs (git, dotnet, the servers) is written to passenger.log with its exit code and time. Otherwise only those that fail or take a second or more are.</value>
+    <comment>Settings row note: LogEveryProgram.</comment>
+  </data>
+  <data name="OpenDiffsInLabel" xml:space="preserve">
+    <value>Open diffs in</value>
+    <comment>Settings row label: OpenDiffsIn.</comment>
+  </data>
+  <data name="OpenDiffsInNote" xml:space="preserve">
+    <value>Where Show Diff, Compare With, a commit's file in the Git log and Compare Files show the two versions. Changed, the diffs open now move there.</value>
+    <comment>Settings row note: OpenDiffsIn.</comment>
+  </data>
+  <data name="DiffHighlightingLabel" xml:space="preserve">
+    <value>Highlighting differences</value>
+    <comment>Settings row label: DiffHighlighting.</comment>
+  </data>
+  <data name="DiffHighlightingNote" xml:space="preserve">
+    <value>What a diff marks inside the lines that changed. A diff's own Settings changes it too.</value>
+    <comment>Settings row note: DiffHighlighting.</comment>
+  </data>
+  <data name="ChangesAtCheckoutLabel" xml:space="preserve">
+    <value>Uncommitted changes at a checkout</value>
+    <comment>Settings row label: ChangesAtCheckout.</comment>
+  </data>
+  <data name="ChangesAtCheckoutNote" xml:space="preserve">
+    <value>What checking out a branch or a commit does with changes not yet committed: you are asked, or they are brought along, or stashed, then unstashed as the branch they were left on is checked out again, or left in the stash list. Where the branch checked out changes a file they change too, git cannot bring them, and you are asked. The question's Don't ask again sets this. An agent's checkout brings them unless it asks for a stash.</value>
+    <comment>Settings row note: ChangesAtCheckout.</comment>
+  </data>
+  <data name="SoundCuesNever" xml:space="preserve">
+    <value>Play sound cues is Never</value>
+    <comment>Why a sound cue's row is greyed: the cues play never.</comment>
+  </data>
+  <data name="VimModeOff" xml:space="preserve">
+    <value>Vim mode is off</value>
+    <comment>Why a Vim row is greyed.</comment>
+  </data>
+  <data name="SignpostsOff" xml:space="preserve">
+    <value>Signposts are off</value>
+    <comment>Why a signpost's row is greyed.</comment>
+  </data>
+  <data name="ReorderAttributesOff" xml:space="preserve">
+    <value>Reorder attributes is off</value>
+    <comment>Why XAML's attribute ordering row is greyed.</comment>
+  </data>
+  <data name="WrapLongLinesOff" xml:space="preserve">
+    <value>Wrap long lines inside brackets is off, so no line is wrapped</value>
+    <comment>Why GDScript's wrapping row is greyed.</comment>
+  </data>
+  <data name="HighContrastInstead" xml:space="preserve">
+    <value>The system asks for high contrast, so {theme} shows in its place</value>
+    <comment>Why the theme row is greyed while the system asks for high contrast; {theme} is the high-contrast theme's name.</comment>
+  </data>
+  <data name="FollowSystemContrastNote" xml:space="preserve">
+    <value>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and colour scheme's place, dark or light as the system is, and they come back once it no longer asks.</value>
+    <comment>Settings row note: FollowSystemContrast; {theme} is the high-contrast theme's name.</comment>
+  </data>
+  <data name="WideLayoutNote" xml:space="preserve">
+    <value>The left and right tool windows run the window's whole height, the bottom ones between them, so the lists at the sides show more. Once the window is wide, it takes this layout while it is more than {from, number} times as wide as it is high, as on an ultrawide screen, and goes back once it is less than {until, number} times as wide, so half an ultrawide screen keeps the other. Each layout keeps its own sizes.</value>
+    <comment>Settings row note: WideLayout; {from} and {until} are the window's width over its height.</comment>
+  </data>
+  <data name="ConfirmBeforeClosingNote" xml:space="preserve">
+    <value>Whether Passenger asks you before it quits ({os, select, mac {Quit Passenger} other {File | Exit}} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</value>
+    <comment>Settings row note: ConfirmBeforeClosing; the menu item that quits on macOS, or on Windows and Linux.</comment>
+  </data>
+  <data name="OpenFilesWithSingleClickNote" xml:space="preserve">
+    <value>A plain click on a file's row opens it, the keys staying in the Explorer. Off, a double-click or {key} opens it. Its options menu turns this on and off too.</value>
+    <comment>Settings row note: OpenFilesWithSingleClick; {key} opens a row.</comment>
+  </data>
+  <data name="OpenProjectFileOnDoubleClickNote" xml:space="preserve">
+    <value>A double-click or {key} on a project's row opens its project file, its arrow expanding it. Off, either expands or collapses the row.</value>
+    <comment>Settings row note: OpenProjectFileOnDoubleClick; {key} opens a row.</comment>
+  </data>
+  <data name="CompletionParenthesesNote" xml:space="preserve">
+    <value>A C# method chosen by {enter}, {tab} or a click is written as a call, the caret between its parentheses where it takes arguments. Where the code asks for the method itself, as an event's handler or a delegate, it stays a name.</value>
+    <comment>Settings row note: CompletionParentheses; the keys that choose an item.</comment>
+  </data>
+  <data name="FormatOnTypeNote" xml:space="preserve">
+    <value>In C#, the ';' that ends a statement lays the statement out, the '''}''' that closes a block lays out the block, and {enter} between a '''{''' and its '''}''' puts the '''{''' where the block's layout has it, as Reformat Code does; one Undo takes the key and its layout back together. A ';' in a for loop's header, a string or a comment stays as typed.</value>
+    <comment>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</comment>
+  </data>
+  <data name="WheelZoomLabel" xml:space="preserve">
+    <value>Change font size with {keys}</value>
+    <comment>Settings row label: WheelZoom; {keys} is the modifier held with the mouse wheel.</comment>
+  </data>
+  <data name="MouseWheel" xml:space="preserve">
+    <value>Mouse Wheel</value>
+    <comment>The mouse wheel, as a gesture's words name it beside the keys held with it.</comment>
+  </data>
+  <data name="ReformatOnSaveNote" xml:space="preserve">
+    <value>File, Save and Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</value>
+    <comment>Settings row note: ReformatOnSave; {page} is GDScript's code style page.</comment>
+  </data>
+  <data name="AttributeOrderLabel" xml:space="preserve">
+    <value>Attribute ordering rule groups</value>
+    <comment>Settings row label: AttributeOrder.</comment>
+  </data>
+  <data name="WhenDebuggerStopsNote" xml:space="preserve">
+    <value>What a breakpoint, an exception or a step's end does while you are in another program, such as the app you debug: Passenger's window comes to the front, or, where the system keeps that program in front, asks for your attention ({os, select, mac {its Dock icon bounces} other {its taskbar button flashes}}), as Ask for attention always does. An agent's debugging never brings the window forward.</value>
+    <comment>Settings row note: WhenDebuggerStops.</comment>
+  </data>
+  <data name="GodotExecutableNote" xml:space="preserve">
+    <value>The Godot a Godot project's game and its editor run on: its .NET build, which runs C#, with any arguments to give each start after it. Empty, it is the one {variable} names, else {variable4}, else the first on the PATH, else on macOS the newest in Applications.</value>
+    <comment>Settings row note: GodotExecutable; the environment variables that name Godot.</comment>
+  </data>
+  <data name="ComplexityOff" xml:space="preserve">
+    <value>Signposts' cognitive complexity is off</value>
+    <comment>Why a complexity signpost's row is greyed.</comment>
+  </data>
+  <data name="WrapTagsOff" xml:space="preserve">
+    <value>Wrap tags and processing instructions and Wrap before and after elements are both off</value>
+    <comment>Why XAML's wrapping rows are greyed.</comment>
+  </data>
+  <data name="SoundOnErrorLineLabel" xml:space="preserve">
+    <value>An error on the caret's line</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnWarningLineLabel" xml:space="preserve">
+    <value>A warning on the caret's line</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnBreakpointLineLabel" xml:space="preserve">
+    <value>A breakpoint on the caret's line</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnFoldedLineLabel" xml:space="preserve">
+    <value>A folded region at the caret's line</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnChangedLineLabel" xml:space="preserve">
+    <value>A line changed since the last commit</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnBuildEndLabel" xml:space="preserve">
+    <value>A build passing or failing</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnTestsEndLabel" xml:space="preserve">
+    <value>A test run passing or failing</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnDebuggerStopLabel" xml:space="preserve">
+    <value>The debugger stopping</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnTerminalFailureLabel" xml:space="preserve">
+    <value>A command in the terminal failing</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
+  <data name="SoundOnSaveRefusedLabel" xml:space="preserve">
+    <value>A save refused</value>
+    <comment>A sound cue's row on the Accessibility page: what it plays for.</comment>
+  </data>
 </root>
