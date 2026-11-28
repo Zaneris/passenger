@@ -188,7 +188,7 @@ public partial class MainWindow
         designs[document] = shown;
         pane.ComponentChosen += (_, chosen) =>
         {
-            announcer.Tell(Said(chosen), Urgency.Polite, pane);
+            announcer.Tell(Said(chosen).Shown, Urgency.Polite, pane);
             FollowChoice(shown, chosen.Field);
         };
         pane.EditRequested += (_, edit) => IdeErrors.Observe(EditDesignAsync(shown, edit));
@@ -304,8 +304,8 @@ public partial class MainWindow
     /// <summary>A picture's property given the picture in a file the person picks, which the designer keeps in the form's .resx.</summary>
     private async Task PictureAsync(ShownDesign shown, DesignEdit edit)
     {
-        IReadOnlyList<string> picked = await PickFiles($"Choose a Picture for {edit.Member}",
-            [new FilePickerFileType("Pictures") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.ico", "*.tif", "*.tiff"] }], false);
+        IReadOnlyList<string> picked = await PickFiles(FormWords.ChoosePictureFor(Words.Verbatim(edit.Member ?? string.Empty)).Shown,
+            [new FilePickerFileType(FormWords.Pictures.Shown) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.ico", "*.tif", "*.tiff"] }], false);
         if (picked is [var file])
         {
             await EditDesignAsync(shown, edit with { Text = file });
@@ -329,7 +329,7 @@ public partial class MainWindow
     {
         if (Editors.TextOf(files.Code) is not { } text || DesignerCode.MethodOf(text.ToString(), files.Class, method) is not { } declared)
         {
-            Refuse($"{Path.GetFileName(files.Code)} declares no {method}");
+            Refuse(FormWords.DeclaresNoMethod(Words.Verbatim(Path.GetFileName(files.Code)), Words.Verbatim(method)));
             return;
         }
         if (Editors.FormLayout.View == PaneView.Preview)
@@ -357,7 +357,7 @@ public partial class MainWindow
             if (DesignerCode.Read(document.Text.Snapshot.ToString(), files.Class) is not { } source
                 || source.Fields.ToList().FindIndex(f => f.Name == field) is not (>= 0 and var at))
             {
-                Refuse($"{Path.GetFileName(files.Designer)} declares no field {field}");
+                Refuse(FormWords.DeclaresNoField(Words.Verbatim(Path.GetFileName(files.Designer)), Words.Verbatim(field)));
                 return;
             }
             RefactorOutcome renamed = await Assist.Actions.RenameSymbolAsync(document, source.Layout.Fields[at].Named, name, renameFiles: false, patience: null);
@@ -454,24 +454,26 @@ public partial class MainWindow
     /// a screen reader once made, the component it made or moved chosen; why not in the status bar.</summary>
     private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit)
     {
-        string named = edit.Components is [var only] ? only.Length == 0 ? "the Form" : only : string.Join(", ", edit.Components);
-        string title = edit.Kind switch
+        Words named = edit.Components is [var only] ? only.Length == 0 ? FormWords.TheForm : Words.Verbatim(only) : Words.Names(edit.Components).Aggregate(Clauses.Beside);
+        Words member = Words.Verbatim(edit.Member ?? string.Empty);
+        Words type = Words.Verbatim(edit.Type?.Split(',')[0].Split('.')[^1] ?? string.Empty);
+        Words title = edit.Kind switch
         {
-            DesignEditKinds.Add => $"Add {edit.Type?.Split(',')[0].Split('.')[^1]}",
-            DesignEditKinds.Move => edit.Parent is { } into ? $"Move {named} into {(into.Length == 0 ? "the Form" : into)}" : $"Move {named}",
-            DesignEditKinds.Resize => $"Resize {named}",
-            DesignEditKinds.Delete => $"Delete {named}",
-            DesignEditKinds.Front => $"Bring {named} to Front",
-            DesignEditKinds.Back => $"Send {named} to Back",
-            DesignEditKinds.Set => $"Set {named}'s {edit.Member}",
-            DesignEditKinds.Reset => $"Reset {named}'s {edit.Member}",
-            DesignEditKinds.Hook => $"Handle {named}'s {edit.Member}",
-            DesignEditKinds.Items or DesignEditKinds.Picture => $"Set {named}'s {edit.Member}",
-            DesignEditKinds.AddItem => $"Add {edit.Type?.Split(',')[0].Split('.')[^1]} to {named}'s {edit.Member}",
-            DesignEditKinds.Order => edit.X < 0 ? $"Move {named} Up" : $"Move {named} Down",
-            _ => $"Remove {named}'s {edit.Member} Handler",
+            DesignEditKinds.Add => FormWords.EditAdd(type),
+            DesignEditKinds.Move => edit.Parent is { } into ? FormWords.EditMoveInto(named, into.Length == 0 ? FormWords.TheForm : Words.Verbatim(into)) : FormWords.EditMove(named),
+            DesignEditKinds.Resize => FormWords.EditResize(named),
+            DesignEditKinds.Delete => FormWords.EditDelete(named),
+            DesignEditKinds.Front => FormWords.EditFront(named),
+            DesignEditKinds.Back => FormWords.EditBack(named),
+            DesignEditKinds.Set => FormWords.EditSet(named, member),
+            DesignEditKinds.Reset => FormWords.EditReset(named, member),
+            DesignEditKinds.Hook => FormWords.EditHook(named, member),
+            DesignEditKinds.Items or DesignEditKinds.Picture => FormWords.EditSet(named, member),
+            DesignEditKinds.AddItem => FormWords.EditAddItem(type, named, member),
+            DesignEditKinds.Order => edit.X < 0 ? FormWords.EditUp(named) : FormWords.EditDown(named),
+            _ => FormWords.EditUnhook(named, member),
         };
-        DesignEdited done = await shown.Design.EditAsync(edit, title, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
+        DesignEdited done = await shown.Design.EditAsync(edit, title.Shown, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
         if (done.Refused is { } why)
         {
             Refuse(why);
@@ -484,7 +486,7 @@ public partial class MainWindow
             shown.Pane.Choose(chosen);
             FollowChoice(shown, chosen);
         }
-        announcer.Tell(shown.Pane.Chosen is { } now && edit.Kind != DesignEditKinds.Delete ? $"{title}: {Said(now)}" : title, Urgency.Polite, shown.Pane);
+        announcer.Tell((shown.Pane.Chosen is { } now && edit.Kind != DesignEditKinds.Delete ? FormWords.EditDone(title, Said(now)) : title).Shown, Urgency.Polite, shown.Pane);
         return done;
     }
 
@@ -538,7 +540,7 @@ public partial class MainWindow
             return;
         }
         FormDesign? design = Editors.ActiveGroup.Side is FormDesignPane pane ? pane.Design : null;
-        toolbox.Show(design?.Toolbox ?? [], (design is null ? Refusals.NoFormDesign : design.Status).Shown);
+        toolbox.Show(design?.Toolbox ?? [], design is null ? Refusals.NoFormDesign : design.Status);
     }
 
     /// <summary>The keys a design with the keys takes from the editor's actions: Undo and Redo take back or make again its
@@ -588,8 +590,11 @@ public partial class MainWindow
     }
 
     /// <summary>A component chosen in a design as a screen reader hears it: its field, its type and its box.</summary>
-    private static string Said(DesignedBox chosen) => string.Create(CultureInfo.InvariantCulture,
-        $"{(chosen.Field.Length == 0 ? "The form" : chosen.Field)}, {chosen.Type}, at {chosen.X:0}, {chosen.Y:0}, {chosen.Width:0} by {chosen.Height:0}");
+    private static Words Said(DesignedBox chosen) => FormWords.ComponentAt(chosen.Field.Length == 0 ? FormWords.FormItself : Words.Verbatim(chosen.Field), Words.Verbatim(chosen.Type),
+        Number(chosen.X), Number(chosen.Y), Number(chosen.Width), Number(chosen.Height));
+
+    /// <summary>A place or size of a design in units, as the screen reader is told it.</summary>
+    private static Words Number(double units) => Words.Verbatim(units.ToString("0", CultureInfo.InvariantCulture));
 
     /// <summary>The designers run for the designs shown; every other one rests, its last frame kept.</summary>
     private void FollowDesigners()

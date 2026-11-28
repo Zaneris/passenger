@@ -56,8 +56,8 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
         after = new Border { Width = 28, Height = 28 };
         before.Bind(Border.CornerRadiusProperty, before.GetResourceObservable(TokenKeys.ControlRadius, r => r is CornerRadius c ? new CornerRadius(c.TopLeft, 0, 0, c.BottomLeft) : default(CornerRadius)));
         after.Bind(Border.CornerRadiusProperty, after.GetResourceObservable(TokenKeys.ControlRadius, r => r is CornerRadius c ? new CornerRadius(0, c.TopRight, c.BottomRight, 0) : default(CornerRadius)));
-        hex = new TextBox { Classes = { StyleClasses.Code }, [AutomationProperties.NameProperty] = "Hex" };
-        Button choose = new() { Content = "Choose", Classes = { StyleClasses.Primary }, IsDefault = chooses, IsEnabled = chooses };
+        hex = new TextBox { Classes = { StyleClasses.Code }, [ShownWords.NameProperty] = XamlWords.Hex };
+        Button choose = new() { [ShownWords.ContentProperty] = XamlWords.Choose, Classes = { StyleClasses.Primary }, IsDefault = chooses, IsEnabled = chooses };
         ToolTip.SetTip(choose, unchangeable);
         choose.Click += (_, _) => Chosen?.Invoke(this, Colour);
         StackPanel answers = DialogFooter.Popup(choose, () => Chosen?.Invoke(this, null));
@@ -85,7 +85,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
 
     AutomationControlType CSharp.IHeardPopup.Role => AutomationControlType.Group;
 
-    string CSharp.IHeardPopup.Called => "Colour";
+    string CSharp.IHeardPopup.Called => XamlWords.Colour.Shown;
 
     /// <summary>The colour chosen, or null when the picker was left.</summary>
     public event EventHandler<Argb?>? Chosen;

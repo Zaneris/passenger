@@ -394,7 +394,7 @@ public partial class MainWindow
         {
             if (session == next)
             {
-                status.Text = message;
+                status.Text = message.Shown;
             }
         };
         next.Xaml.ProjectChanged += (_, project) =>

@@ -151,7 +151,7 @@ public sealed class XamlDocument : IDisposable
     {
         if (!Loading.Loaded.IsCompleted)
         {
-            service.Say($"Reading the types {Path.GetFileNameWithoutExtension(Loading.ProjectPath)}'s XAML can use…");
+            service.Say(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(Loading.ProjectPath))));
         }
         XamlFile? file = await FileAsync();
         cancel.ThrowIfCancellationRequested();

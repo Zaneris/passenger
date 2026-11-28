@@ -1799,7 +1799,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
         public List<(string Assembly, string Path)> Asked { get; } = [];
 
-        public Task<string?> FileAsync(string assembly, string assemblyName, string path, IProgress<string>? why, CancellationToken cancel)
+        public Task<string?> FileAsync(string assembly, string assemblyName, string path, IProgress<Words>? why, CancellationToken cancel)
         {
             Asked.Add((assemblyName, path));
             string? text = path switch
@@ -1918,8 +1918,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "</StackPanel>", "</StackPane>");
         Ui.WaitFor(() => preview.Error is not null, "the previewer saying why the XAML did not load", TimeSpan.FromSeconds(30));
         Assert.Equal(13, editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("</StackPane>", StringComparison.Ordinal)));
-        Assert.Contains("(line 14, column ", preview.Error, StringComparison.Ordinal);
-        Assert.DoesNotContain("15", preview.Error, StringComparison.Ordinal);
+        Assert.Contains("(line 14, column ", preview.Error?.English, StringComparison.Ordinal);
+        Assert.DoesNotContain("15", preview.Error?.English, StringComparison.Ordinal);
         Assert.Equal(orange, Below());
         Replace(editor, "</StackPane>", "</StackPanel>");
         Ui.WaitFor(() => preview.Error is null, "the error gone once the XAML loads again", TimeSpan.FromSeconds(30));
@@ -2030,8 +2030,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             TimeSpan.FromSeconds(60));
         Size design = preview.FrameSize;
         Assert.True(pane.Sizes.IsVisible, "The preview of a window offers no sizes beside its design's");
-        Assert.Equal([Passenger.App.Xaml.XamlPreviewPane.DesignSize, "Phone (412 × 915)", "Phone, turned (915 × 412)", "Tablet (800 × 1280)", "Tablet, turned (1280 × 800)"],
-            pane.Sizes.Items.Cast<string>());
+        Assert.Equal([Passenger.App.Xaml.XamlPreviewPane.DesignSize.English, "Phone (412 × 915)", "Phone, turned (915 × 412)", "Tablet (800 × 1280)", "Tablet, turned (1280 × 800)"],
+            pane.Sizes.Items.Cast<Words>().Select(w => w.English));
         foreach (int chosen in (int[])[1, 3, 0])
         {
             pane.Sizes.SelectedIndex = chosen;
@@ -2153,7 +2153,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Click(group.PreviewToggle);
         Ui.Settle();
         Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("The tab strip's toggle showed no preview beside the file");
-        Assert.StartsWith("Build Eleven to preview its XAML", preview.Status, StringComparison.Ordinal);
+        Assert.StartsWith("Build Eleven to preview its XAML", preview.Status.English, StringComparison.Ordinal);
         Ui.Run(window, AppActions.Build);
         Ui.Settle();
         Ui.WaitFor(() => preview.Frame is not null, () => $"the Avalonia 11 previewer's first frame (the pane says: {preview.Status})", TimeSpan.FromSeconds(60));
@@ -2309,9 +2309,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             {
                 Ui.Click(group.PreviewToggle);
                 Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException($"Round {round}: the toggle showed no preview");
-                Ui.WaitFor(() => preview.Status.StartsWith("The previewer ended ", StringComparison.Ordinal),
+                Ui.WaitFor(() => preview.Status.English.StartsWith("The previewer ended ", StringComparison.Ordinal),
                     () => $"round {round}'s previewer to end, the pane saying so, not '{preview.Status}'", TimeSpan.FromSeconds(60));
-                Assert.Equal("The previewer ended with exit code 3: the previewer's last words", preview.Status);
+                Assert.Equal("The previewer ended with exit code 3: the previewer's last words", preview.Status.English);
                 Ui.Click(group.PreviewToggle);
                 Ui.Settle();
             }
@@ -2361,13 +2361,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             int killed = Assert.Single(Previewers());
 
             OwnProcess.Of(killed).Kill(alone: true);
-            Ui.WaitFor(() => preview.Status.StartsWith("The previewer ended", StringComparison.Ordinal), () => $"the pane saying the previewer ended, not '{preview.Status}'");
+            Ui.WaitFor(() => preview.Status.English.StartsWith("The previewer ended", StringComparison.Ordinal), () => $"the pane saying the previewer ended, not '{preview.Status}'");
             // Process.Kill ends it with TerminateProcess's -1 on Windows, and with SIGKILL on macOS and Linux.
             string exit = OperatingSystem.IsWindows() ? "exit code -1 (0xFFFFFFFF)" : "exit code 137 (SIGKILL)";
             string ended = $"The previewer ended with {exit}: ";
-            Assert.True(preview.Status.StartsWith(ended, StringComparison.Ordinal), $"The pane said '{preview.Status}', not how the previewer ended ('{ended}')");
+            Assert.True(preview.Status.English.StartsWith(ended, StringComparison.Ordinal), $"The pane said '{preview.Status}', not how the previewer ended ('{ended}')");
             Assert.False(preview.Running, "The preview kept the previewer that ended as its own");
-            string last = preview.Status[ended.Length..];
+            string last = preview.Status.English[ended.Length..];
             IdeErrors.Flush();
             string log = Ui.Shared(IdeErrors.LogPath);
             string? line = log.Split('\n').LastOrDefault(l => l.Contains($"The Avalonia previewer of MainWindow.axaml ended with {exit}: ", StringComparison.Ordinal));
@@ -2383,7 +2383,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             window.KeyTextInput(" Background=\"#E2A33F\"");
             Ui.WaitFor(() => Previewers().Length == 2, () => $"a new previewer started by the edit after the last ended (the pane says: {preview.Status})", TimeSpan.FromSeconds(30));
             Ui.WaitFor(() => Below() == orange, () => $"the new previewer drawing the panel's new background (the pane says: {preview.Status})", TimeSpan.FromSeconds(60));
-            Assert.True(preview.Running && preview.Status == "Live", $"The new previewer is not live: the pane says '{preview.Status}'");
+            Assert.True(preview.Running && preview.Status.English == "Live", $"The new previewer is not live: the pane says '{preview.Status}'");
         }
         finally
         {
@@ -2418,7 +2418,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
         Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
         Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
-        Ui.WaitFor(() => preview.Status == uncompiled, () => $"the preview saying its build's XAML was never compiled, not '{preview.Status}'", TimeSpan.FromSeconds(60));
+        Ui.WaitFor(() => preview.Status.Shown == uncompiled, () => $"the preview saying its build's XAML was never compiled, not '{preview.Status}'", TimeSpan.FromSeconds(60));
         Avalonia.Controls.Button rebuild = window.PreviewPaneOf(document)!.GetVisualDescendants().OfType<Avalonia.Controls.Button>()
             .SingleOrDefault(b => b.IsEffectivelyVisible && b.Content as string == "Rebuild Solution")
             ?? throw new InvalidOperationException($"The preview offers no Rebuild Solution under '{preview.Status}' (it offers {preview.Offers ?? "nothing"})");
@@ -2483,7 +2483,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             window.KeyTextInput(" ");
             Ui.Settle();
             Assert.True(standIn.Loads == 2, $"The edit was sent as load {standIn.Loads}, not the second");
-            Assert.True(Math.Abs(preview.FrameSize.Width - StandInPreviewer.WidthOf(2)) < 0.5 && preview.Status == "Live",
+            Assert.True(Math.Abs(preview.FrameSize.Width - StandInPreviewer.WidthOf(2)) < 0.5 && preview.Status.English == "Live",
                 $"The window settled on a frame {preview.FrameSize.Width} wide ('{preview.Status}'), the replaced window's, not the {StandInPreviewer.WidthOf(2)} of the edit's own: "
                 + "a screenshot or a test taken then shows the text before the edit");
         }
@@ -2677,7 +2677,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
             Assert.Null(window.OpenFile(app.PathOf("One.axaml")));
             Ui.Settle();
-            Assert.True(Started().Length == 3 && Preview(one).Running && Preview(one).Status == "Live",
+            Assert.True(Started().Length == 3 && Preview(one).Running && Preview(one).Status.English == "Live",
                 $"One, hidden last, was shown again with {Plural.Of(Started().Length - 3, "new previewer")}, its pane saying '{Preview(one).Status}'");
 
             Ui.Run(window, AppActions.Build);
@@ -2694,7 +2694,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Ui.Settle();
             Assert.True(Started().Length == before + 1,
                 $"A build started {Plural.Of(Started().Length - before, "previewer")} again, where only the shown view's should start again, the status bar saying '{window.Status}'");
-            Assert.True(Preview(one).Running && Preview(one).Status == "Live", $"One's new previewer is not live: the pane says '{Preview(one).Status}'");
+            Assert.True(Preview(one).Running && Preview(one).Status.English == "Live", $"One's new previewer is not live: the pane says '{Preview(one).Status}'");
             Assert.True(!Preview(two).Running, "The build left the hidden view's previewer running on the build before it");
             Ui.WaitFor(() => Ended(Started()[1]), "One's previewer of the build before to end with the build");
             Ui.WaitFor(() => Ended(Started()[2]), "Two's previewer to end with the build, its view hidden");
@@ -2727,7 +2727,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         {
             Ui.Settle();
             Passenger.App.Xaml.XamlPreview preview = Preview(document);
-            Ui.WaitFor(() => preview.Frame is not null && preview.Status == "Live", () => $"{what}'s preview drawn (the pane says: {preview.Status})", TimeSpan.FromSeconds(60));
+            Ui.WaitFor(() => preview.Frame is not null && preview.Status.English == "Live", () => $"{what}'s preview drawn (the pane says: {preview.Status})", TimeSpan.FromSeconds(60));
         }
 
         // A previewer Passenger started that has since ended.

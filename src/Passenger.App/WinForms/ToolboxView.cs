@@ -58,7 +58,7 @@ public sealed class ToolboxView : DockPanel
     /// <summary>How far a press on an item moves before it is a drag.</summary>
     private const double DragThreshold = 4;
 
-    private readonly TextBox filter = SearchBox.Finding("Filter the Toolbox");
+    private readonly TextBox filter = SearchBox.Finding(FormWords.FilterToolbox);
     private readonly TreeRows<ToolboxRow> rows = [];
     private readonly TreeList list;
     private readonly EmptyState placeholder;
@@ -96,7 +96,7 @@ public sealed class ToolboxView : DockPanel
         list.AddHandler(PointerCaptureLostEvent, (_, _) => EndDrag(), RoutingStrategies.Bubble, handledEventsToo: true);
         placeholder = new EmptyState();
         Children.Add(new Panel { Children = { list, placeholder } });
-        Show([], Refusals.NoFormDesign.Shown);
+        Show([], Refusals.NoFormDesign);
     }
 
     /// <summary>An item to add to the design, into its chosen container.</summary>
@@ -152,14 +152,14 @@ public sealed class ToolboxView : DockPanel
 
     /// <summary>Shows a design's items, each group open as it was by its name; none says why (<paramref name="why"/>). The
     /// items shown already (the design drawn again) keep their rows, and with them the row chosen and the keys.</summary>
-    public void Show(IReadOnlyList<ToolboxEntry> entries, string? why)
+    public void Show(IReadOnlyList<ToolboxEntry> entries, Words? why)
     {
         UiThread.Check();
         if (ReferenceEquals(entries, listed))
         {
             if (top.Count == 0)
             {
-                placeholder.Text = (why ?? Refusals.NoFormDesign).Shown;
+                placeholder.Say(why ?? Refusals.NoFormDesign);
             }
             return;
         }
@@ -172,7 +172,7 @@ public sealed class ToolboxView : DockPanel
             row.Below.AddRange(group.Select(e => new ToolboxRow(group.Key, e)));
             top.Add(row);
         }
-        placeholder.Text = (top.Count == 0 ? why ?? Refusals.NoFormDesign : null)?.Shown;
+        placeholder.Say(top.Count == 0 ? why ?? Refusals.NoFormDesign : null);
         Relist();
     }
 
@@ -227,7 +227,7 @@ public sealed class ToolboxView : DockPanel
         list.IsVisible = rows.Count > 0;
         if (rows.Count == 0 && top.Count > 0)
         {
-            placeholder.Text = $"Nothing in the Toolbox is named like '{Filter.Trim()}'";
+            placeholder.Say(FormWords.NothingNamedLike(Words.Verbatim(Filter.Trim())));
         }
     }
 

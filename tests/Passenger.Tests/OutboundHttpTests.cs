@@ -107,15 +107,15 @@ public sealed class OutboundHttpTests
     }
 
     /// <summary>What Source Link said of each file it could not give, on the thread it said it.</summary>
-    private sealed class Heard : IProgress<string>
+    private sealed class Heard : IProgress<Words>
     {
         private readonly List<string> lines = [];
 
-        public void Report(string value)
+        public void Report(Words value)
         {
             lock (lines)
             {
-                lines.Add(value);
+                lines.Add(value.English);
             }
         }
 

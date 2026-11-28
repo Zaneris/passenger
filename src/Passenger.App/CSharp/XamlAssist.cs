@@ -477,7 +477,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             found = await FoundAsync();
         }
-        return found is { } place ? ((place.Path, place.Position), place.Said) : (null, said.Last ?? $"{target.Name} is not in {theme.Name}'s XAML");
+        return found is { } place ? ((place.Path, place.Position), place.Said) : (null, said.Last?.Shown ?? $"{target.Name} is not in {theme.Name}'s XAML");
     }
 
     /// <summary>The files a theme's XAML merges in, as paths in its project: avares:// ones of its own assembly, and those
@@ -500,11 +500,11 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>The last reason a library file could not be had, kept as it is said.</summary>
-    private sealed class Said : IProgress<string>
+    private sealed class Said : IProgress<Words>
     {
-        public string? Last { get; private set; }
+        public Words? Last { get; private set; }
 
-        public void Report(string value) => Last = value;
+        public void Report(Words value) => Last = value;
     }
 
     /// <summary>Goes where a XAML name leads (<see cref="XamlPlaceAsync"/>), saying in the status bar what there is to say.</summary>

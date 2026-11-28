@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -74,14 +75,14 @@ public sealed class XamlPreviewPane : DockPanel
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(Gaps.Wide, 0, 0, 0),
             IsVisible = false,
-            ItemsSource = (string[])[DesignSize, .. Passenger.Xaml.Features.PreviewSize.Offered.Select(s => s.Shown)],
+            ItemsSource = (Words[])[DesignSize, .. Passenger.Xaml.Features.PreviewSize.Offered.Select(Named)],
             SelectedIndex = 0,
         };
-        ToolTip.SetTip(sizes, "The size the preview draws its root at");
+        ShownWords.Set(sizes, ToolTip.TipProperty, XamlWords.SizeTip);
         sizes.SelectionChanged += (_, _) => preview.Size = sizes.SelectedIndex > 0 ? Passenger.Xaml.Features.PreviewSize.Offered[sizes.SelectedIndex - 1] : null;
-        screens = Chooser([.. MauiLook.Screens.Select(s => s.Shown)], "The screen the page is drawn on, and the idiom OnIdiom reads there");
-        platforms = Chooser([.. MauiLook.Platforms.Select(p => p.Shown)], "The platform OnPlatform reads");
-        themes = Chooser([.. Themes], "The theme AppThemeBinding reads");
+        screens = Chooser([.. MauiLook.Screens.Select(s => s.Shown)], XamlWords.ScreenTip);
+        platforms = Chooser([.. MauiLook.Platforms.Select(p => Words.Verbatim(p.Shown))], XamlWords.PlatformTip);
+        themes = Chooser([XamlWords.Light, XamlWords.Dark], XamlWords.ThemeTip);
         screens.SelectionChanged += (_, _) => Choose(preview.Look with { Screen = screens.SelectedIndex >= 0 ? MauiLook.Screens[screens.SelectedIndex] : null });
         platforms.SelectionChanged += (_, _) => Choose(preview.Look with { Platform = platforms.SelectedIndex >= 0 ? MauiLook.Platforms[platforms.SelectedIndex].Platform : null });
         themes.SelectionChanged += (_, _) => Choose(preview.Look with { Theme = themes.SelectedIndex >= 0 ? Themes[themes.SelectedIndex] : null });
@@ -90,7 +91,7 @@ public sealed class XamlPreviewPane : DockPanel
             Margin = new Thickness(ListRow.TextStart, 0),
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Preview", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = XamlWords.Preview, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) },
                 sizes,
                 status,
             },
@@ -122,7 +123,7 @@ public sealed class XamlPreviewPane : DockPanel
         propertyRows = new StackPanel();
         TextBlock unknown = new()
         {
-            Text = "What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.",
+            [ShownWords.TextProperty] = XamlWords.FromElsewhere,
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
             TextWrapping = TextWrapping.Wrap,
         };
@@ -204,7 +205,17 @@ public sealed class XamlPreviewPane : DockPanel
     private static readonly string[] Themes = [Passenger.MauiPreview.MauiPreviewThemes.Light, Passenger.MauiPreview.MauiPreviewThemes.Dark];
 
     /// <summary>The chooser's first item: the root at the size its XAML designs it at.</summary>
-    public const string DesignSize = "Design size";
+    public static Words DesignSize => XamlWords.DesignSize;
+
+    /// <summary>A size as the chooser names it: a phone's or a tablet's screen, upright or turned, and its size in units.</summary>
+    private static Words Named(Passenger.Xaml.Features.PreviewSize size) => XamlWords.Screen(size.Name switch
+    {
+        "Phone" => XamlWords.Phone,
+        "Phone, turned" => XamlWords.PhoneTurned,
+        "Tablet" => XamlWords.Tablet,
+        "Tablet, turned" => XamlWords.TabletTurned,
+        _ => Words.Verbatim(size.Name),
+    }, Words.Verbatim(size.Width.ToString("0", CultureInfo.InvariantCulture)), Words.Verbatim(size.Height.ToString("0", CultureInfo.InvariantCulture)));
 
     /// <summary>How far the outline stands outside the box it outlines.</summary>
     public const double OutlineWidth = 2;
@@ -242,7 +253,7 @@ public sealed class XamlPreviewPane : DockPanel
         }
         if (values.Count == 0)
         {
-            propertyRows.Children.Add(new TextBlock { Text = "Its XAML sets nothing itself.", Classes = { StyleClasses.Muted, StyleClasses.Caption } });
+            propertyRows.Children.Add(new TextBlock { [ShownWords.TextProperty] = XamlWords.SetsNothing, Classes = { StyleClasses.Muted, StyleClasses.Caption } });
         }
     }
 
@@ -265,14 +276,14 @@ public sealed class XamlPreviewPane : DockPanel
     }
 
     /// <summary>A chooser of what a MAUI page is drawn as.</summary>
-    private static ComboBox Chooser(string[] items, string tip)
+    private static ComboBox Chooser(Words[] items, Words tip)
     {
         ComboBox chooser = new ToolDropDown
         {
             VerticalAlignment = VerticalAlignment.Center,
             ItemsSource = items,
         };
-        ToolTip.SetTip(chooser, tip);
+        ShownWords.Set(chooser, ToolTip.TipProperty, tip);
         return chooser;
     }
 
@@ -352,7 +363,7 @@ public sealed class XamlPreviewPane : DockPanel
 
     private void Show()
     {
-        status.Text = preview.Status;
+        ShownWords.Set(status, TextBlock.TextProperty, preview.Status);
         sizes.IsVisible = preview.TakesSizes;
         ShowLook();
         image.Source = preview.Frame;
@@ -361,7 +372,7 @@ public sealed class XamlPreviewPane : DockPanel
         marks.Width = preview.FrameSize.Width;
         marks.Height = preview.FrameSize.Height;
         edge.IsVisible = preview.Frame is not null;
-        waiting.Text = preview.Status;
+        waiting.Say(preview.Status);
         waiting.Offer(preview.Offers, preview.Offers is { } offered ? titleOf(offered) : null);
         waiting.IsVisible = preview.Frame is null;
         errorBar.Say(preview.Error);

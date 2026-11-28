@@ -563,7 +563,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Assert.True(window.EditorArea.FormLayout.View == PaneView.Editor && group.Side is not FormDesignPane, "A form's code showed its design where nothing draws it");
             Ui.Click(Layout(group, AppActions.FormCodeAndDesign));
             FormDesignPane elsewhere = Assert.IsType<FormDesignPane>(group.Side);
-            Assert.Equal(Refusals.FormsDrawOnWindows.Shown, elsewhere.Design.Status);
+            Assert.Equal(Refusals.FormsDrawOnWindows.English, elsewhere.Design.Status.English);
             Assert.Skip(OnlyOnWindows);
         }
         Assert.Equal(PaneView.Preview, window.EditorArea.FormLayout.View);
@@ -589,7 +589,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => Component(pane, "Count").X == 40, $"the design to draw the button where the code now puts it, not at {Component(pane, "Count").X}", TimeSpan.FromSeconds(30));
         Replace(editor, "Count.Name = \"Count\";", "Count.Name = \"Count\";\n        Count.Nonsense = 3;");
         int line = Array.FindIndex(editor.Document.Snapshot.ToString().Split('\n'), l => l.Contains("Count.Nonsense", StringComparison.Ordinal)) + 1;
-        Ui.WaitFor(() => pane.Design.Notes.Any(n => n.StartsWith($"Line {line}: ", StringComparison.Ordinal) && n.Contains("Nonsense", StringComparison.Ordinal)),
+        Ui.WaitFor(() => pane.Design.Notes.Any(n => n.English.StartsWith($"Line {line}: ", StringComparison.Ordinal) && n.English.Contains("Nonsense", StringComparison.Ordinal)),
             $"the design to say at line {line} that a button has no Nonsense, not \"{string.Join(" | ", pane.Design.Notes)}\"", TimeSpan.FromSeconds(30));
         Assert.Equal(40, Component(pane, "Count").X);
         window.Close();

@@ -73,7 +73,7 @@ public sealed class XamlService : IDisposable
     public event EventHandler<XamlProject>? ProjectChanged;
 
     /// <summary>Something to say in the status bar (a project's XAML still loading).</summary>
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     /// <summary>Where a library's own files come from (a theme's XAML for go to declaration): its Source Link unless
     /// set.</summary>
@@ -758,7 +758,7 @@ public sealed class XamlService : IDisposable
             }
             if (!loading.Loaded.IsCompleted)
             {
-                Say($"Reading the types {Path.GetFileNameWithoutExtension(loading.ProjectPath)}'s XAML can use…");
+                Say(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(loading.ProjectPath))));
             }
             if (await loading.Loaded is not null)
             {
@@ -934,7 +934,7 @@ public sealed class XamlService : IDisposable
     }
 
     /// <summary>Says something in the status bar.</summary>
-    internal void Say(string message) => Message?.Invoke(this, message);
+    internal void Say(Words message) => Message?.Invoke(this, message);
 
     /// <summary>Lets go of the open files and every project read, as the folder's session ends.</summary>
     public void Dispose()

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Media.Imaging;
 using Passenger.App.Xaml;
 using Passenger.Core;
@@ -101,10 +102,10 @@ public sealed class FormDesign : IDisposable
     public IReadOnlyList<DesignedBox> Components { get; private set; } = [];
 
     /// <summary>What the design is doing, or why it shows nothing.</summary>
-    public string Status { get; private set; } = "Starting the designer…";
+    public Words Status { get; private set; } = FormWords.Starting;
 
     /// <summary>What the designer could not make of the code, each at its line ("line 12: …"); none where it made all of it.</summary>
-    public IReadOnlyList<string> Notes { get; private set; } = [];
+    public IReadOnlyList<Words> Notes { get; private set; } = [];
 
     /// <summary>Whether a designer runs for the form, rather than the pane saying why none does.</summary>
     public bool Running => host is not null;
@@ -125,12 +126,12 @@ public sealed class FormDesign : IDisposable
         int start = ++starts;
         if (!OperatingSystem.IsWindows())
         {
-            Say(Refusals.FormsDrawOnWindows.Shown);
+            Say(Refusals.FormsDrawOnWindows);
             return;
         }
         if (!WorkspaceTrust.Trusts(Files.Designer))
         {
-            Say(Refusals.Untrusted.Shown);
+            Say(Refusals.Untrusted);
             return;
         }
         FormFiles files = Files;
@@ -163,7 +164,7 @@ public sealed class FormDesign : IDisposable
         }
         if (texts(Files.Designer) is not { } designer || texts(Files.Code) is not { } code)
         {
-            Say($"{Path.GetFileName(Files.Designer)} or {Path.GetFileName(Files.Code)} can no longer be read");
+            Say(FormWords.CannotRead(Words.Verbatim(Path.GetFileName(Files.Designer)), Words.Verbatim(Path.GetFileName(Files.Code))));
             return;
         }
         // An edit begun while this was read is answered first, and asks again as it ends.
@@ -189,7 +190,7 @@ public sealed class FormDesign : IDisposable
     {
         if (texts(Files.Designer) is not { } designer || texts(Files.Code) is not { } code)
         {
-            Say($"{Path.GetFileName(Files.Designer)} or {Path.GetFileName(Files.Code)} can no longer be read");
+            Say(FormWords.CannotRead(Words.Verbatim(Path.GetFileName(Files.Designer)), Words.Verbatim(Path.GetFileName(Files.Code))));
             return null;
         }
         int asked = ++sequence;
@@ -242,7 +243,7 @@ public sealed class FormDesign : IDisposable
         });
         if (request is null)
         {
-            Say($"{Path.GetFileName(Files.Designer)} no longer gives {Files.Class} an InitializeComponent");
+            Say(FormWords.NoInitialize(Words.Verbatim(Path.GetFileName(Files.Designer)), Words.Verbatim(Files.Class)));
         }
         return request;
     }
@@ -259,7 +260,7 @@ public sealed class FormDesign : IDisposable
         }
         if (editing is not null)
         {
-            return new DesignEdited(Refusals.DesignerBusy.Shown, null);
+            return new DesignEdited(Refusals.DesignerBusy, null);
         }
         // Held from before the request is read, so no redraw or other edit is sent meanwhile.
         TaskCompletionSource<FormDesignReply?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -291,11 +292,11 @@ public sealed class FormDesign : IDisposable
         }
         if (reply is null || read is not { } made)
         {
-            return new DesignEdited(Refusals.DesignChangedMeanwhile.Shown, null);
+            return new DesignEdited(Refusals.DesignChangedMeanwhile, null);
         }
         if (reply.Kind == PreviewKinds.Error)
         {
-            return new DesignEdited((reply.Message ?? Refusals.DesignChangesNothing).Shown, null);
+            return new DesignEdited(reply.Message is { } said ? Words.Verbatim(said) : Refusals.DesignChangesNothing, null);
         }
         string? chosen = reply.Chosen is [var first, ..] ? first : null;
         string? handler = reply.Handler is { } declared ? declared[(declared.LastIndexOf(' ', declared.IndexOf('(')) + 1)..declared.IndexOf('(')] : null;
@@ -327,9 +328,9 @@ public sealed class FormDesign : IDisposable
         }
         if (changes.Count == 0)
         {
-            return handler is null ? new DesignEdited(Refusals.DesignChangesNothing.Shown, null) : new DesignEdited(null, chosen, handler);
+            return handler is null ? new DesignEdited(Refusals.DesignChangesNothing, null) : new DesignEdited(null, chosen, handler);
         }
-        return new DesignEdited(await write(name, changes), chosen, handler);
+        return new DesignEdited(await write(name, changes) is { } refused ? Words.Verbatim(refused) : null, chosen, handler);
     }
 
     /// <summary>A .resx's text with the elements an edit wrote put in and those it took out taken away.</summary>
@@ -372,7 +373,7 @@ public sealed class FormDesign : IDisposable
         resting = true;
         starts++;
         Stop();
-        Say("The designer rests while the design is hidden");
+        Say(FormWords.Rests);
     }
 
     /// <summary>The design is shown again: a designer that rested starts on the project's newest build.</summary>
@@ -384,7 +385,7 @@ public sealed class FormDesign : IDisposable
             return Task.CompletedTask;
         }
         resting = false;
-        Say("Starting the designer…");
+        Say(FormWords.Starting);
         return StartAsync();
     }
 
@@ -429,29 +430,29 @@ public sealed class FormDesign : IDisposable
                 Properties = answer.Properties ?? [];
                 Events = answer.Events ?? [];
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
-                Status = Notes.Count == 0 ? "Live" : $"Live. {Notes.Count} statement{(Notes.Count == 1 ? string.Empty : "s")} not drawn";
+                Status = Notes.Count == 0 ? XamlWords.Live : FormWords.LiveNotDrawn(Notes.Count);
                 break;
             case PreviewKinds.Error:
-                Notes = [answer.Message ?? "The form did not load"];
-                Status = "The form did not load";
+                Notes = [answer.Message is { } failed ? Words.Verbatim(failed) : FormWords.DidNotLoad];
+                Status = FormWords.DidNotLoad;
                 break;
             default:
                 Frame = null;
                 Components = [];
                 Notes = [];
-                Status = answer.Message ?? "Nothing to draw";
+                Status = answer.Message is { } said ? Words.Verbatim(said) : XamlWords.NothingToDraw;
                 break;
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A note as the pane says it: at its statement's line in the designer code as it was sent.</summary>
-    private static string Placed(DesignNote note, (TextSnapshot Text, DesignerSource Source)? read) =>
+    private static Words Placed(DesignNote note, (TextSnapshot Text, DesignerSource Source)? read) =>
         note.Statement is int index && read is { } sent && index < sent.Source.Statements.Count
-            ? $"Line {sent.Text.GetPosition(sent.Source.Statements[index].At).Line + 1}: {note.Message}"
-            : note.Message;
+            ? FormWords.AtLine(Words.Verbatim((sent.Text.GetPosition(sent.Source.Statements[index].At).Line + 1).ToString(CultureInfo.InvariantCulture)), Words.Verbatim(note.Message))
+            : Words.Verbatim(note.Message);
 
-    private void Ended(string words)
+    private void Ended(Words words)
     {
         if (disposed)
         {
@@ -462,7 +463,7 @@ public sealed class FormDesign : IDisposable
     }
 
     /// <summary>Says what the design is doing, or why it shows nothing.</summary>
-    private void Say(string status)
+    private void Say(Words status)
     {
         if (disposed)
         {
@@ -492,7 +493,7 @@ public sealed class FormDesign : IDisposable
 
 /// <summary>What an edit of a design came to: why it was not made (null once written), the component to choose after it, and
 /// the handler a hook hooked.</summary>
-public sealed record DesignEdited(string? Refused, string? Chosen, string? Handler = null);
+public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handler = null);
 
 /// <summary>What a form's project says, from the projects the window held as it was asked, each read off the window's thread:
 /// the assembly its last build made (null for none), the namespaces its global usings bring (none where its build wrote none

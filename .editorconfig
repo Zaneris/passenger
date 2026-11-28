@@ -162,3 +162,10 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Settings/Declared.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+# XamlRefactoringDialogs.cs's words go with RefactoringDialog's, in CSharp/.
+[src/Passenger.App/Xaml/{AvaloniaPreviewHost,ChildPreviewHost,ColourPicker,LibrarySources,MauiPreviewHost,SourceLink,WpfPreviewHost,XamlDocument,XamlOutline,XamlPreview,XamlPreviewPane,XamlService}.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{WinForms/**.cs,MainWindow.FormDesigner.cs}]
+dotnet_diagnostic.PSG0012.severity = warning

@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.WinForms;
 
@@ -19,7 +21,7 @@ public sealed class ItemsPopup : Border
             TextWrapping = Avalonia.Media.TextWrapping.NoWrap,
             Height = 180,
             Text = string.Join("\n", lines),
-            [Avalonia.Automation.AutomationProperties.NameProperty] = $"{name}, a line an item",
+            [ShownWords.NameProperty] = FormWords.ItemsName(Words.Verbatim(name)),
         };
         Button ok = DialogFooter.Default();
         ok.Click += (_, _) => Chosen?.Invoke(this, Lines.Text ?? string.Empty);
@@ -28,7 +30,7 @@ public sealed class ItemsPopup : Border
         Child = new StackPanel
         {
             Spacing = Gaps.Normal,
-            Children = { MutedText.Caption($"{name}: a line an item"), Lines, answers },
+            Children = { MutedText.Caption(FormWords.ItemsCaption(Words.Verbatim(name))), Lines, answers },
         };
         KeyDown += (_, e) =>
         {
