@@ -385,7 +385,7 @@ public partial class MainWindow
         {
             return $"{shownName} changed while the question was open, so it was left as it is now: save again to change it";
         }
-        if (await ChangeFileAsync($"Save Publish Profile {choice.Profile}", [file], () =>
+        if (await ChangeFileAsync(LaunchWords.SavePublishProfileCommand(choice.Profile), [file], () =>
         {
             _ = had is null ? FileText.SaveNew(file, text) : FileText.SaveOver(file, had, text);
             return null;

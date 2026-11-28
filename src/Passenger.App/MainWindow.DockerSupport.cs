@@ -76,7 +76,7 @@ public partial class MainWindow
             ignoring = KeepNuGetConfigOut(ignore);
             return null;
         }
-        if (await ChangeFileAsync("Add Docker Support", [described.Dockerfile, ignore], Write, into) is { } problem)
+        if (await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [described.Dockerfile, ignore], Write, into) is { } problem)
         {
             return DockerSaid($"Docker Support could not be added to {described.Name}: {problem}");
         }
@@ -97,7 +97,7 @@ public partial class MainWindow
         string? Write() =>
             (project.Web ? null : ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.EnableSdkContainerSupport, "true"))
             ?? ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.ContainerRepository, project.Service);
-        string? problem = await ChangeFileAsync("Add Docker Support", [project.Path], Write, into);
+        string? problem = await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [project.Path], Write, into);
         return problem is null
             ? DockerSaid(null, $"{project.Name} builds its image with the SDK: dotnet publish /t:{MSBuildNames.PublishContainer} makes {project.Service}")
             : DockerSaid($"{project.Name} could not be changed: {problem}");
@@ -206,7 +206,7 @@ public partial class MainWindow
         string ignore = Path.Combine(context, ".dockerignore");
         IgnoreWritten ignoring = IgnoreWritten.Nothing;
         List<DockerProject> unbuilt = [.. composed.Where(c => c.Existing is null).Select(c => c.Project)];
-        string? problem = await ChangeFileAsync("Add Docker Compose", [.. unbuilt.Select(p => p.Dockerfile), ignore, compose, solution.Path], () =>
+        string? problem = await ChangeFileAsync(ContainerWords.AddDockerComposeCommand, [.. unbuilt.Select(p => p.Dockerfile), ignore, compose, solution.Path], () =>
         {
             foreach (DockerProject project in unbuilt)
             {

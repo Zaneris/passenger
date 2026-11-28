@@ -276,4 +276,12 @@
     <value>{project}'s Dockerfile builds a Windows container (its DockerDefaultTargetOS), and Passenger runs Linux containers</value>
     <comment>Why a Dockerfile configuration cannot run here, after its name and "cannot run here:"; DockerDefaultTargetOS is an MSBuild property, kept as written.</comment>
   </data>
+  <data name="AddDockerSupportCommand" xml:space="preserve">
+    <value>Add Docker Support</value>
+    <comment>The name Undo and Local History give Add Docker Support's change of a project's files.</comment>
+  </data>
+  <data name="AddDockerComposeCommand" xml:space="preserve">
+    <value>Add Docker Compose</value>
+    <comment>The name Undo and Local History give Add Docker Compose's change of a solution's files.</comment>
+  </data>
 </root>

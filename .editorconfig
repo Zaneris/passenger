@@ -200,6 +200,7 @@ dotnet_diagnostic.PSG0016.severity = warning
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{MainWindow.Run.cs,MainWindow.RunAnything.cs,MainWindow.RunHere.cs,MainWindow.RunMarks.cs,MainWindow.RunTargets.cs,MainWindow.Publish.cs,MainWindow.ServiceSetup.cs,MainWindow.DockerSupport.cs,MainWindow.AspireConfigurations.cs,MainWindow.AspireContainers.cs,MainWindow.AspireOrchestration.cs,MainWindow.AspireTools.cs,MainWindow.Certificate.cs,MainWindow.Coverage.cs,MainWindow.Session.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{Godot/GodotChecks,Godot/GodotPreviews,Godot/GodotBeside,Godot/GodotPageEdits,Godot/GodotPageViewer,Godot/GodotProjectPages,Godot/GodotSceneMarks,MainWindow.GodotProject,MainWindow.GodotEditor,MainWindow.GodotAddon,MainWindow.GodotTemplates,MainWindow.GodotExport,MainWindow.GodotOpenInEditor,MainWindow.GodotHolds,MainWindow.GamePane}.cs]
 dotnet_diagnostic.PSG0012.severity = warning

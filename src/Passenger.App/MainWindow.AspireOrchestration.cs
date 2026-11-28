@@ -88,7 +88,7 @@ public partial class MainWindow
             AspireOrchestration.CheckUnchanged(writes);
             bool Lists(string path) => PathNames.Same(path, solution.Path) || filter is not null && PathNames.Same(path, filter);
             // The solution is read again only once it and its projects hold what was written.
-            if (await ChangeFileAsync("Add Aspire Orchestration", [.. writes.Select(w => w.Path)], () =>
+            if (await ChangeFileAsync(AspireWords.AddOrchestrationCommand, [.. writes.Select(w => w.Path)], () =>
             {
                 foreach (AspireOrchestration.Write write in writes.OrderBy(w => w.Before is null ? 0 : Lists(w.Path) ? 2 : 1))
                 {

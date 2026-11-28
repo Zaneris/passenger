@@ -108,7 +108,7 @@ public partial class MainWindow
             return;
         }
         string text = measured.ToCobertura();
-        string? refused = await ChangeFileAsync("Export Coverage", [path], () =>
+        string? refused = await ChangeFileAsync(TestingWords.ExportCoverageCommand, [path], () =>
         {
             if (File.Exists(path) && FileText.Load(path) is { } had)
             {

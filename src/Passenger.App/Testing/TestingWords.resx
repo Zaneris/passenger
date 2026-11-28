@@ -300,4 +300,8 @@
     <value>The coverage could not be exported: {why}</value>
     <comment>Export Coverage failed, and why.</comment>
   </data>
+  <data name="ExportCoverageCommand" xml:space="preserve">
+    <value>Export Coverage</value>
+    <comment>The name Undo and Local History give Export Coverage's writing of a Cobertura file.</comment>
+  </data>
 </root>

@@ -2528,4 +2528,8 @@
     <value>{where} names {line}, which did not start: {why}</value>
     <comment>Why a page could not open in the browser a setting or a run configuration names, with the system's words.</comment>
   </data>
+  <data name="SavePublishProfileCommand" xml:space="preserve">
+    <value>Save Publish Profile {profile}</value>
+    <comment>The name Undo and Local History give the publish dialog's saving of a publish profile; {profile} is its name (FolderProfile).</comment>
+  </data>
 </root>

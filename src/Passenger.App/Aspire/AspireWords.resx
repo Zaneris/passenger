@@ -384,4 +384,8 @@
     <value>Aspire CLI {version} requires apphost.cs to have no sibling .csproj project</value>
     <comment>Why a single-file AppHost's configuration cannot run here: a project file lies beside it.</comment>
   </data>
+  <data name="AddOrchestrationCommand" xml:space="preserve">
+    <value>Add Aspire Orchestration</value>
+    <comment>The name Undo and Local History give Add Aspire Orchestration's change of a solution and its projects.</comment>
+  </data>
 </root>
