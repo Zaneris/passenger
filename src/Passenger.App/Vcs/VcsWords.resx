@@ -204,6 +204,46 @@
     <value>Fetch failed: {why}</value>
     <comment>Fetch failed; {why} is git's words.</comment>
   </data>
+  <data name="UpdatingSubmodules" xml:space="preserve">
+    <value>Updating the submodules…</value>
+    <comment>Update Submodules' stage.</comment>
+  </data>
+  <data name="SubmodulesUpdateStopped" xml:space="preserve">
+    <value>Update Submodules stopped</value>
+    <comment>Update Submodules was stopped.</comment>
+  </data>
+  <data name="SubmodulesUpdated" xml:space="preserve">
+    <value>Submodules updated</value>
+    <comment>What Update Submodules did: each submodule checked out at the commit its repository records.</comment>
+  </data>
+  <data name="SubmodulesUpdateFailed" xml:space="preserve">
+    <value>Update Submodules failed: {why}</value>
+    <comment>Update Submodules failed; {why} is git's words.</comment>
+  </data>
+  <data name="UpdateSubmodulesActivity" xml:space="preserve">
+    <value>Update Submodules</value>
+    <comment>Local History's name for what Update Submodules changed.</comment>
+  </data>
+  <data name="SubmoduleTag" xml:space="preserve">
+    <value>submodule</value>
+    <comment>The tag of a changed submodule in a list of changed files: a Git repository of its own, which this one records at a commit.</comment>
+  </data>
+  <data name="SubmoduleMoved" xml:space="preserve">
+    <value>Its commit moved from {from} to {to}</value>
+    <comment>A changed submodule's tip: the commit its repository recorded, {from}, and the one it is at, {to}, as short hashes.</comment>
+  </data>
+  <data name="SubmoduleAddedAt" xml:space="preserve">
+    <value>A submodule added at {to}</value>
+    <comment>A changed submodule's tip: one new here, at the commit {to}.</comment>
+  </data>
+  <data name="SubmoduleRemovedFrom" xml:space="preserve">
+    <value>A submodule removed, which was at {from}</value>
+    <comment>A changed submodule's tip: one taken away, at the commit {from}.</comment>
+  </data>
+  <data name="SubmoduleCommitsMore" xml:space="preserve">
+    <value>{count, plural, one {…and # more} other {…and # more}}</value>
+    <comment>Below a changed submodule's commits listed, how many more it moved past; {count} a number.</comment>
+  </data>
   <data name="FetchingRemote" xml:space="preserve">
     <value>Fetching {remote}…</value>
     <comment>A remote's Fetch stage.</comment>

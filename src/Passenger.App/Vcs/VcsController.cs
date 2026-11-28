@@ -189,6 +189,9 @@ public sealed class VcsController : IDisposable
     /// as its own output (<see cref="IgnoredFolders.InToolOutput"/>).</summary>
     public IReadOnlyList<FileChange> Changes { get; private set; } = [];
 
+    /// <summary>The submodules the repository declares, by their full paths, as the last status read them.</summary>
+    public IReadOnlyList<string> Submodules { get; private set; } = [];
+
     /// <summary>The files in conflict, as the last status read them (each also among <see cref="Changes"/>).</summary>
     public IReadOnlyList<GitConflict> Conflicts { get; private set; } = [];
 
@@ -568,6 +571,7 @@ public sealed class VcsController : IDisposable
             Upstream = null;
             Divergence = null;
             Changes = [];
+            Submodules = [];
             Conflicts = [];
             Merge = MergeState.Idle;
             unstashed = null;
@@ -590,6 +594,7 @@ public sealed class VcsController : IDisposable
             return;
         }
         GitStatus? status = null;
+        IReadOnlyList<string>? submodules = null;
         MergeState? merge = null;
         UInt128? refs = null;
         (int Ahead, int Behind)? divergence = null;
@@ -600,6 +605,7 @@ public sealed class VcsController : IDisposable
             await indexed;
             begun = ++readsBegun;
             status = await repository.StatusAsync();
+            submodules = await repository.SubmodulesAsync();
             merge = await repository.MergeStateAsync(status.Branch, status.Head);
             refs = history ? await repository.RefsAsync() : null;
             divergence = await DivergenceAsync(repository, status, refs ?? knownHistory?.Refs);
@@ -641,6 +647,7 @@ public sealed class VcsController : IDisposable
                 ? [.. status.Changes.Where(c => (c.Kind is not ChangeKind.Unversioned || !IgnoredFolders.InToolOutput(c.Path)) && !Others(c))]
                 : status.Changes;
             Conflicts = status.Conflicts;
+            Submodules = submodules ?? [];
             Merge = merge ?? MergeState.Idle;
             if (Conflicts.Count == 0 && begun > readsBeforeUnstash)
             {
@@ -1255,6 +1262,44 @@ public sealed class VcsController : IDisposable
         await RefreshAsync();
         return fetched is null ? Report(false, VcsWords.FetchStopped)
             : Report(fetched.Succeeded, fetched.Succeeded ? VcsWords.FetchedAll : VcsWords.FetchFailed(fetched.Said));
+    }
+
+    /// <summary>Why Update Submodules cannot run: no repository, a folder not trusted (it reaches remotes and checks out
+    /// what they hold), or no submodule declared; null where it can.</summary>
+    public Words? WhyNotUpdateSubmodules => git is null ? NoRepository : WhyNotRemote ?? (Submodules.Count == 0 ? Refusals.NoSubmodules : null);
+
+    /// <summary>Update Submodules: each submodule checked out at the commit the repository records, one not yet set up
+    /// cloned first, and theirs in turn, the open files saved first and read again after.</summary>
+    public async Task<VcsOutcome> UpdateSubmodulesAsync()
+    {
+        UiThread.Check();
+        if (WhyNotUpdateSubmodules is { } refused)
+        {
+            return Report(false, refused);
+        }
+        if (git is not { } repository)
+        {
+            return Report(false, NoRepository);
+        }
+        if (!Begin(AppActions.UpdateSubmodules, VcsWords.UpdatingSubmodules, out Working? work, stoppable: true))
+        {
+            return Report(false, UnderWay(AppActions.UpdateSubmodules));
+        }
+        using Working? held = work;
+        if (await SavedFirstAsync(work) is { } unsaved)
+        {
+            return Report(false, unsaved);
+        }
+        GitResult? updated;
+        // Named until Git is read again, so the folder watcher has heard of what it changed.
+        using (Activity?.Invoke(VcsWords.UpdateSubmodulesActivity))
+        {
+            updated = await RemoteAsync(work, repository.UpdateSubmodulesAsync);
+            ReloadOpenFiles();
+            await RefreshAsync();
+        }
+        return updated is null ? Report(false, VcsWords.SubmodulesUpdateStopped)
+            : Report(updated.Succeeded, updated.Succeeded ? VcsWords.SubmodulesUpdated : VcsWords.SubmodulesUpdateFailed(updated.Said));
     }
 
     /// <summary>One remote's branches fetched, from its menu in the branches panel.</summary>

@@ -188,4 +188,12 @@
     <value>No database, cache or broker among their packages</value>
     <comment>Add Docker Compose where the projects' packages point to no database, cache or broker.</comment>
   </data>
+  <data name="Submodule" xml:space="preserve">
+    <value>submodule</value>
+    <comment>Beside a folder's name in the Explorer: it is a Git submodule.</comment>
+  </data>
+  <data name="SubmoduleTip" xml:space="preserve">
+    <value>A Git submodule: a repository of its own, which this one records at a commit. Update Submodules checks each out at that commit.</value>
+    <comment>A submodule folder's tip in the Explorer.</comment>
+  </data>
 </root>

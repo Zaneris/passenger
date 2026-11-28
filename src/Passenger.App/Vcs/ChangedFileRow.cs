@@ -13,9 +13,9 @@ namespace Passenger.App.Vcs;
 /// <summary>A changed file's line, as every list of changed files shows one (the Commit window's, a commit's in the Git
 /// log, the changes between a branch and the working tree, a folder's Local History): its icon, its name in its change's
 /// colour (struck through when deleted), the change's letter in that colour (<see cref="LetterOf"/>, so it reads without
-/// the colour), where a moved file came from ("← Shop.cs"), and its folder, which gives way first in a narrow list, then
-/// where it came from, then the name, each ending in an ellipsis. Made once with its list's container and shown another
-/// file in place.</summary>
+/// the colour), where a moved file came from ("← Shop.cs") or a submodule's commit moved (tagged, "1a2b3c4d → 5e6f7a8b"),
+/// and its folder, which gives way first in a narrow list, then where it came from, then the name, each ending in an
+/// ellipsis. Made once with its list's container and shown another file in place.</summary>
 public sealed class ChangedFileRow
 {
     /// <summary>How far the icon sits from its list's edge where nothing comes before it.</summary>
@@ -26,6 +26,7 @@ public sealed class ChangedFileRow
     private readonly TextBlock letter = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0) };
     private string? letterColour;
     private readonly TextBlock came = MutedText.Of(string.Empty);
+    private readonly Border submodule = Tags.Of(null);
     private readonly TextBlock folder = MutedText.Of(string.Empty);
     private string? colour;
 
@@ -38,7 +39,11 @@ public sealed class ChangedFileRow
         }
         came.IsVisible = false;
         ShrinkingRow.SetKeepsWidth(letter, true);
-        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, came, folder } };
+        ShownWords.Set(Tags.WordsOf(submodule), TextBlock.TextProperty, VcsWords.SubmoduleTag);
+        submodule.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        submodule.IsVisible = false;
+        ShrinkingRow.SetKeepsWidth(submodule, true);
+        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, submodule, came, folder } };
     }
 
     /// <summary>The line, <see cref="Inset"/> from its list's edge (none where a box comes before it).</summary>
@@ -59,7 +64,8 @@ public sealed class ChangedFileRow
         letter[ShownWords.NameProperty] = WordOf(kind);
         folder.Text = where;
         came.IsVisible = false;
-        ToolTip.SetTip(came, null);
+        came[ShownWords.TipProperty] = null;
+        submodule.IsVisible = false;
     }
 
     /// <summary>Shows a changed file of a repository, its folder from the repository's top (<paramref name="why"/> in its
@@ -68,6 +74,20 @@ public sealed class ChangedFileRow
     {
         string? relative = repository?.Relative(change.Path);
         Show(change.Path, change.Kind, why ?? (relative is null ? string.Empty : Folder(relative)));
+        // A submodule is a folder, its own repository's, shown as the Explorer shows its folder.
+        if (change.Submodule != SubmoduleChange.None)
+        {
+            icon.DataKey = FileIcons.FolderKey(change.Name, open: false);
+            icon.ForegroundKey = FileIcons.FolderBrushKey(change.Name);
+            submodule.IsVisible = true;
+        }
+        if (change.Moved is { } moved)
+        {
+            came.Text = $"{GitHashes.Short(moved.From) ?? "∅"} → {GitHashes.Short(moved.To) ?? "∅"}";
+            came.IsVisible = true;
+            came[ShownWords.TipProperty] = Said(moved);
+            return;
+        }
         if (change.From is not { } from)
         {
             return;
@@ -77,6 +97,27 @@ public sealed class ChangedFileRow
         came.IsVisible = true;
         came[ShownWords.TipProperty] = InPlace(relative ?? change.Path, was) ? VcsWords.RenamedFrom(Words.Verbatim(was)) : VcsWords.MovedFrom(Words.Verbatim(was));
     }
+
+    /// <summary>Where a submodule's commit moved, in words, the commits it moved past below, each marked as git's submodule
+    /// log marks it ('>' moved on to, '<' gone back past).</summary>
+    public static Words Said(SubmoduleMove moved)
+    {
+        Words said = moved switch
+        {
+            { From: null, To: { } to } => VcsWords.SubmoduleAddedAt(Words.Verbatim(GitHashes.Short(to))),
+            { From: { } from, To: null } => VcsWords.SubmoduleRemovedFrom(Words.Verbatim(GitHashes.Short(from))),
+            _ => VcsWords.SubmoduleMoved(Words.Verbatim(GitHashes.Short(moved.From) ?? string.Empty), Words.Verbatim(GitHashes.Short(moved.To) ?? string.Empty)),
+        };
+        if (moved.Commits.Count == 0)
+        {
+            return said;
+        }
+        Words listed = Words.Verbatim(string.Join('\n', moved.Commits.Take(MostListed).Select(c => $"{(c.Back ? '<' : '>')} {GitHashes.Short(c.Hash)} {c.Subject}")));
+        return Clauses.Below(said, moved.Commits.Count > MostListed ? Clauses.Below(listed, VcsWords.SubmoduleCommitsMore(moved.Commits.Count - MostListed)) : listed);
+    }
+
+    /// <summary>The most of a submodule's commits its tip lists.</summary>
+    private const int MostListed = 10;
 
     /// <summary>Where a moved file came from as its line names it: its old name where it stayed in its folder, else its
     /// old path, each path from the same top folder.</summary>

@@ -284,11 +284,32 @@ public sealed class ExplorerTree
         }
     }
 
-    /// <summary>A folder's row with its package's words, or none where it holds no package.</summary>
+    /// <summary>The Git submodules the folder's repository declares, by their full paths, which a folder's row marks.</summary>
+    private HashSet<string> submodules = new(PathNames.Comparer);
+
+    /// <summary>Takes the repository's submodules as last read: each folder row shown now and made from now marks its own.</summary>
+    public void ShowSubmodules(IReadOnlyList<string> read)
+    {
+        if (submodules.SetEquals(read))
+        {
+            return;
+        }
+        submodules = new HashSet<string>(read, PathNames.Comparer);
+        if (Root is not null)
+        {
+            foreach (ExplorerNode node in Loaded(Root, n => n.Kind == NodeKind.Folder))
+            {
+                Packaged(node);
+            }
+        }
+    }
+
+    /// <summary>A folder's row with its package's words, else a submodule's, or none where it is neither.</summary>
     private ExplorerNode Packaged(ExplorerNode node)
     {
         NodePackage? package = node.Path is { } folder ? packages.GetValueOrDefault(folder) : null;
-        (node.Detail, node.Tip) = package is null ? (null, null) : PackageWords(package, node.Name, packagesRead);
+        (node.Detail, node.Tip) = package is not null ? PackageWords(package, node.Name, packagesRead)
+            : node.Path is { } path && submodules.Contains(path) ? (ExplorerWords.Submodule, ExplorerWords.SubmoduleTip) : (null, null);
         return node;
     }
 

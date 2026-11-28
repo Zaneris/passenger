@@ -245,6 +245,7 @@ public partial class MainWindow
             }
         }
         Explorer.Tree.SetChanges(changed);
+        Explorer.ShowSubmodules(vcs.Submodules);
         ShowGitStatus();
         FollowConflicts();
         commitView?.ShowRepositories(session.Repositories);
@@ -628,6 +629,10 @@ public partial class MainWindow
             status.Text = vcs.NoRepository.Shown;
             return null;
         }
+        if (vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Moved is { } moved)
+        {
+            return SubmoduleDiff(path, moved, "HEAD", $"{Path.GetFileName(path)}: HEAD and your version", ("HEAD", "Your version (read-only)"));
+        }
         ModeChange? mode = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Mode;
         if (await vcs.BinaryChangeAsync(path) is { } binary)
         {
@@ -693,6 +698,19 @@ public partial class MainWindow
         { Again = again };
     }
 
+    /// <summary>A submodule's move as its diff shows it, read-only: the commit recorded beside the one it moved to, each as
+    /// git writes a submodule's line, the commits it moved past below the latter as git's submodule log lists them.</summary>
+    private DiffContent SubmoduleDiff(string path, SubmoduleMove moved, string version, string title, (string Left, string Right) titles)
+    {
+        string before = moved.From is { } from ? $"Subproject commit {from}\n" : string.Empty;
+        string after = moved.To is { } to ? $"Subproject commit {to}\n" + string.Concat(moved.Commits.Select(c => $"  {(c.Back ? '<' : '>')} {c.Subject}\n")) : string.Empty;
+        TextDocument mine = new(after);
+        FileDiff diff = FileDiff.Compare(before, mine.Snapshot);
+        string name = Path.GetFileName(path);
+        MergeSide? noFile = moved.From is null ? MergeSide.Left : moved.To is null ? MergeSide.Right : null;
+        return new DiffContent(title, $"{version}\n{path}\n{path}", path, null, () => Diffs.ForFile(name, diff, mine, null, titles, path, path, noFile));
+    }
+
     /// <summary>A text's differences from another, worked out off the window's thread in a closure of their own, so a way of
     /// asking for the diff again made beside the call (<see cref="DiffContent.Again"/>) holds neither text.</summary>
     private static Task<FileDiff> ComparedAsync(string before, TextSnapshot after) => BackgroundWork.Run(() => FileDiff.Compare(before, after));
@@ -709,6 +727,11 @@ public partial class MainWindow
             return null;
         }
         string? parent = commit.Parents.Count > 0 ? commit.Parents[0] : null;
+        if (file.Moved is { } moved)
+        {
+            return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, $"{file.Name}: {commit.Short} {commit.Subject}",
+                (parent is null ? "Before the first commit" : GitHashes.Short(parent), commit.Short)));
+        }
         string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await session.Vcs.VersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
         string after = file.Kind is ChangeKind.Deleted ? string.Empty : (await session.Vcs.VersionAsync(commit.Hash, file.Path, file.Path))?.Text ?? string.Empty;
         string leftTitle = parent is null ? "Before the first commit" : GitHashes.Short(parent);
@@ -1019,6 +1042,8 @@ public partial class MainWindow
         Add(AppActions.Push, ActionTitles.Push, context => IdeErrors.Observe(AskedByAgent(context) ? session.Vcs.PushAsync(ask: false) : ShowPushAsync(null, elsewhere: false)), new("Git", 0, 1), remote: true);
         Add(AppActions.UpdateProject, ActionTitles.UpdateProject, context => IdeErrors.Observe(session.Vcs.UpdateAsync()), new("Git", 0, 2), remote: true);
         Add(AppActions.Fetch, ActionTitles.Fetch, context => IdeErrors.Observe(session.Vcs.FetchAsync()), new("Git", 0, 3), remote: true);
+        Add(AppActions.UpdateSubmodules, ActionTitles.UpdateSubmodules, context => IdeErrors.Observe(session.Vcs.UpdateSubmodulesAsync()), new("Git", 0, 3),
+            whyNot: () => session.Vcs.WhyNotUpdateSubmodules);
         // From the branch chosen in the branches panel where it has the keys, else from the head.
         Add(AppActions.NewBranch, ActionTitles.NewBranch, context =>
         {

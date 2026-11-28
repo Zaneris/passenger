@@ -2020,6 +2020,10 @@
     <value>Fetch</value>
     <comment>The title of the action app.vcs.fetch, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UpdateSubmodules" xml:space="preserve">
+    <value>Update Submodules</value>
+    <comment>The title of the action app.vcs.updateSubmodules, as the menus, Find Action and its tips show it: each Git submodule checked out at the commit its repository records, set up first where it is not yet.</comment>
+  </data>
   <data name="Stash" xml:space="preserve">
     <value>Stash Changes…</value>
     <comment>The title of the action app.vcs.stash, as the menus, Find Action and its tips show it.</comment>

@@ -128,7 +128,7 @@ public sealed partial class VcsTests : IDisposable
     /// repository, the Commit and Log menus ignoring a file, reverting a commit and branching from one, a commit's file in
     /// the log jumping to its source, a commit made elsewhere reaching the log of the tree's top and of a folder in it, an
     /// interactive rebase making the history its preview showed, a tag made from the log, annotated and signed, pushed,
-    /// moved and deleted here and on the remote, and a worktree made, opened, committed from and removed.</summary>
+    /// moved and deleted here and on the remote, a worktree made, opened, committed from and removed, and a submodule's move.</summary>
     [AvaloniaFact]
     public void The_log_follows_commits_made_anywhere_and_its_menus_act_on_the_commit_or_file_chosen()
     {
@@ -140,6 +140,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("an interactive rebase stops for conflicts and at an edit and goes on by skip commit and continue rebase", t => t.An_interactive_rebase_stops_for_conflicts_and_at_an_edit_and_goes_on_by_skip_commit_and_continue_rebase());
         Flow.StepApart<VcsTests>("a tag made from the log annotated and signed is pushed moved and deleted here and on the remote as its preview said", t => t.A_tag_made_from_the_log_annotated_and_signed_is_pushed_moved_and_deleted_here_and_on_the_remote_as_its_preview_said());
         Flow.StepApart<VcsTests>("a worktree made from a branchs menu opens in its own window is committed from and removed once asked", t => t.A_worktree_made_from_a_branchs_menu_opens_in_its_own_window_is_committed_from_and_removed_once_asked());
+        Flow.StepApart<VcsTests>("a submodules move is told in the commit window and the log its folder marked and update submodules checks out the recorded commit", t => t.A_submodules_move_is_told_in_the_commit_window_and_the_log_its_folder_marked_and_Update_Submodules_checks_out_the_recorded_commit());
     }
 
     /// <summary>Stash and Unstash as one flow, each step the check one test made in an instance of its own: nothing to
@@ -2840,6 +2841,61 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(back.Succeeded, back.Message);
         Assert.Equal(moved, TestGit.Run(lib, "rev-parse", "HEAD").Trim());
         Assert.True(File.Exists(Path.Combine(lib, "Notes.txt")), "Rollback deleted the submodule's own file");
+        window.Close();
+
+        // A commit in the submodule, whose clone has no author of its own, then the window told of it.
+        void Library(string message)
+        {
+            TestGit.Run(lib, "-c", "user.name=Passenger Tests", "-c", "user.email=tests@passenger.invalid", "commit", "-q", "--allow-empty", "-m", message);
+            Task reading = window.Vcs.RefreshAsync();
+            Ui.Landed(() => reading.IsCompleted, "Git read again");
+        }
+    }
+
+    /// <summary>A submodule, its folder marked in the Explorer: its commit moved, the Commit window tags it and tells it moved
+    /// from the commit recorded to its own past its new commit, which its diff lists; committed, the log's commit tells the
+    /// same move; moved once more, Update Submodules checks the recorded commit out in it, keeping a file it does not track.</summary>
+    private void A_submodules_move_is_told_in_the_commit_window_and_the_log_its_folder_marked_and_Update_Submodules_checks_out_the_recorded_commit()
+    {
+        string library = TestFolders.Create("git-library-");
+        File.WriteAllText(Path.Combine(library, "Lib.cs"), "class Lib { }\n");
+        TestGit.Init(library);
+        Git("-c", "protocol.file.allow=always", "submodule", "add", "-q", library, "lib");
+        Git("commit", "-q", "-m", "Lib");
+        string lib = Path.Combine(folder, "lib");
+        File.WriteAllText(Path.Combine(lib, "Notes.txt"), "notes\n");
+        string recorded = Git("rev-parse", "HEAD:lib").Trim();
+
+        MainWindow window = Open();
+        Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Kind == Passenger.App.Explorer.NodeKind.Folder && r.Name == "lib" && r.Detail?.English == "submodule"),
+            () => $"lib's folder marked a submodule in the Explorer, where it says {window.ExplorerView.Tree.Rows.FirstOrDefault(r => r.Name == "lib")?.Detail?.English ?? "nothing"}");
+        window.Perform(AppActions.ShowCommit);
+        CommitView commit = window.CommitView;
+        Library("Lib's own");
+        Ui.Landed(() => commit.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "lib" && r.CanChoose && r.IsChosen), "lib offered and chosen once its commit moved");
+        string ahead = TestGit.Run(lib, "rev-parse", "HEAD").Trim();
+        Assert.True(commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "lib").Change.Moved is { From: { } from, To: { } to, Commits: [{ Subject: "Lib's own", Back: false }] }
+            && from == recorded && to == ahead, "lib's change was not told as its commit moved from the one recorded to its own past Lib's own");
+        Assert.Contains(commit.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"{GitHashes.Short(recorded)} → {GitHashes.Short(ahead)}" && t.IsEffectivelyVisible);
+        Assert.Contains(commit.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "submodule" && t.IsEffectivelyVisible);
+        IDiffHost moving = Ui.Landed(window.ShowDiffAsync(PathNames.Canonical(lib)), "lib's diff")!;
+        string listed = OpenDiffs.ViewOf(moving).Right.Document.Snapshot.ToString();
+        Assert.True(listed == $"Subproject commit {ahead}\n  > Lib's own\n", $"lib's diff showed '{listed}', where it shows the commit it moved to and the commit it moved past");
+        moving.Close();
+
+        commit.Message = "Lib moved";
+        Assert.True(Ui.Landed(commit.CommitAsync(push: false), "the commit"), window.Status);
+        CommitInfo made = Ui.Landed(window.Vcs.Repository!.HeadAsync(), "the commit made")!;
+        FileChange logged = Assert.Single(Ui.Landed(window.Vcs.Repository!.CommitFilesAsync(made), "the commit's files"));
+        Assert.True(logged is { Name: "lib", Moved: { Commits: [{ Subject: "Lib's own" }] } } && logged.Moved.From == recorded && logged.Moved.To == ahead,
+            $"The log's commit tells lib's change as {logged.Moved?.From ?? "none"} to {logged.Moved?.To ?? "none"}, not its move from the commit recorded to the one committed past Lib's own");
+
+        Library("Once more");
+        Ui.Landed(() => commit.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "lib" && r.CanChoose), "lib offered once its commit moved once more");
+        Assert.True(window.Perform(AppActions.UpdateSubmodules), $"Update Submodules did not run: {window.Status}");
+        Ui.WaitFor(() => commit.Rows.OfType<CommitRow>().SingleOrDefault() is { CanChoose: false }, () => $"Update Submodules to check the recorded commit out in lib; {window.Status}");
+        Assert.Equal(ahead, TestGit.Run(lib, "rev-parse", "HEAD").Trim());
+        Assert.True(File.Exists(Path.Combine(lib, "Notes.txt")), "Update Submodules deleted the submodule's own file");
         window.Close();
 
         // A commit in the submodule, whose clone has no author of its own, then the window told of it.

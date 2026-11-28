@@ -52,6 +52,9 @@ public sealed record FileChange(string Path, ChangeKind Kind, string? From = nul
     /// trusted, it is stored through a filter, which runs only once the folder is trusted; null where it is not.</summary>
     public Words? Unfiltered => Filter is { } filter ? UntrustedGit.Unfiltered(Name, filter) : null;
 
+    /// <summary>Where a submodule's commit moved, for one whose commit did; null for any other change.</summary>
+    public SubmoduleMove? Moved { get; init; }
+
     /// <summary>Why the change cannot be committed here, or null when it can: a submodule whose own files changed while its
     /// commit did not, which only a commit in the submodule takes; or a file stored through a filter, in a folder not
     /// trusted, where it would go in as the disk has it (its deletion stores nothing).</summary>
@@ -447,7 +450,7 @@ public sealed partial class Git
             }
         }
         await MarkFilteredAsync(read.Changes);
-        return new GitStatus(read.Branch, read.Head, read.Changes, conflicts, read.Upstream, read.Even);
+        return new GitStatus(read.Branch, read.Head, await MovedAsync(read.Changes), conflicts, read.Upstream, read.Even);
     }
 
     /// <summary>Marks each change git would store or write out through a filter, in a folder not trusted, with the filter's
@@ -792,8 +795,13 @@ public sealed partial class Git
                 // "1 XY sub mH mI mW hH hI path"
                 case (byte)'1' when Spaced(entry, fields[..9]):
                     ReadOnlySpan<byte> xy = entry[fields[1]];
-                    changes.Add(new FileChange(names.Full(entry[fields[8]]), Kind(xy), Submodule: Submodule(xy, entry[fields[2]]),
-                        Mode: Mode(entry[fields[3]], entry[fields[5]])) { Staged = StagedOf(xy) });
+                    SubmoduleChange submodule = Submodule(xy, entry[fields[2]]);
+                    // A submodule's move is from the commit HEAD records (none for one added) to the one it has checked out.
+                    changes.Add(new FileChange(names.Full(entry[fields[8]]), Kind(xy), Submodule: submodule, Mode: Mode(entry[fields[3]], entry[fields[5]]))
+                    {
+                        Staged = StagedOf(xy),
+                        Moved = submodule.HasFlag(SubmoduleChange.Commit) ? new SubmoduleMove(entry[fields[6]].ContainsAnyExcept((byte)'0') ? Text(entry[fields[6]]) : null, null, []) : null,
+                    });
                     break;
                 // "2 XY sub mH mI mW hH hI Xscore path", then where it came from; a move alone where hI and mI are hH and mH.
                 case (byte)'2' when Spaced(entry, fields[..10]):
@@ -1593,8 +1601,8 @@ public sealed partial class Git
     {
         // Of a merge's one commit diff-tree prints nothing: it is compared with its first parent by name.
         string[] commits = commit.Parents.Count > 1 ? [commit.Parents[0], commit.Hash] : [commit.Hash];
-        GitResult files = await RunAsync(Root, ["diff-tree", "--no-commit-id", "--name-status", "-r", "-z", "-M", "--root", "--end-of-options", .. commits]);
-        return files.Succeeded ? NameStatus(files.Output) : [];
+        GitResult files = await RunAsync(Root, ["diff-tree", "--no-commit-id", "--raw", "-r", "-z", "-M", "--root", "--end-of-options", .. commits]);
+        return files.Succeeded ? await MovedAsync(Raw(files.Output)) : [];
     }
 
     /// <summary>Git blame for a file, line by line, over the bytes given (the editor's text, unsaved changes and all, in
@@ -3065,6 +3073,7 @@ public sealed partial class Git
         ["checkout"] = [], ["switch"] = [], ["restore"] = ["--staged"], ["reset"] = [], ["merge"] = [], ["rebase"] = [], ["pull"] = [],
         ["stash"] = ["list", "show"], ["cherry-pick"] = [], ["revert"] = [], ["am"] = [], ["apply"] = ["--cached", "--check", "--stat", "--numstat", "--summary"],
         ["rm"] = ["--cached"], ["mv"] = [], ["clean"] = ["-n", "--dry-run"], ["read-tree"] = ["-n", "--dry-run"], ["checkout-index"] = [],
+        ["submodule"] = ["status", "summary"],
     };
 
     /// <summary>How many of Passenger's git commands writing a work tree run now, and when the last one ended (a

@@ -44,7 +44,7 @@ public class GitStatusTests
             new FileChange(Full("src/Gone.cs"), ChangeKind.Deleted) { Staged = StagedState.Whole },
             new FileChange(Full("tools/run.sh"), ChangeKind.Modified, Mode: new ModeChange("100644", "100755")),
             new FileChange(Full("lib/sub"), ChangeKind.Modified,
-                Submodule: SubmoduleChange.Submodule | SubmoduleChange.Commit | SubmoduleChange.Modified | SubmoduleChange.Untracked),
+                Submodule: SubmoduleChange.Submodule | SubmoduleChange.Commit | SubmoduleChange.Modified | SubmoduleChange.Untracked) { Moved = new SubmoduleMove("ffff", null, []) },
             new FileChange(Full("src/Renamed.cs"), ChangeKind.Renamed, Full("src/Old.cs")) { Staged = StagedState.Whole, MovedOnlyInIndex = true },
             new FileChange(Full("src/Both.cs"), ChangeKind.Conflicted),
             new FileChange(Full("src/Theirs.cs"), ChangeKind.Conflicted),
