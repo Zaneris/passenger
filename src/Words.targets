@@ -10,7 +10,10 @@
     <AdditionalFiles Include="**/xlf/*.xlf" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
   </ItemGroup>
 
+  <!-- A neutral .resx's manifest name is its folder's namespace and its own name, as WordsResources names the class it
+       fills, never that of the first class in a .cs file of its name beside it (StepLibrary.cs opens with LibraryStep). -->
   <PropertyGroup>
+    <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
     <CreateCustomManifestResourceNamesDependsOn>WordsSatellites;$(CreateCustomManifestResourceNamesDependsOn)</CreateCustomManifestResourceNamesDependsOn>
   </PropertyGroup>
 
