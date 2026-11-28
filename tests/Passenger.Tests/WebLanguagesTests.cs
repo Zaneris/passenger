@@ -657,6 +657,6 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     private static async Task<string?> TooOldAsync()
     {
         Passenger.App.Web.NodeRuntime node = await Passenger.App.Web.NodeRuntime.FindAsync(null);
-        return node.Problem ?? node.TooOldFor(Path.Combine(Passenger.App.Web.WebLanguages.Modules, "typescript-language-server", "package.json"), "the TypeScript language server");
+        return (node.Problem ?? node.TooOldFor(Path.Combine(Passenger.App.Web.WebLanguages.Modules, "typescript-language-server", "package.json"), "the TypeScript language server"))?.English;
     }
 }

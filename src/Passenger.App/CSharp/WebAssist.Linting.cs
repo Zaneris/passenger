@@ -120,10 +120,10 @@ internal sealed partial class WebAssist
             return;
         }
         using IDisposable held = BackgroundWork.Scope();
-        RefactorOutcome made = await MakeLintFixAsync(context.Editors, document, fix, fix.Title, said => context.Say(said));
+        RefactorOutcome made = await MakeLintFixAsync(context.Editors, document, fix, fix.Title.Shown, said => context.Say(said));
         if (made.Left.Count > 0)
         {
-            context.Say(Refusals.NotAppliedEditedMeanwhile(fix.Title, made.Left));
+            context.Say(Refusals.NotAppliedEditedMeanwhile(fix.Title.Shown, made.Left));
         }
         else if ((made.Problem ?? made.Said) is { IsEmpty: false } said)
         {
@@ -149,7 +149,7 @@ internal sealed partial class WebAssist
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
         }
-        return await ServerCommands.RunAsync(editors, fix.Title, what, edit, run => fix.From.RunAsync(fix, run), null, null, waiting);
+        return await ServerCommands.RunAsync(editors, fix.Title.Shown, what, edit, run => fix.From.RunAsync(fix, run), null, null, waiting);
     }
 
     private async Task FixEslintProblems()
@@ -273,7 +273,7 @@ internal sealed partial class WebAssist
         if (answer.Formatted is not { } formatted)
         {
             // A syntax error's first line says where it is ("Unexpected token (1:9)"); the code frame after it is for a console.
-            return (Prettified.Failed, $"Prettier: {ChildResult.FirstLineOf(answer.Error ?? "it gave nothing back")}");
+            return (Prettified.Failed, $"Prettier: {ChildResult.FirstLineOf(answer.Error?.English ?? "it gave nothing back")}");
         }
         if (document.Text.Version != version)
         {

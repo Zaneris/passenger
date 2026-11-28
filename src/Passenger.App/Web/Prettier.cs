@@ -11,7 +11,7 @@ namespace Passenger.App.Web;
 
 /// <summary>What Prettier made of a file: its text formatted with where the caret goes in it, or that its .prettierignore
 /// names it, that Prettier has no parser for it, or why it could not (a syntax error, no package).</summary>
-public sealed record PrettierAnswer(string? Formatted = null, int Cursor = 0, bool Ignored = false, bool Unsupported = false, string? Error = null, string? Version = null);
+public sealed record PrettierAnswer(string? Formatted = null, int Cursor = 0, bool Ignored = false, bool Unsupported = false, Words? Error = null, string? Version = null);
 
 /// <summary>Prettier for the folder open: the project's own prettier package (found from each file's folder up, or the
 /// one Settings names) with its .prettierrc, .editorconfig and nearest .prettierignore. With no language server,
@@ -21,7 +21,7 @@ public sealed record PrettierAnswer(string? Formatted = null, int Cursor = 0, bo
 public sealed class PrettierService : IAsyncDisposable
 {
     /// <summary>Where Settings configures Prettier, for what is said when it cannot run.</summary>
-    public static readonly string Place = SettingsDialog.PlaceOfPage(SettingsDialog.PrettierPage);
+    public static Words Place => SettingsDialog.PlaceOf(SettingsDialog.PrettierPage);
 
     /// <summary>How long a format may take before the runner is taken to be stuck and ended.</summary>
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
@@ -140,8 +140,8 @@ public sealed class PrettierService : IAsyncDisposable
         if (PackageFor(path) is not { } package)
         {
             return new PrettierAnswer(Error: settings().Prettier == ToolConfiguration.Disabled
-                ? $"Prettier is disabled in {Place}"
-                : $"no prettier package was found for {Path.GetFileName(path)}: install it (npm install), or name one in {Place}");
+                ? WebWords.PrettierDisabled(Place)
+                : WebWords.NoPrettierPackage(Path.GetFileName(path), Place));
         }
         NodeRuntime runtime = await node().ConfigureAwait(false);
         if (runtime.Problem is { } none)
@@ -150,14 +150,14 @@ public sealed class PrettierService : IAsyncDisposable
         }
         if (!File.Exists(Script))
         {
-            return new PrettierAnswer(Error: $"Passenger's Prettier runner is missing from the app's folder ({Script})");
+            return new PrettierAnswer(Error: WebWords.PrettierRunnerMissing(Script));
         }
         await turn.WaitAsync(cancel).ConfigureAwait(false);
         try
         {
             if (disposed)
             {
-                return new PrettierAnswer(Error: "the folder was closed");
+                return new PrettierAnswer(Error: WebWords.FolderClosed);
             }
             if (runner is { } stale && (stale.HasExited || stale.Node != runtime))
             {
@@ -171,13 +171,13 @@ public sealed class PrettierService : IAsyncDisposable
             }
             catch (Exception error) when (ChildFailures.Of(error))
             {
-                return new PrettierAnswer(Error: $"Prettier's runner could not start on {runtime.Path}: {error.Message}");
+                return new PrettierAnswer(Error: WebWords.PrettierCouldNotStart(runtime.Path ?? string.Empty, RefusedException.Of(error)));
             }
             if (disposed)
             {
                 // Its folder closed as it started, which took no runner away: this one goes with it.
                 End(running);
-                return new PrettierAnswer(Error: "the folder was closed");
+                return new PrettierAnswer(Error: WebWords.FolderClosed);
             }
             int id = ++asked;
             JsonObject request = new()
@@ -207,13 +207,13 @@ public sealed class PrettierService : IAsyncDisposable
                 {
                     throw;
                 }
-                return new PrettierAnswer(Error: disposed ? "the folder was closed"
-                    : error is TimeoutException ? $"Prettier did not answer in {Durations.Said(Limit)}" : $"Prettier's runner ended: {error.Message}");
+                return new PrettierAnswer(Error: disposed ? WebWords.FolderClosed
+                    : error is TimeoutException ? WebWords.PrettierNoAnswerIn(Durations.Words(Limit)) : WebWords.PrettierRunnerEnded(RefusedException.Of(error)));
             }
             if (line is null)
             {
                 End(running);
-                return new PrettierAnswer(Error: disposed ? "the folder was closed" : "Prettier's runner ended before it answered; the IDE's log has what it said");
+                return new PrettierAnswer(Error: disposed ? WebWords.FolderClosed : WebWords.PrettierEndedUnanswered);
             }
             if (Read(line, id) is not { } answer)
             {
@@ -221,7 +221,7 @@ public sealed class PrettierService : IAsyncDisposable
                 End(running);
                 string said = line[..Math.Min(line.Length, 200)];
                 IdeErrors.Write($"Prettier's runner (process {running.ProcessId}) wrote what is not its answer for {path}, so it was ended: {said}");
-                return new PrettierAnswer(Error: $"Prettier's runner wrote what is not its answer for {Path.GetFileName(path)}, so it was ended: {said}");
+                return new PrettierAnswer(Error: WebWords.PrettierWroteOther(Path.GetFileName(path), said));
             }
             if (!running.Timed)
             {

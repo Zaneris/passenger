@@ -117,7 +117,7 @@ public sealed class ToolDocument : IDisposable
         // ESLint lists the file's own among a line's; another tool's is a source action of its own, its title Passenger's.
         if (Tool != WebTool.Eslint && Tool.FixAll is { } kind && (await lsp.SourceActionsAsync(kind, cancel)).FirstOrDefault(a => a.Disabled is null) is { } whole)
         {
-            fixes.Add(new LintFix($"{Tool.Name}: Fix current file", whole, null, this));
+            fixes.Add(new LintFix(WebWords.ToolFixFile(Tool.Name), whole, null, this));
         }
         return fixes;
     }

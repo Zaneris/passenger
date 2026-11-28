@@ -14,7 +14,7 @@ public sealed record DefinedClass(string Name, string Sheet, string Path, CssShe
 /// <summary>The classes the stylesheets a markup file's pages link define, with their rules; why each stylesheet or page that
 /// could not be read, or import cut off, was not; and whether every one was, so that a class none defines is one no
 /// stylesheet gives.</summary>
-public sealed record PageClasses(IReadOnlyDictionary<string, IReadOnlyList<DefinedClass>> Classes, IReadOnlyList<string> Unread, int Sheets)
+public sealed record PageClasses(IReadOnlyDictionary<string, IReadOnlyList<DefinedClass>> Classes, IReadOnlyList<Words> Unread, int Sheets)
 {
     public static PageClasses None { get; } = new(new Dictionary<string, IReadOnlyList<DefinedClass>>(StringComparer.Ordinal), [], 0);
 
@@ -111,7 +111,8 @@ public sealed class PageStylesheets
             Range = new Lsp.LspRange(lines.PositionOf(c.Start), lines.PositionOf(c.Start + c.Name.Length)),
             Severity = Lsp.DiagnosticSeverity.Information,
             Source = DiagnosticSource,
-            Message = $"No stylesheet the page links defines the class {c.Name}",
+            Message = WebWords.NoClassDefined(c.Name).English,
+            Worded = WebWords.NoClassDefined(c.Name),
         })];
     }
 
@@ -128,7 +129,7 @@ public sealed class PageStylesheets
     private async Task<PageClasses> CollectAsync(string path, OpenTexts texts, string? root, IReadOnlyList<string> files, IReadOnlyList<ProjectModel> projects, CancellationToken cancel)
     {
         Dictionary<string, List<DefinedClass>> classes = new(StringComparer.Ordinal);
-        List<string> unread = [];
+        List<Words> unread = [];
         HashSet<string> seen = new(StringComparer.Ordinal);
         int count = 0;
         bool razor = RazorFiles.Is(path);
@@ -161,7 +162,7 @@ public sealed class PageStylesheets
                 if (link.IsExpression)
                 {
                     count++;
-                    unread.Add($"{link.Href} is made by an expression, so which stylesheet it names is known only as the app runs");
+                    unread.Add(WebWords.MadeByExpression(link.Href));
                     continue;
                 }
                 await FollowAsync(Followed(link, page, serving, projects, texts), link.Integrity, page, serving, 0);
@@ -177,7 +178,7 @@ public sealed class PageStylesheets
             }
             if (depth > ImportDepth)
             {
-                unread.Add($"{href} is not read: @imports are followed {ImportDepth} deep");
+                unread.Add(WebWords.ImportsDeep(href, ImportDepth));
                 return;
             }
             if (WebAddress(href) is { } address)
@@ -186,7 +187,7 @@ public sealed class PageStylesheets
                 count++;
                 if (fetched is not { Path: { } copy, Text: { } text })
                 {
-                    unread.Add(fetched.Why ?? $"{address} could not be read");
+                    unread.Add(fetched.Why ?? WebWords.AddressUnread(address.ToString()));
                     return;
                 }
                 // A copy is fetched once for a folder: its rules are read once.
@@ -215,7 +216,7 @@ public sealed class PageStylesheets
             count++;
             if (Local(href, from, serving, projects) is not { } file || !Exists(file, texts))
             {
-                unread.Add($"{href} is not among the files the app serves");
+                unread.Add(WebWords.NotServed(href));
                 return;
             }
             if (!seen.Add(file))
@@ -289,7 +290,7 @@ public sealed class PageStylesheets
 
     /// <summary>What a page gives its classes, as the editor has it, else as last read from disk: null for a page gone, and for
     /// one that could not be read, which <paramref name="unread"/> is told of and which is read again next time.</summary>
-    private PageText? PageOf(string page, ProjectModel? serving, OpenTexts texts, List<string> unread)
+    private PageText? PageOf(string page, ProjectModel? serving, OpenTexts texts, List<Words> unread)
     {
         string? address = PageAddress(page, serving);
         if (texts.Open(page) is { } open)
@@ -310,7 +311,7 @@ public sealed class PageStylesheets
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            unread.Add($"{Path.GetFileName(page)} could not be read: {error.Message}");
+            unread.Add(WebWords.CouldNotBeRead(Path.GetFileName(page), RefusedException.Of(error)));
             return null;
         }
     }
@@ -422,7 +423,7 @@ public sealed class PageStylesheets
 
     /// <summary>A stylesheet's rules, as the editor has it, else as last read from disk: null for one that could not be read,
     /// which <paramref name="unread"/> is told of and which is read again next time.</summary>
-    private CssSheet? Read(string file, OpenTexts texts, List<string> unread)
+    private CssSheet? Read(string file, OpenTexts texts, List<Words> unread)
     {
         if (texts.Open(file) is { } open)
         {
@@ -438,7 +439,7 @@ public sealed class PageStylesheets
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            unread.Add($"{Path.GetFileName(file)} could not be read: {error.Message}");
+            unread.Add(WebWords.CouldNotBeRead(Path.GetFileName(file), RefusedException.Of(error)));
             return null;
         }
     }

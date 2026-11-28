@@ -454,7 +454,12 @@ public partial class MainWindow
     /// a screen reader once made, the component it made or moved chosen; why not in the status bar.</summary>
     private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit)
     {
-        Words named = edit.Components is [var only] ? only.Length == 0 ? FormWords.TheForm : Words.Verbatim(only) : Words.Names(edit.Components).Aggregate(Clauses.Beside);
+        Words named = edit.Components switch
+        {
+            [var only] => only.Length == 0 ? FormWords.TheForm : Words.Verbatim(only),
+            [] => Words.Verbatim(string.Empty),
+            _ => Words.Names(edit.Components).Aggregate(Clauses.Beside),
+        };
         Words member = Words.Verbatim(edit.Member ?? string.Empty);
         Words type = Words.Verbatim(edit.Type?.Split(',')[0].Split('.')[^1] ?? string.Empty);
         Words title = edit.Kind switch

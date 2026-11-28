@@ -108,7 +108,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>Why a command (<paramref name="what"/>) gets no server's document for the file shown, a server's file it
     /// cannot take yet, in the status bar's words; null where it has one, or no server reads the file.</summary>
     public string? Unready(string what) => Current is not { Lsp: null } current ? null
-        : current is WebDocument && Web?.Invoke() is { } web && editors.Active is { } shown ? web.Unready(what, shown)
+        : current is WebDocument && Web?.Invoke() is { } web && editors.Active is { } shown ? web.Unready(what, shown).Shown
         : service() is { } csharp ? csharp.Unready(what, editors.Active)
         : null;
 

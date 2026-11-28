@@ -80,4 +80,16 @@
     <value>Passenger's extension answered with nothing</value>
     <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the extension's answer was empty.</comment>
   </data>
+  <data name="RestartsOften" xml:space="preserve">
+    <value>{times, plural, one {# time} other {# times}} in {while}</value>
+    <comment>How often a language server left stopped stopped (4 times in 5 minutes); {while} is a while.</comment>
+  </data>
+  <data name="StartedAgain" xml:space="preserve">
+    <value>{what}; starting it again</value>
+    <comment>The status bar where a language server was lost and is started again; {what} is what happened (The C# language server ended).</comment>
+  </data>
+  <data name="LeftStopped" xml:space="preserve">
+    <value>{what} {often}, so it was left stopped</value>
+    <comment>Why a language server was left stopped; {what} is what happened (The C# language server ended), {often} how often (4 times in 5 minutes).</comment>
+  </data>
 </root>

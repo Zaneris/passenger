@@ -1612,8 +1612,8 @@ public sealed class LanguageServer : IAsyncDisposable
             }
             catch (Exception error) when (error is not LocalRpcException)
             {
-                // The server says so where the file names the schema.
-                throw new LocalRpcException(error.Message) { ErrorCode = -32603 };
+                // The server says so where the file names the schema, to the person, in their language.
+                throw new LocalRpcException(error is IWordedFailure worded ? worded.Why.Shown : error.Message) { ErrorCode = -32603 };
             }
         }
 

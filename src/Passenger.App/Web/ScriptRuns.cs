@@ -12,20 +12,20 @@ public static class ScriptRuns
 {
     /// <summary>The start of a package's script with these arguments after it in its folder, or why it cannot start: no
     /// Node.js (Bun runs scripts without one), or no package manager it runs with.</summary>
-    public static (ProcessStartInfo? Start, string? Problem) Start(NodePackage package, string script, IReadOnlyList<string> arguments, NodeRuntime node) =>
+    public static (ProcessStartInfo? Start, Words? Problem) Start(NodePackage package, string script, IReadOnlyList<string> arguments, NodeRuntime node) =>
         node.Problem is { } noNode && package.Manager != NodeManager.Bun
-            ? (null, $"{package.Name}'s scripts run on Node.js, and {noNode}")
+            ? (null, WebWords.ScriptsNeedNode(package.Name, noNode))
             : Of(package, NodeProjects.RunArguments(package.Manager, script, arguments), node);
 
     /// <summary>The start of the install of a package's dependencies in its folder by its own package manager, so they are
     /// laid out as it lays them (pnpm's store, Yarn's Plug'n'Play), or why it cannot start, as a script's.</summary>
-    public static (ProcessStartInfo? Start, string? Problem) Install(NodePackage package, NodeRuntime node) =>
+    public static (ProcessStartInfo? Start, Words? Problem) Install(NodePackage package, NodeRuntime node) =>
         node.Problem is { } noNode && package.Manager != NodeManager.Bun
-            ? (null, $"{NodeProjects.ProgramOf(package.Manager)} install needs Node.js: {noNode}")
+            ? (null, WebWords.InstallNeedsNode(NodeProjects.ProgramOf(package.Manager), noNode))
             : Of(package, ["install"], node);
 
     /// <summary>A package manager's command with these words in a package's folder, on the Node.js in use.</summary>
-    private static (ProcessStartInfo? Start, string? Problem) Of(NodePackage package, IReadOnlyList<string> words, NodeRuntime node)
+    private static (ProcessStartInfo? Start, Words? Problem) Of(NodePackage package, IReadOnlyList<string> words, NodeRuntime node)
     {
         string? folder = node.Path is { } path && node.Problem is null ? Path.GetDirectoryName(path) : null;
         ProcessStartInfo? start = package.Manager == NodeManager.Npm && node.Path is { } runtime && folder is not null && Npm.Cli(runtime) is { } cli
@@ -57,16 +57,16 @@ public static class ScriptRuns
     }
 
     /// <summary>Why a package's manager cannot run it, with how to get it.</summary>
-    private static string Missing(NodePackage package)
+    private static Words Missing(NodePackage package)
     {
         string name = NodeProjects.ProgramOf(package.Manager);
-        string how = package.Manager switch
+        Words how = package.Manager switch
         {
-            NodeManager.Npm => "it comes with Node.js: install Node.js again from https://nodejs.org",
-            NodeManager.Pnpm => "corepack enable pnpm puts it there with Node.js, or see https://pnpm.io/installation",
-            NodeManager.Yarn => "corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install",
-            _ => "see https://bun.sh",
+            NodeManager.Npm => WebWords.NpmHow,
+            NodeManager.Pnpm => WebWords.PnpmHow,
+            NodeManager.Yarn => WebWords.YarnHow,
+            _ => WebWords.BunHow,
         };
-        return $"{package.Name} runs its scripts with {name} ({package.ManagerSource}), and {name} was not found beside Node.js or on the PATH: {how}";
+        return WebWords.ManagerMissing(package.Name, name, package.ManagerSource, how);
     }
 }

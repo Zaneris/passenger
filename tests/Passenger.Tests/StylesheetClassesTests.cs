@@ -209,7 +209,7 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         string styled = PathNames.Canonical(app.PathOf("Components/Pages/Styled.razor"));
         PageClasses page = Ui.Landed(window.Session.Stylesheets.ClassesAsync(styled, CancellationToken.None), "the classes the app's pages link");
         Assert.Contains("cog-turn", page.Classes.Keys);
-        Assert.DoesNotContain(page.Unread, why => why.Contains("cog", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(page.Unread, why => why.English.Contains("cog", StringComparison.OrdinalIgnoreCase));
 
         string wheel = PathNames.Canonical(app.PathOf("Cog/Wheel.razor"));
         PageClasses component = Ui.Landed(window.Session.Stylesheets.ClassesAsync(wheel, CancellationToken.None), "the classes the pages showing the library's component link");
@@ -226,14 +226,14 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
 
         app.Latest = StyledShop.LatestAfter;
         PageClasses after = Classes(window, "latest-after.html");
-        Assert.True(after.Complete, $"The page's new integrity found the copy of the old bytes: {string.Join("; ", after.Unread)}");
+        Assert.True(after.Complete, $"The page's new integrity found the copy of the old bytes: {string.Join("; ", after.Unread.Select(u => u.English))}");
         Assert.Contains("from-after", after.Classes.Keys);
         Assert.DoesNotContain("from-before", after.Classes.Keys);
 
         int asked = app.LatestFetched;
         PageClasses ahead = Classes(window, "latest-ahead.html");
         Assert.False(ahead.Complete, "A page's integrity no bytes the CDN serves meet gave a stylesheet all the same");
-        Assert.Contains("integrity", Assert.Single(ahead.Unread), StringComparison.Ordinal);
+        Assert.Contains("integrity", Assert.Single(ahead.Unread).English, StringComparison.Ordinal);
         Classes(window, "latest-ahead.html");
         Assert.Equal(asked + 1, app.LatestFetched);
         window.Close();

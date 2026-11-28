@@ -440,7 +440,7 @@ public partial class MainWindow
             {
                 if (session == next)
                 {
-                    status.Text = message;
+                    status.Text = message.Shown;
                 }
             };
             web.Tools.Browse += (_, page) =>
