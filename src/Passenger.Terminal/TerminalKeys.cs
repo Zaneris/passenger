@@ -6,8 +6,8 @@ namespace Passenger.Terminal;
 /// protocol's first enhancement (<see cref="TerminalScreen.KeyboardFlags"/>), that protocol's, which tell every modifier
 /// apart: Shift+Enter is CSI 13;2u, Ctrl+J CSI 106;5u, Esc CSI 27u, a key held with Ctrl or Alt CSI code;mods u by
 /// its unshifted character, the keypad's keys by their own numbers. Enter, Tab and Backspace alone stay as xterm
-/// sends them, Return CR LF under new line mode as either protocol has it, and a key that types sends its text. Null
-/// for a key whose text input carries it.</summary>
+/// sends them, Return CR LF under new line mode as either protocol has it (through ConPTY as keys its host passes on as
+/// written, <see cref="AsWritten"/>), and a key that types sends its text. Null for a key whose text input carries it.</summary>
 public static class TerminalKeys
 {
     /// <summary>The kitty keyboard protocol's enhancements the keys follow: disambiguate escape codes (1) alone, so a
@@ -18,17 +18,25 @@ public static class TerminalKeys
     public const int Disambiguate = 1;
 
     /// <summary>The bytes of a key held with these modifiers under the kitty keyboard flags in force, the arrows in their
-    /// application form when the program asked (xterm's alone) and Return CR LF where <paramref name="newLine"/>;
-    /// <paramref name="altSendsEscape"/> where Alt is the shell's modifier, not the layout's (macOS's Option types). A
-    /// NumPad5 with no symbol is the keypad's Begin, which X11 names no key for, unless <paramref name="beginNamed"/>:
-    /// the platform names the Begin itself (Windows' Clear), so a NumPad5 there is its 5 whatever its symbol.</summary>
+    /// application form when the program asked (xterm's alone), Return CR LF where <paramref name="newLine"/> (as keys
+    /// ConPTY passes on as written where <paramref name="conPty"/>); <paramref name="altSendsEscape"/> where Alt is the
+    /// shell's modifier (macOS's Option types). A NumPad5 with no symbol is the keypad's Begin, which X11 names no key
+    /// for, but where the platform names the Begin itself (<paramref name="beginNamed"/>, Windows' Clear).</summary>
     public static string? Of(Key key, KeyModifiers modifiers, PhysicalKey physical, string? symbol, bool applicationCursor, bool newLine, int keyboardFlags,
-        bool altSendsEscape, bool beginNamed)
+        bool altSendsEscape, bool beginNamed, bool conPty)
     {
         Key named = !beginNamed && key == Key.NumPad5 && symbol is null ? Key.Clear : key;
         string enter = newLine ? "\r\n" : "\r";
-        return (keyboardFlags & Disambiguate) != 0 ? Kitty(named, modifiers, physical, enter, altSendsEscape) : Xterm(named, modifiers, applicationCursor, enter, altSendsEscape);
+        string? sent = (keyboardFlags & Disambiguate) != 0 ? Kitty(named, modifiers, physical, enter, altSendsEscape) : Xterm(named, modifiers, applicationCursor, enter, altSendsEscape);
+        return conPty && newLine && sent is not null && sent.EndsWith(enter, StringComparison.Ordinal) && key == Key.Enter ? AsWritten(sent) : sent;
     }
+
+    /// <summary>Text as ConPTY's host passes it on to the program as written: each character a win32-input-mode key of no
+    /// virtual key (CSI 0;0;code;1;0;1 _). Read as plain bytes, a carriage return is a Return key, which the host sends on
+    /// as CR LF itself once it has taken new line mode (where the program set DISABLE_NEWLINE_AUTO_RETURN), so the line
+    /// feed after it would reach the program twice.</summary>
+    private static string AsWritten(string text) =>
+        string.Concat(text.Select(c => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"\x1b[0;0;{(int)c};1;0;1_")));
 
     /// <summary>xterm's bytes for a key that is not plain text: Enter as <paramref name="enter"/>, the function keys by their
     /// number and final (<see cref="Functional"/>), and Ctrl (or Alt, as a leading ESC) with a letter. Held with none, F1

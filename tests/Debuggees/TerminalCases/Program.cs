@@ -66,10 +66,15 @@ switch (args)
     case ["keyboard", .. string[] asked]:
         // The keys as read, as cat -v shows them, on one line once q comes; with flags, first pushed as the kitty
         // keyboard protocol asks and the flags the terminal says are in force told, then popped at the end; with
-        // "newline", line feed/new line mode set instead, then reset at the end.
+        // "newline", line feed/new line mode set instead, then reset at the end; with "newline noautoreturn", on Windows the
+        // console's DISABLE_NEWLINE_AUTO_RETURN set first, as a program writing its own line ends sets it.
         using (Terminal.Raw())
         {
-            bool newLine = asked is ["newline"];
+            bool newLine = asked is ["newline", ..];
+            if (asked is ["newline", "noautoreturn"])
+            {
+                Terminal.NoAutoReturn();
+            }
             if (!newLine && asked is [string flags])
             {
                 Write($"\e[>{flags}u\e[?u");
@@ -346,6 +351,17 @@ internal static class Terminal
 
     private static string? kept;
     private static uint keptMode;
+
+    /// <summary>On Windows, the console's DISABLE_NEWLINE_AUTO_RETURN set on its output.</summary>
+    public static void NoAutoReturn()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            nint output = GetStdHandle(StdOutput);
+            GetConsoleMode(output, out uint mode);
+            SetConsoleMode(output, mode | 0x8);
+        }
+    }
 
     public static IDisposable Raw()
     {

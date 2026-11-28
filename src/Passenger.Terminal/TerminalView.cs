@@ -801,7 +801,7 @@ public sealed partial class TerminalView : Control
             return;
         }
         if (TerminalKeys.Of(e.Key, mods, e.PhysicalKey, e.KeySymbol, session.Screen.ApplicationCursorKeys, session.Screen.NewLineMode, session.Screen.KeyboardFlags, altSendsEscape: !mac,
-            beginNamed: OperatingSystem.IsWindows()) is { } sequence)
+            beginNamed: OperatingSystem.IsWindows(), conPty: OperatingSystem.IsWindows()) is { } sequence)
         {
             Typed();
             session.Write(sequence);
