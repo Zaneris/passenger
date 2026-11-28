@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SavedAsUtf8" xml:space="preserve">
+    <value>{file} was saved as UTF-8: {encoding} cannot hold ''{character}''</value>
+    <comment>A save whose text its encoding could not hold, so it was written as UTF-8: {file} the file's name, {encoding} the encoding's name (Latin-1), {character} the first character it could not hold.</comment>
+  </data>
+  <data name="ByteOrderMarkAdded" xml:space="preserve">
+    <value>Byte order mark added</value>
+    <comment>How a file's stored bytes differ from the last commit's: a byte order mark it gained.</comment>
+  </data>
+  <data name="ByteOrderMarkRemoved" xml:space="preserve">
+    <value>Byte order mark removed</value>
+    <comment>How a file's stored bytes differ from the last commit's: the byte order mark it lost.</comment>
+  </data>
+  <data name="EncodingChanged" xml:space="preserve">
+    <value>Encoding changed from {before} to {after}</value>
+    <comment>How a file's stored bytes differ from the last commit's: its encoding, each named as written (UTF-8, UTF-16 LE).</comment>
+  </data>
+  <data name="FolderGone" xml:space="preserve">
+    <value>its folder {folder} was moved or deleted, and only Save makes it again</value>
+    <comment>Why a file could not be saved: its folder ({folder}, its name) is gone; said after the file's name and a colon.</comment>
+  </data>
+  <data name="FileReadOnly" xml:space="preserve">
+    <value>{file} is read-only</value>
+    <comment>Why a file could not be written: it is marked read-only on disk.</comment>
+  </data>
+  <data name="HeldByAnotherProgram" xml:space="preserve">
+    <value>{file} is open in another program, which keeps it from being renamed</value>
+    <comment>Why a file can't be renamed or moved now (Windows): another program holds it.</comment>
+  </data>
+  <data name="RenameDenied" xml:space="preserve">
+    <value>{file} may not be renamed here: access is denied</value>
+    <comment>Why a file can't be renamed or moved now (Windows): the system denies it.</comment>
+  </data>
+  <data name="FolderNotWritable" xml:space="preserve">
+    <value>{file} cannot be renamed, as its folder {folder} may not be written in</value>
+    <comment>Why a file can't be renamed or moved now (macOS, Linux): its folder ({folder}, its name) may not be written in.</comment>
+  </data>
+  <data name="SeparatorsChanged" xml:space="preserve">
+    <value>Line separators changed: {changes}</value>
+    <comment>What a diff says of the lines both sides share whose separators changed, which its hunks never show; {changes} lists each change, apart by semicolons.</comment>
+  </data>
+  <data name="SeparatorLinesChanged" xml:space="preserve">
+    <value>{lines, plural, one {# line} other {# lines}} from {before} to {after}</value>
+    <comment>One change of separators: how many lines went from one separator to another, each named as written (LF, CRLF).</comment>
+  </data>
+  <data name="SeparatorAddedAtEnd" xml:space="preserve">
+    <value>{separator} added at the end</value>
+    <comment>One change of separators: the text now ends with a separator it did not (LF, CRLF).</comment>
+  </data>
+  <data name="SeparatorRemovedFromEnd" xml:space="preserve">
+    <value>{separator} removed from the end</value>
+    <comment>One change of separators: the text no longer ends with the separator it did (LF, CRLF).</comment>
+  </data>
+  <data name="EditorConfigRoot" xml:space="preserve">
+    <value>Whether this is the top .editorconfig: none above its folder is read.</value>
+    <comment>What the .editorconfig key root does, as its completion and hover card say it.</comment>
+  </data>
+  <data name="EditorConfigIndentStyle" xml:space="preserve">
+    <value>Whether a line is indented with tabs or spaces.</value>
+    <comment>What the .editorconfig key indent_style does, as its completion and hover card say it.</comment>
+  </data>
+  <data name="EditorConfigIndentSize" xml:space="preserve">
+    <value>How many columns an indent is, or tab for tab_width's.</value>
+    <comment>What the .editorconfig key indent_size does; tab and tab_width are the format's own words, as written.</comment>
+  </data>
+  <data name="EditorConfigTabWidth" xml:space="preserve">
+    <value>How many columns a tab is; indent_size's unless given.</value>
+    <comment>What the .editorconfig key tab_width does; indent_size is the key's name, as written.</comment>
+  </data>
+  <data name="EditorConfigEndOfLine" xml:space="preserve">
+    <value>The line break a save writes.</value>
+    <comment>What the .editorconfig key end_of_line does, as its completion and hover card say it.</comment>
+  </data>
+  <data name="EditorConfigCharset" xml:space="preserve">
+    <value>The encoding a save writes.</value>
+    <comment>What the .editorconfig key charset does, as its completion and hover card say it.</comment>
+  </data>
+  <data name="EditorConfigTrimTrailingWhitespace" xml:space="preserve">
+    <value>Whether a save takes the white space off each line's end.</value>
+    <comment>What the .editorconfig key trim_trailing_whitespace does, as its completion and hover card say it.</comment>
+  </data>
+  <data name="EditorConfigInsertFinalNewline" xml:space="preserve">
+    <value>Whether a save ends the file with a line break (true) or none (false).</value>
+    <comment>What the .editorconfig key insert_final_newline does; true and false are its values, as written.</comment>
+  </data>
+  <data name="EditorConfigSays" xml:space="preserve">
+    <value>{key} = {value} in {file}</value>
+    <comment>Where an .editorconfig sets a key, as a status bar tip names it (end_of_line = lf in /src/.editorconfig).</comment>
+  </data>
+</root>

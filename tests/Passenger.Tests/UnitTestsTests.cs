@@ -454,7 +454,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(Fix, window.Assist.Offered[0]);
         Ui.Press(window, "ENTER");
         string fake = Path.Combine(solution, "Shop.Tests", "Fakes", "FakeClock.cs");
-        Ui.WaitFor(() => File.Exists(fake) && window.EditorArea.Commands.ToUndo(null)?.Name == "Create Fake", () => $"the fake made as one command, the last {window.EditorArea.Commands.ToUndo(null)?.Name}");
+        Ui.WaitFor(() => File.Exists(fake) && window.EditorArea.Commands.ToUndo(null)?.Name.English == "Create Fake", () => $"the fake made as one command, the last {window.EditorArea.Commands.ToUndo(null)?.Name}");
         Assert.StartsWith("#nullable enable\n\nnamespace Shop.Tests.Fakes;", File.ReadAllText(fake).ReplaceLineEndings("\n"), StringComparison.Ordinal);
 
         Write(solution, "Shop.Tests/GreeterTests.cs", McpTests.GreeterTests);
@@ -1449,7 +1449,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             Shown(window));
         Ui.Click(ToolbarControl<Button>(window, "Group By"));
         MenuItem ticked = Assert.Single(window.BottomPanel.Tests.OpenMenu!.Items.OfType<MenuItem>(), i => i is { ToggleType: MenuItemToggleType.Radio, IsChecked: true });
-        Assert.Equal("Project and Categories", ticked.Header);
+        Assert.Equal("Project and Categories", Ui.WordsOf(ticked));
         window.BottomPanel.Tests.OpenMenu!.Close();
 
         GroupBy(window, "Projects and Namespaces");

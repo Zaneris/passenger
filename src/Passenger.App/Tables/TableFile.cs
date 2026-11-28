@@ -78,7 +78,7 @@ public sealed class TableFile
     public Table? Table { get; private set; }
 
     /// <summary>Why the file could not be read as a table, or null.</summary>
-    public string? Problem { get; private set; }
+    public Words? Problem { get; private set; }
 
     public bool IsReading => reading > 0;
 
@@ -213,7 +213,7 @@ public sealed class TableFile
     /// <summary>A resource's cell written in its table as shown (<see cref="CellWrite.Table"/>): its text changed as
     /// <see cref="ResourceFiles"/> writes it, a row standing for a new key made one, the table read again at once. Null once
     /// changed (or where it needs no change); else why not, the text left as it was.</summary>
-    public string? Write(CellWrite write)
+    public Words? Write(CellWrite write)
     {
         if (write.Table.Unsorted is not ResourceTable read || write.Rows is not [int row])
         {
@@ -227,28 +227,28 @@ public sealed class TableFile
             {
                 return null;
             }
-            return now.Entry(key) is not null ? $"'{key}' is a key of {document.Name} already"
-                : Change(text, ResourceFiles.WithEntry(text, key, string.Empty), $"{document.Name} has no <root> to hold '{key}'");
+            return now.Entry(key) is not null ? TableWords.KeyThere(Words.Verbatim(key), Named)
+                : Change(text, ResourceFiles.WithEntry(text, key, string.Empty), TableWords.NoRoot(Named, Words.Verbatim(key)));
         }
         if (Again(was, now) is not { } entry)
         {
-            return $"'{was.Name}' is no longer in {document.Name}";
+            return Gone(was);
         }
         if (!read.IsResx)
         {
-            return Change(text, ResourceFiles.WithTarget(text, entry.Name, write.Text, entry.Source ?? entry.Name, entry.Comment), $"'{entry.Name}' is no longer in {document.Name}");
+            return Change(text, ResourceFiles.WithTarget(text, entry.Name, write.Text, entry.Source ?? entry.Name, entry.Comment), Gone(entry));
         }
         return write.Column switch
         {
-            ResourceTable.Name when write.Text.Trim().Length == 0 => $"A key of {document.Name} needs a name",
-            ResourceTable.Name => Change(text, ResourceFiles.Renamed(text, entry, write.Text.Trim()), $"'{write.Text.Trim()}' is a key of {document.Name} already"),
-            ResourceTable.Value => Change(text, ResourceFiles.WithValue(text, entry, write.Text), $"'{entry.Name}' is no longer in {document.Name}"),
-            _ => Change(text, ResourceFiles.WithComment(text, entry, write.Text), $"'{entry.Name}' is no longer in {document.Name}"),
+            ResourceTable.Name when write.Text.Trim().Length == 0 => TableWords.KeyNeedsName(Named),
+            ResourceTable.Name => Change(text, ResourceFiles.Renamed(text, entry, write.Text.Trim()), TableWords.KeyThere(Words.Verbatim(write.Text.Trim()), Named)),
+            ResourceTable.Value => Change(text, ResourceFiles.WithValue(text, entry, write.Text), Gone(entry)),
+            _ => Change(text, ResourceFiles.WithComment(text, entry, write.Text), Gone(entry)),
         };
     }
 
     /// <summary>A resource's keys taken out of its text, in one edit; null once taken, else why not.</summary>
-    public string? Delete(CellWrite rows)
+    public Words? Delete(CellWrite rows)
     {
         if (rows.Table.Unsorted is not ResourceTable { IsResx: true } read)
         {
@@ -262,13 +262,19 @@ public sealed class TableFile
             {
                 if (Again(was, now) is not { } entry)
                 {
-                    return $"'{was.Name}' is no longer in {document.Name}";
+                    return Gone(was);
                 }
                 gone.Add(entry);
             }
         }
-        return gone.Count == 0 ? null : Change(text, ResourceFiles.Without(text, gone), $"{document.Name} changed meanwhile");
+        return gone.Count == 0 ? null : Change(text, ResourceFiles.Without(text, gone), TableWords.ChangedMeanwhile(Named));
     }
+
+    /// <summary>The file's name, as its refusals say it.</summary>
+    private Words Named => Words.Verbatim(document.Name);
+
+    /// <summary>Why a row's key cannot be written: it was taken out of the file meanwhile.</summary>
+    private Words Gone(ResourceEntry entry) => TableWords.KeyGone(Words.Verbatim(entry.Name), Named);
 
     /// <summary>The text as it is now and its entries, those of the table shown where it was read from this very text.</summary>
     private (string Text, ResourceFile File) Now(ResourceTable read)
@@ -284,11 +290,11 @@ public sealed class TableFile
 
     /// <summary>The text made the one given, as one edit of the open file, and the table read from it; a read-only file's
     /// refusal, or what is said when there was nothing to make.</summary>
-    private string? Change(string text, string? made, string refused)
+    private Words? Change(string text, string? made, Words refused)
     {
         if (document.ReadOnlyWhy is { } readOnly)
         {
-            return readOnly.Shown;
+            return readOnly;
         }
         if (made is null)
         {
@@ -356,7 +362,7 @@ public sealed class TableFile
             if (read == reads)
             {
                 Table = null;
-                Problem = $"{document.Name} could not be read as a table: {error.Message}";
+                Problem = TableWords.Unread(Named, Words.Verbatim(error.Message));
             }
         }
         finally

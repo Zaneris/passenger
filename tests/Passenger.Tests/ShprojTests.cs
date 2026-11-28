@@ -231,7 +231,7 @@ public sealed class ShprojTests : IDisposable
             string listed = Items.Replace("Models\\Order.cs\" />", "Models\\Order.cs\" />\n    <Compile Include=\"$(MSBuildThisFileDirectory)Models\\Greeting.cs\" />", StringComparison.Ordinal);
             Assert.True(Ui.Await(window.PutAsync([Path.Combine(Shared, "Greeting.cs")], models, copy: true), "the copy").Count == 1, window.Status);
             Assert.Equal(listed, File.ReadAllText(ItemsFile));
-            Assert.Equal("Copy Greeting.cs to Models", window.EditorArea.Commands.ToUndo(null)?.Name);
+            Assert.Equal("Copy Greeting.cs to Models", window.EditorArea.Commands.ToUndo(null)?.Name.English);
 
             Undo(window, models);
             Assert.False(File.Exists(copy), $"Undo left the copy of Greeting.cs: {window.Status}");

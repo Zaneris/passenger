@@ -167,7 +167,7 @@ public partial class MainWindow
             return null;
         }
         TextRange name = attribute.NameRange;
-        return found.FirstOrDefault(d => d.Severity == XamlSeverity.Error && d.Range.Start < name.End && d.Range.End > name.Start)?.Message;
+        return found.FirstOrDefault(d => d.Severity == XamlSeverity.Error && d.Range.Start < name.End && d.Range.End > name.Start)?.Message.Shown;
     }
 
     /// <summary>Where the app's build recorded an element: its name's line and column as the build counted them, from one,

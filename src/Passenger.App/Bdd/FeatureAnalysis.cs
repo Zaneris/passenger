@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages;
 using Passenger.Text;
@@ -115,31 +116,33 @@ public sealed class FeatureAnalysis
         {
             foreach (RefusedArgument refused in match.Refused)
             {
-                marks.Add(Marker.Coded(RangeAt(refused.Line, refused.Column, refused.Length), refused.Fails ? MarkerKind.Error : MarkerKind.Warning,
+                marks.Add(Worded(RangeAt(refused.Line, refused.Column, refused.Length), refused.Fails ? MarkerKind.Error : MarkerKind.Warning,
                     refused.Fails || refused.Unjudged ? Argument : Undefined, refused.Why));
             }
             if (match.Miscounted is { } miscounted)
             {
-                marks.Add(Marker.Coded(WholeOf(step), MarkerKind.Error, Parameters, miscounted));
+                marks.Add(Worded(WholeOf(step), MarkerKind.Error, Parameters, miscounted));
             }
-            foreach ((FeatureRow row, FeatureCell cell, string why) in UnreadColumns(step, match))
+            foreach ((FeatureRow row, FeatureCell cell, Words why) in UnreadColumns(step, match))
             {
-                marks.Add(Marker.Coded(RangeAt(row.Line, cell.Column, cell.Length), MarkerKind.Warning, Column, why));
+                marks.Add(Worded(RangeAt(row.Line, cell.Column, cell.Length), MarkerKind.Warning, Column, why));
             }
             // A step nearly bound is said undefined at the argument its definition refuses.
             if (match.Status == MatchStatus.Undefined && !match.Refused.Any(r => !r.Fails && r.Line == step.Line))
             {
-                string why = match.Why is { } said ? $"\n{said}" : string.Empty;
-                marks.Add(Marker.Coded(WholeOf(step), MarkerKind.Warning, Undefined, $"No step definition binds this step{why}"));
+                marks.Add(Worded(WholeOf(step), MarkerKind.Warning, Undefined, match.Why is { } said ? BddWords.NoDefinitionBindsWhy(said) : BddWords.NoDefinitionBinds));
             }
             else if (match.Status == MatchStatus.Ambiguous)
             {
-                marks.Add(Marker.Coded(WholeOf(step), MarkerKind.Error, Ambiguous,
-                    $"Several step definitions bind this step: {string.Join(", ", match.Bindings.Select(b => b.Binding.Shown))}"));
+                marks.Add(Worded(WholeOf(step), MarkerKind.Error, Ambiguous,
+                    BddWords.SeveralDefinitionsBind(Words.Verbatim(string.Join(", ", match.Bindings.Select(b => b.Binding.Shown))))));
             }
         }
         return [.. marks.OrderBy(m => m.Range.Start)];
     }
+
+    /// <summary>A mark of Passenger's own check, its message the words' English after its code and its words beside it.</summary>
+    private static Marker Worded(TextRange range, MarkerKind kind, string code, Words said) => Marker.Coded(range, kind, code, said.English) with { Worded = said };
 
     /// <summary>A range of the text from a line and column, at least one character long where the text has one.</summary>
     private TextRange RangeAt(int line, int column, int length)
@@ -151,7 +154,7 @@ public sealed class FeatureAnalysis
     /// <summary>The names of a matched step's table its definition's table helpers set no member from (through a
     /// transformation where the definition takes the table as another type), with why; those no read takes. None where the
     /// definition's parameters are not as many as the step gives, as a run fails before it reads the table.</summary>
-    private IEnumerable<(FeatureRow Row, FeatureCell Cell, string Why)> UnreadColumns(FeatureStep step, StepMatch match)
+    private IEnumerable<(FeatureRow Row, FeatureCell Cell, Words Why)> UnreadColumns(FeatureStep step, StepMatch match)
     {
         if (step.Table is not { } table || Steps is null || match is not { Status: MatchStatus.Defined, Miscounted: null, Bindings: [{ Binding: { Parameters.Count: > 0 } binding }] })
         {

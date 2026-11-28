@@ -71,9 +71,9 @@ public partial class MainWindow
         IReadOnlyList<EditorFix> fills = file.ReadOnlyWhy is not null ? [] : [.. offered.Libraries.Select(library =>
             new EditorFix(offered.Libraries.Count == 1 ? fill : AssistWords.FillOf(fill, Words.Verbatim(library)), Words.Verbatim(library), here, string.Empty)
             {
-                Elsewhere = (range, patience) => Assist.Actions.MakeAsync(fill.Shown, file, range.Start,
+                Elsewhere = (range, patience) => Assist.Actions.MakeAsync(fill, file, range.Start,
                     now => now.ExtensionAsync<Refactored>(Handlers.FillArguments, new ArgumentsAsked(now.PlaceOf(range.Start), library)),
-                    _ => $"Filled the call's missing arguments with {library}'s doubles", patience),
+                    _ => AssistWords.FilledWithDoubles(Words.Verbatim(library)), patience),
             })];
         return (FakeFixes(file, offered, here), fills);
     }
@@ -102,9 +102,9 @@ public partial class MainWindow
         {
             Elsewhere = (range, patience) => place.Exists
                 ? Task.FromResult(RefactorOutcome.Refused(Refusals.FakeThere(Path.GetFileName(place.File), place.Name)))
-                : Assist.Actions.MakeAsync(title.Shown, file, range.Start,
+                : Assist.Actions.MakeAsync(title, file, range.Start,
                     now => now.ExtensionAsync<Refactored>(Handlers.CreateFake, new FakeAsked(now.PlaceOf(range.Start), place.Project)),
-                    _ => $"Made Fakes/{Path.GetFileName(place.File)} in {place.Name}", patience),
+                    _ => AssistWords.FakeMade(Words.Verbatim($"Fakes/{Path.GetFileName(place.File)}"), Words.Verbatim(place.Name)), patience),
         })];
     }
 

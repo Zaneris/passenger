@@ -157,19 +157,19 @@ public sealed class MSBuildDocument : IDisposable
                     // Both marks shortened to fit the width a list gives a detail; the card says them whole.
                     string? detail = (known.Of(ask.Id, v), deprecation) switch
                     {
-                        ([{ } gravest, ..], not null) => $"{gravest.Severity} vulnerability, deprecated",
-                        ([{ } gravest, ..], null) => $"{gravest.Severity} severity vulnerability",
-                        (_, not null) => "Deprecated",
-                        _ => VersionOrder.IsPrerelease(v) ? "prerelease" : null,
+                        ([{ } gravest, ..], not null) => MSBuildWords.VulnerableDeprecated(Words.Verbatim(gravest.Severity.ToString())).Shown,
+                        ([{ } gravest, ..], null) => MSBuildWords.SeverityVulnerability(Words.Verbatim(gravest.Severity.ToString())).Shown,
+                        (_, not null) => MSBuildWords.Deprecated.Shown,
+                        _ => VersionOrder.IsPrerelease(v) ? MSBuildWords.Prerelease.Shown : null,
                     };
-                    string said = string.Join("\n", new[] { Advise(known, ask.Id, v)?.Message, deprecation is null ? null : Told(ask.Id, v, deprecation) }.OfType<string>());
+                    string said = string.Join("\n", Card(Advise(known, ask.Id, v)?.Message, deprecation is null ? [] : Told(ask.Id, v, deprecation)).Select(l => l.Shown));
                     return new MSBuildItem(v, MSBuildItemKind.Version, v, detail, said.Length > 0 ? said : null) { SortText = $"{i:D4}" };
                 })],
             };
         }
         catch (Exception failed) when (FeedSet.IsFeedFailure(failed) && !cancel.IsCancellationRequested)
         {
-            service.Say($"{feed?.Name ?? "The folder's NuGet feeds"} did not answer: {failed.Message}");
+            service.Say(MSBuildWords.DidNotAnswer(feed is null ? MSBuildWords.FolderFeeds : Words.Verbatim(feed.Name), Words.Verbatim(failed.Message)));
             return null;
         }
     }
@@ -183,7 +183,7 @@ public sealed class MSBuildDocument : IDisposable
     }
 
     /// <summary>The hover card's words for the name at an offset.</summary>
-    public async Task<string?> DescribeAsync(int offset)
+    public async Task<IReadOnlyList<Words>?> DescribeAsync(int offset)
     {
         if (await SymbolAsync(offset) is not { } found)
         {
@@ -193,23 +193,27 @@ public sealed class MSBuildDocument : IDisposable
             ? await service.KnownVulnerabilitiesAsync()
             : VulnerabilityData.None;
         IReadOnlyDictionary<(string Id, string Version), Deprecation> told = deprecated;
-        return await BackgroundWork.Run(() => MSBuildNavigation.Describe(found.Symbol, found.Context, (id, version) =>
-            string.Join("\n", new[] { Advise(known, id, version)?.Message, Told(told, id, version) }.OfType<string>()) is { Length: > 0 } said ? said : null));
+        return await BackgroundWork.Run(() => MSBuildNavigation.Describe(found.Symbol, found.Context, (id, version) => Card(Advise(known, id, version)?.Message, Told(told, id, version))));
     }
 
-    /// <summary>The card's words on a deprecated version: why and what to use instead, then its owner's own; null where
-    /// it is not deprecated.</summary>
-    private static string? Told(IReadOnlyDictionary<(string Id, string Version), Deprecation> told, string id, string version) =>
-        told.FirstOrDefault(t => t.Key.Id.Equals(id, StringComparison.OrdinalIgnoreCase) && t.Key.Version.Equals(version, StringComparison.OrdinalIgnoreCase)).Value
-            is { } deprecation ? Told(id, version, deprecation) : null;
+    /// <summary>A package version's card lines: its known vulnerability where it has one, then its deprecation's.</summary>
+    private static IReadOnlyList<Words> Card(Words? advisory, IReadOnlyList<Words> deprecation) => [.. advisory is null ? [] : new[] { advisory }, .. deprecation];
 
-    /// <summary>The card's words on a version deprecated as given: why and what to use instead, then its owner's own.</summary>
-    private static string Told(string id, string version, Deprecation deprecation) =>
-        Deprecated(id, version, deprecation) + (deprecation.Message.Length > 0 ? $"\n{deprecation.Message}" : string.Empty);
+    /// <summary>The card's lines on a deprecated version: why and what to use instead, then its owner's own; none where it
+    /// is not deprecated.</summary>
+    private static IReadOnlyList<Words> Told(IReadOnlyDictionary<(string Id, string Version), Deprecation> told, string id, string version) =>
+        told.FirstOrDefault(t => t.Key.Id.Equals(id, StringComparison.OrdinalIgnoreCase) && t.Key.Version.Equals(version, StringComparison.OrdinalIgnoreCase)).Value
+            is { } deprecation ? Told(id, version, deprecation) : [];
+
+    /// <summary>The card's lines on a version deprecated as given: why and what to use instead, then its owner's own, as
+    /// written.</summary>
+    private static IReadOnlyList<Words> Told(string id, string version, Deprecation deprecation) =>
+        [Deprecated(id, version, deprecation), .. Words.Names(deprecation.Message.Split('\n', StringSplitOptions.TrimEntries).Where(l => l.Length > 0))];
 
     /// <summary>The words on a deprecated package version: why, and the package its owner names to use instead.</summary>
-    private static string Deprecated(string id, string version, Deprecation deprecation) =>
-        $"Package '{id}' {version} is deprecated: {deprecation.Why}" + (deprecation.Instead is { } instead ? $"; use {instead} instead" : string.Empty);
+    private static Words Deprecated(string id, string version, Deprecation deprecation) => deprecation.Instead is { } instead
+        ? MSBuildWords.DeprecatedUseInstead(id, version, deprecation.Why, instead)
+        : MSBuildWords.DeprecatedBecause(id, version, deprecation.Why);
 
     /// <summary>Where Go to Declaration may go from the name at an offset; each file gone into is evaluated through this
     /// file's project.</summary>
@@ -256,7 +260,7 @@ public sealed class MSBuildDocument : IDisposable
         {
             if (!disposed)
             {
-                service.Say($"MSBuild could not evaluate {Path.GetFileName(project)}: {failed.Reason}");
+                service.Say(MSBuildWords.CouldNotEvaluate(Words.Verbatim(Path.GetFileName(project)), failed.Why));
             }
             return;
         }
@@ -381,9 +385,10 @@ public sealed class MSBuildDocument : IDisposable
         }
         deprecated = told;
         IEnumerable<Marker> vulnerable = packages.Select(p => (p.Range, Advice: Advise(known, p.Id, p.Version))).Where(p => p.Advice is not null)
-            .Select(p => Marker.Coded(p.Range, MarkerKind.Warning, p.Advice!.Value.Code, p.Advice.Value.Message));
+            .Select(p => Marked(p.Range, p.Advice!.Value));
         IEnumerable<Marker> outdated = packages.Where(p => told.ContainsKey((p.Id, p.Version)))
-            .Select(p => new Marker(p.Range, MarkerKind.Warning, Deprecated(p.Id, p.Version, told[(p.Id, p.Version)])));
+            .Select(p => (p.Range, Said: Deprecated(p.Id, p.Version, told[(p.Id, p.Version)])))
+            .Select(p => new Marker(p.Range, MarkerKind.Warning, p.Said.English) { Worded = p.Said });
         return ([.. vulnerable, .. outdated, .. Exposed(tree, exposed, known)], deprecating);
     }
 
@@ -397,10 +402,9 @@ public sealed class MSBuildDocument : IDisposable
                 .GroupBy(b => (b.By, b.Use.Version), b => b.Use))
             {
                 string[] frameworks = [.. each.Select(u => u.Framework).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
-                string through = $", which {each.Key.By} brings in{(frameworks.Length > 0 ? $" for {Plural.Listed(frameworks)}" : string.Empty)},";
-                if ((BringerOf(tree, each.Key.By) ?? tree.Root?.NameRange) is { } at && Advise(known, id, each.Key.Version, through) is { } advice)
+                if ((BringerOf(tree, each.Key.By) ?? tree.Root?.NameRange) is { } at && Advise(known, id, each.Key.Version, (each.Key.By, frameworks)) is { } advice)
                 {
-                    yield return Marker.Coded(at, MarkerKind.Warning, advice.Code, advice.Message);
+                    yield return Marked(at, advice);
                 }
             }
         }
@@ -436,8 +440,9 @@ public sealed class MSBuildDocument : IDisposable
         return found;
     }
 
-    /// <summary>NuGet's audit words for a package version's gravest known advisory (NU1901 low to NU1904 critical).</summary>
-    private static (string Code, string Message)? Advise(VulnerabilityData known, string id, string version, string through = "") =>
+    /// <summary>NuGet's audit words for a package version's gravest known advisory (NU1901 low to NU1904 critical), naming
+    /// the reference that brings it in, for which frameworks, where the project gets it only <paramref name="through"/> one.</summary>
+    private static (string Code, Words Message)? Advise(VulnerabilityData known, string id, string version, (string By, string[] Frameworks)? through = null) =>
         known.Of(id, version) is [{ } gravest, ..]
             ? (gravest.Severity switch
             {
@@ -445,8 +450,17 @@ public sealed class MSBuildDocument : IDisposable
                 AdvisorySeverity.Moderate => "NU1902",
                 AdvisorySeverity.High => "NU1903",
                 _ => "NU1904",
-            }, $"Package '{id}' {version}{through} has a known {gravest.Severity.ToString().ToLowerInvariant()} severity vulnerability, {gravest.Address}")
+            }, through switch
+            {
+                null => MSBuildWords.KnownVulnerability(id, version, gravest.Severity.ToString(), gravest.Address),
+                ({ } by, []) => MSBuildWords.KnownVulnerabilityBroughtIn(id, version, by, gravest.Severity.ToString(), gravest.Address),
+                ({ } by, { } frameworks) => MSBuildWords.KnownVulnerabilityBroughtInFor(id, version, by, Plural.Listed(Words.Names(frameworks)), gravest.Severity.ToString(), gravest.Address),
+            })
             : null;
+
+    /// <summary>A mark of NuGet's audit warning, its words in each reader's language beside its English.</summary>
+    private static Marker Marked(TextRange range, (string Code, Words Message) advice) =>
+        Marker.Coded(range, MarkerKind.Warning, advice.Code, advice.Message.English) with { Worded = advice.Message };
 
     /// <summary>The evaluation's problems in this file placed on its lines, with the advisories and the references breaking the
     /// folder's layer rules, in the text as it stands and its markup.</summary>

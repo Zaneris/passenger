@@ -34,7 +34,7 @@ internal static class XamlLibraryPreviewTests
             Ui.Settle();
             Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
             Ui.WaitFor(() => preview.WantsBuild, () => $"the preview to ask for a build; it says {preview.Status}", TimeSpan.FromMinutes(2));
-            Assert.StartsWith("Build XApp.Desktop, which runs XApp, to preview its XAML", preview.Status, StringComparison.Ordinal);
+            Assert.StartsWith("Build XApp.Desktop, which runs XApp, to preview its XAML", preview.Status.English, StringComparison.Ordinal);
 
             Assert.True(window.Perform(AppActions.BuildForPreview), $"Build for XAML Preview could not run: {window.Status}");
             Ui.WaitFor(() => XamlTests.DrawnAt(preview, new Size(800, 450)), () => $"the view drawn at its design size in the desktop head's build; it is {preview.FrameSize}, "

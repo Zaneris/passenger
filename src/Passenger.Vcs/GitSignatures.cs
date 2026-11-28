@@ -1,4 +1,5 @@
 using System.Text;
+using Passenger.Core;
 
 namespace Passenger.Vcs;
 
@@ -50,25 +51,27 @@ public sealed record CommitSignature(SigningFormat Format, char Verdict, string?
     };
 
     /// <summary>What it is worth, by whom and with which key, in a sentence its status begins.</summary>
-    public string Said
+    public Words Said
     {
         get
         {
-            string by = Signer is { Length: > 0 } signer ? $" by {signer}" : string.Empty;
-            string key = Key is { Length: > 0 } named ? $", key {named}" : string.Empty;
+            Words kind = Words.Verbatim(Kind);
+            string signed = Signer is { Length: > 0 } ? "true" : "false";
+            string keyed = Key is { Length: > 0 } ? "true" : "false";
+            Words signer = Words.Verbatim(Signer ?? string.Empty);
+            Words key = Words.Verbatim(Key ?? string.Empty);
+            Words? uncheckable = Unchecked is { } told ? (told.Length > 0 ? Words.Verbatim(told) : null) : Format is SigningFormat.Ssh ? null : GitWords.KeyNotInKeyring;
             return Verdict switch
             {
-                'G' => $"Good {Kind} signature{by}{key}",
-                'U' => $"Unverified {Kind} signature{by}{key}: " + (Format is SigningFormat.Ssh ? "no allowed signers file lists its signer" : "the key is not trusted"),
-                'E' => $"Unverified {Kind} signature{key}: it cannot be checked{Why(Unchecked ?? (Format is SigningFormat.Ssh ? null : "the key is not in the keyring"))}",
-                'B' => $"Bad {Kind} signature{by}{key}: the commit is not what was signed",
-                'X' => $"Expired {Kind} signature{by}{key}",
-                'Y' => $"Expired {Kind} signature{by}{key}: the key has expired",
-                'R' => $"Bad {Kind} signature{by}{key}: the key was revoked",
-                _ => $"Unverified {Kind} signature: git could not check it{Why(Unchecked)}",
+                'G' => GitWords.SignatureGood(kind, signed, signer, keyed, key),
+                'U' => Format is SigningFormat.Ssh ? GitWords.SignatureSignerUnlisted(kind, signed, signer, keyed, key) : GitWords.SignatureKeyUntrusted(kind, signed, signer, keyed, key),
+                'E' => uncheckable is { } why ? GitWords.SignatureUncheckableAs(kind, keyed, key, why) : GitWords.SignatureUncheckable(kind, keyed, key),
+                'B' => GitWords.SignatureBad(kind, signed, signer, keyed, key),
+                'X' => GitWords.SignatureExpired(kind, signed, signer, keyed, key),
+                'Y' => GitWords.SignatureKeyExpired(kind, signed, signer, keyed, key),
+                'R' => GitWords.SignatureRevoked(kind, signed, signer, keyed, key),
+                _ => Unchecked is { Length: > 0 } why ? GitWords.SignatureUncheckedAs(kind, Words.Verbatim(why)) : GitWords.SignatureUnchecked(kind),
             };
-
-            static string Why(string? why) => why is { Length: > 0 } ? $", as {why}" : string.Empty;
         }
     }
 

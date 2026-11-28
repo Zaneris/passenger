@@ -62,8 +62,18 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// a creation as dotnet new's (<see cref="OwnTemplates.WinUIApp"/>).</summary>
     public bool OwnProject { get; init; }
 
+    /// <summary>Whether Passenger makes it rather than dotnet new, so no list of dotnet new's has it: an item template of
+    /// its own, its Godot game or a project template of its own.</summary>
+    public bool PassengersOwn => Own is not null || GodotGame || OwnProject;
+
     /// <summary>Whether it makes what it makes by the name given: false for one whose name has no default (.gitignore).</summary>
     public bool TakesName { get; init; } = true;
+
+    /// <summary>The systems it is made on, as a template's os constraint names them (Windows, Linux, OSX); null for every one.</summary>
+    public IReadOnlyList<string>? Systems { get; init; }
+
+    /// <summary>Whether it is made on this system (<see cref="ProjectTemplates.MadeOn"/>), and so listed.</summary>
+    public bool MadeHere => ProjectTemplates.MadeOn(Systems);
 
     /// <summary>Off Windows, the Windows desktop UI its app is made with (WPF, Windows Forms, WinUI), which restores here but
     /// runs only on Windows; null on Windows and for any other template.</summary>
@@ -332,7 +342,8 @@ public static partial class ProjectTemplates
     }
 
     /// <summary>Whether dotnet new makes a template's project here: a template that says which systems it runs on (its os
-    /// constraint) only on those. WPF and Windows Forms are made everywhere, marked off Windows (<see cref="ProjectTemplate.WindowsOnly"/>).</summary>
+    /// constraint) only on those (<see cref="MadeOn"/>). WPF and Windows Forms are made everywhere, marked off Windows
+    /// (<see cref="ProjectTemplate.WindowsOnly"/>).</summary>
     private static bool Usable(JsonElement template)
     {
         foreach (JsonElement constraint in JsonMembers.Items(template, "Constraints"))
@@ -341,7 +352,7 @@ public static partial class ProjectTemplates
             {
                 using JsonDocument parsed = JsonDocument.Parse(args.TrimStart().StartsWith('[') || args.TrimStart().StartsWith('"') ? args : $"\"{args}\"", LenientJson.Document);
                 string[] systems = parsed.RootElement.ValueKind == JsonValueKind.Array ? [.. parsed.RootElement.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!)] : [parsed.RootElement.GetString() ?? string.Empty];
-                if (!systems.Any(s => OperatingSystem.IsOSPlatform(s.Equals("OSX", StringComparison.OrdinalIgnoreCase) ? "macOS" : s)))
+                if (!MadeOn(systems))
                 {
                     return false;
                 }
@@ -349,6 +360,11 @@ public static partial class ProjectTemplates
         }
         return true;
     }
+
+    /// <summary>Whether a template made only on <paramref name="systems"/>, as a template's os constraint names them
+    /// (Windows, Linux, OSX), is made on this one, so New Project lists it: dotnet new's and Passenger's own alike; any for none.</summary>
+    public static bool MadeOn(IReadOnlyList<string>? systems) =>
+        systems is null || systems.Any(s => OperatingSystem.IsOSPlatform(s.Equals("OSX", StringComparison.OrdinalIgnoreCase) ? "macOS" : s));
 
     /// <summary>One template as a variant of its group: null when every framework it targets is .NET Framework, or
     /// Windows' alone off Windows, which Passenger does not build.</summary>

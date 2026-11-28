@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
@@ -18,7 +19,7 @@ namespace Passenger.App.Settings;
 public sealed class ThemeExplorer : StackPanel
 {
     private const double Gap = Gaps.Normal;
-    private static readonly string[] Orders = ["Popular", "Top rated", "Newest", "Name"];
+    private static readonly Words[] Orders = [SettingsWords.OrderPopular, SettingsWords.OrderTopRated, SettingsWords.OrderNewest, SettingsWords.OrderName];
     private readonly Func<AppSettings> working;
     private readonly Action<Func<AppSettings, AppSettings>> change;
     private readonly Action chosen;
@@ -37,9 +38,9 @@ public sealed class ThemeExplorer : StackPanel
         this.change = change;
         this.chosen = chosen;
         Spacing = Gaps.Small;
-        AutomationProperties.SetName(OrderBox, "Order of VS Code themes");
-        AutomationProperties.SetName(List, "VS Code themes");
-        OrderBox.ItemsSource = Orders;
+        ShownWords.Set(OrderBox, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.VsCodeThemesOrder);
+        ShownWords.Set(List, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.VsCodeThemesLabel);
+        OrderBox.ItemsSource = Orders.Select(o => o.Shown).ToArray();
         OrderBox.SelectedIndex = 0;
         ReusedRows.Use(List, () =>
         {
@@ -51,9 +52,9 @@ public sealed class ThemeExplorer : StackPanel
             return row.Showing<ExplorerRow>(shown =>
             {
                 label.Text = shown.Theme.Label;
-                about.Text = shown.About;
+                ShownWords.Set(about, TextBlock.TextProperty, shown.About);
                 // A row too long for the list ends in an ellipsis; its tip says it whole.
-                ToolTip.SetTip(row, $"{shown.Theme.Label}: {shown.About}");
+                ShownWords.Set(row, ToolTip.TipProperty, SettingsWords.ExplorerRowTip(shown.Theme.Label, shown.About));
             });
         });
         OpenButton.Click += (_, _) => Open();
@@ -94,10 +95,10 @@ public sealed class ThemeExplorer : StackPanel
     }
 
     /// <summary>Opens the explorer, searching Open VSX for its most downloaded colour themes.</summary>
-    public Button OpenButton { get; } = new() { Content = "Browse VS Code Themes", Name = "BrowseVsCodeThemes" };
+    public Button OpenButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.BrowseVsCodeThemes, Name = "BrowseVsCodeThemes" };
 
     /// <summary>The words searched for: a theme's or extension's name, its publisher, or words it is described by.</summary>
-    public TextBox SearchBox { get; } = Passenger.App.SearchBox.Of("Search VS Code themes", "Search by name, publisher or words");
+    public TextBox SearchBox { get; } = Passenger.App.SearchBox.Of(SettingsWords.SearchVsCodeThemes, SettingsWords.SearchVsCodeThemesPlaceholder);
 
     /// <summary>The order the themes are listed in.</summary>
     public ComboBox OrderBox { get; } = new ToolDropDown();
@@ -106,7 +107,7 @@ public sealed class ThemeExplorer : StackPanel
     public ListBox List { get; } = new() { Classes = { StyleClasses.Tree }, Height = 240 };
 
     /// <summary>Lists the next page of what the search found.</summary>
-    public Button MoreButton { get; } = new() { Content = "Show More", IsVisible = false };
+    public Button MoreButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.ShowMore, IsVisible = false };
 
     /// <summary>What the explorer is doing, what it found, or why a search or a theme was refused.</summary>
     public TextBlock Said { get; } = new() { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
@@ -171,7 +172,7 @@ public sealed class ThemeExplorer : StackPanel
         string words = SearchBox.Text ?? string.Empty;
         OpenVsxOrder order = Order;
         int offset = more ? found : 0;
-        Say("Searching Open VSX…", problem: false);
+        Say(SettingsWords.SearchingOpenVsx, problem: false);
         MoreButton.IsEnabled = false;
         (List<ExplorerRow>? read, OpenVsxPage? page, string? why) = await BackgroundWork.Run(async () =>
         {
@@ -204,7 +205,7 @@ public sealed class ThemeExplorer : StackPanel
         MoreButton.IsEnabled = true;
         if (read is null || page is null)
         {
-            Say($"Open VSX could not be searched: {why}", problem: true);
+            Say(SettingsWords.OpenVsxUnsearched(Words.Verbatim(why ?? string.Empty)), problem: true);
             return;
         }
         filling = true;
@@ -219,7 +220,7 @@ public sealed class ThemeExplorer : StackPanel
         found = offset + page.Extensions.Count;
         total = page.Total;
         MoreButton.IsVisible = found < total && page.Extensions.Count > 0;
-        Say(rows.Count == 0 ? "Open VSX lists no colour theme for these words" : $"{Plural.Of(rows.Count, "colour theme")} from {Plural.Of(rows.Select(r => r.Entry.Id).Distinct().Count(), "extension")} on Open VSX",
+        Say(rows.Count == 0 ? SettingsWords.OpenVsxNone : SettingsWords.OpenVsxFound(rows.Count, rows.Select(r => r.Entry.Id).Distinct().Count()),
             problem: false);
     }
 
@@ -234,7 +235,7 @@ public sealed class ThemeExplorer : StackPanel
     {
         choosing?.Cancel();
         CancellationTokenSource cancel = choosing = new CancellationTokenSource();
-        Say($"Fetching {row.Theme.Label} from Open VSX…", problem: false);
+        Say(SettingsWords.FetchingTheme(row.Theme.Label), problem: false);
         string key = $"{row.Entry.Id} {row.Entry.Version}";
         byte[]? had = fetched.GetValueOrDefault(key);
         (string? name, byte[]? vsix, string? why) = await BackgroundWork.Run(async () =>
@@ -264,13 +265,13 @@ public sealed class ThemeExplorer : StackPanel
         }
         if (name is null)
         {
-            Say($"{row.Theme.Label} from {row.Entry.DisplayName} is not used: {why}", problem: true);
+            Say(SettingsWords.ThemeNotUsed(row.Theme.Label, row.Entry.DisplayName, Words.Verbatim(why ?? string.Empty)), problem: true);
             return;
         }
         Themes.Reload();
         change(s => s with { Look = new SourcedTheme(ThemeSource.OpenVsx.Name, name) });
         chosen();
-        Say($"{row.Theme.Label} from {row.Entry.DisplayName} {row.Entry.Version} is shown; Apply keeps it as your theme", problem: false);
+        Say(SettingsWords.ThemeShown(row.Theme.Label, row.Entry.DisplayName, row.Entry.Version), problem: false);
     }
 
     /// <summary>The name a theme is kept under, as a theme file holds one (<see cref="ThemeFiles.NameOf"/>): its label, unless
@@ -283,9 +284,9 @@ public sealed class ThemeExplorer : StackPanel
         return held is null || held.Id == row.Entry.Id ? label : ThemeFiles.NameOf(row.Theme.Label, $" ({row.Entry.DisplayName})");
     }
 
-    private void Say(string? words, bool problem)
+    private void Say(Words? words, bool problem)
     {
-        Said.Text = words;
+        ShownWords.Set(Said, TextBlock.TextProperty, words);
         Said.IsVisible = words is not null;
         Said.Classes.Set(StyleClasses.Error, problem);
         Said.Classes.Set(StyleClasses.Muted, !problem);
@@ -294,13 +295,13 @@ public sealed class ThemeExplorer : StackPanel
     /// <summary>A colour theme an extension found contributes, and what its row says of it.</summary>
     private sealed record ExplorerRow(OpenVsxEntry Entry, VsCodeContribution Theme)
     {
-        public string About => string.Join(" · ", ((string?[])
+        public Words About => ((Words?[])
         [
-            Theme.Dark ? "Dark" : "Light",
-            $"{Entry.DisplayName} by {Entry.Namespace}",
-            $"{Count(Entry.Downloads)} downloads",
-            Entry.Rating is { } rated ? $"rated {rated.ToString("0.0", CultureInfo.InvariantCulture)}" : null,
-        ]).OfType<string>());
+            Theme.Dark ? SettingsWords.ThemeDark : SettingsWords.ThemeLight,
+            SettingsWords.ExtensionBy(Entry.DisplayName, Entry.Namespace),
+            SettingsWords.Downloads(Count(Entry.Downloads)),
+            Entry.Rating is { } rated ? SettingsWords.Rated(rated.ToString("0.0", CultureInfo.InvariantCulture)) : null,
+        ]).OfType<Words>().Aggregate(SettingsWords.AboutThen);
 
         public override string ToString() => Theme.Label;
 

@@ -235,7 +235,7 @@ public class MobileNeedsTests
         Assert.True(want.AndroidLacks);
         Assert.Equal([Maui], want.Projects);
         Assert.Equal("MauiApp1 needs a JDK (Java 21.0.8), the Android SDK's platforms;android-37.0 and build-tools;37.0.0 and Xcode, which is in "
-            + "/Applications/Xcode-beta.app but not chosen (sudo xcode-select -s /Applications/Xcode-beta.app)", want.Said);
+            + "/Applications/Xcode-beta.app but not chosen (sudo xcode-select -s /Applications/Xcode-beta.app)", want.Said?.English);
     }
 
     /// <summary>The command-line tools' folder, which DEVELOPER_DIR may name, as a Mac installs it.</summary>
@@ -254,12 +254,12 @@ public class MobileNeedsTests
 
         Assert.Equal(CommandLineTools, named.DeveloperDir);
         Assert.Equal("MauiApp1 needs Xcode, which is in /Applications/Xcode.app. DEVELOPER_DIR names /Library/Developer/CommandLineTools, where the Apple workloads "
-            + "find no Xcode", named.Said);
+            + "find no Xcode", named.Said?.English);
         Assert.Equal("IosApp needs Xcode (Could not find a valid Xcode developer path). DEVELOPER_DIR names /Library/Developer/CommandLineTools, where the Apple "
-            + "workloads find no Xcode", Want([ios], developerDir: CommandLineTools).Said);
+            + "workloads find no Xcode", Want([ios], developerDir: CommandLineTools).Said?.English);
         Assert.Null(Want([older], developerDir: "/Applications/Xcode-27.0.app/Contents/Developer").DeveloperDir);
         Assert.Null(Want([maui]).DeveloperDir);
-        Assert.Equal("IosApp builds only on a Mac, with Xcode", Want([ios], onMac: false, developerDir: CommandLineTools).Said);
+        Assert.Equal("IosApp builds only on a Mac, with Xcode", Want([ios], onMac: false, developerDir: CommandLineTools).Said?.English);
     }
 
     private void An_Android_SDK_in_ANDROID_HOME_is_the_one_looked_in_and_with_none_there_the_SDK_is_said_lacking_whole()
@@ -271,7 +271,7 @@ public class MobileNeedsTests
         Assert.Equal("/elsewhere/sdk", elsewhere.AndroidSdk);
         Assert.True(elsewhere.NoAndroidSdk, "Nothing is in ANDROID_HOME");
         Assert.Equal(["platforms;android-37.0", "build-tools;37.0.0", "platform-tools"], elsewhere.AndroidPackages);
-        Assert.Equal("AndroidApp needs a JDK (Java 21.0.8) and the Android SDK", elsewhere.Said);
+        Assert.Equal("AndroidApp needs a JDK (Java 21.0.8) and the Android SDK", elsewhere.Said?.English);
     }
 
     private void The_JDK_folder_given_to_the_installer_is_one_the_workload_looks_in_before_JAVA_HOME()
@@ -290,7 +290,7 @@ public class MobileNeedsTests
         MobileWant want = Want([new ProjectNeeds("OldApp", ["net10.0-android", "net10.0-ios"])]);
 
         Assert.Equal([("OldApp", "net10.0-android")], want.OnMono);
-        Assert.Equal("OldApp targets net10.0-android, whose mobile apps run on Mono: Passenger builds, runs and debugs mobile apps from .NET 11, on CoreCLR", want.Said);
+        Assert.Equal("OldApp targets net10.0-android, whose mobile apps run on Mono: Passenger builds, runs and debugs mobile apps from .NET 11, on CoreCLR", want.Said?.English);
         Assert.Empty(Want([new ProjectNeeds("Desktop", ["net10.0", "net10.0-windows"])]).OnMono);
     }
 
@@ -298,17 +298,17 @@ public class MobileNeedsTests
     {
         ProjectNeeds ios = new("IosApp", ["net11.0-ios"]) { Apple = new AppleAnswer("Could not find a valid Xcode developer path") };
 
-        Assert.Equal("IosApp builds only on a Mac, with Xcode", Want([ios], onMac: false).Said);
+        Assert.Equal("IosApp builds only on a Mac, with Xcode", Want([ios], onMac: false).Said?.English);
 
         // Linux's SDK names wasm-tools for a tvOS app, which names no framework of it; Windows' tvos lets it load to be edited.
         ProjectNeeds onLinux = new("Tv", ["net11.0-tvos"]) { Workloads = [new WorkloadLacked("wasm-tools", null)] };
         MobileWant offMac = Want([onLinux, new ProjectNeeds("Droid", ["net11.0-android"]) { Workloads = [new WorkloadLacked("android", null)] }], onMac: false);
         Assert.Equal(["android"], offMac.Workloads);
-        Assert.Equal("Droid needs the .NET workload android. Tv builds only on a Mac, with Xcode", offMac.Said);
+        Assert.Equal("Droid needs the .NET workload android. Tv builds only on a Mac, with Xcode", offMac.Said?.English);
         ProjectNeeds tv = new("Tv", ["net11.0-tvos"]) { Workloads = [new WorkloadLacked("tvos", "net11.0-tvos")] };
         Assert.Equal(["tvos"], Want([tv], onMac: false).Workloads);
         Assert.Equal(["tvos"], Want([tv]).Workloads);
-        Assert.Equal("IosApp needs Xcode (Could not find a valid Xcode developer path)", Want([ios]).Said);
+        Assert.Equal("IosApp needs Xcode (Could not find a valid Xcode developer path)", Want([ios]).Said?.English);
     }
 
     /// <summary>The first bytes of the Android workload's Linux aapt2 (37.2.31), an x64 program's ELF header.</summary>
@@ -326,22 +326,22 @@ public class MobileNeedsTests
         IReadOnlyList<Architecture> arm64 = Processors([.. X64Aapt2[..18], 183, 0]);
 
         Assert.Equal([Architecture.X64], x64);
-        Assert.Equal("Linux on Arm64", AndroidHosts.Unbuilt(Architecture.Arm64, []));
-        Assert.Equal("Linux on Arm64", AndroidHosts.Unbuilt(Architecture.Arm64, x64));
+        Assert.Equal("Linux on Arm64", AndroidHosts.Unbuilt(Architecture.Arm64, [])?.English);
+        Assert.Equal("Linux on Arm64", AndroidHosts.Unbuilt(Architecture.Arm64, x64)?.English);
         Assert.Null(AndroidHosts.Unbuilt(Architecture.Arm64, arm64));
         Assert.Null(AndroidHosts.Unbuilt(Architecture.X64, []));
         Assert.Null(AndroidHosts.Unbuilt(Architecture.X64, x64));
-        Assert.Equal("Linux on RISC-V", AndroidHosts.Unbuilt(Architecture.RiscV64, []));
-        Assert.Equal("Linux on Arm64", AndroidHosts.Unbuilt(Architecture.Arm64, Processors("#!/bin/bash -e\nexec as\n"u8.ToArray())));
+        Assert.Equal("Linux on RISC-V", AndroidHosts.Unbuilt(Architecture.RiscV64, [])?.English);
+        Assert.Equal("Linux on Arm64", AndroidHosts.Unbuilt(Architecture.Arm64, Processors("#!/bin/bash -e\nexec as\n"u8.ToArray()))?.English);
     }
 
     /// <summary>Where Install puts a workload, as an offer and a question say it, and the command an administrator runs
     /// where it needs one, naming the .NET's dotnet by its path wherever sudo runs it.</summary>
     private void A_workload_install_says_where_it_puts_the_workload_and_an_administrators_command_names_the_dotnet_by_its_path()
     {
-        Assert.Equal("into the .NET in /usr/share/dotnet", WorkloadInstalls.Into(new WorkloadFolders("/usr/share/dotnet", null)));
+        Assert.Equal("into the .NET in /usr/share/dotnet", WorkloadInstalls.Into(new WorkloadFolders("/usr/share/dotnet", null)).English);
         Assert.Equal("into /home/ann/.dotnet, for you alone, as the .NET in /usr/lib64/dotnet installs workloads for each user",
-            WorkloadInstalls.Into(new WorkloadFolders("/usr/lib64/dotnet", "/home/ann/.dotnet")));
+            WorkloadInstalls.Into(new WorkloadFolders("/usr/lib64/dotnet", "/home/ann/.dotnet")).English);
         if (OperatingSystem.IsWindows())
         {
             Assert.Equal("dotnet workload install android ios", WorkloadInstalls.AsAdministrator(@"C:\Program Files\dotnet", ["android", "ios"]));
@@ -380,11 +380,11 @@ public class MobileNeedsTests
         Assert.Equal(["iOS 27.0"], want.Simulators);
         Assert.Null(want.Xcode);
         Assert.Equal("IosApp and MauiApp1 need the iOS 27.0 simulator runtime, which Xcode installs (Xcode › Settings › Components, or xcodebuild -downloadPlatform iOS)",
-            want.Said);
+            want.Said?.English);
         Assert.Equal("Tv needs the iOS 27.0 and tvOS 27.0 simulator runtimes, which Xcode installs (Xcode › Settings › Components, "
             + "or xcodebuild -downloadPlatform iOS and xcodebuild -downloadPlatform tvOS)",
-            Want([new ProjectNeeds("Tv", ["net11.0-ios", "net11.0-tvos"]) { Apple = new AppleAnswer(null) { Simulators = ["iOS 27.0", "tvOS 27.0"] } }]).Said);
-        Assert.Equal("IosApp builds only on a Mac, with Xcode", Want([ios], onMac: false).Said);
+            Want([new ProjectNeeds("Tv", ["net11.0-ios", "net11.0-tvos"]) { Apple = new AppleAnswer(null) { Simulators = ["iOS 27.0", "tvOS 27.0"] } }]).Said?.English);
+        Assert.Equal("IosApp builds only on a Mac, with Xcode", Want([ios], onMac: false).Said?.English);
     }
 
     private const string Repository = """

@@ -7,7 +7,7 @@ namespace Passenger.Core;
 /// the profiler) or Passenger lets it go: the variables that hold it, the one wait for that port, which a runtime opens a
 /// moment after its process starts, and the one let-go, which clears the hold first, so a .NET program it starts in turn
 /// runs as it would unheld.</summary>
-public static class HeldStart
+public static partial class HeldStart
 {
     /// <summary>How long a program is given to open its diagnostic port, longer on a slower machine as <see cref="Waits"/>
     /// says: one that never opens it is said to be no .NET program once it has passed.</summary>
@@ -29,14 +29,14 @@ public static class HeldStart
     /// <summary>Why no debugger can reach a program whose environment (<paramref name="variable"/>: a variable's value, or
     /// null) turns its runtime's debugger off, null while it is on. Such a program is never held at its start, since no
     /// debugger would come to let it go, though its diagnostic port may still hold it.</summary>
-    public static string? DebuggerOff(Func<string, string?> variable) =>
+    public static Words? DebuggerOff(Func<string, string?> variable) =>
         ((string[])[RuntimeVariables.EnableDiagnostics, RuntimeVariables.EnableDiagnosticsDebugger]).FirstOrDefault(name => variable(name) == "0") is { } off
-            ? $"Its runtime was started with {off}=0, which turns its debugger off: nothing can attach to it"
+            ? DebuggerTurnedOff(off)
             : null;
 
     /// <summary>Why no debugger can reach a program held at its start (<see cref="DebuggerOff"/>), its environment read through
     /// its diagnostic port, which answers while the runtime is held; null where it can, or where its port cannot be asked.</summary>
-    public static async Task<string?> DebuggerOffAsync(int processId)
+    public static async Task<Words?> DebuggerOffAsync(int processId)
     {
         Process process;
         try
@@ -96,7 +96,7 @@ public static class HeldStart
 
     /// <summary>Lets the program of <paramref name="processId"/> go as the overload given its process does; one gone already
     /// said so.</summary>
-    public static async Task<string?> LetGoAsync(int processId, CancellationToken stop = default, Task? answered = null, bool sinceItStarted = false,
+    public static async Task<Words?> LetGoAsync(int processId, CancellationToken stop = default, Task? answered = null, bool sinceItStarted = false,
         TimeSpan? within = null)
     {
         Process process;
@@ -106,7 +106,7 @@ public static class HeldStart
         }
         catch (Exception gone) when (gone is ArgumentException or InvalidOperationException)
         {
-            return "it had ended";
+            return HadEnded;
         }
         using (process)
         {
@@ -117,7 +117,7 @@ public static class HeldStart
     /// <summary>Lets a program go (<see cref="LetGo"/>) once its port is open, as <see cref="AtPortAsync"/> waits for it.
     /// Null once let go, or once its runtime has <paramref name="answered"/> otherwise; else why not, a port that failed as
     /// it was asked (<see cref="DiagnosticsFailures"/>) said too. <paramref name="stop"/> throws.</summary>
-    public static async Task<string?> LetGoAsync(Process process, CancellationToken stop = default, Task? answered = null, bool sinceItStarted = false,
+    public static async Task<Words?> LetGoAsync(Process process, CancellationToken stop = default, Task? answered = null, bool sinceItStarted = false,
         TimeSpan? within = null)
     {
         string? refused = null;
@@ -129,9 +129,8 @@ public static class HeldStart
         {
             PortWait.Reached => refused,
             PortWait.Answered => null,
-            PortWait.Ended => "it ended before it could be let go",
-            _ => $"it is not a .NET program that can be reached: {(answered is null ? string.Empty : "no runtime in it answered, and ")}it opened no "
-                + $"diagnostic port within {Durations.Said(PortLimit)}",
+            PortWait.Ended => EndedFirst,
+            _ => answered is null ? Unreachable(Durations.Words(PortLimit)) : UnreachableUnanswered(Durations.Words(PortLimit)),
         };
     }
 

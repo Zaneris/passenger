@@ -124,7 +124,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         {
             Document = Document,
             IsReadOnly = true,
-            ReadOnlyWhy = Refusals.OutputReadOnly.Shown,
+            ReadOnlyWhy = Refusals.OutputReadOnly,
             LineCommentPrefix = null,
             ShowLineNumbers = false,
             ShowErrorStripe = false,
@@ -618,7 +618,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             {
                 Document = new TextDocument(),
                 IsReadOnly = true,
-                ReadOnlyWhy = Refusals.OutputReadOnly.Shown,
+                ReadOnlyWhy = Refusals.OutputReadOnly,
                 LineCommentPrefix = null,
                 ShowLineNumbers = false,
                 ShowErrorStripe = false,

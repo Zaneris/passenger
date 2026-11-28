@@ -18,13 +18,13 @@ public static partial class Refusals
     public static Words ZoomedAsFarAsItGoes(bool up) => up ? WindowAsLargeAsItGoes : WindowAsSmallAsItGoes;
 
     /// <summary>Closed tool windows keep their stripe icons or tabs, so Close is Hide.</summary>
-    public static Words ClosedKeepIcons => ClosedKeepIconsAt(SettingsDialog.PlaceOfPage(SettingsDialog.LayoutPage));
+    public static Words ClosedKeepIcons => ClosedKeepIconsAt(SettingsDialog.PlaceOf(SettingsDialog.LayoutPage));
 
     /// <summary>A regex stopped at its time limit, wherever that cuts an answer short (<see cref="TextSearch.RegexStopped"/>).</summary>
     public static Words RegexStopped => TextSearch.RegexStopped;
 
     /// <summary><see cref="RegexStopped"/> naming where it stopped: a file, or what it was matching.</summary>
-    public static Words RegexStoppedIn(string where) => TextSearch.RegexStoppedIn(where);
+    public static Words RegexStoppedIn(Words where) => TextSearch.RegexStoppedIn(where);
 
     /// <summary>The folder open is not trusted, so Passenger runs none of its code (<see cref="WorkspaceTrust"/>): no build,
     /// run, debug, test, profile, restore, Hot Reload, C# language server or previewer of its.</summary>
@@ -255,7 +255,7 @@ public static partial class Refusals
 
     /// <summary>What an edit did, and the files it left as they were for being edited meanwhile: "Renamed in 3 files, but not
     /// in A.cs and B.cs: they were edited meanwhile"; what it did alone where it left none.</summary>
-    public static Words EditedMeanwhile(string done, IReadOnlyList<string> files) =>
+    public static Words EditedMeanwhile(Words done, IReadOnlyList<string> files) =>
         files.Count == 0 ? done : DoneButNotIn(done, Plural.Listed(Words.Names(files)), files.Count);
 
     /// <summary>An edit said not applied to the files it left as they were for being edited meanwhile: "Extract Method was not
@@ -342,6 +342,16 @@ public static partial class Refusals
     /// <summary>An agent's act in Godot's editor whose addon is older than one that takes it.</summary>
     public static Words GodotAddonOlder(string project, int version) => GodotAddonOlderAt(project, version.ToString(CultureInfo.InvariantCulture));
 
+    /// <summary>A C# game's export Godot would build and carry none of the C# of, for want of the solution Godot takes it from
+    /// (<see cref="GodotProject.SolutionTaken"/>): one naming its project, or before Godot 4.6 one of the game's C# name, which
+    /// Make Godot's Solution makes.</summary>
+    public static Words GodotSolutionMissing(GodotProject game, string? version)
+    {
+        string folder = PathNames.Shown(game.SolutionFolder, null);
+        return GodotExecutables.FindsSolutionByProject(version) ? GodotSolutionNamesNone(folder, PathNames.Route(game.CSharpProject, game.SolutionFolder))
+            : GodotSolutionNotIn(version ?? string.Empty, folder, game.CSharpName);
+    }
+
     /// <summary>dotnet format, which Settings' C# formatter chose, ended with an exit code other than 0, saying why.</summary>
     public static Words DotnetFormatFailed(int exit, string said) => said.Length > 0
         ? DotnetFormatFailedSaying(exit.ToString(CultureInfo.InvariantCulture), said)
@@ -379,7 +389,7 @@ public static partial class Refusals
         string.Join(", ", lacking.Select(l => $"https://dotnet.microsoft.com/download/dotnet/{l.Version}").Distinct(StringComparer.Ordinal)));
 
     /// <summary>An Android app run where this machine (<paramref name="host"/>, "Linux on Arm64") builds none.</summary>
-    public static Words AndroidBuiltElsewhere(string host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
+    public static Words AndroidBuiltElsewhere(Words host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
 
     /// <summary>The Android workload listed no device or emulator, with how to get one: the SDK's avdmanager named where the SDK
     /// has it (<paramref name="avdManager"/>).</summary>

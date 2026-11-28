@@ -45,17 +45,17 @@ public partial class MainWindow
             IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(configuration.Project);
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             AspireSelection[] choices = resources.Select(resource => new AspireSelection(configuration.Project, resource))
                 .Where(selection => current.Aspire.FindService(selection)?.ProcessId is > 0).ToArray();
             if (choices.Length == 0)
             {
-                return "No running .NET services are available to profile";
+                return AspireWords.NoServicesToProfile;
             }
             AspireServiceDialog dialog = new(choices);
             AspireSelection? selected = await dialog.ShowDialog<AspireSelection?>(this);
-            return selected is null ? "Profiling was canceled" : await ProfileAspireServiceAsync(current, selected);
+            return selected is null ? AspireWords.ProfilingCanceled : await ProfileAspireServiceAsync(current, selected);
         }
         catch (Exception error) when (AspireFailure(error))
         {
@@ -303,7 +303,7 @@ public partial class MainWindow
     {
         IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(appHost, cancel);
         AspireResource selected = resources.FirstOrDefault(candidate => candidate.Name == resource)
-            ?? throw new InvalidOperationException("The selected Aspire resource is no longer available");
+            ?? throw new RefusedException(AspireWords.ResourceGone);
         return new(AspireClient.CanonicalAppHost(appHost), selected);
     }
 
@@ -341,20 +341,20 @@ public partial class MainWindow
     {
         if (session != current || current.IsEnded || !isCurrent())
         {
-            throw new InvalidOperationException("The selected resource or workspace changed");
+            throw new RefusedException(AspireWords.SelectionChanged);
         }
         AspireResourceCommand advertised = selection.Resource.Commands.FirstOrDefault(candidate => candidate.Name == command)
-            ?? throw new InvalidOperationException("The resource does not advertise this command");
+            ?? throw new RefusedException(AspireWords.CommandNotAdvertised);
         if (forAgent && advertised.HasArguments)
         {
-            throw new InvalidOperationException($"{advertised.DisplayName} asks for input the person gives: it runs from the Aspire window");
+            throw new RefusedException(AspireWords.CommandAsksInput(advertised.DisplayName));
         }
         AspireAppRun? app = current.Aspire.FindApp(selection.AppHostPath);
         if (app?.Interactions is not { } connection)
         {
             if (advertised.HasArguments)
             {
-                throw new InvalidOperationException("Run this AppHost through Passenger to use native command input dialogs");
+                throw new RefusedException(AspireWords.CommandNeedsOwnRun);
             }
             await AspireCli().ExecuteCommandAsync(selection.AppHostPath, selection.Resource, command, cancel);
             return "Resource command completed";
@@ -391,7 +391,7 @@ public partial class MainWindow
         {
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             (AspireAppRun app, AspireResourceRun service) = RunningOf(current, selection);
             return await DebugAspireRunningAsync(current, app, service, attach);
@@ -410,7 +410,7 @@ public partial class MainWindow
     private static (AspireAppRun App, AspireResourceRun Service) RunningOf(ProjectSession current, AspireSelection selection)
     {
         AspireAppRun app = current.Aspire.FindApp(selection.AppHostPath) is { IsTest: false } owned ? owned
-            : throw new InvalidOperationException(NotRunHere(selection.AppHostPath));
+            : throw new RefusedException(NotRunHere(selection.AppHostPath));
         AspireResourceRun service = current.Aspire.FindService(selection)
             ?? throw new RefusedException(Refusals.NotRunning(selection.Resource.DisplayName, app.Name));
         return (app, service);
@@ -447,7 +447,7 @@ public partial class MainWindow
         {
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             (AspireAppRun app, AspireResourceRun service) = RunningOf(current, selection);
             return await ProfileAspireRunningAsync(current, app, service);
@@ -486,7 +486,7 @@ public partial class MainWindow
         {
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             if (current.Aspire.FindService(selection) is { } running && current.Aspire.FindApp(selection.AppHostPath) is { } app)
             {
@@ -501,8 +501,7 @@ public partial class MainWindow
             if (session == current && !current.IsEnded)
             {
                 Aspire.Refresh();
-                Say(debugging ? $"Debugging {selection.Resource.DisplayName} of {owner} from its start: its AppHost was asked to start it"
-                    : $"Running {selection.Resource.DisplayName} of {owner} without the debugger: its AppHost was asked to start it");
+                Say(debugging ? AspireWords.DebuggingFromStart(selection.Resource.DisplayName, owner) : AspireWords.RunningFromStart(selection.Resource.DisplayName, owner));
             }
             return null;
         }
@@ -526,7 +525,7 @@ public partial class MainWindow
         IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(app.Configuration.Project, cancel);
         if (session != current || current.IsEnded || app.Stopping)
         {
-            throw new InvalidOperationException("The selected AppHost is no longer running");
+            throw new RefusedException(AspireWords.AppHostGone);
         }
         (AspireResourceRun Start, AspireSelection Selected)[] each = [.. starts.Select(start => (start, new AspireSelection(app.Configuration.Project,
             start.ResourceIn(resources) ?? throw new InvalidOperationException($"{((IRunService)start).Name} is not one resource of {app.Configuration.Name}"))))];
@@ -599,7 +598,7 @@ public partial class MainWindow
         IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(app.Configuration.Project, cancel);
         if (session != current || current.IsEnded || app.Stopping)
         {
-            throw new InvalidOperationException("The selected AppHost is no longer running");
+            throw new RefusedException(AspireWords.AppHostGone);
         }
         return One(resources.Select(resource => new AspireSelection(app.Configuration.Project, resource)), selection => current.Aspire.FindService(selection) == service)
             ?? throw new InvalidOperationException($"{((IRunService)service).Name} is no longer one resource of {app.Configuration.Name}");
@@ -621,7 +620,7 @@ public partial class MainWindow
         Containers.EngineState engine = await Engine.StateAsync(again: true, cancel: cancel);
         if (session != current || current.IsEnded)
         {
-            return Refusals.SolutionClosed.Shown;
+            return Refusals.SolutionClosed;
         }
         ShowAspireEngine(engine);
         FollowEngineForAspire(current);
@@ -646,8 +645,7 @@ public partial class MainWindow
         }
         aspireEngineSaid = engine.Problem;
         ShowEngine(engine);
-        Bottom.Aspire.SetContainerStatus(engine.Problem is { } problem ? $"Container resources cannot run: {problem}"
-            : $"{engine.EngineName} is running; Aspire reports each container's state and health.");
+        Bottom.Aspire.SetContainerStatus(engine.Problem is { } problem ? AspireWords.ContainersCannotRun(problem) : AspireWords.EngineRunning(engine.EngineName));
     }
 
     private IDisposable? aspireEngine;

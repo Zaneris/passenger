@@ -92,7 +92,8 @@ public static class ThemeSourceReads
         }
         Uri address = new(new Uri(place), path);
         string missing = $"{source.Shown} has no {path}{(source.Kind == ThemeSourceKind.GitHub ? " at its default branch, or is no public repository" : string.Empty)} ({address} answers 404)";
-        return await OutboundHttp.ReadAsync(Http, address, most, $"{source.Shown}'s {path}", missing, cancel);
+        (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, address, most, $"{source.Shown}'s {path}", missing, cancel);
+        return (bytes, why?.Shown);
     }
 
     private static (byte[]? Bytes, string? Why) FromFolder(string folder, string path, long most)

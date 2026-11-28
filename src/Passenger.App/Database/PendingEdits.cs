@@ -225,7 +225,7 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
     /// <summary>What a row is, as its menus name it: a Row, or a Document of a collection.</summary>
     public string Noun { get; init; } = "Row";
 
-    public override string? DeleteTitle(int rows) => Editable && Grows ? $"Delete {Plural.Noun(rows, Noun)}" : null;
+    public override Words? DeleteTitle(int rows) => Editable && Grows ? $"Delete {Plural.Noun(rows, Noun)}" : null;
 
     public override CellMark MarkOf(int row, int column)
     {

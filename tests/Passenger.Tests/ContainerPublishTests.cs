@@ -234,7 +234,7 @@ public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisp
             Assert.True(ended.Published is { } at && PathNames.Same(at, deploy), $"The publish says it landed in {ended.Published}, not in {deploy}");
             Assert.Equal($"Published {StandInAppHost.Name} to {Path.Combine(StandInAppHost.Name, "deploy")}: docker-compose.yaml", window.Status);
             Assert.Contains("standin-api:latest", Docker.Run("compose", "-f", compose, "config"), StringComparison.Ordinal);
-            Assert.Equal($"Publish {StandInAppHost.Name}", window.EditorArea.Commands.ToUndo(null)?.Name);
+            Assert.Equal($"Publish {StandInAppHost.Name}", window.EditorArea.Commands.ToUndo(null)?.Name.English);
 
             // Published again, the folder is the one it published to.
             AppHostPublishDialog again = window.ShowAppHostPublish(host)!;
@@ -280,7 +280,7 @@ public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisp
             Assert.True(ended.Succeeded, $"The AppHost was not published: {ended.Message}\n{string.Join('\n', ended.Output)}");
             Assert.True(binary.AsSpan().SequenceEqual(File.ReadAllBytes(certificate)), $"The publisher's binary file landed as {Convert.ToHexString(File.ReadAllBytes(certificate))}");
             Assert.True(text.AsSpan().SequenceEqual(File.ReadAllBytes(notes)), $"The publisher's text landed as {Convert.ToHexString(File.ReadAllBytes(notes))}");
-            Assert.Equal($"Publish {StandInAppHost.Name}", window.EditorArea.Commands.ToUndo(null)?.Name);
+            Assert.Equal($"Publish {StandInAppHost.Name}", window.EditorArea.Commands.ToUndo(null)?.Name.English);
 
             MigrationsTests.UndoFromExplorer(window, host);
             Ui.WaitFor(() => !File.Exists(compose), () => $"Undo to take away what the publish made: {window.Status}");
@@ -333,8 +333,9 @@ public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisp
             Assert.True(dialog.Steps.Select(s => s.Name).SequenceEqual(["publish", "deploy", "deploy-api"]),
                 $"The dialog offers {string.Join(", ", dialog.Steps.Select(s => s.Name))}, not publish, deploy and the Azure environment's last step: {dialog.StepsSaid}");
             Assert.Null(dialog.Steps[0].WhyNot);
-            foreach ((string name, string? why) in dialog.Steps.Skip(1))
+            foreach ((string name, Words? refused) in dialog.Steps.Skip(1))
             {
+                string? why = refused?.English;
                 Assert.True(why is not null && why.StartsWith(name, StringComparison.Ordinal) && why.Contains("the Azure CLI's login", StringComparison.Ordinal)
                     && why.Contains("az login", StringComparison.Ordinal),
                     $"{name}, which runs Azure's login step, was not refused naming the Azure CLI's missing login: {why ?? "offered"}");

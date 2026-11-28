@@ -17,33 +17,33 @@ public static class StepConversions
     private const NumberStyles EnumNumber = NumberStyles.AllowLeadingSign | NumberStyles.AllowTrailingWhite;
 
     /// <summary>.NET's types Reqnroll converts by their type converters, with the words for what each takes.</summary>
-    private static readonly Dictionary<string, (TypeConverter Converter, Type Type, string Noun, string? Detail)> Simple = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, (TypeConverter Converter, Type Type, Words Noun, Words? Detail)> Simple = new(StringComparer.Ordinal)
     {
-        ["System.Byte"] = (new ByteConverter(), typeof(byte), "a whole number", Range(byte.MinValue, byte.MaxValue)),
-        ["System.SByte"] = (new SByteConverter(), typeof(sbyte), "a whole number", Range(sbyte.MinValue, sbyte.MaxValue)),
-        ["System.Int16"] = (new Int16Converter(), typeof(short), "a whole number", Range(short.MinValue, short.MaxValue)),
-        ["System.UInt16"] = (new UInt16Converter(), typeof(ushort), "a whole number", Range(ushort.MinValue, ushort.MaxValue)),
-        ["System.Int32"] = (new Int32Converter(), typeof(int), "a whole number", Range(int.MinValue, int.MaxValue)),
-        ["System.UInt32"] = (new UInt32Converter(), typeof(uint), "a whole number", Range(uint.MinValue, uint.MaxValue)),
-        ["System.Int64"] = (new Int64Converter(), typeof(long), "a whole number", Range(long.MinValue, long.MaxValue)),
-        ["System.UInt64"] = (new UInt64Converter(), typeof(ulong), "a whole number", Range(ulong.MinValue, ulong.MaxValue)),
-        ["System.Single"] = (new SingleConverter(), typeof(float), "a number", null),
-        ["System.Double"] = (new DoubleConverter(), typeof(double), "a number", null),
-        ["System.Decimal"] = (new DecimalConverter(), typeof(decimal), "a number", null),
-        ["System.Boolean"] = (new BooleanConverter(), typeof(bool), "true or false", null),
-        ["System.Char"] = (new CharConverter(), typeof(char), "one character", null),
-        ["System.DateTime"] = (new DateTimeConverter(), typeof(DateTime), "a date", null),
-        ["System.DateTimeOffset"] = (new DateTimeOffsetConverter(), typeof(DateTimeOffset), "a date", null),
-        ["System.DateOnly"] = (new DateOnlyConverter(), typeof(DateOnly), "a date", null),
-        ["System.TimeSpan"] = (new TimeSpanConverter(), typeof(TimeSpan), "a time span", "like 1.02:30:00"),
-        ["System.TimeOnly"] = (new TimeOnlyConverter(), typeof(TimeOnly), "a time of day", null),
-        ["System.Version"] = (new VersionConverter(), typeof(Version), "a version", "like 1.2.3"),
-        ["System.Uri"] = (new UriTypeConverter(), typeof(Uri), "an address", null),
+        ["System.Byte"] = (new ByteConverter(), typeof(byte), StepWords.WholeNumber, Range(byte.MinValue, byte.MaxValue)),
+        ["System.SByte"] = (new SByteConverter(), typeof(sbyte), StepWords.WholeNumber, Range(sbyte.MinValue, sbyte.MaxValue)),
+        ["System.Int16"] = (new Int16Converter(), typeof(short), StepWords.WholeNumber, Range(short.MinValue, short.MaxValue)),
+        ["System.UInt16"] = (new UInt16Converter(), typeof(ushort), StepWords.WholeNumber, Range(ushort.MinValue, ushort.MaxValue)),
+        ["System.Int32"] = (new Int32Converter(), typeof(int), StepWords.WholeNumber, Range(int.MinValue, int.MaxValue)),
+        ["System.UInt32"] = (new UInt32Converter(), typeof(uint), StepWords.WholeNumber, Range(uint.MinValue, uint.MaxValue)),
+        ["System.Int64"] = (new Int64Converter(), typeof(long), StepWords.WholeNumber, Range(long.MinValue, long.MaxValue)),
+        ["System.UInt64"] = (new UInt64Converter(), typeof(ulong), StepWords.WholeNumber, Range(ulong.MinValue, ulong.MaxValue)),
+        ["System.Single"] = (new SingleConverter(), typeof(float), StepWords.Number, null),
+        ["System.Double"] = (new DoubleConverter(), typeof(double), StepWords.Number, null),
+        ["System.Decimal"] = (new DecimalConverter(), typeof(decimal), StepWords.Number, null),
+        ["System.Boolean"] = (new BooleanConverter(), typeof(bool), StepWords.TrueOrFalse, null),
+        ["System.Char"] = (new CharConverter(), typeof(char), StepWords.OneCharacter, null),
+        ["System.DateTime"] = (new DateTimeConverter(), typeof(DateTime), StepWords.Date, null),
+        ["System.DateTimeOffset"] = (new DateTimeOffsetConverter(), typeof(DateTimeOffset), StepWords.Date, null),
+        ["System.DateOnly"] = (new DateOnlyConverter(), typeof(DateOnly), StepWords.Date, null),
+        ["System.TimeSpan"] = (new TimeSpanConverter(), typeof(TimeSpan), StepWords.TimeSpanTaken, StepWords.Like(Words.Verbatim("1.02:30:00"))),
+        ["System.TimeOnly"] = (new TimeOnlyConverter(), typeof(TimeOnly), StepWords.TimeOfDay, null),
+        ["System.Version"] = (new VersionConverter(), typeof(Version), StepWords.Version, StepWords.Like(Words.Verbatim("1.2.3"))),
+        ["System.Uri"] = (new UriTypeConverter(), typeof(Uri), StepWords.Address, null),
     };
 
     /// <summary>Why Reqnroll's converter refuses a text as a parameter, in words saying what it takes: null where it takes
     /// the text, or where nothing is known of what its type takes.</summary>
-    public static string? Refusal(string text, StepParameter parameter, IReadOnlyList<StepTransformation> transformations, CultureInfo culture)
+    public static Words? Refusal(string text, StepParameter parameter, IReadOnlyList<StepTransformation> transformations, CultureInfo culture)
     {
         StepTransformation[] making = MakersOf(parameter, transformations);
         if (making.Any(t => Takes(t, text)) || Converts(text, parameter, culture) != false)
@@ -99,7 +99,7 @@ public static class StepConversions
         {
             return true;
         }
-        if (!Simple.TryGetValue(parameter.Type, out (TypeConverter Converter, Type Type, string Noun, string? Detail) simple))
+        if (!Simple.TryGetValue(parameter.Type, out (TypeConverter Converter, Type Type, Words Noun, Words? Detail) simple))
         {
             return null;
         }
@@ -179,35 +179,37 @@ public static class StepConversions
     };
 
     /// <summary>What a parameter takes, in words: the transformations making its type, else what its own conversion reads.</summary>
-    private static string Takes(StepParameter parameter, StepTransformation[] making, CultureInfo culture)
+    private static Words Takes(StepParameter parameter, StepTransformation[] making, CultureInfo culture)
     {
-        string type = TypeNames.Short(parameter.Type);
-        List<string> ways = [.. making.Select(t => $"text matching {StepExpressions.WholeText(t.Regex ?? ".*")}{(t.Method is { } method ? $" (made by {method})" : "")}")];
+        Words type = Words.Verbatim(TypeNames.Short(parameter.Type));
+        List<Words> ways = [.. making.Select(t => t.Method is { } method
+            ? StepWords.TextMatchingMadeBy(Words.Verbatim(StepExpressions.WholeText(t.Regex ?? ".*")), Words.Verbatim(method))
+            : StepWords.TextMatching(Words.Verbatim(StepExpressions.WholeText(t.Regex ?? ".*"))))];
         if (parameter.Unconverted)
         {
-            return ways.Count > 0 ? Plural.Either(ways) : $"a {type}, which only a [StepArgumentTransformation] makes from text, and none makes one";
+            return ways.Count > 0 ? Plural.Either(ways) : StepWords.OnlyTransformed(type);
         }
-        string nothing = parameter.Nullable ? ", or nothing" : "";
+        string nullable = parameter.Nullable ? "true" : "false";
         if (parameter.Members is { } names)
         {
-            ways.Add($"one of {type}'s names ({Plural.Either(names)}, in any letter case{(parameter.Nullable ? "" : ", spaces left out")}) or a number{nothing}");
+            ways.Add(StepWords.EnumNames(type, Plural.Either(Words.Names(names)), nullable));
         }
-        else if (Simple.TryGetValue(parameter.Type, out (TypeConverter Converter, Type Type, string Noun, string? Detail) simple))
+        else if (Simple.TryGetValue(parameter.Type, out (TypeConverter Converter, Type Type, Words Noun, Words? Detail) simple))
         {
-            string? detail = simple.Detail ?? parameter.Type switch
+            Words? detail = simple.Detail ?? parameter.Type switch
             {
-                "System.Single" or "System.Double" or "System.Decimal" => $"as {CultureNamed(culture)} writes one, like {1234.5m.ToString(culture)}",
-                "System.DateTime" or "System.DateTimeOffset" or "System.DateOnly" => $"as {CultureNamed(culture)} writes one, like {new DateTime(2024, 1, 31).ToString("d", culture)}",
-                "System.TimeOnly" => $"like {new TimeOnly(14, 30).ToString("t", culture)}",
+                "System.Single" or "System.Double" or "System.Decimal" => StepWords.AsCultureWrites(CultureNamed(culture), Words.Verbatim(1234.5m.ToString(culture))),
+                "System.DateTime" or "System.DateTimeOffset" or "System.DateOnly" => StepWords.AsCultureWrites(CultureNamed(culture), Words.Verbatim(new DateTime(2024, 1, 31).ToString("d", culture))),
+                "System.TimeOnly" => StepWords.Like(Words.Verbatim(new TimeOnly(14, 30).ToString("t", culture))),
                 _ => null,
             };
-            ways.Add(detail is null ? simple.Noun + nothing : $"{simple.Noun} ({detail}){nothing}");
+            ways.Add(detail is null ? StepWords.Takes(simple.Noun, nullable) : StepWords.TakesWithDetail(simple.Noun, detail, nullable));
         }
         return Plural.Either(ways);
     }
 
-    private static string CultureNamed(CultureInfo culture) => culture.Name.Length > 0 ? culture.Name : "the invariant culture";
+    private static Words CultureNamed(CultureInfo culture) => culture.Name.Length > 0 ? Words.Verbatim(culture.Name) : StepWords.InvariantCulture;
 
-    private static string Range<T>(T least, T most) where T : IFormattable =>
-        $"from {least.ToString(null, CultureInfo.InvariantCulture)} to {most.ToString(null, CultureInfo.InvariantCulture)}";
+    private static Words Range<T>(T least, T most) where T : IFormattable =>
+        StepWords.FromTo(Words.Verbatim(least.ToString(null, CultureInfo.InvariantCulture)), Words.Verbatim(most.ToString(null, CultureInfo.InvariantCulture)));
 }

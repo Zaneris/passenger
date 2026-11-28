@@ -5,7 +5,7 @@ namespace Passenger.Vcs;
 /// <summary>A working tree of a repository as git lists it: its folder, the commit it has checked out and its branch (none
 /// where detached), whether it is the repository's main one, and why it is locked or may be pruned (its folder gone),
 /// where it is.</summary>
-public sealed record WorktreeInfo(string Folder, string? Head, string? Branch, bool IsMain, string? Locked = null, string? Gone = null)
+public sealed record WorktreeInfo(string Folder, string? Head, string? Branch, bool IsMain, string? Locked = null, Words? Gone = null)
 {
     /// <summary>The name it is shown by: its folder's.</summary>
     public string Name => Path.GetFileName(Path.TrimEndingDirectorySeparator(Folder));
@@ -77,7 +77,7 @@ public static class Worktrees
         string? head = null;
         string? branch = null;
         string? locked = null;
-        string? gone = null;
+        Words? gone = null;
         foreach (string line in output.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
         {
             if (line.Length == 0)
@@ -107,7 +107,7 @@ public static class Worktrees
                     locked = value;
                     break;
                 case "prunable":
-                    gone = value.Length > 0 ? value : "its folder is gone";
+                    gone = value.Length > 0 ? Words.Verbatim(value) : GitWords.WorktreeFolderGone;
                     break;
             }
         }

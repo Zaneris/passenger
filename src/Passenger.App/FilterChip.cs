@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -13,7 +14,7 @@ public sealed class FilterChip : Border
     private readonly TextBlock words = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 
     /// <param name="clears">What the × is named and tipped (Clear Branch Filter).</param>
-    public FilterChip(string clears)
+    public FilterChip(Words clears)
     {
         Classes.Add(StyleClasses.Chip);
         IsVisible = false;

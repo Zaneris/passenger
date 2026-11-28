@@ -87,8 +87,8 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         string? runs = await BackgroundWork.Run(() => RuntimeConfig.Read(built)?.TargetFramework) ?? inputs.TargetFramework;
         if (HostApp(inputs, runs) is not { } designer)
         {
-            string why = NoHostApp(inputs, runs);
-            IdeLog.Write(IdeLog.Ide, $"Preview of {Path.GetFileName(preview.Document.Document.Path)}: {why}");
+            Words why = NoHostApp(inputs, runs);
+            IdeLog.Write(IdeLog.Ide, $"Preview of {Path.GetFileName(preview.Document.Document.Path)}: {why.English}");
             preview.Say(why);
             return null;
         }
@@ -101,7 +101,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         catch (Exception error) when (error is SocketException || ChildFailures.Of(error))
         {
             started.Dispose();
-            preview.Say($"The previewer could not start: {error.Message}");
+            preview.Say(XamlWords.CouldNotStart(Words.Verbatim(error.Message)));
             return null;
         }
     }
@@ -142,7 +142,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         IdeErrors.Observe(heard);
         HearEnd(started, [heard], () => Ended(started));
         starting = Stopwatch.StartNew();
-        preview.Say($"Starting the previewer on {Path.GetFileName(output)}…");
+        preview.Say(XamlWords.StartingPreviewerOn(Words.Verbatim(Path.GetFileName(output))));
         preview.Hold();
     }
 
@@ -189,7 +189,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         {
             if (!ended && !disposed)
             {
-                preview.Say($"The previewer's connection failed: {error.Message}");
+                preview.Say(XamlWords.ConnectionFailed(Words.Verbatim(error.Message)));
             }
         });
         opened.Start();
@@ -247,11 +247,11 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                     IdeErrors.Observe(from.Send(new ClientRenderInfoMessage { DpiX = scale, DpiY = scale }));
                 }
                 unplaced = preview.Error is null ? answered : null;
-                preview.Status = preview.Error is null ? "Live" : "The XAML did not load";
+                preview.Status = preview.Error is null ? XamlWords.Live : XamlWords.NotLoaded;
                 if (preview.Error is null && empty)
                 {
                     preview.Frame = null;
-                    preview.Status = "Nothing to draw: the root is 0 × 0 (hidden, or sized to content with none and no d:DesignWidth and d:DesignHeight)";
+                    preview.Status = XamlWords.EmptyRoot;
                     rescaled = null;
                     preview.Let();
                 }
@@ -274,7 +274,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                     unplaced = null;
                     IdeErrors.Observe(PlaceAsync(live, drawn));
                 }
-                preview.Status = "Live";
+                preview.Status = XamlWords.Live;
                 preview.Tell();
                 // The hold waits for a rescale's frame, and for a load's own frame over one of the window that load replaces.
                 if (unanswered.Count == 0 && (rescaled is not { } asked || Math.Abs(frame.DpiX - asked) <= 0.5))
@@ -343,14 +343,14 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
 
     /// <summary>What the host said of a XAML it could not load, with the line it names in the text it was sent, as the editor
     /// counts that text's lines (<see cref="XamlPreview.Where"/>), in place of the compiler's its message repeats.</summary>
-    private static string Describe(UpdateXamlResultMessage result, TextSnapshot sent)
+    private static Words Describe(UpdateXamlResultMessage result, TextSnapshot sent)
     {
         if (result.Exception is { } details)
         {
             string message = details.LineNumber is null ? details.Message : XamlDocument.Plain(details.Message);
-            return $"{details.ExceptionType}: {message}{XamlPreview.Where(sent, details.LineNumber, details.LinePosition)}";
+            return XamlPreview.Where(Words.Verbatim($"{details.ExceptionType}: {message}"), sent, details.LineNumber, details.LinePosition);
         }
-        return ChildResult.FirstLineOf(result.Error);
+        return Words.Verbatim(ChildResult.FirstLineOf(result.Error));
     }
 
     /// <summary>Has <paramref name="ended"/> run once on the window's thread after a previewer's process ends, an end
@@ -413,18 +413,19 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     }
 
     /// <summary>Why the project has no previewer host for the framework its build runs on, naming where it was looked for.</summary>
-    private static string NoHostApp(ProjectInputs inputs, string? runs)
+    private static Words NoHostApp(ProjectInputs inputs, string? runs)
     {
-        string project = Path.GetFileNameWithoutExtension(inputs.ProjectPath);
+        Words project = Words.Verbatim(Path.GetFileNameWithoutExtension(inputs.ProjectPath));
         if (!inputs.PackageFolders.TryGetValue("Avalonia", out string? package))
         {
             return inputs.AssetsFile is { } assets
-                ? $"{project}'s restore ({PathNames.Shown(assets, null)}) names no Avalonia package in the package cache: restore {project}, then build it"
-                : $"{project} has not been restored (no project.assets.json): build it to preview its XAML";
+                ? XamlWords.NotRestoredAvalonia(project, Words.Verbatim(PathNames.Shown(assets, null)))
+                : XamlWords.NotRestored(project);
         }
         string tools = Path.Combine(package, "tools");
         string[] frameworks = Directory.Exists(tools) ? [.. Directory.EnumerateDirectories(tools).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)] : [];
-        return $"No previewer for {runs ?? project} in {PathNames.Shown(tools, null)} (it has {(frameworks.Length == 0 ? "none" : string.Join(", ", frameworks))}): designer/Avalonia.Designer.HostApp.dll is looked for in each";
+        return XamlWords.NoHostApp(runs is null ? project : Words.Verbatim(runs), Words.Verbatim(PathNames.Shown(tools, null)),
+            frameworks.Length == 0 ? XamlWords.NoFrameworks : Words.Verbatim(string.Join(", ", frameworks)));
     }
 
     /// <summary>A tools/ folder's framework: its .NET for net5.0 and later and netcoreapp, and netstandard (Avalonia 11's

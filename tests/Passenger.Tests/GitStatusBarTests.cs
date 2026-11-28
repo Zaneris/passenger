@@ -67,7 +67,7 @@ public sealed class GitStatusBarTests : IDisposable
         string syncTip = ToolTip.GetTip(sync) as string ?? string.Empty;
         Assert.True(syncTip.Contains("2 incoming commits from origin/main, as last fetched", StringComparison.Ordinal)
             && syncTip.Contains("1 outgoing commit of main to push", StringComparison.Ordinal), $"The status bar's commits are told as: {syncTip}");
-        Assert.StartsWith("2 changed files to commit, 1 of them unversioned", ToolTip.GetTip(changes) as string ?? string.Empty, StringComparison.Ordinal);
+        Assert.StartsWith("2 changed files to commit, 1 of them unversioned", Ui.WordsOf(changes, ToolTip.TipProperty), StringComparison.Ordinal);
 
         // A save reads the files again, and the window coming to the front the history, but neither counts the commits again.
         int counted = window.Vcs.DivergenceCounts;
@@ -112,7 +112,7 @@ public sealed class GitStatusBarTests : IDisposable
         MainWindow window = Ui.OpenFolder(origin, languageServer: false);
         Button branch = window.FindControl<Button>("GitBranchButton")!;
         Ui.WaitFor(() => branch.IsEffectivelyVisible && Words(branch) == "main", () => $"the status bar's branch, where it says [{Words(branch)}]");
-        Assert.StartsWith("Git branch: main", ToolTip.GetTip(branch) as string ?? string.Empty, StringComparison.Ordinal);
+        Assert.StartsWith("Git branch: main", Ui.WordsOf(branch, ToolTip.TipProperty), StringComparison.Ordinal);
 
         string[] fromToolbar = Headers(OpenMenu(window, window.FindControl<Button>("BranchButton")!));
         Ui.Press(window, "Escape");

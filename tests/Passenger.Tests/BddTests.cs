@@ -145,6 +145,22 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.Equal(MarkerKind.Warning, undefined.Kind);
 
             CodeEditor editor = window.EditorArea.CodeEditor;
+            string unbound = Hover(window, editor, "a step nobody wrote");
+            Assert.True(unbound.Contains(undefined.Message, StringComparison.Ordinal) && unbound.Contains("No step definition binds this Given step", StringComparison.Ordinal),
+                $"The card on a step nobody wrote did not give its mark's words and why in English: {unbound}");
+            UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
+            try
+            {
+                string pseudo = Hover(window, editor, "a step nobody wrote");
+                Assert.True(pseudo.Contains("undefined-step: [Ñö šţéþ đéƒîñîţîöñ ƀîñđš ţĥîš šţéþ", StringComparison.Ordinal)
+                    && pseudo.Contains("Ñö šţéþ đéƒîñîţîöñ ƀîñđš ţĥîš Ĝîṽéñ šţéþ", StringComparison.Ordinal) && !pseudo.Contains("No step definition", StringComparison.Ordinal),
+                    $"The card on a step nobody wrote did not read its mark and why in the person's language, its code as written: {pseudo}");
+            }
+            finally
+            {
+                UiLanguage.Put(UiLanguage.English);
+            }
+
             string card = Hover(window, editor, "first number is 50");
             Assert.Contains("GivenTheFirstNumberIs", card, StringComparison.Ordinal);
             Assert.Contains("Keys the first number into the CalculatorStepDefinitions.", card, StringComparison.Ordinal);

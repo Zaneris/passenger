@@ -312,7 +312,7 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>Why Passenger's extension to the server (<see cref="RoslynExtension"/>) cannot be asked, or null when every
     /// handler of it is active.</summary>
-    public string? ExtensionProblem { get; private set; } = "the C# language server has not started";
+    public Words? ExtensionProblem { get; private set; } = LspWords.NotStarted;
 
     public JsonElement Capabilities { get; private set; }
 
@@ -521,7 +521,7 @@ public sealed class LanguageServer : IAsyncDisposable
             catch (LanguageServerFailed failed)
             {
                 // The server runs on without it.
-                server2.ExtensionProblem = $"the C# language server did not activate Passenger's extension: {failed.Reason}";
+                server2.ExtensionProblem = LspWords.ExtensionNotActivated(failed.Why);
             }
         }
         catch
@@ -598,6 +598,9 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>The connection to a server listening on a loopback port, tried while the program started to serve there
     /// runs, until it listens, <paramref name="limit"/> passes or the port is held where it cannot listen
     /// (<paramref name="taken"/>, asked each second); tried once where no program was started.</summary>
+    /// <summary>A port's number as its words name it, as written in every language.</summary>
+    private static Words Port(int port) => Words.Verbatim(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
     private static async Task<TcpClient> ConnectAsync(int port, Process? process, TimeSpan limit, Func<int, string?>? taken, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
@@ -615,19 +618,19 @@ public sealed class LanguageServer : IAsyncDisposable
             {
                 if (process is null)
                 {
-                    throw new LanguageServerFailed($"nothing listens on port {port}", LspMethods.Initialize, refused) { Ended = true };
+                    throw new LanguageServerFailed(LspWords.NothingListens(Port(port)), LspMethods.Initialize, refused) { Ended = true };
                 }
                 if (!DotnetProcesses.Runs(process))
                 {
-                    throw new LanguageServerFailed($"it ended ({ExitCodes.Said(process.ExitCode)}) before it listened on port {port}", LspMethods.Initialize, refused) { Ended = true };
+                    throw new LanguageServerFailed(LspWords.EndedBeforeListening(ExitCodes.Words(process.ExitCode), Port(port)), LspMethods.Initialize, refused) { Ended = true };
                 }
                 if (tries % 10 == 0 && taken?.Invoke(port) is { } holder)
                 {
-                    throw new LanguageServerFailed($"port {port} was taken by {holder} before it listened there", LspMethods.Initialize, refused) { PortTaken = true };
+                    throw new LanguageServerFailed(LspWords.PortTaken(Port(port), holder), LspMethods.Initialize, refused) { PortTaken = true };
                 }
                 if (Stopwatch.GetElapsedTime(began) > limit)
                 {
-                    throw new LanguageServerFailed($"it did not listen on port {port} in {Durations.Said(limit)}", LspMethods.Initialize, refused);
+                    throw new LanguageServerFailed(LspWords.DidNotListen(Port(port), Durations.Words(limit)), LspMethods.Initialize, refused);
                 }
             }
             finally
@@ -936,7 +939,7 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             if (Refused(method))
             {
-                throw new LanguageServerFailed("the language server refused it: as a test asked", method);
+                throw new LanguageServerFailed(LspWords.ServerRefused(Words.Verbatim("as a test asked")), method);
             }
             if (Held(method, parameters, answered: false) is { } unsent)
             {
@@ -982,10 +985,10 @@ public sealed class LanguageServer : IAsyncDisposable
     private LanguageServerFailed? Failure(string method, Exception error, CancellationToken cancel) => error switch
     {
         OperationCanceledException when cancel.IsCancellationRequested => null,
-        OperationCanceledException => new LanguageServerFailed("the language server cancelled it", method, error) { Cancelled = true },
+        OperationCanceledException => new LanguageServerFailed(LspWords.ServerCancelled, method, error) { Cancelled = true },
         ConnectionLostException or ObjectDisposedException or IOException => new LanguageServerFailed(
-            killed ? "the language server stopped responding, so it was ended" : "the language server stopped before it answered", method, error) { Ended = true },
-        RemoteRpcException refused => new LanguageServerFailed($"the language server refused it: {refused.Message.Split('\n')[0].Trim()}", method, error)
+            killed ? LspWords.StoppedResponding : LspWords.StoppedBeforeAnswering, method, error) { Ended = true },
+        RemoteRpcException refused => new LanguageServerFailed(LspWords.ServerRefused(refused.Message.Split('\n')[0].Trim()), method, error)
         {
             Outdated = refused is RemoteInvocationException { ErrorCode: ContentModified },
         },

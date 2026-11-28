@@ -149,7 +149,7 @@ public sealed class BranchesPanel : DockPanel
         });
         search = SearchBox.Of("Filter branches and tags");
         search.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        search.TextChanged += (_, _) => Show();
+        TypedText.Hear(search, Show);
         newBranch = ToolButtons.Of(IconKeys.Add, "New Branch…", () => Request(NewBranchRequested, WhyNotFrom));
         update = ToolButtons.Of(IconKeys.Update, "Update Selected", () =>
         {
@@ -268,7 +268,7 @@ public sealed class BranchesPanel : DockPanel
         string it = Quoted(branch.Name);
         bool isCurrent = branch.IsCurrent;
         List<Control> items = [];
-        void Add(string header, Action run, string? whyNot = null) => items.Add(ListMenus.Item(header, run, whyNot));
+        void Add(string header, Action run, Words? whyNot = null) => items.Add(ListMenus.Item(header, run, whyNot));
         string? detached = (current is null ? Refusals.Detached : null)?.Shown;
         void Separate()
         {
@@ -343,7 +343,7 @@ public sealed class BranchesPanel : DockPanel
     public IReadOnlyList<Control> WorktreeMenu(WorktreeInfo worktree)
     {
         string? here = IsThisWindows(worktree) ? $"This window shows {worktree.Name}" : null;
-        string? gone = worktree.Gone is { } why ? $"{worktree.Name} cannot be opened: {why}" : null;
+        string? gone = worktree.Gone is { } why ? $"{worktree.Name} cannot be opened: {why.English}" : null;
         return
         [
             ListMenus.Item("Open in New Window", () => OpenWorktreeRequested?.Invoke(this, (worktree, true)), here ?? gone),
@@ -376,7 +376,7 @@ public sealed class BranchesPanel : DockPanel
 
     /// <summary>A menu's item greyed once what it does is found refused (a checkout writing out a file git cannot here), its
     /// tip saying why.</summary>
-    private static async Task GreyWhenRefusedAsync(MenuItem item, Task<string?> refused)
+    private static async Task GreyWhenRefusedAsync(MenuItem item, Task<Words?> refused)
     {
         if (await refused is { } why)
         {

@@ -1,3 +1,4 @@
+using Passenger.Xaml.Features;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -34,7 +35,7 @@ public sealed record ResourceFile(string Path, string Culture, ResourceFormat Fo
     public string Name => System.IO.Path.GetFileName(Path);
 
     /// <summary>The language as a person reads it ("French", "French (Canada)"), or "the neutral language" for the neutral file.</summary>
-    public string Language => Culture.Length == 0 ? "the neutral language" : ResourceFiles.LanguageOf(Culture);
+    public Words Language => Culture.Length == 0 ? LocalizationWords.NeutralLanguage : Words.Verbatim(ResourceFiles.LanguageOf(Culture));
 
     /// <summary>A key's entry, as ResourceManager looks it up (its letter case counts); the first of two of one name.</summary>
     public ResourceEntry? Entry(string key) => Entries.FirstOrDefault(e => e.Name == key);
@@ -86,22 +87,28 @@ public sealed record ResourceSet(string BasePath, IReadOnlyList<ResourceFile> Fi
 
     /// <summary>What a key is in each language, the neutral file's first: its value, or that it has none, is not
     /// translated yet or wants review.</summary>
-    public IReadOnlyList<string> Languages(string key)
+    public IReadOnlyList<Words> Languages(string key)
     {
-        List<string> lines = [];
+        List<Words> lines = [];
         if (Neutral is { } neutral)
         {
-            lines.Add(neutral.Entry(key) is { } given ? $"neutral: {given.Value}" : $"neutral: none ({neutral.Name})");
+            lines.Add(neutral.Entry(key) is { } given ? LocalizationWords.NeutralValue(given.Value ?? string.Empty) : LocalizationWords.NeutralNone(neutral.Name));
         }
         foreach (string culture in Cultures)
         {
             (ResourceFile file, ResourceEntry? entry, bool translated) = In(culture, key);
-            lines.Add(translated ? $"{culture}: {entry!.Value}" + (entry.State is { } state && state.StartsWith("needs-review", StringComparison.Ordinal) ? " (needs review)" : string.Empty)
-                : entry is not null ? $"{culture}: not translated yet ({file.Name})"
-                : $"{culture}: none ({file.Name})");
+            lines.Add(translated ? entry!.State is { } state && state.StartsWith("needs-review", StringComparison.Ordinal)
+                    ? LocalizationWords.CultureValueToReview(culture, entry.Value!) : LocalizationWords.CultureValue(culture, entry.Value!)
+                : entry is not null ? LocalizationWords.CultureNotTranslated(culture, file.Name)
+                : LocalizationWords.CultureNone(culture, file.Name));
         }
         return lines;
     }
+
+    /// <summary>The hover card on a key read through <paramref name="type"/>: the key and the class (with the resource's
+    /// name where it is not the class's), then each language's line (<see cref="Languages"/>); C#'s and XAML's alike.</summary>
+    public Words Card(string key, string type) =>
+        Languages(key).Prepend(LocalizationWords.KeyCard(key, Name == type ? type : $"{type}, {Name}")).Aggregate(Clauses.Below);
 }
 
 /// <summary>A key a language of a resource lacks: the key, the resource's base path, the file to give it in, the culture,
@@ -109,7 +116,7 @@ public sealed record ResourceSet(string BasePath, IReadOnlyList<ResourceFile> Fi
 public sealed record ResourceGap(string Key, string BasePath, ResourceFile File, string Culture, bool Untranslated)
 {
     /// <summary>The words of a warning of it.</summary>
-    public string Message => Untranslated ? $"'{Key}' is not translated to {File.Language} yet ({File.Name})" : $"'{Key}' has no {File.Language} translation ({File.Name})";
+    public Words Message => Untranslated ? XamlDiagnosticWords.NotTranslatedYet(Key, File.Language, File.Name) : XamlDiagnosticWords.NoTranslation(Key, File.Language, File.Name);
 }
 
 /// <summary>A resource's files found and read: where a resource's files are by its base path (<see cref="Of"/>) or by the

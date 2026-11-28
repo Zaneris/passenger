@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Passenger.App.Containers;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Host;
 using Passenger.Workspace;
 
@@ -152,7 +153,7 @@ public sealed class PublishDialog : IdeWindow
                 IdeErrors.Observe(LoadAsync(Chosen));
             }
         };
-        nameBox.TextChanged += (_, _) => Changed();
+        TypedText.Hear(nameBox, () => Changed());
         targetBox.SelectionChanged += (_, _) =>
         {
             if (!filling)
@@ -160,7 +161,7 @@ public sealed class PublishDialog : IdeWindow
                 // A new profile's offered name follows what it publishes, a name typed kept.
                 if (Chosen is null && ProfileName == PublishProfiles.NewName(profiles, !Container))
                 {
-                    nameBox.Text = PublishProfiles.NewName(profiles, Container);
+                    TypedText.Set(nameBox, PublishProfiles.NewName(profiles, Container));
                 }
                 ShowTarget();
                 Changed();
@@ -168,7 +169,7 @@ public sealed class PublishDialog : IdeWindow
         };
         foreach (TextBox box in (TextBox[])[repositoryBox, tagBox, runtimesBox, registryBox])
         {
-            box.TextChanged += (_, _) => Changed();
+            TypedText.Hear(box, () => Changed());
         }
         configurationBox.SelectionChanged += (_, _) => Changed(evaluate: true);
         frameworkBox.SelectionChanged += (_, _) => Changed(evaluate: true);
@@ -194,15 +195,11 @@ public sealed class PublishDialog : IdeWindow
             }
             Changed(evaluate: true);
         };
-        folderBox.TextChanged += (_, _) =>
+        TypedText.Hear(folderBox, () =>
         {
-            // Raised after the text is set, so the folder the dialog showed itself is told from one typed by its text.
-            if (folderBox.Text != shownFolder)
-            {
-                folderNamed = true;
-            }
+            folderNamed = true;
             Changed();
-        };
+        });
         foreach (CheckBox box in (CheckBox[])[singleFileBox, readyToRunBox, trimBox])
         {
             box.IsCheckedChanged += (_, _) => Changed();
@@ -460,7 +457,7 @@ public sealed class PublishDialog : IdeWindow
             profileBox.SelectedItem = items.FirstOrDefault(i => i.Tag is PublishProfileFile p && string.Equals(p.Name, chosen, StringComparison.OrdinalIgnoreCase) && p.Remote is null)
                 ?? items.FirstOrDefault(i => i.Tag is PublishProfileFile { Remote: null })
                 ?? items[^1];
-            nameBox.Text = PublishProfiles.NewName(profiles, Container);
+            TypedText.Set(nameBox, PublishProfiles.NewName(profiles, Container));
         }
         finally
         {
@@ -560,10 +557,10 @@ public sealed class PublishDialog : IdeWindow
             {
                 Container = options.Image is not null;
             }
-            repositoryBox.Text = options.Image?.Repository ?? string.Empty;
-            tagBox.Text = options.Image?.Tag ?? string.Empty;
-            runtimesBox.Text = options.Image?.Runtimes ?? string.Empty;
-            registryBox.Text = options.Image?.Registry ?? string.Empty;
+            TypedText.Set(repositoryBox, options.Image?.Repository ?? string.Empty);
+            TypedText.Set(tagBox, options.Image?.Tag ?? string.Empty);
+            TypedText.Set(runtimesBox, options.Image?.Runtimes ?? string.Empty);
+            TypedText.Set(registryBox, options.Image?.Registry ?? string.Empty);
             if (answer.Values.GetValueOrDefault(MSBuildNames.AssemblyName) is { Length: > 0 } assembly)
             {
                 repositoryBox.PlaceholderText = assembly.ToLowerInvariant().Replace(' ', '-');
@@ -606,10 +603,12 @@ public sealed class PublishDialog : IdeWindow
         string repository = ImageName.Trim() is { Length: > 0 } named ? named : repositoryBox.PlaceholderText ?? string.Empty;
         string[] tags = Several(ImageTag) is { Length: > 0 } given ? given.Split(';') : ["latest"];
         string[] platforms = Several(Runtimes) is { Length: > 0 } runtimes ? runtimes.Split(';') : [];
-        string made = Plural.Listed([.. tags.Select(tag => $"{repository}:{tag}")]) + (platforms.Length > 0 ? $" for {Plural.Listed(platforms)}" : string.Empty);
-        imageSaid.Text = Registry.Trim() is { Length: > 0 } registry
-            ? $"Pushes {RegistryLogins.HostOf(registry)}/{made} {RegistryLogins.With(registry)}"
-            : $"Makes {made} in the engine on this machine";
+        Words images = Plural.Listed(Words.Names(tags.Select(tag => $"{repository}:{tag}")));
+        Words made = platforms.Length > 0 ? BuildWords.ImagesFor(images, Plural.Listed(Words.Names(platforms))) : images;
+        ShownWords.Set(imageSaid, TextBlock.TextProperty, Registry.Trim() is { Length: > 0 } registry
+            ? RegistryLogins.GivenLogin() is { } login ? BuildWords.PushesWithLogin(RegistryLogins.HostOf(registry), made, login.User, login.Password)
+            : BuildWords.PushesWithDockerLogin(RegistryLogins.HostOf(registry), made)
+            : BuildWords.MakesInEngine(made));
         command.Text = $"dotnet publish {ChildProcesses.Quote(System.IO.Path.GetRelativePath(open, project.Path))} {string.Join(' ', request.Command().Select(ChildProcesses.Quote))}";
         if (folderNamed)
         {
@@ -698,7 +697,7 @@ public sealed class PublishDialog : IdeWindow
     private void ShowFolder(string folder)
     {
         shownFolder = folder;
-        folderBox.Text = folder;
+        TypedText.Set(folderBox, folder);
     }
 
     private static void Choose(ComboBox box, string value) =>

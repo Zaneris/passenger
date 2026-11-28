@@ -209,7 +209,7 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            string said = $"Find Code Clones failed: {failed.Reason}";
+            Words said = SharedWords.Failed(ActionTitles.FindClones, failed.Why);
             work.Tell(false, said);
             Refuse(said);
             return null;

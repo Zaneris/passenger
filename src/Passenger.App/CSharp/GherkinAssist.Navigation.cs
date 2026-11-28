@@ -38,14 +38,14 @@ internal sealed partial class GherkinAssist
                         card.AddText(summary);
                     }
                 }
-                card.AddText(match.Bindings.Count > 1 ? "Each example of the outline binds one of these" : $"The step definition that binds this {step.Kind} step");
+                card.AddText(match.Bindings.Count > 1 ? BddWords.StepCardExamples : BddWords.StepCardBound(step.Kind.ToString()));
                 break;
             case MatchStatus.Ambiguous:
                 card.AddCode(string.Join('\n', match.Bindings.Select(b => b.Binding.Shown)));
-                card.AddText("Several step definitions bind this step equally: Reqnroll refuses to run it");
+                card.AddText(BddWords.StepCardAmbiguous);
                 break;
             default:
-                card.AddText($"No step definition binds this {step.Kind} step{(match.Why is { } why ? $": {why}" : string.Empty)}");
+                card.AddText(match.Why is { } why ? BddWords.StepCardUnboundWhy(step.Kind.ToString(), why) : BddWords.StepCardUnbound(step.Kind.ToString()));
                 break;
         }
         return true;

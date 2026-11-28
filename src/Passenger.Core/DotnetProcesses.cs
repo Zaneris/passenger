@@ -327,11 +327,11 @@ public static partial class DotnetProcesses
     /// other program may read it, even a program of its own user's, its executable signed with the hardened runtime and
     /// without the get-task-allow entitlement, as an app notarized for release is (Godot's own builds among them). Null
     /// where it may be read or it cannot be asked.</summary>
-    public static unsafe string? WhyUnreadable(int id)
+    public static unsafe Words? WhyUnreadable(int id)
     {
         if (OperatingSystem.IsWindows())
         {
-            return Runs32Bit(id) ? $"process {id} {RunsAs32Bit}, whose runtime's reader of its memory this 64-bit Passenger cannot load" : null;
+            return Runs32Bit(id) ? Unreadable32Bit(id.ToString(CultureInfo.InvariantCulture)) : null;
         }
         if (!OperatingSystem.IsMacOS())
         {
@@ -344,9 +344,8 @@ public static partial class DotnetProcesses
         }
         string? executable = Libc.ExecutableOf(id);
         // An app's executable is its bundle's, which is what is signed.
-        string named = executable is null ? $"process {id}" : PathNames.Shown(MacBundles.Of(executable) ?? executable, null);
-        return $"{named} is signed with macOS's hardened runtime and without the com.apple.security.get-task-allow entitlement, so macOS lets no other "
-            + "program read its memory: signed again with that entitlement (as a native debugger needs), or run on Linux or Windows, it can be";
+        Words named = executable is null ? ProcessNumbered(id.ToString(CultureInfo.InvariantCulture)) : PathNames.Shown(MacBundles.Of(executable) ?? executable, null);
+        return UnreadableHardened(named);
     }
 
     /// <summary>csops' question of a process's code signing flags (CS_OPS_STATUS), and the flags of the hardened runtime
@@ -882,9 +881,6 @@ public static partial class DotnetProcesses
         (string user, bool mine) = Owner(process);
         return new DotnetProcess(id, name, WindowsCommandLine(process) ?? string.Empty, user, mine);
     }
-
-    /// <summary>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it.</summary>
-    public const string RunsAs32Bit = "runs as a 32-bit (x86) program";
 
     /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (an x86 program's apphost, or the x86 dotnet);
     /// false where it does not, it is gone or Windows will not say, and off Windows.</summary>

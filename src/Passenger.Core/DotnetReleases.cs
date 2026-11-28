@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
@@ -14,7 +15,7 @@ public sealed record SdkWanted(string? Version = null, string? RollForward = nul
     public bool TakesPrerelease => AllowPrerelease != false || (Version is { } asked && VersionOrder.IsPrerelease(asked));
 
     /// <summary>As a person is told what is installed: the version asked, the channel's newest, or the newest there is.</summary>
-    public string Shown => Version ?? (Channel is { } channel ? $".NET {channel}'s newest" : "the newest supported");
+    public Words Named => Version ?? (Channel is { } channel ? DotnetReleases.ChannelNewest(channel) : DotnetReleases.NewestSupported);
 }
 
 /// <summary>An SDK to install: its version, the runtime it carries, its archive for this system and the SHA-512 Microsoft
@@ -37,7 +38,7 @@ public sealed record DotnetChannel(string Version, string Support, Uri Releases)
 
 /// <summary>Microsoft's release metadata of .NET, read through <see cref="OutboundHttp"/>: the index of its channels, and
 /// each channel's releases.json naming every SDK with its archive for each system and that archive's SHA-512.</summary>
-public static class DotnetReleases
+public static partial class DotnetReleases
 {
     /// <summary>Where the metadata is read, in place of Microsoft's: the address of a folder holding releases-index.json.</summary>
     [IdentifierHome]
@@ -92,11 +93,11 @@ public static class DotnetReleases
     }
 
     /// <summary>Why no SDK is chosen for what is wanted, in words a person reads.</summary>
-    public static string NonePublished(SdkWanted wanted, string system) => $"Microsoft publishes no .NET SDK {wanted.Shown} for {system}" + wanted switch
+    public static Words NonePublished(SdkWanted wanted, string system) => wanted switch
     {
-        { RollForward: { } roll } => $" (global.json's rollForward {roll})",
-        { Channel: not null, TakesPrerelease: false } => " but prereleases, which global.json's allowPrerelease refuses",
-        _ => string.Empty,
+        { RollForward: { } roll } => NoneRolling(wanted.Named, system, roll),
+        { Channel: not null, TakesPrerelease: false } => NoneReleased(wanted.Named, system),
+        _ => NoneForSystem(wanted.Named, system),
     };
 
     /// <summary>The channels the index lists, as it orders them (newest first).</summary>
@@ -262,7 +263,7 @@ public static class DotnetReleases
     {
         if (!WebAddress.Secure(uri))
         {
-            throw new DotnetInstallFailed($"{uri} would be read over {uri.Scheme}, not HTTPS");
+            throw new DotnetInstallFailed(ReadOverInsecure(uri.ToString(), uri.Scheme));
         }
         try
         {
@@ -270,37 +271,41 @@ public static class DotnetReleases
             using HttpResponseMessage response = await Http.SendAsync(request, cancel).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                throw new DotnetInstallFailed($"{uri} answered {(int)response.StatusCode} {response.ReasonPhrase}");
+                throw new DotnetInstallFailed(Answered(uri.ToString(), ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture), response.ReasonPhrase ?? string.Empty));
             }
             await using Stream body = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
             return await JsonDocument.ParseAsync(body, cancellationToken: cancel).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            throw new DotnetInstallFailed($"{uri} gave no answer in time");
+            throw new DotnetInstallFailed(NoAnswerInTime(uri.ToString()));
         }
         catch (Exception error) when (error is HttpRequestException or IOException)
         {
-            throw new DotnetInstallFailed($"{uri} could not be read: {error.Message}", error);
+            throw new DotnetInstallFailed(Unreadable(uri.ToString(), error.Message), error);
         }
         catch (JsonException error)
         {
-            throw new DotnetInstallFailed($"{uri} is not .NET's release metadata: {error.Message}", error);
+            throw new DotnetInstallFailed(NotMetadata(uri.ToString(), error.Message), error);
         }
     }
 }
 
-/// <summary>A .NET SDK not installed, in words a person reads: the metadata or archive did not come, did not read, was not
-/// what Microsoft publishes (its SHA-512), or could not be written.</summary>
-public sealed class DotnetInstallFailed : Exception
+/// <summary>A .NET SDK not installed, in words a person reads (<see cref="Why"/>, its message their English): the metadata or
+/// archive did not come, did not read, was not what Microsoft publishes (its SHA-512), or could not be written.</summary>
+public sealed class DotnetInstallFailed : Exception, IWordedFailure
 {
-    public DotnetInstallFailed(string reason)
-        : base(reason)
+    public DotnetInstallFailed(Words reason)
+        : base(reason.English)
     {
+        Why = reason;
     }
 
-    public DotnetInstallFailed(string reason, Exception inner)
-        : base(reason, inner)
+    public DotnetInstallFailed(Words reason, Exception inner)
+        : base(reason.English, inner)
     {
+        Why = reason;
     }
+
+    public Words Why { get; }
 }

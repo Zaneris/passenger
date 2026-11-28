@@ -27,7 +27,7 @@ public class SeparatorChangesTests
     {
         (string before, string after, string said) = row;
         
-                Assert.Equal(said, LineDiff.SeparatorChanges(before, after, storedAlike: false));
+                Assert.Equal(said, LineDiff.SeparatorChanges(before, after, storedAlike: false)?.English);
     });
 
     private void Texts_whose_lines_alike_keep_their_separators_have_none_changed() => Cases.Each<(string before, string after)>(
@@ -59,13 +59,13 @@ public class SeparatorChangesTests
     {
         (string before, string after, string? said) = row;
         
-                Assert.Equal(said, LineDiff.SeparatorChanges(before, after, storedAlike: true));
+                Assert.Equal(said, LineDiff.SeparatorChanges(before, after, storedAlike: true)?.English);
     });
 
     private void A_changed_lines_separator_goes_with_its_change_and_only_the_lines_alike_are_counted()
     {
         // Line b changed; a and c turned CRLF, and the lines around the change keep their pairs.
-        Assert.Equal("Line separators changed: 2 lines from LF to CRLF", LineDiff.SeparatorChanges("a\nb\nc\n", "a\r\nB\r\nc\r\n", storedAlike: false));
-        Assert.Equal("Line separators changed: 2 lines from LF to CRLF", LineDiff.SeparatorChanges("a\nb\nc\nd\n", "a\r\nx\ny\nc\nd\r\n", storedAlike: false));
+        Assert.Equal("Line separators changed: 2 lines from LF to CRLF", LineDiff.SeparatorChanges("a\nb\nc\n", "a\r\nB\r\nc\r\n", storedAlike: false)?.English);
+        Assert.Equal("Line separators changed: 2 lines from LF to CRLF", LineDiff.SeparatorChanges("a\nb\nc\nd\n", "a\r\nx\ny\nc\nd\r\n", storedAlike: false)?.English);
     }
 }

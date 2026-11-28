@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DidNotAnswer" xml:space="preserve">
+    <value>{feed} did not answer: {why}</value>
+    <comment>The status bar where a NuGet feed did not answer while completion listed a package's versions; {feed} names it.</comment>
+  </data>
+  <data name="FolderFeeds" xml:space="preserve">
+    <value>The folder's NuGet feeds</value>
+    <comment>The NuGet feeds a folder's nuget.config files enable, as one did not answer.</comment>
+  </data>
+  <data name="CouldNotEvaluate" xml:space="preserve">
+    <value>MSBuild could not evaluate {file}: {why}</value>
+    <comment>The status bar where an MSBuild file's project could not be evaluated.</comment>
+  </data>
+  <data name="VulnerableDeprecated" xml:space="preserve">
+    <value>{severity} vulnerability, deprecated</value>
+    <comment>A package version's note in completion: its gravest known vulnerability's severity (as NuGet names it), and deprecated.</comment>
+  </data>
+  <data name="SeverityVulnerability" xml:space="preserve">
+    <value>{severity} severity vulnerability</value>
+    <comment>A package version's note in completion: its gravest known vulnerability's severity, as NuGet names it.</comment>
+  </data>
+  <data name="Deprecated" xml:space="preserve">
+    <value>Deprecated</value>
+    <comment>A package version's note in completion: deprecated.</comment>
+  </data>
+  <data name="Prerelease" xml:space="preserve">
+    <value>prerelease</value>
+    <comment>A package version's note in completion: a prerelease.</comment>
+  </data>
+  <data name="Property" xml:space="preserve">
+    <value>MSBuild property</value>
+    <comment>An MSBuild file's hover card: the name is a property.</comment>
+  </data>
+  <data name="PropertyUnset" xml:space="preserve">
+    <value>MSBuild property, not set in this project</value>
+    <comment>An MSBuild file's hover card: a property the project's evaluation does not set.</comment>
+  </data>
+  <data name="PropertyFrom" xml:space="preserve">
+    <value>MSBuild property, {origin}</value>
+    <comment>An MSBuild file's hover card: a property and where its value came from.</comment>
+  </data>
+  <data name="GlobalProperty" xml:space="preserve">
+    <value>a global property</value>
+    <comment>Where an MSBuild property's value came from: the command line's.</comment>
+  </data>
+  <data name="FromEnvironment" xml:space="preserve">
+    <value>from an environment variable</value>
+    <comment>Where an MSBuild property's value came from: the environment.</comment>
+  </data>
+  <data name="Reserved" xml:space="preserve">
+    <value>reserved, set by MSBuild</value>
+    <comment>Where an MSBuild property's value came from: one of MSBuild's reserved properties.</comment>
+  </data>
+  <data name="SetIn" xml:space="preserve">
+    <value>set in {place}</value>
+    <comment>Where an MSBuild property's value came from: the file and line that last set it.</comment>
+  </data>
+  <data name="SetInOver" xml:space="preserve">
+    <value>set in {place} (over {count, plural, one {# earlier definition} other {# earlier definitions}})</value>
+    <comment>Where an MSBuild property's value came from: the file and line that last set it, over others.</comment>
+  </data>
+  <data name="SetByMSBuild" xml:space="preserve">
+    <value>set by MSBuild</value>
+    <comment>Where an MSBuild property's value came from: MSBuild itself.</comment>
+  </data>
+  <data name="Metadata" xml:space="preserve">
+    <value>MSBuild item metadata</value>
+    <comment>An MSBuild file's hover card: the name is an item's metadata.</comment>
+  </data>
+  <data name="Target" xml:space="preserve">
+    <value>MSBuild target</value>
+    <comment>An MSBuild file's hover card: the name is a target.</comment>
+  </data>
+  <data name="TargetIn" xml:space="preserve">
+    <value>MSBuild target, defined in {place}</value>
+    <comment>An MSBuild file's hover card: a target and where it is defined.</comment>
+  </data>
+  <data name="TargetInMore" xml:space="preserve">
+    <value>MSBuild target, defined in {place} (and {count, plural, one {# other place} other {# other places}})</value>
+    <comment>An MSBuild file's hover card: a target defined in several places.</comment>
+  </data>
+  <data name="TargetNowhere" xml:space="preserve">
+    <value>MSBuild target, defined nowhere this project imports</value>
+    <comment>An MSBuild file's hover card: a target no file the project imports defines.</comment>
+  </data>
+  <data name="Task" xml:space="preserve">
+    <value>MSBuild task</value>
+    <comment>An MSBuild file's hover card: the name is a task.</comment>
+  </data>
+  <data name="Imports" xml:space="preserve">
+    <value>Imports {files}</value>
+    <comment>An MSBuild file's hover card on an import: the files it brought in.</comment>
+  </data>
+  <data name="ImportsNothing" xml:space="preserve">
+    <value>Imports nothing: the file is not there, or the condition is false</value>
+    <comment>An MSBuild file's hover card on an import that brought nothing in.</comment>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>MSBuild import</value>
+    <comment>An MSBuild file's hover card: the name is an import.</comment>
+  </data>
+  <data name="Sdk" xml:space="preserve">
+    <value>MSBuild SDK</value>
+    <comment>An MSBuild file's hover card: the name is an SDK.</comment>
+  </data>
+  <data name="SdkFrom" xml:space="preserve">
+    <value>MSBuild SDK, from {folder}</value>
+    <comment>An MSBuild file's hover card: an SDK and the folder it comes from.</comment>
+  </data>
+  <data name="NotThere" xml:space="preserve">
+    <value>{path} is not there</value>
+    <comment>An MSBuild file's hover card on a path to no file.</comment>
+  </data>
+  <data name="MoreItems" xml:space="preserve">
+    <value>{items} (and {count, plural, other {# more}})</value>
+    <comment>An MSBuild file's hover card: an item's first values as evaluated, then how many more.</comment>
+  </data>
+  <data name="CentralVersion" xml:space="preserve">
+    <value>Version = {version}, central, set in {place}</value>
+    <comment>An MSBuild file's hover card on a package: its central version and where it is set.</comment>
+  </data>
+  <data name="Item" xml:space="preserve">
+    <value>MSBuild item</value>
+    <comment>An MSBuild file's hover card: the name is an item.</comment>
+  </data>
+  <data name="ItemsIn" xml:space="preserve">
+    <value>MSBuild item, {count, plural, one {# {type} item} other {# {type} items}} in the project</value>
+    <comment>An MSBuild file's hover card: an item type and how many items of it the project has.</comment>
+  </data>
+  <data name="FileLine" xml:space="preserve">
+    <value>{file}, line {line}</value>
+    <comment>A place in an MSBuild file: its name and its line.</comment>
+  </data>
+  <data name="NameIn" xml:space="preserve">
+    <value>{name} in {place}</value>
+    <comment>A place Go to Declaration offers in MSBuild: the name, then where.</comment>
+  </data>
+  <data name="FileOfSdk" xml:space="preserve">
+    <value>{file} of {sdk}</value>
+    <comment>A file of an SDK Go to Declaration offers.</comment>
+  </data>
+  <data name="AssignedEmpty" xml:space="preserve">
+    <value>{name} = (empty)</value>
+    <comment>An MSBuild file's hover card: a property or metadata whose value is empty.</comment>
+  </data>
+  <data name="KnownVulnerability" xml:space="preserve">
+    <value>Package ''{id}'' {version} has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</value>
+    <comment>NuGet's audit warning on a package reference (NU1901 to NU1904): {id} and {version} are the package's, {severity} its gravest advisory's severity as NuGet names it (Low, Moderate, High, Critical), {address} the advisory's page.</comment>
+  </data>
+  <data name="KnownVulnerabilityBroughtIn" xml:space="preserve">
+    <value>Package ''{id}'' {version}, which {by} brings in, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</value>
+    <comment>NuGet's audit warning on the reference that brings a vulnerable package in: {id} and {version} are the package's, {by} the package or project referenced, {severity} the gravest advisory's severity as NuGet names it, {address} its page.</comment>
+  </data>
+  <data name="KnownVulnerabilityBroughtInFor" xml:space="preserve">
+    <value>Package ''{id}'' {version}, which {by} brings in for {frameworks}, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</value>
+    <comment>NuGet's audit warning on the reference that brings a vulnerable package in for some frameworks: {id} and {version} are the package's, {by} the package or project referenced, {frameworks} the target frameworks listed, {severity} the gravest advisory's severity as NuGet names it, {address} its page.</comment>
+  </data>
+  <data name="DeprecatedBecause" xml:space="preserve">
+    <value>Package ''{id}'' {version} is deprecated: {why}</value>
+    <comment>A deprecated package version's mark and card: {id} and {version} are the package's, {why} the reasons its owner gives (legacy, critical bugs).</comment>
+  </data>
+  <data name="DeprecatedUseInstead" xml:space="preserve">
+    <value>Package ''{id}'' {version} is deprecated: {why}; use {instead} instead</value>
+    <comment>A deprecated package version's mark and card: {id} and {version} are the package's, {why} the reasons its owner gives, {instead} the package (and versions) its owner names to use instead.</comment>
+  </data>
+</root>

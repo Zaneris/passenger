@@ -157,7 +157,7 @@ public partial class MainWindow
         {
             themesSaid = said;
             status.Say(said, Themes.SaidProblem ? Run.ProblemSeverity.Warning : null,
-                new StatusPlace($"choose a theme in {SettingsDialog.PlaceOfPage(SettingsDialog.Appearance)}", () => ShowSettings().Page = SettingsDialog.Appearance));
+                new StatusPlace(SettingsWords.ChooseThemeIn(SettingsDialog.PlaceOf(SettingsDialog.Appearance)), () => ShowSettings().Page = SettingsDialog.Appearance));
         }
         else if (themesSaid is not null && status.Text == themesSaid)
         {

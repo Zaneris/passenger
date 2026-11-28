@@ -51,7 +51,7 @@ internal sealed class PlacedRename(string old, string name)
         {
             return stale;
         }
-        return await actions.ApplyFileChangesAsync($"Rename {old} to {name}", Changes);
+        return (await actions.ApplyFileChangesAsync($"Rename {old} to {name}", Changes))?.Shown;
     }
 
     /// <summary>What the rename came to, said as <paramref name="said"/>: each file changed, with the lines (from one) its edits

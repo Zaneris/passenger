@@ -139,9 +139,9 @@ public class DotnetReleasesTests
         using JsonDocument eleven = JsonDocument.Parse(Eleven);
         Assert.Null(DotnetReleases.Choose(previewOnly, eleven.RootElement, "osx-arm64"));
         Assert.Equal("Microsoft publishes no .NET SDK .NET 11.0's newest for osx-arm64 but prereleases, which global.json's allowPrerelease refuses",
-            DotnetReleases.NonePublished(previewOnly, "osx-arm64"));
+            DotnetReleases.NonePublished(previewOnly, "osx-arm64").English);
         Assert.Equal("Microsoft publishes no .NET SDK 10.0.999 for osx-arm64 (global.json's rollForward disable)",
-            DotnetReleases.NonePublished(new SdkWanted("10.0.999", "disable"), "osx-arm64"));
+            DotnetReleases.NonePublished(new SdkWanted("10.0.999", "disable"), "osx-arm64").English);
     }
 
     private void This_system_is_named_as_Microsoft_names_its_archives()

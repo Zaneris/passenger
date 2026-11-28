@@ -14,9 +14,9 @@ namespace Passenger.Tests;
 /// for this system; with the archive <see cref="TemplatesVariable"/> names, Install Templates… installs those the
 /// preset takes from it, through the dialog, into a Godot user folder of the test's own (deleted after), and Export
 /// writes the game where the preset says, Godot's output in the Run window; a C# game's export publishes its .NET
-/// project for the preset's runtime, the runtime pack from a feed of the test's own, never nuget.org. Godot runs
-/// headless; without a Godot 4 (a .NET build for C#), or without the archive, each test skips saying why. Godot runs,
-/// so alone.</summary>
+/// project for the preset's runtimes, their packs from a feed of the test's own, never nuget.org, and one Godot would
+/// carry none of the C# of is refused first. Godot runs headless; without a Godot 4's .NET build, or without the archive,
+/// each step skips saying why. Godot runs, so alone.</summary>
 [Collection(Alone.Name)]
 [AboutMacOS]
 public sealed class GodotExportTests
@@ -42,10 +42,13 @@ public sealed class GodotExportTests
     internal static string DebugTemplate => OperatingSystem.IsMacOS() ? "macos.zip" : OperatingSystem.IsWindows() ? $"windows_debug_{Arch}.exe" : $"linux_debug.{Arch}";
 
     /// <summary>Export installs the templates its preset takes from an archive, writes the game where the preset says
-    /// and publishes a C# game, refusing what Godot's editor would build none of.</summary>
+    /// and publishes a C# game, refusing one whose export would build or carry none of its C#.</summary>
     [AvaloniaFact]
     public void A_games_export_takes_its_templates_and_publishes_as_godot_would()
     {
+        Flow.Step(nameof(A_csharp_games_export_with_no_solution_godot_takes_its_csharp_from_is_refused_in_the_dialog_as_it_opens),
+            A_csharp_games_export_with_no_solution_godot_takes_its_csharp_from_is_refused_in_the_dialog_as_it_opens);
+        OpenWindows.CloseAll();
         Flow.Step(nameof(Templates_installed_from_an_archive_through_the_dialog_let_Export_write_the_game_where_the_preset_says),
             Templates_installed_from_an_archive_through_the_dialog_let_Export_write_the_game_where_the_preset_says);
         OpenWindows.CloseAll();
@@ -92,8 +95,8 @@ public sealed class GodotExportTests
     }
 
     /// <summary>A C# game, its project on the SDK's own framework, exports through the dialog once its templates are
-    /// installed: Godot publishes it self-contained for the preset's runtime, its runtime pack from a feed of the test's own
-    /// that holds the pack the test project downloaded, and the game's assembly is among what the export writes.</summary>
+    /// installed: Godot publishes it self-contained for each runtime of the preset, their packs from a feed of the test's own
+    /// that holds those the test project downloaded, and the game's assembly is among what the export writes.</summary>
     private void A_csharp_games_export_publishes_its_project_with_the_runtime_pack_from_a_local_feed()
     {
         Assert.SkipWhen(Godot is not { WhyNot: null, Version: not null, Packages: not null },
@@ -148,7 +151,7 @@ public sealed class GodotExportTests
         (string folder, IReadOnlyDictionary<string, string> homes) = CSharpGame();
         string? root = Environment.GetEnvironmentVariable(RuntimeVariables.Root);
         Dictionary<string, string> godots = new(homes) { [RuntimeVariables.Root] = root ?? string.Empty };
-        string? why = GodotExportPlan.BuildsOf(Godot!, PathNames.Canonical(folder), scripts: false, godots).WhyNot;
+        string? why = GodotExportPlan.BuildsOf(Godot!, PathNames.Canonical(folder), scripts: false, godots).WhyNot?.English;
         Assert.SkipWhen(why is null, $"Godot's editor builds a C# game here on the .NET DOTNET_ROOT names ({root ?? "unset"}): only on macOS, where it builds with the "
             + "installer's dotnet, does a .NET whose released SDK that lacks break its builds");
         MainWindow window = Open(folder, godots);
@@ -170,27 +173,76 @@ public sealed class GodotExportTests
         }
     }
 
+    /// <summary>A C# game with no solution Godot takes its C# from (none in its folder), which Godot would export without
+    /// the game's C# and end well: the Export dialog says why and what to do as it opens and greys Export, with no template
+    /// installed, in the words an export asked for anyway is refused with, whatever .NET Godot's editor builds with; once
+    /// Make Godot's Solution has made the game's own beside it, which it then leaves as it is, the dialog asks only for the
+    /// templates where that editor builds here.</summary>
+    private void A_csharp_games_export_with_no_solution_godot_takes_its_csharp_from_is_refused_in_the_dialog_as_it_opens()
+    {
+        Assert.SkipWhen(Godot is not { WhyNot: null, Version: not null, Packages: not null },
+            Godot is null ? "No Godot was found (GODOT, the PATH, Applications): install Godot 4's .NET build to run this test" : $"The Godot found cannot export C#: {Godot.WhyNot}");
+        (string folder, IReadOnlyDictionary<string, string> homes) = CSharpGame();
+        File.Delete(Path.Combine(folder, "Spinner.sln"));
+        string game = PathNames.Canonical(folder);
+        MainWindow window = Open(folder, homes);
+        try
+        {
+            Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
+            GodotExportDialog dialog = Asked(window);
+            Words why = GodotExecutables.FindsSolutionByProject(Godot!.Version) ? Refusals.GodotSolutionNamesNone(PathNames.Shown(game, null), "Spinner.csproj")
+                : Refusals.GodotSolutionNotIn(Godot.Version!, PathNames.Shown(game, null), "Spinner");
+            Assert.Equal(BuildWords.CannotExport(Preset, why).English, dialog.Problem);
+            Assert.False(dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Export").IsEnabled, "Export is enabled for an export Godot would carry no C# in");
+            dialog.Close();
+
+            BuildOutcome refused = Ui.Await(window.Builds.ExportGodotAsync(new GodotExportRequest(game, Preset)), "the export refused");
+            Assert.True(refused.Status == BuildStatus.Refused && refused.Message.English == dialog.Problem, $"An export Godot would carry no C# in ended {refused.Status}: {refused.Message}");
+
+            Assert.Null(window.Actions.Run(AppActions.GodotSolution)?.Shown);
+            Ui.WaitFor(() => window.Status == "Made Spinner.sln, which Godot's exports of Spinner take its C# from", () => $"Make Godot's Solution to make Spinner.sln ({window.Status})");
+            Assert.True(PathNames.Same(Path.Combine(game, "Spinner.sln"), GodotProject.Read(game)?.SolutionTaken(GodotExecutables.FindsSolutionByProject(Godot.Version)) ?? string.Empty),
+                $"Godot {Godot.Version} takes the game's C# from no solution Make Godot's Solution made: {string.Join(", ", Directory.EnumerateFiles(game).Select(Path.GetFileName))}");
+            Assert.Null(window.Actions.Run(AppActions.GodotSolution)?.Shown);
+            Ui.WaitFor(() => window.Status == "Godot exports Spinner's C# from Spinner.sln already", () => $"Make Godot's Solution to leave Spinner.sln as it is ({window.Status})");
+            Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
+            Assert.Equal(GodotExportPlan.BuildsOf(Godot, game, scripts: false, homes).WhyNot is { } unbuilt ? BuildWords.CannotExport(Preset, unbuilt).English
+                : $"Install the templates {Preset} takes first", Asked(window).Problem);
+        }
+        finally
+        {
+            window.Close();
+            Directory.Delete(Path.Combine(folder, "..", Path.GetFileName(folder) + "-home"), recursive: true);
+        }
+    }
+
     /// <summary>The file the C# game's preset exports it to, from the project's folder.</summary>
     private static string CSharpOutput => OperatingSystem.IsMacOS() ? "build/Spinner.zip" : OperatingSystem.IsWindows() ? "build/Spinner.exe" : $"build/Spinner.{Arch}";
 
-    /// <summary>A Godot 4 C# game on the SDK's own framework, with one export preset for this system and this machine's
-    /// architecture alone, whose nuget.config names the Godot's own packages and a feed of the test's holding the runtime
-    /// pack the test project downloaded, and no other; with user folders of its own.</summary>
+    /// <summary>A Godot 4 C# game on the SDK's own framework, with one export preset for this system (universal on macOS, as
+    /// Godot's templates hold a Mac's game, else this machine's architecture alone), its own solution as New Project makes it,
+    /// whose nuget.config names the Godot's own packages and a feed of the test's holding the runtime packs the test project
+    /// downloaded for the preset, and no other; with user folders of its own.</summary>
     private static (string Folder, IReadOnlyDictionary<string, string> Homes) CSharpGame()
     {
         string folder = TestFolders.Create("godot-export-cs-");
         GodotTests.Game.Make(folder, Godot!.Version!, Godot.Packages!, "using Godot;\n\npublic partial class Main : Node\n{\n}\n",
             "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://Main.cs\" id=\"1\"]\n\n[node name=\"Main\" type=\"Node\"]\nscript = ExtResource(\"1\")\n");
         File.AppendAllText(Path.Combine(folder, GodotProject.FileName), "\n[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n");
+        File.WriteAllText(Path.Combine(folder, "Spinner.sln"), GodotGames.Solution("Spinner", "Spinner.csproj", Guid.NewGuid()));
         string version = AvaloniaApp.Metadata("RuntimePackVersion");
         string project = Path.Combine(folder, "Spinner.csproj");
         File.WriteAllText(project, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(project), "<TargetFramework>[^<]*</TargetFramework>",
             $"<TargetFramework>net{version.Split('.')[0]}.0</TargetFramework>"));
-        string pack = AvaloniaApp.Metadata("RuntimePack");
-        string downloaded = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), pack.ToLowerInvariant(), version.ToLowerInvariant(), $"{pack.ToLowerInvariant()}.{version.ToLowerInvariant()}.nupkg");
-        Assert.True(File.Exists(downloaded), $"{pack} {version} is not in the package cache at {downloaded}: restore the tests first");
         string feed = Directory.CreateDirectory(Path.Combine(folder, "..", Path.GetFileName(folder) + "-feed")).FullName;
-        File.Copy(downloaded, Path.Combine(feed, Path.GetFileName(downloaded)), overwrite: true);
+        // A Mac's universal export publishes for both of its processors.
+        string[] packs = OperatingSystem.IsMacOS() ? ["Microsoft.NETCore.App.Runtime.osx-arm64", "Microsoft.NETCore.App.Runtime.osx-x64"] : [AvaloniaApp.Metadata("RuntimePack")];
+        foreach (string pack in packs)
+        {
+            string downloaded = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), pack.ToLowerInvariant(), version.ToLowerInvariant(), $"{pack.ToLowerInvariant()}.{version.ToLowerInvariant()}.nupkg");
+            Assert.True(File.Exists(downloaded), $"{pack} {version} is not in the package cache at {downloaded}: restore the tests first");
+            File.Copy(downloaded, Path.Combine(feed, Path.GetFileName(downloaded)), overwrite: true);
+        }
         File.WriteAllText(Path.Combine(folder, "nuget.config"), $"""
             <?xml version="1.0" encoding="utf-8"?>
             <configuration>
@@ -201,7 +253,7 @@ public sealed class GodotExportTests
               </packageSources>
             </configuration>
             """);
-        string options = OperatingSystem.IsMacOS() ? $"binary_format/architecture=\"{Arch}\"\napplication/bundle_identifier=\"net.passenger-ide.spinner\"\ncodesign/codesign=0\nnotarization/notarization=0\n"
+        string options = OperatingSystem.IsMacOS() ? "binary_format/architecture=\"universal\"\napplication/bundle_identifier=\"net.passenger-ide.spinner\"\ncodesign/codesign=0\nnotarization/notarization=0\n"
             : OperatingSystem.IsWindows() ? $"binary_format/architecture=\"{Arch}\"\napplication/modify_resources=false\ncodesign/enable=false\n"
             : $"binary_format/architecture=\"{Arch}\"\n";
         string platform = OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows Desktop" : "Linux";

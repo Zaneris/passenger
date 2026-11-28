@@ -103,15 +103,44 @@ internal sealed partial class CSharpAssist
         }
     }
 
-    /// <summary>Enter that opened no block (<see cref="CodeEditor.LineBroken"/>) after a line of a doc comment: the comment
-    /// goes on as the server writes it, joined to Enter's step of Undo.</summary>
+    /// <summary>Enter that opened no block (<see cref="CodeEditor.LineBroken"/>): after a line of a doc comment the comment
+    /// goes on as the server writes it; elsewhere, where Settings formats as typed, the new line takes the indentation the
+    /// code gives it (<see cref="TypedFormatting.LineBreakIndent"/>). Either joined to Enter's step of Undo.</summary>
     public override void FormatLineBreak()
     {
-        if (Formatting() is { } lsp && lsp.AutoInserts('\n') && context.Editors.Active is { } shown && !context.Editor.Selections.HasMultiple
-            && context.Editor.Selections.Primary is { IsEmpty: true, Caret: int caret } && shown.Text.Snapshot.GetLineFromOffset(caret) is > 0 and int line
-            && DocumentationLine(shown.Text.Snapshot, line - 1))
+        if (Formatting() is not { } lsp || !lsp.AutoInserts('\n') || context.Editors.Active is not { } shown || context.Editor.Selections.HasMultiple
+            || context.Editor.Selections.Primary is not { IsEmpty: true, Caret: int caret } || shown.Text.Snapshot.GetLineFromOffset(caret) is not (> 0 and int line))
+        {
+            return;
+        }
+        if (DocumentationLine(shown.Text.Snapshot, line - 1))
         {
             IdeErrors.Observe(DocumentedAsync(context.Editor, shown, lsp, "\n", caret));
+        }
+        else if (FormatsOnType && shown.Syntax is { } syntax)
+        {
+            IdeErrors.Observe(IndentedAsync(context.Editor, shown, syntax, caret));
+        }
+    }
+
+    /// <summary>The line Enter just began at <paramref name="caret"/>, the caret at the end of its indentation, indented
+    /// as the file's own parse of the text as it stands, landed off the window's thread, says the code goes on there
+    /// (<see cref="TypedFormatting.LineBreakIndent"/>): its indentation replaced, the caret after it, made only where the
+    /// text still stands as it was asked. Held as the window's work until made or let go.</summary>
+    private static async Task IndentedAsync(CodeEditor editor, OpenDocument shown, CSharpHighlighter syntax, int caret)
+    {
+        using (BackgroundWork.Scope())
+        {
+            TextSnapshot asked = shown.Text.Snapshot;
+            LineSpan line = asked.GetLine(asked.GetLineFromOffset(caret));
+            int indentEnd = TextNavigation.IndentEnd(asked, line);
+            if (caret != indentEnd || await syntax.ParsedAsync(asked) is not { } parsed || !ReferenceEquals(shown.Text.Snapshot, asked)
+                || TypedFormatting.LineBreakIndent(parsed, caret, shown.Indentation.Options) is not { } indent
+                || indent == asked.GetText(line.Start, indentEnd - line.Start))
+            {
+                return;
+            }
+            editor.FormatKeyAt(asked, [new TextEdit(line.Start, indentEnd - line.Start, indent)], line.Start + indent.Length);
         }
     }
 

@@ -218,16 +218,16 @@ public sealed partial class BuildRunController
         // An Aspire service held at its start is attached to as DCP starts it, through the run of services' one attach.
         session.Aspire.AttachStart = async (app, service, purpose, stop) =>
         {
-            List<string> notes = [];
+            List<Words> notes = [];
             Words? refused = await AttachStartAsync(app, service, purpose, notes, stop);
-            foreach (string note in notes)
+            foreach (Words note in notes)
             {
-                app.Console.Append($"{note}\n");
+                app.Console.Append($"{note.English}\n");
             }
             // What the start says of itself (a service its runtime's diagnostics keep from the debugger, which runs on) is said.
             if (notes.Count > 0 && !session.IsEnded)
             {
-                parts.Say(string.Join("; ", notes));
+                parts.Say(notes.Aggregate(Clauses.Then));
             }
             return refused;
         };
@@ -438,7 +438,7 @@ public sealed partial class BuildRunController
         // A start's own build checks and keeps its projects itself (BuildForAsync).
         checking = kind is BuildKind.Build or BuildKind.Rebuild && publish is null && side is null && cause != BuildCause.BeforeLaunch ? [] : null;
         made.Clear();
-        string? unsaved = parts.Editors.SaveAllSaying();
+        Words? unsaved = parts.Editors.SaveAllSaying();
         session.Problems.Clear();
         reading = null;
         builtTexts = null;
@@ -1538,9 +1538,9 @@ public sealed partial class BuildRunController
             session.InTerminal = null;
             parts.Views.Run.SetRunning(true);
             parts.Dock.Show(ToolWindowIds.Run);
-            foreach (string note in plan.Notes)
+            foreach (Words note in plan.Notes)
             {
-                parts.Views.Run.Append($"{note}\n");
+                parts.Views.Run.Append($"{note.English}\n");
             }
             if (plan is { MacCatalyst.App.Whole: false, Project: { } trimmed })
             {

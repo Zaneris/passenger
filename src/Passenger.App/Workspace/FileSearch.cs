@@ -60,7 +60,7 @@ public sealed record FilesFound(IReadOnlyList<SearchMatch> Matches, IReadOnlyLis
 
     /// <summary>The files Replace in Files leaves as they are whatever the replacement, each with why.</summary>
     public IEnumerable<(string Path, string Why)> Unreplaceable =>
-        Stopped.Select(path => (path, FileSearch.StoppedWhy)).Concat(Outside.Select(path => (path, FileSearch.OutsideWhy)));
+        Stopped.Select(path => (path, FileSearch.StoppedWhy.Shown)).Concat(Outside.Select(path => (path, FileSearch.OutsideWhy)));
 
     /// <summary>Where the search stopped, each file named as <paramref name="name"/> gives it; null when it stopped nowhere.</summary>
     public Words? StoppedIn(Func<string, string> name) =>
@@ -70,7 +70,7 @@ public sealed record FilesFound(IReadOnlyList<SearchMatch> Matches, IReadOnlyLis
 /// <summary>What Replace in Files did beyond the matches: the files written as UTF-8 since their encoding could not hold
 /// the replacement, and those left as they were since the system refused the write (read-only, access denied, held),
 /// each with why.</summary>
-public sealed record FilesReplaced(IReadOnlyList<string> Converted, IReadOnlyList<(string Path, string Why)> Refused)
+public sealed record FilesReplaced(IReadOnlyList<Words> Converted, IReadOnlyList<(string Path, string Why)> Refused)
 {
     /// <summary>What a replace is named as one command of Undo and one change set of Local History.</summary>
     public static string Title(SearchQuery query, string replacement) => $"Replace '{query.Text}' with '{replacement}'";
@@ -293,7 +293,7 @@ public static class FileSearch
     /// <summary>A closed file's replace as written, off the UI thread: its texts before and after, kept as the replace's Undo
     /// keeps them, and the save's word of a text written as UTF-8 that its encoding could not hold; or why it was left as it
     /// was.</summary>
-    public sealed record Written(string Path, TextSnapshot? Before, TextSnapshot? After, string? Converted, string? Refused);
+    public sealed record Written(string Path, TextSnapshot? Before, TextSnapshot? After, Words? Converted, string? Refused);
 
     /// <summary>Writes a closed file's replaced text in its own encoding, off the UI thread: null when the replace leaves its
     /// text as it was; left as it is, with why, when it was written since it was read.</summary>
@@ -309,7 +309,7 @@ public static class FileSearch
             {
                 return new Written(plan.Path, null, null, null, ChangedWhy);
             }
-            string? converted = FileText.SaveOver(plan.Path, file, after).Converted;
+            Words? converted = FileText.SaveOver(plan.Path, file, after).Converted;
             return new Written(plan.Path, TextSnapshot.From(file.Text), TextSnapshot.From(after), converted, null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -340,7 +340,7 @@ public static class FileSearch
     public const string ReadOnlyWhy = "read-only";
 
     /// <summary>Why a file a regex ran too long in is left as it was.</summary>
-    public const string StoppedWhy = TextSearch.RegexStopped;
+    public static Words StoppedWhy => TextSearch.RegexStopped;
 
     /// <summary>Why a file outside the folder searched, which a link inside it leads to, is left as it was.</summary>
     public const string OutsideWhy = "outside the folder, where a link in it leads";

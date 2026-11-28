@@ -69,7 +69,7 @@ public sealed partial class MobileHeadEditsTests
             Assert.Equal(AppManifests.WithSceneManifest(manifestMade.Replace("<string>13.0</string>", "<string>15.0</string>", StringComparison.Ordinal)), manifestEdited);
             Assert.True(window.MobileSaid?.Contains($"{head} needs", StringComparison.Ordinal) != true, $"Once made, the banner still names {head}'s edits: {window.MobileSaid}");
 
-            Assert.Equal($"Make the Mobile Edits of {named}", window.EditorArea.Commands.ToUndo(null)?.Name);
+            Assert.Equal($"Make the Mobile Edits of {named}", window.EditorArea.Commands.ToUndo(null)?.Name.English);
             MigrationsTests.UndoFromExplorer(window, project);
             Ui.WaitFor(() => File.ReadAllText(project) == projectMade && File.ReadAllText(manifest) == manifestMade,
                 () => $"one Undo to put back the project and Info.plist as the template made them: {window.Status}\n{File.ReadAllText(project)}\n{File.ReadAllText(manifest)}");
@@ -129,7 +129,7 @@ public sealed partial class MobileHeadEditsTests
                 Choose(window, project, "net11.0-maccatalyst", "Keep .NET's Assemblies Whole in Debug");
                 Ui.WaitFor(() => File.ReadAllText(project).Contains("== 'maccatalyst'\">None</MtouchLink>", StringComparison.Ordinal),
                     () => $"the fix to keep the Mac Catalyst head's Debug build whole: {Ui.Said(window)}\n{File.ReadAllText(project)}", Slow);
-                Assert.Equal(MobileHeads.Whole("M10"), window.Status);
+                Assert.Equal(MobileHeads.Whole("M10").English, window.Status);
             }
             Builds(window, project, "net11.0-ios");
             Builds(window, project, "net11.0-maccatalyst");

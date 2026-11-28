@@ -87,7 +87,7 @@ public sealed class DatabaseTests
                 Assert.Equal(window.Database.Said, Explorer(window).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "DatabaseStatus").Text);
                 Assert.False(File.Exists(Path.Combine(folder, "missing.db")));
             });
-            Flow.Step("typing in the tree filters the rows read to those whose names hold the words", () =>
+            Flow.Step("typing in the tree filters the rows read to those whose names hold the words, and Escape lists them all with the keys on the row chosen", () =>
             {
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "Products"));
@@ -97,8 +97,16 @@ public sealed class DatabaseTests
                 Assert.Equal("ord", Explorer(window).GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "DatabaseSearch").Text);
                 Assert.Contains(Explorer(window).Rows, r => r.Title == "Orders");
                 Assert.DoesNotContain(Explorer(window).Rows, r => r.Title == "Products");
+                // The Orders connection, below its table: every row back, it stands lower than it did among those filtered.
+                Ui.Press(window, "DOWN");
+                DatabaseNode orders = Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Orders");
+                Assert.Same(orders, Explorer(window).Chosen);
                 Ui.Press(window, "ESCAPE");
                 Assert.Contains(Explorer(window).Rows, r => r.Title == "Products");
+                object? keys = window.FocusManager?.GetFocusedElement();
+                Assert.True(keys is ListBoxItem { DataContext: DatabaseNode on } && on == orders && Explorer(window).Chosen == orders,
+                    $"Escape in the filter left the keys on {(keys as ListBoxItem)?.DataContext ?? keys} and {Explorer(window).Chosen?.Title} chosen, "
+                    + "where every row is listed again and the keys go to the Orders connection's row, still chosen");
             });
             Flow.Step("a table's data opens among the editors, paged, sorted by its header and filtered", () =>
             {

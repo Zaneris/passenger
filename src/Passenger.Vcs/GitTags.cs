@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Vcs;
 
 /// <summary>A tag as it stands: its name, the commit it names, and for an annotated tag its message (its signature apart),
@@ -72,54 +74,52 @@ public static class RefNames
     /// <summary>Why git makes no <paramref name="kind"/> ("tag", "branch") of this name (git check-ref-format's rules for
     /// refs/tags/name and refs/heads/name, and git tag's and git branch's own refusals of a leading dash and of HEAD), in
     /// words a person reads; null where it does.</summary>
-    public static string? WhyNot(string name, string kind)
+    public static Words? WhyNot(string name, string kind)
     {
-        string its = $"A {kind}'s name";
         if (name.Length == 0)
         {
-            return $"Name the {kind}";
+            return GitWords.RefNameEmpty(kind);
         }
         if (name[0] == '-')
         {
-            return $"{its} cannot begin with a dash";
+            return GitWords.RefNameDash(kind);
         }
         if (kind == "branch" && name == "HEAD")
         {
-            return "A branch cannot be named HEAD";
+            return GitWords.BranchNamedHead;
         }
         foreach (char c in name)
         {
             if (c < ' ' || c == '\x7f')
             {
-                return $"{its} cannot hold a control character";
+                return GitWords.RefNameControl(kind);
             }
             if (c is ' ' or '~' or '^' or ':' or '?' or '*' or '[' or '\\')
             {
-                return c == ' ' ? $"{its} cannot hold a space" : $"{its} cannot hold {c}";
+                return c == ' ' ? GitWords.RefNameSpace(kind) : GitWords.RefNameCharacter(kind, Words.Verbatim(new string(c, 1)));
             }
         }
         if (name.Contains("..", StringComparison.Ordinal))
         {
-            return $"{its} cannot hold two dots together";
+            return GitWords.RefNameTwoDots(kind);
         }
         if (name.Contains("@{", StringComparison.Ordinal))
         {
-            return $"{its} cannot hold @{{";
+            return GitWords.RefNameCharacter(kind, Words.Verbatim("@{"));
         }
         if (name[0] == '/' || name[^1] == '/' || name.Contains("//", StringComparison.Ordinal))
         {
-            return $"{its} cannot begin or end with a slash, nor hold two together";
+            return GitWords.RefNameSlash(kind);
         }
         if (name[^1] == '.')
         {
-            return $"{its} cannot end with a dot";
+            return GitWords.RefNameEndDot(kind);
         }
         foreach (string part in name.Split('/'))
         {
             if (part.StartsWith('.') || part.EndsWith(".lock", StringComparison.Ordinal))
             {
-                return part.StartsWith('.') ? $"No part of a {kind}'s name between slashes can begin with a dot"
-                    : $"No part of a {kind}'s name between slashes can end with .lock";
+                return part.StartsWith('.') ? GitWords.RefPartDot(kind) : GitWords.RefPartLock(kind);
             }
         }
         return null;

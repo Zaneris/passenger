@@ -9,9 +9,13 @@ namespace Passenger.Workspace;
 /// <summary>The project host could not answer: it would not start (no SDK for the folder, no runtime that runs it), it
 /// ended while a request waited, or the request failed in it. The one failure a caller of <see cref="ProjectHost"/>
 /// catches.</summary>
-public sealed class ProjectHostFailed(string reason, Exception? inner = null, bool hostEnded = false) : Exception(reason, inner)
+public sealed class ProjectHostFailed(Words reason, Exception? inner = null, bool hostEnded = false) : Exception(reason.English, inner)
 {
-    public string Reason { get; } = reason;
+    /// <summary>Why, as a clause to follow what failed, in English.</summary>
+    public string Reason => Why.English;
+
+    /// <summary>Why, as a clause to follow what failed, in each reader's language.</summary>
+    public Words Why { get; } = reason;
 
     /// <summary>The host's process ended under the request, by itself (it crashed, or was killed) or for a build in it
     /// that could never end (<see cref="ProjectHost.End"/>): a host started anew (<see cref="ProjectHosts.ForAsync"/>)
@@ -116,7 +120,7 @@ public sealed class ProjectHost : IAsyncDisposable
     {
         if (!File.Exists(Assembly))
         {
-            throw new ProjectHostFailed("the project host is missing from the app's folder");
+            throw new ProjectHostFailed(ProjectHostWords.HostMissing);
         }
         // As it stands before the host reads it, so a change while it starts is a change since.
         string globalJson = Dotnet.GlobalJsonOver(folder);
@@ -133,15 +137,14 @@ public sealed class ProjectHost : IAsyncDisposable
         // Translated, the host is x64 code, and an Arm64 SDK's MSBuild would end it as it loads.
         if (Dotnet.Translated && !Dotnet.IsX64(dotnet))
         {
-            string said = $"{dotnet} is no x64 program, and this x64 Passenger loads MSBuild only from an x64 .NET SDK";
-            throw new ProjectHostFailed(said) { MissingSdk = MissingSdk.OtherProcessor(said) };
+            Words said = ProjectHostWords.NotX64(dotnet);
+            throw new ProjectHostFailed(said) { MissingSdk = MissingSdk.OtherProcessor(said.English) };
         }
         // An x64 dotnet with no SDK, where the system's own has one, is the same want: the host would load none.
         if (Dotnet.Translated && DotnetMachine.Read(folder).SystemsOwn is { } own)
         {
-            string said = $"{Path.GetDirectoryName(PathNames.Canonical(dotnet))} holds no .NET SDK, and the .NET SDK {own.NewestSdk} in {own.Root} is the system's "
-                + "own processor's: this x64 Passenger loads MSBuild only from an x64 .NET SDK";
-            throw new ProjectHostFailed(said) { MissingSdk = MissingSdk.OtherProcessor(said) };
+            Words said = ProjectHostWords.SystemsOwnSdk(Path.GetDirectoryName(PathNames.Canonical(dotnet)) ?? string.Empty, own.NewestSdk ?? string.Empty, own.Root);
+            throw new ProjectHostFailed(said) { MissingSdk = MissingSdk.OtherProcessor(said.English) };
         }
         ProcessStartInfo start;
         try
@@ -153,7 +156,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (FileNotFoundException missing)
         {
-            throw new ProjectHostFailed($"the project host could not start: {missing.Message}", missing);
+            throw new ProjectHostFailed(ProjectHostWords.CouldNotStart(missing.Message), missing);
         }
         // The installation MSBuild's SDK resolvers and tools take, which the helper host is no part of.
         ChildProcesses.NamingDotnet(start, folder);
@@ -176,7 +179,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new ProjectHostFailed($"the project host could not start: {error.Message}", error);
+            throw new ProjectHostFailed(ProjectHostWords.CouldNotStart(error.Message), error);
         }
         ProjectHost? started = null;
         int id = process.Id;
@@ -196,7 +199,7 @@ public sealed class ProjectHost : IAsyncDisposable
         try
         {
             ReadOnlyMemory<byte> first = await lines.NextAsync(cancel).AsTask().WaitAsync(TimeSpan.FromMinutes(1), cancel)
-                ?? throw new ProjectHostFailed($"the project host ended as it started ({Ended(process)})");
+                ?? throw new ProjectHostFailed(ProjectHostWords.EndedAsStarted(Ended(process)));
             HostReady ready = Ready(first.Span);
             ProjectHost host = started = new(process, lines, errorsHeard, ready, folder, globalJson);
             // Not held: it reads the host's answers for as long as the host lives.
@@ -211,8 +214,8 @@ public sealed class ProjectHost : IAsyncDisposable
             throw error switch
             {
                 ProjectHostFailed => error,
-                TimeoutException => new ProjectHostFailed("the project host did not start within a minute", error),
-                JsonException => new ProjectHostFailed("the project host's first line does not read", error),
+                TimeoutException => new ProjectHostFailed(ProjectHostWords.NotWithinMinute, error),
+                JsonException => new ProjectHostFailed(ProjectHostWords.FirstLineUnread, error),
                 _ => error,
             };
         }
@@ -224,19 +227,19 @@ public sealed class ProjectHost : IAsyncDisposable
         Reply reply = Reply.Read(first);
         return reply.Error is { } error ? throw new ProjectHostFailed(error) { MissingSdk = MissingSdk.From(error) }
             : reply.Value.IsEmpty || reply.Partial || JsonSerializer.Deserialize<HostReady>(reply.Value, PeerJson.Options) is not { } ready
-                ? throw new ProjectHostFailed("the project host did not say which SDK it loaded")
+                ? throw new ProjectHostFailed(ProjectHostWords.NoSdkSaid)
             : ready;
     }
 
-    private static string Ended(Process process)
+    private static Words Ended(Process process)
     {
         try
         {
-            return process.WaitForExit(2000) ? ExitCodes.Said(process.ExitCode) : "still running";
+            return process.WaitForExit(2000) ? ExitCodes.Words(process.ExitCode) : ProjectHostWords.StillRunning;
         }
         catch (InvalidOperationException)
         {
-            return "gone";
+            return ProjectHostWords.Gone;
         }
     }
 
@@ -249,7 +252,7 @@ public sealed class ProjectHost : IAsyncDisposable
         await GiveProgramsAsync(projects, cancel).ConfigureAwait(false);
         return await AskAsync<EvaluateDone>(HostMethods.Evaluate, new EvaluateParams(projects, properties) { Each = each },
             partial => evaluated(JsonSerializer.Deserialize<EvaluatedProject>(partial, PeerJson.Options)!), cancel).ConfigureAwait(false)
-            ?? throw new ProjectHostFailed("the project host gave no answer for its evaluation");
+            ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerEvaluation);
     }
 
     /// <summary>The heads each program's project was last given to the host from, and the programs it references, by its
@@ -308,7 +311,7 @@ public sealed class ProjectHost : IAsyncDisposable
             await GiveProgramsAsync(projects, cancel).ConfigureAwait(false);
             return await AskAsync<BuildDone>(HostMethods.Build, new BuildParams(projects, properties) { Each = each },
                 partial => built(BuiltProject.Read(partial)), cancel).ConfigureAwait(false)
-                ?? throw new ProjectHostFailed("the project host gave no answer for its builds");
+                ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerBuilds);
         }
         finally
         {
@@ -324,7 +327,7 @@ public sealed class ProjectHost : IAsyncDisposable
     public async Task<ProjectInsight> InspectAsync(string project, IReadOnlyDictionary<string, string> properties, IReadOnlyDictionary<string, string> texts,
         CancellationToken cancel = default) =>
         await AskAsync<ProjectInsight>(HostMethods.Inspect, new InspectParams(project, properties, texts), null, cancel).ConfigureAwait(false)
-            ?? throw new ProjectHostFailed("the project host gave no answer for the project's evaluation");
+            ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProjectEvaluation);
 
     /// <summary>Some properties of one project as a build with these global properties sees them (a publish profile's,
     /// imported by PublishProfile), each that has a value; or why the project did not evaluate.</summary>
@@ -333,7 +336,7 @@ public sealed class ProjectHost : IAsyncDisposable
     {
         await GiveProgramsAsync([project], cancel).ConfigureAwait(false);
         return await AskAsync<PropertiesAnswer>(HostMethods.Properties, new PropertiesParams(project, properties, names), null, cancel).ConfigureAwait(false)
-            ?? throw new ProjectHostFailed("the project host gave no answer for the project's properties");
+            ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProperties);
     }
 
     /// <summary>Each project a build of a solution builds under the solution configuration named (else the one a build given
@@ -341,7 +344,7 @@ public sealed class ProjectHost : IAsyncDisposable
     /// MSBuild could not read the solution.</summary>
     public async Task<SolutionBuild> SolutionBuildAsync(string solution, CancellationToken cancel = default, SolutionConfiguration? chosen = null) =>
         await AskAsync<SolutionBuild>(HostMethods.Solution, new SolutionParams(solution, chosen?.Configuration, chosen?.Platform), null, cancel).ConfigureAwait(false)
-            ?? throw new ProjectHostFailed("the project host gave no answer for the solution's build");
+            ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerSolutionBuild);
 
     /// <summary>What a build of one project with these global properties reads and makes, as its evaluations say, or why a
     /// build of it reads more than that.</summary>
@@ -355,7 +358,7 @@ public sealed class ProjectHost : IAsyncDisposable
     {
         await GiveProgramsAsync(projects, cancel).ConfigureAwait(false);
         return await AskAsync<IReadOnlyList<BuildInputs>>(HostMethods.Inputs, new InputsParams(projects, properties), null, cancel).ConfigureAwait(false) is { } inputs
-            && inputs.Count == projects.Count ? inputs : throw new ProjectHostFailed("the project host gave no answer for what the projects' builds read");
+            && inputs.Count == projects.Count ? inputs : throw new ProjectHostFailed(ProjectHostWords.NoAnswerInputs);
     }
 
     /// <summary>Holds the host's design-time builds of WPF projects off for a build of the IDE's own: done once none runs,
@@ -504,7 +507,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidOperationException)
         {
-            Fail($"the project host could not be asked: {error.Message}");
+            Fail(ProjectHostWords.CouldNotBeAsked(error.Message));
         }
     }
 
@@ -523,7 +526,7 @@ public sealed class ProjectHost : IAsyncDisposable
     /// good: the host is ended, every request fails, and the next is asked of a host started anew.</summary>
     private async Task ReadAsync()
     {
-        string? why = null;
+        Words? why = null;
         try
         {
             while (await lines.NextAsync().ConfigureAwait(false) is { } line)
@@ -540,8 +543,8 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (Exception error)
         {
-            why = $"the project host's answer could not be read ({error.GetType().Name}: {error.Message})";
-            PassengerLog.Write($"Project host (process {ProcessId}) was ended: {why}: {error}");
+            why = ProjectHostWords.AnswerUnread($"{error.GetType().Name}: {error.Message}");
+            PassengerLog.Write($"Project host (process {ProcessId}) was ended: {why.English}: {error}");
             ChildProcesses.Kill(process);
         }
         finally
@@ -554,7 +557,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         else
         {
-            Fail(gone ? "the project host has ended" : await EndedAsync().ConfigureAwait(false));
+            Fail(gone ? ProjectHostWords.HasEnded : await EndedAsync().ConfigureAwait(false));
         }
     }
 
@@ -605,22 +608,22 @@ public sealed class ProjectHost : IAsyncDisposable
     }
 
     /// <summary>How the host's process ended by itself: its exit code, and the first line of what it wrote as it crashed.</summary>
-    private async Task<string> EndedAsync()
+    private async Task<Words> EndedAsync()
     {
-        string how;
+        Words how;
         try
         {
             using CancellationTokenSource limit = new(TimeSpan.FromSeconds(2));
             await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);
             // Its error stream read to its end too, which holds what it wrote as it crashed.
             await errorsHeard.WaitAsync(limit.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            how = ExitCodes.Said(process.ExitCode);
+            how = ExitCodes.Words(process.ExitCode);
         }
         catch (Exception error) when (error is OperationCanceledException or InvalidOperationException)
         {
-            how = "its output closed while it ran";
+            how = ProjectHostWords.OutputClosed;
         }
-        return crashed is { } said ? $"the project host ended ({how}): {said}" : $"the project host ended ({how})";
+        return crashed is { } said ? ProjectHostWords.EndedHowSaid(how, said) : ProjectHostWords.EndedHow(how);
     }
 
     /// <summary>Ends the host now, for a build in it that can never end: every request waiting fails as at the host's own
@@ -628,12 +631,12 @@ public sealed class ProjectHost : IAsyncDisposable
     public void End(string why)
     {
         PassengerLog.Write($"Project host (process {ProcessId}) was ended: {why}");
-        Fail($"the project host was ended: {why}");
+        Fail(ProjectHostWords.WasEnded(why));
         ChildProcesses.Kill(process);
     }
 
     /// <summary>Fails every request waiting, and each asked from now on.</summary>
-    private void Fail(string why, bool ended = true)
+    private void Fail(Words why, bool ended = true)
     {
         gone = true;
         pending.End(_ => new ProjectHostFailed(why, hostEnded: ended));
@@ -642,7 +645,7 @@ public sealed class ProjectHost : IAsyncDisposable
     /// <summary>Closes the host's input, which ends it, and ends it outright if it has not gone a moment later.</summary>
     public async ValueTask DisposeAsync()
     {
-        Fail("the project host has ended", ended: false);
+        Fail(ProjectHostWords.HasEnded, ended: false);
         await ChildProcesses.EndThroughInputAsync(process, TimeSpan.FromSeconds(2)).ConfigureAwait(false);
         // Whatever it started goes with it, whether or not it ended by itself.
         ChildProcesses.Kill(process);
@@ -683,7 +686,7 @@ public static class ProjectHosts
             }
             if (!Directory.Exists(folder))
             {
-                throw new ProjectHostFailed($"{folder} has been deleted");
+                throw new ProjectHostFailed(ProjectHostWords.FolderDeleted(folder));
             }
             if (Running.Count > 0)
             {

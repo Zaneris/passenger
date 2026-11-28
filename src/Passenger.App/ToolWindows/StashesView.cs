@@ -243,7 +243,7 @@ public sealed class StashesView : DockPanel
         rows.Show([.. TreeRows<StashNode>.Shown(roots, r => r.IsExpanded ? r.Files : null)]);
         list.SelectedItem = rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit && r.File?.Path == chosen.File)
             ?? rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit) ?? rows.FirstOrDefault();
-        empty.Text = vcs.Repository is null ? vcs.NoRepository : "Nothing is stashed: Stash Changes… puts your changes away, to be popped back later";
+        empty.Text = vcs.Repository is null ? vcs.NoRepository.Shown : "Nothing is stashed: Stash Changes… puts your changes away, to be popped back later";
         empty.IsVisible = roots.Count == 0;
         Lay();
     }
@@ -323,13 +323,13 @@ public sealed class StashesView : DockPanel
 
     private Task DropChosen() => Chosen is { } stash && Drop is { } drop ? drop(stash) : Task.CompletedTask;
 
-    private string? WhyNotUnstash => vcs.IsBusy || running ? VcsController.Busy : null;
+    private Words? WhyNotUnstash => vcs.IsBusy || running ? VcsWords.GitBusy : null;
 
     /// <summary>What the chosen stash's buttons do, said again, the buttons greyed with why where none is chosen or Git is busy.</summary>
     private void Lay()
     {
         StashNode? stash = (list.SelectedItem as StashNode) is { } node ? roots.FirstOrDefault(r => r.Stash.Commit == node.Stash.Commit) : null;
-        string? why = stash is null ? "Choose a stash first" : WhyNotUnstash;
+        string? why = stash is null ? "Choose a stash first" : WhyNotUnstash?.Shown;
         foreach (Button button in (Button[])[pop, apply, drop])
         {
             ToolButtons.Grey(button, why);

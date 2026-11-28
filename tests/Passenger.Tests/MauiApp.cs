@@ -252,7 +252,7 @@ internal static class MauiApp
             seen = window.Debugger.Session!.Stops;
             if (heldPastLimit && line == stops[0].Line)
             {
-                string held = DebugController.HeldApply(window.Debugger.Tabs.First(t => t.IsLive).Name);
+                string held = DebugController.HeldApply(window.Debugger.Tabs.First(t => t.IsLive).Name).English;
                 Assert.True(Ui.Pumped(() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains(held, StringComparison.Ordinal), limit),
                     $"The apply did not say it waits for the program stopped in its code: {window.BottomPanel.Debug.Console.Document.Snapshot}");
                 Ui.Hold(LiveApp.ReloadLimit + TimeSpan.FromSeconds(5), "the stop held past the app's limit on what the changes came to, which counts only its running time");

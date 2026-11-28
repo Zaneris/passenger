@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Rendering;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Vcs;
@@ -35,7 +36,7 @@ public sealed class DiffStrip : Control, ICustomHitTest
     private readonly CodeEditor pane;
     private readonly Func<bool> takes;
     private readonly bool ignores;
-    private readonly Func<DiffBand, bool, (string Words, string? Keys)> tip;
+    private readonly Func<DiffBand, bool, (Words Words, string? Keys)> tip;
     private readonly Action<DiffBand, bool, KeyModifiers> pressed;
     private readonly string? arrowAction;
     private readonly Func<DiffBand, bool?>? staged;
@@ -48,7 +49,7 @@ public sealed class DiffStrip : Control, ICustomHitTest
     /// <param name="staged">In place of the X, a stage button: whether the index holds the change (a minus), or null for none.</param>
     /// <param name="arrowAction">The action doing an arrow's work at the caret, whose keys its tip names; <paramref name="stageAction"/> a stage button's.</param>
     public DiffStrip(Func<IEnumerable<DiffBand>> bands, MergeSide iconSide, CodeEditor pane, Func<bool> takes, bool ignores,
-        Func<DiffBand, bool, (string Words, string? Keys)> tip, Action<DiffBand, bool, KeyModifiers> pressed,
+        Func<DiffBand, bool, (Words Words, string? Keys)> tip, Action<DiffBand, bool, KeyModifiers> pressed,
         string? arrowAction = null, Func<DiffBand, bool?>? staged = null, string? stageAction = null)
     {
         this.arrowAction = arrowAction;
@@ -249,7 +250,7 @@ public sealed class DiffStrip : Control, ICustomHitTest
 
         /// <summary>Stands beside a change's icon at <paramref name="at"/> drawn as <paramref name="mark"/> says, named for
         /// that change and drawn in its colour, its tip naming <paramref name="action"/>'s keys where it does that action's work.</summary>
-        public void Show(DiffBand shown, bool ignore, int mark, string edge, Rect at, Func<DiffBand, bool, (string Words, string? Keys)> tip, string? action)
+        public void Show(DiffBand shown, bool ignore, int mark, string edge, Rect at, Func<DiffBand, bool, (Words Words, string? Keys)> tip, string? action)
         {
             band = shown;
             if (Index != shown.Index || Ignore != ignore || Mark != mark)
@@ -257,7 +258,7 @@ public sealed class DiffStrip : Control, ICustomHitTest
                 Index = shown.Index;
                 Ignore = ignore;
                 Mark = mark;
-                (string words, string? keys) = tip(shown, ignore);
+                (Words words, string? keys) = tip(shown, ignore);
                 if (action is not null)
                 {
                     ActionTips.Set(Button, action, words);

@@ -37,7 +37,7 @@ public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri P
         }
         if (ChromiumBrowsers.Find(named) is not { } browser)
         {
-            return (null, ChromiumBrowsers.NoneFound(chosen?.Line, chosen?.Where ?? PageBrowsers.SettingPlace));
+            return (null, ChromiumBrowsers.NoneFound(chosen?.Line, chosen?.Where ?? PageBrowsers.SettingPlace).Shown);
         }
         if (plan.Page is not { } page)
         {

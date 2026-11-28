@@ -26,16 +26,16 @@ public class SigningTests
         SigningSetup set = SigningSetup.Of("global\0commit.gpgsign\ntrue\0global\0user.signingkey\n~/.ssh/old.pub\0local\0gpg.format\nssh\0local\0user.signingkey\n/home/me/.ssh/id_ed25519.pub\0");
         Assert.Equal(new SigningSetup(true, SigningFormat.Ssh, "/home/me/.ssh/id_ed25519.pub", "local", false, true), set);
         Assert.True(set.CanSign && set.KeyIsFile && set.IsSetUp);
-        Assert.Equal("SSH key id_ed25519.pub", set.KeyShown);
+        Assert.Equal("SSH key id_ed25519.pub", set.KeyShown.English);
 
         SigningSetup none = SigningSetup.Of(string.Empty);
         Assert.False(none.IsSetUp || none.CanSign);
         SigningSetup sshWithoutKey = SigningSetup.Of("local\0gpg.format\nssh\0local\0commit.gpgsign\0");
         Assert.True(sshWithoutKey.IsSetUp && sshWithoutKey.Signs && !sshWithoutKey.CanSign);
-        Assert.Equal("no key", sshWithoutKey.KeyShown);
-        Assert.Equal("the committer's GPG key", SigningSetup.Of("global\0commit.gpgsign\nyes\0").KeyShown);
-        Assert.Equal("GPG key 0123ABCD", SigningSetup.Of("global\0user.signingkey\n0123ABCD\0").KeyShown);
-        Assert.Equal("SSH key me@laptop", SigningSetup.Of("local\0gpg.format\nssh\0local\0user.signingkey\nkey::ssh-ed25519 AAAAC3Nza me@laptop\0").KeyShown);
+        Assert.Equal("no key", sshWithoutKey.KeyShown.English);
+        Assert.Equal("the committer's GPG key", SigningSetup.Of("global\0commit.gpgsign\nyes\0").KeyShown.English);
+        Assert.Equal("GPG key 0123ABCD", SigningSetup.Of("global\0user.signingkey\n0123ABCD\0").KeyShown.English);
+        Assert.Equal("SSH key me@laptop", SigningSetup.Of("local\0gpg.format\nssh\0local\0user.signingkey\nkey::ssh-ed25519 AAAAC3Nza me@laptop\0").KeyShown.English);
         Assert.Equal((SigningFormat.X509, "X.509"), (SigningSetup.Of("local\0gpg.format\nx509\0").Format, SigningSetup.Of("local\0gpg.format\nx509\0").Kind));
     }
 
@@ -112,13 +112,13 @@ public class SigningTests
     private void Ssh_keygens_and_passengers_gpgs_prompts_ask_for_a_passphrase_to_sign()
     {
         GitQuestion ssh = GitQuestion.Of("Enter passphrase for \"/home/me/.ssh/id_ed25519\": ");
-        Assert.Equal((GitQuestionKind.Passphrase, "/home/me/.ssh/id_ed25519", "id_ed25519", true), (ssh.Kind, ssh.About, ssh.Place, ssh.Signs));
+        Assert.Equal((GitQuestionKind.Passphrase, "/home/me/.ssh/id_ed25519", "id_ed25519", true), (ssh.Kind, ssh.About, ssh.Place.English, ssh.Signs));
         GitQuestion gpg = GitQuestion.Of("Enter passphrase for GPG key Me <me@example.org> (0123ABCD): ");
-        Assert.Equal((GitQuestionKind.Passphrase, "Me <me@example.org> (0123ABCD)", true, true), (gpg.Kind, gpg.Place, gpg.Signs, gpg.IsGpg));
+        Assert.Equal((GitQuestionKind.Passphrase, "Me <me@example.org> (0123ABCD)", true, true), (gpg.Kind, gpg.Place.English, gpg.Signs, gpg.IsGpg));
         Assert.False(GitQuestion.Of("Enter passphrase for key '/home/me/.ssh/id_ed25519': ").Signs);
         Assert.Equal(("gpg", "ssh-keygen"), (gpg.SignsWith, ssh.SignsWith));
         GitQuestion x509 = GitQuestion.Of("Enter passphrase for X.509 key 0xA1B2C3: ");
-        Assert.Equal((GitQuestionKind.Passphrase, "0xA1B2C3", true, "gpgsm"), (x509.Kind, x509.Place, x509.Signs, x509.SignsWith));
+        Assert.Equal((GitQuestionKind.Passphrase, "0xA1B2C3", true, "gpgsm"), (x509.Kind, x509.Place.English, x509.Signs, x509.SignsWith));
     }
 
     /// <summary>The keys signing reads are asked of git by a pattern that takes each whole, in the lower case git gives a

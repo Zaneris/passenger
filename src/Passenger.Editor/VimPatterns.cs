@@ -1,11 +1,12 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
 
 /// <summary>A Vim pattern read as .NET's regex: its text, whether it matches case, or why it can't be read.</summary>
-public readonly record struct VimPattern(string Regex, bool MatchCase, string? Problem = null);
+public readonly record struct VimPattern(string Regex, bool MatchCase, Words? Problem = null);
 
 /// <summary>Vim's regular expressions as .NET's: magic by default, \v \m \M \V switching how much is special, \c and \C
 /// the case, \&lt; \&gt; word edges, \{n,m} counts (\{-} the fewest), \zs and \ze the match's ends, \%( groups, the
@@ -59,7 +60,7 @@ public static class VimPatterns
             {
                 if (depth > 0)
                 {
-                    return Problem(@"\zs and \ze only at the pattern's top level");
+                    return Problem(VimWords.TopLevelZsZe);
                 }
                 if (pattern[++i] == 's')
                 {
@@ -109,7 +110,7 @@ public static class VimPatterns
                 case '%':
                     if (Percent(pattern, ref i) is not { } read)
                     {
-                        return Problem("Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here");
+                        return Problem(VimWords.PercentAtoms);
                     }
                     made.Append(read);
                     break;
@@ -144,7 +145,7 @@ public static class VimPatterns
                     int close = pattern.IndexOf('}', i);
                     if (close < 0)
                     {
-                        return Problem("a \\{ count never closed");
+                        return Problem(VimWords.CountUnclosed);
                     }
                     string inner = pattern[(i + 1)..close].TrimEnd('\\');
                     i = close;
@@ -165,9 +166,9 @@ public static class VimPatterns
                     made.Append('~');
                     break;
                 case '&':
-                    return Problem(@"Vim's \& (both branches) has no counterpart here");
+                    return Problem(VimWords.BothBranches);
                 case '@':
-                    return Problem(@"Vim's \@ lookarounds have no counterpart here; \zs and \ze often do");
+                    return Problem(VimWords.Lookarounds);
                 default:
                     made.Append(Regex.Escape(k.ToString()));
                     break;
@@ -189,12 +190,12 @@ public static class VimPatterns
         }
         catch (ArgumentException error)
         {
-            return Problem(error.Message);
+            return Problem(Words.Verbatim(error.Message));
         }
         return new VimPattern(regex, matchCase);
     }
 
-    private static VimPattern Problem(string why) => new(string.Empty, true, why);
+    private static VimPattern Problem(Words why) => new(string.Empty, true, why);
 
     /// <summary>Whether a character is special without a backslash at a level of magic.</summary>
     private static bool SpecialAlone(char c, Magic magic) => magic switch

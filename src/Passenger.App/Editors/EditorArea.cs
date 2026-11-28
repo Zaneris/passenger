@@ -87,10 +87,10 @@ public sealed partial class EditorArea : UserControl
     public event EventHandler<string>? OpenFailed;
 
     /// <summary>Raised with why a change asked of a view in a group's place (a table's cell written) was not made.</summary>
-    public event EventHandler<string>? Refused;
+    public event EventHandler<Words>? Refused;
 
     /// <summary>Says why a change asked of a group's view was not made.</summary>
-    internal void Refuse(string why) => Refused?.Invoke(this, why);
+    internal void Refuse(Words why) => Refused?.Invoke(this, why);
 
     /// <summary>A file not written because something else changed it on disk since it was last loaded or saved: which
     /// to keep is the person's question (File Cache Conflict), never settled by writing over the disk's.</summary>
@@ -985,14 +985,14 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>Saves every changed file as <see cref="SaveAll"/> does: null once each was written, else why the first that
     /// could not be was not, naming it.</summary>
-    public string? SaveAllSaying()
+    public Words? SaveAllSaying()
     {
-        string? unsaved = null;
+        Words? unsaved = null;
         foreach (OpenDocument document in documents.Where(d => d.IsModified).ToList())
         {
             if (TrySave(document) is { } why)
             {
-                unsaved ??= $"{document.Name} could not be saved: {why}";
+                unsaved ??= EditorWords.CouldNotBeSaved(document.Name, Words.Verbatim(why));
             }
         }
         return unsaved;
@@ -1001,22 +1001,22 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Saves every changed file, then waits for the saves still landing (<see cref="LandedAsync"/>): what the IDE
     /// does before it hands the files to another program. Null once each is on disk, else why not: a file that could not be
     /// saved at once is named as one whose save never landed is, nothing waited for.</summary>
-    public Task<string?> SaveAllLandedAsync(Working? work, CancellationToken stopping) =>
-        SaveAllSaying() is { } unsaved ? Task.FromResult<string?>(unsaved) : LandedAsync(work, stopping);
+    public Task<Words?> SaveAllLandedAsync(Working? work, CancellationToken stopping) =>
+        SaveAllSaying() is { } unsaved ? Task.FromResult<Words?>(unsaved) : LandedAsync(work, stopping);
 
     /// <summary>Waits off the window's thread for every save still landing (<see cref="FileText.Landed(string)"/>), so the
     /// program the IDE hands the files to next (a build, Git, a restore, an agent's shell) reads what was saved, never the
     /// file before it: <paramref name="work"/> says which file meanwhile, and <paramref name="stopping"/> gives the wait
     /// up. Null once each has landed, else why not: the file that could not be saved and why, or the stop.</summary>
-    public static async Task<string?> LandedAsync(Working? work, CancellationToken stopping)
+    public static async Task<Words?> LandedAsync(Working? work, CancellationToken stopping)
     {
-        string? stage = null;
+        Words? stage = null;
         foreach ((string path, Task<Exception?> landing) in FileText.Landings())
         {
             string name = Path.GetFileName(path);
             if (!landing.IsCompleted && work is not null)
             {
-                stage ??= work.Stage.Shown;
+                stage ??= work.Stage;
                 work.Say(Waiting([path]));
             }
             Exception? refused;
@@ -1026,11 +1026,11 @@ public sealed partial class EditorArea : UserControl
             }
             catch (OperationCanceledException) when (stopping.IsCancellationRequested)
             {
-                return $"Stopped while {name} was being saved";
+                return EditorWords.StoppedWhileSaving(name);
             }
             if (refused is not null)
             {
-                return $"{name} could not be saved: {refused.Message}";
+                return EditorWords.CouldNotBeSaved(name, RefusedException.Of(refused));
             }
         }
         if (stage is not null && work is { IsStopped: false })
@@ -1055,7 +1055,7 @@ public sealed partial class EditorArea : UserControl
         }
         if (landing.Where(l => !l.Last.IsCompleted).Select(l => l.Path).ToList() is { Count: > 0 } held)
         {
-            waiting?.Invoke(Waiting(held));
+            waiting?.Invoke(Waiting(held).Shown);
         }
         List<(string Path, Exception Refused)> refused = [];
         foreach ((string path, Task<Exception?> last) in landing)
@@ -1069,7 +1069,7 @@ public sealed partial class EditorArea : UserControl
     }
 
     /// <summary>What the status bar says while saves of these files are still landing.</summary>
-    public static string Waiting(IReadOnlyCollection<string> paths) => $"Waiting for {string.Join(", ", paths.Select(Path.GetFileName))} to be saved…";
+    public static Words Waiting(IReadOnlyCollection<string> paths) => EditorWords.WaitingToBeSaved(string.Join(", ", paths.Select(Path.GetFileName)));
 
     /// <summary>Writes a file even over a version on disk newer than its own, for Keep Memory Changes.</summary>
     public bool SaveOver(OpenDocument document) => TrySave(document, overDisk: true) is null;

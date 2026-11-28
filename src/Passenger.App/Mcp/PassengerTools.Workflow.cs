@@ -36,7 +36,7 @@ public sealed partial class PassengerTools
         await vcs.Opened;
         // Read now, so a rename made a moment ago is measured from where the file was.
         await vcs.RefreshAsync();
-        Git repository = vcs.Repository ?? throw new InvalidOperationException(vcs.NoRepository);
+        Git repository = vcs.Repository ?? throw new InvalidOperationException(vcs.NoRepository.English);
         if (path is null)
         {
             return await VcsChangesAsync(vcs, repository, repository.Root);
@@ -63,11 +63,11 @@ public sealed partial class PassengerTools
         IReadOnlyList<FileChange> changes = vcs.Changes;
         IReadOnlyList<string> untracked = changes.Any(c => c.Kind == ChangeKind.Unversioned) ? await repository.UntrackedFoldersAsync() : [];
         ConflictSides sides = vcs.Sides;
-        VcsConflicts? conflicts = vcs.Conflicts.Count == 0 ? null : new VcsConflicts(sides.Description, sides.Yours, sides.Theirs,
+        VcsConflicts? conflicts = vcs.Conflicts.Count == 0 ? null : new VcsConflicts(sides.Description.English, sides.Yours, sides.Theirs,
             [.. vcs.Conflicts.Select(c => new VcsConflict(Relative(c.Path), sides.YoursHas(c) ? "modified" : "deleted", sides.TheirsHas(c) ? "modified" : "deleted"))]);
         (IReadOnlyList<ListedChange> listed, string? more) = AgentAnswers.Listed(AgentAnswers.Gathered(changes, untracked, scope), AgentAnswers.MostFiles,
             "change", "vcs_status with a folder's path lists its own");
-        return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay)
+        return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay?.English)
         {
             More = more,
             Upstream = vcs.Upstream,
@@ -77,7 +77,7 @@ public sealed partial class PassengerTools
 
         VcsChange Listed(ListedChange c) => c.Files is { } files
             ? new VcsChange(Relative(c.Change.Path) + Path.DirectorySeparatorChar, "unversioned", null) { Files = files }
-            : new VcsChange(Relative(c.Change.Path), c.Change.Kind.ToString().ToLowerInvariant(), c.Change.From is { } from ? Relative(from) : null, c.Change.Uncommittable)
+            : new VcsChange(Relative(c.Change.Path), c.Change.Kind.ToString().ToLowerInvariant(), c.Change.From is { } from ? Relative(from) : null, c.Change.Uncommittable?.English)
             {
                 Staged = c.Change.HoldsStaged ? c.Change.Staged.ToString().ToLowerInvariant() : null,
             };
@@ -104,7 +104,7 @@ public sealed partial class PassengerTools
         };
         if (done.Problem is { } failed)
         {
-            throw new InvalidOperationException(failed);
+            throw new InvalidOperationException(failed.English);
         }
         int left = vcs.Conflicts.Count;
         return left == 0 ? $"{Relative(full)} resolved; no conflicts are left" : $"{Relative(full)} resolved; {Plural.Of(left, "file")} {Plural.Agreeing(left, "is", "are")} still in conflict";
@@ -125,14 +125,14 @@ public sealed partial class PassengerTools
         }
         // A side with no file (one new since the last commit, or one deleted) is /dev/null, as git names it.
         string? head = await Session.Vcs.HeadTextAsync(full);
-        string? encoding = await Session.Vcs.EncodingChangeAsync(full);
+        string? encoding = (await Session.Vcs.EncodingChangeAsync(full))?.English;
         bool breaksAlike = await Session.Vcs.BreaksStoredAlikeAsync(full);
         Passenger.App.Editors.OpenTexts texts = Editors.Texts();
         // Reading and comparing a large file would hold the person's window: the thread pool does both.
         (string diff, string? separators) = await BackgroundWork.Run(() =>
         {
             string? mine = texts.Text(full) ?? (File.Exists(full) ? string.Empty : null);
-            return (LineDiff.Unified(head, mine, name, from, carriageReturns: !breaksAlike), LineDiff.SeparatorChanges(head ?? string.Empty, mine ?? string.Empty, breaksAlike));
+            return (LineDiff.Unified(head, mine, name, from, carriageReturns: !breaksAlike), LineDiff.SeparatorChanges(head ?? string.Empty, mine ?? string.Empty, breaksAlike)?.English);
         }, cancel);
         // What git's index holds of it, where it holds a change the person or a tool staged.
         string? staged = change is { HoldsStaged: true } && await Session.Vcs.IndexTextAsync(full) is { } index
@@ -188,14 +188,14 @@ public sealed partial class PassengerTools
         passed = [.. passed.Distinct()];
         Dictionary<string, PartialCommit> partial = new(PathNames.Comparer);
         Dictionary<FileChange, PartialCommit> parts = [];
-        List<string> left = [.. passed.Select(c => $"{Relative(c.Path)} ({c.Uncommittable})")];
+        List<string> left = [.. passed.Select(c => $"{Relative(c.Path)} ({c.Uncommittable?.English})")];
         foreach ((string given, string ranges) in lines ?? [])
         {
             string full = Resolve(given);
             FileChange change = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, full)) ?? throw new ArgumentException($"{Relative(full)} has no changes to commit");
             if (change.Uncommittable is { } uncommittable)
             {
-                throw new ArgumentException(uncommittable);
+                throw new ArgumentException(uncommittable.English);
             }
             if (!chosen.Contains(change))
             {
@@ -256,19 +256,20 @@ public sealed partial class PassengerTools
     {
         if (vcs.WhyNotStage([.. whole, .. parts.Keys]) is { } refused)
         {
-            throw new ArgumentException(refused);
+            throw new ArgumentException(refused.English);
         }
         string verb = stage ? "Stage" : "Unstage";
         List<string> said = [];
         if (whole.Count > 0)
         {
             string[] paths = [.. whole.SelectMany(c => c.From is { } from ? new[] { c.Path, from } : [c.Path])];
-            said.Add(Done(await window.IndexChangedAsync($"{verb} {Plural.Listed([.. whole.Select(c => c.Name)])}", paths, () => vcs.StageAsync(whole, stage))));
+            said.Add(Done(await window.IndexChangedAsync(Core.Words.Verbatim($"{verb} {Plural.Listed([.. whole.Select(c => c.Name)])}"), paths, () => vcs.StageAsync(whole, stage))));
         }
         foreach ((FileChange change, PartialCommit chosen) in parts)
         {
             string[] paths = change.From is { } from ? [change.Path, from] : [change.Path];
-            said.Add(Done(await window.IndexChangedAsync($"{verb} {VcsController.Said(chosen.Diff, chosen.Hunks)} of {change.Name}", paths,
+            Core.Words part = VcsController.Said(chosen.Diff, chosen.Hunks);
+            said.Add(Done(await window.IndexChangedAsync(stage ? VcsWords.StageChangesOf(part, Core.Words.Verbatim(change.Name)) : VcsWords.UnstageChangesOf(part, Core.Words.Verbatim(change.Name)), paths,
                 () => stage ? vcs.StageChangesAsync(change.Path, chosen) : vcs.UnstageChangesAsync(change, chosen.Diff, chosen.Hunks))));
         }
         return string.Join("; ", said);
@@ -310,7 +311,7 @@ public sealed partial class PassengerTools
         string? before = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         await Session.Vcs.Opened;
-        Git repository = Session.Vcs.Repository ?? throw new InvalidOperationException(Session.Vcs.NoRepository);
+        Git repository = Session.Vcs.Repository ?? throw new InvalidOperationException(Session.Vcs.NoRepository.English);
         if (count < 1)
         {
             throw new ArgumentException($"count is {Numbers.Said(count)}: vcs_log lists 1 or more", nameof(count));
@@ -379,7 +380,7 @@ public sealed partial class PassengerTools
                 commit.Refs,
                 changes is null ? null : [.. listed.Select(c => new VcsChange(Relative(c.Path), c.Kind.ToString().ToLowerInvariant(), c.From is { } from ? Relative(from) : null))])
             {
-                Signature = signatures.GetValueOrDefault(commit.Hash)?.Said,
+                Signature = signatures.GetValueOrDefault(commit.Hash)?.Said.English,
                 More = more,
             };
         }
@@ -409,7 +410,7 @@ public sealed partial class PassengerTools
         // Refused before anything is saved: a checkout writing out a file git stores through a filter that cannot run here.
         if (!create && await vcs.WhyNotCheckoutAsync(branch) is { } refused)
         {
-            throw new InvalidOperationException(refused);
+            throw new InvalidOperationException(refused.English);
         }
         AgentCall.Say($"Checking out {branch}");
         Func<Task<VcsOutcome>> checkout = create ? () => vcs.NewBranchAsync(branch) : () => vcs.CheckoutAsync(branch);
@@ -425,7 +426,7 @@ public sealed partial class PassengerTools
         }
         if (switched.Problem is { } failed)
         {
-            throw new InvalidOperationException(failed);
+            throw new InvalidOperationException(failed.English);
         }
         return stashed is null ? $"On {vcs.Branch}" : $"On {vcs.Branch}; the changes were stashed as stash@{{0}} ({stashed.Message})";
     });
@@ -449,7 +450,7 @@ public sealed partial class PassengerTools
         await vcs.Opened;
         if (vcs.Repository is null)
         {
-            throw new InvalidOperationException(vcs.NoRepository);
+            throw new InvalidOperationException(vcs.NoRepository.English);
         }
         if (action != "list")
         {
@@ -471,7 +472,7 @@ public sealed partial class PassengerTools
             }
             if ((action == "push" ? vcs.WhyNotStash : action is "pop" or "apply" ? await vcs.WhyNotUnstashAsync(stash!) : null) is { } refused)
             {
-                throw new InvalidOperationException(refused);
+                throw new InvalidOperationException(refused.English);
             }
             await SaveLandedAsync(cancel);
             VcsOutcome done = action switch
@@ -483,7 +484,7 @@ public sealed partial class PassengerTools
             };
             if (done.Problem is { } failed)
             {
-                throw new InvalidOperationException(failed);
+                throw new InvalidOperationException(failed.English);
             }
         }
         return [.. (await vcs.StashesAsync()).Select(s => new StashSummary(s.Index, GitHashes.Short(s.Commit), s.Message, s.Time))];
@@ -565,8 +566,8 @@ public sealed partial class PassengerTools
             + (advisories.Count > 1 ? $" (and {Plural.Of(advisories.Count - 1, "more advisory", "more advisories")})" : string.Empty);
 
     /// <summary>A deprecated version's word, as the package tools say it: why, what to use instead and its owner's words.</summary>
-    private static string Deprecated(Deprecation deprecation) => deprecation.Why
-        + (deprecation.Instead is { } instead ? $"; use {instead} instead" : string.Empty)
+    private static string Deprecated(Deprecation deprecation) => deprecation.Why.English
+        + (deprecation.Instead is { } instead ? $"; use {instead.English} instead" : string.Empty)
         + (deprecation.Message.Length > 0 ? $"; {deprecation.Message}" : string.Empty);
 
     /// <summary>The feeds that could not say whether a version is vulnerable or deprecated; null where all said.</summary>
@@ -613,7 +614,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<string>? offered = found?.Chosen;
         string at = version ?? offered?.FirstOrDefault()
             ?? (found?.Versions.FirstOrDefault() is { } young
-                ? throw new ArgumentException($"{id} {young} {found.TooNew[young]}, and so is every version of it: name the version to take it")
+                ? throw new ArgumentException($"{id} {young} {found.TooNew[young].English}, and so is every version of it: name the version to take it")
                 : throw new ArgumentException($"{feeds.Name} has no package {id}"));
         AgentCall.Say(null);
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);
@@ -667,9 +668,9 @@ public sealed partial class PassengerTools
     /// editors and read the projects again); one refused, or that dotnet failed, is an error saying why and what became of
     /// the files it wrote.</summary>
     private IReadOnlyList<string> Changed(PackageOutcome outcome) =>
-        outcome.Refused is { } why ? throw new InvalidOperationException(why)
+        outcome.Refused is { } why ? throw new RefusedException(why)
         : outcome.Done ? [.. outcome.Changed.Select(Relative)]
-        : throw new InvalidOperationException(string.Join('\n', [.. outcome.Said.TakeLast(15), .. outcome.Left is { } left ? [left] : Array.Empty<string>()]));
+        : throw new InvalidOperationException(string.Join('\n', [.. outcome.Said.TakeLast(15).Select(s => s.English), .. outcome.Left is { } left ? [left.English] : Array.Empty<string>()]));
 
     // The profiler
 
@@ -776,11 +777,11 @@ public sealed partial class PassengerTools
         // A program paused in the debugger ends its recording only as it goes on, which the agent waiting here cannot ask for.
         if (window.LetGoHeldProfile() is { } held)
         {
-            throw new InvalidOperationException(held);
+            throw new InvalidOperationException(held.English);
         }
         SnapshotRead read = await window.SnapshotAsync();
         CheckProfileTarget(snapshotCompleted: true);
-        Passenger.Profiler.Snapshot snapshot = read.Snapshot ?? throw new InvalidOperationException(read.Message);
+        Passenger.Profiler.Snapshot snapshot = read.Snapshot ?? throw new InvalidOperationException(read.Message.English);
         List<ProfileFrame> path = [];
         if (snapshot.Threads.FirstOrDefault() is { } busiest)
         {
@@ -806,7 +807,7 @@ public sealed partial class PassengerTools
             heap)
         {
             HeapNote = heapNote,
-            CutShort = snapshot.CutShort is null ? null : read.Message,
+            CutShort = snapshot.CutShort is null ? null : read.Message.English,
             Frames = snapshot.Place is { } elsewhere && Passenger.Profiler.UiFrames.RanAvalonia(snapshot.HotSpots)
                 ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = Profiling.FramesView.InContainer(elsewhere.Where) }
                 : UiFramesOf(snapshot.UiFrames, Math.Clamp(top, 1, 200), inspected),

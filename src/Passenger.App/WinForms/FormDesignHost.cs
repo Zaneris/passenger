@@ -17,12 +17,12 @@ internal sealed class FormDesignHost : IDisposable
     private readonly Channel<string> outgoing = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
     private readonly LastLines said = new(5);
     private readonly Action<FormDesignReply> answered;
-    private readonly Action<string> ended;
+    private readonly Action<Words> ended;
     private Process? process;
     private string? shadow;
     private bool disposed;
 
-    private FormDesignHost(Action<FormDesignReply> answered, Action<string> ended)
+    private FormDesignHost(Action<FormDesignReply> answered, Action<Words> ended)
     {
         this.answered = answered;
         this.ended = ended;
@@ -37,11 +37,11 @@ internal sealed class FormDesignHost : IDisposable
     /// <summary>The designer started on a copy of the project's build at <paramref name="built"/> (null for none), answering
     /// through <paramref name="answered"/> and saying how it ended through <paramref name="ended"/>; null, having said why
     /// through <paramref name="say"/>, where it could not start.</summary>
-    public static async Task<FormDesignHost?> StartAsync(string? built, Action<string> say, Action<FormDesignReply> answered, Action<string> ended)
+    public static async Task<FormDesignHost?> StartAsync(string? built, Action<Words> say, Action<FormDesignReply> answered, Action<Words> ended)
     {
         if (!File.Exists(Program))
         {
-            say("Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)");
+            say(FormWords.DesignerMissing);
             return null;
         }
         FormDesignHost host = new(answered, ended);
@@ -50,7 +50,7 @@ internal sealed class FormDesignHost : IDisposable
             if (await host.RunAsync(built, say) is { } refused)
             {
                 host.Dispose();
-                say($"The designer could not start: {refused}");
+                say(FormWords.CouldNotStart(refused));
                 return null;
             }
             return host;
@@ -58,14 +58,14 @@ internal sealed class FormDesignHost : IDisposable
         catch (Exception error) when (ChildFailures.Of(error))
         {
             host.Dispose();
-            say($"The designer could not start: {error.Message}");
+            say(FormWords.CouldNotStart(Words.Verbatim(error.Message)));
             return null;
         }
     }
 
     /// <summary>The designer started: on the copy with the project's runtime configuration and dependencies, on the x86 .NET
     /// where the build requires it, else on its own configuration; null once started, else why not.</summary>
-    private async Task<string?> RunAsync(string? built, Action<string> say)
+    private async Task<Words?> RunAsync(string? built, Action<Words> say)
     {
         List<string> arguments = ["exec"];
         string configuration = Path.ChangeExtension(Program, ".runtimeconfig.json");
@@ -92,7 +92,7 @@ internal sealed class FormDesignHost : IDisposable
                 string configured = own ? Program : copy;
                 if (await BackgroundWork.Run(() => X86Programs.Lacking(root, configured, new Dictionary<string, string>())) is { Count: > 0 } lacking)
                 {
-                    return Refusals.X86RuntimeMissing(root, lacking).Shown;
+                    return Refusals.X86RuntimeMissing(root, lacking);
                 }
             }
             arguments.AddRange(["--runtimeconfig", configuration]);
@@ -134,7 +134,7 @@ internal sealed class FormDesignHost : IDisposable
         Task output = BackgroundWork.Unheld(() => ReadAsync(started));
         IdeErrors.Observe(output);
         AvaloniaPreviewHost.HearEnd(started, [errors, output], () => UiThread.Post(() => Ended(started)));
-        say(assembly is null ? "Starting the designer without the project's build…" : $"Starting the designer on {Path.GetFileName(assembly)}…");
+        say(assembly is null ? FormWords.StartingWithoutBuild : FormWords.StartingOn(Words.Verbatim(Path.GetFileName(assembly))));
         return null;
     }
 
@@ -203,14 +203,14 @@ internal sealed class FormDesignHost : IDisposable
         {
             return;
         }
-        string last;
+        string? last;
         lock (said)
         {
-            last = said.Thrown ?? said.Last ?? "it said nothing";
+            last = said.Thrown ?? said.Last;
         }
-        string how = ExitCodes.Said(gone.ExitCode);
-        IdeErrors.Write($"Windows Forms' designer ended with {how}: {last}");
-        ended($"The designer ended with {how}: {last}");
+        Words lastSaid = last is null ? XamlWords.SaidNothing : Words.Verbatim(last);
+        IdeErrors.Write($"Windows Forms' designer ended with {ExitCodes.Said(gone.ExitCode)}: {lastSaid.English}");
+        ended(FormWords.DesignerEnded(ExitCodes.Words(gone.ExitCode), lastSaid));
     }
 
     public void Dispose()

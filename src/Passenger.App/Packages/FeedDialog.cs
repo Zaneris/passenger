@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.App.Welcome;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Packages;
 
 namespace Passenger.App.Packages;
@@ -28,18 +30,18 @@ public sealed class FeedDialog : IdeWindow
         FormRows.Scope(this);
         this.file = file;
         this.feed = feed;
-        Title = feed is null ? "New feed" : $"Editing: {feed.Name}";
+        ShownWords.Set(this, TitleProperty, feed is null ? PackagesWords.NewFeed : PackagesWords.EditingFeed(Words.Verbatim(feed.Name)));
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        name = new TextBox { Text = feed?.Name ?? "New feed" };
-        url = new TextBox { Text = feed?.Value ?? string.Empty, PlaceholderText = "A feed's index.json, a v2 URL, or a folder" };
+        name = new TextBox { Text = feed?.Name ?? PackagesWords.NewFeed.Shown };
+        url = new TextBox { Text = feed?.Value ?? string.Empty, [ShownWords.PlaceholderTextProperty] = PackagesWords.FeedUrlHint };
         user = new TextBox { Text = feed?.Username ?? string.Empty };
-        password = new TextBox { PasswordChar = '•', PlaceholderText = feed?.HasPassword == true ? "Unchanged" : string.Empty };
-        enabled = new CheckBox { Content = "Enabled", IsChecked = feed is null || !feed.DisabledHere };
-        insecure = new CheckBox { Content = "Allow insecure connections", IsChecked = feed?.AllowInsecure == true };
+        password = new TextBox { PasswordChar = '•', [ShownWords.PlaceholderTextProperty] = feed?.HasPassword == true ? PackagesWords.Unchanged : null };
+        enabled = new CheckBox { [ShownWords.ContentProperty] = PackagesWords.Enabled, IsChecked = feed is null || !feed.DisabledHere };
+        insecure = new CheckBox { [ShownWords.ContentProperty] = PackagesWords.AllowInsecure, IsChecked = feed?.AllowInsecure == true };
         problem = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
         problem.Classes.Add(StyleClasses.Error);
 
@@ -48,10 +50,10 @@ public sealed class FeedDialog : IdeWindow
             Spacing = Gaps.Normal,
             Children =
             {
-                FormRows.Of("Name", name),
-                FormRows.Of("URL", url),
-                FormRows.Of("User", user),
-                FormRows.Of("Password", password),
+                FormRows.Of(PackagesWords.FeedName, name),
+                FormRows.Of(PackagesWords.FeedUrl, url),
+                FormRows.Of(PackagesWords.FeedUser, user),
+                FormRows.Of(PackagesWords.FeedPassword, password),
                 FormRows.Of(null, enabled),
                 FormRows.Of(null, insecure),
             },
@@ -61,8 +63,8 @@ public sealed class FeedDialog : IdeWindow
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
             TextWrapping = TextWrapping.Wrap,
-            Text = $"Credentials will be saved to {RecentRow.Home(file.Path)}"
-                + (OperatingSystem.IsWindows() ? string.Empty : ", the password in clear text: NuGet encrypts passwords only on Windows"),
+            [ShownWords.TextProperty] = OperatingSystem.IsWindows() ? PackagesWords.CredentialsTo(Words.Verbatim(RecentRow.Home(file.Path)))
+                : PackagesWords.CredentialsClear(Words.Verbatim(RecentRow.Home(file.Path))),
         };
 
         Button ok = DialogFooter.Default();
@@ -126,16 +128,16 @@ public sealed class FeedDialog : IdeWindow
     public void Accept()
     {
         string chosen = FeedName.Trim();
-        string? why = chosen.Length == 0 ? "A feed needs a name"
-            : Url.Trim().Length == 0 ? "A feed needs a URL or a folder"
+        Words? why = chosen.Length == 0 ? PackagesWords.FeedNeedsName
+            : Url.Trim().Length == 0 ? PackagesWords.FeedNeedsUrl
             : file.Feeds.Any(f => f.Name.Equals(chosen, StringComparison.OrdinalIgnoreCase) && !f.Name.Equals(feed?.Name, StringComparison.OrdinalIgnoreCase))
-                ? $"{Path.GetFileName(file.Path)} has a feed named {chosen} already"
+                ? PackagesWords.FeedNamedAlready(Words.Verbatim(Path.GetFileName(file.Path)), Words.Verbatim(chosen))
             // NuGet refuses to read a file whose credentials name a user without a password.
-            : User.Trim().Length > 0 && password.Text is not { Length: > 0 } && feed?.HasPassword != true ? "A user needs a password"
+            : User.Trim().Length > 0 && password.Text is not { Length: > 0 } && feed?.HasPassword != true ? PackagesWords.UserNeedsPassword
             : null;
         if (why is not null)
         {
-            problem.Text = why;
+            ShownWords.Set(problem, TextBlock.TextProperty, why);
             problem.IsVisible = true;
             return;
         }

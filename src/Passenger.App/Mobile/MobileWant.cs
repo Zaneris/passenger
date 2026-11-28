@@ -31,6 +31,10 @@ public sealed record MobileWant
     /// <summary>The Java version the workload wants, where it found no JDK; null where it found one.</summary>
     public string? Java { get; init; }
 
+    /// <summary>Whether the workload named no version of the JDK it found none of, so <see cref="Java"/> is the least one
+    /// it takes, a later one as good.</summary>
+    public bool JavaOrLater { get; init; }
+
     /// <summary>The folder JAVA_HOME names, where the workload wants a JDK though JAVA_HOME names one: no JDK it can use,
     /// which its installer would install over.</summary>
     public string? JavaHome { get; init; }
@@ -72,7 +76,7 @@ public sealed record MobileWant
     public IReadOnlyList<string> AndroidElsewhere { get; init; } = [];
 
     /// <summary>This machine as a person names it where it builds no Android app ("Linux on Arm64"); null where it does.</summary>
-    public string? AndroidHost { get; init; }
+    public Words? AndroidHost { get; init; }
 
     /// <summary>Whether the Android workload's installer has something to install.</summary>
     public bool AndroidLacks => NoAndroidSdk || AndroidPackages.Count > 0 || Java is not null;
@@ -89,7 +93,7 @@ public sealed record MobileWant
     /// <paramref name="androidHost"/> this machine where it builds no Android app (<see cref="AndroidHosts.UnbuiltAsync"/>),
     /// whose projects' workloads are still offered, as they let them load to be edited, and never the Android SDK or a JDK.</summary>
     public static MobileWant Of(IReadOnlyList<ProjectNeeds> projects, bool onMac, Func<string, string?> environment, string usualSdk, Func<string, bool> exists,
-        string? androidHost = null)
+        Words? androidHost = null)
     {
         List<string> needing = [];
         List<string> workloads = [];
@@ -101,6 +105,7 @@ public sealed record MobileWant
         bool noSdk = false;
         List<string> packages = [];
         string? java = null;
+        bool javaOrLater = false;
         string? xcode = null;
         string? unchosen = null;
         string? developerDir = null;
@@ -157,10 +162,11 @@ public sealed record MobileWant
                 bool none = android.Sdk is null && !exists(Path.Combine(folder, "platform-tools")) && !exists(Path.Combine(folder, "platforms"));
                 IReadOnlyList<string> lacked = none ? [.. android.Packages.Where(p => !p.StartsWith("cmdline-tools", StringComparison.Ordinal))]
                     : AndroidFolders.Lacked(folder, android.Packages, exists);
-                string? wanted = android.JavaUnfound && android.Java is null ? android.JavaVersion ?? "17 or later" : null;
+                string? wanted = android.JavaUnfound && android.Java is null ? android.JavaVersion ?? LeastJava : null;
                 sdk ??= folder;
                 noSdk |= none;
                 packages.AddRange(lacked.Where(p => !packages.Contains(p)));
+                javaOrLater |= java is null && wanted is not null && android.JavaVersion is null;
                 java ??= wanted;
                 needs |= none || lacked.Count > 0 || wanted is not null;
             }
@@ -197,6 +203,7 @@ public sealed record MobileWant
             NoAndroidSdk = noSdk,
             AndroidPackages = packages,
             Java = java,
+            JavaOrLater = javaOrLater,
             JavaHome = java is not null && environment("JAVA_HOME") is { Length: > 0 } javaHome ? javaHome : null,
             Xcode = xcode,
             UnchosenXcode = unchosen,
@@ -213,54 +220,60 @@ public sealed record MobileWant
         };
     }
 
+    /// <summary>The least JDK the Android workload takes, where it names none.</summary>
+    private const string LeastJava = "17";
+
+    /// <summary>The first .NET whose mobile apps run on CoreCLR, as the words say it.</summary>
+    internal static Words OnCoreClr => Words.Verbatim(MobilePlatforms.FirstOnCoreClr.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
     /// <summary>The banner's words: what the projects need that is lacking, then what Passenger cannot run of them; null
     /// with nothing to say.</summary>
-    public string? Said
+    public Words? Said
     {
         get
         {
-            List<string> sentences = [];
-            List<string> lacks = [];
+            List<Words> sentences = [];
+            List<Words> lacks = [];
             if (Workloads.Count > 0)
             {
-                lacks.Add($"the .NET {Plural.Noun(Workloads.Count, "workload")} {Plural.Listed([.. Workloads])}");
+                lacks.Add(MobileWords.LacksWorkloads(Workloads.Count, Plural.Listed(Words.Names(Workloads))));
             }
             if (Java is not null)
             {
-                lacks.Add($"a JDK (Java {Java})");
+                lacks.Add(JavaOrLater ? MobileWords.LacksJdkOrLater(Words.Verbatim(Java)) : MobileWords.LacksJdk(Words.Verbatim(Java)));
             }
             if (NoAndroidSdk)
             {
-                lacks.Add("the Android SDK");
+                lacks.Add(MobileWords.LacksAndroidSdk);
             }
             else if (AndroidPackages.Count > 0)
             {
-                lacks.Add($"the Android SDK's {Plural.Listed([.. AndroidPackages])}");
+                lacks.Add(MobileWords.LacksAndroidPackages(Plural.Listed(Words.Names(AndroidPackages))));
             }
             if (Xcode is not null)
             {
-                lacks.Add(UnchosenXcode is not { } found ? $"Xcode ({Xcode.TrimEnd('.')})"
-                    : DeveloperDir is null ? $"Xcode, which is in {found} but not chosen (sudo xcode-select -s {found})"
-                    : $"Xcode, which is in {found}");
+                lacks.Add(UnchosenXcode is not { } found ? MobileWords.LacksXcode(Words.Verbatim(Xcode.TrimEnd('.')))
+                    : DeveloperDir is null ? MobileWords.XcodeUnchosen(Words.Verbatim(found))
+                    : MobileWords.XcodeIn(Words.Verbatim(found)));
             }
             if (Simulators.Count > 0)
             {
-                lacks.Add($"the {Plural.Listed([.. Simulators])} simulator {Plural.Noun(Simulators.Count, "runtime")}, which Xcode installs "
-                    + $"(Xcode › Settings › Components, or {Plural.Listed([.. Simulators.Select(r => r.Split(' ')[0]).Distinct().Select(p => $"xcodebuild -downloadPlatform {p}")])})");
+                lacks.Add(MobileWords.LacksSimulators(Plural.Listed(Words.Names(Simulators)), Simulators.Count,
+                    Plural.Listed(Words.Names(Simulators.Select(r => r.Split(' ')[0]).Distinct().Select(p => $"xcodebuild -downloadPlatform {p}")))));
             }
             List<string> needing = [.. Projects.Where(p => !OnMono.Any(m => m.Project == p) && !EditsAlone.Contains(p) && !AppleOffMac.Contains(p)
                 && !AndroidElsewhere.Contains(p))];
             if (lacks.Count > 0 && needing.Count > 0)
             {
-                sentences.Add($"{Plural.Listed([.. needing])} {Plural.Agreeing(needing.Count, "needs", "need")} {Plural.Listed([.. lacks])}");
+                sentences.Add(MobileWords.Needs(Plural.Listed(Words.Names(needing)), needing.Count, Plural.Listed(lacks)));
             }
             if (JavaHome is { } javaHome)
             {
-                sentences.Add($"JAVA_HOME names {javaHome}, where the Android workload finds no JDK");
+                sentences.Add(MobileWords.JavaHomeNoJdk(Words.Verbatim(javaHome)));
             }
             if (DeveloperDir is { } developerDir)
             {
-                sentences.Add($"DEVELOPER_DIR names {developerDir}, where the Apple workloads find no Xcode");
+                sentences.Add(MobileWords.DeveloperDirNoXcode(Words.Verbatim(developerDir)));
             }
             foreach (HeadEdits head in Heads)
             {
@@ -268,21 +281,21 @@ public sealed record MobileWant
             }
             foreach ((string project, string framework) in OnMono)
             {
-                sentences.Add($"{project} targets {framework}, whose mobile apps run on Mono: Passenger builds, runs and debugs mobile apps from .NET {MobilePlatforms.FirstOnCoreClr}, on CoreCLR");
+                sentences.Add(MobileWords.OnMono(Words.Verbatim(project), Words.Verbatim(framework), OnCoreClr));
             }
             if (AppleOffMac.Count > 0)
             {
-                sentences.Add($"{Plural.Listed([.. AppleOffMac])} {Plural.Agreeing(AppleOffMac.Count, "builds", "build")} only on a Mac, with Xcode");
+                sentences.Add(MobileWords.AppleOnlyOnMac(Plural.Listed(Words.Names(AppleOffMac)), AppleOffMac.Count));
             }
-            foreach (IGrouping<string, string> apps in AppleAppsOffMac.GroupBy(p => Plural.Listed([.. p.Platforms]), p => p.Project))
+            foreach (IGrouping<string, string> apps in AppleAppsOffMac.GroupBy(p => string.Join('\n', p.Platforms), p => p.Project))
             {
-                sentences.Add($"{Plural.Listed([.. apps])} {Plural.Agreeing(apps.Count(), "builds", "build")} for {apps.Key} only on a Mac, with Xcode");
+                sentences.Add(MobileWords.AppleAppsOnlyOnMac(Plural.Listed(Words.Names(apps)), apps.Count(), Plural.Listed(Words.Names(apps.Key.Split('\n')))));
             }
             if (AndroidElsewhere.Count > 0)
             {
-                sentences.Add($"{Plural.Listed([.. AndroidElsewhere])} {Plural.Agreeing(AndroidElsewhere.Count, "builds", "build")} {AndroidHosts.Elsewhere(AndroidHost!)}");
+                sentences.Add(AndroidHosts.Elsewhere(Plural.Listed(Words.Names(AndroidElsewhere)), AndroidElsewhere.Count, AndroidHost!));
             }
-            return sentences.Count == 0 ? null : string.Join(". ", sentences);
+            return sentences.Count == 0 ? null : sentences.Skip(1).Aggregate(sentences[0], SharedWords.Sentences);
         }
     }
 

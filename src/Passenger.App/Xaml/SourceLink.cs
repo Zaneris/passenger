@@ -11,7 +11,7 @@ public interface ILibraryFiles
 {
     /// <summary>A file of the project an assembly was built from, by its path in that project (<c>/Controls/Button.xaml</c>);
     /// null when it cannot be had, with why in <paramref name="why"/>.</summary>
-    Task<string?> FileAsync(string assembly, string assemblyName, string path, IProgress<string>? why, CancellationToken cancel);
+    Task<string?> FileAsync(string assembly, string assemblyName, string path, IProgress<Words>? why, CancellationToken cancel);
 }
 
 /// <summary>A library's files through its Source Link: the portable PDB its assembly names, from NuGet's symbol server
@@ -36,7 +36,7 @@ public sealed class SourceLink : ILibraryFiles
     public static Uri Server =>
         EnvironmentValues.Address(Variable, "of the symbol server PDBs are asked for at instead") is { } named ? WebAddress.Folder(named) : NuGets;
 
-    public async Task<string?> FileAsync(string assembly, string assemblyName, string path, IProgress<string>? why, CancellationToken cancel)
+    public async Task<string?> FileAsync(string assembly, string assemblyName, string path, IProgress<Words>? why, CancellationToken cancel)
     {
         // The path comes from the library's own XAML (an include's Source), so it must not lead out of the version's folder.
         (string? folder, string? local) = await BackgroundWork.Run(() => LibrarySources.Entry("SourceLink", assemblyName, assembly) is { } entry
@@ -44,7 +44,7 @@ public sealed class SourceLink : ILibraryFiles
             : (null, null));
         if (folder is null || local is null)
         {
-            why?.Report($"{assemblyName}'s {path} leads outside its sources' folder, so it was not downloaded");
+            why?.Report(XamlWords.OutsideSources(Words.Verbatim(assemblyName), Words.Verbatim(path)));
             return null;
         }
         if (File.Exists(local))
@@ -55,19 +55,19 @@ public sealed class SourceLink : ILibraryFiles
         {
             if (await PdbAsync(assembly, folder, cancel) is not { } pdb)
             {
-                why?.Report($"{assemblyName} names no PDB on the symbol server");
+                why?.Report(XamlWords.NoPdb(Words.Verbatim(assemblyName)));
                 return null;
             }
             (Dictionary<string, string> map, string? project) = Read(pdb, assemblyName);
             string relative = PathNames.Relative(local, PathNames.Canonical(folder)) ?? Path.GetFileName(local);
             if (project is null || Map(map, project + relative) is not { } url)
             {
-                why?.Report($"{assemblyName}'s PDB has no Source Link for {path}");
+                why?.Report(XamlWords.NoSourceLink(Words.Verbatim(assemblyName), Words.Verbatim(path)));
                 return null;
             }
             if (!url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                why?.Report($"{assemblyName}'s Source Link is not HTTPS: {url}");
+                why?.Report(XamlWords.NotHttps(Words.Verbatim(assemblyName), Words.Verbatim(url)));
                 return null;
             }
             using HttpRequestMessage request = OutboundHttp.Request(HttpMethod.Get, new Uri(url));
@@ -78,7 +78,7 @@ public sealed class SourceLink : ILibraryFiles
         catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException or BadImageFormatException or JsonException
             or TaskCanceledException && !cancel.IsCancellationRequested)
         {
-            why?.Report($"{assemblyName}'s sources could not be downloaded: {error.Message}");
+            why?.Report(XamlWords.NotDownloaded(Words.Verbatim(assemblyName), Words.Verbatim(error.Message)));
             return null;
         }
     }

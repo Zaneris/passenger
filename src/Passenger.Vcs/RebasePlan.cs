@@ -155,19 +155,19 @@ public sealed record RebasePlan(string? Base, IReadOnlyList<PlannedCommit> Commi
         || Rewritten.Any();
 
     /// <summary>Why the rebase cannot run as planned; null where it can.</summary>
-    public string? WhyNot
+    public Words? WhyNot
     {
         get
         {
             if (Commits.FirstOrDefault(c => c.Command is not RebaseCommand.Drop) is { Folds: true } first)
             {
-                return $"{first.Commit.Short} cannot be {Word(first.Command)}: no commit kept comes before it to fold it into";
+                return GitWords.RebaseFoldsFirst(Words.Verbatim(first.Commit.Short), first.Command is RebaseCommand.Squash ? "squash" : "fixup");
             }
             if (Outcome().FirstOrDefault(c => c.Message.Trim().Length == 0) is { } empty)
             {
-                return $"The commit made of {empty.From[0].Commit.Short} needs a message";
+                return GitWords.RebaseNeedsMessage(Words.Verbatim(empty.From[0].Commit.Short));
             }
-            return Changes ? null : "Nothing changes yet: move a commit, or choose another action for one";
+            return Changes ? null : GitWords.RebaseNothingChanges;
         }
     }
 
@@ -258,8 +258,6 @@ public sealed record RebasePlan(string? Base, IReadOnlyList<PlannedCommit> Commi
         }
         return kept;
     }
-
-    private static string Word(RebaseCommand command) => command is RebaseCommand.Squash ? "squashed" : "fixed up";
 
     /// <summary>Whether two messages say the same: alike but for their line breaks and the white space they end with, as
     /// git keeps a commit's message.</summary>

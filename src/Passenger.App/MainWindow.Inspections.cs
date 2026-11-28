@@ -44,8 +44,8 @@ public partial class MainWindow
             }
             catch (LanguageServerFailed failed)
             {
-                Refuse(SharedWords.Failed(title, Words.Verbatim(failed.Reason)));
-                reading.Tell(false, SharedWords.Failed(title, Words.Verbatim(failed.Reason)));
+                Refuse(SharedWords.Failed(title, failed.Why));
+                reading.Tell(false, SharedWords.Failed(title, failed.Why));
                 return null;
             }
         }
@@ -84,8 +84,8 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            Refuse($"{rule.Id} could not be run: {failed.Reason}");
-            running.Tell(false, $"{rule.Id} could not be run: {failed.Reason}");
+            Refuse(Refusals.InspectionNotRun(rule.Id, failed.Why));
+            running.Tell(false, Refusals.InspectionNotRun(rule.Id, failed.Why));
             return;
         }
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(Editors);

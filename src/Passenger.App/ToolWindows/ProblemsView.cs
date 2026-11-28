@@ -42,7 +42,7 @@ public sealed class ProblemsView : DockPanel
         bar.Children.Add(tabs);
         search = SearchBox.Finding("Filter problems");
         search.Text = model.Filter.Text;
-        search.TextChanged += (_, _) => model.Filter = model.Filter with { Text = (search.Text ?? string.Empty).Trim() };
+        TypedText.Hear(search, () => model.Filter = model.Filter with { Text = (search.Text ?? string.Empty).Trim() });
         search.KeyDown += OnSearchKey;
         StackPanel shown = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center };
         foreach ((ProblemSeverity severity, string name, string icon, string brush) in Severities)
@@ -75,7 +75,7 @@ public sealed class ProblemsView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not ProblemRow { Problem: { } problem } ? [] :
         [
             ListMenus.Source(Choose, problem.Path is null ? Refusals.ProblemNamesNoFile : null),
-            ListMenus.Item("Copy Message", () => IdeErrors.Observe(ListMenus.CopyAsync(this, problem.Message))),
+            ListMenus.Item("Copy Message", () => IdeErrors.Observe(ListMenus.CopyAsync(this, problem.Shown))),
             ListMenus.Item("Open Link", () => model.Open(problem.Link!), problem.Link is null ? Refusals.ProblemHasNoLink : null),
             new Separator(),
             ListMenus.Item("Show Context Actions", () => model.Fix(problem), model.WhyNotFix(problem)),
@@ -126,7 +126,7 @@ public sealed class ProblemsView : DockPanel
         // The filter taken away for a problem revealed.
         if ((search.Text ?? string.Empty).Trim() != model.Filter.Text)
         {
-            search.Text = model.Filter.Text;
+            TypedText.Set(search, model.Filter.Text);
         }
         (int errors, int warnings, int messages) = model.SeverityCounts();
         foreach ((ProblemSeverity severity, (ToggleButton button, TextBlock count)) in severities)

@@ -192,7 +192,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         }
         catch (LanguageServerFailed failed)
         {
-            return RefactorOutcome.Refused(Refusals.NotRenamed(old, failed.Reason));
+            return RefactorOutcome.Refused(Refusals.NotRenamed(old, failed.Why));
         }
         if (renaming is null || renaming.Name != old)
         {

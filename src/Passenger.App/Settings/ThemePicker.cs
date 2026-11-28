@@ -103,7 +103,7 @@ public sealed class ThemePicker : StackPanel
     public ComboBox Box { get; } = new() { MaxDropDownHeight = 360 };
 
     /// <summary>Add from File…: a theme or code colour scheme file of the person's, kept as added and chosen.</summary>
-    public Button AddFile { get; } = new() { Content = "Add from File…" };
+    public Button AddFile { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.AddFromFile };
 
     /// <summary>The names listed, each with its source after it where it has one, in order.</summary>
     public IReadOnlyList<string> Listed => [.. (Box.ItemsSource as IEnumerable<Choice> ?? []).Select(c => c.Source.Length == 0 ? c.Name : $"{c.Name} ({c.Source})")];
@@ -269,8 +269,8 @@ public sealed class ThemePicker : StackPanel
         }
         IReadOnlyList<IStorageFile> picked = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = setting.Code ? "Add Code Colour Scheme" : "Add Theme",
-            FileTypeFilter = [new FilePickerFileType("Passenger and VS Code themes") { Patterns = ["*.json", "*.vsix"] }],
+            Title = (setting.Code ? SettingsWords.AddCodeColourScheme : SettingsWords.AddTheme).Shown,
+            FileTypeFilter = [new FilePickerFileType(SettingsWords.ThemeFileTypes.Shown) { Patterns = ["*.json", "*.vsix"] }],
         });
         if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
         {
@@ -342,7 +342,7 @@ public sealed class ThemePicker : StackPanel
         filledAt = ThemeListing.Version;
         bool code = setting.Code;
         SourcedTheme? chosen = setting.Get(working());
-        List<Choice> choices = [new(null, code ? "Same as theme" : ThemeSource.Own, string.Empty, null)];
+        List<Choice> choices = [new(null, code ? SettingsWords.SameAsTheme.Shown : ThemeSource.Own, string.Empty, null)];
         List<string> refused = [];
         List<string> underWay = [];
         SourceRead builtIn = BuiltInThemes.Listed(ThemeResources.Kinds);
@@ -371,13 +371,13 @@ public sealed class ThemePicker : StackPanel
         {
             // Not said to be unkept before what is kept from its source was read.
             bool unkept = chosen.From is not { } from || from == ThemeSource.BuiltIn || ThemeListing.KnowsKept(from);
-            choices.Add(new(chosen, chosen.Name, unkept ? $"{chosen.From?.Shown ?? chosen.Source}, not kept yet" : chosen.From!.Shown, null));
+            choices.Add(new(chosen, chosen.Name, unkept ? SettingsWords.NotKeptYet(chosen.From?.Shown ?? chosen.Source).Shown : chosen.From!.Shown, null));
         }
         filling = true;
         Box.ItemsSource = choices;
         Box.SelectedIndex = Math.Max(0, choices.FindIndex(c => c.Value == chosen));
         filling = false;
-        reading.Text = underWay.Count == 0 ? null : $"Reading {string.Join(", ", underWay)}…";
+        ShownWords.Set(reading, TextBlock.TextProperty, underWay.Count == 0 ? null : SettingsWords.ReadingSources(string.Join(", ", underWay)));
         reading.IsVisible = underWay.Count > 0;
         string[] lines = [.. (said is null ? [] : new[] { said }), .. refused];
         problems.Text = lines.Length == 0 ? null : string.Join("\n", lines);

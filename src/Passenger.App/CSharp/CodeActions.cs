@@ -377,7 +377,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             }
             catch (LanguageServerFailed failed)
             {
-                return (RefactorOutcome.Refused($"{what} was not applied: {failed.Reason}"), false);
+                return (RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why)), false);
             }
             if (!again && chosen.Edit is { } reaching)
             {
@@ -1047,7 +1047,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         catch (LanguageServerFailed failed)
         {
             context.Failed(what, failed);
-            working?.Tell(false, $"{what} failed: {failed.Reason}");
+            working?.Tell(false, SharedWords.Failed(what, failed.Why));
         }
     }
 

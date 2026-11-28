@@ -56,14 +56,14 @@ public sealed class FormDesignPane : DockPanel
     {
         this.design = design;
         Focusable = true;
-        AutomationProperties.SetName(this, $"Design of {design.Files.Class[(design.Files.Class.LastIndexOf('.') + 1)..]}");
+        ShownWords.Set(this, AutomationProperties.NameProperty, FormWords.DesignOf(Words.Verbatim(design.Files.Class[(design.Files.Class.LastIndexOf('.') + 1)..])));
         status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Border header = ToolWindows.ToolBars.OverEditor(new DockPanel
         {
             Margin = new Thickness(ListRow.TextStart, 0),
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Design", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = FormWords.Design, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) },
                 status,
             },
         });
@@ -470,7 +470,7 @@ public sealed class FormDesignPane : DockPanel
                 toggle.Tag = held[i].Field;
                 ((ToggleButton)toggle).Content = held[i].Field;
                 ToolTip.SetTip(toggle, $"{held[i].Field}: {held[i].Type}");
-                AutomationProperties.SetName(toggle, $"{held[i].Field}, {held[i].Type}, in the component tray");
+                ShownWords.Set(toggle, AutomationProperties.NameProperty, FormWords.InTray(Words.Verbatim(held[i].Field), Words.Verbatim(held[i].Type)));
             }
         }
         tray.IsVisible = held.Count > 0;
@@ -478,7 +478,7 @@ public sealed class FormDesignPane : DockPanel
 
     private void Show()
     {
-        status.Text = design.Status;
+        ShownWords.Set(status, TextBlock.TextProperty, design.Status);
         Bitmap? frame = design.Frame;
         image.Source = frame;
         image.Width = frame?.PixelSize.Width ?? 0;
@@ -486,9 +486,10 @@ public sealed class FormDesignPane : DockPanel
         marks.Width = image.Width;
         marks.Height = image.Height;
         edge.IsVisible = frame is not null;
-        waiting.Text = design.Status;
+        waiting.Say(design.Status);
         waiting.IsVisible = frame is null;
-        notes.Say(design.Notes.Count == 0 ? null : string.Join("\n", design.Notes.Take(5)) + (design.Notes.Count > 5 ? $"\n… and {design.Notes.Count - 5} more" : string.Empty));
+        notes.Say(design.Notes.Count == 0 ? null : design.Notes.Count > 5 ? FormWords.NotesMore(design.Notes.Take(5).Aggregate(Clauses.Below), design.Notes.Count - 5)
+            : design.Notes.Aggregate(Clauses.Below));
         ShowTray();
         Choose(wanted);
     }

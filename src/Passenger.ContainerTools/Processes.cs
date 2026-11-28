@@ -42,7 +42,7 @@ public static class Processes
             }
             // Held at its start by its diagnostic port, so no debugger's pipe yet: attachable, unless its debugger is off.
             bool held = HeldStart.Holds(name => Variable(id, name));
-            string? debuggerOff = HeldStart.DebuggerOff(name => Variable(id, name));
+            string? debuggerOff = HeldStart.DebuggerOff(name => Variable(id, name))?.English;
             found.Add(new ContainerProcess(process.Id, process.Name, process.CommandLine, process.User,
                 held && debuggerOff is null && RuntimeVariables.HotReloadable(Variable(id, RuntimeVariables.ModifiableAssemblies)),
                 Optimized(process), debuggerOff ?? (held ? null : WhyUnreachable(id))));

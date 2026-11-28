@@ -868,4 +868,80 @@
     <value>{name}: restarted its services</value>
     <comment>A container run's services restarted from the Containers window.</comment>
   </data>
+  <data name="NoComposeFile" xml:space="preserve">
+    <value>{name} cannot run: it names no compose file</value>
+    <comment>A container run whose configuration names no compose file.</comment>
+  </data>
+  <data name="ComposeFileMissing" xml:space="preserve">
+    <value>{name} cannot run: its compose file {file} is not there</value>
+    <comment>A container run whose compose file is gone.</comment>
+  </data>
+  <data name="StartsNothing" xml:space="preserve">
+    <value>{name} starts nothing: every service it would start is marked Don't start (Run &gt; Edit Configurations)</value>
+    <comment>A container run every service of which is marked Don't start.</comment>
+  </data>
+  <data name="DashboardNameTaken" xml:space="preserve">
+    <value>{name} cannot collect logs and traces: a service of its own is named {service}, Passenger's dashboard's name</value>
+    <comment>A container run that cannot collect logs and traces, as one of its services has the dashboard's name.</comment>
+  </data>
+  <data name="ComposeUnread" xml:space="preserve">
+    <value>{name} cannot run: Compose could not read its files: {said}</value>
+    <comment>A container run whose files Compose would not read, and what it said.</comment>
+  </data>
+  <data name="ServiceNotBuiltToStart" xml:space="preserve">
+    <value>Could not start {name}: {file} has not been built in {folder}</value>
+    <comment>A service of a container run started later whose assembly has not been built.</comment>
+  </data>
+  <data name="ServicesDidNotRestart" xml:space="preserve">
+    <value>{name}'s services did not restart: docker compose {command} ended with {exit}</value>
+    <comment>A restart of a container run's services that failed, the docker compose command that failed and how it ended.</comment>
+  </data>
+  <data name="NotMadeAsDeployed" xml:space="preserve">
+    <value>{name} could not be made as deployed: dotnet publish ended with {exit}; the Run window has what it said</value>
+    <comment>A container run in images mode whose publish failed.</comment>
+  </data>
+  <data name="DidNotStartAgain" xml:space="preserve">
+    <value>{name} did not start again: {why}</value>
+    <comment>A service of an AppHost restarted that did not start again, and why.</comment>
+  </data>
+  <data name="DidNotStartAgainWithin" xml:space="preserve">
+    <value>{name} did not start again within {limit} of its restart</value>
+    <comment>A service of an AppHost restarted that did not start again in time ({limit}, as "3 minutes").</comment>
+  </data>
+  <data name="RunsUnderDotnet" xml:space="preserve">
+    <value>{name} runs as dotnet {assembly}, not by its apphost: {why}</value>
+    <comment>A run's note: the program starts through the dotnet command, not its own apphost, and why.</comment>
+  </data>
+  <data name="DependedOn" xml:space="preserve">
+    <value>{service} is marked Don't start, but a service it starts depends on it: Compose starts it from its own image, as its files build it</value>
+    <comment>A container run's note: a .NET service marked Don't start that another depends on.</comment>
+  </data>
+  <data name="RunArgumentsUncarried" xml:space="preserve">
+    <value>{name} runs without {arguments} of its docker run arguments, which its container's compose service has no place for</value>
+    <comment>A container run's note: docker run arguments its compose service cannot carry.</comment>
+  </data>
+  <data name="DevelopmentCertificate" xml:space="preserve">
+    <value>development certificate</value>
+    <comment>What is kept for the person alone, in a list: the HTTPS development certificate.</comment>
+  </data>
+  <data name="UserSecrets" xml:space="preserve">
+    <value>user secrets</value>
+    <comment>What is kept for the person alone, in a list: the project's user secrets.</comment>
+  </data>
+  <data name="RunsAsRoot" xml:space="preserve">
+    <value>{service} runs as root in its container, which is you on this rootless engine, as fast mode does, so it can read the {kept} kept for you alone</value>
+    <comment>A container run's note: on a rootless engine the service runs as root, which is the person, to read what is kept for them.</comment>
+  </data>
+  <data name="RunsAsYou" xml:space="preserve">
+    <value>{service} runs as you ({user}) on this Linux engine, as fast mode does, so it can read the {kept} kept for you alone</value>
+    <comment>A container run's note: the service runs as the person's user to read what is kept for them.</comment>
+  </data>
+  <data name="NoLogsAndTraces" xml:space="preserve">
+    <value>no logs and traces: {why}</value>
+    <comment>A container run's note: its telemetry is not collected, and why.</comment>
+  </data>
+  <data name="ServiceNoted" xml:space="preserve">
+    <value>{service}: {note}</value>
+    <comment>A run's note on one of its services.</comment>
+  </data>
 </root>

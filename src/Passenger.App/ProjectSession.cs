@@ -242,7 +242,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Debug.TabsChanged += (_, _) => OnDebugTabsChanged();
         Bookmarks.Changed += (_, _) => State?.Bookmarks.Set(Bookmarks.Capture());
         // What a Git operation changes in the files is one change set of the folder's Local History, under its name.
-        Vcs.Activity = name => LocalHistory?.During(name);
+        Vcs.Activity = name => LocalHistory?.During(name.Shown);
         Vcs.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
         Models.Changed += (_, changed) => OnEvaluated(changed);
         Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder)
@@ -1450,7 +1450,7 @@ public sealed class ProjectSession : IAsyncDisposable
         foreach (Passenger.Vcs.Git tree in found)
         {
             VcsController other = new() { Work = setup.Work, Watching = setup.Watching };
-            other.Activity = name => LocalHistory?.During(name);
+            other.Activity = name => LocalHistory?.During(name.Shown);
             other.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
             others.Add(other);
             await other.OpenAsync(tree.Root);

@@ -93,4 +93,37 @@
 {then}</value>
     <comment>A tip's lines, one under another.</comment>
   </data>
+  <data name="NoDefinitionBinds" xml:space="preserve">
+    <value>No step definition binds this step</value>
+    <comment>A .feature file's step's mark: no step definition binds it.</comment>
+  </data>
+  <data name="NoDefinitionBindsWhy" xml:space="preserve">
+    <value>No step definition binds this step
+{why}</value>
+    <comment>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</comment>
+  </data>
+  <data name="SeveralDefinitionsBind" xml:space="preserve">
+    <value>Several step definitions bind this step: {definitions}</value>
+    <comment>A .feature file's step's mark: it is ambiguous; {definitions} the definitions, apart by commas.</comment>
+  </data>
+  <data name="StepCardBound" xml:space="preserve">
+    <value>The step definition that binds this {kind, select, Given {Given} When {When} other {Then}} step</value>
+    <comment>The hover card on a .feature file's step, under the step definition that binds it; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</comment>
+  </data>
+  <data name="StepCardExamples" xml:space="preserve">
+    <value>Each example of the outline binds one of these</value>
+    <comment>The hover card on a .feature file's step of a scenario outline, under the step definitions its examples bind, one each.</comment>
+  </data>
+  <data name="StepCardAmbiguous" xml:space="preserve">
+    <value>Several step definitions bind this step equally: Reqnroll refuses to run it</value>
+    <comment>The hover card on a .feature file's step, under the step definitions that bind it equally; Reqnroll is a name.</comment>
+  </data>
+  <data name="StepCardUnbound" xml:space="preserve">
+    <value>No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step</value>
+    <comment>The hover card on a .feature file's step no step definition binds; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</comment>
+  </data>
+  <data name="StepCardUnboundWhy" xml:space="preserve">
+    <value>No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step: {why}</value>
+    <comment>The hover card on a .feature file's step no step definition binds, though one whose expression fits it would but for what {why} says; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</comment>
+  </data>
 </root>

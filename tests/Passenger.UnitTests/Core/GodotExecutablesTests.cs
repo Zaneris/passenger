@@ -64,7 +64,7 @@ public sealed class GodotExecutablesTests : IDisposable
         string plain = Bundle(applications, "Godot.app", dotnet: null);
         GodotFound? found = GodotExecutables.Find(null, null, [], [applications], windows: false);
         Assert.True(found?.Executable == plain, $"Godot without .NET alone gave {found}");
-        Assert.Equal($"{plain} is a build of Godot without .NET, which cannot run C#: Godot's .NET build can", found!.WhyNot);
+        Assert.Equal($"{plain} is a build of Godot without .NET, which cannot run C#: Godot's .NET build can", found!.WhyNot?.English);
     }
 
     private void The_choice_comes_before_GODOT_and_GODOT_before_the_PATH_and_a_choice_not_there_says_so()
@@ -75,9 +75,9 @@ public sealed class GodotExecutablesTests : IDisposable
         Assert.Equal(chosen, GodotExecutables.Find((chosen, "Settings | Godot"), (named, GodotExecutables.Variable), [Path.GetDirectoryName(onPath)!], [], windows: false)?.Executable);
         Assert.Equal(named, GodotExecutables.Find(null, (named, GodotExecutables.Variable), [Path.GetDirectoryName(onPath)!], [], windows: false)?.Executable);
         GodotFound? path = GodotExecutables.Find(null, null, [Folder("empty"), Path.GetDirectoryName(onPath)!], [], windows: false);
-        Assert.True(path is { WhyNot: null, Version: "4.7.2", From: GodotExecutables.PathWords } && path.Executable == onPath, $"The PATH's Godot was found as {path}");
+        Assert.True(path is { WhyNot: null, Version: "4.7.2" } && path.From == GodotExecutables.OnThePath && path.Executable == onPath, $"The PATH's Godot was found as {path}");
         string gone = Path.Combine(root, "gone", "godot");
-        Assert.Equal($"Settings | Godot names {gone}, which is not there", GodotExecutables.Find((gone, "Settings | Godot"), (named, GodotExecutables.Variable), [], [], windows: false)?.WhyNot);
+        Assert.Equal($"Settings | Godot names {gone}, which is not there", GodotExecutables.Find((gone, "Settings | Godot"), (named, GodotExecutables.Variable), [], [], windows: false)?.WhyNot?.English);
     }
 
     private void GODOT_names_Godot_over_GODOT4_and_neither_set_names_none()
@@ -116,7 +116,7 @@ public sealed class GodotExecutablesTests : IDisposable
         Directory.CreateDirectory(Path.Combine(folder, "GodotSharp", "Api"));
         Directory.CreateDirectory(Path.Combine(folder, "GodotSharp", "Mono"));
         GodotFound found = GodotExecutables.At(godot, GodotExecutables.Variable, windows: false);
-        Assert.Equal($"{godot} is Godot 3, whose C# runs on Mono: Passenger runs C# on Godot 4's .NET build", found.WhyNot);
+        Assert.Equal($"{godot} is Godot 3, whose C# runs on Mono: Passenger runs C# on Godot 4's .NET build", found.WhyNot?.English);
     }
 
     private static void Godots_answer_to_version_gives_its_version_and_whether_it_runs_CSharp() => Cases.EachApart<GodotExecutablesTests, (string Answer, string Version, bool Dotnet)>(
@@ -142,7 +142,7 @@ public sealed class GodotExecutablesTests : IDisposable
 
     private void A_projects_Godot_NET_Sdk_newer_than_its_Godot_or_of_another_major_version_says_both(string sdk, string godot, string? said)
     {
-        Assert.Equal(said, GodotExecutables.Mismatch(sdk, godot));
+        Assert.Equal(said, GodotExecutables.Mismatch(sdk, godot)?.English);
     }
 
     private static void A_launch_profiles_program_naming_GODOT_or_a_Godot_executable_is_Godot() => Cases.EachApart<GodotExecutablesTests, (string Program, bool Windows)>(

@@ -748,12 +748,12 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         {
             window.PickFiles = (title, types, _) =>
             {
-                Asked.Add(("file", title, string.Join("; ", (types ?? []).Select(t => $"{t.Name}: {string.Join(" ", t.Patterns ?? [])}"))));
+                Asked.Add(("file", title.English, string.Join("; ", (types ?? []).Select(t => $"{t.Name}: {string.Join(" ", t.Patterns ?? [])}"))));
                 return Task.FromResult<IReadOnlyList<string>>(Next is { } next ? [next] : []);
             };
             window.PickFolder = (title, _) =>
             {
-                Asked.Add(("folder", title, string.Empty));
+                Asked.Add(("folder", title.English, string.Empty));
                 return Task.FromResult(Next);
             };
         }

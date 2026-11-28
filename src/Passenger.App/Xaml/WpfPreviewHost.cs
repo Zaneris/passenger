@@ -36,7 +36,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         }
         if (!File.Exists(Previewer))
         {
-            preview.Say("WPF's previewer is missing from Passenger's folder (wpfpreview/)");
+            preview.Say(XamlWords.PreviewerMissing(Words.Verbatim("WPF"), Words.Verbatim("wpfpreview")));
             return null;
         }
         if (await CopyAsync(said => preview.Say(said), built) is not { } copied)
@@ -49,7 +49,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             if (await started.RunAsync(inputs) is { } refused)
             {
                 started.Dispose();
-                preview.Say($"The previewer could not start: {refused}");
+                preview.Say(XamlWords.CouldNotStart(refused));
                 return null;
             }
             return started;
@@ -57,7 +57,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         catch (Exception error) when (ChildFailures.Of(error))
         {
             started.Dispose();
-            preview.Say($"The previewer could not start: {error.Message}");
+            preview.Say(XamlWords.CouldNotStart(Words.Verbatim(error.Message)));
             return null;
         }
     }
@@ -65,7 +65,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
     /// <summary>The previewer started on the copy with the project's runtime configuration and dependencies, on the x86 .NET
     /// for a build for 32-bit x86 (<see cref="X86Programs"/>), whose assembly no 64-bit process loads; null once started,
     /// else why not.</summary>
-    private async Task<string?> RunAsync(ProjectInputs inputs)
+    private async Task<Words?> RunAsync(ProjectInputs inputs)
     {
         string name = Path.GetFileNameWithoutExtension(Assembly);
         string configuration = Path.Combine(Shadow, name + ".runtimeconfig.json");
@@ -85,7 +85,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             string configured = own ? Previewer : assembly;
             if (await BackgroundWork.Run(() => X86Programs.Lacking(root, configured, new Dictionary<string, string>())) is { Count: > 0 } lacking)
             {
-                return Refusals.X86RuntimeMissing(root, lacking).Shown;
+                return Refusals.X86RuntimeMissing(root, lacking);
             }
         }
         List<string> arguments = ["exec", "--runtimeconfig", configuration];
@@ -108,7 +108,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             // Its own configuration rolls forward to the newest runtime, which a project on a preview of .NET needs.
             start.Environment[RuntimeVariables.RollForwardToPrerelease] = "1";
         }
-        await StartAsync(start, $"Starting the previewer on {Path.GetFileName(Assembly)}…");
+        await StartAsync(start, XamlWords.StartingPreviewerOn(Words.Verbatim(Path.GetFileName(Assembly))));
         return null;
     }
 

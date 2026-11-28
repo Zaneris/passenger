@@ -641,7 +641,7 @@ public sealed class WorkspaceTrustTests
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "Notes.txt and Picture.bin listed as changed");
             CommitRow picture = commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Picture.bin");
             Assert.False(picture.CanChoose, "Picture.bin, which its filter would store, is offered for commit in a folder not trusted, where the filter does not run");
-            Assert.Equal(Why, picture.Change.Uncommittable);
+            Assert.Equal(Why, picture.Change.Uncommittable?.English);
             Assert.Equal(["Notes.txt"], commit.Chosen.Select(c => c.Name));
             Assert.Contains(commit.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Why && t.IsEffectivelyVisible);
             CommitResult refused = Ui.Landed(window.Vcs.CommitAsync([picture.Change], "The picture", amend: false, push: false), "the commit's answer");

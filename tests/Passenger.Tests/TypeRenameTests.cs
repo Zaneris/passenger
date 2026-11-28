@@ -303,7 +303,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
         Assert.Equal("Order.cs", popup.Text);
         CheckBox option = popup.Option ?? throw new Xunit.Sdk.XunitException("Renaming Order.cs did not offer to rename the class Order");
-        Assert.Equal("Rename type 'Order' to match the new file name", option.Content);
+        Assert.Equal("Rename type 'Order' to match the new file name", Ui.WordsOf(option));
         Assert.True(option.IsChecked, "Rider renames the type with its file unless asked not to");
         window.KeyTextInput("Purchase");
         FilesFollowed.Check(window, "Renaming Order.cs with its class", [OrderPath, PurchasePath], () =>

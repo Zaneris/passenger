@@ -95,7 +95,7 @@ public class MobileHeadsTests
         Assert.Equal([Project, Manifest], edits.Files);
         Assert.Equal("XApp.iOS needs edits to build and run here: net11.0-ios in place of net10.0-ios, whose iOS apps run on Mono (Passenger builds, runs and debugs mobile "
             + "apps from .NET 11, on CoreCLR); iOS 15.0 at the least, the least .NET 11's iOS workload builds for, in place of 13.0 in its project and Info.plist; "
-            + "and a scene manifest (UIApplicationSceneManifest) in Info.plist, which the iOS 27.2 SDK asks of every app", edits.Said);
+            + "and a scene manifest (UIApplicationSceneManifest) in Info.plist, which the iOS 27.2 SDK asks of every app", edits.Said.English);
 
         Assert.Equal(ProjectText.Replace("net10.0-ios", "net11.0-ios", StringComparison.Ordinal).Replace(">13.0<", ">15.0<", StringComparison.Ordinal),
             MobileHeads.ProjectText(ProjectText, edits).Text);
@@ -124,7 +124,7 @@ public class MobileHeadsTests
         HeadEdits edits = Edits(project, manifest, moved)!;
         Assert.True(edits is { Moves: [], Raised: [], WritesProject: false, Manifests: [{ Now: null, SceneSdk: "27.2" }] }, $"A head lacking only its scene manifest was asked more: {edits}");
         Assert.Equal([Manifest], edits.Files);
-        Assert.Equal("XApp.iOS needs an edit to build and run here: a scene manifest (UIApplicationSceneManifest) in Info.plist, which the iOS 27.2 SDK asks of every app", edits.Said);
+        Assert.Equal("XApp.iOS needs an edit to build and run here: a scene manifest (UIApplicationSceneManifest) in Info.plist, which the iOS 27.2 SDK asks of every app", edits.Said.English);
         // An Xcode before 27's SDK asks for none.
         Assert.Null(Edits(project, manifest, moved with { SdkVersion = "26.2" }));
     }
@@ -136,12 +136,12 @@ public class MobileHeadsTests
                 StringComparison.Ordinal);
         HeadEdits edits = Edits(conditioned, ManifestText, Answer())!;
 
-        Assert.Equal("Its iOS SupportedOSPlatformVersion 13.0 is set outside the project's own properties: set 15.0 there", edits.ByHand);
+        Assert.Equal("Its iOS SupportedOSPlatformVersion 13.0 is set outside the project's own properties: set 15.0 there", edits.ByHand?.English);
         Assert.Equal([Project, Manifest], edits.Files);
         string made = MobileHeads.ProjectText(conditioned, edits).Text;
         Assert.Contains("<TargetFramework>net11.0-ios</TargetFramework>", made, StringComparison.Ordinal);
         Assert.Contains("<SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>", made, StringComparison.Ordinal);
-        Assert.EndsWith(". Its iOS SupportedOSPlatformVersion 13.0 is set outside the project's own properties: set 15.0 there", edits.Said, StringComparison.Ordinal);
+        Assert.EndsWith(". Its iOS SupportedOSPlatformVersion 13.0 is set outside the project's own properties: set 15.0 there", edits.Said.English, StringComparison.Ordinal);
     }
 
     /// <summary>Avalonia 12.1.6's avalonia.xplat Android head, as the template writes it.</summary>
@@ -164,7 +164,7 @@ public class MobileHeadsTests
         HeadEdits edits = MobileHeads.Edits(android, "XApp.Android", [answer], path => path == android ? AndroidText : null)!;
 
         Assert.Equal("XApp.Android needs edits to build and run here: net11.0-android in place of net10.0-android, whose Android apps run on Mono (Passenger builds, runs and "
-            + "debugs mobile apps from .NET 11, on CoreCLR); and Android API 24 at the least, the least .NET 11's Android workload builds for, in place of 23 in its project", edits.Said);
+            + "debugs mobile apps from .NET 11, on CoreCLR); and Android API 24 at the least, the least .NET 11's Android workload builds for, in place of 23 in its project", edits.Said.English);
         Assert.Equal([android], edits.Files);
         Assert.Equal(AndroidText.Replace("net10.0-android", "net11.0-android", StringComparison.Ordinal).Replace(">23<", ">24<", StringComparison.Ordinal),
             MobileHeads.ProjectText(AndroidText, edits).Text);
@@ -223,7 +223,7 @@ public class MobileHeadsTests
             + "on CoreCLR); Android API 24 at the least, the least .NET 11's Android workload builds for, in place of 21 in its project; a scene manifest "
             + "(UIApplicationSceneManifest) in Platforms/iOS/Info.plist, which the iOS 27.2 SDK asks of every app, naming a SceneDelegate of MAUI's MauiUISceneDelegate "
             + "written beside it; and a scene manifest (UIApplicationSceneManifest) in Platforms/MacCatalyst/Info.plist, which the Mac Catalyst 27.2 SDK asks of every app, "
-            + "naming a SceneDelegate of MAUI's MauiUISceneDelegate written beside it", edits.Said);
+            + "naming a SceneDelegate of MAUI's MauiUISceneDelegate written beside it", edits.Said.English);
 
         Assert.Equal(MauiText.Replace("net10.0-", "net11.0-", StringComparison.Ordinal).Replace("'android'\">21.0<", "'android'\">24.0<", StringComparison.Ordinal),
             MobileHeads.ProjectText(MauiText, edits).Text);
@@ -250,7 +250,7 @@ public class MobileHeadsTests
         Assert.Contains("    <Nullable>enable</Nullable>\n    <MtouchLink Condition=\"'$(Configuration)' == 'Debug'\">None</MtouchLink>\n  </PropertyGroup>",
             MobileHeads.WholeText(project, edits.TrimmedPlatform), StringComparison.Ordinal);
         Assert.Equal("Cat's Mac Catalyst Debug build keeps .NET's own assemblies whole (<MtouchLink>None</MtouchLink>): delete its obj and bin folders before its next "
-            + "build, which fails on what a trimmed one left there", MobileHeads.Whole("Cat"));
+            + "build, which fails on what a trimmed one left there", MobileHeads.Whole("Cat").English);
         Assert.Equal(["<TargetFramework>net11.0-maccatalyst</TargetFramework>"], MobileHeads.CatalystPlaces(project).Select(p => project[p.Start..p.End].Trim()));
 
         string debugGroup = project.Replace("</Project>", "  <PropertyGroup Condition=\"'$(Configuration)'=='Debug'\">\n    <DebugType>full</DebugType>\n  </PropertyGroup>\n</Project>",

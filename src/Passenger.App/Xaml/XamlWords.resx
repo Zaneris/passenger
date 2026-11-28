@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="StartingPreviewer" xml:space="preserve">
+    <value>Starting the previewer…</value>
+    <comment>A XAML file's preview while its previewer starts.</comment>
+  </data>
+  <data name="StartingPreviewerOn" xml:space="preserve">
+    <value>Starting the previewer on {assembly}…</value>
+    <comment>A XAML file's preview while its previewer starts on the project's build; {assembly} is its file.</comment>
+  </data>
+  <data name="Copying" xml:space="preserve">
+    <value>Copying {assembly}'s build for the previewer…</value>
+    <comment>A preview while the project's build is copied for its previewer; {assembly} is the build's file.</comment>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>The previewer could not copy the build: {why}</value>
+    <comment>A preview whose project's build could not be copied; {why} is the system's words.</comment>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>The previewer could not start: {why}</value>
+    <comment>A preview whose previewer could not start; {why} is the system's words or why not.</comment>
+  </data>
+  <data name="ConnectionFailed" xml:space="preserve">
+    <value>The previewer's connection failed: {why}</value>
+    <comment>A preview whose previewer's connection failed; {why} is the system's words.</comment>
+  </data>
+  <data name="PreviewerEnded" xml:space="preserve">
+    <value>The previewer ended with {how}: {last}</value>
+    <comment>A preview whose previewer ended by itself; {how} is its exit code in words, {last} the last it said.</comment>
+  </data>
+  <data name="SaidNothing" xml:space="preserve">
+    <value>it said nothing</value>
+    <comment>What a previewer or designer that ended said last, where it said nothing.</comment>
+  </data>
+  <data name="Live" xml:space="preserve">
+    <value>Live</value>
+    <comment>A preview while its previewer draws the XAML as it stands.</comment>
+  </data>
+  <data name="LiveNoted" xml:space="preserve">
+    <value>Live. {notes}</value>
+    <comment>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</comment>
+  </data>
+  <data name="NotLoaded" xml:space="preserve">
+    <value>The XAML did not load</value>
+    <comment>A preview whose previewer could not load the XAML as it stands.</comment>
+  </data>
+  <data name="NothingToDraw" xml:space="preserve">
+    <value>Nothing to draw</value>
+    <comment>A preview or design whose previewer drew nothing.</comment>
+  </data>
+  <data name="EmptyRoot" xml:space="preserve">
+    <value>Nothing to draw: the root is 0 × 0 (hidden, or sized to content with none and no d:DesignWidth and d:DesignHeight)</value>
+    <comment>An Avalonia preview whose root has no size.</comment>
+  </data>
+  <data name="AtLine" xml:space="preserve">
+    <value>{message} (line {line})</value>
+    <comment>What a previewer said of the XAML, at the line it names; {line} counts from one.</comment>
+  </data>
+  <data name="AtLineColumn" xml:space="preserve">
+    <value>{message} (line {line}, column {column})</value>
+    <comment>What a previewer said of the XAML, at the line and column it names; both count from one.</comment>
+  </data>
+  <data name="PreviewsFor" xml:space="preserve">
+    <value>Previews are for the XAML of an Avalonia, WPF or .NET MAUI project</value>
+    <comment>A XAML file's preview where the file is of no project a previewer draws.</comment>
+  </data>
+  <data name="WaitsForBuild" xml:space="preserve">
+    <value>The previewer waits for the build to end…</value>
+    <comment>A preview while a build writes the project's output.</comment>
+  </data>
+  <data name="WpfOnWindows" xml:space="preserve">
+    <value>WPF XAML previews only on Windows, where WPF draws</value>
+    <comment>A WPF file's preview off Windows.</comment>
+  </data>
+  <data name="WinUINoPreview" xml:space="preserve">
+    <value>WinUI draws XAML only inside its running app, so it has no preview: run the app and see it in the Live Visual Tree</value>
+    <comment>A WinUI file's preview, offering Run.</comment>
+  </data>
+  <data name="NoPreview" xml:space="preserve">
+    <value>{dialect} XAML has no preview</value>
+    <comment>A preview of a XAML dialect no previewer draws; {dialect} names it.</comment>
+  </data>
+  <data name="PreviewerRests" xml:space="preserve">
+    <value>The previewer rests while the preview is hidden</value>
+    <comment>A preview while it is hidden.</comment>
+  </data>
+  <data name="BuildRunning" xml:space="preserve">
+    <value>Build {program}, which runs {project}, to preview its XAML: the previewer draws it in that program's last build</value>
+    <comment>A library's preview while the program that runs it has no build; both are projects' names.</comment>
+  </data>
+  <data name="BuildForFramework" xml:space="preserve">
+    <value>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</value>
+    <comment>A multi-targeted project's preview while the framework chosen has no build.</comment>
+  </data>
+  <data name="BuildToPreview" xml:space="preserve">
+    <value>Build {project} to preview its XAML: the previewer draws its last build</value>
+    <comment>A preview while the project has no build.</comment>
+  </data>
+  <data name="NotRestoredAvalonia" xml:space="preserve">
+    <value>{project}'s restore ({assets}) names no Avalonia package in the package cache: restore {project}, then build it</value>
+    <comment>An Avalonia preview whose project's restore names no Avalonia package; {assets} is its assets file.</comment>
+  </data>
+  <data name="NotRestored" xml:space="preserve">
+    <value>{project} has not been restored (no project.assets.json): build it to preview its XAML</value>
+    <comment>An Avalonia preview whose project was never restored.</comment>
+  </data>
+  <data name="NoHostApp" xml:space="preserve">
+    <value>No previewer for {framework} in {tools} (it has {found}): designer/Avalonia.Designer.HostApp.dll is looked for in each</value>
+    <comment>An Avalonia preview with no previewer for the framework the build runs on; {tools} is the package's tools folder, {found} the frameworks it has.</comment>
+  </data>
+  <data name="NoFrameworks" xml:space="preserve">
+    <value>none</value>
+    <comment>What an Avalonia package's tools folder has where it has no framework's folder.</comment>
+  </data>
+  <data name="PreviewerMissing" xml:space="preserve">
+    <value>{previewer}'s previewer is missing from Passenger's folder ({folder}/)</value>
+    <comment>A preview where Passenger's copy lacks the previewer; {previewer} is WPF or MAUI, {folder} its folder.</comment>
+  </data>
+  <data name="MauiTooOld" xml:space="preserve">
+    <value>MAUI previews need .NET MAUI {least}: {project} is on MAUI {major}</value>
+    <comment>A MAUI preview of a project on an older MAUI; {least} and {major} are versions.</comment>
+  </data>
+  <data name="ReadingTypes" xml:space="preserve">
+    <value>Reading the types {project}'s XAML can use…</value>
+    <comment>The status bar while the types a project's XAML can use are read.</comment>
+  </data>
+  <data name="NoPdb" xml:space="preserve">
+    <value>{assembly} names no PDB on the symbol server</value>
+    <comment>Why a library's XAML could not be had: the symbol server has no PDB for it.</comment>
+  </data>
+  <data name="NoSourceLink" xml:space="preserve">
+    <value>{assembly}'s PDB has no Source Link for {path}</value>
+    <comment>Why a library's XAML could not be had: its PDB does not say where the file is.</comment>
+  </data>
+  <data name="NotHttps" xml:space="preserve">
+    <value>{assembly}'s Source Link is not HTTPS: {address}</value>
+    <comment>Why a library's XAML was not downloaded: its address is not HTTPS.</comment>
+  </data>
+  <data name="OutsideSources" xml:space="preserve">
+    <value>{assembly}'s {path} leads outside its sources' folder, so it was not downloaded</value>
+    <comment>Why a library's XAML was not downloaded: its path leads out of its folder.</comment>
+  </data>
+  <data name="NotDownloaded" xml:space="preserve">
+    <value>{assembly}'s sources could not be downloaded: {why}</value>
+    <comment>Why a library's XAML could not be had; {why} is the system's words.</comment>
+  </data>
+  <data name="SizeTip" xml:space="preserve">
+    <value>The size the preview draws its root at</value>
+    <comment>The tip of a preview's size chooser.</comment>
+  </data>
+  <data name="DesignSize" xml:space="preserve">
+    <value>Design size</value>
+    <comment>A preview's size chooser's first choice: the size the XAML designs its root at.</comment>
+  </data>
+  <data name="ScreenTip" xml:space="preserve">
+    <value>The screen the page is drawn on, and the idiom OnIdiom reads there</value>
+    <comment>The tip of a MAUI preview's screen chooser.</comment>
+  </data>
+  <data name="PlatformTip" xml:space="preserve">
+    <value>The platform OnPlatform reads</value>
+    <comment>The tip of a MAUI preview's platform chooser.</comment>
+  </data>
+  <data name="ThemeTip" xml:space="preserve">
+    <value>The theme AppThemeBinding reads</value>
+    <comment>The tip of a MAUI preview's theme chooser.</comment>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+    <comment>The title over a XAML file's preview.</comment>
+  </data>
+  <data name="FromElsewhere" xml:space="preserve">
+    <value>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</value>
+    <comment>Under an element's own values in a preview: where the rest of its values show.</comment>
+  </data>
+  <data name="SetsNothing" xml:space="preserve">
+    <value>Its XAML sets nothing itself.</value>
+    <comment>Under a preview: an element whose XAML sets no value of its own.</comment>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>{screen} ({width} × {height})</value>
+    <comment>A MAUI preview's screen as its chooser names it: the screen and its size in units.</comment>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>Phone</value>
+    <comment>A MAUI preview's screen: a phone's.</comment>
+  </data>
+  <data name="Tablet" xml:space="preserve">
+    <value>Tablet</value>
+    <comment>A MAUI preview's screen: a tablet's.</comment>
+  </data>
+  <data name="Desktop" xml:space="preserve">
+    <value>Desktop</value>
+    <comment>A MAUI preview's screen: a desktop's.</comment>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>Light</value>
+    <comment>A MAUI preview's theme: light.</comment>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>Dark</value>
+    <comment>A MAUI preview's theme: dark.</comment>
+  </data>
+  <data name="Hex" xml:space="preserve">
+    <value>Hex</value>
+    <comment>The accessible name of the colour picker's field of the colour's hexadecimal digits.</comment>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>Choose</value>
+    <comment>The colour picker's button taking the colour.</comment>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+    <comment>What a screen reader is told of the colour picker.</comment>
+  </data>
+  <data name="PhoneTurned" xml:space="preserve">
+    <value>Phone, turned</value>
+    <comment>An Avalonia preview's size: a phone's screen on its side.</comment>
+  </data>
+  <data name="TabletTurned" xml:space="preserve">
+    <value>Tablet, turned</value>
+    <comment>An Avalonia preview's size: a tablet's screen on its side.</comment>
+  </data>
+</root>

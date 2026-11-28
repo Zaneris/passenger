@@ -84,7 +84,7 @@ public class XmlTreeTests
         Assert.Equal(
             ["The value of 'Content' has no closing quote", "The start tag of 'Button' is not closed", "The value of 'Text' must be in quotes", "'x' has no value",
                 "Element 'TextBlock' is not closed"],
-            tree.Problems.Select(p => p.Message));
+            tree.Problems.Select(p => p.Message.English));
         XmlElement window = tree.Root!;
         Assert.True(window.IsClosed);
         Assert.Equal(["Button", "TextBlock"], window.Children.Select(c => c.Name));
@@ -96,7 +96,7 @@ public class XmlTreeTests
 
     private void Each_kind_of_broken_markup_is_said_in_a_persons_words(string text, string problem)
     {
-        Assert.Contains(problem, XmlTree.Parse(text).Problems.Select(p => p.Message));
+        Assert.Contains(problem, XmlTree.Parse(text).Problems.Select(p => p.Message.English));
     }
 
     private void A_caret_at_the_end_of_what_is_typed_is_in_the_part_of_the_markup_it_types(string typed, XmlPlaceKind kind)

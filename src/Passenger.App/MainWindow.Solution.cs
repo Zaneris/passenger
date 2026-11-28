@@ -15,19 +15,19 @@ public partial class MainWindow
     /// <summary>Asks the person for files (Open Solution, Open File, Existing Project, Existing Item, Compare With, an
     /// Aspire AppHost's file input), by a title, the types it takes (any file with none) and whether it takes several, in
     /// the system's own dialog, in the open folder or, with none, beside the folder opened last.</summary>
-    public Func<string, IReadOnlyList<FilePickerFileType>?, bool, Task<IReadOnlyList<string>>> PickFiles
+    public Func<Words, IReadOnlyList<FilePickerFileType>?, bool, Task<IReadOnlyList<string>>> PickFiles
     {
         get => pickFiles ?? PickFilesAsync;
         set => pickFiles = value;
     }
 
-    private Func<string, IReadOnlyList<FilePickerFileType>?, bool, Task<IReadOnlyList<string>>>? pickFiles;
+    private Func<Words, IReadOnlyList<FilePickerFileType>?, bool, Task<IReadOnlyList<string>>>? pickFiles;
 
-    private async Task<IReadOnlyList<string>> PickFilesAsync(string title, IReadOnlyList<FilePickerFileType>? types, bool several)
+    private async Task<IReadOnlyList<string>> PickFilesAsync(Words title, IReadOnlyList<FilePickerFileType>? types, bool several)
     {
         IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = title,
+            Title = title.Shown,
             AllowMultiple = several,
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Folder ?? BesideLast()),
             FileTypeFilter = types,
@@ -109,9 +109,8 @@ public partial class MainWindow
     /// with none, and in the solution filter open, as one command Undo takes back whole.</summary>
     public async Task AddExistingProjectsAsync(string? into)
     {
-        string where = into is null ? "the Solution" : $"Solution Folder '{FolderName(into)}'";
-        IReadOnlyList<string> picked = await PickFiles($"Add Existing Project to {where}",
-            [new FilePickerFileType("Projects") { Patterns = ["*.csproj", "*.fsproj", "*.vbproj", "*" + SharedProjects.Extension] }], true);
+        IReadOnlyList<string> picked = await PickFiles(into is null ? WindowWords.AddExistingProjectToSolution : WindowWords.AddExistingProjectToFolder(FolderName(into)),
+            [new FilePickerFileType(WindowWords.Projects.Shown) { Patterns = ["*.csproj", "*.fsproj", "*.vbproj", "*" + SharedProjects.Extension] }], true);
         if (picked.Count == 0)
         {
             return;
@@ -126,7 +125,7 @@ public partial class MainWindow
     /// <summary>Add Existing Item: the files the person picks, listed in a solution folder.</summary>
     public async Task AddExistingItemsAsync(string into)
     {
-        IReadOnlyList<string> picked = await PickFiles($"Add Existing Item to '{FolderName(into)}'", null, true);
+        IReadOnlyList<string> picked = await PickFiles(WindowWords.AddExistingItemTo(FolderName(into)), null, true);
         if (await AddEachAsync(picked, (solution, file) => SolutionEdits.AddFile(solution, into, file), Path.GetFileName) is { } last)
         {
             Reveal(into, last);

@@ -65,7 +65,7 @@ public partial class MainWindow
             _ => string.Empty,
         };
         NamePopup popup = new($"Create Branch from {from.Name}", initial,
-            async name => (await SwitchWithChangesAsync(name.Trim(), from.Ref.FullName, () => session.Vcs.NewBranchFromAsync(name.Trim(), from)))?.Problem);
+            async name => (await SwitchWithChangesAsync(name.Trim(), from.Ref.FullName, () => session.Vcs.NewBranchFromAsync(name.Trim(), from)))?.Problem?.Shown);
         popups.Show(popup, _ => { });
         return popup;
     }
@@ -82,7 +82,7 @@ public partial class MainWindow
             {
                 GitLog.FilterBranch(branch with { Ref = branch.Ref with { FullName = $"refs/heads/{renamed}", Name = renamed } });
             }
-            return outcome.Problem;
+            return outcome.Problem?.Shown;
         });
         popups.Show(popup, _ => { });
         return popup;
@@ -126,7 +126,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null)
         {
-            status.Text = session.Vcs.NoRepository;
+            status.Text = session.Vcs.NoRepository.Shown;
             return null;
         }
         ShowToolWindow(ToolWindowIds.Git);

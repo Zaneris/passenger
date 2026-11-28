@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Vcs;
 
 /// <summary>What git is in the middle of, stopped for its conflicts (a rebase also at a step of its list).</summary>
@@ -38,18 +40,18 @@ public sealed record MergeState(MergeOperation Operation, string Ours, string? T
     public bool CommitsWhole => Operation is MergeOperation.Merge or MergeOperation.CherryPick or MergeOperation.Revert;
 
     /// <summary>What is under way in a person's words, its conflicts resolved or not; null with nothing under way.</summary>
-    public string? UnderWay => Operation switch
+    public Words? UnderWay => Operation switch
     {
-        MergeOperation.Merge => $"Merging {Theirs} into {Ours}",
+        MergeOperation.Merge => GitWords.MergingInto(Named(Theirs), Named(Ours)),
         MergeOperation.Rebase => Stop switch
         {
-            { Step: RebaseStep.Edit } => $"Rebasing {Theirs} onto {Ours}, stopped to edit {Commit}",
-            { Step: RebaseStep.Break } => $"Rebasing {Theirs} onto {Ours}, stopped at a break",
-            { Step: RebaseStep.Exec } exec => $"Rebasing {Theirs} onto {Ours}, stopped after exec {exec.Command}",
-            _ => Commit is null ? $"Rebasing {Theirs} onto {Ours}" : $"Rebasing {Theirs} onto {Ours}, stopped at {Commit}",
+            { Step: RebaseStep.Edit } => GitWords.RebasingStoppedEdit(Named(Theirs), Named(Ours), Named(Commit)),
+            { Step: RebaseStep.Break } => GitWords.RebasingStoppedBreak(Named(Theirs), Named(Ours)),
+            { Step: RebaseStep.Exec } exec => GitWords.RebasingStoppedExec(Named(Theirs), Named(Ours), Named(exec.Command)),
+            _ => Commit is null ? GitWords.RebasingOnto(Named(Theirs), Named(Ours)) : GitWords.RebasingStoppedAt(Named(Theirs), Named(Ours), Named(Commit)),
         },
-        MergeOperation.CherryPick => $"Cherry-picking {Commit}",
-        MergeOperation.Revert => $"Reverting {Commit}",
+        MergeOperation.CherryPick => GitWords.CherryPicking(Named(Commit)),
+        MergeOperation.Revert => GitWords.Reverting(Named(Commit)),
         _ => null,
     };
 
@@ -60,15 +62,20 @@ public sealed record MergeState(MergeOperation Operation, string Ours, string? T
     /// <paramref name="stash"/> names the stash an unstash with conflicts applied, which git keeps no record of.</summary>
     public ConflictSides Sides(string? stash) => Operation switch
     {
-        MergeOperation.Merge => new($"Merging branch {Theirs} into branch {Ours}", Ours, Theirs, $"Your version, branch {Ours}", $"Changes from branch {Theirs}", Swapped: false),
+        MergeOperation.Merge => new(GitWords.SidesMerge(Named(Theirs), Named(Ours)), Ours, Theirs, GitWords.SideYoursBranch(Named(Ours)), GitWords.SideChangesFromBranch(Named(Theirs)),
+            Swapped: false),
         // Rebasing, "yours" is the branch being rebased, which git calls theirs.
-        MergeOperation.Rebase => new(Commit is null ? $"Rebasing branch {Theirs} onto branch {Ours}" : $"Rebasing branch {Theirs} onto branch {Ours}, stopped at {StoppedAt}", Theirs, Ours,
-            Commit is null ? $"Rebasing {Theirs}" : $"Rebasing {Commit} from {Theirs}", $"Already rebased commits and commits from {Ours}", Swapped: true),
-        MergeOperation.CherryPick => new($"Conflicts during cherry-picking commit {Commit}", Ours, null, "Local Changes", $"Changes from cherry-pick {Commit}", Swapped: false),
-        MergeOperation.Revert => new($"Conflicts during revert of commit {Commit}", Ours, null, "Local Changes", $"Changes from {Commit}", Swapped: false),
-        _ when stash is not null => new($"Conflicts during unstashing {stash}", Ours, null, "Local changes", "Changes from stash", Swapped: false),
-        _ => new("The following files have conflicts:", Ours, null, "Your version", "Their version", Swapped: false),
+        MergeOperation.Rebase => new(Commit is null ? GitWords.SidesRebase(Named(Theirs), Named(Ours)) : GitWords.SidesRebaseStopped(Named(Theirs), Named(Ours), Named(StoppedAt)),
+            Theirs, Ours, Commit is null ? GitWords.SideRebasing(Named(Theirs)) : GitWords.SideRebasingCommit(Named(Commit), Named(Theirs)),
+            GitWords.SideRebasedAndFrom(Named(Ours)), Swapped: true),
+        MergeOperation.CherryPick => new(GitWords.SidesCherryPick(Named(Commit)), Ours, null, GitWords.SideLocalChanges, GitWords.SideFromCherryPick(Named(Commit)), Swapped: false),
+        MergeOperation.Revert => new(GitWords.SidesRevert(Named(Commit)), Ours, null, GitWords.SideLocalChanges, GitWords.SideChangesFrom(Named(Commit)), Swapped: false),
+        _ when stash is not null => new(GitWords.SidesUnstash(Named(stash)), Ours, null, GitWords.SideLocalChangesUnstash, GitWords.SideFromStash, Swapped: false),
+        _ => new(GitWords.SidesConflicts, Ours, null, GitWords.SideYourVersion, GitWords.SideTheirVersion, Swapped: false),
     };
+
+    /// <summary>A branch, commit or command named in the words, as written; nothing where git named none.</summary>
+    private static Words Named(string? name) => Words.Verbatim(name ?? string.Empty);
 }
 
 /// <summary>The steps of a rebase's list that stop it with no conflicts, handing the tree to the person.</summary>
@@ -108,11 +115,11 @@ public sealed record RebaseStop(RebaseStep Step, string? Command = null)
 /// <summary>A conflict's two sides as the person sees them: what is under way, the branch each column of the Conflicts
 /// dialog names (Yours, Theirs), the merge window's titles over its left and right sides, and whether yours is git's
 /// "theirs" (a rebase).</summary>
-public sealed record ConflictSides(string Description, string? Yours, string? Theirs, string LeftTitle, string RightTitle, bool Swapped)
+public sealed record ConflictSides(Words Description, string? Yours, string? Theirs, Words LeftTitle, Words RightTitle, bool Swapped)
 {
-    public string YoursColumn => Yours is null ? "Yours" : $"Yours ({Yours})";
+    public Words YoursColumn => Yours is null ? GitWords.ColumnYours : GitWords.ColumnYoursOf(Words.Verbatim(Yours));
 
-    public string TheirsColumn => Theirs is null ? "Theirs" : $"Theirs ({Theirs})";
+    public Words TheirsColumn => Theirs is null ? GitWords.ColumnTheirs : GitWords.ColumnTheirsOf(Words.Verbatim(Theirs));
 
     /// <summary>Whether yours has the file, git's ours or theirs as the sides are swapped.</summary>
     public bool YoursHas(GitConflict conflict) => Swapped ? conflict.HasTheirs : conflict.HasOurs;

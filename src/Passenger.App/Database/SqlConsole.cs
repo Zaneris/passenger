@@ -234,7 +234,7 @@ public sealed class SqlConsoleView : DockPanel
         outputPlace = new ScrollViewer { Content = output };
         tabs.Chosen += (_, _) => ShowTab();
         filter.Name = "ConsoleFilter";
-        filter.TextChanged += (_, _) => ShowTab();
+        TypedText.Hear(filter, ShowTab);
         grid.SortRequested += (_, wanted) => grid.Table = wanted is { } by && grid.Table is { } table
             ? TableSort.By(table.Unsorted, by.Column, by.Descending) : grid.Table?.Unsorted;
         export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, "Export Data…", request);

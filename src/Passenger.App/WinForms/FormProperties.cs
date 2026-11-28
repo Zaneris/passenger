@@ -11,6 +11,7 @@ using Passenger.App.LiveTree;
 using Passenger.App.ToolWindows;
 using Passenger.App.Xaml;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Xaml.Features;
 
 namespace Passenger.App.WinForms;
@@ -79,8 +80,8 @@ public sealed class FormProperties : DockPanel
     {
         this.showPopup = showPopup;
         this.closePopup = closePopup;
-        kinds.Add(PropertiesKey, "Properties");
-        kinds.Add(EventsKey, "Events");
+        kinds.Add(PropertiesKey, FormWords.Properties);
+        kinds.Add(EventsKey, FormWords.Events);
         kinds.Choice = PropertiesKey;
         kinds.Chosen += (_, _) => Fill();
         kinds.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
@@ -98,13 +99,13 @@ public sealed class FormProperties : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not FormPropertyRow chosen ? [] : chosen.Property is { } property
             ?
             [
-                ListMenus.Item("Reset", () => ResetRequested?.Invoke(this, property.Name), property.Set && !property.ReadOnly ? null : Refusals.PropertyAtDefault),
-                ListMenus.Item("Copy Value", () => IdeErrors.Observe(ListMenus.CopyAsync(this, property.Text))),
+                ListMenus.Item(FormWords.Reset, () => ResetRequested?.Invoke(this, property.Name), property.Set && !property.ReadOnly ? null : Refusals.PropertyAtDefault),
+                ListMenus.Item(FormWords.CopyValue, () => IdeErrors.Observe(ListMenus.CopyAsync(this, property.Text))),
             ]
             :
             [
-                ListMenus.Item("Go to Handler", () => HookRequested?.Invoke(this, (chosen.Event!.Name, null))),
-                ListMenus.Item("Remove Handler", () => UnhookRequested?.Invoke(this, chosen.Event!.Name), chosen.Event!.Handler is null ? Refusals.NoHandler : null),
+                ListMenus.Item(FormWords.GoToHandler, () => HookRequested?.Invoke(this, (chosen.Event!.Name, null))),
+                ListMenus.Item(FormWords.RemoveHandler, () => UnhookRequested?.Invoke(this, chosen.Event!.Name), chosen.Event!.Handler is null ? Refusals.NoHandler : null),
             ]);
         Children.Add(new Panel { Children = { list, placeholder } });
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Panel));
@@ -292,8 +293,8 @@ public sealed class FormProperties : DockPanel
         {
             list.SelectedItem = again;
         }
-        placeholder.Text = (design is null || design.Inspected is null ? Refusals.NoComponentChosen
-            : Rows.Count == 0 ? (design.Running ? "Reading its properties…" : design.Status) : null)?.Shown;
+        placeholder.Say(design is null || design.Inspected is null ? Refusals.NoComponentChosen
+            : Rows.Count == 0 ? (design.Running ? FormWords.ReadingProperties : design.Status) : null);
         placeholder.IsVisible = placeholder.Text is not null;
         list.IsVisible = !placeholder.IsVisible;
 
@@ -346,7 +347,7 @@ public sealed class FormProperties : DockPanel
             Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
             Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { swatch, named } },
         };
-        ToolTip.SetTip(colour, "Pick a colour: the form's code is written once one is chosen");
+        ShownWords.Set(colour, ToolTip.TipProperty, FormWords.PickColour);
         colour.Click += (_, _) =>
         {
             if (grid.DataContext is FormPropertyRow { Property: { Argb: uint argb } property })
@@ -355,7 +356,7 @@ public sealed class FormProperties : DockPanel
             }
         };
         grid.InValue(colour);
-        Button items = new() { Content = "Edit Items…", HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
+        Button items = new() { [ShownWords.ContentProperty] = FormWords.EditItems, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
         items.Click += (_, _) =>
         {
             if (grid.DataContext is FormPropertyRow { Property: { Lines: { } lines } property })
@@ -364,7 +365,7 @@ public sealed class FormProperties : DockPanel
             }
         };
         grid.InValue(items);
-        ToolDropDown adds = new("Add an item") { HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
+        ToolDropDown adds = new(FormWords.AddItem) { HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
         ReusedRows.Use(adds, () =>
         {
             TextBlock kind = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -381,8 +382,8 @@ public sealed class FormProperties : DockPanel
             }
         };
         grid.InValue(adds);
-        Button picture = new() { Content = "Choose a Picture…", HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
-        ToolTip.SetTip(picture, "A picture from a file, kept in the form's .resx");
+        Button picture = new() { [ShownWords.ContentProperty] = FormWords.ChoosePicture, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
+        ShownWords.Set(picture, ToolTip.TipProperty, FormWords.PictureTip);
         picture.Click += (_, _) =>
         {
             if (grid.DataContext is FormPropertyRow { Property: { Picture: true } property })

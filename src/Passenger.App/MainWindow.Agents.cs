@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.App.Mcp;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -17,7 +18,7 @@ public partial class MainWindow
     private readonly List<string> agentWork = [];
 
     /// <summary>The questions agents' calls wait on, as the status bar says them, while the person is asked.</summary>
-    private readonly List<string> agentQuestions = [];
+    private readonly List<Words> agentQuestions = [];
 
     /// <summary>The questions' dialogs, as <see cref="agentQuestions"/> words them, which a click on the status bar's words
     /// brings forward.</summary>
@@ -135,7 +136,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or SocketException or ArgumentException or UnauthorizedAccessException)
             {
-                status.Text = $"Agents cannot reach this window: {error.Message}";
+                Say(McpWords.CannotReachWindow(Words.Verbatim(error.Message)));
                 // Logged too: an agent waiting for the window learns why only from the log (a socket folder another user made first).
                 IdeErrors.Write($"Agents: the window on {Folder ?? "no folder"} cannot listen for agents: {error.Message}");
             }
@@ -180,7 +181,7 @@ public partial class MainWindow
         string? folder = Folder;
         AgentAdmissionDialog dialog = new(agent, folder);
         IdeErrors.Write($"Agents: {agent} asks to work in the window on {folder ?? "no folder"}");
-        Admission said = await AskForAgentAsync(dialog, () => dialog.Answered, $"{agent} waits for you: let it in?", takenAway);
+        Admission said = await AskForAgentAsync(dialog, () => dialog.Answered, McpWords.WaitsToLetIn(Words.Verbatim(agent)), takenAway);
         if (said == Admission.Allowed && dialog.Always && folder is not null && !LetsIn(settings, folder))
         {
             // Settings' list, which every window over the folder follows and the person's settings keep.
@@ -202,11 +203,12 @@ public partial class MainWindow
     {
         UiThread.Check();
         string name = Path.GetFileName(opening.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        ConfirmDialog dialog = new($"Open {name} here?", $"{agent} wants to open {opening} here, replacing {replacing}.", Mcp.McpWords.Allow.Shown, Mcp.McpWords.DontAllow.Shown)
+        ConfirmDialog dialog = new(McpWords.OpenHere(Words.Verbatim(name)), McpWords.WantsToOpen(Words.Verbatim(agent), Words.Verbatim(opening), Words.Verbatim(replacing)),
+            McpWords.Allow, McpWords.DontAllow)
         {
             EnterAgrees = false,
         };
-        return await AskForAgentAsync(dialog, () => Answered(dialog.Answered), $"{agent} waits for you: open {name} here?", cancel);
+        return await AskForAgentAsync(dialog, () => Answered(dialog.Answered), McpWords.WaitsToOpen(Words.Verbatim(agent), Words.Verbatim(name)), cancel);
     }
 
     /// <summary>Asks the person whether an agent's call of a tool that changes something may go on, showing what it asked
@@ -217,6 +219,7 @@ public partial class MainWindow
         UiThread.Check();
         string what = char.ToLowerInvariant(title[0]) + title[1..];
         return AllowAgentAsync(agent, ownWindows ? $"{tool} in Passenger's windows" : tool,
+            ownWindows ? McpWords.WaitsToAllowInOwnWindows(Words.Verbatim(agent), Words.Verbatim(tool)) : McpWords.WaitsToAllow(Words.Verbatim(agent), Words.Verbatim(tool)),
             new AgentToolDialog(agent, tool, what, ownWindows, arguments.Count == 0 ? null : AgentBlock(Mcp.AskedArguments.Of(arguments))), cancel);
     }
 
@@ -226,14 +229,16 @@ public partial class MainWindow
     internal Task<Admission> AllowAgentEveryToolAsync(string agent, IEnumerable<string> tools, CancellationToken cancel)
     {
         UiThread.Check();
-        return AllowAgentAsync(agent, "every tool", new AgentToolDialog(agent, AgentBlock(string.Join(", ", tools))), cancel);
+        return AllowAgentAsync(agent, "every tool", McpWords.WaitsToAllowEveryTool(Words.Verbatim(agent)), new AgentToolDialog(agent, AgentBlock(string.Join(", ", tools))), cancel);
     }
 
-    private async Task<Admission> AllowAgentAsync(string agent, string named, AgentToolDialog dialog, CancellationToken cancel)
+    /// <summary>Asks the person a question of an agent's use of tools, <paramref name="named"/> as the log names them in
+    /// English, <paramref name="waiting"/> as the status bar says the agent waits.</summary>
+    private async Task<Admission> AllowAgentAsync(string agent, string named, Words waiting, AgentToolDialog dialog, CancellationToken cancel)
     {
         IdeErrors.Write($"Agents: {agent} asks to use {named} in the window on {Folder ?? "no folder"}");
         string? folder = Folder;
-        Admission said = await AskForAgentAsync(dialog, () => dialog.Answered, $"{agent} waits for you: allow {named}?", cancel);
+        Admission said = await AskForAgentAsync(dialog, () => dialog.Answered, waiting, cancel);
         IdeErrors.Write($"Agents: {agent} {(said switch
         {
             Admission.Allowed => $"allowed {named} for the session",
@@ -256,7 +261,7 @@ public partial class MainWindow
     /// are, the system asked for their attention and the status bar saying who waits on what, until they answer
     /// (<paramref name="answered"/>, read as it closes); closing the dialog answers no, <paramref name="cancel"/> or
     /// <see cref="AgentAnswerLimit"/> takes it away unanswered, and the window leaving its folder takes it away so.</summary>
-    private async Task<Admission> AskForAgentAsync(Window dialog, Func<Admission?> answered, string waiting, CancellationToken cancel)
+    private async Task<Admission> AskForAgentAsync(Window dialog, Func<Admission?> answered, Words waiting, CancellationToken cancel)
     {
         UiThread.Check();
         bool takenAway = false;
@@ -316,11 +321,11 @@ public partial class MainWindow
             }
             if (at is WorkspaceTrustDialog)
             {
-                return Refusals.TrustAnsweredByThePerson.Shown;
+                return Refusals.TrustAnsweredByThePerson.English;
             }
             if (at is ConfirmDialog { PersonsAlone: { } persons })
             {
-                return persons;
+                return persons.English;
             }
             if (at is Window asking && PassengerApp.Windows.Any(w => w.agentDialogs.Contains(asking)))
             {
@@ -337,7 +342,7 @@ public partial class MainWindow
     /// <summary>Whether what only the person does (trusting a folder, an install, a change of their shell) was asked for by
     /// an agent's input into the window, or work it started (<see cref="AgentAsks.PersonsAlone"/>): refused, the agent and
     /// the status bar told <paramref name="why"/>.</summary>
-    private bool RefusedToAgentsInput(string why)
+    private bool RefusedToAgentsInput(Words why)
     {
         if (!AgentAsks.PersonsAlone(why))
         {
@@ -367,13 +372,10 @@ public partial class MainWindow
         AgentButton.IsVisible = agents > 0 || agentWork.Count > 0 || asking;
         AgentButton.Classes.Set(StyleClasses.Asking, asking);
         AgentIcon.IsVisible = asking;
-        AgentText.Text = asking ? agentQuestions[^1]
-            : agentWork.Count > 0 ? $"Agent: {agentWork[^1]}"
-            : agents == 1 ? "Agent connected"
-            : $"{Numbers.Said(agents)} agents connected";
-        ToolTip.SetTip(AgentButton, asking
-            ? "An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up"
-            : "An agent is using this window through Passenger's MCP server");
+        ShownWords.Set(AgentText, TextBlock.TextProperty, asking ? agentQuestions[^1]
+            : agentWork.Count > 0 ? McpWords.AgentWorking(Words.Verbatim(agentWork[^1]))
+            : McpWords.AgentsConnected(agents));
+        ShownWords.Set(AgentButton, ToolTip.TipProperty, asking ? McpWords.AgentAskingTip : McpWords.AgentUsingTip);
     }
 
     /// <summary>The status bar's words on agents, clicked: the question one waits on comes forward.</summary>

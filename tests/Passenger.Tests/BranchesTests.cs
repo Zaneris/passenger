@@ -193,7 +193,7 @@ public sealed class BranchesTests : IDisposable
             question = Asked(window, panel, rows, "main");
             Button bring = Answers(question)[0];
             Assert.False(bring.IsEnabled, "Bring is offered where git would refuse to bring Feature.cs's change to main");
-            Assert.Equal("Git cannot bring them: main changes Feature.cs too, which checking it out would write over", ToolTip.GetTip(bring));
+            Assert.Equal("Git cannot bring them: main changes Feature.cs too, which checking it out would write over", Ui.WordsOf(bring, ToolTip.TipProperty));
             Assert.True(Answers(question)[1].IsDefault, "Stash is not Enter's where Bring cannot be had");
             Ui.ClickButton(question, MainWindow.DiscardUncommitted);
             Ui.WaitFor(() => window.Vcs.Branch == "main", () => $"main checked out once the changes were discarded: {window.Status}");
@@ -756,7 +756,7 @@ public sealed class BranchesTests : IDisposable
                 ["main", "recent-12", "recent-11", "recent-10", "recent-09", "recent-08", "recent-07", "recent-06", "recent-05", "recent-04"],
                 branches.Select(MenuChoice.NameOf));
             Assert.True(branches[0].IsChecked, "main, the current branch, is not checked in the branch menu");
-            Assert.Equal("More Branches…", items[^1].Header);
+            Assert.Equal("More Branches…", Ui.WordsOf(items[^1]));
             MenuItem[] made = [.. branches.Where(b => b.Items.OfType<MenuItem>().Any())];
             Assert.True(made.Length == 0, $"The branch menu made the menus of [{string.Join(", ", made.Select(b => b.Header))}] before any was opened");
 

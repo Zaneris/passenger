@@ -5,7 +5,7 @@ namespace Passenger.App.Vcs;
 
 /// <summary>A key a commit can be signed with, as Commit Signing… offers it: what git is given (user.signingkey: an SSH
 /// key's public file or the key itself, a GPG key's id, an X.509 certificate's) and how it is shown.</summary>
-public sealed record SigningKey(string Value, string Shown);
+public sealed record SigningKey(string Value, Words Shown);
 
 /// <summary>The keys Commit Signing… offers for a format, the person's own: for SSH the key they push with first (ssh -G's
 /// identity file for the remote's host), then those an ssh-agent holds (ssh-add -L) and each in ~/.ssh with its private
@@ -31,7 +31,7 @@ public static class SigningKeys
             {
                 if (line.StartsWith("identityfile ", StringComparison.OrdinalIgnoreCase) && KeyFile(line[13..].Trim()) is { } file && File.Exists(file + ".pub"))
                 {
-                    found.Add(new SigningKey(file + ".pub", $"{Path.GetFileName(file)}.pub, which you push to {host} with"));
+                    found.Add(new SigningKey(file + ".pub", VcsWords.PushKey(Words.Verbatim($"{Path.GetFileName(file)}.pub"), Words.Verbatim(host))));
                 }
             }
         }
@@ -42,7 +42,7 @@ public static class SigningKeys
                 if (line.StartsWith("ssh-", StringComparison.Ordinal) || line.StartsWith("ecdsa-", StringComparison.Ordinal) || line.StartsWith("sk-", StringComparison.Ordinal))
                 {
                     string[] words = line.Split(' ');
-                    found.Add(new SigningKey($"key::{line}", $"{(words.Length > 2 ? string.Join(' ', words[2..]) : words[0])}, from the SSH agent"));
+                    found.Add(new SigningKey($"key::{line}", VcsWords.AgentKey(Words.Verbatim(words.Length > 2 ? string.Join(' ', words[2..]) : words[0]))));
                 }
             }
         }
@@ -53,7 +53,7 @@ public static class SigningKeys
             {
                 if (File.Exists(pub[..^4]))
                 {
-                    found.Add(new SigningKey(pub, Path.GetFileName(pub)));
+                    found.Add(new SigningKey(pub, Words.Verbatim(Path.GetFileName(pub))));
                 }
             }
         }
@@ -85,7 +85,7 @@ public static class SigningKeys
             }
             else if (field.Length > 9 && field[0] == "uid" && id is not null)
             {
-                found.Add(new SigningKey(id, $"{field[9]} ({id})"));
+                found.Add(new SigningKey(id, Words.Verbatim($"{field[9]} ({id})")));
                 id = null;
             }
         }

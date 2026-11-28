@@ -659,7 +659,7 @@ public sealed class SettingsTests : IDisposable
         // The keys: Right opens Build, Run and Debug, Down goes to its first page, Left back to it, Left again closes it.
         Ui.Click(PageRow(dialog, SettingsDialog.BuildRunDebugPage));
         Assert.Equal([.. new[] { SettingsDialog.BuildPage, SettingsDialog.RunPage, SettingsDialog.DebuggerPage, SettingsDialog.HotReloadPage, SettingsDialog.TestsPage }
-            .Select(p => (p, SettingsDialog.AboutOf(p)!))], dialog.Links);
+            .Select(p => (p, SettingsDialog.AboutOf(p)!.English))], dialog.Links);
         Ui.Press(dialog, "RIGHT");
         Assert.Equal([.. top[..9], "  Build", "  Run", "  Debugger", "  Hot Reload", "  Unit Tests", .. top[9..]], dialog.Listed);
         Ui.Press(dialog, "DOWN");

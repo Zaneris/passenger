@@ -278,12 +278,12 @@ public sealed class MobileNeedsWindowTests : IDisposable
             if (Unbuilt() is { } host)
             {
                 Assert.False(dialog.InstallButton.IsEffectivelyVisible, $"{host}, which builds no Android app, was offered the Android workload's install");
-                Assert.StartsWith($"{android.Name} builds for Android only on {AndroidHosts.Builders}: {AndroidHosts.Why(host)}\n", dialog.Offer, StringComparison.Ordinal);
+                Assert.StartsWith($"{android.Name} builds for Android only on {AndroidHosts.Builders.English}: {AndroidHosts.Why(host).English}\n", dialog.Offer, StringComparison.Ordinal);
                 dialog.Cancel();
                 window.Close();
                 return;
             }
-            string into = WorkloadInstalls.Into(new WorkloadFolders(unwritable, null));
+            string into = WorkloadInstalls.Into(new WorkloadFolders(unwritable, null)).English;
             Ui.WaitFor(() => dialog.Offer?.Contains($"which installs it from NuGet {into}.", StringComparison.Ordinal) == true,
                 () => $"the offer to say where Install puts the workload, {into}: {dialog.Offer}");
 
@@ -297,7 +297,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
             Assert.True(dialog.CopyCommandButton.IsEffectivelyVisible, "The refusal asks the person to run a command, but offers no Copy Command beside it");
             Ui.Click(dialog.CopyCommandButton);
             Ui.WaitFor(() => Ui.Clipboard(dialog) == toRun, () => $"Copy Command to put {toRun} on the clipboard, which holds {Ui.Clipboard(dialog)}");
-            Assert.Equal("Copied", dialog.CopyCommandButton.Content);
+            Assert.Equal("Copied", Ui.WordsOf(dialog.CopyCommandButton));
 
             MainWindow.WorkloadStandIn = MainWindow.WorkloadStandIn with { Root = templates };
             int rounds = window.Session.Models.Rounds;
@@ -350,12 +350,12 @@ public sealed class MobileNeedsWindowTests : IDisposable
     /// <summary>Skips a test of the Android SDK's install where this machine builds no Android app, which offers none.</summary>
     private void SkipWhereAndroidIsNotBuilt()
     {
-        string? host = Unbuilt();
+        Words? host = Unbuilt();
         Assert.SkipWhen(host is not null, $"{host} builds no Android app, so nothing of the Android SDK is offered there");
     }
 
     /// <summary>This machine as a person names it where it builds no Android app, asked of the folder's .NET; null where it does.</summary>
-    private string? Unbuilt() => Ui.Await(AndroidHosts.UnbuiltAsync(folder), "whether this machine builds Android apps");
+    private Words? Unbuilt() => Ui.Await(AndroidHosts.UnbuiltAsync(folder), "whether this machine builds Android apps");
 
     /// <summary>A window on a project of a platform whose workload this .NET lacks, as it is said; skipped where it has it.
     /// tvOS on a Mac, which neither this Mac nor CI's runners have, else Android, which builds there (on Linux on Arm, it
@@ -381,7 +381,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
         }
         Assert.Equal([platform], window.MobileWant.Workloads);
         string said = Unbuilt() is { } host && platform == FrameworkNames.Android
-            ? $"{name} builds for Android only on {AndroidHosts.Builders}: .NET's Android build tools are x64 programs, which {host} does not run"
+            ? $"{name} builds for Android only on {AndroidHosts.Builders.English}: .NET's Android build tools are x64 programs, which {host.English} does not run"
             : $"{name} needs the .NET workload {platform}";
         Assert.Equal(said, window.MobileSaid);
         return (window, name, platform, said);

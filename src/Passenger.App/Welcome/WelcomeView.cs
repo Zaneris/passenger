@@ -70,7 +70,7 @@ public sealed class WelcomeView : UserControl
         search = SearchBox.Of(WelcomeWords.SearchRecent);
         search.Classes.Add(StyleClasses.WelcomeSearch);
         Grid.SetColumn(search, 1);
-        search.TextChanged += (_, _) => Filter();
+        TypedText.Hear(search, Filter);
         Grid bar = new() { Classes = { StyleClasses.WelcomeRecentBar }, ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { recent, search } };
 
         notice = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(Gaps.Tight, 0, Gaps.Tight, Gaps.Wide) };

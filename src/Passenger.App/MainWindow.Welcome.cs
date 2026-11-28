@@ -23,17 +23,17 @@ public partial class MainWindow
     private string? newSolutionWhyNot;
 
     /// <summary>What Open Solution's panel offers, and all it offers: the files that open as the workspace.</summary>
-    private static readonly FilePickerFileType SolutionsAndProjects = new("Solutions and Projects") { Patterns = [.. WorkspaceModel.OpenedExtensions.Select(e => "*" + e)] };
+    private static FilePickerFileType SolutionsAndProjects => new(WindowWords.SolutionsAndProjects.Shown) { Patterns = [.. WorkspaceModel.OpenedExtensions.Select(e => "*" + e)] };
 
     /// <summary>Asks the person for a folder, by a title, in the system's own panel, starting in the folder given, else beside
     /// the folder opened last.</summary>
-    public Func<string, string?, Task<string?>> PickFolder
+    public Func<Words, string?, Task<string?>> PickFolder
     {
         get => pickFolder ?? PickFolderAsync;
         set => pickFolder = value;
     }
 
-    private Func<string, string?, Task<string?>>? pickFolder;
+    private Func<Words, string?, Task<string?>>? pickFolder;
 
     /// <summary>The Welcome screen, which the editor area shows until a folder opens: made as it is first asked for, with the
     /// recent ones, what it says and New Solution's state.</summary>
@@ -140,7 +140,7 @@ public partial class MainWindow
     /// (<see cref="SolutionsAndProjects"/>), the one chosen opened as it.</summary>
     private async Task PickSolutionAsync()
     {
-        if ((await PickFiles("Open Solution", [SolutionsAndProjects], false)) is [{ } path])
+        if ((await PickFiles(ActionTitles.OpenSolution.TrimmedEnd('…'), [SolutionsAndProjects], false)) is [{ } path])
         {
             Open(path);
         }
@@ -148,17 +148,17 @@ public partial class MainWindow
 
     private async Task OpenPickedFolderAsync()
     {
-        if (await PickFolder("Open Folder", null) is { } path)
+        if (await PickFolder(ActionTitles.OpenFolder.TrimmedEnd('…'), null) is { } path)
         {
             Open(path);
         }
     }
 
-    private async Task<string?> PickFolderAsync(string title, string? start)
+    private async Task<string?> PickFolderAsync(Words title, string? start)
     {
         IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = title,
+            Title = title.Shown,
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(start ?? BesideLast()),
         });
         return picked.Count == 1 ? picked[0].TryGetLocalPath() : null;
@@ -168,7 +168,7 @@ public partial class MainWindow
     /// (<see cref="OpenInEditor"/>).</summary>
     private async Task PickFileAsync()
     {
-        if ((await PickFiles("Open File", null, false)) is [{ } path])
+        if ((await PickFiles(ActionTitles.OpenFile.TrimmedEnd('…'), null, false)) is [{ } path])
         {
             OpenInEditor(path);
         }

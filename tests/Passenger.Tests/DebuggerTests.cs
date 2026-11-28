@@ -454,7 +454,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         BreakpointPopup waiting = Assert.IsType<BreakpointPopup>(window.Popup);
         Ui.Settle();
         ComboBox waitFor = waiting.GetVisualDescendants().OfType<ComboBox>().Single();
-        Assert.Equal([BreakpointProperties.WaitsForNone, "Program.cs:4", "Program.cs:5"], waitFor.Items.OfType<string>());
+        Assert.Equal([BreakpointProperties.WaitsForNone.English, "Program.cs:4", "Program.cs:5"], waitFor.Items.OfType<string>());
         waitFor.SelectedItem = "Program.cs:5";
         Ui.Click(Button(waiting, "Done"));
         LineBreakpoint traced = window.Debugger.Breakpoints.In(Program).Single(b => b.Line == 4);
@@ -556,7 +556,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.ToggleTemporaryBreakpoint);
         BreakpointsWindow breakpoints = OpenBreakpoints(window);
         Ui.Click(breakpoints.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "Add Breakpoint"));
-        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddMethod);
+        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddMethod.English);
         window.KeyTextInput("Program.Main");
         Ui.Press(window, "Enter");
         MethodBreakpoint main = Assert.IsType<MethodBreakpoint>(breakpoints.Chosen);
@@ -729,7 +729,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => Value(window, "items") is not null, "the first call's stop");
         VariablesList variables = window.DebugWindow.VariablesList;
         variables.SelectedItem = Row(window, "items");
-        Ui.ChooseFromMenu(variables, VariablesList.MarkObject);
+        Ui.ChooseFromMenu(variables, VariablesList.MarkObject.English);
         Ui.WaitFor(() => Row(window, "$1") is { Value: "Count = 2" } && Row(window, "items")?.Mark == "$1",
             () => $"$1 listed with the first list and the parameter's row marked, not {string.Join(" | ", window.BottomPanel.Debug.Tree.Rows.Where(r => r.Depth == 0).Select(r => $"{r.Name} = {r.Value} {r.Mark}"))} ({Ui.Said(window)})");
 
@@ -742,7 +742,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("3", counted.Result);
 
         variables.SelectedItem = Row(window, "$1");
-        Ui.ChooseFromMenu(variables, $"{VariablesList.UnmarkObject} $1");
+        Ui.ChooseFromMenu(variables, DebuggingWords.UnmarkObjectNamed("$1").English);
         Ui.WaitFor(() => Row(window, "$1") is null, "$1 gone once unmarked");
         Assert.Empty(session.Marks);
         Ui.Run(window, AppActions.Stop);
@@ -1956,7 +1956,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(Watch(view) is { NeedsThreads: true }, $"Shown again, the watch read {Watch(view)?.Value}, where nothing was to let the thread holding the lock run");
 
         Control row = Ui.Row(window.DebugWindow.VariablesList, Watch(view)!);
-        Button link = row.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, VariablesList.RunWithThreads));
+        Button link = row.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, VariablesList.RunWithThreads.English));
         Ui.Click(link);
         Ui.WaitFor(() => Watch(view)?.Value == "\"read under the lock\"", () => $"the watch run with every thread let go to give its value: {Watch(view)?.Value}", TimeSpan.FromSeconds(30));
         Assert.False(Watch(view)!.NeedsThreads, "The value read with every thread let go still offered to run again");
@@ -2279,7 +2279,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     private static ExceptionBreakpoint AddException(MainWindow window, BreakpointsWindow breakpoints, string typed, string type)
     {
         Ui.Click(breakpoints.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "Add Breakpoint"));
-        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddExceptions);
+        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddExceptions.English);
         window.KeyTextInput(typed);
         Ui.WaitFor(() => breakpoints.Offered.FirstOrDefault() == type, $"{type} offered first for \"{typed}\", not [{string.Join(", ", breakpoints.Offered.Take(5))}]");
         Ui.Press(window, "Enter");
@@ -2663,7 +2663,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         VariablesList variables = window.DebugWindow.VariablesList;
         VariableNode original = Row(window, "pointer")!;
         variables.SelectedItem = original;
-        Ui.ChooseFromMenu(variables, VariablesList.ViewMemory);
+        Ui.ChooseFromMenu(variables, VariablesList.ViewMemory.English);
         Assert.True(window.DockHost[ToolWindowIds.Debug].IsShown);
         Assert.True(window.BottomPanel.Debug.IsMemoryShown);
         DebugMemoryView memory = window.DebugWindow.GetVisualDescendants().OfType<DebugMemoryView>().Single();
@@ -2749,7 +2749,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         VariableNode managed = Row(window, "managed")!;
         Assert.True(MemoryAddresses.TryParse(managed.MemoryReference, out ulong managedAddress));
         variables.SelectedItem = managed;
-        Ui.ChooseFromMenu(variables, VariablesList.ViewMemory);
+        Ui.ChooseFromMenu(variables, VariablesList.ViewMemory.English);
         Assert.Equal("managed", address.Text);
         Ui.WaitFor(() => TextAt(MemoryAddresses.Show(managedAddress)).Contains("D1 E2 F3 A4", StringComparison.Ordinal)
             || TextAt(MemoryAddresses.Show(managedAddress + 16)).Contains("D1 E2 F3 A4", StringComparison.Ordinal), "the managed array's bytes");

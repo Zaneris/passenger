@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Vcs;
 
 /// <summary>A remote: its name and the URL git fetches it from, with the one it pushes to where git's config gives that
@@ -116,13 +118,13 @@ public static class Remotes
 
     /// <summary>Why git takes no remote of this name (git's own rule: refs/remotes/NAME/x a ref it takes, a leading dash
     /// refused as an option would be), or where another remote has it already; null where it does.</summary>
-    public static string? WhyNot(string name, IReadOnlyList<string> others) =>
-        RefNames.WhyNot(name, "remote") ?? (others.Contains(name, StringComparer.Ordinal) ? $"There is a remote named {name} already" : null);
+    public static Words? WhyNot(string name, IReadOnlyList<string> others) =>
+        RefNames.WhyNot(name, "remote") ?? (others.Contains(name, StringComparer.Ordinal) ? GitWords.RemoteNameTaken(Words.Verbatim(name)) : null);
 
     /// <summary>Why a URL is none git can fetch from: empty, or holding white space at its ends or a control character.</summary>
-    public static string? WhyNotUrl(string url) =>
-        url.Length == 0 ? "Give the URL of the repository: an https:// or ssh:// address, git@host:path, or a folder"
-        : url.Trim().Length != url.Length ? "A URL cannot begin or end with a space"
-        : url.Any(char.IsControl) ? "A URL cannot hold a control character"
+    public static Words? WhyNotUrl(string url) =>
+        url.Length == 0 ? GitWords.RemoteUrlEmpty
+        : url.Trim().Length != url.Length ? GitWords.RemoteUrlSpace
+        : url.Any(char.IsControl) ? GitWords.RemoteUrlControl
         : null;
 }

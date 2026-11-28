@@ -25,8 +25,8 @@ public static class ReleaseAssets
     /// <paramref name="releases"/>' release of this version, <paramref name="say"/> telling its progress in words naming
     /// <paramref name="what"/> it is. Throws <see cref="ReleaseAssetException"/> saying why there is none, a download that
     /// failed ending with <paramref name="unreached"/> where given.</summary>
-    public static async Task<string> FolderAsync(ReleaseFeed releases, string asset, string cache, string name, string marker, string what, Action<string>? say,
-        CancellationToken cancel, string? unreached = null)
+    public static async Task<string> FolderAsync(ReleaseFeed releases, string asset, string cache, string name, string marker, Words what, Action<Words>? say,
+        CancellationToken cancel, Words? unreached = null)
     {
         string folder = FolderOf(cache, name);
         // Held before it is read or written, so another version's prune leaves it be; waited for off the window's thread.
@@ -49,8 +49,8 @@ public static class ReleaseAssets
     }
 
     /// <summary>The release file downloaded, checked and unpacked into <paramref name="folder"/>.</summary>
-    private static async Task<string> DownloadAsync(ReleaseFeed releases, string asset, string folder, string marker, string what, Action<string>? say,
-        string? unreached, CancellationToken cancel)
+    private static async Task<string> DownloadAsync(ReleaseFeed releases, string asset, string folder, string marker, Words what, Action<Words>? say,
+        Words? unreached, CancellationToken cancel)
     {
         string tag = $"v{Product.Version}";
         Uri release = new(releases.Downloads, $"{tag}/");
@@ -60,27 +60,27 @@ public static class ReleaseAssets
         try
         {
             Directory.CreateDirectory(parent);
-            say?.Invoke($"Downloading {what}");
+            say?.Invoke(UpdatesWords.Downloading(what));
             string sums = await Releases.ReadTextAsync(new ReleaseFile("SHA256SUMS", new Uri(release, "SHA256SUMS"), 0), cancel).ConfigureAwait(false);
             string? expected = sums.Split('\n').Select(line => line.Trim().Split(' ', 2, StringSplitOptions.TrimEntries))
                 .FirstOrDefault(parts => parts.Length == 2 && parts[1].TrimStart('*') == asset)?[0].ToLowerInvariant();
             if (expected is null)
             {
-                throw new ReleaseAssetException($"{what} could not be downloaded: the {tag} release's SHA256SUMS lists no {asset}");
+                throw new ReleaseAssetException(UpdatesWords.AssetNotListed(what, Words.Verbatim(tag), Words.Verbatim(asset)));
             }
             string got = await Releases.DownloadAsync(new ReleaseFile(asset, new Uri(release, asset), 0), archive,
-                percent => say?.Invoke($"Downloading {what}: {percent}%"), cancel).ConfigureAwait(false);
+                percent => say?.Invoke(UpdatesWords.DownloadingPercent(what, percent)), cancel).ConfigureAwait(false);
             if (got != expected)
             {
                 IdeLog.Write(IdeLog.Debugger, $"{asset} of {tag} has SHA-256 {got}, where SHA256SUMS says {expected}: refused");
-                throw new ReleaseAssetException($"{what} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used");
+                throw new ReleaseAssetException(UpdatesWords.AssetNoMatch(what, Words.Verbatim(tag)));
             }
-            say?.Invoke($"Unpacking {what}");
+            say?.Invoke(UpdatesWords.Unpacking(what));
             Directory.CreateDirectory(unpacking);
             await UnpackAsync(archive, asset, unpacking, cancel).ConfigureAwait(false);
             if (!File.Exists(Path.Combine(unpacking, marker)))
             {
-                throw new ReleaseAssetException($"{what} could not be unpacked: {asset} of {tag} holds no {marker}");
+                throw new ReleaseAssetException(UpdatesWords.AssetHoldsNo(what, Words.Verbatim(asset), Words.Verbatim(tag), Words.Verbatim(marker)));
             }
             if (Directory.Exists(folder) && !File.Exists(Path.Combine(folder, marker)))
             {
@@ -99,11 +99,12 @@ public static class ReleaseAssets
         }
         catch (Exception failed) when (failed is UpdateFailedException or UpdateRefusedException)
         {
-            throw new ReleaseAssetException($"{what} could not be downloaded ({failed.Message}){(unreached is null ? string.Empty : $"; {unreached}")}");
+            Words why = UpdatesWords.AssetNotDownloaded(what, RefusedException.Of(failed));
+            throw new ReleaseAssetException(unreached is null ? why : Clauses.Then(why, unreached));
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            throw new ReleaseAssetException($"{what} could not be unpacked: {failed.Message}");
+            throw new ReleaseAssetException(UpdatesWords.AssetNotUnpacked(what, Words.Verbatim(failed.Message)));
         }
         finally
         {
@@ -259,4 +260,7 @@ public static class ReleaseAssets
 
 /// <summary>A release file Passenger downloads when it needs it could not be had: no download, a checksum that did not
 /// match, an archive that would not unpack. Its message says so in a line, naming what it is first.</summary>
-public sealed class ReleaseAssetException(string message) : Exception(message);
+public sealed class ReleaseAssetException(Words why) : Exception(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}

@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Xaml.Syntax;
@@ -13,10 +14,10 @@ public sealed class XmlTree
     public const int DeepestNesting = 256;
 
     /// <summary>What is said where reading stopped.</summary>
-    public const string TooDeep = "Passenger read no deeper than this, so the rest of the file is unread and unmarked.";
+    public static Words TooDeep => XmlWords.TooDeep;
 
     /// <summary>What is said where a walk of the file ran short of its thread's stack (<see cref="StackLeft"/>).</summary>
-    public const string CheckedInPart = "Passenger ran out of room to read a file nested this deeply, so only its markup is marked.";
+    public static Words CheckedInPart => XmlWords.CheckedInPart;
 
     private readonly List<XmlElement> elements;
     private readonly List<TextRange> comments;
@@ -178,7 +179,7 @@ public sealed class XmlTree
                     }
                     if (end < 0)
                     {
-                        problems.Add(new XmlProblem(TextRange.FromBounds(at, at + 9), "CDATA section is not closed"));
+                        problems.Add(new XmlProblem(TextRange.FromBounds(at, at + 9), XmlWords.CdataNotClosed));
                     }
                     at = stop;
                 }
@@ -201,7 +202,7 @@ public sealed class XmlTree
                 unclosed.End = length;
                 if (stopped is null)
                 {
-                    problems.Add(new XmlProblem(unclosed.NameRange, $"Element '{unclosed.Name}' is not closed"));
+                    problems.Add(new XmlProblem(unclosed.NameRange, XmlWords.ElementNotClosed(unclosed.Name)));
                 }
             }
             return new XmlTree(text, roots, elements, comments, problems, stopped);
@@ -215,7 +216,7 @@ public sealed class XmlTree
             {
                 if (end > start && open.Count == 0 && !IsBlank(start, end) && roots.Count > 0)
                 {
-                    problems.Add(new XmlProblem(TextRange.Trimmed(text, TextRange.FromBounds(start, end)), "Text is outside the root element"));
+                    problems.Add(new XmlProblem(TextRange.Trimmed(text, TextRange.FromBounds(start, end)), XmlWords.TextOutsideRoot));
                 }
                 return;
             }
@@ -243,7 +244,7 @@ public sealed class XmlTree
             if (end < 0)
             {
                 comments.Add(TextRange.FromBounds(at, text.Length));
-                problems.Add(new XmlProblem(TextRange.FromBounds(at, at + 4), "Comment is not closed"));
+                problems.Add(new XmlProblem(TextRange.FromBounds(at, at + 4), XmlWords.CommentNotClosed));
                 at = text.Length;
                 return;
             }
@@ -269,7 +270,7 @@ public sealed class XmlTree
             };
             if (element.Name.Length == 0)
             {
-                problems.Add(new XmlProblem(TextRange.FromBounds(start, start + 1), "An element's name is missing"));
+                problems.Add(new XmlProblem(TextRange.FromBounds(start, start + 1), XmlWords.NameMissing));
             }
             elements.Add(element);
             if (open.Count > 0)
@@ -280,7 +281,7 @@ public sealed class XmlTree
             {
                 if (roots.Count > 0 && element.Name.Length > 0)
                 {
-                    problems.Add(new XmlProblem(element.NameRange, "A XAML file has one root element"));
+                    problems.Add(new XmlProblem(element.NameRange, XmlWords.OneRoot));
                 }
                 roots.Add(element);
             }
@@ -303,7 +304,7 @@ public sealed class XmlTree
             element.Close(startTagEnd: at, selfClosing: false, end: at, startTagClosed: false);
             if (element.Name.Length > 0)
             {
-                problems.Add(new XmlProblem(element.NameRange, $"The start tag of '{element.Name}' is not closed"));
+                problems.Add(new XmlProblem(element.NameRange, XmlWords.StartTagNotClosed(element.Name)));
             }
         }
 
@@ -321,7 +322,7 @@ public sealed class XmlTree
                 if (at == nameStart)
                 {
                     // A character no name has (a stray quote, a '/'), stepped over and said once.
-                    problems.Add(new XmlProblem(new TextRange(at, 1), $"Unexpected '{text[at]}' in the tag of '{element.Name}'"));
+                    problems.Add(new XmlProblem(new TextRange(at, 1), XmlWords.Unexpected(text[at].ToString(), element.Name)));
                     at++;
                     continue;
                 }
@@ -353,24 +354,24 @@ public sealed class XmlTree
                                 end = lineEnd;
                             }
                             attribute.SetValue(quote, valueStart, end, closed: false, text);
-                            problems.Add(new XmlProblem(attribute.NameRange, $"The value of '{attribute.Name}' has no closing quote"));
+                            problems.Add(new XmlProblem(attribute.NameRange, XmlWords.NoClosingQuote(attribute.Name)));
                             at = end;
                         }
                     }
                     else
                     {
                         attribute.SetValue('\0', at, at, closed: false, text);
-                        problems.Add(new XmlProblem(attribute.NameRange, $"The value of '{attribute.Name}' must be in quotes"));
+                        problems.Add(new XmlProblem(attribute.NameRange, XmlWords.NotInQuotes(attribute.Name)));
                     }
                 }
                 else
                 {
                     at = afterName;
-                    problems.Add(new XmlProblem(attribute.NameRange, $"'{attribute.Name}' has no value"));
+                    problems.Add(new XmlProblem(attribute.NameRange, XmlWords.NoValue(attribute.Name)));
                 }
                 if (element.Attributes.Any(a => a.Name == attribute.Name))
                 {
-                    problems.Add(new XmlProblem(attribute.NameRange, $"'{attribute.Name}' is set twice"));
+                    problems.Add(new XmlProblem(attribute.NameRange, XmlWords.SetTwice(attribute.Name)));
                 }
                 element.AddAttribute(attribute);
             }
@@ -394,14 +395,14 @@ public sealed class XmlTree
             if (match < 0)
             {
                 problems.Add(new XmlProblem(nameEnd > nameStart ? TextRange.FromBounds(nameStart, nameEnd) : TextRange.FromBounds(start, start + 2),
-                    name.Length > 0 ? $"End tag '{name}' has no start tag" : "An end tag's name is missing"));
+                    name.Length > 0 ? XmlWords.EndTagUnmatched(name) : XmlWords.EndTagNameMissing));
                 return;
             }
             for (int i = open.Count - 1; i > match; i--)
             {
                 XmlElement unclosed = open[i];
                 unclosed.End = start;
-                problems.Add(new XmlProblem(unclosed.NameRange, $"Element '{unclosed.Name}' is not closed"));
+                problems.Add(new XmlProblem(unclosed.NameRange, XmlWords.ElementNotClosed(unclosed.Name)));
             }
             XmlElement element = open[match];
             open.RemoveRange(match, open.Count - match);
@@ -412,7 +413,7 @@ public sealed class XmlTree
             element.IsClosed = closed;
             if (!closed)
             {
-                problems.Add(new XmlProblem(TextRange.FromBounds(nameStart, nameEnd), $"The end tag of '{name}' is not closed"));
+                problems.Add(new XmlProblem(TextRange.FromBounds(nameStart, nameEnd), XmlWords.EndTagNotClosed(name)));
             }
         }
 
@@ -628,7 +629,7 @@ public readonly record struct XmlText(int Start, int End, bool IsCdata)
 }
 
 /// <summary>Where the markup is not well-formed.</summary>
-public sealed record XmlProblem(TextRange Range, string Message);
+public sealed record XmlProblem(TextRange Range, Words Message);
 
 /// <summary>What an offset is in.</summary>
 public enum XmlPlaceKind

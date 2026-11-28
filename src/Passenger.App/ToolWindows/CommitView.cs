@@ -369,7 +369,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 signTurned = true;
             }
         };
-        Button setUp = new() { Classes = { StyleClasses.Link }, Content = SigningFailure.SetUp, VerticalAlignment = VerticalAlignment.Center };
+        Button setUp = new() { Classes = { StyleClasses.Link }, Content = SigningFailure.SetUp.Shown, VerticalAlignment = VerticalAlignment.Center };
         setUp.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.CommitSigning);
         WrapPanel choices = new() { ItemSpacing = Gaps.Group, Children = { amend, signOff, sign, setUp } };
         Button history = ToolButtons.Of(AppActions.CommitMessageHistory, IconKeys.History, "Commit Message History", action => ActionRequested?.Invoke(this, action));
@@ -393,7 +393,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             MaxHeight = 220,
             Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Normal),
         };
-        message.TextChanged += (_, _) => UpdateButtons();
+        TypedText.Hear(message, UpdateButtons);
         // Ctrl+Enter (Cmd+Enter on the Mac) commits, seen as it tunnels: the box takes any Enter as a new line first.
         message.AddHandler(KeyDownEvent, (_, e) =>
         {
@@ -651,7 +651,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             signOff.IsChecked = vcs.SignOff;
             sign.IsEnabled = setup.CanSign && vcs.Repository is not null;
-            signWith.Text = setup.CanSign ? $"Sign with {setup.KeyShown}" : setup.IsSetUp ? "Sign: no key is set to sign with" : "Sign: not set up";
+            signWith.Text = setup.CanSign ? $"Sign with {setup.KeyShown.English}" : setup.IsSetUp ? "Sign: no key is set to sign with" : "Sign: not set up";
             if (!signTurned || !sign.IsEnabled)
             {
                 sign.IsChecked = setup.CanSign && setup.Signs;
@@ -950,7 +950,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             ? (movesMessage.Text is { } typed && typed.Trim().Length > 0 ? typed : movesWritten) : null;
         CommitResult made = staging ? await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, staged: true)
             : await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, partial: partial, movesFirst: first);
-        bool notSigned = !made.Commit.Succeeded && made.Commit.Message.StartsWith(SigningFailure.Unsigned, StringComparison.Ordinal);
+        bool notSigned = !made.Commit.Succeeded && SigningFailure.Begins(made.Commit.Message);
         unsigned.Text = notSigned ? made.Commit.Message : null;
         unsigned.IsVisible = notSigned;
         if (!made.Commit.Succeeded)
@@ -1072,7 +1072,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             return ([], $"Rollback puts back whole files, and only some changes to {part.Change.Name} are chosen: select the files to roll back");
         }
         IReadOnlyList<FileChange> changes = RollbackTargets();
-        return (changes, vcs.WhyNotRollback(changes));
+        return (changes, vcs.WhyNotRollback(changes)?.Shown);
     }
 
     /// <summary>The files selected, else those ticked; while git's index holds staged changes, whose boxes say what is
@@ -1140,14 +1140,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 list.Selection.Select(i);
             }
         }
-        placeholder.Text = vcs.Repository is null ? vcs.NoRepository : "No changes";
+        placeholder.Text = vcs.Repository is null ? vcs.NoRepository.Shown : "No changes";
         bool creates = vcs.Repository is null && vcs.WhyNotCreate is null;
         placeholder.Offer(creates ? AppActions.CreateRepository : null, ActionTitles.CreateRepository);
         placeholder.IsVisible = rows.Count == 0;
         // Nothing of the form can be used before there is a repository, and the window is its empty state's.
         form.IsVisible = vcs.Repository is not null;
         underWay.IsVisible = vcs.Merge.UnderWay is not null;
-        underWayText.Text = vcs.Merge.UnderWay;
+        underWayText.Text = vcs.Merge.UnderWay?.Shown;
         continueRebase.IsVisible = vcs.Merge.Operation is MergeOperation.Rebase;
         // Only where it stopped for conflicts: at an edit its commit is made already.
         skipCommit.IsVisible = vcs.WhyNotSkip is null;
@@ -1295,7 +1295,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     /// <summary>Why files can't be staged (or unstaged): git's index holds them whole already (or holds nothing of them), or
     /// they can't be at all (<see cref="VcsController.WhyNotStage"/>).</summary>
-    public string? WhyNotStage(IReadOnlyList<FileChange> changes, bool stage) => vcs.WhyNotStage(changes)
+    public string? WhyNotStage(IReadOnlyList<FileChange> changes, bool stage) => vcs.WhyNotStage(changes)?.Shown
         ?? (stage && changes.All(c => c.Staged == StagedState.Whole && !c.MovedOnlyInIndex) ? $"{Core.Plural.Agreeing(changes.Count, "It is", "They are")} staged whole already"
         : !stage && changes.All(c => c.Staged == StagedState.None) ? $"Nothing of {Core.Plural.Agreeing(changes.Count, "it", "them")} is staged"
         : null);
@@ -1495,9 +1495,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private static void ShowFile(ChangedFileRow line, FileChange change, Git? repository, bool underFolders = false)
     {
         // A change with nothing to commit here says why in its folder's place.
-        line.Show(change, repository, change.Uncommittable ?? (underFolders ? string.Empty : null));
+        line.Show(change, repository, change.Uncommittable?.Shown ?? (underFolders ? string.Empty : null));
         ToolTip.SetTip(line.Line, change.From is { } from ? $"{change.Kind}: {from} -> {change.Path}"
-            : change.Uncommittable is { } why ? $"{change.Kind}: {change.Path}\n{why}"
+            : change.Uncommittable is { } why ? $"{change.Kind}: {change.Path}\n{why.Shown}"
             : $"{change.Kind}: {change.Path}");
     }
 }

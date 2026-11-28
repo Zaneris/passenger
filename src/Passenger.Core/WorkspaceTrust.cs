@@ -7,11 +7,8 @@ namespace Passenger.Core;
 /// every folder's in a process nobody is asked in (<see cref="TrustEverything"/>). A folder in a Git repository is trusted
 /// with the whole repository (<see cref="FolderToTrust"/>), whose build files its builds take in. A trust given stands
 /// until the person takes it back (<see cref="TakeBack"/>). Any thread.</summary>
-public static class WorkspaceTrust
+public static partial class WorkspaceTrust
 {
-    /// <summary>Why a folder's code does not run, in the one sentence every refusal of it says.</summary>
-    public const string Untrusted = "The folder is not trusted: Passenger runs none of its code until it is";
-
     private static readonly Lock Gate = new();
     private static TrustedFolders folders = TrustedFolders.None;
 
@@ -213,8 +210,10 @@ public enum Unlent
 }
 
 /// <summary>A run of a folder's code refused at <see cref="WorkspaceTrust.Check"/>: the path is not trusted.</summary>
-public sealed class UntrustedFolderException(string path) : InvalidOperationException(WorkspaceTrust.Untrusted)
+public sealed class UntrustedFolderException(string path) : InvalidOperationException(WorkspaceTrust.Untrusted.English), IWordedFailure
 {
+    public Words Why => WorkspaceTrust.Untrusted;
+
     /// <summary>The path refused.</summary>
     public string Path { get; } = path;
 }

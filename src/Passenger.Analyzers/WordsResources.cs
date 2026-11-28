@@ -23,7 +23,7 @@ public sealed class WordsResources : IIncrementalGenerator
         IncrementalValuesProvider<WordsFile> files = context.AdditionalTextsProvider
             .Where(file => file.Path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(file.Path).Count(c => c == '.') == 1)
             .Combine(context.AnalyzerConfigOptionsProvider)
-            .Select((pair, cancel) => Read(pair.Left, pair.Right.GlobalOptions, cancel))
+            .Select((pair, cancel) => Read(pair.Left, pair.Right.GlobalOptions, pair.Right.GetOptions(pair.Left), cancel))
             .Where(file => file is not null)!;
         context.RegisterSourceOutput(files, Write);
         IncrementalValueProvider<System.Collections.Immutable.ImmutableArray<Translation>> translations = context.AdditionalTextsProvider
@@ -47,21 +47,34 @@ public sealed class WordsResources : IIncrementalGenerator
         });
     }
 
-    private static WordsFile? Read(AdditionalText file, Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions options, CancellationToken cancel)
+    /// <summary>The metadata naming the namespace of a .resx another project's folder holds, linked in with the code that
+    /// says its words, so its class is the one that code names there (src/Words.targets).</summary>
+    public const string NamespaceMetadata = "build_metadata.AdditionalFiles.WordsNamespace";
+
+    private static WordsFile? Read(AdditionalText file, Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions options,
+        Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions own, CancellationToken cancel)
     {
-        if (!options.TryGetValue("build_property.RootNamespace", out string? root) || root.Length == 0
-            || !options.TryGetValue("build_property.MSBuildProjectDirectory", out string? project) || project.Length == 0)
+        string space;
+        if (own.TryGetValue(NamespaceMetadata, out string? linked) && linked.Length > 0)
         {
-            return null;
+            space = linked;
         }
-        string folder = Path.GetDirectoryName(Path.GetFullPath(file.Path)) ?? string.Empty;
-        string under = Path.GetFullPath(project).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (!folder.StartsWith(under, StringComparison.OrdinalIgnoreCase))
+        else
         {
-            return null;
+            if (!options.TryGetValue("build_property.RootNamespace", out string? root) || root.Length == 0
+                || !options.TryGetValue("build_property.MSBuildProjectDirectory", out string? project) || project.Length == 0)
+            {
+                return null;
+            }
+            string folder = Path.GetDirectoryName(Path.GetFullPath(file.Path)) ?? string.Empty;
+            string under = Path.GetFullPath(project).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!folder.StartsWith(under, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+            IEnumerable<string> folders = folder.Substring(under.Length).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+            space = string.Join(".", new[] { root }.Concat(folders));
         }
-        IEnumerable<string> folders = folder.Substring(under.Length).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
-        string space = string.Join(".", new[] { root }.Concat(folders));
         SourceText? text = file.GetText(cancel);
         List<WordsEntry> entries = [];
         string? problem = null;

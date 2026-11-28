@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -33,19 +35,19 @@ public sealed class CommitSigningDialog : IdeWindow
         this.repository = repository;
         this.globalSigners = globalSigners;
         bool configured = setup.IsSetUp;
-        ssh = Radio("format", "SSH key", !configured || setup.Format is SigningFormat.Ssh);
-        gpg = Radio("format", "GPG key", configured && setup.Format is SigningFormat.OpenPgp);
-        x509 = Radio("format", "X.509 certificate", configured && setup.Format is SigningFormat.X509);
+        ssh = Radio("format", VcsWords.SshKeyFormat, !configured || setup.Format is SigningFormat.Ssh);
+        gpg = Radio("format", VcsWords.GpgKeyFormat, configured && setup.Format is SigningFormat.OpenPgp);
+        x509 = Radio("format", VcsWords.X509Format, configured && setup.Format is SigningFormat.X509);
         key = new TextBox { Name = "SigningKey", Text = setup.Key ?? string.Empty };
         found = new WrapPanel { ItemSpacing = Gaps.Wide, Margin = new Thickness(0, Gaps.Small, 0, 0) };
         foundNone = MutedText.Of(string.Empty);
         foundNone.TextWrapping = TextWrapping.Wrap;
         foundNone.Margin = new Thickness(0, Gaps.Small, 0, 0);
         // With no home to find git's own folder in, there is no global allowed signers file to list the key in.
-        here = Radio("scope", "This repository", setup.KeyScope is not "global" || globalSigners is null);
-        everywhere = Radio("scope", "All your repositories (your global git config)", setup.KeyScope is "global" && globalSigners is not null);
+        here = Radio("scope", VcsWords.ThisRepository, setup.KeyScope is not "global" || globalSigners is null);
+        everywhere = Radio("scope", VcsWords.AllRepositories, setup.KeyScope is "global" && globalSigners is not null);
         everywhere.IsEnabled = globalSigners is not null;
-        every = new CheckBox { Content = $"Sign every commit ({GitConfigKeys.CommitGpgSign})", IsChecked = setup.Signs || !configured };
+        every = new CheckBox { [ShownWords.ContentProperty] = VcsWords.SignEveryCommit(Words.Verbatim(GitConfigKeys.CommitGpgSign)), IsChecked = setup.Signs || !configured };
         listed = MutedText.Of(string.Empty);
         listed.TextWrapping = TextWrapping.Wrap;
         foreach (RadioButton format in new[] { ssh, gpg, x509 })
@@ -60,22 +62,22 @@ public sealed class CommitSigningDialog : IdeWindow
             };
         }
         here.IsCheckedChanged += (_, _) => Say();
-        key.TextChanged += (_, _) => Say();
+        TypedText.Hear(key, Say);
 
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
             Children =
             {
-                FormRows.Of("Sign with", new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Group, Children = { ssh, gpg, x509 } }),
-                new StackPanel { Children = { FormRows.Of("Key", key), FormRows.Of(null, found), FormRows.Of(null, foundNone) } },
-                FormRows.Of("Set in", new StackPanel { Spacing = Gaps.Small, Children = { here, everywhere } }, top: true),
+                FormRows.Of(VcsWords.SignWith, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Group, Children = { ssh, gpg, x509 } }),
+                new StackPanel { Children = { FormRows.Of(VcsWords.KeyLabel, key), FormRows.Of(null, found), FormRows.Of(null, foundNone) } },
+                FormRows.Of(VcsWords.SetIn, new StackPanel { Spacing = Gaps.Small, Children = { here, everywhere } }, top: true),
                 FormRows.Of(null, every),
             },
         };
         Button ok = DialogFooter.Default();
         ok.Click += (_, _) => Accept();
-        DialogFooter.Question(this, "Commit Signing", [fields, listed], DialogFooter.Of(ok, DialogFooter.Cancel(() => Close(null))));
+        DialogFooter.Question(this, VcsWords.CommitSigningTitle, [fields, listed], DialogFooter.Of(ok, DialogFooter.Cancel(() => Close(null))));
         Find();
     }
 
@@ -140,15 +142,15 @@ public sealed class CommitSigningDialog : IdeWindow
         found.Children.Clear();
         foreach (SigningKey offered in keys)
         {
-            Button take = new() { Classes = { StyleClasses.Link }, Content = offered.Shown };
+            Button take = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = offered.Shown };
             take.Click += (_, _) => key.Text = offered.Value;
             found.Children.Add(take);
         }
-        foundNone.Text = keys.Count > 0 ? string.Empty : format switch
+        foundNone[ShownWords.TextProperty] = keys.Count > 0 ? Words.Verbatim(string.Empty) : format switch
         {
-            SigningFormat.Ssh => "No SSH key was found in ~/.ssh or an agent: type a key's file, or make one with ssh-keygen",
-            SigningFormat.X509 => "gpgsm has no certificate to sign with, or is not installed: type a certificate's id",
-            _ => "gpg has no secret key, or is not installed: type a key's id, or leave it empty for the committer's own",
+            SigningFormat.Ssh => VcsWords.NoSshKeyFound,
+            SigningFormat.X509 => VcsWords.NoCertificate,
+            _ => VcsWords.NoGpgKey,
         };
         foundNone.IsVisible = keys.Count == 0;
         if (Key.Length == 0 && keys.Count > 0)
@@ -162,9 +164,8 @@ public sealed class CommitSigningDialog : IdeWindow
     private void Say()
     {
         listed.IsVisible = Format is SigningFormat.Ssh;
-        listed.Text = $"Your public key is listed for your email in {(Global ? globalSigners : "the repository's own allowed_signers file (.git/allowed_signers)")}, "
-            + "unless git's config names one already, so git shows your own signatures as good.";
+        listed[ShownWords.TextProperty] = Global && globalSigners is { } file ? VcsWords.KeyListedIn(Words.Verbatim(file)) : VcsWords.KeyListedHere;
     }
 
-    private static RadioButton Radio(string group, string words, bool chosen) => new() { GroupName = group, Content = words, IsChecked = chosen };
+    private static RadioButton Radio(string group, Words words, bool chosen) => new() { GroupName = group, [ShownWords.ContentProperty] = words, IsChecked = chosen };
 }

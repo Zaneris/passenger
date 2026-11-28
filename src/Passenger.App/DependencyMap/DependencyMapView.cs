@@ -78,7 +78,7 @@ public sealed class DependencyMapView : DockPanel
         Picture.Toggled += (_, node) => Toggle(node);
         Picture.Opened += (_, node) => GoToRequested?.Invoke(this, node);
         filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
-        filter.TextChanged += (_, _) => ListRows();
+        TypedText.Hear(filter, ListRows);
         kinds = new FilterMenu(MapWords.KindsShown, () => [.. DependencyKinds.All.Select(kind => (Control)ListMenus.Toggle(MapWords.KindShown(kind), !hidden.Contains(kind), on =>
         {
             if (!on)

@@ -110,7 +110,7 @@ public sealed partial class CSharpDocument
                     Range = new LspRange(new LspPosition(read.At.Line, read.At.Character), new LspPosition(read.End.Line, read.End.Character)),
                     Severity = DiagnosticSeverity.Warning,
                     Source = LocalizationDiagnosticSource,
-                    Message = gap.Message,
+                    Message = gap.Message.English,
                     Data = DataOf(new LocalizedKeyMark(gap.Key, gap.File.Path, gap.Culture, gap.BasePath, gap.Untranslated)),
                 });
             }

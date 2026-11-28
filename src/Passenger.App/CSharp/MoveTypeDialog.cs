@@ -27,7 +27,7 @@ public sealed class MoveTypeDialog : RefactoringDialog
         this.folder = folder;
         this.make = make;
         TargetBox = Field(toFile ? type.TargetFileName : type.Namespace);
-        TargetBox.TextChanged += (_, _) => Changed();
+        TypedText.Hear(TargetBox, Changed);
         Options = Row(toFile ? "Target file name" : "Target namespace", TargetBox);
         Changed();
         FocusOnOpen(TargetBox);

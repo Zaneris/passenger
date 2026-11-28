@@ -58,7 +58,7 @@ public sealed record DuckDbNative(string Carried, ReleaseFeed Releases, string C
         {
             return;
         }
-        string folder = await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Rid, Library, $"{Named} for {Rid}", Telling.Value, cancel).ConfigureAwait(false);
+        string folder = await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Rid, Library, $"{Named} for {Rid}", Telling.Value is { } telling ? said => telling(said.Shown) : null, cancel).ConfigureAwait(false);
         // A build that carries its own loads that one: two copies of the engine in one process would share no state.
         if (Beside(AppContext.BaseDirectory) is null)
         {

@@ -195,9 +195,9 @@ public partial class MainWindow
         Told(work, false, $"Passenger cannot write Godot's editor settings: {why}; set them in Godot's Editor Settings{(copy ? ", the values copied" : string.Empty)}");
     }
 
-    private void Told(Working work, bool succeeded, string said)
+    private void Told(Working work, bool succeeded, Words said)
     {
-        status.Text = said;
+        Say(said);
         work.Tell(succeeded, said);
     }
 
@@ -225,7 +225,7 @@ public partial class MainWindow
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {
-                return new(null, null, null, null, null, why);
+                return new(null, null, null, null, null, why.English);
             }
             string[] numbers = (found.Version ?? string.Empty).Split('.');
             if (numbers.Length < 2 || !int.TryParse(numbers[0], System.Globalization.CultureInfo.InvariantCulture, out int major)

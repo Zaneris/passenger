@@ -24,7 +24,7 @@ public sealed class ChangePopup : UserControl
         Before = before;
         this.highlightWords = highlightWords;
         // A toolbar's toggle among its buttons, a step apart from those that act.
-        ToggleButton highlight = ToolButtons.Toggle(IconKeys.Highlight, "Highlight Words");
+        ToggleButton highlight = ToolButtons.Toggle(IconKeys.Highlight, VcsWords.HighlightWords);
         highlight.IsChecked = highlightWords;
         highlight.Margin = new Thickness(Gaps.Tight, 0, 0, 0);
         highlight.IsCheckedChanged += (_, _) =>
@@ -40,10 +40,10 @@ public sealed class ChangePopup : UserControl
             Spacing = Gaps.Hair,
             Children =
             {
-                ToolButtons.Of(IconKeys.ArrowUp, "Previous Change", previous),
-                ToolButtons.Of(IconKeys.ArrowDown, "Next Change", next),
-                ToolButtons.Of(IconKeys.Rollback, "Rollback", rollback),
-                ToolButtons.Of(IconKeys.Diff, "Show Diff", diff),
+                ToolButtons.Of(IconKeys.ArrowUp, ActionTitles.PreviousChange, previous),
+                ToolButtons.Of(IconKeys.ArrowDown, ActionTitles.NextChange, next),
+                ToolButtons.Of(IconKeys.Rollback, VcsWords.RollbackActivity, rollback),
+                ToolButtons.Of(IconKeys.Diff, ActionTitles.ShowDiff, diff),
                 highlight,
             },
         };

@@ -295,16 +295,16 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The chosen session's state in the words the status bar is told as it changes (debugging, paused and on what,
     /// running, ended and how), and how many programs are debugged and which are paused when there are several; null with
     /// no session.</summary>
-    public string? Summary => chosen is { Session: not null } tab ? Told(tab) : null;
+    public Words? Summary => chosen is { Session: not null } tab ? Told(tab) : null;
 
     /// <summary>A session's state as <see cref="Summary"/> words it, its tab chosen or not.</summary>
-    public string? SummaryOf(DebugSession session) => TabOf(session) is { } tab ? Told(tab) : null;
+    public Words? SummaryOf(DebugSession session) => TabOf(session) is { } tab ? Told(tab) : null;
 
     /// <summary>A toolbar button of the Debug window: an app action for the window to run.</summary>
     public event EventHandler<string>? ActionRequested;
 
     /// <summary>Something for the status bar.</summary>
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     /// <summary>A place to show: a stop, or a frame chosen.</summary>
     public event EventHandler<(string Path, TextPosition Position)>? Navigate;
@@ -382,7 +382,7 @@ public sealed partial class DebugController : IDisposable
             }
             if (work is null)
             {
-                Message?.Invoke(this, line);
+                Message?.Invoke(this, Words.Verbatim(line));
             }
             else
             {
@@ -513,7 +513,7 @@ public sealed partial class DebugController : IDisposable
         : Reloaded.App?.Xaml is { Changed: true } ? null
         : Reloaded.Session.Engine == DebugEngine.WebAssembly ? BrowserReload
         : hotReload is null ? (Reloaded.Session.Engine == DebugEngine.GDScript ? ReloadedAsSaved ?? LaunchedWithout
-            : Reloaded.Session.Attached ? "Hot Reload applies changes to a program the debugger launched, not to one it attached to"
+            : Reloaded.Session.Attached ? DebuggingWords.HotReloadNotAttached
             : LaunchedWithout)
         : hotReload.WhyNot);
 
@@ -626,10 +626,10 @@ public sealed partial class DebugController : IDisposable
         if (targets.Count == 0)
         {
             HotReloadOutcome refused = new(HotReloadResult.Failed, WhyNotApply() ?? Refusals.NothingDebugged);
-            Message?.Invoke(this, refused.Said.Shown);
+            Message?.Invoke(this, refused.Said);
             return new Applying(refused, null, null, null);
         }
-        Message?.Invoke(this, "Applying Hot Reload changes…");
+        Message?.Invoke(this, DebuggingWords.ApplyingHotReload);
         List<(IHotReloadTarget Target, DebugSession? Session, HotReloadOutcome Outcome)> each = [];
         List<(DebugTab Tab, DebugSession? Session, HotReloadOutcome Outcome)> tabs;
         bool marked = false;
@@ -681,7 +681,7 @@ public sealed partial class DebugController : IDisposable
         if (!gone || quiet.Count > 0)
         {
             LastApplied = outcome;
-            Message?.Invoke(this, outcome.Said.Shown);
+            Message?.Invoke(this, outcome.Said);
             Applied?.Invoke(this, outcome);
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -705,8 +705,8 @@ public sealed partial class DebugController : IDisposable
             if (!said && !apply.IsCompleted)
             {
                 said = true;
-                string held = HeldApply(target.Name);
-                target.Say(held, false);
+                Words held = HeldApply(target.Name);
+                target.Say(held.Shown, false);
                 Message?.Invoke(this, held);
             }
         }
@@ -722,7 +722,7 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>What an apply says as its program stops before it is through.</summary>
-    public static string HeldApply(string name) => $"Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on";
+    public static Words HeldApply(string name) => DebuggingWords.HeldApply(name);
 
     /// <summary>A program's edits applied: its C# first (with edits of its own, or nothing else to apply), so a handler or field
     /// its XAML names is there, then its app's XAML (<see cref="LiveTree.XamlHotReload"/>); a .NET MAUI app's in one.</summary>
@@ -738,7 +738,7 @@ public sealed partial class DebugController : IDisposable
             ? await reload.ApplyAsync()
             : null;
         HotReloadOutcome? markup = xaml is null ? null : await xaml.ApplyAsync(paused: (target as DebugTab)?.Session?.State == DebugState.Paused);
-        return HotReloadOutcome.Both(code, markup) ?? new HotReloadOutcome(HotReloadResult.Failed, $"{target.Name} is not debugged with Hot Reload");
+        return HotReloadOutcome.Both(code, markup) ?? new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.NotDebuggedWithHotReload(target.Name));
     }
 
     /// <summary>A .NET MAUI app's edits applied, its XAML with its C# in one update (MAUI's source generator writes the XAML's
@@ -866,7 +866,7 @@ public sealed partial class DebugController : IDisposable
             }
             catch (DapException error)
             {
-                Message?.Invoke(this, $"The debugger could not show the stop: {error.Reason}");
+                Message?.Invoke(this, DebuggingWords.StopNotShown(error.Reason));
             }
         }
         return true;
@@ -1391,11 +1391,11 @@ public sealed partial class DebugController : IDisposable
         {
             shown.Append($"{notDebugged}\n");
         }
-        foreach (string note in plan?.Notes ?? [])
+        foreach (Words note in plan?.Notes ?? [])
         {
-            shown.Append($"{note}\n");
+            shown.Append($"{note.English}\n");
         }
-        Message?.Invoke(this, $"Debugging {name}");
+        Message?.Invoke(this, DebuggingWords.DebuggingName(name));
         DebugSession? starting = null;
         try
         {
@@ -1499,7 +1499,7 @@ public sealed partial class DebugController : IDisposable
             {
                 view.SetState(DebugState.Ended);
             }
-            Message?.Invoke(this, failed.Shown);
+            Message?.Invoke(this, failed);
             StateChanged?.Invoke(this, EventArgs.Empty);
             if (tab == chosen && Next() is { } next)
             {
@@ -1735,7 +1735,7 @@ public sealed partial class DebugController : IDisposable
         }
         await quiet.DebugAsync();
         await ChooseAsync(tab);
-        Message?.Invoke(this, $"Debugging {reload.Name}");
+        Message?.Invoke(this, DebuggingWords.DebuggingName(reload.Name));
         await OnStateChanged(tab);
         return null;
     }
@@ -1867,7 +1867,7 @@ public sealed partial class DebugController : IDisposable
         UiThread.Check();
         if (tab.IsLive && tab.Session is { Attached: true } attached && HotReloadChanged(attached))
         {
-            Message?.Invoke(this, LetsNoDebuggerGo(tab.Name).Shown);
+            Message?.Invoke(this, LetsNoDebuggerGo(tab.Name));
             return;
         }
         if (tab.IsLive)
@@ -2121,20 +2121,20 @@ public sealed partial class DebugController : IDisposable
                 actions.Run(AppActions.Debug, c);
                 return;
             }
-            IdeErrors.Observe(d.ResumeAsync(session => session.ContinueAsync(), "resume"));
+            IdeErrors.Observe(d.ResumeAsync(session => session.ContinueAsync(), DebuggingWords.ResumeVerb));
         }, (d, c) => d.IsDebugging ? d.NotPaused() : actions.WhyNot(AppActions.Debug, c), new("Run", 1, 0));
         Add(AppActions.Pause, ActionTitles.Pause, (d, c) => IdeErrors.Observe(d.Session!.PauseAsync()),
             (d, _) => d.NotLive() ?? d.Session!.State switch
             {
-                DebugState.Paused => "The program is paused already",
+                DebugState.Paused => DebuggingWords.PausedAlready,
                 DebugState.Starting => StillStarting,
                 _ => null,
             }, new("Run", 1, 1));
-        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOverAsync(), "step over")), (d, _) => d.NotSteppable(), new("Run", 1, 2));
-        Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepIntoAsync(), "step into")), (d, _) => d.NotSteppable(), new("Run", 1, 3));
+        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOverAsync(), DebuggingWords.StepOverVerb)), (d, _) => d.NotSteppable(), new("Run", 1, 2));
+        Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb)), (d, _) => d.NotSteppable(), new("Run", 1, 3));
         Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.SmartStepIntoAsync()), (d, _) => d.NotSteppable(), new("Run", 1, 4));
-        Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOutAsync(), "step out")), (d, _) => d.NotSteppable(), new("Run", 1, 5));
-        Add(AppActions.RunToCursor, ActionTitles.RunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line), "run to the cursor")),
+        Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOutAsync(), DebuggingWords.StepOutVerb)), (d, _) => d.NotSteppable(), new("Run", 1, 5));
+        Add(AppActions.RunToCursor, ActionTitles.RunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line), DebuggingWords.RunToCursorVerb)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 6));
         Add(AppActions.SetNextStatement, ActionTitles.SetNextStatement, (d, c) => IdeErrors.Observe(d.SetNextStatementAsync(d.Session!, c.File!.Path, c.Caret.Line)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.Session!.MovesNextStatement ? null : Refusals.NoNextStatement), new("Run", 1, 7));
@@ -2142,7 +2142,7 @@ public sealed partial class DebugController : IDisposable
         {
             (string path, int line) = d.executionPoint!.Value;
             d.Navigate?.Invoke(d, (path, new TextPosition(d.Current(path, line), 0)));
-        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null ? "Where the program is paused has no source" : null), new("Run", 1, 8));
+        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null ? DebuggingWords.PausedWithoutSource : null), new("Run", 1, 8));
         Add(AppActions.Evaluate, ActionTitles.Evaluate, (d, c) => d.view.FocusEvaluate(c.Symbol ?? string.Empty), (d, _) => d.NotPaused(), new("Run", 1, 9));
         Add(AppActions.AddToWatches, ActionTitles.AddToWatches, (d, c) => IdeErrors.Observe(d.Evaluate(c.Symbol!, watch: true)),
             (d, c) => d.NotPaused() ?? (c.Symbol is { Length: > 0 } ? null : Refusals.NoExpression), null);
@@ -2159,11 +2159,11 @@ public sealed partial class DebugController : IDisposable
             Menus = [new("Run", 1, 11)],
         });
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
-        Add(AppActions.ForceStepOver, ActionTitles.ForceStepOver, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOverAsync(force: true), "step over")),
+        Add(AppActions.ForceStepOver, ActionTitles.ForceStepOver, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb)),
             (d, _) => d.NotSteppable() ?? d.Session!.ForcesWhyNot, new("Run", 1, 20));
-        Add(AppActions.ForceStepInto, ActionTitles.ForceStepInto, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepIntoAsync(force: true), "step into")),
+        Add(AppActions.ForceStepInto, ActionTitles.ForceStepInto, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb)),
             (d, _) => d.NotSteppable() ?? d.Session!.ForcesWhyNot, new("Run", 1, 21));
-        Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), "run to the cursor")),
+        Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), DebuggingWords.RunToCursorVerb)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 22));
         Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepBackAsync())), (d, _) => d.WhyNotStepBack(), new("Run", 1, 13));
         Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepForwardAsync())),
@@ -2285,18 +2285,18 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Why no step goes on from the stop now: the program is not paused, or its debugger steps on from no stop of the
     /// kind it is at (a Godot script error's).</summary>
-    private string? NotSteppable() => (NotPaused() ?? Session!.NoSteps)?.Shown;
+    private Words? NotSteppable() => NotPaused() ?? Session!.NoSteps;
 
     /// <summary>Why the chosen session takes no action now: nothing is being debugged, or the tab chosen is one that ended.</summary>
-    private string? NotLive() => view.NotLive()?.Shown;
+    private Words? NotLive() => view.NotLive();
 
     /// <summary>Sets the paused program going as an action asks, shown running at once; one the debugger refuses shows the
     /// stop again, and the reason in the status bar. Edits made while it was paused are applied first: one that needs a
     /// restart restarts it (or asks, as Settings says); one that does not compile is left, and the program goes on in the
     /// code it has, never stranded.</summary>
-    private async Task ResumeAsync(Func<DebugSession, Task> resume, string action)
+    private async Task ResumeAsync(Func<DebugSession, Task> resume, Words action)
     {
-        asked = (action, System.Diagnostics.Stopwatch.GetTimestamp());
+        asked = (action.English, System.Diagnostics.Stopwatch.GetTimestamp());
         if (Session is not { } session || !await ApplyBeforeResumingAsync(session))
         {
             return;
@@ -2307,7 +2307,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error) when (session == Session && session.State != DebugState.Ended)
         {
-            Message?.Invoke(this, $"Could not {action}: {error.Reason}");
+            Message?.Invoke(this, DebuggingWords.CouldNotGoOn(action, error.Reason));
         }
         catch (DapException)
         {
@@ -2325,7 +2325,7 @@ public sealed partial class DebugController : IDisposable
         if (Session is not { State: DebugState.Paused } session || Stop is not { Frames: [var top, ..] } || top.Source?.Path is not { } source
             || Bdd.FeatureChecks.IsFeature(source))
         {
-            await ResumeAsync(session => session.StepIntoAsync(), "step into");
+            await ResumeAsync(session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb);
             return;
         }
         int stop = shown;
@@ -2337,7 +2337,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, $"Smart Step Into: {error.Reason}");
+            Message?.Invoke(this, DebuggingWords.SmartStepIntoFailed(error.Reason));
             return;
         }
         if (stop != shown || disposed)
@@ -2350,7 +2350,7 @@ public sealed partial class DebugController : IDisposable
         if (placed.Count <= 1)
         {
             // Nothing to choose between: the one call there is, else Step Into.
-            await ResumeAsync(session => placed.Count == 1 ? session.StepIntoTargetAsync(placed[0].Target.Id) : session.StepIntoAsync(), "step into");
+            await ResumeAsync(session => placed.Count == 1 ? session.StepIntoTargetAsync(placed[0].Target.Id) : session.StepIntoAsync(), DebuggingWords.StepIntoVerb);
             return;
         }
         editor.Focus();
@@ -2358,14 +2358,14 @@ public sealed partial class DebugController : IDisposable
         {
             if (chosen is int index && Session == session && session.State == DebugState.Paused && stop == shown)
             {
-                IdeErrors.Observe(ResumeAsync(paused => paused.StepIntoTargetAsync(placed[index].Target.Id), "smart step into"));
+                IdeErrors.Observe(ResumeAsync(paused => paused.StepIntoTargetAsync(placed[index].Target.Id), DebuggingWords.SmartStepIntoVerb));
             }
         });
         // The editor's keys of a choice (CodeEditor.Choices), as the keymap in force gives them, or their names where it gives none.
-        string next = ActionTips.Keys(EditorActions.Indent) ?? "Indent";
-        string take = ActionTips.Keys(EditorActions.NewLine) ?? "New Line";
-        string leave = ActionTips.Keys(EditorActions.Escape) ?? "Escape";
-        Message?.Invoke(this, $"Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave");
+        Words next = ActionTips.Keys(EditorActions.Indent) is { } indent ? Words.Verbatim(indent) : EditorActionTitles.Indent;
+        Words take = ActionTips.Keys(EditorActions.NewLine) is { } newLine ? Words.Verbatim(newLine) : EditorActionTitles.NewLine;
+        Words leave = ActionTips.Keys(EditorActions.Escape) is { } escape ? Words.Verbatim(escape) : EditorActionTitles.Escape;
+        Message?.Invoke(this, DebuggingWords.SmartStepIntoChoose(next, take, leave));
     }
 
     /// <summary>Where each target is in a file's text as it is now (from the built lines), those placed on one line each.</summary>
@@ -2425,7 +2425,7 @@ public sealed partial class DebugController : IDisposable
         }
         if (problem is not null)
         {
-            Message?.Invoke(this, $"Set Next Statement: {problem}");
+            Message?.Invoke(this, DebuggingWords.SetNextStatementFailed(problem));
         }
         return problem;
     }
@@ -3016,9 +3016,9 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>A session's state in words, and with several programs debugged how many are and which are paused: the status
     /// bar's as it changes, and <see cref="Summary"/>'s.</summary>
-    private string Told(DebugTab tab)
+    private Words Told(DebugTab tab)
     {
-        string said = Said(tab);
+        Words said = Said(tab);
         List<DebugTab> live = [.. view.Sessions.Where(t => t.IsLive && t.Session is not null)];
         // A Godot game's GDScript tab and its C# one are one program.
         int programs = live.Count(t => t.Companion is not { IsLive: true });
@@ -3027,35 +3027,36 @@ public sealed partial class DebugController : IDisposable
             return said;
         }
         string[] paused = [.. live.Where(t => t.Session!.State == DebugState.Paused).Select(t => t.Name)];
-        return $"{said}; {Plural.Of(programs, "program")} debugged"
-            + (paused.Length > 0 ? $", {Plural.Listed(paused)} paused" : string.Empty);
+        return paused.Length > 0 ? DebuggingWords.ToldPaused(said, programs, Plural.Listed(Words.Names(paused))) : DebuggingWords.Told(said, programs);
     }
 
     /// <summary>A session's state in words; what its stop was read to be only for the chosen tab, whose stop is read; while it
     /// runs, what of it the debugger cannot debug.</summary>
-    private string Said(DebugTab tab) => Said(tab.Session!, tab.Name, tab == chosen)
-        + (tab.Session!.State is DebugState.Starting or DebugState.Running && tab.Plan?.NotDebugged is { } notDebugged ? $"; {notDebugged}" : string.Empty);
+    private Words Said(DebugTab tab) =>
+        tab.Session!.State is DebugState.Starting or DebugState.Running && tab.Plan?.NotDebugged is { } notDebugged
+            ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), Words.Verbatim(notDebugged))
+            : Said(tab.Session!, tab.Name, tab == chosen);
 
-    private string Said(DebugSession session, string name, bool read) => session.State switch
+    private Words Said(DebugSession session, string name, bool read) => session.State switch
     {
-        DebugState.Starting => $"Debugging {name}",
-        DebugState.Paused when !read => $"{name}: paused ({session.StopReason})",
-        DebugState.Paused when stopException is { } thrown => $"{name}: paused on {thrown.Text}",
-        DebugState.Paused when undescribed is { } why => $"{name}: paused on an exception the debugger could not describe ({why})",
-        DebugState.Paused when session.DataStop is ({ } watched, var change) =>
-            $"{name}: Data Breakpoint Hit: {watched.Location} is changed{(change is null ? string.Empty : $" ({change})")}",
-        DebugState.Paused when session.PropertyStop is { } property =>
-            $"{name}: Property Breakpoint Hit: {property.Location} is changed{(propertyChange is null ? string.Empty : $" ({propertyChange})")}",
-        DebugState.Paused when bindingStop is { } failed =>
-            $"{name}: paused on a binding error{(BindingErrors.Where(failed.Problem) is { } where ? $" at {where}" : string.Empty)}: {BindingErrors.Stopped(failed.Problem.Failure)}",
-        DebugState.Paused when session.BindingErrorStop => $"{name}: paused on a binding error the debugger could not describe",
-        DebugState.Paused => $"{name}: paused ({session.StopReason})",
-        DebugState.Running => $"{name}: running",
-        _ when session.Detached => $"Detached from {name}, which runs on",
-        _ when session.Gone is { } gone => $"Debugging {name} ended: {gone}",
-        _ => session.Failure is { } failure
-            ? $"Debugging {name} ended: {failure}"
-            : $"Debugging {name} ended{(session.ExitCode is int code ? $" with {ExitCodes.Said(code)}" : "")}",
+        DebugState.Starting => DebuggingWords.DebuggingName(name),
+        DebugState.Paused when !read => DebuggingWords.PausedFor(name, session.StopReason ?? string.Empty),
+        DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Text),
+        DebugState.Paused when undescribed is { } why => DebuggingWords.PausedOnUndescribed(name, why),
+        DebugState.Paused when session.DataStop is ({ } watched, var change) => change is null
+            ? DebuggingWords.DataBreakpointHit(name, watched.Location) : DebuggingWords.DataBreakpointHitChange(name, watched.Location, change),
+        DebugState.Paused when session.PropertyStop is { } property => propertyChange is null
+            ? DebuggingWords.PropertyBreakpointHit(name, property.Location) : DebuggingWords.PropertyBreakpointHitChange(name, property.Location, propertyChange),
+        DebugState.Paused when bindingStop is { } failed => BindingErrors.Where(failed.Problem) is { } where
+            ? DebuggingWords.PausedOnBindingErrorAt(name, where, BindingErrors.Stopped(failed.Problem.Failure))
+            : DebuggingWords.PausedOnBindingError(name, BindingErrors.Stopped(failed.Problem.Failure)),
+        DebugState.Paused when session.BindingErrorStop => DebuggingWords.PausedOnBindingErrorUndescribed(name),
+        DebugState.Paused => DebuggingWords.PausedFor(name, session.StopReason ?? string.Empty),
+        DebugState.Running => DebuggingWords.Running(name),
+        _ when session.Detached => DebuggingWords.DetachedRunsOn(name),
+        _ when session.Gone is { } gone => DebuggingWords.DebuggingEndedWhy(name, gone),
+        _ => session.Failure is { } failure ? DebuggingWords.DebuggingEndedWhy(name, failure)
+            : session.ExitCode is int code ? DebuggingWords.DebuggingEndedWith(name, ExitCodes.Words(code)) : DebuggingWords.DebuggingEnded(name),
     };
 
     /// <summary>Shows a stop: its exception described, then its thread's frames and the top one's values. An exception the
@@ -3160,7 +3161,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, $"The debugger could not show the stop: {error.Reason}");
+            Message?.Invoke(this, DebuggingWords.StopNotShown(error.Reason));
         }
     }
 
@@ -3635,8 +3636,7 @@ public sealed partial class DebugController : IDisposable
             return false;
         }
         card.AddCode(pinsRead.TryGetValue(pin, out (string Value, bool Failed) read) ? $"{pin.Expression}{(read.Failed ? ": " : " = ")}{read.Value}" : pin.Expression);
-        card.AddText($"Pinned to this line: read again at each stop with a frame in {Path.GetFileName(document.Path)}. "
-            + $"{PinToLineTitle} with the caret on the expression here again unpins it.");
+        card.AddText(DebuggingWords.PinCard(Words.Verbatim(Path.GetFileName(document.Path)), ActionTitles.PinToLine));
         return true;
     }
 
@@ -3647,7 +3647,7 @@ public sealed partial class DebugController : IDisposable
     {
         if (Session is not { State: DebugState.Paused } session || (within ?? frame) is not { } at)
         {
-            Message?.Invoke(this, Refusals.NothingDebugged.Shown);
+            Message?.Invoke(this, Refusals.NothingDebugged);
             return;
         }
         try
@@ -3655,17 +3655,17 @@ public sealed partial class DebugController : IDisposable
             if (node.Mark is { } mark)
             {
                 await session.UnmarkObjectAsync(mark);
-                Message?.Invoke(this, $"{mark} is unmarked");
+                Message?.Invoke(this, DebuggingWords.Unmarked(mark));
             }
             else if (node.Expression is { } expression)
             {
                 string label = await session.MarkObjectAsync(expression, at.Id);
-                Message?.Invoke(this, $"{expression} is marked {label}: {label} names it in any expression, at every stop, until it is collected");
+                Message?.Invoke(this, DebuggingWords.Marked(expression, label));
             }
         }
         catch (DapException refused)
         {
-            Message?.Invoke(this, refused.Reason);
+            Message?.Invoke(this, Words.Verbatim(refused.Reason));
             return;
         }
         if (Session == session && session.State == DebugState.Paused)
@@ -3679,7 +3679,7 @@ public sealed partial class DebugController : IDisposable
     {
         if (frame?.Source?.Path is not { } source || node.Expression is not { } expression)
         {
-            Message?.Invoke(this, Refusals.FrameUnplaced.Shown);
+            Message?.Invoke(this, Refusals.FrameUnplaced);
             return;
         }
         string path = PathNames.Canonical(source);
@@ -3738,12 +3738,12 @@ public sealed partial class DebugController : IDisposable
         UiThread.Check();
         if (Session is not { State: DebugState.Paused } session || (within ?? frame) is not { } current)
         {
-            Message?.Invoke(this, $"{VariablesList.RunWithThreads}: {NotPaused() ?? Refusals.NotPaused}");
+            Message?.Invoke(this, SharedWords.Refused(VariablesList.RunWithThreads, NotPaused() ?? Refusals.NotPaused));
             return;
         }
         if (node.Expression is not { } expression)
         {
-            Message?.Invoke(this, $"{VariablesList.RunWithThreads}: {node.NoExpression}");
+            Message?.Invoke(this, SharedWords.Refused(VariablesList.RunWithThreads, node.NoExpression ?? Refusals.NoExpression));
             return;
         }
         // Held until the row is in, so a picture taken after the choice shows what it read.
@@ -3756,7 +3756,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, $"Could not run {expression} with every thread: {error.Reason}");
+            Message?.Invoke(this, DebuggingWords.RunWithThreadsFailed(expression, error.Reason));
             return;
         }
         if (stop != shown)
@@ -3766,7 +3766,7 @@ public sealed partial class DebugController : IDisposable
         tree.Replace(node, VariableNode.RanAgain(node, read));
         if (read.PassedOver is { } passed)
         {
-            Message?.Invoke(this, passed);
+            Message?.Invoke(this, Words.Verbatim(passed));
         }
         await ThreadsRanAsync(session, expression, read);
     }
@@ -3846,7 +3846,7 @@ public sealed partial class DebugController : IDisposable
         (DataBreakpointInfoResponse? info, string? whyNot) = await DataInfoAsync(node);
         if (info?.DataId is not { } dataId || session is null)
         {
-            Message?.Invoke(this, $"Set Data Breakpoint: {whyNot}");
+            Message?.Invoke(this, DebuggingWords.DataBreakpointNotSet(whyNot ?? string.Empty));
             return;
         }
         if (Breakpoints.FindData(dataId, session) is { } set)
@@ -3900,7 +3900,7 @@ public sealed partial class DebugController : IDisposable
         {
             if (refusalsTold.Add(refused))
             {
-                Message?.Invoke(this, $"Data breakpoint on {refused.Location}: {refused.Message}");
+                Message?.Invoke(this, DebuggingWords.DataBreakpointRefused(refused.Location, refused.Message ?? string.Empty));
             }
         }
     }
@@ -3926,7 +3926,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, $"Could not set {expression}: {error.Reason}");
+            Message?.Invoke(this, DebuggingWords.CouldNotSet(expression, error.Reason));
             set = false;
         }
         await ShowVariables();
@@ -3955,7 +3955,7 @@ public sealed partial class DebugController : IDisposable
         }
         else if (view.ShownSnapshot is not null)
         {
-            Message?.Invoke(this, Refusals.SnapshotValue.Shown);
+            Message?.Invoke(this, Refusals.SnapshotValue);
             return;
         }
         else if (Session is { State: DebugState.Paused } session && frame is { } current)

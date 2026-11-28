@@ -123,11 +123,11 @@ public sealed partial class TerminalView : Control
     {
         bool mac = OperatingSystem.IsMacOS();
         KeyModifiers clipboard = mac ? KeyModifiers.Meta : KeyModifiers.Control | KeyModifiers.Shift;
-        MenuItem copy = new() { Header = "Copy", InputGesture = new KeyGesture(Key.C, clipboard) };
+        MenuItem copy = new() { [ShownWords.HeaderProperty] = TerminalWords.Copy, InputGesture = new KeyGesture(Key.C, clipboard) };
         copy.Click += (_, _) => Core.UnawaitedWork.Observe(CopyAsync());
-        MenuItem paste = new() { Header = "Paste", InputGesture = new KeyGesture(Key.V, clipboard) };
+        MenuItem paste = new() { [ShownWords.HeaderProperty] = TerminalWords.Paste, InputGesture = new KeyGesture(Key.V, clipboard) };
         paste.Click += (_, _) => Core.UnawaitedWork.Observe(PasteAsync());
-        MenuItem clear = new() { Header = "Clear Buffer", InputGesture = mac ? new KeyGesture(Key.K, KeyModifiers.Meta) : null };
+        MenuItem clear = new() { [ShownWords.HeaderProperty] = TerminalWords.ClearBuffer, InputGesture = mac ? new KeyGesture(Key.K, KeyModifiers.Meta) : null };
         clear.Click += (_, _) => ClearBuffer();
         ContextMenu menu = new() { Items = { copy, paste, new Separator(), clear } };
         menu.Opening += (_, _) =>

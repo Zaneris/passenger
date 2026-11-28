@@ -55,10 +55,10 @@ public class RebasePlanTests
 
     private void A_fold_with_nothing_under_it_an_empty_message_and_a_plan_changing_nothing_are_refused()
     {
-        Assert.StartsWith("Nothing changes yet", Four.WhyNot);
-        Assert.StartsWith("Nothing changes yet", (Four with { Commits = [With(Four.Commits[0], RebaseCommand.Reword), .. Four.Commits.Skip(1)] }).WhyNot);
-        Assert.Contains("cannot be squashed", (Four with { Commits = [With(Four.Commits[0], RebaseCommand.Drop), With(Four.Commits[1], RebaseCommand.Squash), .. Four.Commits.Skip(2)] }).WhyNot);
-        Assert.Contains("needs a message", (Four with { Commits = [Four.Commits[0] with { Written = " \n" }, .. Four.Commits.Skip(1)] }).WhyNot);
+        Assert.StartsWith("Nothing changes yet", Four.WhyNot?.English);
+        Assert.StartsWith("Nothing changes yet", (Four with { Commits = [With(Four.Commits[0], RebaseCommand.Reword), .. Four.Commits.Skip(1)] }).WhyNot?.English);
+        Assert.Contains("cannot be squashed", (Four with { Commits = [With(Four.Commits[0], RebaseCommand.Drop), With(Four.Commits[1], RebaseCommand.Squash), .. Four.Commits.Skip(2)] }).WhyNot?.English);
+        Assert.Contains("needs a message", (Four with { Commits = [Four.Commits[0] with { Written = " \n" }, .. Four.Commits.Skip(1)] }).WhyNot?.English);
     }
 
     private void Git_makes_each_step_anew_from_the_first_moved_or_left_out_and_plans_keeping_one_order_replay_alike()

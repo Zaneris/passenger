@@ -59,12 +59,12 @@ public sealed class VariableNode(string name, string value, string? type, int re
     public Words? NoExpression =>
         Captured ? Refusals.SnapshotValue
         : Role == VariableRole.Watch ? null
-        : Role == VariableRole.Scope ? "A scope groups the frame's values and is no value of its own"
-        : Role == VariableRole.Result ? "An evaluated result is no variable: its expression is the one evaluated"
-        : Role == VariableRole.Error ? "This row says why a value could not be read and is no value of its own"
+        : Role == VariableRole.Scope ? DebuggingWords.ScopeNoValue
+        : Role == VariableRole.Result ? DebuggingWords.ResultNoVariable
+        : Role == VariableRole.Error ? DebuggingWords.ErrorRowNoValue
         : EvaluateName is not null ? null
-        : IsVirtual || Name is DapRows.RawView or DapRows.StaticMembers or DapRows.Results ? "The debugger adds this row to group the values under it, and no expression reaches it"
-        : "No C# expression reaches this value from the frame";
+        : IsVirtual || Name is DapRows.RawView or DapRows.StaticMembers or DapRows.Results ? DebuggingWords.GroupingRow
+        : DebuggingWords.NoExpressionReaches;
 
     /// <summary>The debugger says this row's evaluation did not end with every other thread of the program held, as it
     /// probably needs another thread to run: the person may run it again with every thread let go.</summary>
@@ -83,7 +83,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
 
     /// <summary>Why this row's value cannot be set; null where it can.</summary>
     public string? NoSetting =>
-        (NoExpression ?? Unsettable ?? (IsCopy ? "The debugger shows this value from a copy it made, so a value set here would leave the program's own unchanged" : null))?.Shown;
+        (NoExpression ?? Unsettable ?? (IsCopy ? DebuggingWords.ValueIsCopy : null))?.Shown;
 
     /// <summary>The debugger's word that it cannot set this value, and why, though an expression reaches it.</summary>
     public string? Unsettable { get; init; }

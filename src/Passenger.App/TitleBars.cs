@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Passenger.App.Settings;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -25,25 +26,24 @@ public static partial class TitleBars
     public static bool Offered => !OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS();
 
     /// <summary>What Settings says under the choice where it can be made: what the window then draws.</summary>
-    public const string OwnFrame = "The window draws its own frame, through Avalonia's window decorations for X11; turn this "
-        + "off to have the window manager's title bar over the toolbar.";
+    public static Words OwnFrame => SettingsWords.MergeTitleOwnFrame;
 
     /// <summary>Why this Linux desktop keeps the system's title bar whatever the setting says; null where the bars
     /// merge.</summary>
-    public static string? NotOnThisDesktop { get; } = Offered ? Why(Environment.GetEnvironmentVariable("WSL_DISTRO_NAME"), Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")) : null;
+    public static Words? NotOnThisDesktop { get; } = Offered ? Why(Environment.GetEnvironmentVariable("WSL_DISTRO_NAME"), Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")) : null;
 
-    private static string? Why(string? wsl, string? desktop)
+    private static Words? Why(string? wsl, string? desktop)
     {
         if (wsl is not null)
         {
-            return "Not supported in WSL";
+            return SettingsWords.MergeTitleNotInWsl;
         }
         if (desktop is null)
         {
-            return "Not supported for an undefined desktop environment";
+            return SettingsWords.MergeTitleNoDesktop;
         }
         // XDG_CURRENT_DESKTOP may name several, most specific first ("ubuntu:GNOME").
-        return desktop.Split(':').Any(name => Tiling.Contains(name.ToLowerInvariant())) ? "Not supported for tiling window managers" : null;
+        return desktop.Split(':').Any(name => Tiling.Contains(name.ToLowerInvariant())) ? SettingsWords.MergeTitleTiling : null;
     }
 
     /// <summary>What a double click on the bar's empty space does: macOS's "Double-click a window's title bar to"

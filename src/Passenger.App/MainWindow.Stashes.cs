@@ -17,7 +17,7 @@ public partial class MainWindow
         VcsController vcs = session.Vcs;
         if (vcs.Repository is null)
         {
-            status.Text = vcs.NoRepository;
+            status.Text = vcs.NoRepository.Shown;
             return null;
         }
         bool untracked = file.Kind is ChangeKind.Unversioned;
@@ -62,8 +62,8 @@ public partial class MainWindow
         string name = StashSaid.Of(stash.Message).Message;
         using CommandHistory.Recording made = Editors.Commands.Record($"Drop Stash {name}");
         made.Also(new CommandHistory.Part($"the stash {name}", _ => null, async redo => redo
-            ? (await vcs.StashNowAsync(stash) is { } now ? (await vcs.DropStashAsync(now)).Problem : null)
-            : await vcs.StashNowAsync(stash) is null ? await vcs.RestoreStashAsync(stash) : null));
+            ? (await vcs.StashNowAsync(stash) is { } now ? (await vcs.DropStashAsync(now)).Problem?.Shown : null)
+            : await vcs.StashNowAsync(stash) is null ? (await vcs.RestoreStashAsync(stash))?.Shown : null));
         return true;
     }
 }

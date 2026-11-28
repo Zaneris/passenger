@@ -30,7 +30,7 @@ public sealed class TableColumnsTests
 
             Assert.Equal((3, 14, "Titel"), (row.Line, cell.Column, cell.Value));
             Assert.Equal("CreateSet<Book> sets no member from \"Titel\", so it is passed over: Book has Title, Author_Name, Pages and Price "
-                + "(a column names one in any letter case, spaces and other characters left out)", TableColumns.Why(Set, "Titel"));
+                + "(a column names one in any letter case, spaces and other characters left out)", TableColumns.Why(Set, "Titel").English);
         }),
         ("create instance reads a table of one row by its header and one of several by its first column", () =>
         {
@@ -58,7 +58,7 @@ public sealed class TableColumnsTests
             {
                 (FeatureRow _, FeatureCell cell, bool unjudged) = Assert.Single(TableColumns.Unread(table, read));
                 Assert.True(unjudged && cell.Value == "Book Name", $"A column whose alias stopped came to {cell.Value}, unjudged {unjudged}, not said unchecked");
-                Assert.Equal($"CreateSet<Book> may set a member from \"Book Name\" by an alias, not checked: {Passenger.Text.TextSearch.RegexStopped}", TableColumns.Unjudged(read, cell.Value));
+                Assert.Equal($"CreateSet<Book> may set a member from \"Book Name\" by an alias, not checked: {Passenger.Text.TextSearch.RegexStopped.English}", TableColumns.Unjudged(read, cell.Value).English);
             }
             Assert.Empty(TableColumns.Unread(table, read));
         }),

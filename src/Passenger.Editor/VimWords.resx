@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SavesOnlyShown" xml:space="preserve">
+    <value>Vim mode saves the file shown: :{command} {argument} is not done</value>
+    <comment>Vim mode's answer to :w given a file name, which it does not take; {command} the command as typed (w, update), {argument} what followed it.</comment>
+  </data>
+  <data name="EditNeedsName" xml:space="preserve">
+    <value>:e opens a file named after it; :e alone is not done</value>
+    <comment>Vim mode's answer to :e with no file named.</comment>
+  </data>
+  <data name="ActionNeedsName" xml:space="preserve">
+    <value>:action runs one of the IDE's actions, named after it by its id or title</value>
+    <comment>Vim mode's answer to :action with no action named.</comment>
+  </data>
+  <data name="NotDone" xml:space="preserve">
+    <value>Vim mode does not do :{command}</value>
+    <comment>Vim mode's answer to an ex command it does not have; {command} the command line as typed after the colon.</comment>
+  </data>
+  <data name="NoConfirmFlag" xml:space="preserve">
+    <value>:s's c flag (asking at each match) is not done; Find and Replace asks match by match</value>
+    <comment>Vim mode's answer to :s with the c flag, which it does not take.</comment>
+  </data>
+  <data name="PatternUnread" xml:space="preserve">
+    <value>The pattern can't be read</value>
+    <comment>Vim mode's answer to a search whose pattern it could not read, where nothing more is known.</comment>
+  </data>
+  <data name="GlobalTakes" xml:space="preserve">
+    <value>Vim mode's :g does d, s and normal; :g/.../{command} is not done</value>
+    <comment>Vim mode's answer to :g running a command it does not take there; {command} the command as typed.</comment>
+  </data>
+  <data name="OptionsAsBegun" xml:space="preserve">
+    <value>Vim mode's options are as they begin</value>
+    <comment>Vim mode's answer to :set alone where no option differs from how it starts.</comment>
+  </data>
+  <data name="OptionIsIndent" xml:space="preserve">
+    <value>{option} is the file's indent, which its .editorconfig sets, else its own lines</value>
+    <comment>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</comment>
+  </data>
+  <data name="OptionIsSetting" xml:space="preserve">
+    <value>{option} is Passenger's {setting} (Settings › Editor)</value>
+    <comment>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label.</comment>
+  </data>
+  <data name="HighlightedBeforeStop" xml:space="preserve">
+    <value>Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</value>
+    <comment>What a Vim search's highlight says where its regex ran past its time limit: the matches found before; {stopped} says the regex stopped.</comment>
+  </data>
+  <data name="SaidAndHighlighted" xml:space="preserve">
+    <value>{said}. {highlighted}</value>
+    <comment>A Vim command's own answer followed by what its search's highlight says, as two sentences.</comment>
+  </data>
+  <data name="MappingCommandUnread" xml:space="preserve">
+    <value>{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</value>
+    <comment>A problem of a line of the vimrc Passenger reads; {command} the line's command as written. The commands listed are Vim's own names.</comment>
+  </data>
+  <data name="SetNamesOptions" xml:space="preserve">
+    <value>set names the options it sets</value>
+    <comment>A problem of a vimrc line: set with no option.</comment>
+  </data>
+  <data name="LetOnlyLeader" xml:space="preserve">
+    <value>let sets only mapleader here, not {name}</value>
+    <comment>A problem of a vimrc line: let of anything but mapleader; {name} what it names.</comment>
+  </data>
+  <data name="LeaderOneKey" xml:space="preserve">
+    <value>mapleader is one key, not {value}</value>
+    <comment>A problem of a vimrc line: a mapleader of more than one key; {value} as written.</comment>
+  </data>
+  <data name="ExprNotDone" xml:space="preserve">
+    <value>&lt;expr&gt; mappings are not done: what they press is fixed text here</value>
+    <comment>A problem of a vimrc line: a mapping marked &lt;expr&gt;, which Vim mode does not take.</comment>
+  </data>
+  <data name="MappingNamesKeys" xml:space="preserve">
+    <value>a mapping names the keys it takes</value>
+    <comment>A problem of a vimrc line: a mapping with no keys.</comment>
+  </data>
+  <data name="NotMappedThere" xml:space="preserve">
+    <value>{keys} is not mapped there</value>
+    <comment>A problem of a vimrc line: an unmap of keys no mapping of that mode takes.</comment>
+  </data>
+  <data name="MappedToNothing" xml:space="preserve">
+    <value>{keys} is mapped to nothing: &lt;Nop&gt; maps a key to do nothing</value>
+    <comment>A problem of a vimrc line: a mapping with keys but nothing they press.</comment>
+  </data>
+  <data name="NoPluginFunctions" xml:space="preserve">
+    <value>&lt;Plug&gt; and &lt;SID&gt; name a plugin's or script's functions, which Vim mode has none of</value>
+    <comment>A problem of a vimrc line: a mapping to a plugin's or script's function.</comment>
+  </data>
+  <data name="TopLevelZsZe" xml:space="preserve">
+    <value>\zs and \ze only at the pattern's top level</value>
+    <comment>Why a Vim pattern can't be searched for: \zs or \ze inside a group.</comment>
+  </data>
+  <data name="PercentAtoms" xml:space="preserve">
+    <value>Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here</value>
+    <comment>Why a Vim pattern can't be searched for: a % atom the editor's search has nothing like.</comment>
+  </data>
+  <data name="CountUnclosed" xml:space="preserve">
+    <value>a \'{' count never closed</value>
+    <comment>Why a Vim pattern can't be searched for: a \{ count with no closing brace.</comment>
+  </data>
+  <data name="BothBranches" xml:space="preserve">
+    <value>Vim's \&amp; (both branches) has no counterpart here</value>
+    <comment>Why a Vim pattern can't be searched for: \&amp;, which the editor's search has nothing like.</comment>
+  </data>
+  <data name="Lookarounds" xml:space="preserve">
+    <value>Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</value>
+    <comment>Why a Vim pattern can't be searched for: a \@ lookaround.</comment>
+  </data>
+  <data name="RowLineNumbers" xml:space="preserve">
+    <value>Show line numbers</value>
+    <comment>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</comment>
+  </data>
+  <data name="RowSoftWrap" xml:space="preserve">
+    <value>Soft-wrap these files</value>
+    <comment>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</comment>
+  </data>
+  <data name="RowWhitespaces" xml:space="preserve">
+    <value>Show whitespaces</value>
+    <comment>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</comment>
+  </data>
+  <data name="CtrlRDoes" xml:space="preserve">
+    <value>Redo</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</comment>
+  </data>
+  <data name="CtrlVDoes" xml:space="preserve">
+    <value>Visual block mode</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</comment>
+  </data>
+  <data name="CtrlODoes" xml:space="preserve">
+    <value>Back to the place before</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</comment>
+  </data>
+  <data name="CtrlIDoes" xml:space="preserve">
+    <value>On to the place after</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</comment>
+  </data>
+</root>

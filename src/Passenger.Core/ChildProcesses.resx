@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="HelperHostMissing" xml:space="preserve">
+    <value>Passenger's helper host is missing from {folder}</value>
+    <comment>Why one of Passenger's own helper programs (its language server, its project host) could not start; {folder} the app's folder, where the helper host should be.</comment>
+  </data>
+  <data name="WroteMore" xml:space="preserve">
+    <value>{command} wrote more than the {most, number} characters read of it</value>
+    <comment>Why a program's run failed: it wrote more than Passenger reads of it; {command} its command line, {most} how many characters are read.</comment>
+  </data>
+  <data name="WroteMoreEnded" xml:space="preserve">
+    <value>{command} wrote more than the {most, number} characters read of it, and was ended</value>
+    <comment>Why a program's run failed: it wrote more than Passenger reads of it, and Passenger ended it; {command} its command line, {most} how many characters are read.</comment>
+  </data>
+  <data name="NotEnded" xml:space="preserve">
+    <value>{command} had not ended after {limit}</value>
+    <comment>Why a program's run failed: it ran past its time limit and was ended; {command} its command line, {limit} the time it was given ("30 s").</comment>
+  </data>
+  <data name="NotAnswered" xml:space="preserve">
+    <value>{command} had not answered after {limit}</value>
+    <comment>Why a program asked a question failed: no answer came within its time limit; {command} its command line, {limit} the time it was given ("30 s").</comment>
+  </data>
+  <data name="HeldOutput" xml:space="preserve">
+    <value>{command} exited, but what it left running held its output open</value>
+    <comment>Why a program's run failed: it exited, but a program it started kept its output open; {command} its command line.</comment>
+  </data>
+  <data name="DidNotStart" xml:space="preserve">
+    <value>{program} did not start</value>
+    <comment>Why a program Passenger starts on its own (an update's installer) could not be had; {program} the program's path.</comment>
+  </data>
+  <data name="SaidAndMore" xml:space="preserve">
+    <value>{said} … and {more, plural, one {# more line} other {# more lines}}</value>
+    <comment>What a failed program said, cut to its first lines: {said} those lines as it wrote them, joined; {more} how many lines more it wrote.</comment>
+  </data>
+</root>

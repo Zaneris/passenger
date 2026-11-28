@@ -58,7 +58,7 @@ public sealed class CoverageView : DockPanel
 
     public CoverageView()
     {
-        filter.TextChanged += (_, _) => List();
+        TypedText.Hear(filter, List);
         filter.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Down && list!.ItemCount > 0)

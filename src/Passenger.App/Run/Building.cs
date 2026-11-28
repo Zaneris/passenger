@@ -22,6 +22,13 @@ public sealed partial record Problem(ProblemSeverity Severity, string Message, s
     /// of one framework, or a problem no build found.</summary>
     public string? Framework { get; init; }
 
+    /// <summary>What it says in each reader's language, where Passenger's own check said it (a mark's words, its code before
+    /// them); <see cref="Message"/> is then its English. Null for a tool's own words.</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>What it says in the person's language, as Problems shows it.</summary>
+    public string Shown => Worded?.Shown ?? Message;
+
     /// <summary>Whether another problem is this one, wherever in its file each is.</summary>
     public bool SaysWhat(Problem other) => ReferenceEquals(this, other)
         || (Severity == other.Severity && Message == other.Message && Code == other.Code && Path == other.Path && Project == other.Project

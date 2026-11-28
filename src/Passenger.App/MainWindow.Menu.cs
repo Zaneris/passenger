@@ -421,9 +421,9 @@ public partial class MainWindow
     /// New makes where the Explorer's row is.</summary>
     private IReadOnlyList<ListedItem> Listed(string submenu, ActionContext context) => submenu switch
     {
-        MainMenu.ToolWindows => [.. Dock.Windows.OrderBy(w => w.Title.Shown, StringComparer.Ordinal).Select(w => new ListedItem(w.Title.Shown, () => ShowToolWindow(w.Id))
+        MainMenu.ToolWindows => [.. Dock.Windows.OrderBy(w => w.Title.Shown, StringComparer.Ordinal).Select(w => new ListedItem(w.Title, () => ShowToolWindow(w.Id))
         {
-            WhyNot = (w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved)?.Shown,
+            WhyNot = w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved,
         })],
         MainMenu.RecentSolutions => [.. RecentMenu().Select(r => new ListedItem(r.Title, r.Open))],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
@@ -431,11 +431,11 @@ public partial class MainWindow
         _ => throw new InvalidOperationException($"No window lists a submenu called {submenu}"),
     };
 
-    private static NativeMenuItem NativeListed(ListedItem item) => new(NativeWords(item.Title))
+    private static NativeMenuItem NativeListed(ListedItem item) => new(NativeWords(item.Title.Shown))
     {
         Command = new MenuCommand(item.Run),
         IsEnabled = item.WhyNot is null,
-        ToolTip = item.WhyNot,
+        ToolTip = item.WhyNot?.Shown,
         ToggleType = item.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
         IsChecked = item.Checked == true,
     };
@@ -469,10 +469,10 @@ public partial class MainWindow
 
     /// <summary>A menu item a list gives: its title, what choosing it does, and whether it is the one checked (null for a
     /// list that checks none).</summary>
-    private sealed record ListedItem(string Title, Action Run, bool? Checked = null)
+    private sealed record ListedItem(Words Title, Action Run, bool? Checked = null)
     {
         /// <summary>Why it cannot be chosen, which greys it and is its tip; null where it can.</summary>
-        public string? WhyNot { get; init; }
+        public Words? WhyNot { get; init; }
 
         /// <summary>Whether it begins a group of its own, a separator before it.</summary>
         public bool Apart { get; init; }
@@ -578,7 +578,7 @@ public partial class MainWindow
     {
         MenuItem item = new()
         {
-            Header = listed.Title,
+            [ShownWords.HeaderProperty] = listed.Title,
             ToggleType = listed.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
             IsChecked = listed.Checked == true,
         };

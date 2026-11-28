@@ -10,7 +10,7 @@ namespace Passenger.Core;
 /// HTTPS (http only to this machine) through <see cref="OutboundHttp"/>, its SHA-512 taken as it comes and held to the one
 /// Microsoft publishes, unpacked beside the folder's files, moved in (<see cref="DotnetMerge"/>), what the folder holds
 /// already kept as it is, and run once. An SDK that does not get that far is taken out again.</summary>
-public static class DotnetInstall
+public static partial class DotnetInstall
 {
     /// <summary>How long a download may go without a byte before it is given up.</summary>
     private static readonly TimeSpan Stall = TimeSpan.FromSeconds(60);
@@ -30,11 +30,11 @@ public static class DotnetInstall
     /// saying each step as it begins and logging how long it took (<see cref="Steps"/>); what it installed read back. A
     /// <see cref="DotnetInstallFailed"/> saying why when it does not, nothing of it left behind, its folder neither where it
     /// made it, and what could not be taken out named.</summary>
-    public static async Task<DotnetInstallation> InstallAsync(SdkDownload sdk, string into, Action<string> stage, CancellationToken cancel)
+    public static async Task<DotnetInstallation> InstallAsync(SdkDownload sdk, string into, Action<Words> stage, CancellationToken cancel)
     {
         if (!WebAddress.Secure(sdk.Url))
         {
-            throw new DotnetInstallFailed($"The .NET SDK {sdk.Version} would come over {sdk.Url.Scheme}, not HTTPS ({sdk.Url})");
+            throw new DotnetInstallFailed(NotOverHttps(sdk.Version, sdk.Url.Scheme, sdk.Url.ToString()));
         }
         bool made = !Directory.Exists(into);
         string staging = Path.Combine(into, $".passenger-install-{Guid.NewGuid():N}");
@@ -72,48 +72,48 @@ public static class DotnetInstall
         if (left.Count > 0)
         {
             string named = string.Join(", ", left.Select(path => PathNames.Shown(path, null)));
-            throw new DotnetInstallFailed($"{ended.Message}. These could not be taken out again and are yours to delete: {named}", ended);
+            throw new DotnetInstallFailed(LeftToDelete(ended is IWordedFailure worded ? worded.Why : ended.Message, named), ended);
         }
     }
 
     /// <summary>The steps of an install, each failing in the words a person is told: the archive read and held to its
     /// SHA-512, unpacked into <paramref name="staging"/>, moved in, read back as a whole SDK, and run.</summary>
-    private static async Task<DotnetInstallation> PlaceAsync(SdkDownload sdk, string into, string staging, DotnetMerge merge, Action<string> stage, Steps steps, CancellationToken cancel)
+    private static async Task<DotnetInstallation> PlaceAsync(SdkDownload sdk, string into, string staging, DotnetMerge merge, Action<Words> stage, Steps steps, CancellationToken cancel)
     {
         try
         {
             Directory.CreateDirectory(staging);
             string archive = Path.Combine(staging, sdk.FileName);
             string sha512 = await steps.TimedAsync("download", () => DownloadAsync(sdk, archive, stage, cancel)).ConfigureAwait(false);
-            stage($"Checking the .NET SDK {sdk.Version}'s archive against the SHA-512 Microsoft publishes");
+            stage(Checking(sdk.Version));
             if (!steps.Timed("check", () => string.Equals(sha512, sdk.Sha512, StringComparison.OrdinalIgnoreCase)))
             {
                 PassengerLog.Write($"The .NET SDK {sdk.Version}'s archive from {sdk.Url} has the SHA-512 {sha512}, where Microsoft publishes {sdk.Sha512}");
-                throw new DotnetInstallFailed($"The .NET SDK {sdk.Version}'s archive is not the one Microsoft publishes (its SHA-512 differs), so nothing was installed");
+                throw new DotnetInstallFailed(NotPublished(sdk.Version));
             }
-            stage($"Unpacking the .NET SDK {sdk.Version}");
+            stage(Unpacking(sdk.Version));
             string files = Path.Combine(staging, "files");
             await steps.TimedAsync("unpack", () => UnpackAsync(archive, files, cancel)).ConfigureAwait(false);
-            stage($"Moving the .NET SDK {sdk.Version} into {PathNames.Shown(into, null)}");
+            stage(Moving(sdk.Version, PathNames.Shown(into, null)));
             await steps.TimedAsync("move", () => merge.IntoAsync(files, into, cancel)).ConfigureAwait(false);
             DotnetInstallation read = DotnetInstallation.Read(into);
             if (!read.Sdks.Contains(sdk.Version))
             {
-                throw new DotnetInstallFailed($"The .NET SDK {sdk.Version}'s archive gave {PathNames.Shown(into, null)} no sdk/{sdk.Version} folder with the runtime it runs on, so it did not install");
+                throw new DotnetInstallFailed(NoSdkFolder(sdk.Version, PathNames.Shown(into, null)));
             }
             await steps.TimedAsync("first run", () => FirstRunAsync(sdk, into, stage, cancel)).ConfigureAwait(false);
             return read;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            throw new DotnetInstallFailed($"The .NET SDK {sdk.Version} could not be installed into {PathNames.Shown(into, null)}: {error.Message}", error);
+            throw new DotnetInstallFailed(NotInstalledInto(sdk.Version, PathNames.Shown(into, null), error.Message), error);
         }
     }
 
     /// <summary>The archive written to <paramref name="path"/> as it comes, its stage said each megabyte; its SHA-512 in hex.</summary>
-    private static async Task<string> DownloadAsync(SdkDownload sdk, string path, Action<string> stage, CancellationToken cancel)
+    private static async Task<string> DownloadAsync(SdkDownload sdk, string path, Action<Words> stage, CancellationToken cancel)
     {
-        stage($"Downloading the .NET SDK {sdk.Version}");
+        stage(Downloading(sdk.Version));
         using IncrementalHash sha512 = IncrementalHash.CreateHash(HashAlgorithmName.SHA512);
         try
         {
@@ -121,11 +121,11 @@ public static class DotnetInstall
             using HttpResponseMessage response = await Stalling(cancel, token => Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)).ConfigureAwait(false);
             if (response.RequestMessage?.RequestUri is { } landed && !WebAddress.Secure(landed))
             {
-                throw new DotnetInstallFailed($"The .NET SDK {sdk.Version} was sent on to {landed}, not over HTTPS");
+                throw new DotnetInstallFailed(SentOn(sdk.Version, landed.ToString()));
             }
             if (!response.IsSuccessStatusCode)
             {
-                throw new DotnetInstallFailed($"The .NET SDK {sdk.Version} did not download: {sdk.Url} answered {(int)response.StatusCode} {response.ReasonPhrase}");
+                throw new DotnetInstallFailed(NotDownloadedAnswered(sdk.Version, sdk.Url.ToString(), ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture), response.ReasonPhrase ?? string.Empty));
             }
             long? length = response.Content.Headers.ContentLength;
             await using Stream body = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
@@ -141,13 +141,13 @@ public static class DotnetInstall
                 if (done / Megabyte != said)
                 {
                     said = done / Megabyte;
-                    stage($"Downloading the .NET SDK {sdk.Version}: {Sizes.Said(done)}{(length is > 0 ? $" of {Sizes.Said(length.Value)}" : string.Empty)}");
+                    stage(length is > 0 ? DownloadingOf(sdk.Version, Sizes.Words(done), Sizes.Words(length.Value)) : DownloadingSoFar(sdk.Version, Sizes.Words(done)));
                 }
             }
         }
         catch (HttpRequestException error)
         {
-            throw new DotnetInstallFailed($"The .NET SDK {sdk.Version} did not download: {error.Message}", error);
+            throw new DotnetInstallFailed(NotDownloaded(sdk.Version, error.Message), error);
         }
         return Convert.ToHexStringLower(sha512.GetHashAndReset());
     }
@@ -166,7 +166,7 @@ public static class DotnetInstall
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            throw new DotnetInstallFailed(string.Create(CultureInfo.InvariantCulture, $"The .NET SDK did not download: nothing came for {Durations.Said(Stall)}"));
+            throw new DotnetInstallFailed(Stalled(Durations.Words(Stall)));
         }
     }
 
@@ -188,9 +188,9 @@ public static class DotnetInstall
     /// the folder (its own dotnet.dll asked its version, its telemetry off): on Windows a virus scanner reads its host and
     /// assemblies as they first load, which the stage names and the log times. A <see cref="DotnetInstallFailed"/> saying what
     /// it said where it did not run; one that outlasts the limit is slow, not broken, and stays.</summary>
-    private static async Task FirstRunAsync(SdkDownload sdk, string root, Action<string> stage, CancellationToken cancel)
+    private static async Task FirstRunAsync(SdkDownload sdk, string root, Action<Words> stage, CancellationToken cancel)
     {
-        stage($"Starting the .NET SDK {sdk.Version} for the first time");
+        stage(FirstStart(sdk.Version));
         long began = Stopwatch.GetTimestamp();
         string? answer = null;
         string said;
@@ -218,7 +218,7 @@ public static class DotnetInstall
             $"Install .NET SDK {sdk.Version}: first run {Durations.Said(Stopwatch.GetElapsedTime(began))}, answering {answer ?? said}"));
         if (answer is null)
         {
-            throw new DotnetInstallFailed($"The .NET SDK {sdk.Version} did not start, so it was not installed: {why}");
+            throw new DotnetInstallFailed(DidNotStart(sdk.Version, why));
         }
     }
 

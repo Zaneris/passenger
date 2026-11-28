@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
@@ -23,6 +24,27 @@ public readonly record struct Marker(TextRange Range, MarkerKind Kind, string Me
 
     /// <summary>The name its checker gives what it found, which its message begins with (<see cref="Coded"/>); null for none.</summary>
     public string? Code { get; init; }
+
+    /// <summary>What it says in each reader's language, where Passenger's own check said it (a XAML file's, a feature's);
+    /// <see cref="Message"/> is then its English. Null for a checker's own words, which read as written.</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>What it says as Words: <see cref="Worded"/> after its code as <see cref="Message"/> writes it, else its message
+    /// as written; what a card, the error stripe or Problems shows of it.</summary>
+    public Words Told => Worded is not { } worded ? Words.Verbatim(Message) : Code is { Length: > 0 } code ? MarkerWords.Coded(code, worded) : worded;
+
+    /// <summary>What it says in the person's language (<see cref="Told"/>).</summary>
+    public string Shown => Worded is null ? Message : Told.Shown;
+
+    /// <summary>What it says with its kind and where it starts, a line and a column counted from 1, as the words of a card at
+    /// the caret read it.</summary>
+    public Words ToldAt(int line, int column) => MarkerWords.ToldAt(Kind switch
+    {
+        MarkerKind.Error => "error",
+        MarkerKind.Warning => "warning",
+        MarkerKind.Unnecessary => "unnecessary",
+        _ => "other",
+    }, line.ToString(System.Globalization.CultureInfo.InvariantCulture), column.ToString(System.Globalization.CultureInfo.InvariantCulture), Told);
 
     /// <summary>What it says without its code.</summary>
     public string Said => Code is { } code && Message.StartsWith(code, StringComparison.Ordinal) && Message.AsSpan(code.Length).StartsWith(": ")

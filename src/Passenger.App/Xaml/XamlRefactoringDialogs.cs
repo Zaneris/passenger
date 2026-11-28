@@ -22,7 +22,7 @@ public sealed class ExtractResourceDialog : RefactoringDialog
         this.problem = problem;
         this.make = make;
         NameBox = Field(value.Suggested);
-        NameBox.TextChanged += (_, _) => Changed();
+        TypedText.Hear(NameBox, Changed);
         PlaceBox = new FormDropDown { ItemsSource = places.Select(p => p.Title).ToList(), SelectedIndex = 0 };
         EveryUse = new CheckBox { Content = $"Replace all {Numbers.Said(value.Uses.Count)} occurrences in this file", IsChecked = true, IsVisible = value.Others > 0 };
         Options = new StackPanel
@@ -68,7 +68,7 @@ public sealed class ExtractStyleDialog : RefactoringDialog
         this.problem = problem;
         this.make = make;
         NameBox = Field(source.Suggested);
-        NameBox.TextChanged += (_, _) => Changed();
+        TypedText.Hear(NameBox, Changed);
         PlaceBox = new FormDropDown { ItemsSource = places.Select(p => p.Title).ToList(), SelectedIndex = 0 };
         StackPanel list = new() { Spacing = Gaps.Tight };
         foreach (StyleProperty property in source.Properties)

@@ -327,7 +327,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if (await Passenger.App.Editors.EditorArea.LandedAsync(null, cancel) is { } unsaved)
         {
-            throw new InvalidOperationException(unsaved);
+            throw new InvalidOperationException(unsaved.English);
         }
     }
 
@@ -1784,7 +1784,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // What an Aspire run said of itself as it started (its HTTPS over HTTP).
         if (Session.Configurations.Chosen is { } chosen && Session.Aspire.IsAspire(chosen) && Session.Aspire.FindApp(chosen.Project) is { } aspire)
         {
-            status += string.Concat(aspire.Notes.Select(n => $"\nNote: {n}"));
+            status += string.Concat(aspire.Notes.Select(n => $"\nNote: {n.English}"));
         }
         // A program that said it needs a terminal, as the Run window offers one.
         if (builds.RunNeed is { } need)
@@ -1837,10 +1837,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>The programs a start ran each in a tab (a run of several parts', a game's copies), each waited for until it
     /// ends, its host starts or its game is up, within the wait; how each stands, and each one's last lines under its name.</summary>
-    private async Task<RunResult> ProgramsRunAsync(string name, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<string> Notes) started,
+    private async Task<RunResult> ProgramsRunAsync(string name, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes) started,
         int waitSeconds, CancellationToken cancel)
     {
-        (IReadOnlyList<string> debugged, IReadOnlyList<INamedRun> ran, IReadOnlyList<string> notes) = started;
+        (IReadOnlyList<string> debugged, IReadOnlyList<INamedRun> ran, IReadOnlyList<Words> said) = started;
+        IReadOnlyList<string> notes = [.. said.Select(n => n.English)];
         List<(INamedRun Run, HeardServing Serving)> each = [.. ran.Select(r => (r, new HeardServing(() => r, () => (r as TerminalRun)?.Session,
             r is PartRun part ? part.Runner.Shown : () => TextSnapshot.Empty)))];
         AgentCall.Say($"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for each of its programs to end, its host to start or its game to be up");
@@ -1982,7 +1983,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             IReadOnlyList<global::Passenger.App.Containers.ServiceState> states = await run.StatesAsync(cancel);
             return $"Running {run.Plan.Name} (Compose project {run.Plan.ProjectName}):\n" + string.Join('\n', ServiceStandings(run, states).Select(s => $"  {s}"))
-                + string.Concat(run.Notes.Select(n => $"\nNote: {n}"));
+                + string.Concat(run.Notes.Select(n => $"\nNote: {n.English}"));
         }
         catch (Exception failed) when (failed is global::Passenger.App.Containers.ContainerCommandException or TimeoutException or System.Text.Json.JsonException)
         {
@@ -3004,7 +3005,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         DebugSession attached = await Debugged(session);
         return await Session.Debug.DetachAsync(attached) is { } problem ? throw new RefusedException(problem)
-            : Session.Debug.SummaryOf(attached) ?? "Detached";
+            : Session.Debug.SummaryOf(attached)?.English ?? "Detached";
     });
 
     // A value's members, the breakpoints and the programs to attach to are this tool's too: tools of their own cost every
@@ -3072,7 +3073,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         if (await (back ? debugger.StepBackAsync() : debugger.StepForwardAsync()) is { } why)
         {
-            throw new InvalidOperationException(why);
+            throw new InvalidOperationException(why.English);
         }
         return debugger.MomentShown is { } moment && debugger.ShownPast is { } shown ? MomentOf(shown, moment) : (object)await DebugSnapshotAsync(paused);
     });
@@ -3164,7 +3165,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         (DapStackFrame chosen, string? below) = frame is int at ? (await FrameAt(paused, at), null) : await StopFrameAsync(paused);
         if (mark && paused.MarksWhyNot is { } why)
         {
-            throw new InvalidOperationException(why);
+            throw new InvalidOperationException(why.English);
         }
         if (value is not null)
         {
@@ -3580,7 +3581,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private async Task<DebugSnapshot> SnapshotOf(DebugSession? session)
     {
         DebugController debugger = Session.Debug;
-        string? summary = session is null ? debugger.Summary : debugger.SummaryOf(session);
+        string? summary = (session is null ? debugger.Summary : debugger.SummaryOf(session))?.English;
         // A program that said it needs a terminal, as the Debug window offers one.
         if ((session is null ? debugger.Chosen : debugger.TabOf(session)) is { } tab && Builds.DebugNeedOf(tab) is { } need)
         {
@@ -4544,7 +4545,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             SdkMissing = SdkMissingSaid(session),
             Trust = (session.Folder is null ? null : session.Trusted ? "trusted" : Refusals.Untrusted)?.English,
-            MobileNeeds = window.MobileWant.Said,
+            MobileNeeds = window.MobileWant.Said?.English,
             UnreadSolution = session.Workspace?.Unread is { } unread ? UnreadSolutionSaid(unread) : null,
             BuildConfiguration = session.BuildChoices.Chosen is not { } built ? null
                 : session.BuildChoices.Offered.Where(o => !o.Is(built)).Select(o => o.Key).ToList() is { Count: > 0 } others

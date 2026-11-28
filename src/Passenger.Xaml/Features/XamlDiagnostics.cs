@@ -17,7 +17,7 @@ public enum XamlSeverity
 }
 
 /// <summary>A problem in a XAML file, where it is and in a person's words, and the fixes it offers.</summary>
-public sealed record XamlDiagnostic(TextRange Range, XamlSeverity Severity, string Message)
+public sealed record XamlDiagnostic(TextRange Range, XamlSeverity Severity, Words Message)
 {
     /// <summary>What puts it right (a theme variant's missing key added), each a quick fix.</summary>
     public IReadOnlyList<XamlFix> Fixes { get; init; } = [];
@@ -27,12 +27,15 @@ public sealed record XamlDiagnostic(TextRange Range, XamlSeverity Severity, stri
     public ResourceGap? Gap { get; init; }
 }
 
-/// <summary>A quick fix: its title, the file it changes, and its edits made from that file's text as it is when the fix
-/// is chosen; with what its list says beside its title, and the other files it changes or makes with it.</summary>
-public sealed record XamlFix(string Title, string Path, Func<string, IReadOnlyList<TextEdit>> Edits)
+/// <summary>A quick fix: its title in each reader's language, the file it changes, and its edits made from that file's text
+/// as it is when the fix is chosen; with what its list says beside its title, and the other files it changes or makes with it.</summary>
+public sealed record XamlFix(Words Worded, string Path, Func<string, IReadOnlyList<TextEdit>> Edits)
 {
+    /// <summary>Its title in English, as an agent names it.</summary>
+    public string Title => Worded.English;
+
     /// <summary>What the list of fixes says beside it; the file it changes when null.</summary>
-    public string? Detail { get; init; }
+    public Words? Detail { get; init; }
 
     /// <summary>The files it changes or makes beyond <see cref="Path"/>, made with it as one command.</summary>
     public IReadOnlyList<XamlFileChange> Others { get; init; } = [];
@@ -79,7 +82,7 @@ public static class XamlDiagnostics
             if (element.Prefix.Length > 0 && file.UriOf(element, element.Prefix) is null)
             {
                 found.Add(new XamlDiagnostic(TextRange.FromBounds(element.NameStart, element.NameStart + element.Prefix.Length), XamlSeverity.Error,
-                    $"Namespace prefix '{element.Prefix}' is not declared"));
+                    XamlDiagnosticWords.PrefixNotDeclared(element.Prefix)));
                 continue;
             }
             if (element.Prefix.Length > 0 && (file.KindOf(file.UriOf(element, element.Prefix)) == XamlNamespaceKind.Ignorable || file.IsIgnored(element, element.Prefix)))
@@ -98,7 +101,7 @@ public static class XamlDiagnostics
             }
             else if (file.TypeOf(element) is null)
             {
-                found.Add(new XamlDiagnostic(element.NameRange, XamlSeverity.Error, $"Cannot resolve symbol '{element.Name}'"));
+                found.Add(new XamlDiagnostic(element.NameRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(element.Name)));
                 continue;
             }
             foreach (XmlAttribute attribute in element.Attributes)
@@ -113,7 +116,7 @@ public static class XamlDiagnostics
             {
                 if (named.TryGetValue(name.Value, out XmlAttribute? first))
                 {
-                    found.Add(new XamlDiagnostic(name.ValueRange, XamlSeverity.Error, $"'{name.Value}' names another element already, on line {Line(file, first.ValueStart) + 1}"));
+                    found.Add(new XamlDiagnostic(name.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NameTaken(name.Value, (Line(file, first.ValueStart) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))));
                 }
                 else
                 {
@@ -161,11 +164,11 @@ public static class XamlDiagnostics
         int ownerEnd = element.NameStart + element.Name.Length - (local.Length - dot);
         if (owner is null)
         {
-            found.Add(new XamlDiagnostic(TextRange.FromBounds(element.NameStart, ownerEnd), XamlSeverity.Error, $"Cannot resolve symbol '{element.Name[..(element.Name.Length - (local.Length - dot))]}'"));
+            found.Add(new XamlDiagnostic(TextRange.FromBounds(element.NameStart, ownerEnd), XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(element.Name[..(element.Name.Length - (local.Length - dot))])));
         }
         else if (property is null)
         {
-            found.Add(new XamlDiagnostic(TextRange.FromBounds(ownerEnd + 1, element.NameEnd), XamlSeverity.Error, $"Cannot resolve property '{local[(dot + 1)..]}' on {owner.Name}"));
+            found.Add(new XamlDiagnostic(TextRange.FromBounds(ownerEnd + 1, element.NameEnd), XamlSeverity.Error, XamlDiagnosticWords.CannotResolveProperty(local[(dot + 1)..], owner.Name)));
         }
         else if (element.Children.Count == 0 && file.Text[element.Content.Start..element.Content.End] is var content && content.Trim().Length > 0
             && CompiledBindings.PathAsText(file, element, property, new TextRange(element.Content.Start + content.Length - content.TrimStart().Length, content.Trim().Length)) is { } path)
@@ -184,7 +187,7 @@ public static class XamlDiagnostics
         if (attribute.Prefix.Length > 0 && attribute.Prefix != "xmlns" && file.UriOf(element, attribute.Prefix) is null)
         {
             found.Add(new XamlDiagnostic(TextRange.FromBounds(attribute.NameStart, attribute.NameStart + attribute.Prefix.Length), XamlSeverity.Error,
-                $"Namespace prefix '{attribute.Prefix}' is not declared"));
+                XamlDiagnosticWords.PrefixNotDeclared(attribute.Prefix)));
             return;
         }
         XamlAttributeMeaning meaning = file.MeaningOf(attribute);
@@ -211,9 +214,9 @@ public static class XamlDiagnostics
                     int dot = attribute.LocalName.LastIndexOf('.');
                     found.Add(dot > 0 && meaning.Owner is null
                         ? new XamlDiagnostic(TextRange.FromBounds(attribute.NameStart, attribute.NameStart + attribute.Name.Length - (attribute.LocalName.Length - dot)),
-                            XamlSeverity.Error, $"Cannot resolve symbol '{attribute.Name[..(attribute.Name.Length - (attribute.LocalName.Length - dot))]}'")
+                            XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(attribute.Name[..(attribute.Name.Length - (attribute.LocalName.Length - dot))]))
                         : new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error,
-                            $"Cannot resolve property '{(dot > 0 ? attribute.LocalName[(dot + 1)..] : attribute.LocalName)}' on {(meaning.Owner ?? type).Name}"));
+                            XamlDiagnosticWords.CannotResolveProperty(dot > 0 ? attribute.LocalName[(dot + 1)..] : attribute.LocalName, (meaning.Owner ?? type).Name)));
                 }
                 return;
         }
@@ -238,12 +241,12 @@ public static class XamlDiagnostics
         if (attribute.Name == "Property" && XamlCompletion.IsSetterOrTrigger(element) && file.SetterTargetAt(element) is { } target
             && XamlCompletion.SetterProperty(file, element) is null)
         {
-            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"Cannot resolve property '{attribute.Value}' on {target.Name}"));
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveProperty(attribute.Value, target.Name)));
         }
         if (attribute.Name is "TargetName" or "SourceName" && XamlCompletion.IsSetterOrTrigger(element) && attribute.Value.Length > 0
             && file.ElementNamed(element, attribute.Value) is null)
         {
-            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"Cannot resolve element '{attribute.Value}'"));
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveElement(attribute.Value)));
         }
         if (element.LocalName == "Style" && attribute.Name == "Selector")
         {
@@ -272,7 +275,7 @@ public static class XamlDiagnostics
         string path = hash < 0 ? value : value[..hash];
         if (file.Project.ResolveSource(path, file.Path) is { } local && !File.Exists(local) && !Directory.Exists(local))
         {
-            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Warning, $"'{path}' is not found"));
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Warning, XamlDiagnosticWords.PathNotFound(path)));
         }
     }
 
@@ -288,7 +291,7 @@ public static class XamlDiagnostics
         string clr = file.ClrNamespacesOf(uri).FirstOrDefault() ?? string.Empty;
         if (clr.Length > 0 && !file.Types.Namespaces.Contains(clr, StringComparer.Ordinal) && !file.Types.Namespaces.Any(n => n.StartsWith(clr + ".", StringComparison.Ordinal)))
         {
-            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Warning, $"Namespace '{clr}' holds no types"));
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Warning, XamlDiagnosticWords.NamespaceEmpty(clr)));
         }
     }
 
@@ -297,45 +300,45 @@ public static class XamlDiagnostics
         XmlElement element = attribute.Owner;
         if (!KnownDirectives.Contains(attribute.LocalName) && !file.Dialect.OwnDirectives.Any(d => d.Name == attribute.LocalName))
         {
-            found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error, $"Cannot resolve directive '{attribute.Name}'"));
+            found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveDirective(attribute.Name)));
             return;
         }
         switch (attribute.LocalName)
         {
             case "Class" when element.Parent is not null:
-                found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error, "x:Class is only allowed on the root element"));
+                found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error, XamlDiagnosticWords.ClassOnRoot));
                 break;
             case "Class" when attribute.Value.Length > 0 && file.Types.Find(attribute.Value) is null:
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"Cannot resolve class '{attribute.Value}'"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveClass(attribute.Value)));
                 break;
             case "DataType" when attribute.Value.Length > 0 && file.TypeFromValue(element, attribute.Value) is null:
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"Cannot resolve symbol '{attribute.Value}'"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(attribute.Value)));
                 break;
             case "CompileBindings" or "Shared" when !bool.TryParse(attribute.Value, out _):
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{attribute.Value}' is not True or False"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotTrueOrFalse(attribute.Value)));
                 break;
             // WinUI's: whether an element is made as it loads, which an x:Bind may say as the app runs.
             case "Load" when !bool.TryParse(attribute.Value, out _) && MarkupExtension.Parse(file.Text, attribute.ValueStart, attribute.ValueEnd) is null:
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{attribute.Value}' is not True or False"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotTrueOrFalse(attribute.Value)));
                 break;
             case "Load" when MarkupExtension.Parse(file.Text, attribute.ValueStart, attribute.ValueEnd) is { } loaded:
                 Extension(file, attribute, loaded, found);
                 break;
             // An element made later is found by its name, as WinUI's compiler requires (WMC0907).
             case "Load" when XamlFile.NameAttribute(element) is not { Value.Length: > 0 }:
-                found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error, "x:Load needs the element's x:Name, by which it is made later"));
+                found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error, XamlDiagnosticWords.LoadNeedsName));
                 break;
             case "Phase" when !int.TryParse(attribute.Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _):
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{attribute.Value}' is not a phase, a whole number from 0"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotPhase(attribute.Value)));
                 break;
             case "Phase" when !InDataTemplate(element):
-                found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Warning, "x:Phase is read only in a data template"));
+                found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Warning, XamlDiagnosticWords.PhaseInTemplate));
                 break;
             case "DefaultBindMode" when XBind.Modes(file).Count > 0 && !XBind.Modes(file).Contains(attribute.Value.Trim(), StringComparer.Ordinal):
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{attribute.Value}' is not one of {Plural.Either(XBind.Modes(file))}"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotOneOf(attribute.Value, Plural.Either(Words.Names(XBind.Modes(file))))));
                 break;
             case "DeferLoadStrategy" when attribute.Value.Trim() != "Lazy":
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{attribute.Value}' is not Lazy"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotLazy(attribute.Value)));
                 break;
         }
     }
@@ -352,7 +355,7 @@ public static class XamlDiagnostics
         }
         if (!file.Types.SelfAndBases(owner).Any(t => t.Members.Any(m => m.Kind == MemberKind.Method && m.Name == attribute.Value)))
         {
-            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"Cannot resolve method '{attribute.Value}' in {owner.Name}"));
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveMethod(attribute.Value, owner.Name)));
         }
     }
 
@@ -375,7 +378,7 @@ public static class XamlDiagnostics
         {
             if (!bool.TryParse(value, out _))
             {
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{value}' is not True or False"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotTrueOrFalse(value)));
             }
             return;
         }
@@ -386,7 +389,7 @@ public static class XamlDiagnostics
             if (KnownColours.Parse(value) is null && !value.Contains('(', StringComparison.Ordinal) && !value.StartsWith("sc#", StringComparison.OrdinalIgnoreCase)
                 && !value.StartsWith("ContextColor", StringComparison.OrdinalIgnoreCase))
             {
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{value}' is not a colour"));
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotColour(value)));
             }
             return;
         }
@@ -397,7 +400,7 @@ public static class XamlDiagnostics
             {
                 if (!members.Contains(part) && !int.TryParse(part, System.Globalization.CultureInfo.InvariantCulture, out _))
                 {
-                    found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, $"'{part}' is not a value of {@enum.Name}"));
+                    found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotEnumValue(part, @enum.Name)));
                     return;
                 }
             }
@@ -422,7 +425,7 @@ public static class XamlDiagnostics
         if (type is null && !intrinsic && !(language && (extension.LocalName is "Static" or "Type" or "Null" or "True" or "False" or "Reference" or "Array"
             || file.Dialect.LanguageExtensions.Contains(extension.LocalName))))
         {
-            found.Add(new XamlDiagnostic(extension.NameRange, XamlSeverity.Error, $"Cannot resolve markup extension '{extension.Name}'"));
+            found.Add(new XamlDiagnostic(extension.NameRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveExtension(extension.Name)));
             return;
         }
         foreach (MarkupArgument argument in extension.Arguments)
@@ -444,18 +447,18 @@ public static class XamlDiagnostics
                 Bind(file, attribute, extension, found);
                 break;
             case "Type" when language && extension.Argument(null) is { Nested: null, Value.Length: > 0 } named && file.ResolveType(element, named.Value) is null:
-                found.Add(new XamlDiagnostic(named.ValueRange, XamlSeverity.Error, $"Cannot resolve symbol '{named.Value}'"));
+                found.Add(new XamlDiagnostic(named.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(named.Value)));
                 break;
             case "Static" when language && extension.Argument(null) is { Nested: null, Value.Length: > 0 } member:
                 int dot = member.Value.LastIndexOf('.');
                 ClrType? owner = dot > 0 ? file.ResolveType(element, member.Value[..dot]) : null;
                 if (owner is null)
                 {
-                    found.Add(new XamlDiagnostic(member.ValueRange, XamlSeverity.Error, $"Cannot resolve symbol '{(dot > 0 ? member.Value[..dot] : member.Value)}'"));
+                    found.Add(new XamlDiagnostic(member.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(dot > 0 ? member.Value[..dot] : member.Value)));
                 }
                 else if (!file.Types.SelfAndBases(owner).Any(t => t.Members.Any(m => m.IsStatic && m.Name == member.Value[(dot + 1)..])))
                 {
-                    found.Add(new XamlDiagnostic(member.ValueRange, XamlSeverity.Error, $"Cannot resolve member '{member.Value[(dot + 1)..]}' of {owner.Name}"));
+                    found.Add(new XamlDiagnostic(member.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveMember(member.Value[(dot + 1)..], owner.Name)));
                 }
                 break;
         }
@@ -485,7 +488,7 @@ public static class XamlDiagnostics
         {
             return;
         }
-        found.Add(new XamlDiagnostic(key.ValueRange, dynamic ? XamlSeverity.Warning : XamlSeverity.Error, $"Resource '{key.Value}' is not found")
+        found.Add(new XamlDiagnostic(key.ValueRange, dynamic ? XamlSeverity.Warning : XamlSeverity.Error, XamlDiagnosticWords.ResourceNotFound(key.Value))
         {
             Fixes = converter && CreateFromUsage.Converter(file, key.Value) is { } create ? [create] : [],
         });
@@ -544,7 +547,7 @@ public static class XamlDiagnostics
     /// the step its start lacks marked, with a fix creating it where it is the path's last.</summary>
     private static void Bind(XamlFile file, XmlAttribute attribute, MarkupExtension bind, List<XamlDiagnostic> found)
     {
-        (XBindRoot? root, string? why) = XBind.RootAt(file, attribute.Owner);
+        (XBindRoot? root, Words? why) = XBind.RootAt(file, attribute.Owner);
         if (why is not null)
         {
             found.Add(new XamlDiagnostic(bind.NameRange, XamlSeverity.Error, why));
@@ -561,10 +564,10 @@ public static class XamlDiagnostics
         }
         if (read.End == PathEnd.UnknownCast)
         {
-            found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, $"Cannot resolve symbol '{stop.Name}'"));
+            found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(stop.Name)));
             return;
         }
-        found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, $"Cannot resolve property '{stop.Name}' on {stop.On.Name}")
+        found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveProperty(stop.Name, stop.On.Name))
         {
             Fixes = CreateFromUsage.Property(file, stop.On, stop.Name, attribute, last: read.StopsLast && bind.Argument("Converter") is null) is { } create ? [create] : [],
         });
@@ -623,18 +626,18 @@ public static class XamlDiagnostics
         }
         if (read.End == PathEnd.UnknownCast)
         {
-            found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, $"Cannot resolve symbol '{stop.Name}'"));
+            found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(stop.Name)));
             return;
         }
         IReadOnlyList<XamlFix> fixes = attribute is not null && CreateFromUsage.Property(file, stop.On, stop.Name, attribute, last: read.StopsLast && !converted) is { } create
             ? [create]
             : [];
         found.Add(compiled
-            ? new XamlDiagnostic(stop.Range, file.Dialect.RefusesUnknownPaths ? XamlSeverity.Error : XamlSeverity.Warning, $"Cannot resolve property '{stop.Name}' on {stop.On.Name}")
+            ? new XamlDiagnostic(stop.Range, file.Dialect.RefusesUnknownPaths ? XamlSeverity.Error : XamlSeverity.Warning, XamlDiagnosticWords.CannotResolveProperty(stop.Name, stop.On.Name))
             {
                 Fixes = fixes,
             }
-            : new XamlDiagnostic(stop.Range, XamlSeverity.Warning, $"Cannot resolve property '{stop.Name}' in data context of type {stop.On.Name}") { Fixes = fixes });
+            : new XamlDiagnostic(stop.Range, XamlSeverity.Warning, XamlDiagnosticWords.CannotResolveInDataContext(stop.Name, stop.On.Name)) { Fixes = fixes });
     }
 
     private static void Selector(XamlFile file, XmlAttribute attribute, List<XamlDiagnostic> found)
@@ -646,7 +649,7 @@ public static class XamlDiagnostics
             if (token.Kind == SelectorPart.Type && token.Text.Length > 0 && file.ResolveType(attribute.Owner, token.Text.Replace('|', ':')) is null)
             {
                 found.Add(new XamlDiagnostic(exact ? new TextRange(attribute.ValueStart + token.Start, token.End - token.Start) : attribute.ValueRange, XamlSeverity.Error,
-                    $"Cannot resolve symbol '{token.Text}'"));
+                    XamlDiagnosticWords.CannotResolveSymbol(token.Text)));
             }
         }
     }

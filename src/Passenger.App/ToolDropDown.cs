@@ -19,10 +19,13 @@ public class ToolDropDown : ComboBox
     public const double Least = 120;
 
     /// <param name="placeholder">What it says while it holds no choice.</param>
-    public ToolDropDown(string? placeholder = null)
+    public ToolDropDown(Words? placeholder = null)
     {
         Classes.Add(StyleClasses.Compact);
-        PlaceholderText = placeholder;
+        if (placeholder is not null)
+        {
+            ShownWords.Set(this, PlaceholderTextProperty, placeholder);
+        }
     }
 
     /// <summary>Styled as the drop-down it is.</summary>

@@ -25,11 +25,11 @@ public sealed record RestoredDependency(string Id, string Asked, string Version)
     };
 
     /// <summary>The range asked for in words: "1.0.0 or later", "exactly 1.0.0", else as the assets file writes it.</summary>
-    public string AskedSaid => VersionRange.Parse(Asked) switch
+    public Words AskedSaid => VersionRange.Parse(Asked) switch
     {
-        { IsExact: true, Min: { } only } => $"exactly {only}",
-        { Min: { } least, MinIncluded: true, Max: null, Floating: false } => $"{least} or later",
-        _ => Asked,
+        { IsExact: true, Min: { } only } => NuGetWords.VersionExactly(Words.Verbatim(only)),
+        { Min: { } least, MinIncluded: true, Max: null, Floating: false } => NuGetWords.VersionOrLater(Words.Verbatim(least)),
+        _ => Words.Verbatim(Asked),
     };
 }
 

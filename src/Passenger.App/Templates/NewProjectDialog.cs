@@ -102,7 +102,7 @@ public sealed class NewProjectDialog : IdeWindow
     private string? inRepository;
 
     /// <summary>Why git cannot run here, once asked; null while it can.</summary>
-    private string? gitMissing;
+    private Words? gitMissing;
 
     /// <summary>Set while the dialog checks or clears the repository's box itself, so it is not taken for the person's.</summary>
     private bool repositorySetting;
@@ -247,7 +247,7 @@ public sealed class NewProjectDialog : IdeWindow
                 ChooseFamily(chosen, row.Recent ?? named.GetValueOrDefault(chosen.Name));
             }
         };
-        search.TextChanged += (_, _) => Filter(searched: true);
+        TypedText.Hear(search, () => Filter(searched: true));
         ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
         loading = new TextBlock { Classes = { StyleClasses.Muted }, Text = "Loading templates…", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
         DockPanel leftPanel = new();
@@ -271,13 +271,13 @@ public sealed class NewProjectDialog : IdeWindow
         description = new TextBlock { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
         directory.Text = folder;
         folderRow = BrowseRow.Of(directory, BrowseAsync);
-        solutionName.TextChanged += (_, _) => NameChanged(solution: true);
-        projectName.TextChanged += (_, _) => NameChanged(solution: false);
-        directory.TextChanged += (_, _) =>
+        TypedText.Hear(solutionName, () => NameChanged(solution: true));
+        TypedText.Hear(projectName, () => NameChanged(solution: false));
+        TypedText.Hear(directory, () =>
         {
             ShowWhere();
             followFolder.Restart();
-        };
+        });
         sameDirectory.IsCheckedChanged += (_, _) =>
         {
             sameChosen |= !sameSetting;
@@ -685,7 +685,7 @@ public sealed class NewProjectDialog : IdeWindow
                 writes.Made(plan.Root);
             }
             // A new solution's folder is the person's own code from its first file, trusted before anything is restored.
-            if (target is null && WorkspaceTrust.TrustsAlone(PathNames.Canonical(plan.Root)) && !AgentAsks.PersonsAlone(Refusals.TrustIsThePersons.Shown))
+            if (target is null && WorkspaceTrust.TrustsAlone(PathNames.Canonical(plan.Root)) && !AgentAsks.PersonsAlone(Refusals.TrustIsThePersons))
             {
                 WorkspaceTrust.Trust(PathNames.Canonical(plan.Root));
             }
@@ -817,16 +817,18 @@ public sealed class NewProjectDialog : IdeWindow
     }
 
     /// <summary>A Godot game written as Godot's editor writes a new project (<see cref="GodotGames"/>) in the plan's project
-    /// folder, the solution made already for one in C#, whose project is restored then from the Godot found's own packages,
-    /// its .gitignore left to the repository's where that takes its lines (<paramref name="ignored"/>); what was made, or
-    /// null, what Create made removed and why said, when it could not be written.</summary>
+    /// folder, the solution made already for one in C#, which has one of its own too where the Godot found would export its
+    /// C# from no other (<see cref="OwnsSolution"/>), its project restored then from that Godot's own packages, its .gitignore
+    /// left to the repository's where that takes its lines (<paramref name="ignored"/>); what was made, or null, what Create
+    /// made removed and why said, when it could not be written.</summary>
     private async Task<CreatedProjects?> MakeGameAsync(Plan plan, Writes writes, bool ignored, CancellationToken cancel)
     {
         GodotFound found = (await godotFound)!;
         bool csharp = !ScriptGame;
         string name = NameGiven;
         progress.Text = $"Writing the Godot game {name}…";
-        IReadOnlyList<(string Path, string Text)> files = [.. GodotGames.Files(name, csharp, found.Version ?? string.Empty, Framework, found.Packages)
+        IReadOnlyList<(string Path, string Text)> files = [.. GodotGames.Files(name, csharp, found.Version ?? string.Empty, Framework, found.Packages,
+                OwnsSolution(plan) ? Guid.NewGuid() : null)
             .Where(f => !ignored || f.Path != RepositoryFiles.NameOf(RepositoryFile.GitIgnore))];
         string folder = plan.ProjectFolder;
         string? unwritten = await writes.During(() => BackgroundWork.Run(() =>
@@ -905,12 +907,18 @@ public sealed class NewProjectDialog : IdeWindow
         return true;
     }
 
+    /// <summary>Whether the C# Godot game made as planned needs a solution of its own beside its project, which the Godot found
+    /// exports its C# from (<see cref="GodotGames.NeedsOwnSolution"/>): all but one in the folder of the solution it joins
+    /// where that Godot takes that solution.</summary>
+    private bool OwnsSolution(Plan plan) => template is { GodotGame: true } && !ScriptGame
+        && GodotGames.NeedsOwnSolution(plan.ProjectFolder, NameGiven, plan.Solution ?? target?.Solution, GodotExecutables.FindsSolutionByProject(GodotVersion));
+
     /// <summary>Whether Create gives the repository it makes the file.</summary>
     private bool Gives(RepositoryFile file) => MakesRepository && repositoryFiles[(int)file].IsChosen;
 
     /// <summary>Why a Godot game cannot be made here (<see cref="GodotGames.WhyNot"/>); null while the Godot is still looked for, or it can.</summary>
     private string? GodotWhyNot() => template is not { GodotGame: true } || !godotFound.IsCompletedSuccessfully ? null
-        : GodotGames.WhyNot(godotFound.Result, ScriptGame, GodotLaunch.NotFound);
+        : GodotGames.WhyNot(godotFound.Result, ScriptGame, GodotLaunch.NotFound)?.Shown;
 
     /// <summary>Passenger's own Godot game beside dotnet new's templates, its C# project on those frameworks the console app
     /// offers that Godot runs, as far as the runtimes are read yet, by default the newest the Godot found's editor builds and
@@ -1154,7 +1162,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
         if (template.Pack is { } pack)
         {
-            return pack.WhyNotFor(template.Name) ?? $"{template.Name} comes with {pack.Named}, which is not installed: Install it first";
+            return pack.WhyNotFor(template.Name)?.Shown ?? $"{template.Name} comes with {pack.Named}, which is not installed: Install it first";
         }
         if (template.GodotGame && GodotWhyNot() is { } godot)
         {
@@ -1661,7 +1669,7 @@ public sealed class NewProjectDialog : IdeWindow
         heading.Text = template.Name;
         description.Text = Variant().Description;
         windowsNote.Text = template.WindowsOnly is { } desktop ? $"{desktop} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows"
-            : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null);
+            : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework)?.Shown : null);
         windowsNote.IsVisible = windowsNote.Text is not null;
         frameworkNote.Text = GodotDotnetSaid();
         frameworkNote.IsVisible = frameworkNote.Text is not null;
@@ -1774,6 +1782,7 @@ public sealed class NewProjectDialog : IdeWindow
         command.Text = template is null ? string.Empty
             : template.GodotGame ? $"Passenger writes {Plural.Listed([.. GodotGames.Files(NameGiven, !ScriptGame, GodotVersion ?? "4").Select(f => f.Path)])}"
                 + (ScriptGame ? string.Empty : $", the project on Godot.NET.Sdk/{GodotVersion ?? "the Godot found's version"}")
+                + (Folder.Length > 0 && Path.IsPathFullyQualified(Folder) && OwnsSolution(Planned()) ? $", and {NameGiven}.sln, the solution Godot exports its C# from" : string.Empty)
             : template.OwnProject ? $"Passenger writes {NameGiven}.csproj on the Windows App SDK {WinUIApps.WindowsAppSdk}, App.xaml, MainWindow.xaml and their code, "
                 + $"app.manifest and its launch profile{(Packaged ? ", Package.appxmanifest and its logos" : string.Empty)}"
             : $"dotnet new {string.Join(' ', Arguments(null).Select(ChildProcesses.Quote))}";
@@ -1818,7 +1827,7 @@ public sealed class NewProjectDialog : IdeWindow
         formatRow?.IsVisible = !solution;
         if (chosen is { Pack: { } pack })
         {
-            string? whyNot = pack.WhyNotFor(chosen.Name);
+            string? whyNot = pack.WhyNotFor(chosen.Name)?.Shown;
             offerText.Text = whyNot ?? pack.Offer;
             offerCommand.Text = whyNot is not null ? $"{char.ToUpperInvariant(pack.Named[0])}{pack.Named[1..]} is not installed, and Passenger offers no install of it here."
                 : Offered(pack);
@@ -1851,7 +1860,7 @@ public sealed class NewProjectDialog : IdeWindow
         {
             projectGiven = text;
         }
-        box.Text = text;
+        TypedText.Set(box, text);
         if (box.IsFocused)
         {
             box.SelectAll();
@@ -1962,7 +1971,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// greyed while it is off. Greyed whole while Create or an install runs.</summary>
     private void ShowRepository()
     {
-        string? why = inRepository is { } top ? $"The solution goes into the Git repository at {top}: no second one is made in it" : gitMissing;
+        Words? why = inRepository is { } top ? $"The solution goes into the Git repository at {top}: no second one is made in it" : gitMissing;
         repositorySetting = true;
         createRepository.IsChecked = repositoryWanted && why is null;
         repositorySetting = false;
@@ -1970,7 +1979,7 @@ public sealed class NewProjectDialog : IdeWindow
         bool busy = creating is not null || installing is not null;
         createRepository.IsEnabled &= !busy;
         repositoryList.IsEnabled = createRepository.IsChecked == true && !busy;
-        repositoryNote.Text = why;
+        repositoryNote.Text = why?.Shown;
         repositoryNote.IsVisible = why is not null;
     }
 

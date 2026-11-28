@@ -99,15 +99,15 @@ public partial class MainWindow
     {
         if (outcome.Done)
         {
-            Say($"{outcome.Name}: done");
+            Say(PackagesWords.ChangeDone(outcome.Name));
         }
         else if (outcome.Refused is { } why)
         {
-            Say($"{outcome.Name}: {why}");
+            Say(PackagesWords.ChangeRefused(outcome.Name, why));
         }
         else
         {
-            Say($"{outcome.Name} failed{(outcome.Left is { } left ? $", {left}" : string.Empty)}; the NuGet window's log says why",
+            Say(outcome.Left is { } left ? PackagesWords.ChangeFailedLeftLog(outcome.Name, left) : PackagesWords.ChangeFailedLog(outcome.Name),
                 StatusPlace.Window(Dock, ToolWindowIds.NuGet));
         }
     }
@@ -142,16 +142,16 @@ public partial class MainWindow
                 }
                 catch (Exception failed) when (FeedSet.IsFeedFailure(failed))
                 {
-                    return CSharp.RefactorOutcome.Refused($"The versions of {e.Id} that may fix it could not be read: {failed.Message}");
+                    return CSharp.RefactorOutcome.Refused(PackagesWords.FixVersionsUnread(Words.Verbatim(e.Id), Words.Verbatim(failed.Message)));
                 }
                 if (fix is null)
                 {
-                    return CSharp.RefactorOutcome.Refused($"No version of {e.Id} without a known vulnerability is offered");
+                    return CSharp.RefactorOutcome.Refused(PackagesWords.NoFixedVersion(Words.Verbatim(e.Id)));
                 }
                 PackageOutcome outcome = await at.Packages.InstallAsync(project, fix.Id, fix.Version, frameworks: fix.Frameworks);
                 return outcome.Done
-                    ? new CSharp.RefactorOutcome($"{outcome.Name}: done", null, [.. outcome.Changed.Select(f => new CSharp.RefactoredFile(f, CSharp.RefactoredChange.Changed, []))], [])
-                    : CSharp.RefactorOutcome.Refused(outcome.Failure($"{outcome.Name} failed") ?? $"{outcome.Name} failed");
+                    ? new CSharp.RefactorOutcome(PackagesWords.ChangeDone(outcome.Name), null, [.. outcome.Changed.Select(f => new CSharp.RefactoredFile(f, CSharp.RefactoredChange.Changed, []))], [])
+                    : CSharp.RefactorOutcome.Refused(outcome.Failure(PackagesWords.ChangeFailed(outcome.Name)) ?? PackagesWords.ChangeFailed(outcome.Name));
             },
         })];
     }

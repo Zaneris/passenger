@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Passenger.Core;
 using Passenger.Xaml.Metadata;
 using Passenger.Xaml.Syntax;
 
@@ -105,7 +106,7 @@ public abstract class XamlDialect
 
     /// <summary>The directives of XAML's namespace its compiler takes beyond those every dialect has, each with what it is
     /// for (WinUI's <c>x:Load</c>, <c>x:Phase</c>).</summary>
-    public virtual IReadOnlyList<(string Name, string About)> OwnDirectives => [];
+    public virtual IReadOnlyList<(string Name, Words About)> OwnDirectives => [];
 
     /// <summary>Whether a <c>&lt;Binding&gt;</c> element compiles as <c>{Binding}</c> does (Avalonia's).</summary>
     public virtual bool CompilesBindingElements => false;

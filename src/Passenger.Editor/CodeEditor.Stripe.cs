@@ -173,15 +173,21 @@ public sealed partial class CodeEditor
         {
             int line = Math.Min(change.Line, text.LineCount - 1);
             int last = Math.Min(line + Math.Max(1, change.Count) - 1, text.LineCount - 1);
-            string what = change.Kind switch { ChangeMarkKind.Added => "Added lines", ChangeMarkKind.Deleted => "Deleted lines", ChangeMarkKind.Conflict => "Conflict", _ => "Modified lines" };
+            Words what = change.Kind switch
+            {
+                ChangeMarkKind.Added => StripeWords.AddedLines,
+                ChangeMarkKind.Deleted => StripeWords.DeletedLines,
+                ChangeMarkKind.Conflict => StripeWords.Conflict,
+                _ => StripeWords.ModifiedLines,
+            };
             Mark(ref count, new StripeMark(StripeMarkKind.Change, RowOf(line), Math.Max(1, RowOf(last) + rows.RowsOf(last) - RowOf(line)),
-                text.GetLineStart(line), what, change.Kind, line));
+                text.GetLineStart(line), string.Empty, change.Kind, line) { Named = what });
         }
         foreach (int line in Bookmarks)
         {
             if (line < text.LineCount)
             {
-                Mark(ref count, new StripeMark(StripeMarkKind.Bookmark, RowOf(line), 1, text.GetLineStart(line), "Bookmark", Line: line));
+                Mark(ref count, new StripeMark(StripeMarkKind.Bookmark, RowOf(line), 1, text.GetLineStart(line), string.Empty, Line: line) { Named = StripeWords.Bookmark });
             }
         }
         // A match or a use is marked at its own row of a wrapped line, and knows which it is as the text stands.
@@ -189,14 +195,14 @@ public sealed partial class CodeEditor
         for (int i = 0; i < matches.Count; i++)
         {
             int at = matches[i].Start;
-            Mark(ref count, new StripeMark(StripeMarkKind.SearchMatch, RowNear(text, Math.Min(at, text.Length)), 1, at, "Search result", Item: i));
+            Mark(ref count, new StripeMark(StripeMarkKind.SearchMatch, RowNear(text, Math.Min(at, text.Length)), 1, at, string.Empty, Item: i) { Named = StripeWords.SearchResult });
         }
         int usesAt = count;
         for (int i = 0; i < uses.Count; i++)
         {
             UsageHighlight use = uses[i];
             Mark(ref count, new StripeMark(use.IsWrite ? StripeMarkKind.WriteUsage : StripeMarkKind.Usage, RowNear(text, Math.Min(use.Range.Start, text.Length)), 1,
-                use.Range.Start, use.ByText ? "Same word" : use.IsWrite ? "Write usage" : "Read usage", Item: i));
+                use.Range.Start, string.Empty, Item: i) { Named = use.ByText ? StripeWords.SameWord : use.IsWrite ? StripeWords.WriteUsage : StripeWords.ReadUsage });
         }
         MarkProblems(ref count, text, markers);
         StripeMarksBuilt++;
@@ -248,7 +254,7 @@ public sealed partial class CodeEditor
             }
             lastLine[kind] = line;
             StripeMark mark = new(kind switch { 0 => StripeMarkKind.Info, 1 => StripeMarkKind.Warning, _ => StripeMarkKind.Error }, RowOf(line), 1, marker.Range.Start,
-                marker.Message, Line: line);
+                marker.Shown, Line: line);
             if (kind == 0)
             {
                 Mark(ref count, mark);
@@ -277,7 +283,7 @@ public sealed partial class CodeEditor
         TextSnapshot text = document.Snapshot;
         if (ProblemKind(mark.Kind) is not { } kind || mark.Line < 0 || mark.Line >= text.LineCount)
         {
-            return mark.Message;
+            return mark.Named?.Shown ?? mark.Message;
         }
         MarkerList markers = Markers;
         int from = FirstStartingAt(markers, text.GetLineStart(mark.Line));
@@ -294,13 +300,14 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
+            string shown = marker.Shown;
             if (first is null)
             {
-                first = marker.Message;
+                first = shown;
             }
-            else if (marker.Message != first && all?.Contains(marker.Message) != true)
+            else if (shown != first && all?.Contains(shown) != true)
             {
-                (all ??= [first]).Add(marker.Message);
+                (all ??= [first]).Add(shown);
             }
         }
         return all is null ? first ?? mark.Message : string.Join('\n', all);
@@ -417,7 +424,7 @@ public sealed partial class CodeEditor
     private StripeMark CaretMark()
     {
         int caret = selections.Primary.Caret;
-        return new StripeMark(StripeMarkKind.Caret, RowNear(document.Snapshot, caret, LeansBack(caret)), 1, caret, "Caret");
+        return new StripeMark(StripeMarkKind.Caret, RowNear(document.Snapshot, caret, LeansBack(caret)), 1, caret, string.Empty) { Named = StripeWords.Caret };
     }
 
     /// <summary>The scrollbar's track, where the marks go: between its arrows, in this control's coordinates.</summary>
@@ -491,10 +498,14 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>A mark on the stripe: what it is, the rows it covers, the offset it stood for as it was worked out, what it
-    /// says, the line it is of (none for a match's or a use's) and the match or use it is (none for the rest), by which a
-    /// click finds its place as the text stands.</summary>
+    /// says (a problem's message, or the stripe's own words, <see cref="Named"/>), the line it is of (none for a match's or a
+    /// use's) and the match or use it is (none for the rest), by which a click finds its place as the text stands.</summary>
     public readonly record struct StripeMark(StripeMarkKind Kind, int Row, int Rows, int Offset, string Message, ChangeMarkKind Change = ChangeMarkKind.Modified,
-        int Line = -1, int Item = -1);
+        int Line = -1, int Item = -1)
+    {
+        /// <summary>What a mark of the stripe's own (a change, a bookmark, a match, a use) says, in each reader's language.</summary>
+        public Words? Named { get; init; }
+    }
 
     /// <summary>The stripe's marks as worked out from one text, its rows (the folds and the wraps) and the lists it shows,
     /// each kept by reference: a snapshot never changes, and the editor's lists and row maps are replaced, never changed in

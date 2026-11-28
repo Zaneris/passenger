@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ReadingMetrics" xml:space="preserve">
+    <value>reading its metrics</value>
+    <comment>What a live session is for, said inside what its start waits for: a program's metrics read ("Waiting for Api to finish starting: reading its metrics as it starts…").</comment>
+  </data>
+  <data name="FollowingRequests" xml:space="preserve">
+    <value>following its requests</value>
+    <comment>What a live session is for, said inside what its start waits for: a web app's requests followed.</comment>
+  </data>
+  <data name="WaitingForStart" xml:space="preserve">
+    <value>Waiting for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier…</value>
+    <comment>What a live session's start says while it waits for a program to finish starting; {reading} what the session is for.</comment>
+  </data>
+  <data name="WaitedForStart" xml:space="preserve">
+    <value>Waited {waited} for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier</value>
+    <comment>What an answer says of a live session's start that waited for a program to finish starting; {waited} how long.</comment>
+  </data>
+  <data name="AskingAgain" xml:space="preserve">
+    <value>Asking {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once…</value>
+    <comment>What a live session's start says while it asks a program's runtime again; {unanswered} how long it went unanswered.</comment>
+  </data>
+  <data name="AskedAgain" xml:space="preserve">
+    <value>Asked {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once</value>
+    <comment>What an answer says of a live session's start that asked a program's runtime again.</comment>
+  </data>
+</root>

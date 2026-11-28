@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NoContainerChosen" xml:space="preserve">
+    <value>No container is chosen in the Containers window</value>
+    <comment>A container's action refused: no container is chosen.</comment>
+  </data>
+  <data name="Cannot" xml:space="preserve">
+    <value>{name} cannot {action}</value>
+    <comment>A container's action refused for what is chosen; {action} is the container engine's command (start, stop, restart, pause, remove, pull).</comment>
+  </data>
+  <data name="NoServiceChosen" xml:space="preserve">
+    <value>No Compose service is chosen in the Containers window</value>
+    <comment>A Compose service's action refused: none is chosen.</comment>
+  </data>
+  <data name="ScoutChecking" xml:space="preserve">
+    <value>Docker Scout is checking the base images of {file}, sending their package lists to Docker's Scout service</value>
+    <comment>Check Base Images for Vulnerabilities, begun on a Dockerfile.</comment>
+  </data>
+  <data name="NotADockerfile" xml:space="preserve">
+    <value>The file shown is not a Dockerfile</value>
+    <comment>Check Base Images for Vulnerabilities refused: the file shown is no Dockerfile.</comment>
+  </data>
+  <data name="NothingChosen" xml:space="preserve">
+    <value>No container, image, volume or network is chosen in the Containers window</value>
+    <comment>Inspect refused: nothing it inspects is chosen.</comment>
+  </data>
+  <data name="NoTab" xml:space="preserve">
+    <value>Nothing chosen in the Containers window has a {tab} tab</value>
+    <comment>A Containers window tab's action refused: nothing chosen has that tab.</comment>
+  </data>
+  <data name="StartDockerDesktop" xml:space="preserve">
+    <value>start Docker Desktop</value>
+    <comment>The status bar's link that starts Docker Desktop, after words saying the engine is not running.</comment>
+  </data>
+  <data name="StartingDockerDesktop" xml:space="preserve">
+    <value>Starting Docker Desktop…</value>
+    <comment>The status bar while Docker Desktop starts.</comment>
+  </data>
+  <data name="DockerDesktopDidNotStart" xml:space="preserve">
+    <value>Docker Desktop did not start: {why}</value>
+    <comment>Docker Desktop could not be started, and why.</comment>
+  </data>
+  <data name="PruneTitle" xml:space="preserve">
+    <value>Prune</value>
+    <comment>Prune's question's title.</comment>
+  </data>
+  <data name="PruneAsks" xml:space="preserve">
+    <value>Remove {what}? This cannot be undone.</value>
+    <comment>Prune's question: {what} names what goes (stopped containers, dangling images, unused volumes or networks).</comment>
+  </data>
+  <data name="Prune" xml:space="preserve">
+    <value>Prune</value>
+    <comment>Prune's question's answer that prunes.</comment>
+  </data>
+  <data name="RemoveVolumeTitle" xml:space="preserve">
+    <value>Remove Volume</value>
+    <comment>A volume's Remove question's title.</comment>
+  </data>
+  <data name="RemoveVolumeAsks" xml:space="preserve">
+    <value>Remove the volume {volume} and the data it holds? This cannot be undone.</value>
+    <comment>A volume's Remove question.</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>A volume's Remove question's answer that removes it.</comment>
+  </data>
+  <data name="NotRemoved" xml:space="preserve">
+    <value>Not removed</value>
+    <comment>A volume's Remove question was answered no.</comment>
+  </data>
+  <data name="NotInspected" xml:space="preserve">
+    <value>{name} could not be inspected: {why}</value>
+    <comment>Inspect failed for a container, image, volume or network, and why.</comment>
+  </data>
+  <data name="RemovedUnmaskedCopy" xml:space="preserve">
+    <value>Removed {file}, Inspect's copy written before Passenger masked the secrets in it</value>
+    <comment>Passenger removed a copy Inspect wrote before secrets were masked.</comment>
+  </data>
+  <data name="RemovedUnmaskedCopies" xml:space="preserve">
+    <value>Removed {count, number} of Inspect's copies written before Passenger masked the secrets in them</value>
+    <comment>Passenger removed several copies Inspect wrote before secrets were masked.</comment>
+  </data>
+  <data name="NoShell" xml:space="preserve">
+    <value>{image} has no shell (sh) to open in {container}</value>
+    <comment>Open Shell refused: the container's image has no sh.</comment>
+  </data>
+  <data name="StartForShell" xml:space="preserve">
+    <value>Start {container} to open a shell in it</value>
+    <comment>Open Shell refused: the container is not running.</comment>
+  </data>
+  <data name="NoDockerLogin" xml:space="preserve">
+    <value>No docker login for {registry} was found in {file}: run docker login {registry} in a terminal, then publish again</value>
+    <comment>A push to a registry found no login in docker's configuration file ({file}).</comment>
+  </data>
+</root>

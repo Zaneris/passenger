@@ -32,7 +32,7 @@ public partial class MainWindow
         Editors.Opened += (_, document) => document.Text.Changed += (_, _) => RestartIdleSave();
         Editors.Opened += (_, document) =>
         {
-            document.Converted += (_, message) => status.Text = message;
+            document.Converted += (_, message) => status.Text = message.Shown;
             // The status bar's encoding follows a file's: saved as UTF-8, or a BOM added on disk.
             document.PropertyChanged += (_, e) =>
             {

@@ -69,7 +69,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
         {
             foreach (GitAttribute attribute in GitAttributeNames.All)
             {
-                items.Add((Item(attribute.Name, CompletionItemKind.Property, attribute.From, items.Count), attribute.Said));
+                items.Add((Item(attribute.Name, CompletionItemKind.Property, attribute.From, items.Count), attribute.Said.English));
             }
             foreach (string macro in MacrosIn(text))
             {
@@ -127,13 +127,13 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
             string value = text[written.ValueStart..written.ValueEnd];
             IReadOnlySet<(string Kind, string Name)>? declared = Repository?.Invoke() is { } git ? await git.DriversAsync() : null;
             cancel.ThrowIfCancellationRequested();
-            card.AddText(GitAttributeNames.Problem(name, value, declared)
-                ?? ValuesOf(name, declared).FirstOrDefault(v => v.Value == value).Said ?? GitAttributeNames.Of(name)?.Said ?? "An attribute neither git nor Linguist reads");
+            card.AddText(GitAttributeNames.Problem(name, value, declared)?.English
+                ?? ValuesOf(name, declared).FirstOrDefault(v => v.Value == value).Said ?? GitAttributeNames.Of(name)?.Said.English ?? "An attribute neither git nor Linguist reads");
             return true;
         }
         if (GitAttributeNames.Of(name) is { } attribute)
         {
-            string said = attribute.Said + (attribute.Values.Count > 0 && attribute.Driver is null ? $"\nTakes {Plural.Either([.. attribute.Values.Select(v => v.Value)])}" : string.Empty)
+            string said = attribute.Said.English + (attribute.Values.Count > 0 && attribute.Driver is null ? $"\nTakes {Plural.Either([.. attribute.Values.Select(v => v.Value)])}" : string.Empty)
                 + $"\nRead by {attribute.From}" + (written.Mark switch { '-' => "\nUnset here (-)", '!' => "\nLeft unspecified here (!)", _ => string.Empty });
             card.AddText(said);
         }
@@ -152,7 +152,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
         {
             return [];
         }
-        IEnumerable<(string, string)> own = attribute.Values.Select(v => (v.Value, attribute.Driver is null ? v.Said : $"Git's own {attribute.Name} driver: {v.Said}"));
+        IEnumerable<(string, string)> own = attribute.Values.Select(v => (v.Value, attribute.Driver is null ? v.Said.English : $"Git's own {attribute.Name} driver: {v.Said.English}"));
         return attribute.Driver is { } kind && declared is not null
             ? own.Concat(declared.Where(d => d.Kind == kind).Select(d => (d.Name, $"A {kind} driver git's configuration declares ([{kind} \"{d.Name}\"])")).Order())
             : own;

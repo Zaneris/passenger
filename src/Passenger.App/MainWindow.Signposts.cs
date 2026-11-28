@@ -73,7 +73,7 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            status.Text = $"The usages of {word.Name} could not be read: {failed.Reason}";
+            status.Text = Refusals.UsagesUnread(word.Name, failed.Why).Shown;
             return;
         }
         if (counted is not [{ Places: { } places }])

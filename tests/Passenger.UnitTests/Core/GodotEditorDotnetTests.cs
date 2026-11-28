@@ -65,14 +65,14 @@ public sealed class GodotEditorDotnetTests
         Assert.Equal($"{Editor} builds no C# here: it runs on .NET 11 of {Home} but builds with {Builder}, which has no released .NET 11 SDK, so it takes the PATH's "
             + "SDK 11.0.100 through the Microsoft.Build.Locator 1.2.6 it carries, which names a .NET 11 SDK's folders without their separator, and every build finds "
             + $"no Microsoft.NET.Sdk: install the .NET 11 SDK into {GodotEditorDotnet.InstallerRoot} (Microsoft's installer puts it there), or target the game at "
-            + "net10.0, which it then runs on from there", given.WhyNot);
+            + "net10.0, which it then runs on from there", given.WhyNot?.English);
     }
 
     private void The_persons_own_DOTNET_ROOT_is_kept_and_its_failure_said_offering_no_older_target_it_would_not_take()
     {
         GodotEditorDotnet.Given given = GodotEditorDotnet.Decide(OnOwn(), game: 10, [], Editor);
         Assert.Empty(given.Variables);
-        Assert.True(given.WhyNot is { } why && why.StartsWith($"{Editor} builds no C# here", StringComparison.Ordinal) && !why.Contains("target the game", StringComparison.Ordinal),
+        Assert.True(given.WhyNot?.English is { } why && why.StartsWith($"{Editor} builds no C# here", StringComparison.Ordinal) && !why.Contains("target the game", StringComparison.Ordinal),
             $"The person's own DOTNET_ROOT breaking the build said: {given.WhyNot}");
     }
 
@@ -107,7 +107,7 @@ public sealed class GodotEditorDotnetTests
         Assert.Null(targets.WhyNot("net9.0"));
         Assert.Equal($"{Editor} runs no C# of the game here: it runs on .NET 10 of {GodotEditorDotnet.InstallerRoot}, older than the .NET 11 the game targets, and builds "
             + $"with {Builder}: install the .NET 11 SDK into {GodotEditorDotnet.InstallerRoot} (Microsoft's installer puts it there), or target the game at net10.0, "
-            + "which it then runs on from there", targets.WhyNot("net11.0"));
+            + "which it then runs on from there", targets.WhyNot("net11.0")?.English);
     }
 
     private void Through_passenger_a_game_targets_the_newer_dotnet_of_the_installation_the_editor_builds_with_which_passenger_hands_it()

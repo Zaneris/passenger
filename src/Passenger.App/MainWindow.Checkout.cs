@@ -40,10 +40,10 @@ public partial class MainWindow
         {
             return await checkout();
         }
-        (IReadOnlyList<FileChange> changes, string? unsaved) = await vcs.ChangesSavedAsync();
+        (IReadOnlyList<FileChange> changes, Words? unsaved) = await vcs.ChangesSavedAsync();
         if (unsaved is not null)
         {
-            status.Text = unsaved;
+            status.Text = unsaved.Shown;
             return new VcsOutcome(false, unsaved);
         }
         ChangesInTheWay? inTheWay = changes.Count == 0 ? null : await vcs.InTheWayAsync(target);
@@ -131,7 +131,7 @@ public partial class MainWindow
         VcsController vcs = session.Vcs;
         if (vcs.WhyNotRollback(changes) is { } refused)
         {
-            status.Text = refused;
+            status.Text = refused.Shown;
             return new VcsOutcome(false, refused);
         }
         string what = changes.Count == 1 ? changes[0].Name : $"these {Numbers.Said(changes.Count)} files";

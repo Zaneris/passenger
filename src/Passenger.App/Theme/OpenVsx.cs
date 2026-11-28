@@ -189,6 +189,9 @@ public static class OpenVsx
     }
 
     /// <summary>What an address answers, at most <paramref name="most"/> bytes, or why not.</summary>
-    private static Task<(byte[]? Bytes, string? Why)> BytesAsync(Uri address, long most, CancellationToken cancel) =>
-        OutboundHttp.ReadAsync(Http, address, most, address.ToString(), $"Open VSX has no {address.AbsolutePath}", cancel);
+    private static async Task<(byte[]? Bytes, string? Why)> BytesAsync(Uri address, long most, CancellationToken cancel)
+    {
+        (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, address, most, address.ToString(), $"Open VSX has no {address.AbsolutePath}", cancel);
+        return (bytes, why?.Shown);
+    }
 }

@@ -201,7 +201,8 @@ public sealed class NewSolutionTests : IDisposable
 
     /// <summary>New Solution's WPF Application, listed everywhere: off Windows it is marked Windows only and says before
     /// Create that it builds here but runs only on Windows; made, restored and built here (with EnableWindowsTargeting off
-    /// Windows, written into none of its files), its solution opens with the app built.</summary>
+    /// Windows, written into none of its files), its solution opens with the app built. Passenger's own WinUI App, made on
+    /// Windows alone, is listed there alone.</summary>
     private void A_WPF_app_from_New_Solution_is_marked_where_it_cannot_run_and_opens_built()
     {
         using IDisposable theme = TestsTheme();
@@ -209,6 +210,8 @@ public sealed class NewSolutionTests : IDisposable
         MainWindow window = Started();
         Ui.Click(window.Welcome.NewSolutionButton);
         NewProjectDialog dialog = Templates(window);
+        Assert.True(dialog.Templates.Any(t => t.OwnProject && t.ShortNames.Contains("winui")) == OperatingSystem.IsWindows(),
+            $"Passenger's own WinUI App is {(OperatingSystem.IsWindows() ? "not " : string.Empty)}listed here: [{string.Join(", ", dialog.Families.Select(f => f.Name))}]");
         dialog.Folder = place;
         NewServiceSetupTests.Choose(dialog, "wpf");
         Assert.True((dialog.WindowsNote is { } note && note.StartsWith("WPF runs only on Windows: Passenger builds the project here", StringComparison.Ordinal)) != OperatingSystem.IsWindows(),
@@ -547,7 +550,7 @@ public sealed class NewSolutionTests : IDisposable
         Assert.True(expected.Count > 0, $"dotnet new list listed no project templates:\n{said}");
         List<string> missing = [];
         // Those not installed, the known packages' kinds dotnet new has not got, are no row of its list, nor Passenger's own.
-        List<ProjectTemplate> unmatched = [.. dialog.Templates.Where(t => t.Pack is null && !t.GodotGame)];
+        List<ProjectTemplate> unmatched = [.. dialog.Templates.Where(t => t.Pack is null && !t.PassengersOwn)];
         foreach (Listed row in expected)
         {
             ProjectTemplate? match = unmatched.FirstOrDefault(t => t.ShortNames.SequenceEqual(row.ShortNames) && t.Languages.SequenceEqual(row.Languages)

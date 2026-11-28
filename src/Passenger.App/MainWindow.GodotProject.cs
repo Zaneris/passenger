@@ -105,7 +105,7 @@ public partial class MainWindow
             GodotFound? found = GodotLaunch.Found(setting);
             string? answer = found is null ? null : await GodotExecutables.AnswerAsync(found);
             string godot = found is null ? Capital(GodotLaunch.NotFound)
-                : (scripts ? found.WhyNotScripts : found.WhyNot) is { } why ? Capital(why)
+                : (scripts ? found.WhyNotScripts : found.WhyNot) is { } why ? Capital(why.Shown)
                 : $"Godot {(answer is null ? found.Version : GodotExecutables.ReadVersion(answer)?.Version) ?? "of a version unsaid"}{(found.Sharp is null ? string.Empty : ", a .NET build")}: {PathNames.Shown(found.Executable, null)}";
             bool runs = found is not null && (scripts ? found.WhyNotScripts : found.WhyNot) is null;
             string? version = answer is null ? null : GodotExports.TemplatesVersion(answer);

@@ -233,7 +233,7 @@ public partial class MainWindow : IdeWindow
         Editors.ForEachEditor(FollowVim);
         Editors.SaveFailed += (_, problem) => status.Text = problem;
         Editors.OpenFailed += (_, problem) => status.Text = problem;
-        Editors.Refused += (_, problem) => status.Text = problem;
+        Editors.Refused += (_, problem) => Say(problem);
         Editors.Opened += (_, document) => session.Attach(document);
         Editors.Opened += (_, document) => document.EnsuresFinalLineBreak = () => settings.EnsureFinalLineBreak;
         Editors.Opened += (_, document) => document.Decorations.SetAddresses(WrittenLink);
@@ -320,7 +320,7 @@ public partial class MainWindow : IdeWindow
             Projects = () => session.Workspace?.Projects ?? [],
         };
         assist.Navigate += (_, target) => NavigateTo(target.Path, target.Position);
-        assist.Message += (_, message) => status.Text = message;
+        assist.Message += (_, message) => status.Text = message.Shown;
         assist.Browse += (_, page) => Browse(page);
         assist.FollowLink += (_, target) => OpenLink((ToolWindows.LinkTarget)target);
         assist.FollowKeys = () => actions?.ShortcutsShown(AppActions.GoToDeclaration);
@@ -338,7 +338,7 @@ public partial class MainWindow : IdeWindow
         // Once the window has drawn, so its first frame waits for none of it.
         Opened += (_, _) => Dispatcher.UIThread.Post(assist.LayOutAhead, DispatcherPriority.Background);
         usages =new UsageHighlighting(Editors, () => session.CSharp);
-        usages.Message += (_, message) => status.Text = message;
+        usages.Message += (_, message) => status.Text = message.Shown;
         Bottom.Problems.Chosen += (_, problem) =>
         {
             if (problem.Path is { } path)
@@ -1086,7 +1086,7 @@ public partial class MainWindow : IdeWindow
     {
         if (State.StateFile.TakeUnsaid(StateFolder) is { Count: > 0 } said)
         {
-            Say(string.Join("; ", said.Select(s => s.Said)), SetAsidePlace(said[0].Kept));
+            Say(said.Skip(1).Aggregate(said[0].Said, (all, next) => Clauses.Then(all, next.Said)), SetAsidePlace(said[0].Kept));
         }
     }
 

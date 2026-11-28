@@ -33,8 +33,8 @@ public sealed class ThemeVariantsTests
             </ResourceDictionary>
             """;
         XamlFile file = XamlFiles.Indexed("Palette.axaml", Palette, AvaloniaDialect.Instance);
-        XamlDiagnostic warning = Assert.Single(ThemeVariants.Of(file), d => d.Message.StartsWith("'Accent'", StringComparison.Ordinal));
-        Assert.Equal("'Accent' is defined for Dark but not for Light", warning.Message);
+        XamlDiagnostic warning = Assert.Single(ThemeVariants.Of(file), d => d.Message.English.StartsWith("'Accent'", StringComparison.Ordinal));
+        Assert.Equal("'Accent' is defined for Dark but not for Light", warning.Message.English);
         XamlFix fix = Assert.Single(warning.Fixes);
         Assert.Equal("Add 'Accent' to Light", fix.Title);
         string fixedText = XamlFiles.Applied(Palette, fix.Edits(Palette));
@@ -64,7 +64,7 @@ public sealed class ThemeVariantsTests
             </ResourceDictionary>
             """;
         XamlFile file = XamlFiles.Indexed("Palette.axaml", Palette, AvaloniaDialect.Instance);
-        List<string> warnings = [.. ThemeVariants.Of(file).Select(d => d.Message)];
+        List<string> warnings = [.. ThemeVariants.Of(file).Select(d => d.Message.English)];
         Assert.True(warnings is ["'Muted' is defined for Dark but not for Light"],
             $"Dictionaries keyed by x:Static variants were warned of as {string.Join("; ", warnings)}, so every key they share reads as missing from variants named as written");
         XamlFileSummary own = file.Project.Files[file.Path];

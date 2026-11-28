@@ -39,13 +39,13 @@ public class CommitSignatureTests
         }.Select(fields => string.Join('\u001f', fields) + "\u001e\n"));
         Dictionary<string, CommitSignature> verdicts = CommitSignature.Verdicts(output, formats, "error: cannot run gpg: No such file or directory\n");
         Assert.Equal(4, verdicts.Count);
-        Assert.Equal((SignatureState.Good, "Good SSH signature by me@example.org, key SHA256:abc"), (verdicts["1111"].State, verdicts["1111"].Said));
+        Assert.Equal((SignatureState.Good, "Good SSH signature by me@example.org, key SHA256:abc"), (verdicts["1111"].State, verdicts["1111"].Said.English));
         Assert.Equal((SignatureState.Unverified, "Unverified SSH signature, key SHA256:def: no allowed signers file lists its signer"),
-            (verdicts["2222"].State, verdicts["2222"].Said));
+            (verdicts["2222"].State, verdicts["2222"].Said.English));
         Assert.Equal((SignatureState.Unverified, "Unverified GPG signature: git could not check it, as cannot run gpg: No such file or directory"),
-            (verdicts["3333"].State, verdicts["3333"].Said));
+            (verdicts["3333"].State, verdicts["3333"].Said.English));
         Assert.Equal((SignatureState.Bad, "Bad GPG signature by Me <me@example.org>, key 0123ABCD: the commit is not what was signed"),
-            (verdicts["4444"].State, verdicts["4444"].Said));
+            (verdicts["4444"].State, verdicts["4444"].Said.English));
     }
 
     private static string Object(string hash, string body) => $"{hash} commit {Encoding.UTF8.GetByteCount(body)}\n{body}\n";

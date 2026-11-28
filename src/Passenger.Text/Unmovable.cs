@@ -18,7 +18,7 @@ public static class Unmovable
 
     /// <summary>Why the file at a path cannot be renamed now, naming it; null when nothing stands in the way that can be
     /// told beforehand (one not there is left for the rename itself to say).</summary>
-    public static string? Why(string path)
+    public static Words? Why(string path)
     {
         string name = Path.GetFileName(path);
         if (OperatingSystem.IsWindows())
@@ -26,15 +26,15 @@ public static class Unmovable
             using SafeFileHandle handle = Kernel32.CreateFile(path, DeleteAccess, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero, FileMode.Open, BackupSemantics, IntPtr.Zero);
             return handle.IsInvalid ? Marshal.GetLastPInvokeError() switch
             {
-                SharingViolation => $"{name} is open in another program, which keeps it from being renamed",
-                AccessDenied => $"{name} may not be renamed here: access is denied",
+                SharingViolation => TextWords.HeldByAnotherProgram(name),
+                AccessDenied => TextWords.RenameDenied(name),
                 _ => null,
             } : null;
         }
         string folder = Path.GetDirectoryName(path)!;
         return Libc.Access(folder, Libc.MayWrite | Libc.MaySearch) == 0 ? null : Marshal.GetLastPInvokeError() switch
         {
-            PermissionDenied or ReadOnlyVolume => $"{name} cannot be renamed, as its folder {Path.GetFileName(folder)} may not be written in",
+            PermissionDenied or ReadOnlyVolume => TextWords.FolderNotWritable(name, Path.GetFileName(folder)),
             _ => null,
         };
     }

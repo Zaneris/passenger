@@ -337,11 +337,11 @@ public sealed partial class BuildRunController
         session.Containers.StartedProject(plan.Compose, run.Engine);
         session.ContainerRun = run;
         RunningChanged?.Invoke(this, EventArgs.Empty);
-        List<string> notes = run.Notes;
+        List<Words> notes = run.Notes;
         notes.AddRange(plan.Notes);
         if (overHttp is not null)
         {
-            notes.Add(overHttp.Shown);
+            notes.Add(overHttp);
         }
         Words? failed = null;
         try
@@ -406,7 +406,7 @@ public sealed partial class BuildRunController
         int others = plan.Backing.Count(plan.Touched.Contains);
         Words up = plan.Mode == ContainerMode.Images ? LaunchWords.ContainersUpImages(how: kind, started: what, count: plan.Running.Count(), others: others)
             : LaunchWords.ContainersUp(how: kind, started: what, count: plan.Running.Count(), others: others);
-        parts.Say(notes.Count > 0 ? LaunchWords.Noted(up, string.Join("; ", notes)) : up,
+        parts.Say(notes.Count > 0 ? LaunchWords.Noted(up, notes.Aggregate(Clauses.Then)) : up,
             // What dev-certs said of a certificate that did not come is in the Run window.
             unexported ? StatusPlace.Window(parts.Dock, ToolWindowIds.Run) : null);
         parts.Reveal?.Invoke(plan.ProjectName);

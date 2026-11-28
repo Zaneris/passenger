@@ -30,7 +30,7 @@ public sealed class ModulesView : DockPanel
 
     public ModulesView()
     {
-        filter.TextChanged += (_, _) => List();
+        TypedText.Hear(filter, List);
         filter.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Down && list!.ItemCount > 0)

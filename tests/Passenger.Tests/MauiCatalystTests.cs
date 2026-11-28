@@ -318,7 +318,7 @@ public sealed class MauiCatalystTests : McpRig
             VariableNode self = window.BottomPanel.Debug.Tree.Rows.First(r => r.Depth == 0 && r.Name == "this");
             Assert.True(Dap.MemoryAddresses.TryParse(self.MemoryReference, out ulong selfAt), $"The page's row names no address for Memory: {self.Value}");
             window.DebugWindow.VariablesList.SelectedItem = self;
-            Ui.ChooseFromMenu(window.DebugWindow.VariablesList, VariablesList.ViewMemory);
+            Ui.ChooseFromMenu(window.DebugWindow.VariablesList, VariablesList.ViewMemory.English);
             Passenger.App.ToolWindows.DebugMemoryView memory = window.DebugWindow.GetVisualDescendants().OfType<Passenger.App.ToolWindows.DebugMemoryView>().Single();
             string selfBytes = Dap.MemoryAddresses.Show(selfAt);
             Ui.WaitFor(() => memory.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible

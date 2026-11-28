@@ -8,7 +8,7 @@ namespace Passenger.Core;
 /// in it but the request, what its caller adds and a User-Agent naming Passenger and its version; no cookie an earlier
 /// answer set and no trace header from an activity that happens to be current; an answer read whole held to the most
 /// its client takes; and a request to this machine never through a proxy the environment names (<see cref="Proxy"/>).</summary>
-public static class OutboundHttp
+public static partial class OutboundHttp
 {
     /// <summary>The proxy a request Passenger makes goes through: where the environment names one (<c>http_proxy</c>,
     /// <c>https_proxy</c> or <c>all_proxy</c>, in either case), which .NET asks for every host <c>no_proxy</c> leaves out,
@@ -64,12 +64,12 @@ public static class OutboundHttp
     /// <summary>What an address answers, read whole through <paramref name="client"/> and held to <paramref name="most"/>
     /// bytes, refused unread where its length says more; else why not: <paramref name="missing"/> where it answers 404, its
     /// size where past the most (<paramref name="named"/> naming it), its status, or why no answer came.</summary>
-    public static Task<(byte[]? Bytes, string? Why)> ReadAsync(HttpClient client, Uri address, long most, string named, string missing, CancellationToken cancel) =>
+    public static Task<(byte[]? Bytes, Words? Why)> ReadAsync(HttpClient client, Uri address, long most, Words named, Words missing, CancellationToken cancel) =>
         ReadAsync(client, address, most, named, missing, accepting: null, cancel);
 
     /// <summary>What an address answers as <see cref="ReadAsync(HttpClient, Uri, long, string, string, CancellationToken)"/>
     /// reads it, the request asking for <paramref name="accepting"/>'s media type where one is given (GitHub's API's own).</summary>
-    public static async Task<(byte[]? Bytes, string? Why)> ReadAsync(HttpClient client, Uri address, long most, string named, string missing, string? accepting, CancellationToken cancel)
+    public static async Task<(byte[]? Bytes, Words? Why)> ReadAsync(HttpClient client, Uri address, long most, Words named, Words missing, string? accepting, CancellationToken cancel)
     {
         try
         {
@@ -85,23 +85,23 @@ public static class OutboundHttp
             }
             if (!response.IsSuccessStatusCode)
             {
-                return (null, $"{address} answers {(int)response.StatusCode} {response.ReasonPhrase}");
+                return (null, Answers(address.ToString(), ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture), response.ReasonPhrase ?? string.Empty));
             }
             if (response.Content.Headers.ContentLength is > 0 and var length && length > most)
             {
-                return (null, $"{named} is {Sizes.Said(length)}, more than the {Sizes.Said(most)} Passenger reads");
+                return (null, TooLarge(named, Sizes.Words(length), Sizes.Words(most)));
             }
             Stream stream = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
             await using (stream.ConfigureAwait(false))
             {
                 return await Streams.BoundedAsync(stream, most, cancel).ConfigureAwait(false) is { } bytes
                     ? (bytes, null)
-                    : (null, $"{named} is more than the {Sizes.Said(most)} Passenger reads");
+                    : (null, MoreThan(named, Sizes.Words(most)));
             }
         }
         catch (Exception error) when (error is HttpRequestException or IOException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
         {
-            return (null, $"{address} could not be read: {(error is TaskCanceledException ? $"no answer in {Durations.Said(client.Timeout)}" : error.Message)}");
+            return (null, error is TaskCanceledException ? NoAnswerIn(address.ToString(), Durations.Words(client.Timeout)) : Unread(address.ToString(), error.Message));
         }
     }
 

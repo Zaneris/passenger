@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
@@ -34,7 +35,7 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     public SearchQuery? Highlight { get; init; }
 
     /// <summary>Words for the host's status bar: a search's wrap or failure, an ex command's answer or refusal.</summary>
-    public string? Message { get; init; }
+    public Words? Message { get; init; }
 
     public bool MessageIsError { get; init; }
 
@@ -56,8 +57,8 @@ public sealed partial class Vim(VimRegisters registers)
 {
     /// <summary>The keys with Ctrl normal and visual mode take, and what each does there, which Settings may give to the
     /// keymap instead.</summary>
-    public static readonly IReadOnlyList<(string Key, string Does)> CtrlKeys =
-        [(VimKeys.CtrlR, "Redo"), (VimKeys.CtrlV, "Visual block mode"), (VimKeys.CtrlO, "Back to the place before"), (VimKeys.CtrlI, "On to the place after")];
+    public static readonly IReadOnlyList<(string Key, Words Does)> CtrlKeys =
+        [(VimKeys.CtrlR, VimWords.CtrlRDoes), (VimKeys.CtrlV, VimWords.CtrlVDoes), (VimKeys.CtrlO, VimWords.CtrlODoes), (VimKeys.CtrlI, VimWords.CtrlIDoes)];
 
     /// <summary>The most undos or redos a count asks for at once: the window queues each apart.</summary>
     private const int MostRepeated = 1000;
@@ -317,7 +318,7 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>A change the text refuses (a file shown read-only), as Vim refuses a change where the buffer may not be
     /// changed: nothing changed, kept for . or written to a register, its words said, and the carets where given (at the
     /// start of what an operator took, as Vim leaves them).</summary>
-    private static VimResult Refused(string why, SelectionSet? carets = null) => new(true, carets) { Message = why.Length > 0 ? why : null, MessageIsError = true };
+    private static VimResult Refused(Words why, SelectionSet? carets = null) => new(true, carets) { Message = why.IsEmpty ? null : why, MessageIsError = true };
 
     /// <summary>The put a p or P from + or * asked for, with the clipboard's text the editor read.</summary>
     public VimResult PutClipboard(string clipboard, TextSnapshot text, SelectionSet selections, IVimView? view = null)

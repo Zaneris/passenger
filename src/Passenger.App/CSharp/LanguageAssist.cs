@@ -286,11 +286,12 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
 /// <summary>What a hover card is given, part by part: the window's card shows each, an agent reads them as text.</summary>
 internal interface IHoverCard
 {
-    /// <summary>Code, as written, coloured as its language is in the editor; plain for none.</summary>
-    void AddCode(string code, Languages.Language? language = null);
+    /// <summary>Code, as written, coloured as its language is in the editor; plain for none. Words in it are the person's
+    /// language on the window's card and English on an agent's.</summary>
+    void AddCode(Words code, Languages.Language? language = null);
 
-    /// <summary>Words.</summary>
-    void AddText(string text);
+    /// <summary>Words, the person's language on the window's card and English on an agent's.</summary>
+    void AddText(Words text);
 
     /// <summary>What a language server says of a place.</summary>
     void AddHover(Hover hover, bool csharp = false);

@@ -145,8 +145,8 @@ public sealed class MauiTemplateRunTests
             string[] apple = [.. heads.Select(FrameworkNames.PlatformOf).OfType<string>().Where(MobilePlatforms.IsApple).Select(MobilePlatforms.Named)];
             Assert.Equal(onMac || apple.Length == 0 ? [] : [$"MauiApp1: {string.Join(", ", apple)}"],
                 want.AppleAppsOffMac.Select(p => $"{p.Project}: {string.Join(", ", p.Platforms)}"));
-            Assert.Equal(want.Said, window.MobileSaid);
-            string? said = (want with { AppleAppsOffMac = [] }).Said;
+            Assert.Equal(want.Said?.English, window.MobileSaid);
+            string? said = (want with { AppleAppsOffMac = [] }).Said?.English;
             Assert.True(window.Perform(AppActions.Build), $"The app's build could not begin: {window.Status}");
             Ui.WaitFor(() => !window.IsBuilding, () => $"the app's build to end: {window.Status}", Slow);
             bool built = window.Status?.StartsWith("Build succeeded", StringComparison.Ordinal) == true;

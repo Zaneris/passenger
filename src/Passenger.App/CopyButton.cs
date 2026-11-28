@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -8,20 +10,17 @@ namespace Passenger.App;
 /// another button of its group copies, when it says its own words again. UiRulesTests fails one built by hand.</summary>
 public sealed class CopyButton : Button
 {
-    /// <summary>What the button says once it copied.</summary>
-    public const string Copied = "Copied";
-
-    private readonly string label;
+    private readonly Words label;
     private readonly List<CopyButton>? group;
     private string? text;
 
     /// <param name="label">What the button says until it copies.</param>
     /// <param name="group">The buttons copying beside it, of which only the last to copy says Copied; it joins them.</param>
-    public CopyButton(string label, List<CopyButton>? group = null)
+    public CopyButton(Words label, List<CopyButton>? group = null)
     {
         this.label = label;
         this.group = group;
-        Content = label;
+        ShownWords.Set(this, ContentProperty, label);
         group?.Add(this);
         Click += (_, _) => IdeErrors.Observe(CopyAsync());
     }
@@ -36,7 +35,7 @@ public sealed class CopyButton : Button
         set
         {
             text = value;
-            Content = label;
+            ShownWords.Set(this, ContentProperty, label);
         }
     }
 
@@ -49,8 +48,8 @@ public sealed class CopyButton : Button
         await ListMenus.CopyAsync(this, copied);
         foreach (CopyButton other in group ?? [])
         {
-            other.Content = other.label;
+            ShownWords.Set(other, ContentProperty, other.label);
         }
-        Content = Copied;
+        ShownWords.Set(this, ContentProperty, SharedWords.CopyDone);
     }
 }

@@ -136,40 +136,40 @@ internal sealed partial class CodeActions
     /// call changed, as one command.</summary>
     public Task<RefactorOutcome> ChangeSignatureAsync(OpenDocument document, int offset, Signature signature, string method, string returnType, IReadOnlyList<ParameterChange> parameters,
         Patience? patience = null) =>
-        MakeAsync("Change Signature", document, offset,
+        MakeAsync(ActionTitles.ChangeSignature.TrimmedEnd('…'), document, offset,
             lsp => lsp.ExtensionAsync<Refactored>(Handlers.ChangeSignature, new SignatureChange(lsp.PlaceOf(offset), method, returnType, parameters)),
-            files => $"Changed the signature of {signature.Container}{(signature.Kind == "method" ? "." + method : string.Empty)} in {Plural.Of(files, "file")}", patience);
+            files => AssistWords.SignatureChanged(Words.Verbatim(signature.Kind == "method" ? $"{signature.Container}.{method}" : signature.Container), files), patience);
 
     /// <summary>Extract Interface from the type at an offset: an interface of this name, in a new file of this name beside
     /// the type's, of the members chosen by their ids, which the type then implements.</summary>
     public Task<RefactorOutcome> ExtractInterfaceAsync(OpenDocument document, int offset, InterfaceSource source, string name, string file, IReadOnlyList<string> members,
         Patience? patience = null) =>
-        MakeAsync("Extract Interface", document, offset,
+        MakeAsync(ActionTitles.ExtractInterface.TrimmedEnd('…'), document, offset,
             lsp => lsp.ExtensionAsync<Refactored>(Handlers.ExtractInterface, new InterfaceExtraction(lsp.PlaceOf(offset), name, file, members)),
-            _ => $"Extracted the interface {name} from {source.Type} to {file}", patience);
+            _ => AssistWords.InterfaceExtracted(Words.Verbatim(name), Words.Verbatim(source.Type), Words.Verbatim(file)), patience);
 
     /// <summary>Move to Another File: the type at an offset into a new file of this name beside its own.</summary>
     public Task<RefactorOutcome> MoveTypeToFileAsync(OpenDocument document, int offset, TypeSource type, string file, Patience? patience = null) =>
-        MakeAsync("Move to Another File", document, offset,
+        MakeAsync(AssistWords.MoveToAnotherFile, document, offset,
             lsp => lsp.ExtensionAsync<Refactored>(Handlers.MoveTypeToFile, new TypeToFile(lsp.PlaceOf(offset), file)),
-            _ => $"Moved {type.Kind} {type.Name} to {file}", patience);
+            _ => AssistWords.MovedToFile(Words.Verbatim(type.Kind), Words.Verbatim(type.Name), Words.Verbatim(file)), patience);
 
     /// <summary>Move to Namespace: the type at an offset into this namespace, the files that use it following.</summary>
     public Task<RefactorOutcome> MoveTypeToNamespaceAsync(OpenDocument document, int offset, TypeSource type, string space, Patience? patience = null) =>
-        MakeAsync("Move to Namespace", document, offset,
+        MakeAsync(AssistWords.MoveToNamespace, document, offset,
             lsp => lsp.ExtensionAsync<Refactored>(Handlers.MoveTypeToNamespace, new TypeToNamespace(lsp.PlaceOf(offset), space)),
-            files => $"Moved {type.Kind} {type.Name} to namespace {space} in {Plural.Of(files, "file")}", patience);
+            files => AssistWords.MovedToNamespace(Words.Verbatim(type.Kind), Words.Verbatim(type.Name), Words.Verbatim(space), files), patience);
 
     /// <summary>Pull Members Up (into the base type whose id is the target) or Push Members Down (into each derived class
     /// whose id is a line of it): the members chosen by their ids, those listed as made abstract left abstract where they
     /// stay.</summary>
     public Task<RefactorOutcome> MoveMembersAsync(OpenDocument document, int offset, Hierarchy hierarchy, bool up, string target, IReadOnlyList<string> members, IReadOnlyList<string> made,
         Patience? patience = null) =>
-        MakeAsync(up ? "Pull Members Up" : "Push Members Down", document, offset,
+        MakeAsync((up ? ActionTitles.PullMembersUp : ActionTitles.PushMembersDown).TrimmedEnd('…'), document, offset,
             lsp => lsp.ExtensionAsync<Refactored>(up ? Handlers.PullMembersUp : Handlers.PushMembersDown, new MembersMove(lsp.PlaceOf(offset), target, members, made)),
             files => up
-                ? $"Pulled {Plural.Of(members.Count, "member")} of {hierarchy.Type} up to {hierarchy.Bases.FirstOrDefault(b => b.Id == target)?.Text ?? target}"
-                : $"Pushed {Plural.Of(members.Count, "member")} of {hierarchy.Type} down to {Plural.Of(target.Split('\n').Length, "class", "classes")}", patience);
+                ? AssistWords.MembersPulledUp(members.Count, Words.Verbatim(hierarchy.Type), Words.Verbatim(hierarchy.Bases.FirstOrDefault(b => b.Id == target)?.Text ?? target))
+                : AssistWords.MembersPushedDown(members.Count, Words.Verbatim(hierarchy.Type), target.Split('\n').Length), patience);
 
     /// <summary>What Passenger's extension says is at the caret for a refactoring, with the file and the caret followed from
     /// now; null, said in the status bar, when the server cannot be asked.</summary>
@@ -240,26 +240,26 @@ internal sealed partial class CodeActions
     /// at <paramref name="offset"/> reaches are in them. What it came to once the files not open it wrote have landed (<see
     /// cref="WorkspaceEdits.LandedAsync"/>): the files it changed and what to say of it, or why it was not made, a
     /// refusal for files the server had yet to read told its command's <paramref name="patience"/>.</summary>
-    internal async Task<RefactorOutcome> MakeAsync(string name, OpenDocument document, int offset, Func<LspDocument, Task<Refactored>> ask, Func<int, string> done, Patience? patience)
+    internal async Task<RefactorOutcome> MakeAsync(Words name, OpenDocument document, int offset, Func<LspDocument, Task<Refactored>> ask, Func<int, Words> done, Patience? patience)
     {
         try
         {
             int version = document.Text.Version;
             if (await context.TakenInAsync(document, () => offset) is { } unloaded)
             {
-                return RefactorOutcome.Refused($"{name} was not applied: {unloaded}");
+                return RefactorOutcome.Refused(Refusals.NotApplied(name, Words.Verbatim(unloaded)));
             }
             // The place it was given is in the text as it was before the wait.
             if (document.Text.Version != version)
             {
-                return RefactorOutcome.Refused($"{name} was not applied: {document.Name} changed while the C# language server took in the files just made; try again");
+                return RefactorOutcome.Refused(Refusals.NotAppliedChangedWhileTakenIn(name, Words.Verbatim(document.Name)));
             }
             LspDocument lsp = context.Now(document);
             return await MadeAsync(name, lsp, () => ask(lsp), done, patience);
         }
         catch (LanguageServerFailed failed)
         {
-            return RefactorOutcome.Refused($"{name} failed: {failed.Reason}");
+            return RefactorOutcome.Refused(SharedWords.Failed(name, failed.Why));
         }
         catch (WorkspaceEditFailed failed)
         {
@@ -267,10 +267,10 @@ internal sealed partial class CodeActions
         }
     }
 
-    /// <summary>As <see cref="MakeAsync(string, OpenDocument, int, Func{LspDocument, Task{Refactored}}, Func{int, string}, Patience?)"/>,
+    /// <summary>As <see cref="MakeAsync(Words, OpenDocument, int, Func{LspDocument, Task{Refactored}}, Func{int, Words}, Patience?)"/>,
     /// for a refactoring asked of the solution rather than of a file open (a Godot scene's fix made in its script): every file
     /// it reaches written as the server read it.</summary>
-    internal async Task<RefactorOutcome> MakeAsync(string name, Func<Task<Refactored>> ask, Func<int, string> done, Patience? patience)
+    internal async Task<RefactorOutcome> MakeAsync(Words name, Func<Task<Refactored>> ask, Func<int, Words> done, Patience? patience)
     {
         try
         {
@@ -278,7 +278,7 @@ internal sealed partial class CodeActions
         }
         catch (LanguageServerFailed failed)
         {
-            return RefactorOutcome.Refused($"{name} failed: {failed.Reason}");
+            return RefactorOutcome.Refused(SharedWords.Failed(name, failed.Why));
         }
         catch (WorkspaceEditFailed failed)
         {
@@ -288,7 +288,7 @@ internal sealed partial class CodeActions
 
     /// <summary>The extension's answer applied as one command, held to what the server read of the files it reaches
     /// (<paramref name="lsp"/>'s texts, where one is open, are told it).</summary>
-    private async Task<RefactorOutcome> MadeAsync(string name, LspDocument? lsp, Func<Task<Refactored>> ask, Func<int, string> done, Patience? patience)
+    private async Task<RefactorOutcome> MadeAsync(Words name, LspDocument? lsp, Func<Task<Refactored>> ask, Func<int, Words> done, Patience? patience)
     {
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         Refactored made = await ask();
@@ -298,12 +298,12 @@ internal sealed partial class CodeActions
         }
         if (made.Changes.Count == 0)
         {
-            return new RefactorOutcome($"{name} changed nothing", null, [], []);
+            return new RefactorOutcome(AssistWords.ChangedNothing(name), null, [], []);
         }
         System.Text.Json.JsonElement edit = RoslynExtension.WorkspaceEdit(made);
         if (await WorkspaceEdits.StaleAsync(context.Editors, lsp, edit, asked.Since, patience) is { } stale)
         {
-            return RefactorOutcome.Refused($"{name} was not applied: {stale}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(name, Words.Verbatim(stale)));
         }
         List<string> dropped = [];
         Func<string, TextSnapshot?> texts = WorkspaceEdits.Answered(context.Editors, asked);
@@ -314,9 +314,9 @@ internal sealed partial class CodeActions
             () => WorkspaceEdits.ApplyAsCommand(context.Editors, edit, recording, asked, dropped));
         await WorkspaceEdits.LandedAsync(recording, said => context.Say(said));
         // Counted by file: a file made is its creation and its text, which the edit counts apart.
-        string said = Refusals.EditedMeanwhile(done(made.Changes.Count - dropped.Count), dropped)
-            + (unchanged.Count > 0 ? $", but left {Plural.Of(unchanged.Count, "use")} as {Plural.Agreeing(unchanged.Count, "it was", "they were")}: "
-                + string.Join("; ", unchanged.Select(use => $"{Path.GetFileName(use.Path)}:{use.Line}, {use.Why}")) : string.Empty);
+        Words edited = Refusals.EditedMeanwhile(done(made.Changes.Count - dropped.Count), dropped);
+        Words said = unchanged.Count == 0 ? edited
+            : AssistWords.UsesLeft(edited, unchanged.Count, Words.Verbatim(string.Join("; ", unchanged.Select(use => $"{Path.GetFileName(use.Path)}:{use.Line}, {use.Why}"))));
         return new RefactorOutcome(said, null, files, dropped) { Unchanged = unchanged };
     }
 

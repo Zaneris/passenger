@@ -105,12 +105,12 @@ public sealed partial class BuildRunController
             if (request.Registry is { } registry)
             {
                 work.Say(BuildWords.LookingForLogin(registry));
-                if (await RegistryLogins.WhyNotAsync(registry, work.Stopping) is { } none)
+                if (await RegistryLogins.LookedInAsync(registry, work.Stopping) is { } looked)
                 {
                     work.Say(BuildWords.AskingForLogin(registry));
                     if (await RegistryLogins.AsksForLoginAsync(registry, work.Stopping))
                     {
-                        return (null, BuildWords.NotPushed(request.Shown, none));
+                        return (null, BuildWords.NotPushed(request.Shown, ContainerWords.NoDockerLogin(RegistryLogins.HostOf(registry), looked)));
                     }
                 }
             }
@@ -163,7 +163,7 @@ public sealed partial class BuildRunController
             }
             if (Aspire.DeployLogins.Missing(request.Needs, engineProblem) is { } missing)
             {
-                Words why = BuildWords.StepNotRun(request.Shown, request.Step, missing);
+                Words why = BuildWords.StepNotRun(request.Shown, Aspire.DeployLoginWords.Of([request.Step], missing));
                 work.Tell(false, why);
                 work.Dispose();
                 return Said(new BuildOutcome(BuildStatus.Refused, why));

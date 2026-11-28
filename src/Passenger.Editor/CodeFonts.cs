@@ -24,9 +24,6 @@ public static class CodeFonts
 
     private static readonly ConcurrentDictionary<string, bool> Monospaced = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Why an installed family gives no font, as words after it, where the platform cannot read its tables.</summary>
-    public const string UnreadableWhy = "is a font Passenger cannot draw: its tables can't be read";
-
     /// <summary>The platform's measure of a family, by name, given the characters to measure; null until the app gives one.</summary>
     private static Func<string, string, bool>? measure;
 
@@ -60,10 +57,10 @@ public static class CodeFonts
     }
 
     /// <summary>Why a name gives no code font, as words after it; null when it gives one.</summary>
-    public static string? WhyNot(string name) => Named(name) is not null ? null
-        : Installed(name.Trim()) is null ? "is not a font installed on this computer"
-        : !IsReadable(name.Trim()) ? UnreadableWhy
-        : "is not monospaced: code's columns need every character one width";
+    public static Words? WhyNot(string name) => Named(name) is not null ? null
+        : Installed(name.Trim()) is null ? FontWords.NotInstalled
+        : !IsReadable(name.Trim()) ? FontWords.Unreadable
+        : FontWords.NotMonospaced;
 
     /// <summary>Whether a family of the name is installed, monospaced or not.</summary>
     public static bool IsInstalled(string name) => Installed(name.Trim()) is not null;

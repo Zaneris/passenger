@@ -94,8 +94,11 @@ public sealed class OutboundHttpTests
             });
         });
         using HttpClient client = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: 1024 * 1024);
-        async Task<(byte[]? Bytes, string? Why)> Read(string path) =>
-            await OutboundHttp.ReadAsync(client, new Uri($"{host.Root}{path}"), 1024 * 1024, path[1..], "it is not there", TestContext.Current.CancellationToken);
+        async Task<(byte[]? Bytes, string? Why)> Read(string path)
+        {
+            (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(client, new Uri($"{host.Root}{path}"), 1024 * 1024, path[1..], "it is not there", TestContext.Current.CancellationToken);
+            return (bytes, why?.English);
+        }
 
         Assert.Equal((null, "told is 1.2 MB, more than the 1 MB Passenger reads"), await Read("/told"));
         Assert.Equal((null, "untold is more than the 1 MB Passenger reads"), await Read("/untold"));
@@ -104,15 +107,15 @@ public sealed class OutboundHttpTests
     }
 
     /// <summary>What Source Link said of each file it could not give, on the thread it said it.</summary>
-    private sealed class Heard : IProgress<string>
+    private sealed class Heard : IProgress<Words>
     {
         private readonly List<string> lines = [];
 
-        public void Report(string value)
+        public void Report(Words value)
         {
             lock (lines)
             {
-                lines.Add(value);
+                lines.Add(value.English);
             }
         }
 

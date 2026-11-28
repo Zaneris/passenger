@@ -28,4 +28,1893 @@
     <value>Search Git actions</value>
     <comment>VCS Operations' search field.</comment>
   </data>
+  <data name="RollingBackChange" xml:space="preserve">
+    <value>Rolling back the change at the caret…</value>
+    <comment>Rollback Lines' stage while it works.</comment>
+  </data>
+  <data name="GitBusy" xml:space="preserve">
+    <value>Git is still busy with the last change</value>
+    <comment>Why a Git change is refused: another is still running.</comment>
+  </data>
+  <data name="AlreadyUnderWay" xml:space="preserve">
+    <value>Already under way</value>
+    <comment>Why a Git operation is refused: one of its kind is under way already.</comment>
+  </data>
+  <data name="WorksAloneUntrusted" xml:space="preserve">
+    <value>Git works on {root} alone while it is not trusted: the repository's settings name its working tree at {named}</value>
+    <comment>The status bar as a folder not trusted opens: {root} is the repository's top, {named} the working tree its settings name.</comment>
+  </data>
+  <data name="WritingGitIgnore" xml:space="preserve">
+    <value>Writing .gitignore…</value>
+    <comment>Create Git Repository's stage as it writes the .gitignore.</comment>
+  </data>
+  <data name="CreatingRepository" xml:space="preserve">
+    <value>Creating the Git repository…</value>
+    <comment>Create Git Repository's stage as git makes the repository.</comment>
+  </data>
+  <data name="NoRepositoryCreated" xml:space="preserve">
+    <value>No Git repository was created: {why}</value>
+    <comment>Create Git Repository failed; {why} is git's words.</comment>
+  </data>
+  <data name="CreatedRepository" xml:space="preserve">
+    <value>Created a Git repository in {folder}</value>
+    <comment>What Create Git Repository did; {folder} is the folder's name.</comment>
+  </data>
+  <data name="CreatedRepositoryNoIgnore" xml:space="preserve">
+    <value>Created a Git repository in {folder}, with no .gitignore: {why}</value>
+    <comment>What Create Git Repository did, its .gitignore not written; {why} says why.</comment>
+  </data>
+  <data name="NotCommittedYet" xml:space="preserve">
+    <value>Not committed yet</value>
+    <comment>Annotate's label for lines no commit holds.</comment>
+  </data>
+  <data name="CommitDuringRebase" xml:space="preserve">
+    <value>{underWay}: Continue Rebase commits what is resolved and goes on, or Abort Rebase ends it</value>
+    <comment>Why Commit is refused while a rebase is stopped for conflicts; {underWay} says what is under way (Rebasing feature onto main).</comment>
+  </data>
+  <data name="CommittingFiles" xml:space="preserve">
+    <value>Committing {count, plural, one {# file} other {# files}}…</value>
+    <comment>Commit's stage while git commits.</comment>
+  </data>
+  <data name="MovesCommittedNotRest" xml:space="preserve">
+    <value>The moves were committed as {commit}, but not the rest: {why}</value>
+    <comment>A commit of moves first was made ({commit}, its short hash) but the rest failed; {why} is why.</comment>
+  </data>
+  <data name="Committed" xml:space="preserve">
+    <value>{count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</value>
+    <comment>What a commit did; {message} is the commit message's first line.</comment>
+  </data>
+  <data name="CommittedMovesFirst" xml:space="preserve">
+    <value>{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</value>
+    <comment>What a commit of moves first then the rest did; {message} is the commit message's first line.</comment>
+  </data>
+  <data name="PushingBranch" xml:space="preserve">
+    <value>Pushing {branch}…</value>
+    <comment>Push's stage.</comment>
+  </data>
+  <data name="DetachedNoPush" xml:space="preserve">
+    <value>A detached head has no branch to push</value>
+    <comment>Why Push is refused: no branch is checked out.</comment>
+  </data>
+  <data name="PushStopped" xml:space="preserve">
+    <value>Push stopped</value>
+    <comment>Push was stopped.</comment>
+  </data>
+  <data name="PushedBranch" xml:space="preserve">
+    <value>Pushed {branch}</value>
+    <comment>What Push did.</comment>
+  </data>
+  <data name="PushFailed" xml:space="preserve">
+    <value>Push failed: {why}</value>
+    <comment>Push failed; {why} is git's words.</comment>
+  </data>
+  <data name="NoRemoteToPush" xml:space="preserve">
+    <value>No remote to push {branch} to: the repository has none</value>
+    <comment>Why Push is refused: no remote.</comment>
+  </data>
+  <data name="SeveralRemotesToPush" xml:space="preserve">
+    <value>{branch} tracks no remote's branch, and there are {count, plural, one {# remote} other {# remotes}} to push it to ({remotes}): Push… in the window asks which</value>
+    <comment>Why an agent's Push is refused: several remotes, none tracked; {remotes} lists them.</comment>
+  </data>
+  <data name="PushBranchTo" xml:space="preserve">
+    <value>Push {branch} to</value>
+    <comment>The question choosing which remote a branch is pushed to.</comment>
+  </data>
+  <data name="NotPushedNoRemote" xml:space="preserve">
+    <value>{branch} was not pushed: no remote was chosen</value>
+    <comment>Push was not done: the person chose no remote.</comment>
+  </data>
+  <data name="UnmergedBeforeUpdate" xml:space="preserve">
+    <value>Unmerged files detected. These conflicts must be resolved before update.</value>
+    <comment>Why Update Project is refused: files in conflict.</comment>
+  </data>
+  <data name="UpdatingBranch" xml:space="preserve">
+    <value>Updating {branch}…</value>
+    <comment>Update's stage.</comment>
+  </data>
+  <data name="DetachedNoUpdate" xml:space="preserve">
+    <value>A detached head has no branch to update</value>
+    <comment>Why Update Project is refused: no branch is checked out.</comment>
+  </data>
+  <data name="UpdateStopped" xml:space="preserve">
+    <value>Update stopped</value>
+    <comment>Update was stopped.</comment>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>Update failed: {why}</value>
+    <comment>Update failed; {why} is git's words.</comment>
+  </data>
+  <data name="RebasingOnto" xml:space="preserve">
+    <value>Rebasing {branch} onto {upstream}…</value>
+    <comment>Update's stage as it rebases.</comment>
+  </data>
+  <data name="MergingInto" xml:space="preserve">
+    <value>Merging {upstream} into {branch}…</value>
+    <comment>Update's stage as it merges.</comment>
+  </data>
+  <data name="UpdateFromVcs" xml:space="preserve">
+    <value>Update from VCS</value>
+    <comment>Local History's name for what Update Project changed.</comment>
+  </data>
+  <data name="RebaseStoppedConflicts" xml:space="preserve">
+    <value>Rebase stopped due to conflicts</value>
+    <comment>A rebase stopped for conflicts.</comment>
+  </data>
+  <data name="MergedWithConflicts" xml:space="preserve">
+    <value>Merged with conflicts</value>
+    <comment>An update's merge stopped for conflicts.</comment>
+  </data>
+  <data name="ConflictedFiles" xml:space="preserve">
+    <value>{what}: {files}</value>
+    <comment>An operation stopped for conflicts ({what}) and the files in conflict, apart by commas.</comment>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>Updated {branch}: already up to date with {upstream}</value>
+    <comment>What Update Project did: nothing to bring in.</comment>
+  </data>
+  <data name="UpdatedFastForward" xml:space="preserve">
+    <value>Updated {branch}: {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</value>
+    <comment>What Update Project did: commits brought in.</comment>
+  </data>
+  <data name="UpdatedRebased" xml:space="preserve">
+    <value>Updated {branch}: rebased onto {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</value>
+    <comment>What Update Project did: the branch's own commits rebased onto those brought in.</comment>
+  </data>
+  <data name="UpdatedMerged" xml:space="preserve">
+    <value>Updated {branch}: merged {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</value>
+    <comment>What Update Project did: merged as git's config says.</comment>
+  </data>
+  <data name="UpdatedMergedUnset" xml:space="preserve">
+    <value>Updated {branch}: merged {count, plural, one {# commit} other {# commits}} from {upstream}, as pull.rebase is not set{setAside, select, true {; local changes set aside and put back} other {}}</value>
+    <comment>What Update Project did: merged, as git's config (pull.rebase) says neither.</comment>
+  </data>
+  <data name="FetchingAll" xml:space="preserve">
+    <value>Fetching…</value>
+    <comment>Fetch's stage.</comment>
+  </data>
+  <data name="FetchStopped" xml:space="preserve">
+    <value>Fetch stopped</value>
+    <comment>Fetch was stopped.</comment>
+  </data>
+  <data name="FetchedAll" xml:space="preserve">
+    <value>Fetched</value>
+    <comment>What Fetch did.</comment>
+  </data>
+  <data name="FetchFailed" xml:space="preserve">
+    <value>Fetch failed: {why}</value>
+    <comment>Fetch failed; {why} is git's words.</comment>
+  </data>
+  <data name="FetchingRemote" xml:space="preserve">
+    <value>Fetching {remote}…</value>
+    <comment>A remote's Fetch stage.</comment>
+  </data>
+  <data name="FetchedRemote" xml:space="preserve">
+    <value>Fetched {remote}</value>
+    <comment>What a remote's Fetch did.</comment>
+  </data>
+  <data name="SshNeedsKey" xml:space="preserve">
+    <value>Signing with SSH needs a key: choose one, or type its file</value>
+    <comment>Commit Signing refused: no SSH key.</comment>
+  </data>
+  <data name="NotSshKey" xml:space="preserve">
+    <value>{key} is no SSH public key, nor beside one (.pub)</value>
+    <comment>Commit Signing refused: the file named is no SSH key.</comment>
+  </data>
+  <data name="SigningSetUp" xml:space="preserve">
+    <value>Commits {global, select, true {for all your repositories} other {for this repository}} are signed with {key}{every, select, true {} other { where Sign is checked}}</value>
+    <comment>What Commit Signing set up; {key} names the key.</comment>
+  </data>
+  <data name="SigningNotSetUp" xml:space="preserve">
+    <value>Commit signing was not set up: {why}</value>
+    <comment>Commit Signing failed; {why} is git's words.</comment>
+  </data>
+  <data name="CheckedOut" xml:space="preserve">
+    <value>Checked out {name}</value>
+    <comment>What a checkout did.</comment>
+  </data>
+  <data name="CreatedCheckedOutAt" xml:space="preserve">
+    <value>Created and checked out {name} at {commit}</value>
+    <comment>What New Branch from a commit did; {commit} is its short hash.</comment>
+  </data>
+  <data name="CherryPicked" xml:space="preserve">
+    <value>Cherry-picked {commit}</value>
+    <comment>What Cherry-Pick did.</comment>
+  </data>
+  <data name="CherryPickConflicts" xml:space="preserve">
+    <value>Cherry-pick was performed with conflicts</value>
+    <comment>Cherry-Pick stopped for conflicts.</comment>
+  </data>
+  <data name="Reverted" xml:space="preserve">
+    <value>Reverted {commit}</value>
+    <comment>What Revert Commit did.</comment>
+  </data>
+  <data name="RevertConflicts" xml:space="preserve">
+    <value>Revert was performed with conflicts</value>
+    <comment>Revert Commit stopped for conflicts.</comment>
+  </data>
+  <data name="ResetTo" xml:space="preserve">
+    <value>Reset {branch} to {commit} ({mode})</value>
+    <comment>What Reset did; {mode} is git's mode (soft, mixed, hard, keep).</comment>
+  </data>
+  <data name="GitCheckout" xml:space="preserve">
+    <value>Git checkout</value>
+    <comment>Local History's name for what a checkout changed.</comment>
+  </data>
+  <data name="GitCherryPick" xml:space="preserve">
+    <value>Git cherry-pick</value>
+    <comment>Local History's name for what a cherry-pick changed.</comment>
+  </data>
+  <data name="GitRevert" xml:space="preserve">
+    <value>Git revert</value>
+    <comment>Local History's name for what a revert changed.</comment>
+  </data>
+  <data name="GitReset" xml:space="preserve">
+    <value>Git reset</value>
+    <comment>Local History's name for what a reset changed.</comment>
+  </data>
+  <data name="GitMerge" xml:space="preserve">
+    <value>Git merge</value>
+    <comment>Local History's name for what a merge changed.</comment>
+  </data>
+  <data name="GitRebase" xml:space="preserve">
+    <value>Git rebase</value>
+    <comment>Local History's name for what a rebase changed.</comment>
+  </data>
+  <data name="GitBranch" xml:space="preserve">
+    <value>Git branch</value>
+    <comment>Local History's name for what a branch's rename or delete changed.</comment>
+  </data>
+  <data name="GitTag" xml:space="preserve">
+    <value>Git tag</value>
+    <comment>Local History's name for what a tag's delete changed.</comment>
+  </data>
+  <data name="GitPush" xml:space="preserve">
+    <value>Git push</value>
+    <comment>Local History's name for what a remote branch's delete changed.</comment>
+  </data>
+  <data name="GitUpdate" xml:space="preserve">
+    <value>Git update</value>
+    <comment>Local History's name for what a branch's Update changed.</comment>
+  </data>
+  <data name="GitStash" xml:space="preserve">
+    <value>Git stash</value>
+    <comment>Local History's name for what a stash changed.</comment>
+  </data>
+  <data name="GitUnstash" xml:space="preserve">
+    <value>Git unstash</value>
+    <comment>Local History's name for what an unstash changed.</comment>
+  </data>
+  <data name="RollbackActivity" xml:space="preserve">
+    <value>Rollback</value>
+    <comment>Local History's name for what Rollback changed.</comment>
+  </data>
+  <data name="CheckedOutNewBranch" xml:space="preserve">
+    <value>Checked out new branch {name} from {from}</value>
+    <comment>What a checkout that made a branch did.</comment>
+  </data>
+  <data name="UnstashedAgain" xml:space="preserve">
+    <value>{why}. Your changes were unstashed again</value>
+    <comment>A checkout with the changes stashed first failed ({why}), and the changes were put back.</comment>
+  </data>
+  <data name="NotUnstashedAgain" xml:space="preserve">
+    <value>{why}. {back}</value>
+    <comment>A checkout with the changes stashed first failed ({why}), and putting them back failed too ({back}).</comment>
+  </data>
+  <data name="MergedTo" xml:space="preserve">
+    <value>Merged {branch} to {into}</value>
+    <comment>What Merge into Current did.</comment>
+  </data>
+  <data name="MergedWithConflictsNamed" xml:space="preserve">
+    <value>{branch} Merged with Conflicts</value>
+    <comment>Merge into Current stopped for conflicts.</comment>
+  </data>
+  <data name="RebaseDetached" xml:space="preserve">
+    <value>Rebase is not possible in the detached HEAD state</value>
+    <comment>Why a rebase is refused: no branch is checked out.</comment>
+  </data>
+  <data name="RebasedOn" xml:space="preserve">
+    <value>Rebased {branch} on {onto}</value>
+    <comment>What a rebase did.</comment>
+  </data>
+  <data name="CheckedOutAndRebased" xml:space="preserve">
+    <value>Checked out {branch} and rebased it on {onto}</value>
+    <comment>What Checkout and Rebase onto Current did.</comment>
+  </data>
+  <data name="FinishOrAbortFirst" xml:space="preserve">
+    <value>{underWay}: it is finished or aborted first</value>
+    <comment>Why an interactive rebase is refused: something is under way ({underWay}).</comment>
+  </data>
+  <data name="Rebasing" xml:space="preserve">
+    <value>Rebasing…</value>
+    <comment>An interactive rebase's stage.</comment>
+  </data>
+  <data name="RebasedAsPlanned" xml:space="preserve">
+    <value>Rebased {branch} as planned, making {made, plural, one {# commit} other {# commits}} of the {count, number}</value>
+    <comment>What an interactive rebase did: the commits it made of those planned.</comment>
+  </data>
+  <data name="SkippingCommit" xml:space="preserve">
+    <value>Skipping the commit…</value>
+    <comment>Skip Commit's stage.</comment>
+  </data>
+  <data name="RebaseSuccessful" xml:space="preserve">
+    <value>Rebase successful</value>
+    <comment>A rebase ended.</comment>
+  </data>
+  <data name="NoRebaseInProgress" xml:space="preserve">
+    <value>No rebase in progress</value>
+    <comment>Why Skip Commit or Continue Rebase is refused.</comment>
+  </data>
+  <data name="StoppedCommitMade" xml:space="preserve">
+    <value>{underWay}, its commit made: Continue Rebase goes on</value>
+    <comment>Why Skip Commit is refused: the rebase stopped at a step whose commit is made.</comment>
+  </data>
+  <data name="BranchRenamed" xml:space="preserve">
+    <value>Branch {branch} was renamed to {name}</value>
+    <comment>What Rename did.</comment>
+  </data>
+  <data name="DeletedBranch" xml:space="preserve">
+    <value>Deleted branch {name}</value>
+    <comment>What Delete did.</comment>
+  </data>
+  <data name="DeletedTagHere" xml:space="preserve">
+    <value>Deleted tag {name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)</value>
+    <comment>What Delete of a tag did.</comment>
+  </data>
+  <data name="Deleting" xml:space="preserve">
+    <value>Deleting {name}…</value>
+    <comment>Delete's stage for a remote's branch.</comment>
+  </data>
+  <data name="DeleteStopped" xml:space="preserve">
+    <value>Delete stopped</value>
+    <comment>A delete on a remote was stopped.</comment>
+  </data>
+  <data name="DeletedRemoteBranch" xml:space="preserve">
+    <value>Deleted remote branch {name}</value>
+    <comment>What Delete of a remote's branch did.</comment>
+  </data>
+  <data name="TaggingAs" xml:space="preserve">
+    <value>Tagging {commit} as {name}…</value>
+    <comment>New Tag's stage.</comment>
+  </data>
+  <data name="MovingTag" xml:space="preserve">
+    <value>Moving {name} to {commit}…</value>
+    <comment>New Tag's stage as it moves one.</comment>
+  </data>
+  <data name="TagNotMade" xml:space="preserve">
+    <value>{name} was not made: {why}</value>
+    <comment>New Tag failed; {why} is git's words.</comment>
+  </data>
+  <data name="TagNotMoved" xml:space="preserve">
+    <value>{name} was not moved: {why}</value>
+    <comment>New Tag failed to move a tag; {why} is git's words.</comment>
+  </data>
+  <data name="TagMade" xml:space="preserve">
+    <value>Tagged {commit} as {name}{kind, select, signed {, annotated and signed} annotated {, annotated} other {}}</value>
+    <comment>What New Tag made, a clause of the sentences that say where it went.</comment>
+  </data>
+  <data name="TagMoved" xml:space="preserve">
+    <value>Moved {name} from {from} to {commit}</value>
+    <comment>What New Tag moved, a clause of the sentences that say where it went.</comment>
+  </data>
+  <data name="TagAlone" xml:space="preserve">
+    <value>{done}: it is in this repository alone until pushed</value>
+    <comment>A tag made ({done}) and not pushed.</comment>
+  </data>
+  <data name="TagMovedAlone" xml:space="preserve">
+    <value>{done} here: a remote that has it keeps it where it was until it is pushed</value>
+    <comment>A tag moved ({done}) and not pushed.</comment>
+  </data>
+  <data name="PushingTagName" xml:space="preserve">
+    <value>Pushing {name} to {remote}…</value>
+    <comment>New Tag's stage as it pushes.</comment>
+  </data>
+  <data name="TagPushStopped" xml:space="preserve">
+    <value>{done} here, but its push to {remote} was stopped</value>
+    <comment>A tag made or moved ({done}), its push stopped.</comment>
+  </data>
+  <data name="TagPushFailed" xml:space="preserve">
+    <value>{done} here, but it was not pushed to {remote}: {why}</value>
+    <comment>A tag made or moved ({done}), its push failed.</comment>
+  </data>
+  <data name="TagPushed" xml:space="preserve">
+    <value>{done} and pushed it to {remote}, where whoever fetches gets it</value>
+    <comment>A tag made ({done}) and pushed.</comment>
+  </data>
+  <data name="TagMovedPushed" xml:space="preserve">
+    <value>{done} here and on {remote}: whoever fetched it before keeps it where it was</value>
+    <comment>A tag moved ({done}) and pushed.</comment>
+  </data>
+  <data name="NoRemoteForTag" xml:space="preserve">
+    <value>The repository has no remote for tag {tag}</value>
+    <comment>Why a tag's push or delete on a remote is refused: no remote.</comment>
+  </data>
+  <data name="NoRemoteChosenForTag" xml:space="preserve">
+    <value>No remote was chosen for tag {tag}</value>
+    <comment>A tag's push or delete on a remote was not done: no remote chosen.</comment>
+  </data>
+  <data name="RemotesNoneToAsk" xml:space="preserve">
+    <value>There are {count, plural, one {# remote} other {# remotes}} ({remotes}) and none to ask which</value>
+    <comment>Why a tag's push or delete on a remote is refused: several remotes and nobody to choose.</comment>
+  </data>
+  <data name="PushingTag" xml:space="preserve">
+    <value>Pushing tag {tag} to {remote}…</value>
+    <comment>A tag's Push stage.</comment>
+  </data>
+  <data name="RemoteHasOwnTag" xml:space="preserve">
+    <value>{remote} has its own tag {tag}, naming another commit: pushing it in place of that one moves it there for whoever fetches</value>
+    <comment>A tag's push refused: the remote has its own of the name.</comment>
+  </data>
+  <data name="PushedTagReplacing" xml:space="preserve">
+    <value>Pushed tag {tag} to {remote} in place of its own: whoever fetched the old one keeps it until they fetch tags again with --force</value>
+    <comment>What a tag's push in place of the remote's did.</comment>
+  </data>
+  <data name="PushedTag" xml:space="preserve">
+    <value>Pushed tag {tag} to {remote}, where whoever fetches gets it</value>
+    <comment>What a tag's push did.</comment>
+  </data>
+  <data name="TagNotPushed" xml:space="preserve">
+    <value>Tag {tag} was not pushed to {remote}: {why}</value>
+    <comment>A tag's push failed; {why} is git's words.</comment>
+  </data>
+  <data name="DeletingTagOn" xml:space="preserve">
+    <value>Deleting tag {tag} on {remote}…</value>
+    <comment>Delete on Remote's stage.</comment>
+  </data>
+  <data name="DeletedTagOn" xml:space="preserve">
+    <value>Deleted tag {tag} on {remote}: a repository that fetched it keeps its own, this one's too, until it is deleted there</value>
+    <comment>What Delete on Remote did.</comment>
+  </data>
+  <data name="TagNotDeletedOn" xml:space="preserve">
+    <value>Tag {tag} was not deleted on {remote}: {why}</value>
+    <comment>Delete on Remote failed; {why} is git's words.</comment>
+  </data>
+  <data name="CheckingOutIn" xml:space="preserve">
+    <value>Checking {branch} out in {folder}…</value>
+    <comment>New Worktree's stage.</comment>
+  </data>
+  <data name="CheckedOutInWorktree" xml:space="preserve">
+    <value>Checked {branch} out in the worktree {folder}: its own files, sharing this repository's commits and branches</value>
+    <comment>What New Worktree did.</comment>
+  </data>
+  <data name="NoWorktreeMade" xml:space="preserve">
+    <value>No worktree was made for {branch}: {why}</value>
+    <comment>New Worktree failed; {why} is git's words.</comment>
+  </data>
+  <data name="WorktreeNotTrashed" xml:space="preserve">
+    <value>The worktree {name} was not removed: its folder could not be moved to the Trash: {why}</value>
+    <comment>Remove Worktree failed: its folder stayed; {why} is the system's words.</comment>
+  </data>
+  <data name="WorktreeGone" xml:space="preserve">
+    <value>{how, select, forgot {Forgot the worktree} trashed {Moved to the Trash the folder of the worktree} other {Moved to the Trash, as {at}, the folder of the worktree}} {name}</value>
+    <comment>What Remove Worktree did with the worktree {name}: forgot one whose folder was gone, or moved its folder to the Trash (as {at} where the Trash names it).</comment>
+  </data>
+  <data name="WorktreeGoneBranchStays" xml:space="preserve">
+    <value>{gone}; {branch} and its commits stay</value>
+    <comment>What Remove Worktree did ({gone}), its branch kept.</comment>
+  </data>
+  <data name="WorktreeNotForgotten" xml:space="preserve">
+    <value>{gone}, but git did not forget it: {why}</value>
+    <comment>What Remove Worktree did ({gone}), git failing to forget it.</comment>
+  </data>
+  <data name="UpdatedBranch" xml:space="preserve">
+    <value>Updated {name}</value>
+    <comment>What a branch's Update did.</comment>
+  </data>
+  <data name="AddingRemote" xml:space="preserve">
+    <value>Adding the remote {name}…</value>
+    <comment>Add Remote's stage.</comment>
+  </data>
+  <data name="ChangingRemote" xml:space="preserve">
+    <value>Changing the remote {name}…</value>
+    <comment>Edit Remote's stage.</comment>
+  </data>
+  <data name="RemoteNotAdded" xml:space="preserve">
+    <value>The remote {name} was not added: {why}</value>
+    <comment>Add Remote failed; {why} is git's words.</comment>
+  </data>
+  <data name="RemoteAdded" xml:space="preserve">
+    <value>Added the remote {name}, at {url}: Fetch brings its branches in</value>
+    <comment>What Add Remote did, not fetching.</comment>
+  </data>
+  <data name="RemoteAddedFetchStopped" xml:space="preserve">
+    <value>Added the remote {name}, at {url}, but its fetch was stopped</value>
+    <comment>What Add Remote did, its fetch stopped.</comment>
+  </data>
+  <data name="RemoteAddedFetched" xml:space="preserve">
+    <value>Added the remote {name}, at {url} and fetched its branches</value>
+    <comment>What Add Remote did, its branches fetched.</comment>
+  </data>
+  <data name="RemoteAddedNotFetched" xml:space="preserve">
+    <value>Added the remote {name}, at {url}, but its branches were not fetched: {why}</value>
+    <comment>What Add Remote did, its fetch failed.</comment>
+  </data>
+  <data name="RemoteNotRenamed" xml:space="preserve">
+    <value>The remote {name} was not renamed: {why}</value>
+    <comment>Edit Remote's rename failed; {why} is git's words.</comment>
+  </data>
+  <data name="RemoteRenamed" xml:space="preserve">
+    <value>Renamed the remote {was} to {name}, its branches here and those tracking them following</value>
+    <comment>What Edit Remote's rename did.</comment>
+  </data>
+  <data name="RemoteRepointed" xml:space="preserve">
+    <value>The remote {name} fetches from and pushes to {url} now</value>
+    <comment>What Edit Remote's new URL did.</comment>
+  </data>
+  <data name="RemoteRenamedRepointed" xml:space="preserve">
+    <value>Renamed the remote {was} to {name}, its branches here and those tracking them following; it fetches from and pushes to {url} now</value>
+    <comment>What Edit Remote's rename and new URL did.</comment>
+  </data>
+  <data name="RemoteUrlUnchanged" xml:space="preserve">
+    <value>The remote {name} URL was not changed: {why}</value>
+    <comment>Edit Remote's new URL failed; {why} is git's words.</comment>
+  </data>
+  <data name="RemoteRenamedUrlUnchanged" xml:space="preserve">
+    <value>Renamed the remote {was} to {name}, its branches here and those tracking them following; its URL was not changed: {why}</value>
+    <comment>Edit Remote renamed the remote, its new URL failed.</comment>
+  </data>
+  <data name="RemoteAsItWas" xml:space="preserve">
+    <value>The remote {name} is as it was</value>
+    <comment>Edit Remote changed nothing.</comment>
+  </data>
+  <data name="RemovingRemote" xml:space="preserve">
+    <value>Removing the remote {name}…</value>
+    <comment>Remove Remote's stage.</comment>
+  </data>
+  <data name="RemoteNotRemoved" xml:space="preserve">
+    <value>The remote {name} was not removed: {why}</value>
+    <comment>Remove Remote failed; {why} is git's words.</comment>
+  </data>
+  <data name="PushingBranchTo" xml:space="preserve">
+    <value>Pushing {branch} to {remote}…</value>
+    <comment>The Push dialog's stage.</comment>
+  </data>
+  <data name="ForcePushingBranchTo" xml:space="preserve">
+    <value>Force pushing {branch} to {remote}…</value>
+    <comment>The Push dialog's stage, forcing.</comment>
+  </data>
+  <data name="ForcePushStopped" xml:space="preserve">
+    <value>Force push stopped</value>
+    <comment>A force push was stopped.</comment>
+  </data>
+  <data name="NotPushedTo" xml:space="preserve">
+    <value>{branch} was not pushed to {there}: {why}</value>
+    <comment>The Push dialog's push failed; {why} is git's words.</comment>
+  </data>
+  <data name="NotForcePushedTo" xml:space="preserve">
+    <value>{branch} was not force pushed to {there}: {why}</value>
+    <comment>The Push dialog's force push failed; {why} is git's words.</comment>
+  </data>
+  <data name="PushedTo" xml:space="preserve">
+    <value>Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</value>
+    <comment>What the Push dialog's push did.</comment>
+  </data>
+  <data name="ForcePushedTo" xml:space="preserve">
+    <value>Force pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</value>
+    <comment>What the Push dialog's force push did.</comment>
+  </data>
+  <data name="CreatedCheckedOut" xml:space="preserve">
+    <value>Created and checked out {name}</value>
+    <comment>What New Branch did.</comment>
+  </data>
+  <data name="StashedChanges" xml:space="preserve">
+    <value>Stashed the changes</value>
+    <comment>What Stash Changes did.</comment>
+  </data>
+  <data name="StashedChangesNewLeft" xml:space="preserve">
+    <value>Stashed the changes, new files left in place</value>
+    <comment>What Stash Changes did, new files left.</comment>
+  </data>
+  <data name="StashNotPutBack" xml:space="preserve">
+    <value>The stash "{message}" could not be put back: {why}</value>
+    <comment>Undo of a stash's drop failed; {why} is git's words.</comment>
+  </data>
+  <data name="Unstashed" xml:space="preserve">
+    <value>Unstashed {message}</value>
+    <comment>What Unstash did, the stash dropped.</comment>
+  </data>
+  <data name="AppliedStash" xml:space="preserve">
+    <value>Applied {message}</value>
+    <comment>What Unstash did, the stash kept.</comment>
+  </data>
+  <data name="UnstashedWithConflicts" xml:space="preserve">
+    <value>Unstashed with conflicts</value>
+    <comment>Unstash stopped for conflicts.</comment>
+  </data>
+  <data name="DroppedStash" xml:space="preserve">
+    <value>Dropped {message}</value>
+    <comment>What a stash's Drop did.</comment>
+  </data>
+  <data name="NoChangedFileChosen" xml:space="preserve">
+    <value>No changed file is chosen</value>
+    <comment>Why Stage or Unstage is refused.</comment>
+  </data>
+  <data name="InConflictResolveFirst" xml:space="preserve">
+    <value>{name} is in conflict: resolve it first</value>
+    <comment>Why Stage or Unstage is refused: a chosen file is in conflict.</comment>
+  </data>
+  <data name="FilesCount" xml:space="preserve">
+    <value>{count, plural, one {# file} other {# files}}</value>
+    <comment>How many files a stage or unstage takes.</comment>
+  </data>
+  <data name="ChangesOf" xml:space="preserve">
+    <value>{changes} of {file}</value>
+    <comment>Some of a file's changes, as Stage, Unstage and Undo name them.</comment>
+  </data>
+  <data name="ChangeNumber" xml:space="preserve">
+    <value>change {number, number}</value>
+    <comment>One change of a file, by its place among the file's changes.</comment>
+  </data>
+  <data name="ChangesCount" xml:space="preserve">
+    <value>{count, plural, one {# change} other {# changes}}</value>
+    <comment>How many of a file's changes.</comment>
+  </data>
+  <data name="LinesCount" xml:space="preserve">
+    <value>{count, plural, one {# line} other {# lines}}</value>
+    <comment>How many lines of a file's changes.</comment>
+  </data>
+  <data name="Staged" xml:space="preserve">
+    <value>Staged {what}</value>
+    <comment>What Stage did.</comment>
+  </data>
+  <data name="Unstaged" xml:space="preserve">
+    <value>Unstaged {what}</value>
+    <comment>What Unstage did.</comment>
+  </data>
+  <data name="NotStaged" xml:space="preserve">
+    <value>{what} could not be staged: {why}</value>
+    <comment>Stage failed; {why} is git's words.</comment>
+  </data>
+  <data name="NotUnstaged" xml:space="preserve">
+    <value>{what} could not be unstaged: {why}</value>
+    <comment>Unstage failed; {why} is git's words.</comment>
+  </data>
+  <data name="NoFilesToRollBack" xml:space="preserve">
+    <value>No files are chosen to roll back</value>
+    <comment>Why Rollback is refused.</comment>
+  </data>
+  <data name="RollbackNamed" xml:space="preserve">
+    <value>Rollback {files}</value>
+    <comment>Undo's name for the files Rollback moved to the Trash.</comment>
+  </data>
+  <data name="LeftNoTrash" xml:space="preserve">
+    <value>{file} was left as it is: nothing here moves it to the Trash</value>
+    <comment>Rollback left an unversioned file: nothing moves files to the Trash here.</comment>
+  </data>
+  <data name="RolledBack" xml:space="preserve">
+    <value>Rolled back {count, plural, one {# file} other {# files}}</value>
+    <comment>What Rollback did.</comment>
+  </data>
+  <data name="NoFilesToResolve" xml:space="preserve">
+    <value>No files are chosen to resolve</value>
+    <comment>Why Accept Yours or Accept Theirs is refused.</comment>
+  </data>
+  <data name="AcceptYoursActivity" xml:space="preserve">
+    <value>Accept Yours</value>
+    <comment>Local History's name for what Accept Yours changed.</comment>
+  </data>
+  <data name="AcceptTheirsActivity" xml:space="preserve">
+    <value>Accept Theirs</value>
+    <comment>Local History's name for what Accept Theirs changed.</comment>
+  </data>
+  <data name="AcceptedYours" xml:space="preserve">
+    <value>Accept Yours: {files}</value>
+    <comment>What Accept Yours did; {files} names the files, apart by commas.</comment>
+  </data>
+  <data name="AcceptedTheirs" xml:space="preserve">
+    <value>Accept Theirs: {files}</value>
+    <comment>What Accept Theirs did; {files} names the files, apart by commas.</comment>
+  </data>
+  <data name="BinaryNotWritten" xml:space="preserve">
+    <value>{name} is binary, so no text is written over it: Accept Yours or Accept Theirs keeps that side's file whole</value>
+    <comment>Why a merge's result is refused for a binary file.</comment>
+  </data>
+  <data name="ResolveConflictActivity" xml:space="preserve">
+    <value>Resolve Conflict</value>
+    <comment>Local History's name for what the merge window's Apply changed.</comment>
+  </data>
+  <data name="Resolved" xml:space="preserve">
+    <value>{file} resolved</value>
+    <comment>What the merge window's Apply did.</comment>
+  </data>
+  <data name="NothingToAbort" xml:space="preserve">
+    <value>Nothing is under way to abort</value>
+    <comment>Why Abort is refused.</comment>
+  </data>
+  <data name="Aborting" xml:space="preserve">
+    <value>Aborting the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}…</value>
+    <comment>Abort's stage; {operation} is git's command.</comment>
+  </data>
+  <data name="AbortSucceeded" xml:space="preserve">
+    <value>Abort {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}} succeeded</value>
+    <comment>What Abort did; {operation} is git's command.</comment>
+  </data>
+  <data name="GitAbort" xml:space="preserve">
+    <value>Git abort {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}</value>
+    <comment>Local History's name for what Abort changed; {operation} is git's command.</comment>
+  </data>
+  <data name="ContinuingRebase" xml:space="preserve">
+    <value>Continuing the rebase…</value>
+    <comment>Continue Rebase's stage.</comment>
+  </data>
+  <data name="ResolveToContinue" xml:space="preserve">
+    <value>Resolve conflicts in order to continue rebase</value>
+    <comment>Why Continue Rebase is refused: conflicts are left.</comment>
+  </data>
+  <data name="MoveNotTaken" xml:space="preserve">
+    <value>Git did not take {file}'s move: {why}</value>
+    <comment>A move git's index did not take; {why} is git's words.</comment>
+  </data>
+  <data name="MovesNotTaken" xml:space="preserve">
+    <value>Git did not take {count, plural, one {# move} other {# moves}}: {why}</value>
+    <comment>Moves git's index did not take; {why} is git's words.</comment>
+  </data>
+  <data name="NotTrashed" xml:space="preserve">
+    <value>{files} could not be moved to the Trash</value>
+    <comment>Rollback could not move files to the Trash.</comment>
+  </data>
+  <data name="FileNotTrashed" xml:space="preserve">
+    <value>{file} could not be moved to the Trash: {why}</value>
+    <comment>Rollback could not move a file to the Trash.</comment>
+  </data>
+  <data name="RenamedFrom" xml:space="preserve">
+    <value>Renamed from {was}</value>
+    <comment>A changed file's tip: it was renamed in its folder; {was} is its old name.</comment>
+  </data>
+  <data name="MovedFrom" xml:space="preserve">
+    <value>Moved from {was}</value>
+    <comment>A changed file's tip: it was moved; {was} is its old path.</comment>
+  </data>
+  <data name="ChangeUnversioned" xml:space="preserve">
+    <value>Unversioned</value>
+    <comment>How a file changed, in a word: git does not track it.</comment>
+  </data>
+  <data name="ChangeInConflict" xml:space="preserve">
+    <value>In conflict</value>
+    <comment>How a file changed, in a word: it is in conflict.</comment>
+  </data>
+  <data name="ChangeAdded" xml:space="preserve">
+    <value>Added</value>
+    <comment>How a file changed, in a word.</comment>
+  </data>
+  <data name="ChangeDeleted" xml:space="preserve">
+    <value>Deleted</value>
+    <comment>How a file changed, in a word.</comment>
+  </data>
+  <data name="ChangeRenamed" xml:space="preserve">
+    <value>Renamed</value>
+    <comment>How a file changed, in a word.</comment>
+  </data>
+  <data name="ChangeModified" xml:space="preserve">
+    <value>Modified</value>
+    <comment>How a file changed, in a word.</comment>
+  </data>
+  <data name="HighlightWords" xml:space="preserve">
+    <value>Highlight Words</value>
+    <comment>A change popup's toggle: the words that changed marked.</comment>
+  </data>
+  <data name="NameNeeded" xml:space="preserve">
+    <value>A name is needed</value>
+    <comment>A name popup's refusal: nothing was typed.</comment>
+  </data>
+  <data name="PopStash" xml:space="preserve">
+    <value>Pop</value>
+    <comment>The Unstash popup's button: the stash's changes back, the stash dropped.</comment>
+  </data>
+  <data name="ApplyStash" xml:space="preserve">
+    <value>Apply</value>
+    <comment>The Unstash popup's button: the stash's changes back, the stash kept.</comment>
+  </data>
+  <data name="DropStash" xml:space="preserve">
+    <value>Drop</value>
+    <comment>The Unstash popup's button: the stash dropped.</comment>
+  </data>
+  <data name="UnstashChanges" xml:space="preserve">
+    <value>Unstash Changes</value>
+    <comment>The Unstash popup's title.</comment>
+  </data>
+  <data name="NothingStashed" xml:space="preserve">
+    <value>Nothing is stashed</value>
+    <comment>The Unstash popup with no stash.</comment>
+  </data>
+  <data name="RemoveStashTitle" xml:space="preserve">
+    <value>Remove Stash stash@'{'{index, number}'}'?</value>
+    <comment>The question's title before a stash is dropped; {index} is its place in git's list.</comment>
+  </data>
+  <data name="RemoveStashQuestion" xml:space="preserve">
+    <value>Do you want to remove stash@'{'{index, number}'}'?
+"{message}"
+Undo brings it back while git keeps its commit.</value>
+    <comment>The question before a stash is dropped; {message} is the stash's message.</comment>
+  </data>
+  <data name="RemoveStashYes" xml:space="preserve">
+    <value>Remove</value>
+    <comment>The button that drops a stash.</comment>
+  </data>
+  <data name="PreviousDifference" xml:space="preserve">
+    <value>Previous Difference</value>
+    <comment>A diff's button: to the change before.</comment>
+  </data>
+  <data name="NextDifference" xml:space="preserve">
+    <value>Next Difference</value>
+    <comment>A diff's button: to the change after.</comment>
+  </data>
+  <data name="YourVersion" xml:space="preserve">
+    <value>Your version</value>
+    <comment>A diff's right side: the file as it is.</comment>
+  </data>
+  <data name="YourVersionReadOnly" xml:space="preserve">
+    <value>Your version (read-only)</value>
+    <comment>A diff's right side: the file as it is, not to be edited there.</comment>
+  </data>
+  <data name="StageChange" xml:space="preserve">
+    <value>Stage change {number, number}</value>
+    <comment>A diff's button: stage that change.</comment>
+  </data>
+  <data name="UnstageChange" xml:space="preserve">
+    <value>Unstage change {number, number}</value>
+    <comment>A diff's button: unstage that change.</comment>
+  </data>
+  <data name="RollBackChangeTo" xml:space="preserve">
+    <value>Roll back change {number, number} to {side}</value>
+    <comment>A diff's arrow: that change put back as {side} (HEAD) has it.</comment>
+  </data>
+  <data name="NewFile" xml:space="preserve">
+    <value>New file</value>
+    <comment>A diff's side where its version has no such file: it is new.</comment>
+  </data>
+  <data name="DeletedFile" xml:space="preserve">
+    <value>Deleted file</value>
+    <comment>A diff's side where its version has no such file: it was deleted.</comment>
+  </data>
+  <data name="OnlyWorkingTreeStages" xml:space="preserve">
+    <value>Only a diff of the working tree against the last commit stages its changes</value>
+    <comment>Why Stage is refused in another diff.</comment>
+  </data>
+  <data name="NoChangeToStage" xml:space="preserve">
+    <value>No change here to stage</value>
+    <comment>Why Stage is refused: no change at the caret.</comment>
+  </data>
+  <data name="IncludeChange" xml:space="preserve">
+    <value>Include change {number, number} in commit</value>
+    <comment>A diff's check box: commit that change.</comment>
+  </data>
+  <data name="ChangedSinceFound" xml:space="preserve">
+    <value>The file changed since its differences were found: roll the change back again</value>
+    <comment>Why a change was not rolled back: the file changed meanwhile.</comment>
+  </data>
+  <data name="DiffClosed" xml:space="preserve">
+    <value>The diff was closed</value>
+    <comment>Why Rollback Lines did nothing: the diff closed.</comment>
+  </data>
+  <data name="RolledBackChange" xml:space="preserve">
+    <value>Rolled back change {number, number} to {side}</value>
+    <comment>What Rollback Lines did.</comment>
+  </data>
+  <data name="NoChangeHere" xml:space="preserve">
+    <value>No change here to roll back</value>
+    <comment>What Rollback Lines says with no change at the caret.</comment>
+  </data>
+  <data name="LinesAdded" xml:space="preserve">
+    <value>{lines} of {side} added</value>
+    <comment>Read as Text: a change that added lines; {lines} says which (Line 3, Lines 3 to 5).</comment>
+  </data>
+  <data name="LinesRemoved" xml:space="preserve">
+    <value>{lines} of {side} removed</value>
+    <comment>Read as Text: a change that removed lines.</comment>
+  </data>
+  <data name="LinesChanged" xml:space="preserve">
+    <value>{lines} of {left} changed to {changed} of {right}</value>
+    <comment>Read as Text: a change of lines; {lines} and {changed} say which.</comment>
+  </data>
+  <data name="ChangeOfCount" xml:space="preserve">
+    <value>Change {number, number} of {count, number}: {where}</value>
+    <comment>Read as Text: a change and where it stands.</comment>
+  </data>
+  <data name="LineNumber" xml:space="preserve">
+    <value>Line {line, number}</value>
+    <comment>Read as Text: one line.</comment>
+  </data>
+  <data name="LineRange" xml:space="preserve">
+    <value>Lines {from, number} to {to, number}</value>
+    <comment>Read as Text: several lines.</comment>
+  </data>
+  <data name="HighlightingOff" xml:space="preserve">
+    <value>Differences highlighting is off</value>
+    <comment>A diff's bar when Highlighting Differences is None.</comment>
+  </data>
+  <data name="DifferencesCount" xml:space="preserve">
+    <value>{count, plural, =0 {No differences} one {# difference} other {# differences}}</value>
+    <comment>A diff's bar: how many differences.</comment>
+  </data>
+  <data name="HighlightLines" xml:space="preserve">
+    <value>Lines</value>
+    <comment>Highlighting Differences: whole lines.</comment>
+  </data>
+  <data name="HighlightWordsWay" xml:space="preserve">
+    <value>Words</value>
+    <comment>Highlighting Differences: words.</comment>
+  </data>
+  <data name="HighlightCharacters" xml:space="preserve">
+    <value>Characters</value>
+    <comment>Highlighting Differences: characters.</comment>
+  </data>
+  <data name="HighlightNone" xml:space="preserve">
+    <value>None</value>
+    <comment>Highlighting Differences: off.</comment>
+  </data>
+  <data name="HighlightingDifferences" xml:space="preserve">
+    <value>Highlighting Differences</value>
+    <comment>The diff settings menu's heading.</comment>
+  </data>
+  <data name="ResultTitle" xml:space="preserve">
+    <value>Result</value>
+    <comment>The merge window's middle pane: the merge's result.</comment>
+  </data>
+  <data name="ApplyNonConflicting" xml:space="preserve">
+    <value>Apply All Non-Conflicting Changes</value>
+    <comment>The merge window's button.</comment>
+  </data>
+  <data name="ResolveSimple" xml:space="preserve">
+    <value>Resolve Simple Conflicts</value>
+    <comment>The merge window's button.</comment>
+  </data>
+  <data name="AllConflictsResolved" xml:space="preserve">
+    <value>All conflicts resolved</value>
+    <comment>The merge window's bar once nothing is left.</comment>
+  </data>
+  <data name="MergeLeft" xml:space="preserve">
+    <value>{changes, plural, =0 {No changes} one {# change} other {# changes}}, {conflicts, plural, =0 {No conflicts} one {# conflict} other {# conflicts}}</value>
+    <comment>The merge window's bar: what is left to deal with.</comment>
+  </data>
+  <data name="IgnoreLeftSide" xml:space="preserve">
+    <value>Ignore Left Side</value>
+    <comment>The merge window's X on the left side's change.</comment>
+  </data>
+  <data name="IgnoreRightSide" xml:space="preserve">
+    <value>Ignore Right Side</value>
+    <comment>The merge window's X on the right side's change.</comment>
+  </data>
+  <data name="AcceptLeftSide" xml:space="preserve">
+    <value>Accept Left Side</value>
+    <comment>The merge window's arrow on the left side's change.</comment>
+  </data>
+  <data name="AcceptRightSide" xml:space="preserve">
+    <value>Accept Right Side</value>
+    <comment>The merge window's arrow on the right side's change.</comment>
+  </data>
+  <data name="AcceptLeft" xml:space="preserve">
+    <value>Accept Left</value>
+    <comment>The merge window's button: the file as the left side has it.</comment>
+  </data>
+  <data name="AcceptRight" xml:space="preserve">
+    <value>Accept Right</value>
+    <comment>The merge window's button: the file as the right side has it.</comment>
+  </data>
+  <data name="ApplyChanges" xml:space="preserve">
+    <value>Apply Changes</value>
+    <comment>The merge window's button: the result written.</comment>
+  </data>
+  <data name="AskYes" xml:space="preserve">
+    <value>Yes</value>
+    <comment>A merge window question's button that agrees.</comment>
+  </data>
+  <data name="AskNo" xml:space="preserve">
+    <value>No</value>
+    <comment>A merge window question's button that does not.</comment>
+  </data>
+  <data name="DiscardAcceptLeft" xml:space="preserve">
+    <value>There are unsaved changes in the result file. Discard changes and accept left anyway?</value>
+    <comment>Asked before Accept Left once the result was changed.</comment>
+  </data>
+  <data name="DiscardAcceptRight" xml:space="preserve">
+    <value>There are unsaved changes in the result file. Discard changes and accept right anyway?</value>
+    <comment>Asked before Accept Right once the result was changed.</comment>
+  </data>
+  <data name="DiscardAndAcceptLeft" xml:space="preserve">
+    <value>Discard Changes and Accept Left</value>
+    <comment>The button that agrees to Accept Left.</comment>
+  </data>
+  <data name="DiscardAndAcceptRight" xml:space="preserve">
+    <value>Discard Changes and Accept Right</value>
+    <comment>The button that agrees to Accept Right.</comment>
+  </data>
+  <data name="ContinueMerge" xml:space="preserve">
+    <value>Continue Merge</value>
+    <comment>The button that goes back to the merge.</comment>
+  </data>
+  <data name="CancelFileMerge" xml:space="preserve">
+    <value>Cancel File Merge</value>
+    <comment>The question's title before the merge window closes unapplied.</comment>
+  </data>
+  <data name="ExitUnapplied" xml:space="preserve">
+    <value>Are you sure you want to exit without applying changes?</value>
+    <comment>Asked before the merge window closes unapplied.</comment>
+  </data>
+  <data name="UnprocessedChanges" xml:space="preserve">
+    <value>{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</value>
+    <comment>Asked before Apply Changes with changes left.</comment>
+  </data>
+  <data name="UnprocessedConflicts" xml:space="preserve">
+    <value>{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</value>
+    <comment>Asked before Apply Changes with conflicts left.</comment>
+  </data>
+  <data name="UnprocessedBoth" xml:space="preserve">
+    <value>{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</value>
+    <comment>Asked before Apply Changes with changes and conflicts left.</comment>
+  </data>
+  <data name="ConflictsTitle" xml:space="preserve">
+    <value>Conflicts</value>
+    <comment>The Conflicts dialog's title.</comment>
+  </data>
+  <data name="MergeEllipsis" xml:space="preserve">
+    <value>Merge…</value>
+    <comment>The Conflicts dialog's button: the merge window on the file.</comment>
+  </data>
+  <data name="StashFilesTitle" xml:space="preserve">
+    <value>Files that {name} changes ("{message}"), each to compare with the working tree</value>
+    <comment>A stash's files' tab title; {name} is stash@{n}.</comment>
+  </data>
+  <data name="DifferFilesTitle" xml:space="preserve">
+    <value>Files that differ between {name} and the working tree</value>
+    <comment>Show Diff with Working Tree's tab title; {name} is the branch or tag.</comment>
+  </data>
+  <data name="UserLabel" xml:space="preserve">
+    <value>User</value>
+    <comment>Git's login question: the user's field.</comment>
+  </data>
+  <data name="PassphraseLabel" xml:space="preserve">
+    <value>Passphrase</value>
+    <comment>Git's question: a key's passphrase field.</comment>
+  </data>
+  <data name="AnswerLabel" xml:space="preserve">
+    <value>Answer</value>
+    <comment>Git's question: the answer's field.</comment>
+  </data>
+  <data name="PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+    <comment>Git's login question: the password's field.</comment>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign In</value>
+    <comment>Git's login question's button.</comment>
+  </data>
+  <data name="AskedForAgent" xml:space="preserve">
+    <value>Asked for {agent}'s call through Passenger's MCP server: the answer goes to git, never to the agent. </value>
+    <comment>Said under git's question asked for an agent's call; followed by what is kept.</comment>
+  </data>
+  <data name="KnownHostsKept" xml:space="preserve">
+    <value>ssh keeps a host it is told to trust in its known_hosts.</value>
+    <comment>Said under ssh's question whether to trust a host.</comment>
+  </data>
+  <data name="GivenToSign" xml:space="preserve">
+    <value>It is given to {program} to sign this commit alone: Passenger keeps none of it.</value>
+    <comment>Said under a key's passphrase question; {program} is the program that signs.</comment>
+  </data>
+  <data name="GivenToGit" xml:space="preserve">
+    <value>It is given to git for this operation alone: Passenger keeps none of it, and git keeps it only where a credential helper is set (git config credential.helper).</value>
+    <comment>Said under git's login question.</comment>
+  </data>
+  <data name="SignInTo" xml:space="preserve">
+    <value>Sign in to {place}</value>
+    <comment>Git's login question's title.</comment>
+  </data>
+  <data name="PasswordFor" xml:space="preserve">
+    <value>Password for {place}</value>
+    <comment>Git's password question's title.</comment>
+  </data>
+  <data name="PasswordForUser" xml:space="preserve">
+    <value>Password for {user} at {place}</value>
+    <comment>Git's password question's title, with the user.</comment>
+  </data>
+  <data name="PassphraseFor" xml:space="preserve">
+    <value>Passphrase for {place}</value>
+    <comment>A key's passphrase question's title.</comment>
+  </data>
+  <data name="TrustPlace" xml:space="preserve">
+    <value>Trust {place}?</value>
+    <comment>ssh's question whether to trust a host, its title.</comment>
+  </data>
+  <data name="GitAsks" xml:space="preserve">
+    <value>Git asks</value>
+    <comment>Git's question's title where it asks something else.</comment>
+  </data>
+  <data name="NeedsLogin" xml:space="preserve">
+    <value>Git needs a login to reach {about}.</value>
+    <comment>Git's login question.</comment>
+  </data>
+  <data name="NeedsPasswordOf" xml:space="preserve">
+    <value>Git needs the password of {user} to reach {about}.</value>
+    <comment>Git's password question, with the user.</comment>
+  </data>
+  <data name="NeedsPassword" xml:space="preserve">
+    <value>Git needs a password to reach {about}.</value>
+    <comment>Git's password question.</comment>
+  </data>
+  <data name="SigningNeedsPassphrase" xml:space="preserve">
+    <value>Signing the commit needs the passphrase of the key {about}.</value>
+    <comment>A signing key's passphrase question.</comment>
+  </data>
+  <data name="SshNeedsPassphrase" xml:space="preserve">
+    <value>ssh needs the passphrase of the key {about} to reach the remote.</value>
+    <comment>An SSH key's passphrase question.</comment>
+  </data>
+  <data name="PushKey" xml:space="preserve">
+    <value>{file}, which you push to {host} with</value>
+    <comment>Commit Signing's offered key: the SSH key the person pushes with.</comment>
+  </data>
+  <data name="AgentKey" xml:space="preserve">
+    <value>{comment}, from the SSH agent</value>
+    <comment>Commit Signing's offered key: one an SSH agent holds; {comment} is the key's comment.</comment>
+  </data>
+  <data name="SshKeyFormat" xml:space="preserve">
+    <value>SSH key</value>
+    <comment>Commit Signing: sign with an SSH key.</comment>
+  </data>
+  <data name="GpgKeyFormat" xml:space="preserve">
+    <value>GPG key</value>
+    <comment>Commit Signing: sign with a GPG key.</comment>
+  </data>
+  <data name="X509Format" xml:space="preserve">
+    <value>X.509 certificate</value>
+    <comment>Commit Signing: sign with an X.509 certificate.</comment>
+  </data>
+  <data name="ThisRepository" xml:space="preserve">
+    <value>This repository</value>
+    <comment>Commit Signing: set in this repository's config.</comment>
+  </data>
+  <data name="AllRepositories" xml:space="preserve">
+    <value>All your repositories (your global git config)</value>
+    <comment>Commit Signing: set in the global git config.</comment>
+  </data>
+  <data name="SignEveryCommit" xml:space="preserve">
+    <value>Sign every commit ({key})</value>
+    <comment>Commit Signing's check box; {key} is git's config key (commit.gpgsign).</comment>
+  </data>
+  <data name="SignWith" xml:space="preserve">
+    <value>Sign with</value>
+    <comment>Commit Signing's row: the format.</comment>
+  </data>
+  <data name="KeyLabel" xml:space="preserve">
+    <value>Key</value>
+    <comment>Commit Signing's row: the key.</comment>
+  </data>
+  <data name="SetIn" xml:space="preserve">
+    <value>Set in</value>
+    <comment>Commit Signing's row: which config.</comment>
+  </data>
+  <data name="CommitSigningTitle" xml:space="preserve">
+    <value>Commit Signing</value>
+    <comment>Commit Signing's title.</comment>
+  </data>
+  <data name="NoSshKeyFound" xml:space="preserve">
+    <value>No SSH key was found in ~/.ssh or an agent: type a key's file, or make one with ssh-keygen</value>
+    <comment>Commit Signing found no SSH key.</comment>
+  </data>
+  <data name="NoCertificate" xml:space="preserve">
+    <value>gpgsm has no certificate to sign with, or is not installed: type a certificate's id</value>
+    <comment>Commit Signing found no X.509 certificate.</comment>
+  </data>
+  <data name="NoGpgKey" xml:space="preserve">
+    <value>gpg has no secret key, or is not installed: type a key's id, or leave it empty for the committer's own</value>
+    <comment>Commit Signing found no GPG key.</comment>
+  </data>
+  <data name="KeyListedIn" xml:space="preserve">
+    <value>Your public key is listed for your email in {file}, unless git's config names one already, so git shows your own signatures as good.</value>
+    <comment>Commit Signing: where an SSH key is listed as the person's; {file} is the global allowed signers file.</comment>
+  </data>
+  <data name="KeyListedHere" xml:space="preserve">
+    <value>Your public key is listed for your email in the repository's own allowed_signers file (.git/allowed_signers), unless git's config names one already, so git shows your own signatures as good.</value>
+    <comment>Commit Signing: an SSH key listed as the person's in the repository's own file.</comment>
+  </data>
+  <data name="CloneTitle" xml:space="preserve">
+    <value>Clone Repository</value>
+    <comment>The Clone dialog's title.</comment>
+  </data>
+  <data name="CloneButton" xml:space="preserve">
+    <value>Clone</value>
+    <comment>The Clone dialog's button.</comment>
+  </data>
+  <data name="UrlLabel" xml:space="preserve">
+    <value>URL</value>
+    <comment>A form's URL row.</comment>
+  </data>
+  <data name="DirectoryLabel" xml:space="preserve">
+    <value>Directory</value>
+    <comment>The Clone dialog's folder row.</comment>
+  </data>
+  <data name="CloningInto" xml:space="preserve">
+    <value>Cloning into {folder}…</value>
+    <comment>The Clone dialog's progress as it begins.</comment>
+  </data>
+  <data name="CouldNotClone" xml:space="preserve">
+    <value>Could not clone: {why}</value>
+    <comment>The Clone dialog: the clone failed; {why} is git's or the system's words.</comment>
+  </data>
+  <data name="AskCancelled" xml:space="preserve">
+    <value>{asks} was cancelled</value>
+    <comment>Git's question cancelled; {asks} says what it asked for (the login to github.com).</comment>
+  </data>
+  <data name="UrlNeeded" xml:space="preserve">
+    <value>A repository URL is needed</value>
+    <comment>Why Clone is refused: no URL.</comment>
+  </data>
+  <data name="DirectoryNeeded" xml:space="preserve">
+    <value>A directory to clone into is needed</value>
+    <comment>Why Clone is refused: no folder.</comment>
+  </data>
+  <data name="NamesNoRepository" xml:space="preserve">
+    <value>''{url}'' names no repository to clone</value>
+    <comment>Why Clone is refused: the URL names no repository.</comment>
+  </data>
+  <data name="DoesNotExist" xml:space="preserve">
+    <value>{path} does not exist</value>
+    <comment>Why Clone is refused: the folder to clone from is not there.</comment>
+  </data>
+  <data name="IsAFile" xml:space="preserve">
+    <value>{path} is a file</value>
+    <comment>Why Clone is refused: a file stands where the folder would be.</comment>
+  </data>
+  <data name="ExistsNotEmpty" xml:space="preserve">
+    <value>{path} already exists and is not empty</value>
+    <comment>Why Clone is refused: the folder is there with files in it.</comment>
+  </data>
+  <data name="ClonesInto" xml:space="preserve">
+    <value>Clones into {folder}</value>
+    <comment>The Clone dialog's note: the folder it makes.</comment>
+  </data>
+  <data name="DirectoryToCloneInto" xml:space="preserve">
+    <value>Directory to clone into</value>
+    <comment>The folder picker's title from the Clone dialog.</comment>
+  </data>
+  <data name="NoRemotes" xml:space="preserve">
+    <value>No remotes: Add Remote… adds one</value>
+    <comment>Manage Remotes with none.</comment>
+  </data>
+  <data name="RemotesTitle" xml:space="preserve">
+    <value>Remotes</value>
+    <comment>Manage Remotes' title.</comment>
+  </data>
+  <data name="AddRemoteButton" xml:space="preserve">
+    <value>Add Remote…</value>
+    <comment>Manage Remotes' button.</comment>
+  </data>
+  <data name="EditRemoteButton" xml:space="preserve">
+    <value>Edit Remote…</value>
+    <comment>Manage Remotes' button.</comment>
+  </data>
+  <data name="RemoveRemoteButton" xml:space="preserve">
+    <value>Remove Remote…</value>
+    <comment>Manage Remotes' button.</comment>
+  </data>
+  <data name="RemotesAbout" xml:space="preserve">
+    <value>Each remote is another copy of the repository that this one fetches branches from and pushes them to, by its name.</value>
+    <comment>Manage Remotes' explanation.</comment>
+  </data>
+  <data name="PushesTo" xml:space="preserve">
+    <value>{url} (pushes to {push})</value>
+    <comment>A remote's row where it pushes elsewhere than it fetches from.</comment>
+  </data>
+  <data name="ChooseRemoteFirst" xml:space="preserve">
+    <value>Choose a remote first</value>
+    <comment>Why Edit or Remove Remote is greyed.</comment>
+  </data>
+  <data name="AddRemoteTitle" xml:space="preserve">
+    <value>Add Remote</value>
+    <comment>Add Remote's title and button.</comment>
+  </data>
+  <data name="EditRemoteTitle" xml:space="preserve">
+    <value>Edit Remote</value>
+    <comment>Edit Remote's title.</comment>
+  </data>
+  <data name="UrlMasked" xml:space="preserve">
+    <value>It holds a password or token, shown masked: type the whole URL to change it.</value>
+    <comment>Edit Remote's note under a URL with a secret.</comment>
+  </data>
+  <data name="FetchNow" xml:space="preserve">
+    <value>Fetch its branches now</value>
+    <comment>Add Remote's Then choice.</comment>
+  </data>
+  <data name="LeaveUnfetched" xml:space="preserve">
+    <value>Leave it until fetched</value>
+    <comment>Add Remote's Then choice.</comment>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Name</value>
+    <comment>A form's name row.</comment>
+  </data>
+  <data name="ThenLabel" xml:space="preserve">
+    <value>Then</value>
+    <comment>Add Remote's row: what follows.</comment>
+  </data>
+  <data name="WhatItDoes" xml:space="preserve">
+    <value>What it does</value>
+    <comment>Add or Edit Remote's preview heading.</comment>
+  </data>
+  <data name="SaveRemote" xml:space="preserve">
+    <value>Save Remote</value>
+    <comment>Edit Remote's button.</comment>
+  </data>
+  <data name="RemoteAbout" xml:space="preserve">
+    <value>A remote is another copy of the repository, on a server or in a folder, that this one fetches branches from and pushes them to, by a short name.</value>
+    <comment>Add or Edit Remote's explanation.</comment>
+  </data>
+  <data name="ChangeNameOrUrl" xml:space="preserve">
+    <value>Change its name or its URL first</value>
+    <comment>Why Edit Remote will not save: nothing changed.</comment>
+  </data>
+  <data name="NameRemoteAndUrl" xml:space="preserve">
+    <value>Name the remote and give its URL.</value>
+    <comment>Add Remote's preview before anything is typed.</comment>
+  </data>
+  <data name="NothingYet" xml:space="preserve">
+    <value>Nothing yet: what stands in the way is said below.</value>
+    <comment>Edit Remote's preview while it will not save.</comment>
+  </data>
+  <data name="AddsRemote" xml:space="preserve">
+    <value>Adds the remote {name}, which this repository fetches from and pushes to at {url}.</value>
+    <comment>Add Remote's preview.</comment>
+  </data>
+  <data name="FetchesNow" xml:space="preserve">
+    <value>Fetches its branches now: they come under Remote › {name} in the Git log's branches, and nothing of yours changes.</value>
+    <comment>Add Remote's preview, fetching.</comment>
+  </data>
+  <data name="FetchesNothingYet" xml:space="preserve">
+    <value>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</value>
+    <comment>Add Remote's preview, not fetching.</comment>
+  </data>
+  <data name="FetchesFromNow" xml:space="preserve">
+    <value>Fetches from and pushes to {url} from now on, in place of {was}; its branches here stay as last fetched until it is fetched again.</value>
+    <comment>Edit Remote's preview: a new URL.</comment>
+  </data>
+  <data name="RemoteKept" xml:space="preserve">
+    <value>The repository it names is not changed.</value>
+    <comment>Add or Edit Remote's preview's last line.</comment>
+  </data>
+  <data name="PushTitle" xml:space="preserve">
+    <value>Push {branch}</value>
+    <comment>The Push dialog's title.</comment>
+  </data>
+  <data name="TrackFromNow" xml:space="preserve">
+    <value>Track it from now on</value>
+    <comment>The Push dialog's check box: the branch tracks the remote's from now on.</comment>
+  </data>
+  <data name="ToLabel" xml:space="preserve">
+    <value>To</value>
+    <comment>The Push dialog's row: the remote.</comment>
+  </data>
+  <data name="AsLabel" xml:space="preserve">
+    <value>As</value>
+    <comment>The Push dialog's row: the remote's branch.</comment>
+  </data>
+  <data name="PushButton" xml:space="preserve">
+    <value>Push</value>
+    <comment>The Push dialog's button.</comment>
+  </data>
+  <data name="ForcePushButton" xml:space="preserve">
+    <value>Force Push</value>
+    <comment>The Push dialog's button that forces.</comment>
+  </data>
+  <data name="PushAboutTracks" xml:space="preserve">
+    <value>Sends the commits of {branch} to a branch of any remote. {branch} tracks {upstream}, where Push… sends it.</value>
+    <comment>The Push dialog's explanation, the branch tracking one.</comment>
+  </data>
+  <data name="PushAboutUntracked" xml:space="preserve">
+    <value>Sends the commits of {branch} to a branch of any remote. {branch} tracks no remote's branch yet.</value>
+    <comment>The Push dialog's explanation, the branch tracking none.</comment>
+  </data>
+  <data name="NoRemoteManage" xml:space="preserve">
+    <value>The repository has no remote: Manage Remotes…, in the Git menu, adds one</value>
+    <comment>Why Push is refused: no remote.</comment>
+  </data>
+  <data name="ReadingRemoteLastFetched" xml:space="preserve">
+    <value>Reading what the remote has, as last fetched…</value>
+    <comment>Why Push waits: the remote's branch is being read.</comment>
+  </data>
+  <data name="NoBranchToReplace" xml:space="preserve">
+    <value>{remote} has no branch {branch} to replace, as last fetched: Push makes it</value>
+    <comment>Why Force Push is greyed: nothing is replaced.</comment>
+  </data>
+  <data name="NoCommitLacking" xml:space="preserve">
+    <value>{there} has no commit {branch} lacks, as last fetched: Push sends it</value>
+    <comment>Why Force Push is greyed: nothing is replaced.</comment>
+  </data>
+  <data name="TracksAlready" xml:space="preserve">
+    <value>{branch} tracks {there} already</value>
+    <comment>The Push dialog's track box where it tracks that branch already.</comment>
+  </data>
+  <data name="TrackThere" xml:space="preserve">
+    <value>Track {there} from now on</value>
+    <comment>The Push dialog's track box.</comment>
+  </data>
+  <data name="NewestSent" xml:space="preserve">
+    <value>The newest {shown, number} of the {count, plural, one {# commit} other {# commits}} it sends</value>
+    <comment>The Push dialog's list title, cut short.</comment>
+  </data>
+  <data name="AllSent" xml:space="preserve">
+    <value>The {count, plural, one {# commit} other {# commits}} it sends, newest first</value>
+    <comment>The Push dialog's list title.</comment>
+  </data>
+  <data name="ReadingRemote" xml:space="preserve">
+    <value>Reading what the remote has…</value>
+    <comment>The Push dialog's preview while the remote's branch is read.</comment>
+  </data>
+  <data name="SendsNothing" xml:space="preserve">
+    <value>Sends nothing: {there} has every commit of {branch} already, as last fetched.</value>
+    <comment>The Push dialog's preview.</comment>
+  </data>
+  <data name="SendsTo" xml:space="preserve">
+    <value>Sends {count, plural, one {# commit} other {# commits}} to {there}, as last fetched.</value>
+    <comment>The Push dialog's preview.</comment>
+  </data>
+  <data name="MakesBranchAt" xml:space="preserve">
+    <value>Makes the branch {remoteBranch} on {remote} at {branch}'s commit, which {remote} has already.</value>
+    <comment>The Push dialog's preview.</comment>
+  </data>
+  <data name="MakesBranchSending" xml:space="preserve">
+    <value>Makes the branch {remoteBranch} on {remote}, sending {count, plural, one {# commit} other {# commits}} it lacks, as last fetched.</value>
+    <comment>The Push dialog's preview.</comment>
+  </data>
+  <data name="RemoteAhead" xml:space="preserve">
+    <value>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</value>
+    <comment>The Push dialog's preview where the remote has commits the branch lacks.</comment>
+  </data>
+  <data name="TracksFromNow" xml:space="preserve">
+    <value>{branch} tracks {there} from now on: Push… and Update Project go there.</value>
+    <comment>The Push dialog's preview.</comment>
+  </data>
+  <data name="KeepsTracking" xml:space="preserve">
+    <value>{branch} keeps tracking {upstream}.</value>
+    <comment>The Push dialog's preview.</comment>
+  </data>
+  <data name="TracksNothing" xml:space="preserve">
+    <value>{branch} still tracks nothing: Push… asks where to send it.</value>
+    <comment>The Push dialog's preview.</comment>
+  </data>
+  <data name="CommitRowName" xml:space="preserve">
+    <value>{commit}, {subject}, {author}</value>
+    <comment>A commit's row as a screen reader names it.</comment>
+  </data>
+  <data name="OpenInNewWindow" xml:space="preserve">
+    <value>Open it in a new window</value>
+    <comment>New Worktree's check box.</comment>
+  </data>
+  <data name="NewWorktreeTitle" xml:space="preserve">
+    <value>New Worktree</value>
+    <comment>New Worktree's title.</comment>
+  </data>
+  <data name="BranchThereIs" xml:space="preserve">
+    <value>A branch there is</value>
+    <comment>New Worktree's choice: check out an existing branch.</comment>
+  </data>
+  <data name="NewBranchChoice" xml:space="preserve">
+    <value>A new branch</value>
+    <comment>New Worktree's choice: make a branch.</comment>
+  </data>
+  <data name="EveryBranchCheckedOut" xml:space="preserve">
+    <value>Every branch is checked out in a worktree already</value>
+    <comment>Why New Worktree's existing branch choice is greyed.</comment>
+  </data>
+  <data name="BranchLabel" xml:space="preserve">
+    <value>Branch</value>
+    <comment>New Worktree's row: the branch.</comment>
+  </data>
+  <data name="FromLabel" xml:space="preserve">
+    <value>From</value>
+    <comment>New Worktree's row: the commit a new branch starts from.</comment>
+  </data>
+  <data name="ChecksOutLabel" xml:space="preserve">
+    <value>Checks out</value>
+    <comment>New Worktree's row: which kind of branch.</comment>
+  </data>
+  <data name="FolderLabel" xml:space="preserve">
+    <value>Folder</value>
+    <comment>New Worktree's row: the folder.</comment>
+  </data>
+  <data name="CreateWorktree" xml:space="preserve">
+    <value>Create Worktree</value>
+    <comment>New Worktree's button.</comment>
+  </data>
+  <data name="WorktreeAbout" xml:space="preserve">
+    <value>A worktree is another checkout of this repository in a folder of its own, so two branches are worked on at once without stashing or switching.</value>
+    <comment>New Worktree's explanation.</comment>
+  </data>
+  <data name="FolderForWorktree" xml:space="preserve">
+    <value>Folder for the worktree</value>
+    <comment>The folder picker's title from New Worktree.</comment>
+  </data>
+  <data name="ChooseBranch" xml:space="preserve">
+    <value>Choose the branch to check out</value>
+    <comment>Why New Worktree will not create: no branch chosen.</comment>
+  </data>
+  <data name="IsBranchAlready" xml:space="preserve">
+    <value>{branch} is a branch already: choose it as a branch there is</value>
+    <comment>Why New Worktree will not create: the new branch's name is taken.</comment>
+  </data>
+  <data name="SayStartCommit" xml:space="preserve">
+    <value>Say which commit the branch starts from: a hash, a branch or HEAD</value>
+    <comment>Why New Worktree will not create: no commit to start from.</comment>
+  </data>
+  <data name="LookingUpCommit" xml:space="preserve">
+    <value>Looking up the commit…</value>
+    <comment>Why New Worktree waits: the commit is being looked up.</comment>
+  </data>
+  <data name="NamesNoCommit" xml:space="preserve">
+    <value>{revision} names no commit here</value>
+    <comment>Why New Worktree will not create: the revision names no commit.</comment>
+  </data>
+  <data name="SayFolder" xml:space="preserve">
+    <value>Say which folder the worktree goes in</value>
+    <comment>Why New Worktree will not create: no folder.</comment>
+  </data>
+  <data name="WholePath" xml:space="preserve">
+    <value>Give the folder's whole path</value>
+    <comment>Why New Worktree will not create: the folder's path is not whole.</comment>
+  </data>
+  <data name="HoldsFiles" xml:space="preserve">
+    <value>{folder} holds files already</value>
+    <comment>Why New Worktree will not create: the folder has files.</comment>
+  </data>
+  <data name="FolderBeside" xml:space="preserve">
+    <value>{folder}, a folder beside this repository's</value>
+    <comment>New Worktree's preview: the folder, beside the repository's.</comment>
+  </data>
+  <data name="ChecksOutIn" xml:space="preserve">
+    <value>Checks {branch} out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one.</value>
+    <comment>New Worktree's preview: an existing branch.</comment>
+  </data>
+  <data name="MakesBranchIn" xml:space="preserve">
+    <value>Makes the branch {branch} from {commit} ({subject}) and checks it out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one.</value>
+    <comment>New Worktree's preview: a new branch.</comment>
+  </data>
+  <data name="OneWorktreeABranch" xml:space="preserve">
+    <value>While {branch} is checked out there, no other worktree can check it out: git keeps a branch in one worktree at a time.</value>
+    <comment>New Worktree's preview.</comment>
+  </data>
+  <data name="OpensInWindow" xml:space="preserve">
+    <value>Opens it in a new window, trusted as this repository is.</value>
+    <comment>New Worktree's preview, opening it.</comment>
+  </data>
+  <data name="LeavesClosed" xml:space="preserve">
+    <value>Leaves it closed: Worktrees in the Git log's branches opens it.</value>
+    <comment>New Worktree's preview, not opening it.</comment>
+  </data>
+  <data name="NewTagTitle" xml:space="preserve">
+    <value>New Tag</value>
+    <comment>New Tag's title.</comment>
+  </data>
+  <data name="MoveTagTitle" xml:space="preserve">
+    <value>Move Tag</value>
+    <comment>New Tag's title where the tag stands already; its button too.</comment>
+  </data>
+  <data name="TagNameHint" xml:space="preserve">
+    <value>v1.0</value>
+    <comment>New Tag's name box's example.</comment>
+  </data>
+  <data name="Lightweight" xml:space="preserve">
+    <value>Lightweight</value>
+    <comment>New Tag's kind: a name alone.</comment>
+  </data>
+  <data name="Annotated" xml:space="preserve">
+    <value>Annotated</value>
+    <comment>New Tag's kind: a record of its own.</comment>
+  </data>
+  <data name="TagMessageHint" xml:space="preserve">
+    <value>Why this commit is tagged: a release's notes, say</value>
+    <comment>New Tag's message box's hint.</comment>
+  </data>
+  <data name="SignItWith" xml:space="preserve">
+    <value>Sign it with {key}</value>
+    <comment>New Tag's check box; {key} names the key.</comment>
+  </data>
+  <data name="SignIt" xml:space="preserve">
+    <value>Sign it</value>
+    <comment>New Tag's check box with no key set up.</comment>
+  </data>
+  <data name="NoKeyToSign" xml:space="preserve">
+    <value>No key is set up to sign with: Git › {setUp} sets one up</value>
+    <comment>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</comment>
+  </data>
+  <data name="KeepInRepository" xml:space="preserve">
+    <value>Keep it in this repository</value>
+    <comment>New Tag's Then choice: not pushed.</comment>
+  </data>
+  <data name="PushItTo" xml:space="preserve">
+    <value>Push it to {remote}</value>
+    <comment>New Tag's Then choice: pushed to a remote.</comment>
+  </data>
+  <data name="NoRemoteToPushTag" xml:space="preserve">
+    <value>The repository has no remote to push it to</value>
+    <comment>Why New Tag's Then is greyed.</comment>
+  </data>
+  <data name="MessageLabel" xml:space="preserve">
+    <value>Message</value>
+    <comment>New Tag's row: the message.</comment>
+  </data>
+  <data name="AtLabel" xml:space="preserve">
+    <value>At</value>
+    <comment>New Tag's row: the commit.</comment>
+  </data>
+  <data name="KindLabel" xml:space="preserve">
+    <value>Kind</value>
+    <comment>New Tag's row: the kind.</comment>
+  </data>
+  <data name="CreateTag" xml:space="preserve">
+    <value>Create Tag</value>
+    <comment>New Tag's button.</comment>
+  </data>
+  <data name="TagAbout" xml:space="preserve">
+    <value>A tag names a commit for good, as a release's version does, where a branch moves on with each commit.</value>
+    <comment>New Tag's explanation.</comment>
+  </data>
+  <data name="SayCommitToTag" xml:space="preserve">
+    <value>Say which commit to tag: a hash, a branch or HEAD</value>
+    <comment>Why New Tag will not create: no commit.</comment>
+  </data>
+  <data name="LookingUpNameCommit" xml:space="preserve">
+    <value>Looking up the name and the commit…</value>
+    <comment>Why New Tag waits.</comment>
+  </data>
+  <data name="AnnotatedNeedsMessage" xml:space="preserve">
+    <value>An annotated tag needs a message</value>
+    <comment>Why New Tag will not create: no message.</comment>
+  </data>
+  <data name="TagNamesAlready" xml:space="preserve">
+    <value>{tag} names {commit} already</value>
+    <comment>Why New Tag will not create: the tag is there already.</comment>
+  </data>
+  <data name="AnnotatedNote" xml:space="preserve">
+    <value>A record of its own: who tagged the commit, when and why, which can be signed, and which git describe and release tools go by.</value>
+    <comment>New Tag's note on an annotated tag.</comment>
+  </data>
+  <data name="LightweightNote" xml:space="preserve">
+    <value>A name for the commit and nothing more: no message, tagger or date of its own, and never signed.</value>
+    <comment>New Tag's note on a lightweight tag.</comment>
+  </data>
+  <data name="NameTagAndCommit" xml:space="preserve">
+    <value>Name the tag, and say which commit it names.</value>
+    <comment>New Tag's preview before anything is typed.</comment>
+  </data>
+  <data name="MakesTag" xml:space="preserve">
+    <value>Makes {kind, select, annotated {an annotated} other {a lightweight}} tag {name} at {target}.</value>
+    <comment>New Tag's preview.</comment>
+  </data>
+  <data name="MakesTagAgain" xml:space="preserve">
+    <value>Makes {name} again at {target}, as {kind, select, annotated {an annotated} other {a lightweight}} tag in place of the {was, select, annotated {annotated} other {lightweight}} one there.</value>
+    <comment>New Tag's preview: the tag made again at its commit.</comment>
+  </data>
+  <data name="MovesTag" xml:space="preserve">
+    <value>Moves {name} from {from} to {target}.</value>
+    <comment>New Tag's preview: the tag moved.</comment>
+  </data>
+  <data name="KeepsMessageSigned" xml:space="preserve">
+    <value>Keeps the message, you as its tagger and the time with it; signs it with {key}, so whoever fetches it can check it is yours.</value>
+    <comment>New Tag's preview for a signed annotated tag.</comment>
+  </data>
+  <data name="KeepsMessage" xml:space="preserve">
+    <value>Keeps the message, you as its tagger and the time with it.</value>
+    <comment>New Tag's preview for an annotated tag.</comment>
+  </data>
+  <data name="PushesTagTo" xml:space="preserve">
+    <value>Pushes it to {remote}, where whoever fetches from {remote} gets it.</value>
+    <comment>New Tag's preview, pushing.</comment>
+  </data>
+  <data name="PushesTagInPlace" xml:space="preserve">
+    <value>Pushes it to {remote} in place of the {name} there, if it has one: whoever fetched that one keeps it until they fetch tags again with --force.</value>
+    <comment>New Tag's preview, pushing a moved tag.</comment>
+  </data>
+  <data name="KeepsTagHere" xml:space="preserve">
+    <value>Keeps it in this repository alone: others get it once it is pushed (Push… in its menu in the Git log's branches).</value>
+    <comment>New Tag's preview, not pushing.</comment>
+  </data>
+  <data name="RemoteKeepsOld" xml:space="preserve">
+    <value>A remote that has {name}, and whoever fetched it, keeps it where it was until it is pushed again.</value>
+    <comment>New Tag's preview, a moved tag not pushed.</comment>
+  </data>
+  <data name="InteractiveRebaseTitle" xml:space="preserve">
+    <value>Interactive Rebase</value>
+    <comment>Interactive Rebase's window title.</comment>
+  </data>
+  <data name="NoCommitBefore" xml:space="preserve">
+    <value>No commit before them</value>
+    <comment>Interactive Rebase's history foot where the commits start the history.</comment>
+  </data>
+  <data name="HistoryStarts" xml:space="preserve">
+    <value>The history starts with the commits above</value>
+    <comment>Interactive Rebase's history foot, beneath.</comment>
+  </data>
+  <data name="WhereCommitsGo" xml:space="preserve">
+    <value>Where the commits go, as it is</value>
+    <comment>Interactive Rebase's history foot: the commit they go onto.</comment>
+  </data>
+  <data name="SetAlready" xml:space="preserve">
+    <value>{commit} is set to {command} already</value>
+    <comment>Why a command in a commit's menu is greyed; {command} is git's rebase command (Pick).</comment>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Move Up</value>
+    <comment>Interactive Rebase: the chosen commit up.</comment>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Move Down</value>
+    <comment>Interactive Rebase: the chosen commit down.</comment>
+  </data>
+  <data name="CommitsNewestFirst" xml:space="preserve">
+    <value>Commits, newest first</value>
+    <comment>Interactive Rebase's left pane's title.</comment>
+  </data>
+  <data name="MessageOfCommit" xml:space="preserve">
+    <value>Message of the commit it makes</value>
+    <comment>Interactive Rebase's message box's title.</comment>
+  </data>
+  <data name="HistoryItMakes" xml:space="preserve">
+    <value>The history it makes</value>
+    <comment>Interactive Rebase's right pane's title.</comment>
+  </data>
+  <data name="StartRebasing" xml:space="preserve">
+    <value>Start Rebasing</value>
+    <comment>Interactive Rebase's button.</comment>
+  </data>
+  <data name="RebaseFrom" xml:space="preserve">
+    <value>Rebase {branch} from {commit}</value>
+    <comment>Interactive Rebase's heading.</comment>
+  </data>
+  <data name="RebaseAbout" xml:space="preserve">
+    <value>Drag a commit to move it, and choose what happens to each: the history it makes shows beside them before anything runs.</value>
+    <comment>Interactive Rebase's explanation.</comment>
+  </data>
+  <data name="NoCommitChosen" xml:space="preserve">
+    <value>No commit is chosen</value>
+    <comment>Why Move Up or Move Down is greyed.</comment>
+  </data>
+  <data name="NewestAlready" xml:space="preserve">
+    <value>{commit} is the newest already</value>
+    <comment>Why Move Up is greyed.</comment>
+  </data>
+  <data name="OldestAlready" xml:space="preserve">
+    <value>{commit} is the oldest already</value>
+    <comment>Why Move Down is greyed.</comment>
+  </data>
+  <data name="LeftOut" xml:space="preserve">
+    <value>Left out: {commits}</value>
+    <comment>Interactive Rebase: the commits it leaves out, apart by commas.</comment>
+  </data>
+  <data name="StopsAt" xml:space="preserve">
+    <value>Stops at {commit} {subject} for conflicts in {files}</value>
+    <comment>A commit's tip where the rebase will stop for conflicts.</comment>
+  </data>
+  <data name="MayStopAt" xml:space="preserve">
+    <value>May stop at {commit} {subject} for conflicts in {files}</value>
+    <comment>A commit's tip where the rebase may stop for conflicts.</comment>
+  </data>
+  <data name="ForeseenAsIf" xml:space="preserve">
+    <value>{stops}, foreseen as if the conflicts before it were resolved to each commit's own files</value>
+    <comment>A commit's tip where a stop is foreseen past another.</comment>
+  </data>
+  <data name="StopsForConflicts" xml:space="preserve">
+    <value>stops for conflicts</value>
+    <comment>A commit's tag: the rebase stops there.</comment>
+  </data>
+  <data name="MayStopForConflicts" xml:space="preserve">
+    <value>may stop for conflicts</value>
+    <comment>A commit's tag: the rebase may stop there.</comment>
+  </data>
+  <data name="MoreFiles" xml:space="preserve">
+    <value>{count, plural, one {# more file} other {# more files}}</value>
+    <comment>The files past the first three in conflict.</comment>
+  </data>
+  <data name="KeptAsItIs" xml:space="preserve">
+    <value>{commit}, kept as it is</value>
+    <comment>Where a commit the rebase makes comes from: kept.</comment>
+  </data>
+  <data name="NewOfFolded" xml:space="preserve">
+    <value>New, of {commit} with {folded} folded in</value>
+    <comment>Where a commit the rebase makes comes from: new, others folded in.</comment>
+  </data>
+  <data name="NewOf" xml:space="preserve">
+    <value>New, of {commit}</value>
+    <comment>Where a commit the rebase makes comes from: new.</comment>
+  </data>
+  <data name="TagMovedCommit" xml:space="preserve">
+    <value>moved</value>
+    <comment>A commit's tag in the history: moved.</comment>
+  </data>
+  <data name="TagNewMessage" xml:space="preserve">
+    <value>new message</value>
+    <comment>A commit's tag in the history: a new message.</comment>
+  </data>
+  <data name="TagFoldedIn" xml:space="preserve">
+    <value>{count, number} folded in</value>
+    <comment>A commit's tag in the history: commits folded in.</comment>
+  </data>
+  <data name="TagStopsToEdit" xml:space="preserve">
+    <value>stops to edit</value>
+    <comment>A commit's tag in the history: the rebase stops after it.</comment>
+  </data>
+  <data name="LeftOutNoCommit" xml:space="preserve">
+    <value>Left out, it makes no commit</value>
+    <comment>Interactive Rebase's message box for a commit left out.</comment>
+  </data>
+  <data name="PickTip" xml:space="preserve">
+    <value>Pick: keep the commit as it is</value>
+    <comment>Rebase's Pick, as its tip says it.</comment>
+  </data>
+  <data name="RewordTip" xml:space="preserve">
+    <value>Reword: keep the commit under a new message, written below the list</value>
+    <comment>Rebase's Reword, as its tip says it.</comment>
+  </data>
+  <data name="EditTip" xml:space="preserve">
+    <value>Edit: stop after the commit, to change it and commit again before the rebase goes on</value>
+    <comment>Rebase's Edit, as its tip says it.</comment>
+  </data>
+  <data name="SquashTip" xml:space="preserve">
+    <value>Squash: fold the commit into the one under it, their messages joined</value>
+    <comment>Rebase's Squash, as its tip says it.</comment>
+  </data>
+  <data name="FixupTip" xml:space="preserve">
+    <value>Fixup: fold the commit into the one under it, keeping that one's message</value>
+    <comment>Rebase's Fixup, as its tip says it.</comment>
+  </data>
+  <data name="DropTip" xml:space="preserve">
+    <value>Drop: leave the commit and its change out</value>
+    <comment>Rebase's Drop, as its tip says it.</comment>
+  </data>
+  <data name="ActionName" xml:space="preserve">
+    <value>Action</value>
+    <comment>A commit's command box, as a screen reader names it.</comment>
+  </data>
+  <data name="IntoCommit" xml:space="preserve">
+    <value>into {commit}</value>
+    <comment>A commit folded into another: which.</comment>
+  </data>
+  <data name="StageChangesOf" xml:space="preserve">
+    <value>Stage {changes} of {file}</value>
+    <comment>Undo's name for staging some of a file's changes.</comment>
+  </data>
+  <data name="UnstageChangesOf" xml:space="preserve">
+    <value>Unstage {changes} of {file}</value>
+    <comment>Undo's name for unstaging some of a file's changes.</comment>
+  </data>
+  <data name="IncludeNewFiles" xml:space="preserve">
+    <value>Put new files away too</value>
+    <comment>Stash Changes' check box: new files, which git does not track yet, put away too.</comment>
+  </data>
+  <data name="CloneUrlHint" xml:space="preserve">
+    <value>https://github.com/owner/repository.git</value>
+    <comment>The Clone dialog's URL box's example.</comment>
+  </data>
+  <data name="RemoteUrlHint" xml:space="preserve">
+    <value>https://example.com/team/project.git</value>
+    <comment>Add Remote's URL box's example.</comment>
+  </data>
+  <data name="BranchNameHint" xml:space="preserve">
+    <value>feature/login</value>
+    <comment>New Worktree's branch name box's example.</comment>
+  </data>
+  <data name="DiffSettingsTip" xml:space="preserve">
+    <value>Settings</value>
+    <comment>A diff's settings button's tip: Highlighting Differences and the rest.</comment>
+  </data>
 </root>

@@ -31,14 +31,14 @@ public static partial class TableColumns
     }
 
     /// <summary>Why a column is passed over, in words saying what the type's members are.</summary>
-    public static string Why(TableRead read, string column) =>
-        $"{read.Helper}<{TypeNames.Short(read.Type)}> sets no member from \"{column}\", so it is passed over: "
-        + (read.Members.Count == 0 ? $"{TypeNames.Short(read.Type)} has no public property or field" : $"{TypeNames.Short(read.Type)} has {Plural.Listed([.. read.Members.Select(m => m.Name)])}")
-        + " (a column names one in any letter case, spaces and other characters left out)";
+    public static Words Why(TableRead read, string column) => read.Members.Count == 0
+        ? StepWords.ColumnPassedOver(Words.Verbatim(read.Helper), Words.Verbatim(TypeNames.Short(read.Type)), Words.Verbatim(column))
+        : StepWords.ColumnPassedOverHas(Words.Verbatim(read.Helper), Words.Verbatim(TypeNames.Short(read.Type)), Words.Verbatim(column),
+            Plural.Listed(Words.Names(read.Members.Select(m => m.Name))));
 
     /// <summary>Why a column may or may not set a member, its alias not checked: the alias's regex stopped at its time limit.</summary>
-    public static string Unjudged(TableRead read, string column) =>
-        $"{read.Helper}<{TypeNames.Short(read.Type)}> may set a member from \"{column}\" by an alias, not checked: {TextSearch.RegexStopped}";
+    public static Words Unjudged(TableRead read, string column) =>
+        StepWords.ColumnUnchecked(Words.Verbatim(read.Helper), Words.Verbatim(TypeNames.Short(read.Type)), Words.Verbatim(column), TextSearch.RegexStopped);
 
     /// <summary>Whether a table's name sets a member, as Reqnroll matches a column's name to a member's: null where an alias
     /// that might name it stopped at its time limit and none else does.</summary>

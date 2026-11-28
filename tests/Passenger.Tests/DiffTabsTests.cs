@@ -213,7 +213,7 @@ public sealed class DiffTabsTests : IDisposable
         string shop = window.EditorArea.Active!.Path;
         DiffTab first = Assert.IsType<DiffTab>(DiffFromCommit(window, byEnter: true));
         Assert.True(first.Follows && Drawn(window, first).Classes.Contains(StyleClasses.Follows), "The Commit window's diff tab is not drawn as one that follows its choice");
-        Assert.Contains("Follows the file chosen in the Commit window", ToolTip.GetTip(Drawn(window, first)) as string ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("Follows the file chosen in the Commit window", Ui.WordsOf(Drawn(window, first), ToolTip.TipProperty), StringComparison.Ordinal);
 
         Ui.DoubleClick(CommitRowOf(window, "Notes.txt"));
         Ui.Landed(() => first.Shown.Path.EndsWith("Notes.txt", StringComparison.Ordinal), "Notes.txt's diff taken by the tab that follows the Commit window");
@@ -330,7 +330,7 @@ public sealed class DiffTabsTests : IDisposable
 
         // Where no change is, it says so and changes nothing; the file's Undo takes the last one back.
         Ui.Press(window, Ui.Shortcut(AppActions.RollbackLines));
-        Assert.Equal(DiffView.NoChangeHere, window.Status);
+        Assert.Equal(DiffView.NoChangeHere.English, window.Status);
         view.Right.Focus();
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
         Ui.Landed(() => file.Text.Snapshot.ToString().Contains("long count", StringComparison.Ordinal) && view.Hunks.Count == 1, "Undo to bring the first change back");
@@ -356,7 +356,7 @@ public sealed class DiffTabsTests : IDisposable
         copy.Right.GoTo(new TextPosition(2, 2));
         Ui.Press(window, Ui.Shortcut(AppActions.RollbackLines));
         Ui.WaitFor(() => File.ReadAllText(file.Path) == Original && copy.Hunks.Count == 0, () => $"the closed Shop.cs rolled back on disk and in its copy, where the disk has\n{File.ReadAllText(file.Path)}");
-        Assert.Equal("Roll back change 1 of Shop.cs to HEAD", window.EditorArea.Commands.ToUndo(null)?.Name);
+        Assert.Equal("Roll back change 1 of Shop.cs to HEAD", window.EditorArea.Commands.ToUndo(null)?.Name.English);
 
         // The copy's Undo takes the write back, and the copy follows the file.
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));

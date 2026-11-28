@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Coded" xml:space="preserve">
+    <value>{code}: {said}</value>
+    <comment>A problem's mark in the editor (a squiggle's card, the error stripe's tip, Problems): its words after the name its checker gives what it found; {code} that name as written (CS0168, undefined-step), {said} its words.</comment>
+  </data>
+  <data name="ToldAt" xml:space="preserve">
+    <value>{kind, select, error {Error} warning {Warning} unnecessary {Unnecessary code} other {Note}} at line {line}, column {column}: {said}</value>
+    <comment>A problem marked on the caret's line, as Read as Text reads the card at the caret; {kind} its kind, {line} and {column} where it starts, counted from 1, {said} its words.</comment>
+  </data>
+</root>

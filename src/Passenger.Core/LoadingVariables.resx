@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PipeOthers" xml:space="preserve">
+    <value>{name} has its runtime connect to {pipe}, a named pipe another user could have made</value>
+    <comment>Why a service is not started on Windows: a variable has its runtime connect to a named pipe; {name} the variable, {pipe} the pipe it names.</comment>
+  </data>
+  <data name="NotFullPath" xml:space="preserve">
+    <value>{name} names {path}, which is no full path to a file of the person's own</value>
+    <comment>Why a service is not started: a variable loading code names no full path; {name} the variable, {path} what it names.</comment>
+  </data>
+  <data name="LoadsOutside" xml:space="preserve">
+    <value>{name} loads {path}, outside the folders only the person and the system write, where another user could have put it</value>
+    <comment>Why a service is not started: a variable loads code from where another user may write; {name} the variable, {path} the file it loads.</comment>
+  </data>
+</root>

@@ -74,13 +74,13 @@ public sealed class MergeView : DockPanel
         Texts = texts;
 
         // The IDE's keymap sends each its keys from the merge's window (IdeKeys).
-        Left = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly.Shown, ChangeBackgrounds = true };
+        Left = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly, ChangeBackgrounds = true };
         Left.Show(new TextDocument(texts.Left), SelectionSet.Single(0), default);
         result = new TextDocument(texts.Base);
         started = result.Snapshot;
         Result = new CodeEditor { ChangeBackgrounds = true };
         Result.Show(result, SelectionSet.Single(0), default);
-        Right = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly.Shown, ChangeBackgrounds = true };
+        Right = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly, ChangeBackgrounds = true };
         Right.Show(new TextDocument(texts.Right), SelectionSet.Single(0), default);
         string language = Languages.Language.ForPath(name).Id;
         foreach (CodeEditor pane in (CodeEditor[])[Left, Result, Right])
@@ -95,7 +95,7 @@ public sealed class MergeView : DockPanel
 
         Grid sides = new() { ColumnDefinitions = new ColumnDefinitions(string.Create(CultureInfo.InvariantCulture, $"*,{StripWidth},*,{StripWidth},*")), RowDefinitions = new RowDefinitions("Auto,*") };
         sides.Children.Add(DiffLines.Title(texts.Sides.LeftTitle, 0));
-        sides.Children.Add(DiffLines.Title("Result", 2));
+        sides.Children.Add(DiffLines.Title(VcsWords.ResultTitle, 2));
         sides.Children.Add(DiffLines.Title(texts.Sides.RightTitle, 4));
         Control[] panes = [Left, Result, Right];
         for (int i = 0; i < panes.Length; i++)
@@ -111,8 +111,8 @@ public sealed class MergeView : DockPanel
         // Two arrows meeting in the middle: the vertical one turned on its side.
         PathIcon meeting = new() { RenderTransform = new RotateTransform(90) };
         meeting.Bind(PathIcon.DataProperty, meeting.GetResourceObservable(IconKeys.ApplyNonConflicts));
-        applyNonConflicting = ToolButtons.Of(meeting, "Apply All Non-Conflicting Changes", ApplyNonConflicting);
-        resolveSimple = ToolButtons.Of(IconKeys.Wand, "Resolve Simple Conflicts", ResolveSimpleConflicts);
+        applyNonConflicting = ToolButtons.Of(meeting, VcsWords.ApplyNonConflicting, ApplyNonConflicting);
+        resolveSimple = ToolButtons.Of(IconKeys.Wand, VcsWords.ResolveSimple, ResolveSimpleConflicts);
         Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()]));
         Children.Add(sides);
 
@@ -450,18 +450,12 @@ public sealed class MergeView : DockPanel
         ShowWords();
         int changes = UnresolvedChanges;
         int conflicts = UnresolvedConflicts;
-        status.Text = changes + conflicts == 0 ? "All conflicts resolved"
-            : $"{Count(changes, "change", "No changes")}, {Count(conflicts, "conflict", "No conflicts")}";
+        status[ShownWords.TextProperty] = changes + conflicts == 0 ? VcsWords.AllConflictsResolved : VcsWords.MergeLeft(changes, conflicts);
         applyNonConflicting.IsEnabled = changes > 0;
         resolveSimple.IsEnabled = changes > 0 || Enumerable.Range(0, chunks.Count).Any(i => chunks[i].IsConflict && !Done(i) && !state[i].Taken && simple[i] is not null);
         leftStrip.Refresh();
         rightStrip.Refresh();
 
-        static string Count(int count, string what, string none) => count switch
-        {
-            0 => none,
-            _ => Core.Plural.Of(count, what),
-        };
     }
 
     /// <summary>The changed words of each change not dealt with: on a side while that side's lines wait to be taken, and in
@@ -691,8 +685,8 @@ public sealed class MergeView : DockPanel
     /// to the result's, with the arrow that takes it and the X that ignores it at the side's end.</summary>
     private DiffStrip Strip(MergeSide side) =>
         new(() => Bands(side), side, side == MergeSide.Left ? Left : Right, () => true, ignores: true, (_, ignore) => ignore
-            ? ($"Ignore {side} Side", null)
-            : ($"Accept {side} Side", KeyWords.Of(AcceptKeys(side))), (band, ignore, keys) =>
+            ? (side == MergeSide.Left ? VcsWords.IgnoreLeftSide : VcsWords.IgnoreRightSide, null)
+            : (side == MergeSide.Left ? VcsWords.AcceptLeftSide : VcsWords.AcceptRightSide, KeyWords.Of(AcceptKeys(side))), (band, ignore, keys) =>
         {
             if (ignore)
             {

@@ -130,7 +130,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         filter = SearchBox.Of("Filter commits");
         filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
         ToolTip.SetTip(filter, "Commits whose message, author or branch holds the words, or whose hash starts with them");
-        filter.TextChanged += (_, _) => Filter();
+        TypedText.Hear(filter, Filter);
         Button refresh = ToolButtons.Of(AppActions.GitLogRefresh, IconKeys.Rerun, "Refresh", action => ActionRequested?.Invoke(this, action));
         // The Branch filter, shown while the log is filtered to a branch, its x showing every branch again.
         branchFilter = new FilterChip("Clear Branch Filter") { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
@@ -283,7 +283,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             ShowBranchFilter((null, null));
             await ReachAsync(hash);
         }
-        FilterText = string.Empty;
+        TypedText.Set(filter, string.Empty);
         Filter();
         if (rows.FirstOrDefault(r => r.Commit.Hash == hash) is { } row)
         {
@@ -365,7 +365,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         readFor = filterRead;
         Filter();
         string name = Scope is null ? string.Empty : Path.GetFileName(Path.TrimEndingDirectorySeparator(Scope.Path));
-        placeholder.Text = repository is null ? vcs.NoRepository
+        placeholder.Text = repository is null ? vcs.NoRepository.Shown
             : Range is { } compared ? $"{compared.From} contains all commits from {compared.To}"
             : Scope is null ? "No commits yet"
             : Scope.IsLines ? $"No commit changed these lines of {name}"
@@ -454,7 +454,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             files.Files.Add(change);
         }
         string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", commit.Refs)}" : string.Empty;
-        string signed = signature is null ? string.Empty : $"\n{signature.Said}";
+        string signed = signature is null ? string.Empty : $"\n{signature.Said.Shown}";
         details.Text = $"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>\n{commit.Time.ToLocalTime():f}{signed}";
     }
 
@@ -548,7 +548,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 SignatureState.Unverified => (IconKeys.SignatureUnverified, TokenKeys.Vcs_Signature_Unverified),
                 _ => (null, null),
             };
-            ToolTip.SetTip(mark, signature?.Said);
+            ToolTip.SetTip(mark, signature?.Said.Shown);
         }
 
         static TextBlock Muted()

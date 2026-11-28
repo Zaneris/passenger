@@ -43,6 +43,9 @@ public sealed class NewGodotGameTests : IDisposable
         Flow.StepApart<NewGodotGameTests>(nameof(A_csharp_godot_game_is_made_on_the_godots_sdk_opens_built_and_runs_printing),
             test => test.A_csharp_godot_game_is_made_on_the_godots_sdk_opens_built_and_runs_printing());
         OpenWindows.CloseAll();
+        Flow.StepApart<NewGodotGameTests>(nameof(A_csharp_godot_game_apart_from_the_solution_it_joins_has_one_of_its_own_which_its_godot_exports_its_csharp_from),
+            test => test.A_csharp_godot_game_apart_from_the_solution_it_joins_has_one_of_its_own_which_its_godot_exports_its_csharp_from());
+        OpenWindows.CloseAll();
         Flow.StepApart<NewGodotGameTests>(nameof(A_gdscript_godot_game_is_its_folder_alone_which_opens_and_runs_printing),
             test => test.A_gdscript_godot_game_is_its_folder_alone_which_opens_and_runs_printing());
     }
@@ -70,12 +73,66 @@ public sealed class NewGodotGameTests : IDisposable
             Ui.WaitFor(() => !window.IsBuilding && window.Status?.Contains("Make Passenger Godot's Script Editor…", StringComparison.Ordinal) == true,
                 () => $"the new game to be built and Passenger offered as Godot's script editor ({window.Status})", TimeSpan.FromMinutes(4));
             Assert.Equal("make Passenger Godot's Script Editor", window.StatusPlace?.Name.English);
+            string taken = GodotGames.NeedsOwnSolution(folder, "Spinner", solution, GodotExecutables.FindsSolutionByProject(godot.Version)) ? Path.Combine(folder, "Spinner.sln") : solution;
+            Assert.Equal(taken, GodotProject.Read(folder)?.SolutionTaken(GodotExecutables.FindsSolutionByProject(godot.Version)));
             Runs(window, "Spinner");
         }
         finally
         {
             End(window);
         }
+    }
+
+    /// <summary>A C# Godot game New Solution puts in a folder apart from its solution, and one Add New Project adds to that
+    /// solution, each has a solution of its own beside its project, as the dialog says before Create, which the Godot found
+    /// takes to export its C# from, where it took none before; the solution each joins names it too.</summary>
+    private void A_csharp_godot_game_apart_from_the_solution_it_joins_has_one_of_its_own_which_its_godot_exports_its_csharp_from()
+    {
+        SkipWithoutGodot();
+        MainWindow window = Started();
+        try
+        {
+            NewProjectDialog dialog = Chosen(window, "C#");
+            dialog.SameDirectory = false;
+            Ui.Settle();
+            Assert.EndsWith(", and Spinner.sln, the solution Godot exports its C# from", dialog.Command, StringComparison.Ordinal);
+            Created(dialog);
+            string top = PathNames.Canonical(Path.Combine(place, "Spinner"));
+            string solution = Path.Combine(top, $"Spinner.{dialog.SolutionFormat}");
+            Ui.WaitFor(() => window.WorkspaceModel?.OpenedAs == solution, () => $"the new game's solution to open ({window.Status})", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => !window.IsBuilding && window.Status?.Contains("Make Passenger Godot's Script Editor…", StringComparison.Ordinal) == true,
+                () => $"the new game to be built and Passenger offered as Godot's script editor ({window.Status})", TimeSpan.FromMinutes(4));
+            OwnSolution(Path.Combine(top, "Spinner"), "Spinner", solution);
+
+            Ui.Run(window, AppActions.NewProject);
+            NewProjectDialog adding = Assert.Single(window.OwnedWindows.OfType<NewProjectDialog>());
+            Ui.WaitFor(() => adding.TemplatesRead.IsCompleted, "dotnet new's templates to be read", TimeSpan.FromMinutes(3));
+            Choose(adding, "C#");
+            adding.ProjectName = "Drifter";
+            Ui.Settle();
+            Assert.EndsWith(", and Drifter.sln, the solution Godot exports its C# from", adding.Command, StringComparison.Ordinal);
+            Created(adding);
+            Assert.Null(NewServiceSetupTests.SetUp(window));
+            OwnSolution(Path.Combine(top, "Drifter"), "Drifter", solution);
+        }
+        finally
+        {
+            End(window);
+        }
+    }
+
+    /// <summary>Holds a new game's folder to a solution of its own naming its project, the one the Godot found exports its C#
+    /// from, the solution it joins naming its project too.</summary>
+    private void OwnSolution(string folder, string name, string joined)
+    {
+        string own = Path.Combine(folder, $"{name}.sln");
+        string project = Path.Combine(folder, $"{name}.csproj");
+        Assert.True(SolutionModel.Load(own)?.Projects.Select(p => p.Path).SequenceEqual([project], PathNames.Comparer) == true,
+            $"{name}'s own solution names not its project alone: {(File.Exists(own) ? File.ReadAllText(own) : "there is none")}");
+        string version = godot!.Version!;
+        Assert.True(PathNames.Same(own, GodotProject.Read(folder)?.SolutionTaken(GodotExecutables.FindsSolutionByProject(version)) ?? string.Empty),
+            $"Godot {version} would export {name} without its C#, taking it from no solution");
+        Assert.True(SolutionModel.Load(joined)?.Projects.Any(p => PathNames.Same(p.Path, project)) == true, $"{Path.GetFileName(joined)} does not name {name}'s project");
     }
 
     /// <summary>A C# Godot game on .NET 10 where Godot's editor on macOS builds with the installer's dotnet, which holds a
@@ -136,7 +193,7 @@ public sealed class NewGodotGameTests : IDisposable
             string newer = $"net{own}.0";
             dialog.Framework = newer;
             Ui.Settle();
-            Assert.True(dialog.Framework == newer && dialog.WindowsNote == targets.WhyNot(newer) && dialog.WindowsNote is not null,
+            Assert.True(dialog.Framework == newer && dialog.WindowsNote == targets.WhyNot(newer)?.Shown && dialog.WindowsNote is not null,
                 $"A {newer} game picked was noted as \"{dialog.WindowsNote}\" (chosen {dialog.Framework})");
             dialog.Framework = fits;
             Ui.Settle();

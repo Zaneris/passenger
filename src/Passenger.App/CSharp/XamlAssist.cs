@@ -286,7 +286,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             foreach (XamlItem offered in list?.Items ?? [])
             {
                 // Beside an expression's code, the markup extensions its name may still become come first.
-                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail, SortText = code is null ? null : "!" + offered.Label };
+                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail?.Shown, SortText = code is null ? null : "!" + offered.Label };
                 xamlOffered[item] = offered;
                 items.Add(item);
             }
@@ -477,7 +477,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             found = await FoundAsync();
         }
-        return found is { } place ? ((place.Path, place.Position), place.Said) : (null, said.Last ?? $"{target.Name} is not in {theme.Name}'s XAML");
+        return found is { } place ? ((place.Path, place.Position), place.Said) : (null, said.Last?.Shown ?? $"{target.Name} is not in {theme.Name}'s XAML");
     }
 
     /// <summary>The files a theme's XAML merges in, as paths in its project: avares:// ones of its own assembly, and those
@@ -500,11 +500,11 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>The last reason a library file could not be had, kept as it is said.</summary>
-    private sealed class Said : IProgress<string>
+    private sealed class Said : IProgress<Words>
     {
-        public string? Last { get; private set; }
+        public Words? Last { get; private set; }
 
-        public void Report(string value) => Last = value;
+        public void Report(Words value) => Last = value;
     }
 
     /// <summary>Goes where a XAML name leads (<see cref="XamlPlaceAsync"/>), saying in the status bar what there is to say.</summary>
@@ -1024,7 +1024,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             return;
         }
         // A failed binding's fixes (the running app's word) come first, then the file's own problems', then the refactorings.
-        List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. fixes.Select(f => new Choice(f.Title, f.Detail ?? Path.GetFileName(f.Path), f)),
+        List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. fixes.Select(f => new Choice(f.Worded, f.Detail ?? Words.Verbatim(Path.GetFileName(f.Path)), f)),
             .. refactorings];
         OpenDocument? document = context.Editors.Active;
         popups.ShowModal(new ChoicePopup(refactor ? "Refactor This" : "Fixes", choices), caret, refactor ? "Refactor This" : "Show Context Actions", choice =>
@@ -1050,8 +1050,8 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// command, said once those not open have landed.</summary>
     private async Task ApplyFixAsync(CodeActions actions, XamlFix fix)
     {
-        string? refused = await actions.ApplyFileChangesAsync(fix.Title, [new XamlFileChange(fix.Path, fix.Edits), .. fix.Others]);
-        context.Say(refused is null ? fix.Title : $"{fix.Title} was not applied: {refused}");
+        Words? refused = await actions.ApplyFileChangesAsync(fix.Worded, [new XamlFileChange(fix.Path, fix.Edits), .. fix.Others]);
+        context.Say(refused is null ? fix.Worded : Refusals.NotApplied(fix.Worded, refused));
     }
 
     /// <summary>The hover card's words for a XAML name.</summary>
@@ -1207,7 +1207,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         using ChangeTracker asked = new(document.Text);
         XamlFormatted formatted = await FormatXamlAsync(document, XamlFormat, within);
         return formatted.Problem is { } problem
-            ? CodeActions.Reformatted.Refused(what, problem)
+            ? CodeActions.Reformatted.Refused(what, problem.English)
             : CodeActions.Reformatted.Apply(context.Editors, document, asked, formatted.Edits, what);
     }
 
@@ -1221,13 +1221,13 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>What the hover card says of a XAML file's localized string, beside what the name is: each language's value, as
     /// C#'s card says it; that no file gives the resource where none is found.</summary>
-    private async Task<string?> XamlLocalizationHoverAsync(XamlDocument xaml, int offset)
+    private async Task<Words?> XamlLocalizationHoverAsync(XamlDocument xaml, int offset)
     {
         if (await xaml.FileAsync() is not { } file || await XamlLocalizedAtAsync(file, offset) is not ({ } read, var set))
         {
             return null;
         }
-        return set is null ? $"'{read.Key}' ({read.Type.Name}): no .resx gives {read.Manager}" : CSharpAssist.LocalizationCard(read.Key, read.Type.Name, set);
+        return set is null ? LocalizationWords.NoResource(read.Key, read.Type.Name, read.Manager) : set.Card(read.Key, read.Type.Name);
     }
 
     /// <summary>Where Go to Declaration goes from a XAML file's localized string beyond the generated property: each file's entry

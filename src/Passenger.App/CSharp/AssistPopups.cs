@@ -38,7 +38,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
     /// under the pointer.</summary>
     private double fitted;
 
-    public InfoCard(string called, Action<Uri> browse)
+    public InfoCard(Words called, Action<Uri> browse)
     {
         Called = called;
         documentationPage = new MarkdownPage(link => Follow(link, browse)) { SymbolLinks = () => OpenDeclaration is not null };
@@ -53,7 +53,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
 
     public AutomationControlType Role => AutomationControlType.ToolTip;
 
-    public string Called { get; }
+    public Words Called { get; }
 
     public bool IsEmpty => parts.Children.Count == 0;
 
@@ -230,7 +230,9 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         Foreground = colour ?? Brush(TokenKeys.TextMuted),
     });
 
-    void IHoverCard.AddText(string text) => AddText(text);
+    void IHoverCard.AddText(Words text) => AddText(text.Shown);
+
+    void IHoverCard.AddCode(Words code, Languages.Language? language) => AddCode(code.Shown, language);
 
     public void AddChart(Control chart) => parts.Children.Add(chart);
 
@@ -506,7 +508,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup
 
     public AutomationControlType Role => AutomationControlType.List;
 
-    public string Called => "Completion";
+    public Words Called => AssistWords.Completion;
 
     /// <summary>Held to a room narrower than it would be, even than its least width, its names and details ending in an
     /// ellipsis rather than past the editor's edge; as wide as its rows make it, from the popups' Narrow to their Wide
@@ -787,7 +789,7 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 
     public AutomationControlType Role => AutomationControlType.List;
 
-    public string Called => Title.Shown;
+    public Words Called => Title;
 
     /// <summary>Held to a room narrower than the width it takes, its words then ending in an ellipsis.</summary>
     public void Within(double room) => MaxWidth = Math.Max(0, room);
@@ -867,15 +869,15 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
     private CheckBox? renameFiles;
     private ListBox? suggestionList;
 
-    public RenameBox(string current, string caption = "Rename")
+    public RenameBox(string current, Words? caption = null)
     {
         original = current;
-        Called = caption;
+        Called = caption ??= ActionTitles.Rename.TrimmedEnd('…');
         Classes.Add(StyleClasses.Popup);
         Width = PopupFrame.Narrow;
         Padding = PopupFrame.Inset;
         name = new TextBox { Classes = { StyleClasses.Code }, Text = current };
-        TextBlock captioned = new() { Text = caption, Classes = { StyleClasses.PaneTitle } };
+        TextBlock captioned = new() { [ShownWords.TextProperty] = caption, Classes = { StyleClasses.PaneTitle } };
         AutomationProperties.SetLabeledBy(name, captioned);
         body = new StackPanel
         {
@@ -917,7 +919,7 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
     }
 
     /// <summary>What the box asks for, its caption.</summary>
-    public string Called { get; }
+    public Words Called { get; }
 
     /// <summary>The new name, or null when cancelled.</summary>
     public event EventHandler<string?>? Done;
@@ -972,19 +974,12 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
         {
             if (list.SelectedItem is string selected)
             {
-                name.Text = selected;
+                TypedText.Set(name, selected);
                 name.Focus();
                 name.CaretIndex = selected.Length;
             }
         };
-        // Heard a moment after the text changes, so the first may tell of the name the box opened on once the names are in.
-        name.TextChanged += (_, _) =>
-        {
-            if (Text != (list.SelectedItem as string))
-            {
-                Filter(Typed());
-            }
-        };
+        TypedText.Hear(name, () => Filter(Typed()));
         Filter(Typed());
 
         string Typed() => Text == original ? string.Empty : Text;

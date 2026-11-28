@@ -361,7 +361,7 @@ public abstract class DiscordFolders : IDisposable
         dialog.Page = SettingsDialog.DiscordPage;
         Ui.Settle();
         ComboBox shows = Editor<ComboBox>(dialog, "Show");
-        shows.SelectedIndex = Array.IndexOf(SettingsDialog.DiscordChoices, shown);
+        shows.SelectedIndex = Array.FindIndex(SettingsDialog.DiscordChoices, choice => choice.English == shown);
         dialog.Ok();
         Ui.Settle();
     }

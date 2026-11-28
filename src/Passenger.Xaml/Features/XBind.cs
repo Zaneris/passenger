@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis.CSharp;
+using Passenger.Core;
 using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Metadata;
@@ -34,7 +35,7 @@ public static class XBind
 
     /// <summary>Where an <c>{x:Bind}</c> at an element starts: the nearest data template's <c>x:DataType</c>, else the file's
     /// class; null with why the compiler refuses one there (a data template with no <c>x:DataType</c>, a file with no class).</summary>
-    public static (XBindRoot? Root, string? Why) RootAt(XamlFile file, XmlElement element)
+    public static (XBindRoot? Root, Words? Why) RootAt(XamlFile file, XmlElement element)
     {
         for (XmlElement? at = element; at is not null; at = at.Parent)
         {
@@ -42,14 +43,14 @@ public static class XBind
             {
                 if (XamlFile.Directive(at, "DataType") is not { Value.Length: > 0 } named)
                 {
-                    return (null, "x:Bind in a data template needs the template's x:DataType");
+                    return (null, XamlDiagnosticWords.BindTemplateType);
                 }
                 return file.TypeFromValue(at, named.Value) is { } type ? (new XBindRoot(type, Own: false), null) : (null, null);
             }
         }
         if (file.ClassName is null)
         {
-            return (null, "x:Bind needs the file's x:Class, whose code it is compiled into");
+            return (null, XamlDiagnosticWords.BindClass);
         }
         return file.ClassType is { } page ? (new XBindRoot(page, Own: true), null) : (null, null);
     }

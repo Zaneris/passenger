@@ -151,7 +151,7 @@ public sealed class XamlDocument : IDisposable
     {
         if (!Loading.Loaded.IsCompleted)
         {
-            service.Say($"Reading the types {Path.GetFileNameWithoutExtension(Loading.ProjectPath)}'s XAML can use…");
+            service.Say(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(Loading.ProjectPath))));
         }
         XamlFile? file = await FileAsync();
         cancel.ThrowIfCancellationRequested();
@@ -203,9 +203,10 @@ public sealed class XamlDocument : IDisposable
         DiagnosedVersion = version;
         ReadsLocalized = localizes;
         gaps.Set(Document.Text, [.. found.Where(d => d.Gap is not null).Select(d => (d.Range, d.Gap!))]);
-        live.Set(Document.Text, [.. found.Select(d => new Marker(d.Range, d.Severity switch { XamlSeverity.Error => MarkerKind.Error, XamlSeverity.Note => MarkerKind.Info, _ => MarkerKind.Warning }, d.Message)
+        live.Set(Document.Text, [.. found.Select(d => new Marker(d.Range, d.Severity switch { XamlSeverity.Error => MarkerKind.Error, XamlSeverity.Note => MarkerKind.Info, _ => MarkerKind.Warning }, d.Message.English)
         {
             StartGravity = AnchorGravity.After,
+            Worded = d.Message,
         })]);
         Show();
         Checked?.Invoke(this, EventArgs.Empty);

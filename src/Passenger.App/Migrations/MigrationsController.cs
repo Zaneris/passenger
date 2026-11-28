@@ -1196,7 +1196,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         string root = session.Folder!;
         string? manifest = EfTools.NearestManifest(startup.Folder) is { } near && PathNames.IsUnder(near, root) ? near : null;
         EfTool? local = manifest is null ? null : EfTools.Local(startup.Folder);
-        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites($"Pin {EfTools.Id} to {runtime}");
+        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(MigrationsWords.PinToolTo(EfTools.Id, runtime));
         FileText? had;
         if (manifest is null)
         {
@@ -1248,10 +1248,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>A package added to a project through the NuGet window's one way, as one step of global undo.</summary>
     private async Task<Words?> AddPackageAsync(ProjectModel project, string id, string version)
     {
-        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites($"Add {id} {version} to {project.Name}");
+        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(MigrationsWords.AddPackageTo(id, version, project.Name));
         PackageOutcome outcome = await parts.Install(project, id, version, recording);
         Touched = outcome.Changed;
-        return outcome.Failure($"{id} could not be added to {project.Name}");
+        return outcome.Failure(PackagesWords.NotAdded(Words.Verbatim(id), Words.Verbatim(project.Name)));
     }
 
     /// <summary>A provider behind the startup project's EF Core brought into step, as the feeds' metadata says fits
@@ -1279,13 +1279,13 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             return MigrationsWords.NoFittingVersion(behind.Id, runtime);
         }
         work.Say(MigrationsWords.Going(alignment.Title));
-        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(alignment.Title.English);
+        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(alignment.Title);
         foreach (EfMove move in alignment.Moves)
         {
             IReadOnlyList<string> moved = Touched;
             PackageOutcome outcome = await parts.InstallSet(move.Project, move.Packages, recording, null);
             Touched = [.. Touched, .. outcome.Changed];
-            if (outcome.Failure($"{alignment.Title.English} failed in {move.Project.Name}") is { } failed)
+            if (outcome.Failure(PackagesWords.FailedIn(alignment.Title, Words.Verbatim(move.Project.Name))) is { } failed)
             {
                 return moved.Count == 0 ? failed : MigrationsWords.PartlyAligned(failed, PackageOutcome.Named(moved));
             }
@@ -1325,7 +1325,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             return MigrationsWords.FileThere(Path.GetFileName(file));
         }
         string connection = told?.Name ?? EfConnections.Assumed(context.Name);
-        using CommandHistory.Recording recording = parts.Editors.Commands.Record($"Add a Design-Time Factory for {context.Name}");
+        using CommandHistory.Recording recording = parts.Editors.Commands.Record(MigrationsWords.AddDesignTimeFactory(context.Name));
         recording.Watch(file);
         FileText.SaveNew(file, EfTemplates.Factory(context, restore, connection));
         fixedSaid = told is { } found

@@ -61,7 +61,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         OpenDocument document = window.EditorArea.Active!;
         XamlPreview preview = Previewed(window, document);
         Assert.Null(preview.Error);
-        Assert.Equal("Live", preview.Status);
+        Assert.Equal("Live", preview.Status.English);
         XamlPreviewPane pane = window.PreviewPaneOf(document)!;
         Color At(Point point) => Ui.Pixel(window, pane.Frame.TranslatePoint(point, window) ?? throw new InvalidOperationException("The preview's frame is not on the window"));
 
@@ -83,9 +83,9 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Replace(editor, "</StackPanel>", "</StackPane>");
         int line = editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("</StackPane>", StringComparison.Ordinal)) + 1;
         Ui.WaitFor(() => preview.Error is not null, "the previewer saying why the XAML did not load", TimeSpan.FromSeconds(30));
-        Assert.Contains($"(line {line}, column ", preview.Error, StringComparison.Ordinal);
-        Assert.Contains("StackPane", preview.Error, StringComparison.Ordinal);
-        Assert.Equal(preview.Error, pane.ErrorShown);
+        Assert.Contains($"(line {line}, column ", preview.Error?.English, StringComparison.Ordinal);
+        Assert.Contains("StackPane", preview.Error?.English, StringComparison.Ordinal);
+        Assert.Equal(preview.Error?.Shown, pane.ErrorShown);
         Assert.Equal(orange, At(below));
         Replace(editor, "</StackPane>", "</StackPanel>");
         Ui.WaitFor(() => preview.Error is null && pane.ErrorShown is null, "the error gone once the XAML loads again", TimeSpan.FromSeconds(30));

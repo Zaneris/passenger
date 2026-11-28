@@ -4290,11 +4290,15 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(plain, "    private readonly ComboBox stepBox = new FormDropDown();");
     }
 
+    [Fact]
+    public void Every_field_is_the_one_field_and_hears_the_persons_typing_through_TypedText() => Cases.All(
+        ("Every search field is a SearchBox and every other field the one field", Every_search_field_is_a_SearchBox_and_every_other_field_the_one_field),
+        ("Every text boxs change is heard through TypedText", Every_text_boxs_change_is_heard_through_TypedText));
+
     /// <summary>Every search field is a SearchBox, its magnifier, name and words at the dense step one way in every tool
     /// window, dialog and page, and every other field takes the one field look of the base TextBox: the search class given
     /// anywhere but SearchBox and the find bar's XAML fails here, naming its line.</summary>
-    [Fact]
-    public void Every_search_field_is_a_SearchBox_and_every_other_field_the_one_field()
+    private void Every_search_field_is_a_SearchBox_and_every_other_field_the_one_field()
     {
         Regex byHand = new(@"\bStyleClasses\.Search\b|Classes=""[^""]*\bsearch\b");
         string[] owners = ["/SearchBox.cs", "/Editors/FindBar.axaml"];
@@ -4306,6 +4310,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"field the base TextBox's:\n{string.Join("\n", found)}");
         Assert.Matches(byHand, "        search = new TextBox { Classes = { StyleClasses.Search }, PlaceholderText = \"Search packages\" };");
         Assert.Matches(byHand, "            <TextBox Name=\"Query\" Classes=\"search\" />");
+    }
+
+    /// <summary>A text box's change is heard only through TypedText.Hear, one way in every field: a TextBox tells of a change
+    /// a moment after it, so a handler of its own takes text the code gave the box (TypedText.Set) for the person's typing
+    /// once what the code did next has landed, undoing it. A TextChanged handler, its event or override, or a TextBox's Text
+    /// property heard as it changes, anywhere but TypedText, fails here, naming its line.</summary>
+    private void Every_text_boxs_change_is_heard_through_TypedText()
+    {
+        Regex heard = new(@"(?<!\w)TextChanged\s*[+-]=|(?:\bTextBox\.|\bAddHandler\(\s*)TextChangedEvent\b|\boverride\s+void\s+OnTextChanged\(\s*TextChangedEventArgs\b|<TextBox\b[^>]*\bTextChanged=""|"
+            + @"\b(?:GetObservable|GetPropertyChangedObservable)\(\s*TextBox\.TextProperty\b|\bProperty\s*[!=]=\s*TextBox\.TextProperty\b|\bTextBox\.TextProperty\.Changed\b");
+        (string Path, string Text)[] files = [.. UiFiles()];
+        string[] found = [.. files.Where(f => !f.Path.EndsWith("/TypedText.cs", StringComparison.Ordinal))
+            .SelectMany(f => f.Text.Split('\n').Select((line, i) => (f.Path, Line: i + 1, Text: line)))
+            .Where(l => heard.IsMatch(l.Text) && !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal)).Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];
+        Assert.True(files.Sum(f => Regex.Count(f.Text, @"\bTypedText\.Hear\(")) > 80,
+            "The rule found few fields heard through TypedText.Hear, so it no longer reads how a text box's change is heard");
+        Assert.True(found.Length == 0, $"{found.Length} text boxes are heard by a handler of their own, which hears text the code gave the box a moment "
+            + $"later as the person's typing: hear each through TypedText.Hear, and give it text from code through TypedText.Set:\n{string.Join("\n", found)}");
+        Assert.Matches(heard, "        search.TextChanged += (_, _) => Filter();");
+        Assert.Matches(heard, "        box.GetObservable(TextBox.TextProperty).Subscribe(_ => Filter());");
+        Assert.Matches(heard, "            if (e.Property == TextBox.TextProperty)");
+        Assert.Matches(heard, "            <TextBox Name=\"Query\" TextChanged=\"OnQueryChanged\" />");
+        Assert.DoesNotMatch(heard, "        model.EmptyTextChanged += (_, _) => ShowPlaceholder();");
+        Assert.DoesNotMatch(heard, "            if (e.Property == ComboBox.TextProperty)");
+        Assert.DoesNotMatch(heard, "            Tell(Uia.TextChangedEvent);");
     }
 
     /// <summary>Every tool window's drop-down is a ToolDropDown: a bar's, a popup's scope, a value chosen in a row, each at

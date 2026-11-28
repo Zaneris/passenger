@@ -220,7 +220,12 @@ public partial class MainWindow
                 }
             }
             same &= kept is not null && problems.Count < before.Length && ReferenceEquals(before[problems.Count], kept);
-            problems.Add(kept ?? new Problem(severity.Value, marker.Message, null, file.Path, at, project) { Link = marker.Link, LinkText = marker.LinkText });
+            problems.Add(kept ?? new Problem(severity.Value, marker.Message, null, file.Path, at, project)
+            {
+                Link = marker.Link,
+                LinkText = marker.LinkText,
+                Worded = marker.Worded is null ? null : marker.Told,
+            });
         }
         if (same && problems.Count == before.Length)
         {

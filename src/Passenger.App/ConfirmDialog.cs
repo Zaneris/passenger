@@ -1,5 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -12,7 +13,7 @@ public sealed class ConfirmDialog : IdeWindow
     private readonly Button confirm;
     private readonly CheckBox? notAgain;
 
-    public ConfirmDialog(string title, string text, string yes, string no = "Cancel", Control? detail = null, bool offersNotAgain = false)
+    public ConfirmDialog(Words title, Words text, Words yes, Words? no = null, Control? detail = null, bool offersNotAgain = false)
     {
         confirm = DialogFooter.Default(yes);
         confirm.Click += (_, _) => Answer(true);
@@ -44,7 +45,7 @@ public sealed class ConfirmDialog : IdeWindow
 
     /// <summary>Why only the person answers it (an install's, a change of their shell's), which no agent's input reaches
     /// (<see cref="MainWindow.KeptFromAgents"/>); null for a question an agent's input may answer.</summary>
-    public string? PersonsAlone { get; init; }
+    public Words? PersonsAlone { get; init; }
 
     /// <summary>The answer, which an agent's input never gives to a question only the person answers
     /// (<see cref="AgentAsks.PersonsAlone"/>): it stays asking.</summary>

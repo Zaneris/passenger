@@ -27,15 +27,15 @@ public sealed record AgentSetup(string Executable, string? Folder, ShellKind She
     public static ShellKind ShellOf(string? terminalShell) =>
         ShellKinds.Of(CommandLine.Split(terminalShell) is [{ Length: > 0 } program, ..] ? program : TerminalSession.DefaultShell().App);
 
-    /// <summary>Where Settings' notes say to run the commands: the shell they are written for, by its name, or a terminal
-    /// for sh and the shells that quote as it does.</summary>
-    public string RunIn => Shell switch
+    /// <summary>Where Settings' notes say to run the commands: the shell they are written for, by its name, or null for a
+    /// terminal of sh or a shell that quotes as it does.</summary>
+    public string? RunIn => Shell switch
     {
         ShellKind.PowerShell => "PowerShell",
         ShellKind.Cmd => "cmd",
         ShellKind.Fish => "fish",
         ShellKind.Nushell => "Nushell",
-        _ => "a terminal",
+        _ => null,
     };
 
     /// <summary>Claude Code's command, run in a terminal's <see cref="Shell"/>.</summary>

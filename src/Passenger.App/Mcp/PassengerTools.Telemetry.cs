@@ -208,15 +208,15 @@ public sealed partial class PassengerTools
             }, why => enough.TrySetException(new InvalidOperationException($"{selected.Resource.DisplayName}: {why}")));
             if (current.Debug.Debugging(program) is { State: DebugState.Paused })
             {
-                throw new RefusedException(Refusals.PausedInDebugger(selected.Resource.DisplayName, "read its metrics"));
+                throw new RefusedException(Refusals.PausedInDebugger(selected.Resource.DisplayName, "metrics"));
             }
             LiveMetrics live;
             try
             {
                 live = await LiveMetrics.AttachAsync(program, meters, listened, wait =>
                 {
-                    AgentCall.Say(wait.Saying(selected.Resource.DisplayName, "reading its metrics"));
-                    string said = wait.Said(selected.Resource.DisplayName, "reading its metrics");
+                    AgentCall.Say(wait.Saying(selected.Resource.DisplayName, ProfilerWords.ReadingMetrics).English);
+                    string said = wait.Said(selected.Resource.DisplayName, ProfilerWords.ReadingMetrics).English;
                     waited = waited is null ? said : $"{waited}; {said}";
                 }, cancel);
                 AgentCall.Say(null);

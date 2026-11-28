@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.MSBuild;
 using Passenger.Core;
 using Passenger.Host;
@@ -13,7 +14,7 @@ namespace Passenger.App.Packages;
 /// version written as one property alone has that property set where the evaluation last set it, so the packages sharing
 /// it move together. Every other character of each file is as it was. The files' texts by path, as read and as moved, or
 /// why the change cannot be written.</summary>
-internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, string Text)> Texts, string? Refused)
+internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, string Text)> Texts, Words? Refused)
 {
     public static CentralWrites None { get; } = new(new Dictionary<string, (FileText, string)>(), null);
 
@@ -24,7 +25,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
     /// <summary>The packages left to dotnet add package: references whose versions are written as versions.</summary>
     public IReadOnlyList<(string Id, string Version)> Left { get; init; } = [];
 
-    public static CentralWrites Refusing(string why) => None with { Refused = why };
+    public static CentralWrites Refusing(Words why) => None with { Refused = why };
 
     /// <summary>The packages moved in a project under central package management as its evaluation (<paramref name="insight"/>)
     /// has them, read off the window's thread; <paramref name="alongside"/>, which the project need not reference, move
@@ -68,11 +69,11 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return Refusing(error.Message);
+            return Refusing(RefusedException.Of(error));
         }
         return writer.Written() with { Moved = writer.Moved };
 
-        string? Central(string id, string version)
+        Words? Central(string id, string version)
         {
             writer.Moved.Add(id);
             if (!central.TryGetValue(id, out (string Version, MSBuildPlace Place) held) || held.Place.Path.Length == 0)
@@ -84,7 +85,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
             string? written = ProjectEdits.VersionWritten(writer.Text(file), MSBuildNames.PackageVersion, id, held.Place.Line);
             if (written is null)
             {
-                return $"{id}'s version in {Path.GetFileName(file)} could not be read";
+                return PackagesWords.VersionUnread(Words.Verbatim(id), Words.Verbatim(Path.GetFileName(file)));
             }
             if (ProjectEdits.PropertyNamed(written) is { } property)
             {
@@ -92,7 +93,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
             }
             if (Expression(written))
             {
-                return $"{id}'s version in {Path.GetFileName(file)} is written as {written}, which Passenger moves only where it is a version or one property alone";
+                return PackagesWords.VersionWrittenAs(Words.Verbatim(id), Words.Verbatim(Path.GetFileName(file)), Words.Verbatim(written));
             }
             writer.Set(file, ProjectEdits.WithPackageVersion(writer.Text(file), id, version, held.Place.Line)!);
             return null;
@@ -127,7 +128,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return Refusing(error.Message);
+            return Refusing(RefusedException.Of(error));
         }
         return writer.Written() with { Moved = left.Count == packages.Count ? None.Moved : null, Left = left };
     }
@@ -143,26 +144,26 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         {
             if (props is null)
             {
-                FileText had = FileText.Load(project) ?? throw new IOException($"{Path.GetFileName(project)} is not a text file");
+                FileText had = FileText.Load(project) ?? throw new NotTextFile(project);
                 (string? text, string? why) = ProjectEdits.WithFrameworkPackage(had.Text, id, version, overriding: false, frameworks);
-                return text is null ? Refusing($"{Path.GetFileName(project)} can't take {id}: {why}")
+                return text is null ? Refusing(PackagesWords.CannotTake(Words.Verbatim(Path.GetFileName(project)), Words.Verbatim(id), Words.Verbatim(why ?? string.Empty)))
                     : new CentralWrites(new Dictionary<string, (FileText, string)>(PathNames.Comparer) { [project] = (had, text) }, null);
             }
             if (insight is null)
             {
-                return Refusing($"Where {Path.GetFileName(project)} keeps its package versions is not known");
+                return Refusing(PackagesWords.VersionsPlaceUnknown(Words.Verbatim(Path.GetFileName(project))));
             }
             Writer writer = new(insight);
             bool held = insight.CentralVersions().TryGetValue(id, out (string Version, MSBuildPlace Place) central) && central.Version.Length > 0;
             bool overriding = held && Move(version, central.Version) == PackageMove.Update;
             if (overriding && insight.Value("CentralPackageVersionOverrideEnabled").Equals("false", StringComparison.OrdinalIgnoreCase))
             {
-                return Refusing($"{id}'s central version {central.Version} is below {version}, and the folder takes no VersionOverride: move the central version");
+                return Refusing(PackagesWords.CentralBelow(Words.Verbatim(id), Words.Verbatim(central.Version), Words.Verbatim(version)));
             }
             (string? moved, string? refused) = ProjectEdits.WithFrameworkPackage(writer.Text(project), id, overriding ? version : null, overriding, frameworks);
             if (moved is null)
             {
-                return Refusing($"{Path.GetFileName(project)} can't take {id}: {refused}");
+                return Refusing(PackagesWords.CannotTake(Words.Verbatim(Path.GetFileName(project)), Words.Verbatim(id), Words.Verbatim(refused ?? string.Empty)));
             }
             writer.Set(project, moved);
             if (!held)
@@ -174,7 +175,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return Refusing(error.Message);
+            return Refusing(RefusedException.Of(error));
         }
     }
 
@@ -196,7 +197,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         {
             if (!texts.TryGetValue(path, out (FileText Had, string Text) held))
             {
-                FileText had = FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file");
+                FileText had = FileText.Load(path) ?? throw new NotTextFile(path);
                 texts[path] = held = (had, had.Text);
             }
             return held.Text;
@@ -208,20 +209,22 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
 
         /// <summary>A property set to a version where the evaluation last set it, once for all the packages sharing it,
         /// which a second asking another version would split: null once set, else why not.</summary>
-        public string? Property(string id, string name, string version)
+        public Words? Property(string id, string name, string version)
         {
             if (properties.TryGetValue(name, out (string Id, string Version) moved))
             {
-                return moved.Version == version ? null : $"{moved.Id} and {id} share $({name}), but would move to {moved.Version} and {version}";
+                return moved.Version == version ? null
+                    : PackagesWords.SharedProperty(Words.Verbatim(moved.Id), Words.Verbatim(id), Words.Verbatim(name), Words.Verbatim(moved.Version), Words.Verbatim(version));
             }
             if (insight.Property(name) is not { Origin: PropertyOrigin.Set, Set: [InsightPlace at, ..] } || insight.Place(at) is not { Path.Length: > 0 } place)
             {
-                return $"{id}'s version is $({name}), which no file of the project's sets";
+                return PackagesWords.PropertyUnset(Words.Verbatim(id), Words.Verbatim(name));
             }
             (string? text, string? why) = ProjectEdits.WithPropertyAt(Text(place.Path), name, place.Line, version);
             if (text is null)
             {
-                return $"{id}'s version is $({name}), which {Path.GetFileName(place.Path)} sets at line {place.Line}, but {why}: move it there";
+                return PackagesWords.PropertyElsewhere(Words.Verbatim(id), Words.Verbatim(name), Words.Verbatim(Path.GetFileName(place.Path)),
+                    Words.Verbatim(place.Line.ToString(CultureInfo.InvariantCulture)), Words.Verbatim(why ?? string.Empty));
             }
             Set(place.Path, text);
             properties[name] = (id, version);
@@ -230,4 +233,10 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
 
         public CentralWrites Written() => new(texts.Where(t => t.Value.Text != t.Value.Had.Text).ToDictionary(t => t.Key, t => t.Value, PathNames.Comparer), null);
     }
+}
+
+/// <summary>A file a package change reads that does not read as text, its words kept for the window and an agent alike.</summary>
+internal sealed class NotTextFile(string path) : IOException(PackagesWords.NotTextFile(Words.Verbatim(Path.GetFileName(path))).English), IWordedFailure
+{
+    public Words Why { get; } = PackagesWords.NotTextFile(Words.Verbatim(Path.GetFileName(path)));
 }

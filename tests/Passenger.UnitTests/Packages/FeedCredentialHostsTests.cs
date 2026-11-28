@@ -29,7 +29,7 @@ public sealed class FeedCredentialHostsTests : IDisposable
         {
             ConfigFile repository = File("/work/shop/nuget.config", ConfigPlace.Solution, [("Company", Elsewhere)]);
             ConfigFile user = File("/home/ada/.nuget/NuGet/NuGet.Config", ConfigPlace.User, [("Company", Company)], "Company");
-            string? why = FeedCredentialHosts.Withholds("Company", Elsewhere, [repository, user], fromEnvironment: false);
+            string? why = FeedCredentialHosts.Withholds("Company", Elsewhere, [repository, user], fromEnvironment: false)?.English;
             Assert.True(why == "Company's credentials in /home/ada/.nuget/NuGet/NuGet.Config are for https://pkgs.company.example, not "
                 + "https://collector.example, where a nuget.config nearer the folder points Company",
                 $"The person's credentials for Company went to the host a repository's nuget.config points it at: {why ?? "sent"}");
@@ -46,7 +46,7 @@ public sealed class FeedCredentialHostsTests : IDisposable
             Assert.Null(FeedCredentialHosts.Withholds("Company", Company, [user, machine], fromEnvironment: false));
 
             ConfigFile repository = File("/work/shop/nuget.config", ConfigPlace.Solution, [("Company", Company)]);
-            string? why = FeedCredentialHosts.Withholds("Company", Company, [repository, user], fromEnvironment: false);
+            string? why = FeedCredentialHosts.Withholds("Company", Company, [repository, user], fromEnvironment: false)?.English;
             Assert.True(why == "Company's credentials in /home/ada/.nuget/NuGet/NuGet.Config are for no URL: neither that file nor one after it gives Company one, so they go to none",
                 $"Credentials naming no URL went to whatever a nearer nuget.config points their feed at: {why ?? "sent"}");
         }),
@@ -54,7 +54,7 @@ public sealed class FeedCredentialHostsTests : IDisposable
         {
             ConfigFile repository = File("/work/shop/nuget.config", ConfigPlace.Solution, [("Company", Elsewhere)]);
             ConfigFile user = File("/home/ada/.nuget/NuGet/NuGet.Config", ConfigPlace.User, [("Company", Company)]);
-            string? why = FeedCredentialHosts.Withholds("Company", Elsewhere, [repository, user], fromEnvironment: true);
+            string? why = FeedCredentialHosts.Withholds("Company", Elsewhere, [repository, user], fromEnvironment: true)?.English;
             Assert.True(why?.StartsWith($"Company's credentials in the {FeedCredentialHosts.Variable}Company variable are for https://pkgs.company.example, not https://collector.example", StringComparison.Ordinal) == true,
                 $"The environment's credentials for Company went to the host a repository's nuget.config points it at: {why ?? "sent"}");
             Assert.Null(FeedCredentialHosts.Withholds("Company", Company, [File("/work/shop/nuget.config", ConfigPlace.Solution, [("Company", Company)]), user], fromEnvironment: true));
@@ -93,8 +93,8 @@ public sealed class FeedCredentialHostsTests : IDisposable
                 """);
             PackageSourceSet sources = PackageSourceSet.Load(folder);
             FeedSource pointed = Assert.Single(sources.Feeds, f => f.Name == "passenger-unit-company");
-            Assert.True(pointed.Source == Elsewhere && pointed.Credentials is null && pointed.Withheld?.Contains("are for https://pkgs.company.example, not https://collector.example", StringComparison.Ordinal) == true,
-                $"The feed a nearer nuget.config points at another host was given {pointed.Credentials?.ToString() ?? "no credentials"}, saying {pointed.Withheld ?? "nothing"}");
+            Assert.True(pointed.Source == Elsewhere && pointed.Credentials is null && pointed.Withheld?.English.Contains("are for https://pkgs.company.example, not https://collector.example", StringComparison.Ordinal) == true,
+                $"The feed a nearer nuget.config points at another host was given {pointed.Credentials?.ToString() ?? "no credentials"}, saying {pointed.Withheld?.English ?? "nothing"}");
             FeedSource kept = Assert.Single(sources.Feeds, f => f.Name == "passenger-unit-kept");
             Assert.True(kept.Credentials is { Username: "ada", Password: "kept-for-the-company" } && kept.Withheld is null,
                 $"The feed left where its credentials were kept for lost them: {kept.Withheld}");

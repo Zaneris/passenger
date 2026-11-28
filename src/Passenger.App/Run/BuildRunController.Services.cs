@@ -59,12 +59,12 @@ public sealed partial class BuildRunController
 
     /// <summary>Attaches to each service held at its start, all at once, while its run comes up: null once each is attached
     /// (one whose runtime has its debugger off runs on undebugged, said in <paramref name="notes"/>), else why not.</summary>
-    private async Task<Words?> AttachAllAsync(ServiceRun run, IReadOnlyList<IRunService> services, Task up, List<string> notes, Working work, CancellationToken stop,
+    private async Task<Words?> AttachAllAsync(ServiceRun run, IReadOnlyList<IRunService> services, Task up, List<Words> notes, Working work, CancellationToken stop,
         RunStart? purpose = null) =>
         (await AttachEachAsync(run, services, up, notes, work, stop, purpose)).Select(a => a.Refused).FirstOrDefault(s => s is not null);
 
     /// <summary>Attaches to each service held at its start, all at once: each with why it was not attached, or null.</summary>
-    private Task<(IRunService Service, Words? Refused)[]> AttachEachAsync(ServiceRun run, IReadOnlyList<IRunService> services, Task up, List<string> notes, Working work,
+    private Task<(IRunService Service, Words? Refused)[]> AttachEachAsync(ServiceRun run, IReadOnlyList<IRunService> services, Task up, List<Words> notes, Working work,
         CancellationToken stop, RunStart? purpose = null)
     {
         string named = string.Join(", ", services.Select(s => s.Name));
@@ -76,13 +76,13 @@ public sealed partial class BuildRunController
     /// <summary>A service's start held for the debugger (quietly for Hot Reload), attached to as its kind starts it, once:
     /// an Aspire service's, which DCP asks for (<see cref="ServiceRun.AttachesItsStarts"/>). Null once attached, else why
     /// not, which its run's console says.</summary>
-    public Task<Words?> AttachStartAsync(ServiceRun run, IRunService service, RunStart purpose, List<string> notes, CancellationToken stop) =>
+    public Task<Words?> AttachStartAsync(ServiceRun run, IRunService service, RunStart purpose, List<Words> notes, CancellationToken stop) =>
         AttachAsync(run, service, Task.CompletedTask, notes, stop, purpose);
 
     /// <summary>One service, held at its start or running: its program, once its run has started it, where its kind runs it
     /// (<see cref="ServiceRun.ProgramAsync"/>), and a session attached to it, which lets it go: one with its tab in the Debug
     /// window, or, under Run with Hot Reload, a quiet one; or the profiler recording it. Null once attached, else why not.</summary>
-    private async Task<Words?> AttachAsync(ServiceRun run, IRunService service, Task up, List<string> notes, CancellationToken stop, RunStart? given = null,
+    private async Task<Words?> AttachAsync(ServiceRun run, IRunService service, Task up, List<Words> notes, CancellationToken stop, RunStart? given = null,
         bool asItRuns = false)
     {
         UiThread.Check();
@@ -117,13 +117,13 @@ public sealed partial class BuildRunController
             {
                 return without;
             }
-            notes.Add(without.Shown);
+            notes.Add(without);
             return null;
         }
         run.Unreached.Remove(service.Name);
-        foreach (string note in program.Notes)
+        foreach (Words note in program.Notes)
         {
-            notes.Add($"{service.Name}: {note}");
+            notes.Add(LaunchWords.ServiceNoted(service.Name, note));
         }
         Words? refused;
         string name = run.SessionName(service);
@@ -238,7 +238,7 @@ public sealed partial class BuildRunController
             {
                 return failed;
             }
-            List<string> notes = [];
+            List<Words> notes = [];
             (IRunService Service, Words? Refused)[] attached = held.Count == 0 ? [] : await AttachEachAsync(run, held, Task.CompletedTask, notes, work, work.Stopping);
             Words? unattached = attached.Select(a => a.Refused).FirstOrDefault(r => r is not null);
             // Each attached to in turn, whatever one before it refused: the first refusal is the one said.
@@ -255,7 +255,7 @@ public sealed partial class BuildRunController
                     await run.HoldAsync(service, null, CancellationToken.None);
                 }
                 string names = string.Join(", ", stuck.Select(s => s.Name));
-                string? unheld = await run.RestartAsync(stuck, CancellationToken.None, "to run without the debugger, which could not attach");
+                Words? unheld = await run.RestartAsync(stuck, CancellationToken.None, "to run without the debugger, which could not attach");
                 return unheld is null ? LaunchWords.RestartedUnheld(unattached!, names) : LaunchWords.NotRestartedUnheld(unattached!, names, unheld);
             }
             return unattached;
@@ -372,7 +372,7 @@ public sealed partial class BuildRunController
             {
                 return null;
             }
-            string? unheld = await run.RestartAsync([service], CancellationToken.None, "to run without the profiler, which could not attach");
+            Words? unheld = await run.RestartAsync([service], CancellationToken.None, "to run without the profiler, which could not attach");
             return unheld is null ? LaunchWords.RestartedUnrecorded(unrecorded, service.Name) : LaunchWords.NotRestartedUnheld(unrecorded, service.Name, unheld);
         }
         finally
@@ -436,14 +436,14 @@ public sealed partial class BuildRunController
         await EndSessionsAsync(run, [service]);
         run.AttachedRunning.Add(run.KeyOf(service));
         parts.Dock.Show(ToolWindowIds.Debug);
-        List<string> notes = [];
+        List<Words> notes = [];
         Words? refused = await AttachAsync(run, service, Task.CompletedTask, notes, work.Stopping, RunStart.Debug);
         if (refused is not null || run.SessionOf(session.Debug, service) is not { State: not Debugging.DebugState.Ended })
         {
             run.AttachedRunning.Remove(run.KeyOf(service));
-            return Said(refused ?? (notes.Count > 0 ? string.Join("; ", notes) : LaunchWords.NotAttached(name)));
+            return Said(refused ?? (notes.Count > 0 ? notes.Aggregate(Clauses.Then) : LaunchWords.NotAttached(name)));
         }
-        return Done(null, notes.Count > 0 ? LaunchWords.DebuggingAsItRunsNoted(name, run.Name, string.Join("; ", notes)) : LaunchWords.DebuggingAsItRuns(name, run.Name));
+        return Done(null, notes.Count > 0 ? LaunchWords.DebuggingAsItRunsNoted(name, run.Name, notes.Aggregate(Clauses.Then)) : LaunchWords.DebuggingAsItRuns(name, run.Name));
     }, start);
 
     /// <summary>Attach to a service whose program Hot Reload changed under its quiet session, which its runtime keeps as its

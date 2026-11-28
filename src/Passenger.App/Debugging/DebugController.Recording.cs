@@ -37,13 +37,12 @@ public sealed partial class DebugController
                 Send(session.RecordAsync(on));
             }
         }
-        Message?.Invoke(this, on ? "Recording the calls of the programs debugged: Step Back goes back through them at a stop"
-            : "Calls are no longer recorded; what was recorded stays");
+        Message?.Invoke(this, on ? DebuggingWords.RecordingOn : DebuggingWords.RecordingOff);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Says why a step back or forward went nowhere.</summary>
-    private async Task SaidAsync(Task<string?> stepping)
+    private async Task SaidAsync(Task<Words?> stepping)
     {
         if (await stepping is { } why)
         {
@@ -84,35 +83,35 @@ public sealed partial class DebugController
         : null);
 
     /// <summary>Shows the moment recorded before the one shown (before the live stop, the newest); refused, says why.</summary>
-    public async Task<string?> StepBackAsync()
+    public async Task<Words?> StepBackAsync()
     {
         UiThread.Check();
         if (WhyNotStepBack() is { } why)
         {
-            return why.Shown;
+            return why;
         }
         DebugSession session = Session!;
         IReadOnlyList<DapMoment> moments = (await TimelineAsync(session)).Moments;
         int at = MomentShown is { } shownNow ? IndexOf(moments, shownNow) - 1 : moments.Count - 1;
         if (at < 0)
         {
-            return (moments.Count == 0 ? Refusals.NothingRecorded : Refusals.EarliestMoment).Shown;
+            return moments.Count == 0 ? Refusals.NothingRecorded : Refusals.EarliestMoment;
         }
         await ShowMomentAsync(session, moments[at]);
         return null;
     }
 
     /// <summary>Shows the moment recorded after the one shown, or the live stop after the newest; refused, says why.</summary>
-    public async Task<string?> StepForwardAsync()
+    public async Task<Words?> StepForwardAsync()
     {
         UiThread.Check();
         if (NotPaused() is { } why)
         {
-            return why.Shown;
+            return why;
         }
         if (MomentShown is not { } shownNow)
         {
-            return Refusals.LiveStop.Shown;
+            return Refusals.LiveStop;
         }
         DebugSession session = Session!;
         IReadOnlyList<DapMoment> moments = (await TimelineAsync(session)).Moments;
@@ -151,7 +150,7 @@ public sealed partial class DebugController
         ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment));
         MomentShown = moment;
         view.ShowTimeline(null, moment);
-        Message?.Invoke(this, view.ShownSnapshot?.Said ?? string.Empty);
+        Message?.Invoke(this, Words.Verbatim(view.ShownSnapshot?.Said ?? string.Empty));
     }
 
     /// <summary>The live stop shown again in place of a recorded moment.</summary>

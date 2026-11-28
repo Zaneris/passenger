@@ -106,7 +106,7 @@ public partial class FindBar : UserControl
         // On the way down, so an option's key never types into the field it is pressed in.
         AddHandler(KeyDownEvent, (_, e) => OptionToggles.Hear(e, (OptionToggles.MatchCase, MatchCase), (OptionToggles.Words, WholeWords), (OptionToggles.Regex, UseRegex),
             (OptionToggles.InSelection, InSelection)), RoutingStrategies.Tunnel);
-        Query.TextChanged += (_, _) => SearchAnew();
+        TypedText.Hear(Query, SearchAnew);
         MatchCase.IsCheckedChanged += (_, _) => SearchAnew();
         WholeWords.IsCheckedChanged += (_, _) => SearchAnew();
         UseRegex.IsCheckedChanged += (_, _) => SearchAnew();
@@ -205,7 +205,8 @@ public partial class FindBar : UserControl
     /// typed.</summary>
     public void OpenEmpty()
     {
-        Query.Text = string.Empty;
+        TypedText.Set(Query, string.Empty);
+        Untell();
         Open(replace: false, seeded: false);
     }
 
@@ -239,7 +240,8 @@ public partial class FindBar : UserControl
         string seed = editor.Document.Snapshot.GetText(at);
         if (seed != Query.Text)
         {
-            Query.Text = seed;
+            TypedText.Set(Query, seed);
+            Search(jump: false);
         }
         Step(forward);
     }
@@ -257,7 +259,8 @@ public partial class FindBar : UserControl
         string? seed = grid is null && seeded ? Seed(editor) : null;
         if (seed is not null && seed != Query.Text)
         {
-            Query.Text = seed;
+            TypedText.Set(Query, seed);
+            SearchAnew();
         }
         else
         {
@@ -604,7 +607,7 @@ public partial class FindBar : UserControl
     /// <summary>The count, what Replace All came to while it stands, or that a regex too slow for the UI thread is being
     /// searched off it.</summary>
     private void ShowCount() =>
-        Count.Text = Told() ?? (result.Stopped && finding ? Searching : Counted(result.Problem, result.Matches.Count, result.Truncated));
+        Count.Text = Told() ?? (result.Stopped && finding ? Searching : Counted(result.Problem?.Shown, result.Matches.Count, result.Truncated));
 
     private string Counted(string? problem, int count, bool truncated) =>
         problem ?? (string.IsNullOrEmpty(Query.Text) ? string.Empty

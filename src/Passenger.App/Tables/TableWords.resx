@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>A table's menu item copying the chosen cells as Copy does.</comment>
+  </data>
+  <data name="CopyAs" xml:space="preserve">
+    <value>Copy As</value>
+    <comment>A table's submenu of the formats the chosen cells can be copied in.</comment>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Select All</value>
+    <comment>A table's menu item choosing every cell.</comment>
+  </data>
+  <data name="TabSeparated" xml:space="preserve">
+    <value>Tab-Separated</value>
+    <comment>Copy As's format writing the cells apart by tabs, as Copy does.</comment>
+  </data>
+  <data name="SqlInserts" xml:space="preserve">
+    <value>SQL Inserts</value>
+    <comment>Copy As's format writing the cells' rows as SQL inserts into their table.</comment>
+  </data>
+  <data name="SortAscending" xml:space="preserve">
+    <value>Sort Ascending</value>
+    <comment>A table's menu choice sorting its rows by a column, smallest first.</comment>
+  </data>
+  <data name="SortDescending" xml:space="preserve">
+    <value>Sort Descending</value>
+    <comment>A table's menu choice sorting its rows by a column, largest first.</comment>
+  </data>
+  <data name="FileOrder" xml:space="preserve">
+    <value>File Order</value>
+    <comment>A table's menu choice showing its rows in the file's own order.</comment>
+  </data>
+  <data name="DeleteKeys" xml:space="preserve">
+    <value>{count, plural, one {Delete Key} other {Delete Keys}}</value>
+    <comment>A resource table's menu item taking the chosen rows' keys out of the file; {count} counts them.</comment>
+  </data>
+  <data name="KeyThere" xml:space="preserve">
+    <value>''{key}'' is a key of {file} already</value>
+    <comment>A key typed into a resource table that the file holds already.</comment>
+  </data>
+  <data name="NoRoot" xml:space="preserve">
+    <value>{file} has no &lt;root&gt; to hold ''{key}''</value>
+    <comment>A key typed into a resource table whose file has no root element to hold it.</comment>
+  </data>
+  <data name="KeyGone" xml:space="preserve">
+    <value>''{key}'' is no longer in {file}</value>
+    <comment>A resource table's row whose key was taken out of the file meanwhile.</comment>
+  </data>
+  <data name="KeyNeedsName" xml:space="preserve">
+    <value>A key of {file} needs a name</value>
+    <comment>A resource table's key written over with nothing.</comment>
+  </data>
+  <data name="ChangedMeanwhile" xml:space="preserve">
+    <value>{file} changed meanwhile</value>
+    <comment>A resource table's rows not taken out because the file changed meanwhile.</comment>
+  </data>
+  <data name="Unread" xml:space="preserve">
+    <value>{file} could not be read as a table: {why}</value>
+    <comment>In a table's place, why its file could not be read as one.</comment>
+  </data>
+  <data name="FirstRowHeader" xml:space="preserve">
+    <value>First row is header</value>
+    <comment>A CSV table's check box reading its first row as its columns' names.</comment>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Reading…</value>
+    <comment>A table's place while its file is read.</comment>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>{rows, plural, one {# row} other {# rows}} × {columns, plural, one {# column} other {# columns}}</value>
+    <comment>Beside a table's bar: how many rows and columns it has.</comment>
+  </data>
+  <data name="AsTable" xml:space="preserve">
+    <value>Table</value>
+    <comment>The bar's segment showing a CSV's or a resource's file as a table.</comment>
+  </data>
+  <data name="AsText" xml:space="preserve">
+    <value>Text</value>
+    <comment>The bar's segment showing a CSV's or a resource's file as its text.</comment>
+  </data>
+</root>

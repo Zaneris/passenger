@@ -249,15 +249,15 @@ public sealed class CellGrid : Control, IOwnKeys
             PlacementTarget = this,
             Items =
             {
-                ListMenus.Keyed("Copy", EditorActions.Copy, () => Execute(EditorActions.Copy), cells ? null : Refusals.NoCells),
-                ListMenus.Sub("Copy As", [.. CopyFormats.Select(f => ListMenus.Keyed(f.Title, f.Action, () => Execute(f.Action), WhyNotCopy(f.Action)))]),
-                ListMenus.Keyed("Select All", EditorActions.SelectAll, () => Execute(EditorActions.SelectAll), cells ? null : Refusals.NoCells),
+                ListMenus.Keyed(TableWords.Copy, EditorActions.Copy, () => Execute(EditorActions.Copy), cells ? null : Refusals.NoCells),
+                ListMenus.Sub(TableWords.CopyAs, [.. CopyFormats.Select(f => ListMenus.Keyed(f.Title, f.Action, () => Execute(f.Action), WhyNotCopy(f.Action)))]),
+                ListMenus.Keyed(TableWords.SelectAll, EditorActions.SelectAll, () => Execute(EditorActions.SelectAll), cells ? null : Refusals.NoCells),
             },
         };
         if (cells && (at is not { } place || place.X >= gutter))
         {
             int column = at is { } pointer ? ColumnAt(pointer.X - gutter + scroll.X) : caret.Column;
-            (string Title, (int Column, bool Descending)? Sort)[] sorts = [("Sort Ascending", (column, false)), ("Sort Descending", (column, true)), ("File Order", null)];
+            (Words Title, (int Column, bool Descending)? Sort)[] sorts = [(TableWords.SortAscending, (column, false)), (TableWords.SortDescending, (column, true)), (TableWords.FileOrder, null)];
             for (int i = 0; i < sorts.Length; i++)
             {
                 (int Column, bool Descending)? sort = sorts[i].Sort;
@@ -402,8 +402,8 @@ public sealed class CellGrid : Control, IOwnKeys
     }
 
     /// <summary>The formats Copy As writes the chosen cells in, each one of the window's actions, as its menu lists them.</summary>
-    public static readonly (string Action, string Title)[] CopyFormats =
-        [(AppActions.CopyAsCsv, "CSV"), (AppActions.CopyAsTsv, "Tab-Separated"), (AppActions.CopyAsJson, "JSON"), (AppActions.CopyAsInserts, "SQL Inserts")];
+    public static readonly (string Action, Words Title)[] CopyFormats =
+        [(AppActions.CopyAsCsv, Words.Verbatim("CSV")), (AppActions.CopyAsTsv, TableWords.TabSeparated), (AppActions.CopyAsJson, Words.Verbatim("JSON")), (AppActions.CopyAsInserts, TableWords.SqlInserts)];
 
     /// <summary>Why the chosen cells cannot be copied as <paramref name="action"/> asks: no cells, or inserts of a table that is
     /// no database's; null where they can.</summary>

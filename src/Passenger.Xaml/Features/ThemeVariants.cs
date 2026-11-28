@@ -29,7 +29,7 @@ public static class ThemeVariants
                 }
                 List<string> defined = [.. inGroup.Where(r => r.Key == definition.Key).Select(r => r.Variant).OfType<string>().Distinct()];
                 yield return new XamlDiagnostic(definition.KeyRange, XamlSeverity.Warning,
-                    $"'{definition.Key}' is defined for {Plural.Listed(defined)} but not for {Plural.Listed(missing)}")
+                    XamlDiagnosticWords.DefinedForNot(definition.Key, Plural.Listed(Words.Names(defined)), Plural.Listed(Words.Names(missing))))
                 {
                     Fixes = [.. missing.Select(v => Fix(file.Path, definition.Key, v))],
                 };
@@ -45,14 +45,14 @@ public static class ThemeVariants
         {
             return null;
         }
-        return new XamlDiagnostic(range, XamlSeverity.Warning, $"'{key}' is not defined for {Plural.Listed([.. missing.Select(m => m.Missing).Distinct()])}")
+        return new XamlDiagnostic(range, XamlSeverity.Warning, XamlDiagnosticWords.NotDefinedFor(key, Plural.Listed(Words.Names(missing.Select(m => m.Missing).Distinct()))))
         {
             Fixes = [.. missing.Select(m => Fix(m.Defined.Path, key, m.Missing))],
         };
     }
 
     private static XamlFix Fix(string path, string key, string variant) =>
-        new($"Add '{key}' to {variant}", path, text => AddTo(text, key, variant));
+        new(XamlDiagnosticWords.AddToVariantFix(key, variant), path, text => AddTo(text, key, variant));
 
     /// <summary>The edit that copies a key's definition from the variant that has it into a variant's dictionary of the
     /// same group, after its last entry and indented as that is; none when the file no longer has them.</summary>

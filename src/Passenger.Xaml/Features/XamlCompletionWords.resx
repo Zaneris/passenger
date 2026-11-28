@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NamespaceDeclaration" xml:space="preserve">
+    <value>Namespace declaration</value>
+    <comment>Beside an item of a XAML file's completion list: what xmlns: writes, a namespace's declaration.</comment>
+  </data>
+  <data name="ClassDirective" xml:space="preserve">
+    <value>The code-behind's class</value>
+    <comment>Beside an item of a XAML file's completion list: what x:Class names.</comment>
+  </data>
+  <data name="ClassModifierDirective" xml:space="preserve">
+    <value>The class's access</value>
+    <comment>Beside an item of a XAML file's completion list: what x:ClassModifier sets, the code-behind class's access (public, internal).</comment>
+  </data>
+  <data name="SubclassDirective" xml:space="preserve">
+    <value>The class the markup makes, deriving from x:Class</value>
+    <comment>Beside an item of a XAML file's completion list: what x:Subclass names; x:Class is a name.</comment>
+  </data>
+  <data name="NameDirective" xml:space="preserve">
+    <value>A field for the element in the code-behind</value>
+    <comment>Beside an item of a XAML file's completion list: what x:Name gives the element.</comment>
+  </data>
+  <data name="KeyDirective" xml:space="preserve">
+    <value>The resource's key</value>
+    <comment>Beside an item of a XAML file's completion list: what x:Key sets.</comment>
+  </data>
+  <data name="DataTypeDirective" xml:space="preserve">
+    <value>The type bindings resolve against</value>
+    <comment>Beside an item of a XAML file's completion list: what x:DataType sets where bindings compile.</comment>
+  </data>
+  <data name="CompileBindingsDirective" xml:space="preserve">
+    <value>Whether bindings compile</value>
+    <comment>Beside an item of a XAML file's completion list: what x:CompileBindings sets.</comment>
+  </data>
+  <data name="FieldModifierDirective" xml:space="preserve">
+    <value>The named field's access</value>
+    <comment>Beside an item of a XAML file's completion list: what x:FieldModifier sets, the access of the field x:Name makes.</comment>
+  </data>
+  <data name="SharedDirective" xml:space="preserve">
+    <value>Whether the resource is shared</value>
+    <comment>Beside an item of a XAML file's completion list: what x:Shared sets, whether each use of the resource gets the same object.</comment>
+  </data>
+  <data name="UidDirective" xml:space="preserve">
+    <value>The element's localization id</value>
+    <comment>Beside an item of a XAML file's completion list: what x:Uid sets.</comment>
+  </data>
+  <data name="BindDataTypeDirective" xml:space="preserve">
+    <value>The type x:Bind resolves against in a data template</value>
+    <comment>Beside an item of a XAML file's completion list: what WinUI's x:DataType sets; x:Bind is a name.</comment>
+  </data>
+  <data name="LoadDirective" xml:space="preserve">
+    <value>Whether the element is made as the page loads, or once x:Bind or FindName asks for it</value>
+    <comment>Beside an item of a XAML file's completion list: what WinUI's x:Load sets; x:Bind and FindName are names.</comment>
+  </data>
+  <data name="PhaseDirective" xml:space="preserve">
+    <value>The pass a list's item draws the element in</value>
+    <comment>Beside an item of a XAML file's completion list: what WinUI's x:Phase sets, the pass in which a list's item draws the element.</comment>
+  </data>
+  <data name="DefaultBindModeDirective" xml:space="preserve">
+    <value>The mode x:Bind takes below the element</value>
+    <comment>Beside an item of a XAML file's completion list: what WinUI's x:DefaultBindMode sets; x:Bind is a name.</comment>
+  </data>
+  <data name="DeferLoadStrategyDirective" xml:space="preserve">
+    <value>Lazy: the element is made only once FindName asks for it</value>
+    <comment>Beside an item of a XAML file's completion list: what WinUI's x:DeferLoadStrategy sets; Lazy, its one value, and FindName are names.</comment>
+  </data>
+  <data name="Designer" xml:space="preserve">
+    <value>Designer</value>
+    <comment>Beside an item of a XAML file's completion list: an attribute, markup extension or namespace of the designer's (d:), read only as the file is designed or previewed.</comment>
+  </data>
+  <data name="MarkupCompatibility" xml:space="preserve">
+    <value>Markup compatibility</value>
+    <comment>Beside an item of a XAML file's completion list: the markup compatibility namespace (mc:), whose Ignorable names the namespaces a compiler passes over.</comment>
+  </data>
+  <data name="ThisProject" xml:space="preserve">
+    <value>This project</value>
+    <comment>Beside an item of a XAML file's completion list: an xmlns value naming a CLR namespace of the project's own code.</comment>
+  </data>
+  <data name="ClrNamespace" xml:space="preserve">
+    <value>CLR namespace</value>
+    <comment>Beside an item of a XAML file's completion list: an xmlns value naming a CLR namespace of a referenced assembly.</comment>
+  </data>
+  <data name="InsideTemplate" xml:space="preserve">
+    <value>Inside the template</value>
+    <comment>Beside an item of a XAML file's completion list: /template/ in a style's selector, which reaches into a control's template.</comment>
+  </data>
+  <data name="Class" xml:space="preserve">
+    <value>Class</value>
+    <comment>Beside an item of a XAML file's completion list: a class of the project's, offered as x:Class's value.</comment>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Theme</value>
+    <comment>Beside an item of a XAML file's completion list: a resource key the theme defines, offered to a dynamic resource.</comment>
+  </data>
+  <data name="MemberIn" xml:space="preserve">
+    <value>{member} in {type}</value>
+    <comment>Beside an item of a XAML file's completion list: a binding path's step or a code-behind member; {member} its type, or a method's signature, as C# writes it; {type} the type declaring it.</comment>
+  </data>
+  <data name="ResourceIn" xml:space="preserve">
+    <value>{element} in {file}</value>
+    <comment>Beside an item of a XAML file's completion list: a resource key; {element} the resource's element (SolidColorBrush, Style), {file} the file defining it.</comment>
+  </data>
+</root>

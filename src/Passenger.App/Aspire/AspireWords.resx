@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DiscoveringAppHosts" xml:space="preserve">
+    <value>Discovering AppHosts</value>
+    <comment>Discover AppHosts' stage while it looks for the folder's Aspire AppHosts.</comment>
+  </data>
+  <data name="RefreshingResources" xml:space="preserve">
+    <value>Refreshing resources</value>
+    <comment>Refresh's stage while the Aspire window asks for the AppHost's resources again.</comment>
+  </data>
+  <data name="RunningCommand" xml:space="preserve">
+    <value>Running resource command</value>
+    <comment>The stage while a command of an Aspire resource runs.</comment>
+  </data>
+  <data name="CopiedGraph" xml:space="preserve">
+    <value>Copied the graph of {count, plural, one {# resource} other {# resources}} as a Mermaid flowchart</value>
+    <comment>The status bar once Copy Graph as Mermaid put the Aspire graph on the clipboard, and how many resources it draws.</comment>
+  </data>
+  <data name="NoServicesToProfile" xml:space="preserve">
+    <value>No running .NET services are available to profile</value>
+    <comment>Profile on an AppHost refused: none of its .NET services runs.</comment>
+  </data>
+  <data name="ProfilingCanceled" xml:space="preserve">
+    <value>Profiling was canceled</value>
+    <comment>Profile on an AppHost: the choice of a service was closed.</comment>
+  </data>
+  <data name="DebuggingFromStart" xml:space="preserve">
+    <value>Debugging {resource} of {apphost} from its start: its AppHost was asked to start it</value>
+    <comment>Debug on a stopped Aspire resource: the AppHost starts it under the debugger.</comment>
+  </data>
+  <data name="RunningFromStart" xml:space="preserve">
+    <value>Running {resource} of {apphost} without the debugger: its AppHost was asked to start it</value>
+    <comment>Run without Debugger on a stopped Aspire resource: the AppHost starts it.</comment>
+  </data>
+  <data name="NoAppHostSelected" xml:space="preserve">
+    <value>No Aspire AppHost is selected</value>
+    <comment>An Aspire window action refused: no AppHost is chosen.</comment>
+  </data>
+  <data name="GraphShowsNone" xml:space="preserve">
+    <value>The Aspire graph shows no resources</value>
+    <comment>Copy Graph as Mermaid refused: the graph is empty.</comment>
+  </data>
+  <data name="NoSourceSelected" xml:space="preserve">
+    <value>No resource source is selected</value>
+    <comment>Go to Source in the Aspire window refused: the resource chosen has no source.</comment>
+  </data>
+  <data name="NoContainerSelected" xml:space="preserve">
+    <value>No container resource is selected</value>
+    <comment>Show in Containers refused: the resource chosen is no container.</comment>
+  </data>
+  <data name="ContainerSelectionUnavailable" xml:space="preserve">
+    <value>Container selection is unavailable</value>
+    <comment>Show in Containers refused: the Containers window cannot choose it.</comment>
+  </data>
+  <data name="NoResourceSelected" xml:space="preserve">
+    <value>No Aspire resource is selected</value>
+    <comment>An Aspire resource's action refused: none is chosen.</comment>
+  </data>
+  <data name="NoResourceChosen" xml:space="preserve">
+    <value>No resource is chosen in the Aspire window</value>
+    <comment>A service action refused: no Aspire resource is chosen.</comment>
+  </data>
+  <data name="NotDotnetService" xml:space="preserve">
+    <value>{resource} is not a .NET service of {apphost}</value>
+    <comment>A service action refused: the resource is no .NET project of the AppHost.</comment>
+  </data>
+  <data name="NotRunHere" xml:space="preserve">
+    <value>Passenger does not run {apphost}: Run, Debug or Profile its configuration first</value>
+    <comment>A service action refused: the AppHost runs outside Passenger.</comment>
+  </data>
+  <data name="NoProgramSaid" xml:space="preserve">
+    <value>{apphost} says no program {resource} runs as</value>
+    <comment>Attach to Service refused: the AppHost names no process for the resource.</comment>
+  </data>
+  <data name="OrAttachToService" xml:space="preserve">
+    <value>{why}, or Attach to Service debugs {resource} as it runs</value>
+    <comment>A service action other than Attach refused for an AppHost run outside Passenger ({why}): Attach reaches the resource.</comment>
+  </data>
+  <data name="DebugServiceStarts" xml:space="preserve">
+    <value>{why}: Debug Service starts it</value>
+    <comment>A service action refused as the service is not running ({why}): Debug Service starts it.</comment>
+  </data>
+  <data name="NoStartCommand" xml:space="preserve">
+    <value>{resource} of {apphost} advertises no start command</value>
+    <comment>Debug or Run on a stopped resource refused: the AppHost offers no start for it.</comment>
+  </data>
+  <data name="NotOneResource" xml:space="preserve">
+    <value>{resource} is not one resource of {apphost}</value>
+    <comment>A service action: the service is none of the AppHost's resources.</comment>
+  </data>
+  <data name="ProgramGone" xml:space="preserve">
+    <value>its program ({program}) has ended, or is no .NET program a debugger can reach</value>
+    <comment>Why attaching to a resource of an AppHost run outside Passenger failed; {program} is the process's id.</comment>
+  </data>
+  <data name="OutsideWorkspace" xml:space="preserve">
+    <value>DCP requested a project outside this workspace and its project references</value>
+    <comment>An AppHost's service start refused: Aspire's orchestrator asked for a project the folder does not hold.</comment>
+  </data>
+  <data name="StoppingOrLimit" xml:space="preserve">
+    <value>The Aspire app is stopping or its service limit was reached</value>
+    <comment>An AppHost's service start refused: the run is ending, or runs as many services as it may.</comment>
+  </data>
+  <data name="ExitedBeforeReady" xml:space="preserve">
+    <value>The AppHost exited before it became ready. Read its AppHost console in the Aspire window.</value>
+    <comment>An AppHost's run failed: it ended before its resource service was ready.</comment>
+  </data>
+  <data name="LoopbackOnly" xml:space="preserve">
+    <value>Aspire's resource service must use a loopback HTTP or HTTPS endpoint</value>
+    <comment>An AppHost's run refused: its resource service's address is not this machine's.</comment>
+  </data>
+  <data name="PortTaken" xml:space="preserve">
+    <value>The AppHost's resource service could not listen on port {port}, which another program took as the AppHost started: {why}</value>
+    <comment>An AppHost's run failed: another program took its resource service's port.</comment>
+  </data>
+  <data name="LaunchBuiltTarget" xml:space="preserve">
+    <value>Owned Aspire AppHosts must launch the project's built target; clear Exe path</value>
+    <comment>An AppHost's run configuration refused: it names a program of its own.</comment>
+  </data>
+  <data name="FileFramework" xml:space="preserve">
+    <value>Single-file AppHosts use the framework declared in the file; clear Exe path and Target framework</value>
+    <comment>A single-file AppHost's run configuration refused: it names a program or a framework.</comment>
+  </data>
+  <data name="NoAppHostDirective" xml:space="preserve">
+    <value>The selected C# file names neither {sdk} nor {package} in its directives, so it is no Aspire AppHost</value>
+    <comment>A C# file run as an AppHost refused: its directives name no Aspire SDK or package.</comment>
+  </data>
+  <data name="TargetUnresolved" xml:space="preserve">
+    <value>MSBuild could not resolve the built single-file AppHost {property}</value>
+    <comment>A single-file AppHost's run failed: MSBuild gave no path for the property named.</comment>
+  </data>
+  <data name="FileMacro" xml:space="preserve">
+    <value>Single-file AppHosts support the {macro} macro, not MSBuild output properties</value>
+    <comment>A single-file AppHost's run configuration refused: its arguments name an MSBuild output property.</comment>
+  </data>
+  <data name="RunsThroughCli" xml:space="preserve">
+    <value>{project} runs through the aspire CLI, which reads its launch profile itself: clear Exe path, Target framework and Launch profile</value>
+    <comment>An AppHost run through the aspire CLI refused: its configuration names what the CLI reads itself.</comment>
+  </data>
+  <data name="ProfileNotFound" xml:space="preserve">
+    <value>Launch profile {profile} was not found</value>
+    <comment>An AppHost's run refused: its configuration names a launch profile its launchSettings.json lacks.</comment>
+  </data>
+  <data name="FileProfileKind" xml:space="preserve">
+    <value>Single-file AppHosts require a Project launch profile</value>
+    <comment>A single-file AppHost's run refused: its launch profile is of another kind.</comment>
+  </data>
+  <data name="EndedDuringLaunch" xml:space="preserve">
+    <value>The Aspire application ended or reached its service limit during launch</value>
+    <comment>An AppHost's service start failed: the run ended, or reached its limit, as the service started.</comment>
+  </data>
+  <data name="DebuggerUnavailable" xml:space="preserve">
+    <value>The debugger is unavailable</value>
+    <comment>An AppHost's service start under the debugger failed: the window gave no debugger.</comment>
+  </data>
+  <data name="RunsUndebugged" xml:space="preserve">
+    <value>{service} of {apphost} runs without the debugger, which could not attach: {why}</value>
+    <comment>An AppHost's service held for a debugger runs on without it, and why it could not attach.</comment>
+  </data>
+  <data name="RunsUndebuggedFunc" xml:space="preserve">
+    <value>{service} of {apphost} runs without the debugger, which could not attach: {why}; func was started again, its worker not held for one</value>
+    <comment>An Azure Functions service held for a debugger runs on without it, func started again unheld, and why the debugger could not attach.</comment>
+  </data>
+  <data name="NeedsAzureCli" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and no az is on PATH: install the Azure CLI, then run az login in the Terminal</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need the Azure CLI, which is not installed.</comment>
+  </data>
+  <data name="NeedsAzureLogin" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and az has none here ({profile} lists no account): run az login in the Terminal</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need an Azure login; {profile} is the Azure CLI's profile, which lists none.</comment>
+  </data>
+  <data name="NeedsHelm" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} Helm, and no helm is on PATH: install Helm, then deploy again</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need Helm, which is not installed.</comment>
+  </data>
+  <data name="NeedsKubernetesContext" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} a Kubernetes context, and {files} sets none: choose one with kubectl config use-context in the Terminal</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need a Kubernetes context; {files} are kubectl's configuration files, which set none.</comment>
+  </data>
+  <data name="NeedsEngine" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} a container engine that answers: {why}</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need a container engine, which does not answer, and why.</comment>
+  </data>
+  <data name="ResourceGone" xml:space="preserve">
+    <value>The selected Aspire resource is no longer available</value>
+    <comment>The status bar: a resource command whose resource the AppHost no longer lists.</comment>
+  </data>
+  <data name="SelectionChanged" xml:space="preserve">
+    <value>The selected resource or workspace changed</value>
+    <comment>The status bar: a resource command refused as the choice or the folder changed while it was asked.</comment>
+  </data>
+  <data name="CommandNotAdvertised" xml:space="preserve">
+    <value>The resource does not advertise this command</value>
+    <comment>The status bar: a resource command the resource does not offer.</comment>
+  </data>
+  <data name="CommandAsksInput" xml:space="preserve">
+    <value>{command} asks for input the person gives: it runs from the Aspire window</value>
+    <comment>Why an agent cannot run a resource command that asks for input, {command} its name.</comment>
+  </data>
+  <data name="CommandNeedsOwnRun" xml:space="preserve">
+    <value>Run this AppHost through Passenger to use native command input dialogs</value>
+    <comment>The status bar: a resource command asking for input of an AppHost Passenger does not run.</comment>
+  </data>
+  <data name="AppHostGone" xml:space="preserve">
+    <value>The selected AppHost is no longer running</value>
+    <comment>The status bar: an action on a resource whose AppHost ended meanwhile.</comment>
+  </data>
+  <data name="ContainersCannotRun" xml:space="preserve">
+    <value>Container resources cannot run: {problem}</value>
+    <comment>The Aspire window: under the AppHost, why its container resources cannot run (the container engine's problem).</comment>
+  </data>
+  <data name="EngineRunning" xml:space="preserve">
+    <value>{engine} is running; Aspire reports each container's state and health.</value>
+    <comment>The Aspire window: under the AppHost, the container engine (Docker, Podman) answering.</comment>
+  </data>
+</root>

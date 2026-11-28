@@ -405,7 +405,7 @@ public sealed class ProfilerView : DockPanel
 
     /// <summary>The run is over, or never began; when it found nothing to show, says why, in the window's middle while
     /// it has no snapshot to show.</summary>
-    public void Stopped(string? why = null)
+    public void Stopped(Words? why = null)
     {
         ticking.Stop();
         stop.IsVisible = false;
@@ -414,10 +414,10 @@ public sealed class ProfilerView : DockPanel
         placeholder.Offer(AppActions.Profile, "Profile");
         if (why is not null)
         {
-            status.Text = why;
+            status.Text = why.Shown;
             if (Snapshot is null)
             {
-                placeholder.Text = why;
+                placeholder.Text = why.Shown;
                 ShowPage(ProfilerPage.CallTree);
             }
         }

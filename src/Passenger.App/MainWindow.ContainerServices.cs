@@ -121,7 +121,7 @@ public partial class MainWindow
     {
         if (chosen is null)
         {
-            return ServiceAim.Refused("No resource is chosen in the Aspire window");
+            return ServiceAim.Refused(AspireWords.NoResourceChosen);
         }
         if (session.Aspire.FindApp(chosen.AppHostPath) is not { } found)
         {
@@ -134,15 +134,14 @@ public partial class MainWindow
         if (!chosen.Resource.IsProject)
         {
             return ServiceAim.Refused((chosen.Resource.IsGoProgram ? Refusals.NoGoDebugger(chosen.Resource.DisplayName)
-                : $"{chosen.Resource.DisplayName} is not a .NET service of {app.Name}"));
+                : AspireWords.NotDotnetService(chosen.Resource.DisplayName, app.Name)));
         }
         return session.Aspire.FindService(chosen) is { } running ? new(app, ((IRunService)running).Name, true, chosen, null) { Start = running }
             : new(app, app.UnstartedName(chosen.Resource) ?? chosen.Resource.DisplayName, false, chosen, null);
     }
 
     /// <summary>Why an AppHost's services cannot be acted on: Passenger does not run it.</summary>
-    private static string NotRunHere(string appHost) =>
-        $"Passenger does not run {Path.GetFileNameWithoutExtension(appHost)}: Run, Debug or Profile its configuration first";
+    private static Words NotRunHere(string appHost) => AspireWords.NotRunHere(Path.GetFileNameWithoutExtension(appHost));
 
     /// <summary>A resource of an AppHost that runs outside Passenger (as aspire run or aspire start runs one): a .NET service
     /// that runs, which Attach reaches as it runs by the program its AppHost says it runs as, the other service actions
@@ -152,9 +151,9 @@ public partial class MainWindow
         AspireResource resource = chosen.Resource;
         string host = Path.GetFileNameWithoutExtension(chosen.AppHostPath);
         return resource.IsGoProgram ? ServiceAim.Refused(Refusals.NoGoDebugger(resource.DisplayName))
-            : !resource.IsProject ? ServiceAim.Refused($"{resource.DisplayName} is not a .NET service of {host}")
+            : !resource.IsProject ? ServiceAim.Refused(AspireWords.NotDotnetService(resource.DisplayName, host))
             : resource.State != AspireStates.Running ? ServiceAim.Refused(Refusals.NotRunning(resource.DisplayName, host))
-            : AspireController.ProgramOf(resource) is not int program ? ServiceAim.Refused($"{host} says no program {resource.DisplayName} runs as")
+            : AspireController.ProgramOf(resource) is not int program ? ServiceAim.Refused(AspireWords.NoProgramSaid(host, resource.DisplayName))
             : new ServiceAim(null, resource.DisplayName, true, chosen, null) { Elsewhere = program };
     }
 
@@ -163,11 +162,11 @@ public partial class MainWindow
     /// starting it where it advertises a start, Attach and Profile needing it running.</summary>
     private Words? WhyNotOn(string id, ServiceAim aim) =>
         aim.WhyNot ?? (aim.Elsewhere is not null ? id == AppActions.ServiceAttach ? null
-                : $"{NotRunHere(aim.Resource!.AppHostPath)}, or Attach to Service debugs {aim.Name} as it runs"
+                : AspireWords.OrAttachToService(NotRunHere(aim.Resource!.AppHostPath), aim.Name ?? string.Empty)
             : aim.Runs ? buildRun.WhyNotOnService(id, aim.Name, aim.Run)
             : id is not (AppActions.ServiceDebug or AppActions.ServiceRun)
-                ? aim.Name is { } named && aim.Run!.LeftUnstarted(named) ? aim.Run.WhyNotStarted(named) : $"{Refusals.NotRunning(aim.Name!, aim.Run!.Name)}: Debug Service starts it"
-            : aim.Resource is { } chosen && StartOf(chosen.Resource) is null ? $"{aim.Name} of {aim.Run!.Name} advertises no start command"
+                ? aim.Name is { } named && aim.Run!.LeftUnstarted(named) ? aim.Run.WhyNotStarted(named) : AspireWords.DebugServiceStarts(Refusals.NotRunning(aim.Name!, aim.Run!.Name))
+            : aim.Resource is { } chosen && StartOf(chosen.Resource) is null ? AspireWords.NoStartCommand(aim.Name ?? string.Empty, aim.Run!.Name)
             : null);
 
     /// <summary>A resource's start command as its AppHost advertises it, enabled (its restart, else its start), or null.</summary>
@@ -207,21 +206,21 @@ public partial class MainWindow
         }
         if (id is not (AppActions.ServiceDebug or AppActions.ServiceRun))
         {
-            return Told($"{Refusals.NotRunning(aim.Name!, app.Name)}: Debug Service starts it");
+            return Told(AspireWords.DebugServiceStarts(Refusals.NotRunning(aim.Name!, app.Name)));
         }
         try
         {
             AspireSelection? resource = aim.Resource ?? One((await ReadAspireResourcesAsync(app.Configuration.Project)).Select(r => new AspireSelection(app.Configuration.Project, r)),
                 s => s.Resource.IsNamed(aim.Name));
-            return resource is null ? Told($"{aim.Name} is not one resource of {app.Name}")
+            return resource is null ? Told(AspireWords.NotOneResource(aim.Name ?? string.Empty, app.Name))
                 : await RestartAspireServiceAsync(current, resource, debugging: id == AppActions.ServiceDebug);
         }
         catch (Exception error) when (AspireFailure(error))
         {
-            return Told(error.Message);
+            return Told(RefusedException.Of(error));
         }
 
-        string Told(string words)
+        Words Told(Words words)
         {
             if (session == current)
             {
@@ -238,8 +237,7 @@ public partial class MainWindow
     {
         string name = $"{chosen.Resource.DisplayName} of {Path.GetFileNameWithoutExtension(chosen.AppHostPath)}";
         DotnetProcess? found = await BackgroundWork.Run(() => DotnetProcesses.Find(program));
-        string? why = (found is null ? Refusals.Unattached(name, $"its program ({program}) has ended, or is no .NET program a debugger can reach")
-            : await AttachAsync(found, name))?.Shown;
+        Words? why = found is null ? Refusals.Unattached(name, AspireWords.ProgramGone(program.ToString(System.Globalization.CultureInfo.InvariantCulture))) : await AttachAsync(found, name);
         if (why is not null)
         {
             Say(why);

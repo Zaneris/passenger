@@ -56,9 +56,9 @@ internal abstract class ChildPreviewHost : IPreviewHost
 
     /// <summary>A build's folder copied for a previewer (Windows Forms' designer too) to load from, and the build as it stood;
     /// null, having said why through <paramref name="say"/>, when it could not be copied.</summary>
-    internal static async Task<(PreviewedBuild Build, string Shadow)?> CopyAsync(Action<string> say, string built)
+    internal static async Task<(PreviewedBuild Build, string Shadow)?> CopyAsync(Action<Words> say, string built)
     {
-        say($"Copying {Path.GetFileName(built)}'s build for the previewer…");
+        say(XamlWords.Copying(Words.Verbatim(Path.GetFileName(built))));
         string shadow = Path.Combine(Copies, $"{Environment.ProcessId}-{Guid.NewGuid():N}");
         try
         {
@@ -73,14 +73,14 @@ internal abstract class ChildPreviewHost : IPreviewHost
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Forget(shadow);
-            say($"The previewer could not copy the build: {error.Message}");
+            say(XamlWords.CopyFailed(Words.Verbatim(error.Message)));
             return null;
         }
     }
 
     /// <summary>The previewer started, its fork off the window's thread, held as background work until the frame it draws;
     /// the pane says <paramref name="said"/> meanwhile.</summary>
-    protected async Task StartAsync(ProcessStartInfo start, string said)
+    protected async Task StartAsync(ProcessStartInfo start, Words said)
     {
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
@@ -205,18 +205,18 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 Preview.Elements = sent == Preview.Document.Document.Text.Snapshot ? elements : [];
                 Preview.Error = null;
                 Preview.Status = answer.Notes is { Count: > 0 } notes
-                    ? $"Live. {string.Join("; ", notes.Select(n => n.Message + XamlPreview.Where(sent ?? Preview.Document.Document.Text.Snapshot, n.Line, null)))}"
-                    : "Live";
+                    ? XamlWords.LiveNoted(notes.Select(n => XamlPreview.Where(Words.Verbatim(n.Message), sent ?? Preview.Document.Document.Text.Snapshot, n.Line, null)).Aggregate(Clauses.Then))
+                    : XamlWords.Live;
                 break;
             case PreviewKinds.Error:
-                Preview.Error = $"{answer.Message}{XamlPreview.Where(sent ?? Preview.Document.Document.Text.Snapshot, answer.Line, answer.Column)}";
-                Preview.Status = "The XAML did not load";
+                Preview.Error = XamlPreview.Where(Words.Verbatim(answer.Message ?? string.Empty), sent ?? Preview.Document.Document.Text.Snapshot, answer.Line, answer.Column);
+                Preview.Status = XamlWords.NotLoaded;
                 break;
             default:
                 Preview.Frame = null;
                 Preview.Elements = [];
                 Preview.Error = null;
-                Preview.Status = answer.Message ?? "Nothing to draw";
+                Preview.Status = answer.Message is { } said ? Words.Verbatim(said) : XamlWords.NothingToDraw;
                 break;
         }
         if (answer.Sequence >= sequence)

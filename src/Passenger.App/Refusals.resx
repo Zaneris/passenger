@@ -924,8 +924,8 @@
     <comment>A publish asked for with no folder chosen to publish into.</comment>
   </data>
   <data name="PausedInDebugger" xml:space="preserve">
-    <value>{program} is paused in the debugger: continue it to {doing}</value>
-    <comment>Why a program cannot be profiled, or its heap read (doing it), now: the debugger holds it paused, and its runtime answers the profiler only as it runs.</comment>
+    <value>{program} is paused in the debugger: continue it to {doing, select, profile {profile} heap {take a memory snapshot} snapshot {get its snapshot} metrics {read its metrics} other {go on}}</value>
+    <comment>Why a program cannot be profiled, its memory snapshot taken or got, or its metrics read (doing: profile, heap, snapshot or metrics), now: the debugger holds it paused, and its runtime answers the profiler only as it runs.</comment>
   </data>
   <data name="NotChromium" xml:space="preserve">
     <value>{where} names {program}, which is no Chromium browser, and only a Chromium browser debugs them: name Chrome, Edge, Chromium or Brave there to debug them</value>
@@ -1006,6 +1006,14 @@
   <data name="NotRenamed" xml:space="preserve">
     <value>{old} was not renamed: {why}</value>
     <comment>Why a rename renamed nothing: why, said as a clause.</comment>
+  </data>
+  <data name="UsagesUnread" xml:space="preserve">
+    <value>The usages of {name} could not be read: {why}</value>
+    <comment>Why a signpost's usages were not listed: the C# language server could not read them; {name} the symbol's name, {why} the server's failure, as a clause.</comment>
+  </data>
+  <data name="InspectionNotRun" xml:space="preserve">
+    <value>{rule} could not be run: {why}</value>
+    <comment>Why a code inspection did not run: the C# language server failed; {rule} the inspection's id (CA1822), {why} the failure, as a clause.</comment>
   </data>
   <data name="HeldInGodot" xml:space="preserve">
     <value>{held}, which only the person may choose to write over: save it in Godot first</value>
@@ -1831,6 +1839,14 @@
     <value>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</value>
     <comment>An agent's act in Godot's editor whose addon is older than one that takes it.</comment>
   </data>
+  <data name="GodotSolutionNamesNone" xml:space="preserve">
+    <value>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</value>
+    <comment>A Godot game's C# export, from Godot 4.6, where no solution in the folder Godot looks in (project.godot's dotnet/project/solution_directory) names the game's C# project: Godot's export would build and carry none of its C#.</comment>
+  </data>
+  <data name="GodotSolutionNotIn" xml:space="preserve">
+    <value>Godot {version} carries a game's C# in an export only where {folder} holds {name}.sln, and it does not: Make Godot's Solution makes it</value>
+    <comment>A Godot game's C# export, before Godot 4.6, where the folder Godot looks in (project.godot's dotnet/project/solution_directory) holds no solution of the game's C# name: Godot's export would build and carry none of its C#.</comment>
+  </data>
   <data name="DotnetFormatFailedSaying" xml:space="preserve">
     <value>dotnet format failed (exit code {exit}): {said}</value>
     <comment>dotnet format, Settings' C# formatter, ended with an exit code other than 0, saying why.</comment>
@@ -1974,5 +1990,17 @@
   <data name="NoPlaceAfter" xml:space="preserve">
     <value>No place to go forward to</value>
     <comment>Why Forward cannot go: no place after.</comment>
+  </data>
+  <data name="NotApplied" xml:space="preserve">
+    <value>{what} was not applied: {why}</value>
+    <comment>A refactoring or fix that was not applied ({what}), and why.</comment>
+  </data>
+  <data name="NotAppliedChangedWhileTakenIn" xml:space="preserve">
+    <value>{what} was not applied: {file} changed while the C# language server took in the files just made; try again</value>
+    <comment>A refactoring not applied because its file was edited while the server read the files it had just made.</comment>
+  </data>
+  <data name="NoUpdateReady" xml:space="preserve">
+    <value>No update is downloaded and ready to install</value>
+    <comment>Why Restart to Update is greyed: no update has been downloaded and checked.</comment>
   </data>
 </root>

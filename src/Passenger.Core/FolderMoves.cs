@@ -3,7 +3,7 @@ namespace Passenger.Core;
 /// <summary>A folder moved whole: renamed where it lies on the volume it goes to, else carried there as it is, every entry
 /// (build output, hidden and system files too), each link made again as a link to where it led, each file's last write
 /// time kept, and only then deleted where it was.</summary>
-public static class FolderMoves
+public static partial class FolderMoves
 {
     /// <summary>How a carry lists a folder: every entry, hidden and system ones too, a folder's own entries alone.</summary>
     private static readonly EnumerationOptions Listing = new() { AttributesToSkip = 0, IgnoreInaccessible = false, RecurseSubdirectories = false };
@@ -83,7 +83,7 @@ public static class FolderMoves
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new IOException($"{why}; it could not be put back ({error.Message}): its files are in {beside} and {copy}", refused);
+            return new FolderNotCarriedException(NotPutBack(why, error.Message, beside, copy), refused);
         }
         try
         {
@@ -94,7 +94,7 @@ public static class FolderMoves
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new IOException($"{why}; a copy of it is left in {copy} ({error.Message})", refused);
+            return new FolderNotCarriedException(CopyLeft(why, copy, error.Message), refused);
         }
         return new IOException(why, refused);
     }
@@ -136,4 +136,10 @@ public static class FolderMoves
 
     /// <summary>Whether an entry is there, a link to nothing too.</summary>
     private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path) || new FileInfo(path).LinkTarget is not null;
+}
+
+/// <summary>A folder's move to another volume refused partway, said with where its files were left.</summary>
+public sealed class FolderNotCarriedException(Words why, Exception refused) : IOException(why.English, refused), IWordedFailure
+{
+    public Words Why { get; } = why;
 }

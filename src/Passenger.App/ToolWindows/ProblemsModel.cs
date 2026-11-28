@@ -637,7 +637,7 @@ public sealed class ProblemsModel
         List<ProblemRow> made = new(problems.Length + 1) { new ProblemRow(1, System.IO.Path.GetFileName(path), Count(problems.Length), null) };
         foreach (Problem problem in problems)
         {
-            made.Add(new ProblemRow(2, problem.Message, problem.Where, problem));
+            made.Add(new ProblemRow(2, problem.Shown, problem.Where, problem));
         }
         rows.InsertRange(fileAt, made);
         Recount(projectAt, project);
@@ -873,7 +873,7 @@ public sealed class ProblemsModel
                     made.Add(new ProblemRow(0, project.Key, Count(project.Count()), null));
                     foreach (Problem problem in project)
                     {
-                        made.Add(new ProblemRow(1, problem.Message, null, problem));
+                        made.Add(new ProblemRow(1, problem.Shown, null, problem));
                     }
                 }
                 EmptyText = "The projects loaded without problems";
@@ -885,7 +885,7 @@ public sealed class ProblemsModel
                     made.Add(new ProblemRow(0, file.Key.Length > 0 ? System.IO.Path.GetFileName(file.Key) : "Not from XAML", Count(file.Count()), null));
                     foreach (BindingProblem binding in file)
                     {
-                        made.Add(new ProblemRow(1, binding.Problem.Message, binding.Detail, binding.Problem));
+                        made.Add(new ProblemRow(1, binding.Problem.Shown, binding.Detail, binding.Problem));
                     }
                 }
                 foreach ((string said, string why) in bindingsUntold)
@@ -902,14 +902,14 @@ public sealed class ProblemsModel
             case ProblemsTab.Containers:
                 foreach (Problem problem in containers.Where(Filter.Passes))
                 {
-                    made.Add(new ProblemRow(0, problem.Message, null, problem));
+                    made.Add(new ProblemRow(0, problem.Shown, null, problem));
                 }
                 foreach (IGrouping<string, Problem> path in containerFiles.Where(Filter.Passes).GroupBy(p => p.Path ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
                     made.Add(new ProblemRow(0, System.IO.Path.GetFileName(path.Key), Count(path.Count()), null));
                     foreach (Problem problem in path)
                     {
-                        made.Add(new ProblemRow(1, problem.Message, problem.Where, problem));
+                        made.Add(new ProblemRow(1, problem.Shown, problem.Where, problem));
                     }
                 }
                 EmptyText = "The container engine has no problems";
@@ -973,7 +973,7 @@ public sealed class ProblemsModel
             }
             else
             {
-                made.Add(new ProblemRow(0, problem.Message, problem.Where, problem));
+                made.Add(new ProblemRow(0, problem.Shown, problem.Where, problem));
             }
         }
     }
@@ -1017,7 +1017,7 @@ public sealed class ProblemsModel
                 for (; at < pathEnd; at++)
                 {
                     Problem problem = keyed[at].Problem;
-                    made.Add(new ProblemRow(path.Length > 0 ? 2 : 1, problem.Message, problem.Where, problem));
+                    made.Add(new ProblemRow(path.Length > 0 ? 2 : 1, problem.Shown, problem.Where, problem));
                 }
             }
         }

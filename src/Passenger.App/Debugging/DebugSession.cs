@@ -388,10 +388,10 @@ public sealed class DebugSession
 
     /// <summary>Why the session's debugger forces no step, where it cannot; null where it does (Force Step Into and Over,
     /// Force Run to Cursor).</summary>
-    public string? ForcesWhyNot { get; private set; } = "The debugger has not started";
+    public Words? ForcesWhyNot { get; private set; } = DebuggingWords.NotStarted;
 
     /// <summary>Why the session's debugger marks no object, where it cannot; null where it does (Mark Object).</summary>
-    public string? MarksWhyNot { get; private set; } = "The debugger has not started";
+    public Words? MarksWhyNot { get; private set; } = DebuggingWords.NotStarted;
 
     /// <summary>The objects marked, each by its label, in the order they were marked; gone with the session.</summary>
     public IReadOnlyList<string> Marks => marks;
@@ -625,15 +625,15 @@ public sealed class DebugSession
             session.ReadsMemory = engine == DebugEngine.Managed && capabilities.SupportsReadMemoryRequest == true;
             session.ForcesWhyNot = capabilities.SupportsForcedSteps == true ? null : engine switch
             {
-                DebugEngine.GDScript => "Godot's GDScript debugger has no Just My Code to step past nor a way to pass breakpoints by",
-                DebugEngine.WebAssembly => "The browser's .NET debugger steps as it does and stops at each breakpoint",
-                _ => "The debugger forces no step",
+                DebugEngine.GDScript => DebuggingWords.GDScriptForcesNoStep,
+                DebugEngine.WebAssembly => DebuggingWords.BrowserForcesNoStep,
+                _ => DebuggingWords.ForcesNoStep,
             };
             session.MarksWhyNot = capabilities.SupportsMarkObject == true ? null : engine switch
             {
-                DebugEngine.GDScript => "Godot's GDScript debugger marks no object",
-                DebugEngine.WebAssembly => "The browser's .NET debugger names an object for one stop alone, so none is marked",
-                _ => "The debugger marks no object",
+                DebugEngine.GDScript => DebuggingWords.GDScriptMarksNoObject,
+                DebugEngine.WebAssembly => DebuggingWords.BrowserMarksNoObject,
+                _ => DebuggingWords.MarksNoObject,
             };
             await session.connection.RequestAsync(request, arguments);
             await Task.WhenAny(session.initialized.Task, session.ending.Task).WaitAsync(TimeSpan.FromSeconds(30));

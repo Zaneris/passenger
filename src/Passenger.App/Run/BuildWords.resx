@@ -113,8 +113,8 @@
     <comment>An AppHost's deploy step looking for the logins and the engine it needs.</comment>
   </data>
   <data name="StepNotRun" xml:space="preserve">
-    <value>{what} was not run: {step} {missing}</value>
-    <comment>An AppHost's deploy step refused, and what it needs that is missing ("needs a login to Azure").</comment>
+    <value>{what} was not run: {why}</value>
+    <comment>An AppHost's deploy step refused, and why: the step named and what it needs that is missing here.</comment>
   </data>
   <data name="CannotPublish" xml:space="preserve">
     <value>{name} cannot be published: {why}</value>
@@ -260,6 +260,10 @@
     <value>Godot ended without writing {path}</value>
     <comment>How a Godot export failed: Godot ended well but wrote no game.</comment>
   </data>
+  <data name="GodotLeftOutCSharp" xml:space="preserve">
+    <value>Godot ended well, but wrote the game without its C#</value>
+    <comment>How a Godot export failed: Godot ended well, but its build of the game's C# failed, so the game it wrote lacks it.</comment>
+  </data>
   <data name="ExportFailed" xml:space="preserve">
     <value>Export of {preset} failed ({ended})</value>
     <comment>A Godot export that failed, and how Godot ended ({ended}, as "exit code 1").</comment>
@@ -267,5 +271,21 @@
   <data name="ExportFailedSaying" xml:space="preserve">
     <value>Export of {preset} failed ({ended}): {error}</value>
     <comment>A Godot export that failed, how Godot ended, and the first error Godot said.</comment>
+  </data>
+  <data name="ImagesFor" xml:space="preserve">
+    <value>{images} for {platforms}</value>
+    <comment>The images a container publish makes, for the platforms named.</comment>
+  </data>
+  <data name="PushesWithLogin" xml:space="preserve">
+    <value>Pushes {registry}/{images} with the login {user} and {password} give</value>
+    <comment>Publish's line for a container pushed to a registry with the login the variables named give.</comment>
+  </data>
+  <data name="PushesWithDockerLogin" xml:space="preserve">
+    <value>Pushes {registry}/{images} with docker's login for {registry}, if it asks for one (docker login)</value>
+    <comment>Publish's line for a container pushed to a registry with docker's own login.</comment>
+  </data>
+  <data name="MakesInEngine" xml:space="preserve">
+    <value>Makes {images} in the engine on this machine</value>
+    <comment>Publish's line for a container image made in this machine's engine.</comment>
   </data>
 </root>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NoReasonGiven" xml:space="preserve">
+    <value>no reason given</value>
+    <comment>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; why it is deprecated, where the feed gives no reason.</comment>
+  </data>
+  <data name="ReasonLegacy" xml:space="preserve">
+    <value>legacy, no longer maintained</value>
+    <comment>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; one reason it is deprecated (NuGet's Legacy), as one of a list apart by commas.</comment>
+  </data>
+  <data name="ReasonCriticalBugs" xml:space="preserve">
+    <value>critical bugs</value>
+    <comment>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; one reason it is deprecated (NuGet's CriticalBugs), as one of a list apart by commas.</comment>
+  </data>
+  <data name="ReasonOther" xml:space="preserve">
+    <value>other</value>
+    <comment>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; one reason it is deprecated (NuGet's Other), as one of a list apart by commas.</comment>
+  </data>
+  <data name="VersionOrLater" xml:space="preserve">
+    <value>{version} or later</value>
+    <comment>A package's versions, as a version range says them; {version} the least ("2.0.0 or later").</comment>
+  </data>
+  <data name="VersionExactly" xml:space="preserve">
+    <value>exactly {version}</value>
+    <comment>A package's versions, as a version range says them; {version} the only one ("exactly 1.0.0").</comment>
+  </data>
+  <data name="PackageVersions" xml:space="preserve">
+    <value>{package} {versions}</value>
+    <comment>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; the package to use instead with its versions; {package} its id, {versions} its versions ("2.0.0 or later").</comment>
+  </data>
+  <data name="FeedProblem" xml:space="preserve">
+    <value>{feed}: {problem}</value>
+    <comment>A NuGet feed that did not answer, with why, one of several apart by semicolons; {feed} its name, {problem} why.</comment>
+  </data>
+  <data name="NoPublishDate" xml:space="preserve">
+    <value>has no publish date on {feed}, which its minimum publish age of {age} needs</value>
+    <comment>Why a package version newer than the one offered is held back, as a clause after the version ("2.0.0 …"); {feed} the feed, {age} how long it waits ("7 days").</comment>
+  </data>
+  <data name="PublishedWithinAge" xml:space="preserve">
+    <value>was published {ago} ago, within {feed}'s minimum publish age of {age}</value>
+    <comment>Why a package version newer than the one offered is held back, as a clause after the version ("2.0.0 …"); {ago} how long ago, {feed} the feed, {age} how long it waits ("7 days").</comment>
+  </data>
+  <data name="HeldBackVersion" xml:space="preserve">
+    <value>{version} {why}</value>
+    <comment>Why a package version is held back, as its tip says it; {version} the version, {why} a clause ("was published 2 days ago, …").</comment>
+  </data>
+  <data name="OverHttp" xml:space="preserve">
+    <value>{feed} is reached over HTTP, which NuGet uses only with allowInsecureConnections set for it</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed; allowInsecureConnections written as in nuget.config.</comment>
+  </data>
+  <data name="CredentialsElsewhere" xml:space="preserve">
+    <value>{host}, where {feed} sent Passenger, asks for credentials (401 Unauthorized); {feed}'s go only to {own}</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {host} the host asking, {feed} the feed, {own} the feed's own host.</comment>
+  </data>
+  <data name="ConfiguredRefused" xml:space="preserve">
+    <value>{feed} refused the credentials its nuget.config gives (401 Unauthorized)</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</comment>
+  </data>
+  <data name="NeedsCredentials" xml:space="preserve">
+    <value>{feed} needs credentials (401 Unauthorized): {why}, and no credential provider gave any</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {why} why none were sent (that nuget.config has none, or why its credentials are not for this feed).</comment>
+  </data>
+  <data name="NoneInConfig" xml:space="preserve">
+    <value>none in its nuget.config</value>
+    <comment>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ".</comment>
+  </data>
+  <data name="GivenRefused" xml:space="preserve">
+    <value>{feed} refused the credentials given for it (401 Unauthorized)</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</comment>
+  </data>
+  <data name="NoSearch" xml:space="preserve">
+    <value>{feed} offers no search</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</comment>
+  </data>
+  <data name="NoRegistrations" xml:space="preserve">
+    <value>{feed} offers neither registrations nor a flat container</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</comment>
+  </data>
+  <data name="PageMissing" xml:space="preserve">
+    <value>{feed} lists a registration page at {at} that is not there (404 Not Found)</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {at} the page's address.</comment>
+  </data>
+  <data name="VulnerabilitiesMissing" xml:space="preserve">
+    <value>{feed} lists vulnerability data at {at} that is not there (404 Not Found)</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {at} the data's address.</comment>
+  </data>
+  <data name="NoServiceIndex" xml:space="preserve">
+    <value>{feed} has no service index at {at}</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {at} its address.</comment>
+  </data>
+  <data name="NoFolder" xml:space="preserve">
+    <value>{feed} is no folder: {folder} is not there</value>
+    <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; a feed of a local folder; {feed} the feed, {folder} its folder.</comment>
+  </data>
+  <data name="VariableHolds" xml:space="preserve">
+    <value>the {variable} variable</value>
+    <comment>Where a NuGet feed's credentials are kept, as a sentence names it ("…'s credentials in the NuGetPackageSourceCredentials_nuget variable"); {variable} the variable.</comment>
+  </data>
+  <data name="NoNuGetConfig" xml:space="preserve">
+    <value>no nuget.config</value>
+    <comment>Where a NuGet feed's credentials are kept, where none holds them, as a sentence names it ("…'s credentials in no nuget.config").</comment>
+  </data>
+  <data name="CredentialsForNoUrl" xml:space="preserve">
+    <value>{feed}'s credentials in {holder} are for no URL: {owner, select, person {the person's own nuget.config gives} other {neither that file nor one after it gives}} {feed} one, so they go to none</value>
+    <comment>Why a NuGet feed is sent no credentials; {feed} the feed, {holder} where they are kept (a file, a variable), {owner} person where they come from the environment.</comment>
+  </data>
+  <data name="CredentialsForAnother" xml:space="preserve">
+    <value>{feed}'s credentials in {holder} are for {stored}, not {source}, where a nuget.config nearer the folder points {feed}</value>
+    <comment>Why a NuGet feed is sent no credentials; {feed} the feed, {holder} where they are kept, {stored} the address they are for, {source} the address the feed now has.</comment>
+  </data>
+  <data name="ConfigNamesNoFeed" xml:space="preserve">
+    <value>{file} names no feed {name}</value>
+    <comment>Why a feed could not be changed in a nuget.config; {file} the file's name, {name} the feed.</comment>
+  </data>
+  <data name="ConfigNotText" xml:space="preserve">
+    <value>{file} is not a text file</value>
+    <comment>Why a nuget.config could not be changed; {file} the file's name.</comment>
+  </data>
+</root>

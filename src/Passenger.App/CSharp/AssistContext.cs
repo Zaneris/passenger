@@ -53,7 +53,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     public event EventHandler<UsagesFound>? UsagesFound;
 
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     public event EventHandler<Uri>? Browsed;
 
@@ -249,10 +249,10 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public string? Root => service()?.Session?.Folder ?? Web?.Invoke()?.Folder;
 
     /// <summary>Something to say in the status bar ("No usages found"), in the person's language.</summary>
-    public void Say(Words message) => Message?.Invoke(this, message.Shown);
+    public void Say(Words message) => Message?.Invoke(this, message);
 
     /// <summary>Says in the status bar why a command got nothing from the server.</summary>
-    public void Failed(string what, LanguageServerFailed failed) => Say($"{what} failed: {failed.Reason}");
+    public void Failed(string what, LanguageServerFailed failed) => Say(SharedWords.Failed(what, failed.Why));
 
     /// <summary>A place to go: a file and a line and column (from zero).</summary>
     public void Navigate((string Path, TextPosition Position) place) => Navigated?.Invoke(this, place);

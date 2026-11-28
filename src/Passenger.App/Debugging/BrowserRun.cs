@@ -200,7 +200,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
                     cancel.ThrowIfCancellationRequested();
                     if (refused.Task.IsCompleted)
                     {
-                        throw new InvalidOperationException(ChromiumBrowsers.SandboxRefused(found));
+                        throw new RefusedException(ChromiumBrowsers.SandboxRefused(found));
                     }
                     string[] words;
                     lock (last)

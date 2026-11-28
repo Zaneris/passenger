@@ -425,7 +425,7 @@ public sealed class DebugSession : IAsyncDisposable
         {
             return this;
         }
-        string? why = await HeldStart.LetGoAsync(processId);
+        string? why = (await HeldStart.LetGoAsync(processId))?.English;
         return why is null ? this : throw new TimeoutException($"The program started suspended (process {processId}) could not be let go: {why}. {Heard()}");
     }
 

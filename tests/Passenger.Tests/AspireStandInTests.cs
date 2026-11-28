@@ -665,7 +665,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.Contains(api.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "healthy");
             Assert.True(api.GetSelfAndVisualDescendants().OfType<RunRowView>().Single().StateMark.IsEffectivelyVisible, "The resource's row has no state mark");
             Button address = api.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "aspireUrl");
-            Assert.Equal("localhost:5310", address.Content);
+            Assert.Equal("localhost:5310", Ui.WordsOf(address));
             Ui.Click(address);
             Assert.Equal("http://localhost:5310/", Assert.Single(window.Browsed).AbsoluteUri);
 
@@ -2751,7 +2751,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 };
                 backend.Push(update);
                 AspireInteractionDialog terminal = Interaction(window, update.Title);
-                Assert.Equal("Close", terminal.Primary.Content);
+                Assert.Equal("Close", Ui.WordsOf(terminal.Primary));
                 Assert.Contains(terminal.GetVisualDescendants().OfType<TextBlock>(), block =>
                     block.Text?.Contains("Terminal interactions are not supported", StringComparison.Ordinal) == true);
                 update.PromptTerminal.TerminalId = "terminal-current";
@@ -3450,7 +3450,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0, "Stop to end the AppHost", TimeSpan.FromMinutes(1));
             Ui.WaitFor(() => !wslc.Holds && !wslc.HoldsNetwork, $"Stop to take the session container and its network down through wslc (it was asked: {string.Join("; ", wslc.Calls)})");
-            Assert.Contains($"rm -f -v {wslc.Id}", wslc.Calls);
+            Assert.Contains($"rm -f {wslc.Id}", wslc.Calls);
             Assert.Contains($"network rm {Network}", wslc.Calls);
             Ui.WaitFor(() => !Ui.Shared(record).Contains(wslc.Id, StringComparison.Ordinal), "the taken-down container let go of in the record");
             Assert.Empty(backend.Errors);
@@ -3506,7 +3506,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         List<(string Title, bool Several)> asked = [];
         window.PickFiles = (title, _, several) =>
         {
-            asked.Add((title, several));
+            asked.Add((title.English, several));
             return Task.FromResult<IReadOnlyList<string>>([path]);
         };
         Ui.Click(dialog.InputControls["attachment"], settle: false);

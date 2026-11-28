@@ -125,7 +125,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is not { } repository)
         {
-            throw new InvalidOperationException(session.Vcs.NoRepository);
+            throw new RefusedException(session.Vcs.NoRepository);
         }
         path = PathNames.Canonical(path);
         if (!repository.IsInside(path))
@@ -165,7 +165,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is not { } repository)
         {
-            status.Text = session.Vcs.NoRepository;
+            status.Text = session.Vcs.NoRepository.Shown;
             return null;
         }
         using Working? reading = BeginWork(AppActions.CompareWithBranch, "Reading the branches and tags…");
@@ -200,7 +200,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is not { } repository)
         {
-            status.Text = session.Vcs.NoRepository;
+            status.Text = session.Vcs.NoRepository.Shown;
             return null;
         }
         using Working? reading = BeginWork(AppActions.GetFromBranch, "Reading the branches and tags…");
@@ -259,7 +259,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null)
         {
-            status.Text = session.Vcs.NoRepository;
+            status.Text = session.Vcs.NoRepository.Shown;
             return null;
         }
         FileVersion? was = await session.Vcs.VersionAsync(revision, then, path);

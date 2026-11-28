@@ -20,7 +20,7 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>The words when there is nothing newer.</summary>
-    public const string UpToDate = "Passenger is up to date";
+    public static Words UpToDate => UpdatesWords.UpToDate;
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromDays(1);
 
@@ -116,7 +116,7 @@ public partial class MainWindow
         actions.Add(new IdeAction(AppActions.RestartToUpdate, ActionTitles.RestartToUpdate, ActionGroups.Help, _ => RestartToUpdate())
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.RestartIsThePersons
-                : UpdatesOwner.readyRelease is null ? "No update is downloaded and ready to install"
+                : UpdatesOwner.readyRelease is null ? Refusals.NoUpdateReady
                 : null,
         });
         // The agents an install would cut off come and go: the notice says who, as the pointer comes to it.
@@ -224,7 +224,7 @@ public partial class MainWindow
             // As the process ends, with no window left to keep the state: the next start says why.
             if (updater.NotInstalled is { } why && keepsSettings)
             {
-                state!.Updates.ChangeNow(kept => kept with { NotInstalled = why });
+                state!.Updates.ChangeNow(kept => kept with { NotInstalled = why.Keep() });
             }
             IdeErrors.Flush();
         }
@@ -274,7 +274,7 @@ public partial class MainWindow
     /// is, telling it; a download it begins goes on as the window's own.</summary>
     private async Task CheckForUpdatesAskedAsync()
     {
-        using Working? checking = BeginWork(AppActions.CheckForUpdates, "Checking for updates…");
+        using Working? checking = BeginWork(AppActions.CheckForUpdates, UpdatesWords.Checking);
         if (checking is not null)
         {
             await UpdatesOwner.CheckForUpdatesAsync(asker: this, checking);
@@ -290,11 +290,11 @@ public partial class MainWindow
         bool asked = asker is not null;
         if (asker is not null)
         {
-            asker.status.Text = "Checking for updates…";
+            asker.status.Text = UpdatesWords.Checking.Shown;
         }
-        void Found(bool succeeded, string said)
+        void Found(bool succeeded, Words said)
         {
-            asker!.status.Text = said;
+            asker!.status.Text = said.Shown;
             checking?.Tell(succeeded, said);
         }
         ReleaseFeed feed = Releases;
@@ -323,7 +323,7 @@ public partial class MainWindow
             }
             if (elsewhere is not null)
             {
-                IdeErrors.Write($"Updates: this copy does not install it: {elsewhere.Why}");
+                IdeErrors.Write($"Updates: this copy does not install it: {elsewhere.Why.English}");
             }
         }
         switch (answer)
@@ -335,14 +335,14 @@ public partial class MainWindow
                     ShowReady(release);
                     if (asker is not null)
                     {
-                        Found(true, $"Passenger {release.Version} is ready: restart to update");
+                        Found(true, UpdatesWords.ReadyRestart(release.Version));
                     }
                 }
                 else
                 {
                     if (asker is not null)
                     {
-                        Found(true, release.Security is null ? $"Passenger {release.Version} is available, and downloading" : $"{SecurityWords(release)}, and downloading");
+                        Found(true, release.Security is null ? UpdatesWords.AvailableDownloading(release.Version) : UpdatesWords.SecurityDownloading(SecurityWords(release)));
                     }
                     checking?.Dispose();
                     if (downloadingRelease?.Version != release.Version)
@@ -362,16 +362,16 @@ public partial class MainWindow
                     Announced = release.Version;
                     if (release.Security is not null && asker is null)
                     {
-                        Say($"{SecurityWords(release)}. Install it soon", new StatusPlace("open its release page", () => Browse(release.Page)));
+                        Say(UpdatesWords.SecurityInstallSoon(SecurityWords(release)), new StatusPlace(UpdatesWords.OpenItsReleasePage, () => Browse(release.Page)));
                     }
                 }
                 if (asker is not null)
                 {
-                    Found(true, release.Security is null ? $"Passenger {release.Version} is available" : $"{SecurityWords(release)}. Install it soon");
+                    Found(true, release.Security is null ? UpdatesWords.Available(release.Version) : UpdatesWords.SecurityInstallSoon(SecurityWords(release)));
                 }
                 break;
             case ReleaseAnswer.Failed { Reason: var reason } when asker is not null:
-                Found(false, $"Could not check for updates: {reason}");
+                Found(false, UpdatesWords.CouldNotCheck(reason));
                 break;
             case ReleaseAnswer.Current when asker is not null:
                 Found(true, UpToDate);
@@ -416,7 +416,7 @@ public partial class MainWindow
         {
             // Not one an updater expects (those are its outcomes): an IDE error, and the download did not land.
             IdeErrors.Report(error);
-            outcome = new UpdateOutcome.Failed(error.Message, $"could not download Passenger {release.Version}: {error.Message}");
+            outcome = new UpdateOutcome.Failed(RefusedException.Of(error), $"could not download Passenger {release.Version}: {error.Message}");
         }
         finally
         {
@@ -443,7 +443,7 @@ public partial class MainWindow
                 ShowReady(release);
                 if (release.Security is not null)
                 {
-                    Say($"{SecurityWords(release)}, downloaded and checked", new StatusPlace("restart into it now", () => Request(AppActions.RestartToUpdate)));
+                    Say(UpdatesWords.SecurityChecked(SecurityWords(release)), new StatusPlace(UpdatesWords.RestartIntoItNow, () => Request(AppActions.RestartToUpdate)));
                 }
                 break;
             case UpdateOutcome.ByHand { Command: var command }:
@@ -451,12 +451,12 @@ public partial class MainWindow
                 ShowByHand(release, command);
                 break;
             case UpdateOutcome.Refused { Reason: var reason }:
-                ShowRefused(release, $"Passenger {release.Version} was not installed: {reason}");
-                status.Text = $"Passenger {release.Version} was not installed: {reason}";
+                ShowRefused(release, UpdatesWords.NotInstalledBecause(release.Version, reason));
+                status.Text = UpdatesWords.NotInstalledBecause(release.Version, reason).Shown;
                 break;
             case UpdateOutcome.Failed { Reason: var reason }:
-                ShowUpdate(release, release.Link, $"Could not download Passenger {release.Version}: {reason}");
-                status.Text = $"Could not download Passenger {release.Version}: {reason}";
+                ShowUpdate(release, release.Link, UpdatesWords.NotDownloaded(release.Version, reason));
+                status.Text = UpdatesWords.NotDownloaded(release.Version, reason).Shown;
                 break;
             default:
                 ShowUpdate(release, release.Link);
@@ -468,7 +468,7 @@ public partial class MainWindow
     /// refused to an agent's input (<see cref="RefusedToAgentsInput"/>), else the window watching for updates restarts.</summary>
     private void RestartToUpdate()
     {
-        if (!RefusedToAgentsInput(Refusals.RestartIsThePersons.Shown))
+        if (!RefusedToAgentsInput(Refusals.RestartIsThePersons))
         {
             IdeErrors.Observe(UpdatesOwner.RestartToUpdateAsync());
         }
@@ -487,7 +487,7 @@ public partial class MainWindow
         OtherCopy[] blocking = [.. updater.Others().Where(other => !other.Relay)];
         if (blocking.Length > 0)
         {
-            string[] named = await BackgroundWork.Run(() => Task.WhenAll(blocking.Select(other => Updater.NamedAsync(other.ProcessId))));
+            Words[] named = await BackgroundWork.Run(() => Task.WhenAll(blocking.Select(other => Updater.NamedAsync(other.ProcessId))));
             if (readyRelease == ready)
             {
                 ShowBlocked(ready, updater.Installed, named);
@@ -539,11 +539,11 @@ public partial class MainWindow
         {
             return;
         }
-        string? why = state.Updates.Value.NotInstalled;
+        Words? why = state.Updates.Value.NotInstalled is { } kept ? Words.Of(kept, typeof(UpdatesWords).Assembly) : null;
         state.Updates.Set(state.Updates.Value with { Installing = null, NotInstalled = null });
         if (installing == Product.Version)
         {
-            status.Text = $"Passenger was updated to {installing}";
+            status.Text = UpdatesWords.UpdatedTo(installing).Shown;
             IdeErrors.Write($"Updates: Passenger {installing} was installed as the last session ended");
         }
         else if (why is null && selfUpdate is { } updater)
@@ -560,10 +560,10 @@ public partial class MainWindow
     private async Task SayNotInstalledAsync(string installing, Updater updater) =>
         SayNotInstalled(installing, await BackgroundWork.Run(() => updater.WhyNotInstalled(installing)));
 
-    private void SayNotInstalled(string installing, string? why)
+    private void SayNotInstalled(string installing, Words? why)
     {
-        Say(why is null ? $"Passenger {installing} did not install: Help, Show Log says why" : $"Passenger {installing} did not install: {why}", LogPlace);
-        IdeErrors.Write($"Updates: Passenger {installing} was to install as the last session ended, but this is {Product.Version}{(why is null ? string.Empty : $": {why}")}");
+        Say(why is null ? UpdatesWords.DidNotInstallSeeLog(installing) : UpdatesWords.DidNotInstall(installing, why), LogPlace);
+        IdeErrors.Write($"Updates: Passenger {installing} was to install as the last session ended, but this is {Product.Version}{(why is null ? string.Empty : $": {why.English}")}");
     }
 
     /// <summary>The newest version announced: the store's in the window a person uses, so a restart does not say it
@@ -582,21 +582,24 @@ public partial class MainWindow
     }
 
     /// <summary>What a security release fixes, as its notice and the status bar say it.</summary>
-    private static string SecurityWords(LatestRelease release) =>
-        release.Security is { Length: > 0 } fixes ? $"Passenger {release.Version} is a security update: {fixes}" : $"Passenger {release.Version} is a security update";
+    private static Words SecurityWords(LatestRelease release) =>
+        release.Security is { Length: > 0 } fixes ? UpdatesWords.SecurityUpdateFixes(release.Version, Words.Verbatim(fixes)) : UpdatesWords.SecurityUpdate(release.Version);
 
     /// <summary>A security release's first lines in its notice's tip, asking for it soon; nothing for any other release.</summary>
-    private static string SecurityTip(LatestRelease release, string soon) => release.Security is null ? string.Empty : $"{SecurityWords(release)}\n{soon}\n";
+    private static IEnumerable<Words> SecurityTip(LatestRelease release, Words soon) => release.Security is null ? [] : [SecurityWords(release), soon];
+
+    /// <summary>A tip's lines, one below another.</summary>
+    private static Words Lines(IEnumerable<Words> lines) => lines.Aggregate((above, below) => Clauses.Below(above, below));
 
     /// <summary>The release as a link to this system's download (or its page, for a release without one).</summary>
-    private void ShowUpdate(LatestRelease release, Uri link, string? why = null)
+    private void ShowUpdate(LatestRelease release, Uri link, Words? why = null)
     {
         shownRelease = release with { Link = link };
-        string opens = link == release.Link && release.Asset is { } asset ? $"Download {asset}" : $"Open the release page of {release.Tag}";
+        Words opens = link == release.Link && release.Asset is { } asset ? UpdatesWords.DownloadAsset(Words.Verbatim(asset)) : UpdatesWords.OpenReleasePageOf(Words.Verbatim(release.Tag));
         bool security = release.Security is not null;
         Notice(UpdateNotice.Available, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
-            security ? $"Security update: Passenger {release.Version} available" : $"Passenger {release.Version} available",
-            $"{SecurityTip(release, "Install it as soon as you can.")}{(why is null ? string.Empty : why + "\n")}{opens}\n{link}");
+            security ? UpdatesWords.SecurityAvailableNotice(release.Version) : UpdatesWords.AvailableNotice(release.Version),
+            Lines([.. SecurityTip(release, UpdatesWords.InstallAsSoonAsYouCan), .. why is null ? [] : new[] { why }, opens, Words.Verbatim(link.ToString())]));
     }
 
     /// <summary>The download's progress, then, once it has all come (100), its check, which takes a while for a disk image.</summary>
@@ -604,22 +607,25 @@ public partial class MainWindow
     {
         shownRelease = release;
         bool security = release.Security is not null;
-        string named = security ? $"security update Passenger {release.Version}" : $"Passenger {release.Version}";
         Notice(UpdateNotice.Downloading, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
-            percent < 100 ? $"Downloading {named}: {percent}%" : $"Checking {named}…",
-            $"{SecurityTip(release, "Restart into it once it is ready.")}Passenger {release.Version} is downloading from GitHub, to be checked and installed when Passenger restarts.\nClick to open its release page.");
+            (percent < 100, security) switch
+            {
+                (true, true) => UpdatesWords.DownloadingSecurity(release.Version, percent),
+                (true, false) => UpdatesWords.DownloadingRelease(release.Version, percent),
+                (false, true) => UpdatesWords.CheckingSecurity(release.Version),
+                _ => UpdatesWords.CheckingRelease(release.Version),
+            },
+            Lines([.. SecurityTip(release, UpdatesWords.RestartOnceReady), UpdatesWords.DownloadingFromGitHub(release.Version), UpdatesWords.ClickToOpenPage]));
     }
 
     private void ShowReady(LatestRelease release)
     {
         shownRelease = release;
-        string how = SelfUpdate?.Asks is { } asks
-            ? $"Click to restart into it.\n{asks}, and only Restart to Update installs it."
-            : "Click to restart into it;\notherwise it installs when Passenger closes.";
+        Words ready = SelfUpdate?.Asks is { } asks ? UpdatesWords.ReadyAsks(release.Version, asks) : UpdatesWords.ReadyInstallsAsItCloses(release.Version);
         bool security = release.Security is not null;
         Notice(UpdateNotice.Ready, IconKeys.Rerun, security ? TokenKeys.Warning : TokenKeys.Link,
-            security ? $"Restart to install security update Passenger {release.Version}" : $"Restart to update to Passenger {release.Version}",
-            $"{SecurityTip(release, "Restart into it now rather than later.")}Passenger {release.Version} is downloaded and checked. {how}{RelaysEnded()}");
+            security ? UpdatesWords.RestartToInstallSecurity(release.Version) : UpdatesWords.RestartToUpdateTo(release.Version),
+            Lines([.. SecurityTip(release, UpdatesWords.RestartNowRatherThanLater), ready, .. RelaysEnded() is { } relays ? new[] { relays } : []]));
     }
 
     /// <summary>A release downloaded and checked that this copy cannot install itself: the command that does, which a
@@ -629,53 +635,49 @@ public partial class MainWindow
         shownRelease = release with { Link = release.Page };
         bool security = release.Security is not null;
         Notice(UpdateNotice.ByHand, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
-            security ? $"Security update: Passenger {release.Version} ready to install" : $"Passenger {release.Version} ready to install",
-            $"{SecurityTip(release, "Install it as soon as you can.")}Passenger {release.Version} is downloaded and checked, but this user cannot write {SelfUpdate?.Installed}, where it is installed for everyone.\n"
-            + $"To install it, run this in a terminal, then start Passenger again:\n{command}\nClick to copy the command.");
+            security ? UpdatesWords.SecurityReadyToInstall(release.Version) : UpdatesWords.ReadyToInstall(release.Version),
+            Lines([.. SecurityTip(release, UpdatesWords.InstallAsSoonAsYouCan),
+                UpdatesWords.ByHandTip(release.Version, Words.Verbatim(SelfUpdate?.Installed ?? string.Empty), Words.Verbatim(command))]));
     }
 
     /// <summary>What installing does to the agents connected through relays of this install, said before, with the folders
     /// they work in: each goes on into the new version, or, on Windows, is ended and reconnects.</summary>
-    private string RelaysEnded()
+    private Words? RelaysEnded()
     {
         if (SelfUpdate is not { } updater)
         {
-            return string.Empty;
+            return null;
         }
         string[] folders = [.. updater.Others().Where(other => other.Relay).Select(other => other.Folder!)];
         if (folders.Length == 0)
         {
-            return string.Empty;
+            return null;
         }
-        string on = string.Join(", ", folders.Distinct(PathNames.Comparer));
-        return OperatingSystem.IsWindows()
-            ? $"\nInstalling it ends {Plural.Of(folders.Length, "agent's connection", "agents' connections")} to Passenger, on {on}: each agent reconnects to go on (/mcp in Claude Code)."
-            : $"\n{Plural.Of(folders.Length, "agent's connection", "agents' connections")} to Passenger, on {on}, {Plural.Agreeing(folders.Length, "goes", "go")} on into the new version.";
+        Words on = Words.Verbatim(string.Join(", ", folders.Distinct(PathNames.Comparer)));
+        return OperatingSystem.IsWindows() ? UpdatesWords.RelaysEndedWindows(folders.Length, on) : UpdatesWords.RelaysGoOn(folders.Length, on);
     }
 
     /// <summary>The update held back by programs running from the install, each named in full, with what to do; a click
     /// tries again.</summary>
-    private void ShowBlocked(LatestRelease release, string installed, IReadOnlyList<string> named)
+    private void ShowBlocked(LatestRelease release, string installed, IReadOnlyList<Words> named)
     {
         shownRelease = release;
-        bool one = named.Count == 1;
-        Notice(UpdateNotice.Blocked, IconKeys.Error, TokenKeys.Warning, $"Passenger {release.Version} waits for {Plural.Of(named.Count, "program")} to close",
-            $"Passenger {release.Version} cannot be installed while {(one ? "this runs" : "these run")} from {installed}:\n"
-            + string.Join("\n", named.Select(n => $"• {n}"))
-            + $"\nQuit {(one ? "it" : "each")} (an agent's own Passenger, --mcp, ends with that agent's session), then click here to restart to update.");
+        Notice(UpdateNotice.Blocked, IconKeys.Error, TokenKeys.Warning, UpdatesWords.WaitsForPrograms(release.Version, named.Count),
+            Lines([UpdatesWords.CannotInstallWhile(release.Version, named.Count, Words.Verbatim(installed)), .. named.Select(UpdatesWords.BlockingProgram),
+                UpdatesWords.QuitThenRestart(named.Count)]));
     }
 
     /// <summary>A download refused, in the editor's warning colour, its link the release's page rather than the file
     /// that did not match.</summary>
-    private void ShowRefused(LatestRelease release, string why)
+    private void ShowRefused(LatestRelease release, Words why)
     {
         shownRelease = release with { Link = release.Page };
-        Notice(UpdateNotice.Refused, IconKeys.Error, TokenKeys.Warning, $"Passenger {release.Version} not installed",
-            $"{why}\nOpen the release page of {release.Tag}\n{release.Page}");
+        Notice(UpdateNotice.Refused, IconKeys.Error, TokenKeys.Warning, UpdatesWords.NotInstalledNotice(release.Version),
+            Lines([why, UpdatesWords.OpenReleasePageOf(Words.Verbatim(release.Tag)), Words.Verbatim(release.Page.ToString())]));
     }
 
     /// <summary>The notice as it now stands, said in every window.</summary>
-    private void Notice(UpdateNotice now, string icon, string brush, string text, string tip)
+    private void Notice(UpdateNotice now, string icon, string brush, Words text, Words tip)
     {
         notice = now;
         said = new NoticeSaid(icon, brush, text, tip);
@@ -687,8 +689,8 @@ public partial class MainWindow
 
     private void ShowNotice(NoticeSaid shown)
     {
-        UpdateText.Text = shown.Text;
-        ToolTip.SetTip(UpdateButton, shown.Tip);
+        Passenger.Editor.ShownWords.Set(UpdateText, TextBlock.TextProperty, shown.Text);
+        Passenger.Editor.ShownWords.Set(UpdateButton, ToolTip.TipProperty, shown.Tip);
         UpdateIcon.Bind(PathIcon.DataProperty, UpdateIcon.GetResourceObservable(shown.Icon));
         UpdateIcon.Bind(PathIcon.ForegroundProperty, UpdateIcon.GetResourceObservable(shown.Brush));
         UpdateText.Bind(TextBlock.ForegroundProperty, UpdateText.GetResourceObservable(shown.Brush));
@@ -722,11 +724,11 @@ public partial class MainWindow
         {
             await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, command);
         }
-        status.Text = $"Copied the command that installs Passenger {version}: paste it into a terminal";
+        status.Text = UpdatesWords.CopiedCommand(version).Shown;
     }
 
     /// <summary>What a notice shows: its icon and colour by their keys, its words and its tip.</summary>
-    private sealed record NoticeSaid(string Icon, string Brush, string Text, string Tip);
+    private sealed record NoticeSaid(string Icon, string Brush, Words Text, Words Tip);
 
     private enum UpdateNotice
     {

@@ -52,11 +52,11 @@ public sealed class InteractiveTestDialog : IdeWindow
         ToolTip.SetTip(AcceptAnyCertificate, "Take a certificate the system does not trust, as a development server's own");
 
         // The URL's query and the Params table are one: typing in either rewrites the other.
-        Url.TextChanged += (_, _) => FollowUrl();
+        TypedText.Hear(Url, FollowUrl);
         Params.Changed += (_, _) => FollowParams();
         Params.Changed += (_, _) => Count();
         Headers.Changed += (_, _) => Count();
-        Criteria.TextChanged += (_, _) => Count();
+        TypedText.Hear(Criteria, Count);
 
         DockPanel urlRow = new() { Children = { Method, Url } };
         DockPanel.SetDock(Method, Dock.Left);
@@ -221,9 +221,8 @@ public sealed class InteractiveTestDialog : IdeWindow
         }
     }
 
-    /// <summary>The URL typed: the table takes its query's pairs, the rows turned off kept after them.</summary>
-    /// <remarks>TextBox raises TextChanged after the change, so the URL the table just wrote comes back here later: a query
-    /// that already is the table's rows on leaves the table alone, and the row being typed in keeps the keys.</remarks>
+    /// <summary>The URL typed: the table takes its query's pairs, the rows turned off kept after them; a query that still is
+    /// the table's rows on (?a=1&amp;) leaves the table as it is.</summary>
     private void FollowUrl()
     {
         List<(string Key, string Value)> query = SplitQuery(Url.Text ?? string.Empty).Pairs;
@@ -242,7 +241,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         string url = JoinQuery(SplitQuery(Url.Text ?? string.Empty).Base, Params.Enabled);
         if (url != Url.Text)
         {
-            Url.Text = url;
+            TypedText.Set(Url, url);
         }
     }
 

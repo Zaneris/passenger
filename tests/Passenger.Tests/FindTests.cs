@@ -74,8 +74,8 @@ public sealed class FindTests : IDisposable
     }
 
     /// <summary>Find Word at Caret's keys go to the next copy of the word at the caret and its previous's back, the editor
-    /// keeping the keys; Find in Selection keeps the search, and Replace All, inside the line chosen; Incremental Search's
-    /// keys open the bar with nothing in it, finding as the query is typed (#2318).</summary>
+    /// keeping the keys, after another search too; Find in Selection keeps the search, and Replace All, inside the line
+    /// chosen; Incremental Search's keys open the bar with nothing in it, finding as the query is typed (#2318).</summary>
     private void Find_word_at_caret_walks_the_words_copies_in_selection_finds_and_replaces_inside_the_selection_alone_and_incremental_search_opens_empty()
     {
         const string Text = "one beta two\nbeta three beta\nfour beta";
@@ -112,6 +112,13 @@ public sealed class FindTests : IDisposable
         window.KeyTextInput("four");
         Ui.Settle();
         Assert.Equal(new Selection(29, 33), editor.Selections.Primary);
+
+        // After another search, the word at the caret is looked for from where it stands.
+        editor.Focus();
+        editor.Selections = SelectionSet.Single(5);
+        Ui.Press(window, Ui.Shortcut(AppActions.FindWordAtCaret));
+        Assert.True(editor.Selections.Primary == new Selection(13, 17) && bar.CountText == "2/4",
+            $"Find Word at Caret from inside the first beta after a search for four chose {editor.Selections.Primary}, the bar counting '{bar.CountText}', where it goes to the next beta, 2/4");
         window.Close();
     }
 

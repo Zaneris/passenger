@@ -297,7 +297,7 @@ public sealed partial class PassengerTools
             throw new InvalidOperationException(held);
         }
         FilesReplaced done = await window.ReplaceInFilesAsync(query, replacement, searched);
-        List<string> said = [.. done.Converted, .. outside is null ? [] : new[] { outside }];
+        List<string> said = [.. done.Converted.Select(c => c.English), .. outside is null ? [] : new[] { outside }];
         // The open files' saves are the replace's, in its change set; what the person saves meanwhile stays theirs.
         using (done.Named?.Own())
         {
@@ -311,7 +311,7 @@ public sealed partial class PassengerTools
         }
         if (await Passenger.App.Editors.EditorArea.LandedAsync(null, cancel) is { } unlanded)
         {
-            said.Add(unlanded);
+            said.Add(unlanded.English);
         }
         if (done.NotReplaced(Relative) is { } refused)
         {
@@ -374,7 +374,7 @@ public sealed partial class PassengerTools
         document.Text.BreakUndoGroup();
         // A save its encoding could not hold is written as UTF-8, which the agent is told as the status bar tells the person.
         string? converted = null;
-        void Converted(object? sender, string said) => converted = said;
+        void Converted(object? sender, Words said) => converted = said.English;
         document.Converted += Converted;
         string saved;
         try
@@ -387,7 +387,7 @@ public sealed partial class PassengerTools
         }
         if (saved == "saved" && await Passenger.App.Editors.EditorArea.LandedAsync(null, cancel) is { } unlanded)
         {
-            saved = $"not saved: {unlanded}";
+            saved = $"not saved: {unlanded.English}";
         }
         else if (converted is not null)
         {

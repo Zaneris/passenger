@@ -147,7 +147,7 @@ internal sealed partial class WebAssist
         }
         catch (LanguageServerFailed failed)
         {
-            return RefactorOutcome.Refused($"{what} was not applied: {failed.Reason}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
         }
         return await ServerCommands.RunAsync(editors, fix.Title, what, edit, run => fix.From.RunAsync(fix, run), null, null, waiting);
     }

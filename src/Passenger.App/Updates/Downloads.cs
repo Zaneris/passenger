@@ -46,7 +46,7 @@ public static partial class Releases
     {
         if (!WebAddress.Secure(file.Url))
         {
-            throw new UpdateRefusedException($"{file.Name} would come over {file.Url.Scheme}, not HTTPS ({file.Url})");
+            throw new UpdateRefusedException(UpdatesWords.NotHttps(Words.Verbatim(file.Name), Words.Verbatim(file.Url.Scheme), Words.Verbatim(file.Url.ToString())));
         }
         using IncrementalHash sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         try
@@ -57,16 +57,17 @@ public static partial class Releases
             // A redirect GitHub gives is followed, but never from HTTPS to http, which the handler refuses.
             if (!WebAddress.Secure(response.RequestMessage?.RequestUri ?? file.Url))
             {
-                throw new UpdateRefusedException($"{file.Name} was sent on to {response.RequestMessage?.RequestUri}, not over HTTPS");
+                throw new UpdateRefusedException(UpdatesWords.SentOn(Words.Verbatim(file.Name), Words.Verbatim(response.RequestMessage?.RequestUri?.ToString() ?? string.Empty)));
             }
             if (!response.IsSuccessStatusCode)
             {
-                throw new UpdateFailedException($"{file.Name}: {file.Url} answered {(int)response.StatusCode} {response.ReasonPhrase}");
+                throw new UpdateFailedException(UpdatesWords.Answered(Words.Verbatim(file.Name), Words.Verbatim(file.Url.ToString()),
+                    Words.Verbatim(((int)response.StatusCode).ToString(System.Globalization.CultureInfo.InvariantCulture)), Words.Verbatim(response.ReasonPhrase ?? string.Empty)));
             }
             long length = response.Content.Headers.ContentLength ?? file.Size;
             if (length > limit)
             {
-                throw new UpdateRefusedException($"{file.Name} is {Numbers.Said(length)} bytes, far more than such a file is");
+                throw new UpdateRefusedException(UpdatesWords.TooLarge(Words.Verbatim(file.Name), length));
             }
             await using Stream body = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
             byte[] buffer = new byte[81920];
@@ -82,7 +83,7 @@ public static partial class Releases
                 done += read;
                 if (done > limit)
                 {
-                    throw new UpdateRefusedException($"{file.Name} goes on past {Numbers.Said(limit)} bytes, far more than such a file is");
+                    throw new UpdateRefusedException(UpdatesWords.GoesOnPast(Words.Verbatim(file.Name), limit));
                 }
                 sha256.AppendData(buffer, 0, read);
                 await into.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
@@ -96,11 +97,11 @@ public static partial class Releases
         }
         catch (HttpRequestException error)
         {
-            throw new UpdateFailedException($"{file.Name}: {error.Message}", error);
+            throw new UpdateFailedException(UpdatesWords.FileFailed(Words.Verbatim(file.Name), Words.Verbatim(error.Message)), error);
         }
         catch (IOException error)
         {
-            throw new UpdateFailedException($"{file.Name}: {error.Message}", error);
+            throw new UpdateFailedException(UpdatesWords.FileFailed(Words.Verbatim(file.Name), RefusedException.Of(error)), error);
         }
         progress?.Invoke(100);
         return Hex(sha256.GetHashAndReset());
@@ -117,28 +118,35 @@ public static partial class Releases
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            throw new UpdateFailedException(FormattableString.Invariant($"nothing came for {Durations.Said(Stall)}"));
+            throw new UpdateFailedException(UpdatesWords.NothingCame(Durations.Words(Stall)));
         }
     }
 }
 
 /// <summary>An update not installed because what came is not what the release says it is: the person is told why in a
 /// line, and the log has the detail (the two checksums, what a tool said).</summary>
-public sealed class UpdateRefusedException(string reason, string? detail = null) : Exception(reason)
+public sealed class UpdateRefusedException(Words reason, string? detail = null) : Exception(reason.English), IWordedFailure
 {
+    public Words Why { get; } = reason;
+
+    /// <summary>What the log says beside why, as a program or a file said it.</summary>
     public string? Detail { get; } = detail;
 }
 
 /// <summary>An update that could not be downloaded or made ready: no network, an error, a full disk.</summary>
-public sealed class UpdateFailedException : Exception
+public sealed class UpdateFailedException : Exception, IWordedFailure
 {
-    public UpdateFailedException(string reason)
-        : base(reason)
+    public UpdateFailedException(Words reason)
+        : base(reason.English)
     {
+        Why = reason;
     }
 
-    public UpdateFailedException(string reason, Exception inner)
-        : base(reason, inner)
+    public UpdateFailedException(Words reason, Exception inner)
+        : base(reason.English, inner)
     {
+        Why = reason;
     }
+
+    public Words Why { get; }
 }

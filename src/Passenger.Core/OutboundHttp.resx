@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Answers" xml:space="preserve">
+    <value>{address} answers {status} {reason}</value>
+    <comment>Why a download (a theme, the list of releases) failed: the server refused it; {address} the address, {status} the HTTP status code and {reason} its words ("500 Internal Server Error").</comment>
+  </data>
+  <data name="TooLarge" xml:space="preserve">
+    <value>{name} is {size}, more than the {most} Passenger reads</value>
+    <comment>Why a download was refused unread: it is too large; {name} what was asked ("The list of releases", an address), {size} its size and {most} the most Passenger reads ("2 MB").</comment>
+  </data>
+  <data name="MoreThan" xml:space="preserve">
+    <value>{name} is more than the {most} Passenger reads</value>
+    <comment>Why a download was refused: it came larger than Passenger reads; {name} what was asked ("The list of releases", an address), {most} the most Passenger reads ("2 MB").</comment>
+  </data>
+  <data name="Unread" xml:space="preserve">
+    <value>{address} could not be read: {why}</value>
+    <comment>Why a download failed; {address} the address, {why} the system's words.</comment>
+  </data>
+  <data name="NoAnswerIn" xml:space="preserve">
+    <value>{address} could not be read: no answer in {wait}</value>
+    <comment>Why a download failed: no answer came in time; {address} the address, {wait} how long it was waited for ("30 s").</comment>
+  </data>
+</root>

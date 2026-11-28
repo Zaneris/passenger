@@ -33,13 +33,13 @@ generated_code = true
 [src/Passenger.App/{Refusals.cs,RefusedException.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/Debugging/HotReloadOutcome.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
 [src/Passenger.App/Run/{Building.cs,BuildRunController*.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/MainWindow.GodotEditorPlay.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{MainWindow.Agents.cs,ConfirmDialog.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{Migrations/**.cs,MainWindow.Migrations.cs}]
@@ -85,4 +85,107 @@ dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0014.severity = none
 
 [src/Passenger.App/Explorer/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Text/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Core/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Workspace/{GodotGames.cs,ProjectHost.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Editor/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Languages/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Lsp/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Vcs/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Packages/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Xaml/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+# XamlRefactorings.cs's words go with RefactoringDialog's, in the App's CSharp/.
+[src/Passenger.Xaml/Features/XamlRefactorings.cs]
+dotnet_diagnostic.PSG0012.severity = none
+
+[src/Passenger.Dap/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Workspace/Gherkin/StepLibrary.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Workspace/Gherkin/{StepMatcher.cs,StepConversions.cs,StepExpressions.cs,TableColumns.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Profiler/SessionStarts.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Terminal/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Containers/ContainerRun.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/MainWindow.Clipboard.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Tables/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+# What Discord shows of the person's work is read by other people there, in English whatever language the window is in.
+[src/Passenger.App/{Discord/**.cs,MainWindow.Discord.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/State/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Mobile/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Debugging/**.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Aspire/AspireController*.cs,MainWindow.Aspire.cs,MainWindow.AspireActions.cs,MainWindow.ContainerServices.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/MainWindow.Containers.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Profiling/ProfilerCommands.cs,MainWindow.Profiler.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Aspire/DeployLogins.cs,Aspire/DeployLoginWords.cs,Containers/RegistryLogins.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Settings/**.cs,MainWindow.Settings.cs,MainWindow.Questions.cs,TitleBars.cs,CopyButton.cs,FilterChip.cs,EditableTable.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+# XamlRefactoringDialogs.cs's words go with RefactoringDialog's, in CSharp/.
+[src/Passenger.App/Xaml/{AvaloniaPreviewHost,ChildPreviewHost,ColourPicker,LibrarySources,MauiPreviewHost,SourceLink,WpfPreviewHost,XamlDocument,XamlOutline,XamlPreview,XamlPreviewPane,XamlService}.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{WinForms/**.cs,MainWindow.FormDesigner.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Packages/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+# MSBuildCompletion.cs's and MSBuildSchema.cs's notes stand with the schema's.
+[src/Passenger.App/MSBuild/{CentralPackages,MSBuildDocument,MSBuildFiles,MSBuildInsight,MSBuildNavigation,MSBuildService,MSBuildSyntax}.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Updates/**.cs,MainWindow.Updates.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Vcs/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning

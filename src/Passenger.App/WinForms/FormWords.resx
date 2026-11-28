@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DesignerMissing" xml:space="preserve">
+    <value>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</value>
+    <comment>A form's design where Passenger's copy lacks the designer.</comment>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>The designer could not start: {why}</value>
+    <comment>A form's design whose designer could not start; {why} is the system's words or why not.</comment>
+  </data>
+  <data name="StartingWithoutBuild" xml:space="preserve">
+    <value>Starting the designer without the project's build…</value>
+    <comment>A form's design while its designer starts with no build of the project.</comment>
+  </data>
+  <data name="StartingOn" xml:space="preserve">
+    <value>Starting the designer on {assembly}…</value>
+    <comment>A form's design while its designer starts on the project's build; {assembly} is its file.</comment>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Starting the designer…</value>
+    <comment>A form's design while its designer starts.</comment>
+  </data>
+  <data name="DesignerEnded" xml:space="preserve">
+    <value>The designer ended with {how}: {last}</value>
+    <comment>A form's design whose designer ended; {how} is its exit code in words, {last} the last it said.</comment>
+  </data>
+  <data name="CannotRead" xml:space="preserve">
+    <value>{designer} or {code} can no longer be read</value>
+    <comment>A form's design whose files can no longer be read; both are file names.</comment>
+  </data>
+  <data name="NoInitialize" xml:space="preserve">
+    <value>{designer} no longer gives {type} an InitializeComponent</value>
+    <comment>A form's design whose designer file has lost its InitializeComponent; {type} is the form's class.</comment>
+  </data>
+  <data name="Rests" xml:space="preserve">
+    <value>The designer rests while the design is hidden</value>
+    <comment>A form's design while it is hidden.</comment>
+  </data>
+  <data name="LiveNotDrawn" xml:space="preserve">
+    <value>Live. {count, plural, one {# statement} other {# statements}} not drawn</value>
+    <comment>A form's design while its designer draws it but for some of its statements.</comment>
+  </data>
+  <data name="DidNotLoad" xml:space="preserve">
+    <value>The form did not load</value>
+    <comment>A form's design whose designer could not load it.</comment>
+  </data>
+  <data name="AtLine" xml:space="preserve">
+    <value>Line {line}: {note}</value>
+    <comment>A statement of a form's code its designer did not draw, at its line; {note} is the designer's words.</comment>
+  </data>
+  <data name="NotesMore" xml:space="preserve">
+    <value>{notes}
+{count, plural, other {… and # more}}</value>
+    <comment>Under a form's design: the first statements its designer did not draw, a line each, then how many more.</comment>
+  </data>
+  <data name="DesignOf" xml:space="preserve">
+    <value>Design of {form}</value>
+    <comment>What a screen reader is told of a form's design; {form} is the form's class.</comment>
+  </data>
+  <data name="Design" xml:space="preserve">
+    <value>Design</value>
+    <comment>The title over a form's design.</comment>
+  </data>
+  <data name="InTray" xml:space="preserve">
+    <value>{field}, {type}, in the component tray</value>
+    <comment>What a screen reader is told of a component in a form's tray: its field and its type.</comment>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>A form's Properties window's choice of the chosen component's properties.</comment>
+  </data>
+  <data name="Events" xml:space="preserve">
+    <value>Events</value>
+    <comment>A form's Properties window's choice of the chosen component's events.</comment>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset</value>
+    <comment>A property's menu item setting it back to its default.</comment>
+  </data>
+  <data name="CopyValue" xml:space="preserve">
+    <value>Copy Value</value>
+    <comment>A property's menu item copying its value.</comment>
+  </data>
+  <data name="GoToHandler" xml:space="preserve">
+    <value>Go to Handler</value>
+    <comment>An event's menu item going to its handler, made where it has none.</comment>
+  </data>
+  <data name="RemoveHandler" xml:space="preserve">
+    <value>Remove Handler</value>
+    <comment>An event's menu item taking its handler off.</comment>
+  </data>
+  <data name="ReadingProperties" xml:space="preserve">
+    <value>Reading its properties…</value>
+    <comment>A form's Properties window while the designer reads the chosen component's.</comment>
+  </data>
+  <data name="PickColour" xml:space="preserve">
+    <value>Pick a colour: the form's code is written once one is chosen</value>
+    <comment>The tip of a colour property's swatch.</comment>
+  </data>
+  <data name="EditItems" xml:space="preserve">
+    <value>Edit Items…</value>
+    <comment>A list property's button opening its items.</comment>
+  </data>
+  <data name="AddItem" xml:space="preserve">
+    <value>Add an item</value>
+    <comment>A collection property's drop-down adding an item.</comment>
+  </data>
+  <data name="ChoosePicture" xml:space="preserve">
+    <value>Choose a Picture…</value>
+    <comment>An image property's button choosing a picture file.</comment>
+  </data>
+  <data name="PictureTip" xml:space="preserve">
+    <value>A picture from a file, kept in the form's .resx</value>
+    <comment>The tip of an image property's button.</comment>
+  </data>
+  <data name="ItemsCaption" xml:space="preserve">
+    <value>{property}: a line an item</value>
+    <comment>Over a list property's items box; {property} is the property's name.</comment>
+  </data>
+  <data name="FilterToolbox" xml:space="preserve">
+    <value>Filter the Toolbox</value>
+    <comment>The Toolbox's search field.</comment>
+  </data>
+  <data name="NothingNamedLike" xml:space="preserve">
+    <value>Nothing in the Toolbox is named like ''{filter}''</value>
+    <comment>The Toolbox where its filter matches nothing; {filter} is what was typed.</comment>
+  </data>
+  <data name="ItemsName" xml:space="preserve">
+    <value>{property}, a line an item</value>
+    <comment>What a screen reader is told of a list property's items box; {property} is the property's name.</comment>
+  </data>
+  <data name="ChoosePictureFor" xml:space="preserve">
+    <value>Choose a Picture for {property}</value>
+    <comment>The title of the file picker choosing an image property's picture; {property} is the property's name.</comment>
+  </data>
+  <data name="Pictures" xml:space="preserve">
+    <value>Pictures</value>
+    <comment>The file picker's kind of file for an image property: pictures.</comment>
+  </data>
+  <data name="DeclaresNoMethod" xml:space="preserve">
+    <value>{file} declares no {method}</value>
+    <comment>Go to Handler where the form's code has no method of the handler's name.</comment>
+  </data>
+  <data name="DeclaresNoField" xml:space="preserve">
+    <value>{file} declares no field {field}</value>
+    <comment>A component's rename where the designer file has no field of its name.</comment>
+  </data>
+  <data name="TheForm" xml:space="preserve">
+    <value>the Form</value>
+    <comment>The form itself as an edit of its design names it (Move button1 into the Form).</comment>
+  </data>
+  <data name="EditAdd" xml:space="preserve">
+    <value>Add {type}</value>
+    <comment>The Undo name of a component added to a form's design; {type} is its type's short name.</comment>
+  </data>
+  <data name="EditMoveInto" xml:space="preserve">
+    <value>Move {components} into {container}</value>
+    <comment>The Undo name of components moved into another container of a form's design.</comment>
+  </data>
+  <data name="EditMove" xml:space="preserve">
+    <value>Move {components}</value>
+    <comment>The Undo name of components moved on a form's design.</comment>
+  </data>
+  <data name="EditResize" xml:space="preserve">
+    <value>Resize {components}</value>
+    <comment>The Undo name of components resized on a form's design.</comment>
+  </data>
+  <data name="EditDelete" xml:space="preserve">
+    <value>Delete {components}</value>
+    <comment>The Undo name of components deleted from a form's design.</comment>
+  </data>
+  <data name="EditFront" xml:space="preserve">
+    <value>Bring {components} to Front</value>
+    <comment>The Undo name of components brought in front of the others on a form's design.</comment>
+  </data>
+  <data name="EditBack" xml:space="preserve">
+    <value>Send {components} to Back</value>
+    <comment>The Undo name of components sent behind the others on a form's design.</comment>
+  </data>
+  <data name="EditSet" xml:space="preserve">
+    <value>Set {components}'s {property}</value>
+    <comment>The Undo name of a property set on a form's design.</comment>
+  </data>
+  <data name="EditReset" xml:space="preserve">
+    <value>Reset {components}'s {property}</value>
+    <comment>The Undo name of a property set back to its default on a form's design.</comment>
+  </data>
+  <data name="EditHook" xml:space="preserve">
+    <value>Handle {components}'s {event}</value>
+    <comment>The Undo name of a handler hooked to a component's event on a form's design.</comment>
+  </data>
+  <data name="EditAddItem" xml:space="preserve">
+    <value>Add {type} to {components}'s {property}</value>
+    <comment>The Undo name of an item added to a component's collection on a form's design.</comment>
+  </data>
+  <data name="EditUp" xml:space="preserve">
+    <value>Move {components} Up</value>
+    <comment>The Undo name of a component moved up its container's order on a form's design.</comment>
+  </data>
+  <data name="EditDown" xml:space="preserve">
+    <value>Move {components} Down</value>
+    <comment>The Undo name of a component moved down its container's order on a form's design.</comment>
+  </data>
+  <data name="EditUnhook" xml:space="preserve">
+    <value>Remove {components}'s {event} Handler</value>
+    <comment>The Undo name of a handler taken off a component's event on a form's design.</comment>
+  </data>
+  <data name="EditDone" xml:space="preserve">
+    <value>{edit}: {component}</value>
+    <comment>What a screen reader is told once an edit of a form's design is made: the edit, then the component chosen after it.</comment>
+  </data>
+  <data name="FormItself" xml:space="preserve">
+    <value>The form</value>
+    <comment>The form itself as a screen reader is told of it, chosen on its design.</comment>
+  </data>
+  <data name="ComponentAt" xml:space="preserve">
+    <value>{component}, {type}, at {x}, {y}, {width} by {height}</value>
+    <comment>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</comment>
+  </data>
+</root>

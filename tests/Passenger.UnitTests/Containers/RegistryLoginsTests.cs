@@ -14,13 +14,13 @@ public sealed class RegistryLoginsTests
     private static readonly string Podman = Path.Combine(Home, ".config", "containers", "auth.json");
 
     private static string? WhyNot(string registry, IReadOnlyDictionary<string, string> files, params (string Name, string Value)[] variables) =>
-        RegistryLogins.WhyNot(registry, name => variables.FirstOrDefault(v => v.Name == name).Value, Home, file => files.GetValueOrDefault(file));
+        RegistryLogins.LookedIn(registry, name => variables.FirstOrDefault(v => v.Name == name).Value, Home, file => files.GetValueOrDefault(file));
 
     private static Dictionary<string, string> InDocker(string config) => new() { [Docker] = config };
 
     [Fact]
     public void A_push_finds_a_login_for_its_registry_where_the_SDK_reads_one_else_is_refused_saying_how_to_make_one() => Cases.All(
-        ("a config with no login for the registry is refused saying how to make one", A_config_with_no_login_for_the_registry_is_refused_saying_how_to_make_one),
+        ("a config with no login for the registry is refused naming the file looked in", A_config_with_no_login_for_the_registry_is_refused_naming_the_file_looked_in),
         ("no config at all is refused naming dockers", No_config_at_all_is_refused_naming_dockers),
         ("a config that does not read gives no login", A_config_that_does_not_read_gives_no_login),
         ("a credsStore is left to answer however little its helper lists", A_credsStore_is_left_to_answer_however_little_its_helper_lists),
@@ -37,10 +37,9 @@ public sealed class RegistryLoginsTests
         ("DOCKER CONFIG names the folder of dockers config", DOCKER_CONFIG_names_the_folder_of_dockers_config),
         ("REGISTRY AUTH FILE is the only file read where it is set", REGISTRY_AUTH_FILE_is_the_only_file_read_where_it_is_set));
 
-    private void A_config_with_no_login_for_the_registry_is_refused_saying_how_to_make_one()
+    private void A_config_with_no_login_for_the_registry_is_refused_naming_the_file_looked_in()
     {
-        Assert.Equal($"No docker login for {Registry} was found in {Docker}: run docker login {Registry} in a terminal, then publish again",
-            WhyNot(Registry, InDocker("""{ "auths": { "other.example": {} } }""")));
+        Assert.Equal(Docker, WhyNot(Registry, InDocker("""{ "auths": { "other.example": {} } }""")));
     }
 
     private void No_config_at_all_is_refused_naming_dockers()

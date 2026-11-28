@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Settings;
@@ -11,14 +12,14 @@ namespace Passenger.App.Settings;
 /// "Already assigned to". OK closes it with the gesture once one is pressed; Cancel or Escape with null.</summary>
 public sealed class MouseShortcutDialog : ShortcutDialog
 {
-    private readonly Func<MouseShortcut, IReadOnlyList<(string Title, string Where)>> conflictsOf;
+    private readonly Func<MouseShortcut, IReadOnlyList<(Words Title, Words Where)>> conflictsOf;
     private readonly TextBlock shown = new() { Classes = { StyleClasses.Strong }, HorizontalAlignment = HorizontalAlignment.Center };
 
-    public MouseShortcutDialog(string action, string where, Func<MouseShortcut, IReadOnlyList<(string Title, string Where)>> conflictsOf)
-        : base("Mouse Shortcut")
+    public MouseShortcutDialog(Words action, Words where, Func<MouseShortcut, IReadOnlyList<(Words Title, Words Where)>> conflictsOf)
+        : base(SettingsWords.MouseShortcutTitle)
     {
         this.conflictsOf = conflictsOf;
-        TextBlock asked = new() { Text = "Click or double-click here with the modifiers held", HorizontalAlignment = HorizontalAlignment.Center };
+        TextBlock asked = new() { [ShownWords.TextProperty] = SettingsWords.ClickHere, HorizontalAlignment = HorizontalAlignment.Center };
         asked.Classes.Add(StyleClasses.Muted);
         // Transparent, so a press anywhere in the box is the box's.
         Pad = new Border

@@ -617,7 +617,7 @@ public sealed class FindInFilesTests : IDisposable
             Assert.True(open.Text.Snapshot.ToString() == alphaReplaced,
                 $"The Undo Beta.cs refused left Alpha.cs's replace taken back, Alpha.cs reading:\n{open.Text.Snapshot}");
             Assert.Equal(betaReplaced, File.ReadAllText(beta));
-            Assert.True(window.EditorArea.Commands.ToUndo(open)?.Name == name, "The Undo Beta.cs refused left the replace where Undo no longer offers it");
+            Assert.True(window.EditorArea.Commands.ToUndo(open)?.Name.English == name, "The Undo Beta.cs refused left the replace where Undo no longer offers it");
 
             File.SetAttributes(beta, FileAttributes.Normal);
             Ui.Run(window, EditorActions.Undo);

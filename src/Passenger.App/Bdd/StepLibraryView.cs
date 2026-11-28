@@ -35,7 +35,7 @@ public sealed class StepLibraryView : DockPanel
     {
         list = new ListBox { Classes = { StyleClasses.Tree } };
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        filter.TextChanged += (_, _) => List();
+        TypedText.Hear(filter, List);
         filter.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Down && list.ItemCount > 0)
@@ -312,7 +312,7 @@ public sealed class StepLibraryView : DockPanel
         return (line, hook =>
         {
             IReadOnlyList<string> tagged = StepLibrary.TagsOf(hook.Scopes);
-            when.Text = StepLibrary.HookWords(hook.Kind);
+            ShownWords.Set(when, TextBlock.TextProperty, StepLibrary.HookWords(hook.Kind));
             method.Text = $"{TypeNames.Short(hook.Type)}.{hook.Method}";
             tags.IsVisible = tagged.Count > 0;
             tagWords.Text = string.Join(' ', tagged);

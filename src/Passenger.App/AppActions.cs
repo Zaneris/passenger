@@ -176,6 +176,9 @@ public static class AppActions
     // The Godot found's export templates installed from a .tpz the person picks: no key of Rider's.
     public const string InstallGodotTemplates = "app.godot.installTemplates";
 
+    // A C# Godot game's own solution, which Godot's exports take its C# from, written where there is none: no key of Rider's.
+    public const string GodotSolution = "app.godot.solution";
+
     // The open folder trusted, so its code runs: no key of Rider's.
     public const string TrustFolder = "app.trustFolder";
 

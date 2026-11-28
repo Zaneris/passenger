@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Explorer;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -54,8 +55,8 @@ public sealed class ChangedFileRow
         name.TextDecorations = kind is ChangeKind.Deleted ? TextDecorations.Strikethrough : null;
         letter.Text = LetterOf(kind);
         letter.Resource(TextBlock.ForegroundProperty, ref letterColour, KindToken(kind));
-        ToolTip.SetTip(letter, WordOf(kind));
-        AutomationProperties.SetName(letter, WordOf(kind));
+        letter[ShownWords.TipProperty] = WordOf(kind);
+        letter[ShownWords.NameProperty] = WordOf(kind);
         folder.Text = where;
         came.IsVisible = false;
         ToolTip.SetTip(came, null);
@@ -74,7 +75,7 @@ public sealed class ChangedFileRow
         string was = repository?.Relative(from) ?? from;
         came.Text = "← " + Came(relative ?? change.Path, was);
         came.IsVisible = true;
-        ToolTip.SetTip(came, $"{(InPlace(relative ?? change.Path, was) ? "Renamed" : "Moved")} from {was}");
+        came[ShownWords.TipProperty] = InPlace(relative ?? change.Path, was) ? VcsWords.RenamedFrom(Words.Verbatim(was)) : VcsWords.MovedFrom(Words.Verbatim(was));
     }
 
     /// <summary>Where a moved file came from as its line names it: its old name where it stayed in its folder, else its
@@ -100,11 +101,14 @@ public sealed class ChangedFileRow
     };
 
     /// <summary>How a file changed, in a word.</summary>
-    public static string WordOf(ChangeKind kind) => kind switch
+    public static Words WordOf(ChangeKind kind) => kind switch
     {
-        ChangeKind.Unversioned => "Unversioned",
-        ChangeKind.Conflicted => "In conflict",
-        _ => kind.ToString(),
+        ChangeKind.Unversioned => VcsWords.ChangeUnversioned,
+        ChangeKind.Conflicted => VcsWords.ChangeInConflict,
+        ChangeKind.Added => VcsWords.ChangeAdded,
+        ChangeKind.Deleted => VcsWords.ChangeDeleted,
+        ChangeKind.Renamed => VcsWords.ChangeRenamed,
+        _ => VcsWords.ChangeModified,
     };
 
     /// <summary>A changed file's colour by how it changed (modified, added, deleted, new, conflicted).</summary>

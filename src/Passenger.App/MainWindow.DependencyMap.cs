@@ -63,7 +63,7 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            status.Text = $"The dependency map could not find the code at the caret: {failed.Reason}";
+            status.Text = MapWords.CaretCodeNotFound(failed.Why).Shown;
         }
         ShowToolWindow(ToolWindowIds.DependencyMap);
         if (!csharp.IsReady)

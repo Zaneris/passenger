@@ -18,7 +18,7 @@ namespace Passenger.Core;
 /// (<see cref="Kill"/>, <see cref="Ending"/>) did not fail, nor did a question whose exit code is its answer. None
 /// outlives the IDE, however the IDE ends (<see cref="Lifeline"/>). A program run in the terminal is taken on
 /// (<see cref="Adopt"/>), and one that must outlive the IDE starts apart (<see cref="StartApart"/>).</summary>
-public static class ChildProcesses
+public static partial class ChildProcesses
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -211,7 +211,7 @@ public static class ChildProcesses
         }
         if (!File.Exists(program) || !File.Exists(helper))
         {
-            throw new FileNotFoundException($"Passenger's helper host is missing from {beside}", program);
+            throw new HelperMissingException(HelperHostMissing(beside), program);
         }
         return AsDotnet(Command(program, [.. words, assembly, .. arguments], folder), sdk: false);
     }
@@ -566,11 +566,11 @@ public static class ChildProcesses
             ending, cancel);
         if (output.Overran || errors.Overran)
         {
-            throw new ChildOutputException($"{Shown(start)} wrote more than the {Numbers.Said(mostOutput ?? 0)} characters read of it{(ran ? string.Empty : ", and was ended")}");
+            throw new ChildOutputException(ran ? WroteMore(Shown(start), mostOutput ?? 0) : WroteMoreEnded(Shown(start), mostOutput ?? 0));
         }
         if (!ran)
         {
-            throw new TimeoutException($"{Shown(start)} had not ended after {Durations.Said(limit.GetValueOrDefault())}");
+            throw new ChildTimeoutException(NotEnded(Shown(start), Durations.Words(limit.GetValueOrDefault())));
         }
         return new ChildResult(process.ExitCode, output.Text, errors.Text);
     }
@@ -594,7 +594,7 @@ public static class ChildProcesses
         await RunToEndAsync(process, Task.WhenAll(output, errors.Done), input, ending, cancel);
         if (!output.IsCompleted)
         {
-            throw new IOException($"{Shown(start)} exited, but what it left running held its output open");
+            throw new ChildOutputException(HeldOutput(Shown(start)));
         }
         return new ChildRead<T>(process.ExitCode, await output, errors.Text);
     }
@@ -688,7 +688,7 @@ public static class ChildProcesses
             process.Dispose();
             ending.Dispose();
             cancel.ThrowIfCancellationRequested();
-            throw new TimeoutException($"{Shown(start)} had not answered after {Durations.Said(limit.GetValueOrDefault())}");
+            throw new ChildTimeoutException(NotAnswered(Shown(start), Durations.Words(limit.GetValueOrDefault())));
         }
         UnawaitedWork.Dismiss(read);
         using (process)
@@ -1084,7 +1084,7 @@ public static class ChildProcesses
         {
             givenBack?.Invoke();
         }
-        using Process process = started ?? throw new InvalidOperationException($"{start.FileName} did not start");
+        using Process process = started ?? throw new ChildNotStartedException(DidNotStart(start.FileName));
         Started?.Invoke(null, new ChildStart(process.Id, command, start.WorkingDirectory) { Start = start });
         // What it writes is nobody's: its pipes closed here, its writes to them fail, which .NET's console passes over.
         process.StandardInput.Close();
@@ -1125,8 +1125,30 @@ public static class ChildProcesses
     }
 }
 
-/// <summary>A child that wrote more than its caller reads of it, ended for it.</summary>
-public sealed class ChildOutputException(string message) : IOException(message);
+/// <summary>A child whose output was not read to its end: it wrote more than its caller reads of it, ended for it, or what it
+/// left running held its output open.</summary>
+public sealed class ChildOutputException(Words why) : IOException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>A child still running, or still unanswered, at its limit, ended for it.</summary>
+public sealed class ChildTimeoutException(Words why) : TimeoutException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>A child the system did not start, said by its program.</summary>
+public sealed class ChildNotStartedException(Words why) : InvalidOperationException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>One of Passenger's helper programs that cannot start: the helper host is missing from the app's folder.</summary>
+public sealed class HelperMissingException(Words why, string program) : FileNotFoundException(why.English, program), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>How a child run to its end went: its exit code, and what it wrote to its output and errors.</summary>
 public sealed record ChildResult(int ExitCode, string Output, string Error)
@@ -1153,29 +1175,32 @@ public sealed record ChildResult(int ExitCode, string Output, string Error)
     /// they give; a log's beginning.</summary>
     private const int SaidLines = 40;
 
-    /// <summary>What a failed child said: its errors, else its output, their lines joined (the rest counted past
-    /// <see cref="SaidLines"/>), else its exit code as <see cref="ExitCodes"/> says it.</summary>
-    public string Said
+    /// <summary>What a failed child said, in each reader's language: its errors, else its output, their lines joined as
+    /// written (the rest counted past <see cref="SaidLines"/>), else its exit code as <see cref="ExitCodes"/> says it.</summary>
+    public Words Worded
     {
         get
         {
-            string[] lines = Words.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            return lines.Length == 0 ? ExitCodes.Said(ExitCode)
-                : lines.Length <= SaidLines ? string.Join(' ', lines)
-                : $"{string.Join(' ', lines.Take(SaidLines))} … and {Plural.Of(lines.Length - SaidLines, "more line")}";
+            string[] lines = Spoken.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            return lines.Length == 0 ? ExitCodes.Words(ExitCode)
+                : lines.Length <= SaidLines ? Words.Verbatim(string.Join(' ', lines))
+                : ChildProcesses.SaidAndMore(string.Join(' ', lines.Take(SaidLines)), lines.Length - SaidLines);
         }
     }
 
+    /// <summary>What a failed child said (<see cref="Worded"/>) in English, as a log and an agent read it.</summary>
+    public string Said => Worded.English;
+
     /// <summary>How a failed child ended, for a sentence that names it: its exit code as <see cref="ExitCodes"/> says it, then
     /// the first line of its errors, else of its output, where one says anything ("exit code 139 (SIGSEGV): …").</summary>
-    public string Ended => FirstLineOf(Words) is { Length: > 0 } first ? $"{ExitCodes.Said(ExitCode)}: {first}" : ExitCodes.Said(ExitCode);
+    public string Ended => FirstLineOf(Spoken) is { Length: > 0 } first ? $"{ExitCodes.Said(ExitCode)}: {first}" : ExitCodes.Said(ExitCode);
 
     /// <summary><see cref="Said"/> of its output and errors as <paramref name="shown"/> gives them (its secrets masked), each
     /// passed whole before its lines are joined, so a secret of several lines (a PEM key) is found as it was written.</summary>
     public string SaidAs(Func<string, string> shown) => (this with { Output = shown(Output), Error = shown(Error) }).Said;
 
     /// <summary>Its errors where they say anything, else its output.</summary>
-    private string Words => Error.AsSpan().IsWhiteSpace() ? Output : Error;
+    private string Spoken => Error.AsSpan().IsWhiteSpace() ? Output : Error;
 }
 
 /// <summary>How a child run to its end went, its output read as it came (<see cref="ChildProcesses.RunAsync{T}"/>): its exit
@@ -1188,6 +1213,10 @@ public sealed record ChildAnswer(string? Answer, ChildResult? Unanswered)
 {
     /// <summary>What it said in place of an answer, as <see cref="ChildResult.Said"/> says it; empty for an answer.</summary>
     public string Said => Unanswered?.Said ?? string.Empty;
+
+    /// <summary>What it said in place of an answer in each reader's language, as <see cref="ChildResult.Worded"/> says it;
+    /// null for an answer.</summary>
+    public Words? Worded => Unanswered?.Worded;
 
     /// <summary>How it ended in place of an answer, for a sentence that names it, as <see cref="ChildResult.Ended"/> says it:
     /// its exit code, then the first line it said; empty for an answer.</summary>

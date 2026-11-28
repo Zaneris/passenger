@@ -37,5 +37,5 @@ public sealed record X86DebuggerSource(string Carried, ReleaseFeed Releases, str
     /// <summary>The host's folder: <see cref="Here"/>, else downloaded now, <paramref name="say"/> telling its progress. Throws
     /// <see cref="ReleaseAssetException"/> saying why there is none.</summary>
     public async Task<string> FolderAsync(Action<string>? say, CancellationToken cancel) =>
-        Here ?? await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Platform, Program, Named, say, cancel).ConfigureAwait(false);
+        Here ?? await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Platform, Program, Named, say is null ? null : said => say(said.Shown), cancel).ConfigureAwait(false);
 }
