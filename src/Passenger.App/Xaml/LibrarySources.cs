@@ -72,9 +72,12 @@ public static partial class LibrarySources
 
     /// <summary>The folder of one version of an assembly's files (<c>kind/Name/stamp</c>), marked as used now, the cache
     /// pruned first if this process has not yet; null for a name that is no plain folder name. Off the UI thread.</summary>
-    public static string? Entry(string kind, string assemblyName, string assembly)
+    public static string? Entry(string kind, string assemblyName, string assembly) => Plain(assemblyName) ? StampedEntry(kind, assemblyName, Stamp(assembly)) : null;
+
+    /// <summary>An entry (<c>kind/Name/stamp</c>) whose stamp the caller gives, as <see cref="Entry"/> marks and prunes them.</summary>
+    public static string? StampedEntry(string kind, string assemblyName, string stamp)
     {
-        if (assemblyName.Length == 0 || assemblyName is "." or ".." || assemblyName.IndexOfAny(['/', '\\', ':']) >= 0)
+        if (!Plain(assemblyName) || !Plain(stamp))
         {
             return null;
         }
@@ -87,7 +90,7 @@ public static partial class LibrarySources
                 cache.Prune(DateTime.UtcNow);
             }
         }
-        string folder = Path.Combine(cache.Folder, kind, assemblyName, Stamp(assembly));
+        string folder = Path.Combine(cache.Folder, kind, assemblyName, stamp);
         try
         {
             Directory.CreateDirectory(folder);
@@ -99,6 +102,8 @@ public static partial class LibrarySources
         cache.Touch(folder);
         return folder;
     }
+
+    private static bool Plain(string name) => name.Length > 0 && name is not ("." or "..") && name.IndexOfAny(['/', '\\', ':']) < 0;
 
     /// <summary>A path inside an entry, by its path from there; null when it would lead out of it (<c>../</c>, a rooted
     /// path, a link out), compared as canonical paths.</summary>

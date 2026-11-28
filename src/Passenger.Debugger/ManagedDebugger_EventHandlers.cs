@@ -252,15 +252,7 @@ public partial class ManagedDebugger
             && (builtUnoptimized || OwnUnoptimized(corModule, metadataReader, moduleName));
         if (_justMyCode && isUserCode && metadataReader.HasSymbols)
         {
-            // The module is the user's, but not the methods its own code says are not: steppers pass over them.
-            corModule.SetJMCStatus(true, 0, []);
-            foreach (int token in metadataReader.NonUserCodeMethodTokens())
-            {
-                if (corModule.GetFunctionFromToken(token) is ICorDebugFunction2 function)
-                {
-                    function.TrySetJMCStatus(false);
-                }
-            }
+            MarkUsersCode(corModule, metadataReader);
         }
 
         ModuleInfo moduleInfo = new ModuleInfo(corModule, modulePath, metadataReader, isUserCode, emitted ? new CORDB_ADDRESS(_lastEmittedModuleKey--) : null)

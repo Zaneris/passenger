@@ -715,6 +715,7 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(Declared.ConsoleFontSize);
 
         Add(Declared.WhenDebuggerStops);
+        Add(Declared.JustMyCode);
         Add(Declared.ShowElapsedAtStops);
         Add(Declared.GreyCodeAhead);
 

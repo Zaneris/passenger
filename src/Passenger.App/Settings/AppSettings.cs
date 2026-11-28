@@ -259,6 +259,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// after the lines ahead, read with none of the program's code run. On at first; a look, previewed before Apply.</summary>
     public bool GreyCodeAhead { get; init; } = true;
 
+    /// <summary>Whether steps and stops keep to the user's own code (Just My Code); off, they go into libraries' code, shown
+    /// from its symbols or Source Link or decompiled. On at first; a program debugged takes a change as it runs.</summary>
+    public bool JustMyCode { get; init; } = true;
+
     /// <summary>Whether Run, Debug or Profile of a configuration that runs asks first, rather than stopping what runs of it
     /// and starting it again at once: Stop and Rerun, Stop alone, or Cancel. On at first; an agent's start, and one in a
     /// window nobody sees, never asks.</summary>

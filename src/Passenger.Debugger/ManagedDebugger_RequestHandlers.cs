@@ -891,6 +891,7 @@ public partial class ManagedDebugger
                 stackFrameInfo.EndColumn = sourceInfo.Value.EndColumn;
                 stackFrameInfo.Source = sourceInfo.Value.FilePath;
                 stackFrameInfo.DecompiledSourceInfo = sourceInfo.Value.DecompiledSourceInfo;
+                stackFrameInfo.Library = LibrarySourceOf(module, sourceInfo.Value.FilePath);
             }
         }
         else if (frame is ICorDebugInternalFrame internalFrame)
@@ -923,7 +924,8 @@ public partial class ManagedDebugger
             Source = source?.FilePath,
             IsUserCode = frame.Module.IsUserCode,
             IsResolved = frame.Module.MetadataReader.HasSymbols,
-            DecompiledSourceInfo = source?.DecompiledSourceInfo
+            DecompiledSourceInfo = source?.DecompiledSourceInfo,
+            Library = source is { } found ? LibrarySourceOf(frame.Module, found.FilePath) : null,
         };
     }
 

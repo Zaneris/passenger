@@ -12,4 +12,7 @@ public class StackFrameInfo
     public required bool IsUserCode { get; set; }
     public required bool IsResolved { get; set; }
     public required DecompiledSourceInfo? DecompiledSourceInfo { get; set; }
+
+    /// <summary>What its document offers a client that cannot read its file (<see cref="LibrarySource"/>).</summary>
+    public LibrarySource? Library { get; set; }
 }

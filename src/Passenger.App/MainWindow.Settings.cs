@@ -241,6 +241,7 @@ public partial class MainWindow
         FollowAgentFolders(before, next);
         WatchUpdates(next.CheckForUpdates);
         FollowInDiscord();
+        session.Debug.JustMyCode = next.JustMyCode;
     }
 
     /// <summary>Settings (Ctrl+Alt+S, Cmd+, on the Mac), over this window until OK or Cancel.</summary>

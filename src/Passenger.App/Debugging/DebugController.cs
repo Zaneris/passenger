@@ -133,7 +133,7 @@ public sealed partial class DebugController : IDisposable
         Breakpoints.Pins.Changed += (_, _) => IdeErrors.Observe(ShowPinsAsync());
         Breakpoints.ExceptionsChanged += (_, _) => view.ShowMuted(Breakpoints.Muted);
         EventHandler<string> asked = (_, action) => ActionRequested?.Invoke(this, action);
-        EventHandler<DapStackFrame> framed = (_, chosen) => IdeErrors.Observe(ChooseFrame(chosen, navigate: true));
+        EventHandler<DapStackFrame> framed = (_, chosen) => IdeErrors.Observe(ChooseFrame(chosen, navigate: true, resolve: true));
         EventHandler<DapThread> threaded = (_, thread) => IdeErrors.Observe(ChooseThread(thread.Id));
         EventHandler<(string Expression, bool Watch)> evaluated = (_, request) => IdeErrors.Observe(Evaluate(request.Expression, request.Watch));
         EventHandler<(VariableNode Node, string Value)> set = (_, request) => IdeErrors.Observe(SetValue(request.Node, request.Value));
@@ -912,7 +912,7 @@ public sealed partial class DebugController : IDisposable
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, string? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, Own(), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
-            x86Host),
+            x86Host, JustMyCode),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,
             browser: browser, unkept: unkept, copy: copies is not null);
     }
@@ -981,7 +981,7 @@ public sealed partial class DebugController : IDisposable
         return await OpenAsync((built, log, output, starting) =>
         {
             TakeRefusal(name);
-            return DebugSession.AttachAsync(processId, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host);
+            return DebugSession.AttachAsync(processId, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host, justMyCode: JustMyCode);
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
             browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null, builds: builds);
@@ -1010,7 +1010,7 @@ public sealed partial class DebugController : IDisposable
             {
                 TakeRefusal(plan.Name);
                 string? x86Host = await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(debuggee), work);
-                return await DebugSession.AttachAsync(debuggee, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host);
+                return await DebugSession.AttachAsync(debuggee, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host, justMyCode: JustMyCode);
             }
             catch (Exception failed) when (failed is DapException or IOException or InvalidOperationException or TimeoutException)
             {
@@ -1047,7 +1047,8 @@ public sealed partial class DebugController : IDisposable
     {
         bool hotReloadOn = HotReloadOn();
         string where = plan.Device?.Target.Name ?? (plan.MacCatalyst is not null ? "this Mac" : "its device");
-        return OpenAsync((built, log, output, starting) => DebugSession.AttachThroughRelayAsync(plan.Name, relay, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn),
+        return OpenAsync((built, log, output, starting) => DebugSession.AttachThroughRelayAsync(plan.Name, relay, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn,
+            justMyCode: JustMyCode),
             plan.Name, launched: false, hotReloadOn: hotReloadOn, plan: plan, edits: edits, app: app, hook: hotReloadOn ? handlers : Unheld(handlers),
             attachedWords: $"{plan.Name} runs on {where}; what it logs there is shown here", inputFrom: $"on {where}");
     }
@@ -1185,7 +1186,7 @@ public sealed partial class DebugController : IDisposable
         UpdateHandlerHook? hook = hotReloadOn ? reload : Unheld(reload);
         return OpenAdditionalAsync(name, tab => OpenAsync(async (built, log, output, starting) =>
             await DebugSession.AttachAsync(pid, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn,
-                x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null)), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab),
+                x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null), justMyCode: JustMyCode), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab),
             pid, cancellation, configure);
     }
 
@@ -1418,6 +1419,7 @@ public sealed partial class DebugController : IDisposable
                 starting = made;
                 tab.Session = made;
                 made.SnapshotTaken += (taken, point) => KeepSnapshot(tab, taken, point);
+                made.ProgressChanged += (_, _) => OnEngineWork(tab);
                 RecordFromStart(made);
                 made.InBrowser = inBrowser ?? (plan is { InBrowser.Count: > 0, Project: { } project, Browser: null } ? (plan.InBrowser, project) : null);
                 made.XamlAtRunTime = tab.App?.Kind == LiveAppKind.Wpf;
@@ -2178,6 +2180,12 @@ public sealed partial class DebugController : IDisposable
         {
             Menus = [new("Run", 2, 7)],
             IsChecked = _ => current().Breakpoints.Muted,
+        });
+        // The setting, which every program debugged takes as it runs.
+        actions.Add(new IdeAction(AppActions.JustMyCode, ActionTitles.JustMyCode, ActionGroups.Debug, _ => current().JustMyCodeAsked?.Invoke(current(), !current().JustMyCode))
+        {
+            Menus = [new("Run", 1, 23)],
+            IsChecked = _ => current().JustMyCode,
         });
 
         void Add(string id, Words title, Action<DebugController, ActionContext> run, Func<DebugController, ActionContext, Words?> whyNot, MenuPlace? menu) =>
@@ -3053,6 +3061,7 @@ public sealed partial class DebugController : IDisposable
             : DebuggingWords.PausedOnBindingError(name, BindingErrors.Stopped(failed.Problem.Failure)),
         DebugState.Paused when session.BindingErrorStop => DebuggingWords.PausedOnBindingErrorUndescribed(name),
         DebugState.Paused => DebuggingWords.PausedFor(name, session.StopReason ?? string.Empty),
+        DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
         DebugState.Running => DebuggingWords.Running(name),
         _ when session.Detached => DebuggingWords.DetachedRunsOn(name),
         _ when session.Gone is { } gone => DebuggingWords.DebuggingEndedWhy(name, gone),
@@ -3252,6 +3261,16 @@ public sealed partial class DebugController : IDisposable
         bool thrown = thread == session.StoppedThread && session.StopReason == StopReasons.Exception;
         DapStackFrame? top = inspected ? user ?? stack.FirstOrDefault()
             : (thrown ? user : null) ?? stack.FirstOrDefault(f => f.Source?.Path is not null) ?? stack.FirstOrDefault();
+        // A stop in a library's code whose file its Source Link points to is shown at that file once downloaded.
+        if (top is not null && await LibraryFrameAsync(session, top, resolve: false) is var local && local != top)
+        {
+            if (stop != shown)
+            {
+                return;
+            }
+            stack = [.. stack.Select(f => f == top ? local : f)];
+            (user, top) = (user == top ? local : user, local);
+        }
         bool shows = !inspected || top == user;
         executionPoint = thread == session.StoppedThread && shows && top?.Source?.Path is { } path ? (path, top.Line - 1) : executionPoint;
         if (thread == session.StoppedThread)
@@ -3277,14 +3296,20 @@ public sealed partial class DebugController : IDisposable
         await values;
     }
 
-    private async Task ChooseFrame(DapStackFrame chosen, bool navigate)
+    private async Task ChooseFrame(DapStackFrame chosen, bool navigate, bool resolve = false)
     {
         if (view.ShownSnapshot is { } snapshot)
         {
             ShowSnapshotFrame(snapshot, chosen, navigate);
             return;
         }
-        if (Session is not { State: DebugState.Paused })
+        if (Session is not { State: DebugState.Paused } session)
+        {
+            return;
+        }
+        int stop = shown;
+        chosen = await LibraryFrameAsync(session, chosen, resolve);
+        if (stop != shown || Session != session)
         {
             return;
         }

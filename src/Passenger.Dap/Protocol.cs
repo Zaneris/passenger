@@ -21,6 +21,9 @@ public sealed record InitializeArguments
     public bool? SupportsVariablePaging { get; init; }
     public bool? SupportsMemoryReferences { get; init; }
     public bool? SupportsRunInTerminalRequest { get; init; }
+
+    /// <summary>Whether the client shows the debugger's long work (<see cref="ProgressStartEvent"/>).</summary>
+    public bool? SupportsProgressReporting { get; init; }
 }
 
 public sealed record DapCapabilities
@@ -156,8 +159,25 @@ public sealed record DapSource
 {
     public string? Name { get; init; }
     public string? Path { get; init; }
+
+    /// <summary>Where the debugger gives the document's text itself (<see cref="DapCommands.Source"/>): its symbols carry it,
+    /// as a decompile's always do; 0 or none where they do not.</summary>
     public int? SourceReference { get; init; }
+
+    /// <summary>The document's text's hash as its symbols record it, which tells one version of a library's file from another.</summary>
+    public IReadOnlyList<DapChecksum>? Checksums { get; init; }
+
+    /// <summary>Passenger's own: the address the library's Source Link maps the document to, where its symbols have one.</summary>
+    public string? SourceLink { get; init; }
 }
+
+/// <summary>A document's hash, by the protocol's name of its algorithm (SHA256, SHA1, MD5) and in hex.</summary>
+public sealed record DapChecksum(string Algorithm, string Checksum);
+
+/// <summary>A document's text the debugger holds, by the reference a frame's source gave (<see cref="DapSource.SourceReference"/>).</summary>
+public sealed record SourceArguments(int SourceReference, DapSource? Source = null);
+
+public sealed record SourceResponse(string Content, string? MimeType = null);
 
 /// <summary>A line breakpoint as asked for. <c>Suspend</c> is Passenger's own: whether a hit stops the program, so a
 /// breakpoint can log and stop, or neither stop nor log a message of its own ("Breakpoint reached"); without it,
@@ -667,6 +687,29 @@ public sealed record DapSnapshotFrame(DapStackFrame Frame, int Locals);
 
 /// <summary>Passenger's own request: whether the debugger records the program's calls from now on (step back debugging).</summary>
 public sealed record RecordArguments(bool On);
+
+/// <summary>Passenger's own request: whether steps and stops keep to the user's code from now on (Just My Code), or go into
+/// every library's, shown from its symbols or decompiled.</summary>
+public sealed record JustMyCodeArguments(bool On);
+
+/// <summary>Work of the debugger's that holds what was asked a while (an assembly decompiled for a stop's source), from its
+/// start until <see cref="ProgressEndEvent"/> with the same id: <see cref="Title"/> is the English, said from
+/// <see cref="TitleWords"/>.</summary>
+public sealed record ProgressStartEvent
+{
+    public required string ProgressId { get; init; }
+
+    [JsonInclude]
+    public string Title { get => TitleWords?.Format ?? field; private init; } = string.Empty;
+
+    /// <summary>Passenger's own: <see cref="Title"/> as words, which the IDE says in the person's language.</summary>
+    public DapMessage? TitleWords { get; init; }
+
+    public bool? Cancellable { get; init; }
+}
+
+/// <summary>The end of a <see cref="ProgressStartEvent"/>'s work.</summary>
+public sealed record ProgressEndEvent(string ProgressId);
 
 /// <summary>Passenger's own request: the recording's moments on a thread, every thread's without one.</summary>
 public sealed record TimelineArguments(int? ThreadId = null);

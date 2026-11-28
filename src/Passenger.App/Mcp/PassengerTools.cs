@@ -3481,8 +3481,30 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugSession? going = session ?? Session.Debug.Session;
         // A Godot game's other language stops for it too: its GDScript beside its C#, or the C# its GDScript is beside.
         List<DebugSession> beside = [.. Companions(going)];
-        await When(() => going is not { State: DebugState.Running or DebugState.Starting } || beside.Any(b => b.State == DebugState.Paused), limit, cancel,
-            [StateOf(going), .. beside.Select(StateOf)]);
+        // A stop the debugger works to show (a library decompiled) is said at the call's next beat while it lasts.
+        EventHandler busy = (_, _) =>
+        {
+            if (going?.Progress is not null && Session.Debug.SummaryOf(going) is { } waits)
+            {
+                AgentCall.Say(waits.English);
+            }
+        };
+        if (going is not null)
+        {
+            going.ProgressChanged += busy;
+        }
+        try
+        {
+            await When(() => going is not { State: DebugState.Running or DebugState.Starting } || beside.Any(b => b.State == DebugState.Paused), limit, cancel,
+                [StateOf(going), .. beside.Select(StateOf)]);
+        }
+        finally
+        {
+            if (going is not null)
+            {
+                going.ProgressChanged -= busy;
+            }
+        }
         DebugSession? stopped = going is { State: DebugState.Running or DebugState.Starting } && beside.FirstOrDefault(b => b.State == DebugState.Paused) is { } other ? other : going;
         await StopReadAsync(stopped, cancel);
         return await DebugSnapshotAsync(stopped);

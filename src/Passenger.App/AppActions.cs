@@ -629,6 +629,9 @@ public static class AppActions
     public const string StepBack = "app.debug.stepBack";
     public const string StepForward = "app.debug.stepForward";
     public const string MuteBreakpoints = "app.debug.muteBreakpoints";
+
+    // Just My Code on or off, the setting's, from the Debug window or Find Action, which Rider's keymaps give no keys.
+    public const string JustMyCode = "app.debug.justMyCode";
     public const string Resume = "app.debug.resume";
     public const string Pause = "app.debug.pause";
     public const string StepOver = "app.debug.stepOver";

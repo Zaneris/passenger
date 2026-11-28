@@ -20,7 +20,7 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
     public async Task Decompiled_symbols_are_written_whole_kept_while_used_and_never_hold_a_request_or_a_disconnect()
     {
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a frame whose decompile the killed adapter cut short is resolved by the next session", () => new DecompiledSymbolsTests(Output), t => t.A_frame_whose_decompile_the_killed_adapter_cut_short_is_resolved_by_the_next_session());
-        await Flow.StepApartAsync<DecompiledSymbolsTests>("a cached PDB that does not load is decompiled again and a step into its code stops on its line", () => new DecompiledSymbolsTests(Output), t => t.A_cached_PDB_that_does_not_load_is_decompiled_again_and_a_step_into_its_code_stops_on_its_line());
+        await Flow.StepApartAsync<DecompiledSymbolsTests>("a cached PDB that does not load is decompiled again and a step into its code stops on its line, its text given and the decompile told", () => new DecompiledSymbolsTests(Output), t => t.A_cached_PDB_that_does_not_load_is_decompiled_again_and_a_step_into_its_code_stops_on_its_line_its_text_given_and_the_decompile_told());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("an adapter starting deletes symbols unused for a month and writes never finished and keeps those in use", () => new DecompiledSymbolsTests(Output), t => t.An_adapter_starting_deletes_symbols_unused_for_a_month_and_writes_never_finished_and_keeps_those_in_use());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a disconnect while CoreLib is decompiled is answered before it ends and leaves no symbols half written", () => new DecompiledSymbolsTests(Output), t => t.A_disconnect_while_CoreLib_is_decompiled_is_answered_before_it_ends_and_leaves_no_symbols_half_written());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a request and a disconnect are answered while a decompile takes every processor and the thread pool cannot grow", () => new DecompiledSymbolsTests(Output), t => t.A_request_and_a_disconnect_are_answered_while_a_decompile_takes_every_processor_and_the_thread_pool_cannot_grow());
@@ -47,7 +47,9 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
         Assert.Single(Pdbs(cache));
     }
 
-    private async Task A_cached_PDB_that_does_not_load_is_decompiled_again_and_a_step_into_its_code_stops_on_its_line()
+    /// <summary>Without Just My Code a step into an assembly that ships no symbols waits for its decompile, which the client
+    /// is told of from its start to its end, and the stop's frame gives the decompiled document's text, on whose line it is.</summary>
+    private async Task A_cached_PDB_that_does_not_load_is_decompiled_again_and_a_step_into_its_code_stops_on_its_line_its_text_given_and_the_decompile_told()
     {
         string cache = TestFolders.Create("symbols");
         (string Path, int Line) first;
@@ -55,6 +57,14 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
         {
             (string firstPath, int firstLine, _) = (await host.StepInAsync(thread).WaitForStoppedEvent()).ReadStopInfo();
             first = (firstPath, firstLine);
+            Assert.True(host.Progress is ["Decompiling System.Console", DebugSession.ProgressEnded],
+                $"The step into Console.WriteLine waited for System.Console's decompile, of which the client heard: {string.Join(", ", host.Progress)}");
+            DapStackFrame top = (await host.RequestAsync<StackTraceResponse>(DapCommands.StackTrace, new StackTraceArguments(thread))).StackFrames[0];
+            Assert.True(top.Source is { SourceReference: > 0, Checksums.Count: > 0 }, $"The decompiled frame's source gave no reference to its text: {top.Source}");
+            string text = (await host.RequestAsync<SourceResponse>(DapCommands.Source, new SourceArguments(top.Source!.SourceReference!.Value))).Content;
+            string[] lines = text.Split('\n');
+            Assert.True(top.Line <= lines.Length && text.Contains("class Console", StringComparison.Ordinal),
+                $"The decompiled document's text, {lines.Length} lines, is not Console's or has no line {top.Line}");
         }
         Assert.EndsWith("Console.cs", first.Path, StringComparison.Ordinal);
         // Cut short, as a write that is not atomic leaves it when its adapter is killed.

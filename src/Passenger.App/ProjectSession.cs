@@ -214,6 +214,7 @@ public sealed class ProjectSession : IAsyncDisposable
             XamlOnSave = () => setup.Settings().XamlHotReloadOnSave,
             ShowsElapsed = setup.Settings().ShowElapsedAtStops,
             GreysAhead = setup.Settings().GreyCodeAhead,
+            JustMyCode = setup.Settings().JustMyCode,
             // A game's own session, or the GDScript tab beside its C#'s.
             ReloadsScripts = scripts => games.Any(g => g.ReloadsScripts
                 && (g.Debugged == scripts || (g.Debugged is not null && Debug?.TabOf(scripts)?.Name == DebugController.ScriptsTab(g.Name)))),
