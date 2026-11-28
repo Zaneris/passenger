@@ -164,7 +164,7 @@ public sealed class WebRoutesTests
                 TimeSpan.FromMinutes(2));
 
             MenuItem send = Assert.Single(GutterMenu(window, line));
-            Assert.Equal("Send GET /api/todos/{id:int}", send.Header);
+            Assert.Equal("Send GET /api/todos/{id:int}", Ui.WordsOf(send));
             Ui.Choose(window.RouteMarkMenu!, "Send GET /api/todos/{id:int}");
             Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the running shop's answer", TimeSpan.FromMinutes(1));
             Assert.True(window.Endpoints.Response.Passed, $"The route's request failed: {window.Endpoints.Response.Summary}");

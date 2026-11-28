@@ -213,7 +213,7 @@ public sealed class DiffTabsTests : IDisposable
         string shop = window.EditorArea.Active!.Path;
         DiffTab first = Assert.IsType<DiffTab>(DiffFromCommit(window, byEnter: true));
         Assert.True(first.Follows && Drawn(window, first).Classes.Contains(StyleClasses.Follows), "The Commit window's diff tab is not drawn as one that follows its choice");
-        Assert.Contains("Follows the file chosen in the Commit window", ToolTip.GetTip(Drawn(window, first)) as string ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("Follows the file chosen in the Commit window", Ui.WordsOf(Drawn(window, first), ToolTip.TipProperty), StringComparison.Ordinal);
 
         Ui.DoubleClick(CommitRowOf(window, "Notes.txt"));
         Ui.Landed(() => first.Shown.Path.EndsWith("Notes.txt", StringComparison.Ordinal), "Notes.txt's diff taken by the tab that follows the Commit window");

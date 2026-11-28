@@ -968,7 +968,7 @@ public sealed partial class VcsTests : IDisposable
         DiffView view = OpenDiffs.ViewOf(diff);
         Ui.Landed(() => view.Right.IsFocused, "the diff's side of the file to have the keys");
         Button jump = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DiffJumpToSource);
-        Assert.Equal("Jump to Source (F4)", ToolTip.GetTip(jump));
+        Assert.Equal("Jump to Source (F4)", Ui.WordsOf(jump, ToolTip.TipProperty));
         view.Right.GoTo(new TextPosition(4, 4));
         Ui.Press(OpenDiffs.KeysOf(diff), "F4");
         Assert.True(OpenDiffs.Shown(window) is null && window.Frontmost == window, "Jump to Source left the diff in front of the file it opened");
@@ -1429,7 +1429,7 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(Git("rev-parse", "HEAD").Trim(), TestGit.Run(served, "rev-parse", "main").Trim());
         PushDialog even = PushAsked(window);
         Assert.False(even.ForceButton.IsEnabled, "Force Push is offered where origin/main has nothing main lacks");
-        Assert.Equal("origin/main has no commit main lacks, as last fetched: Push sends it", ToolTip.GetTip(even.ForceButton));
+        Assert.Equal("origin/main has no commit main lacks, as last fetched: Push sends it", Ui.WordsOf(even.ForceButton, ToolTip.TipProperty));
         Ui.ClickButton(even, "Cancel");
 
         string elsewhere = TestFolders.Create("git-elsewhere-");
@@ -1852,7 +1852,7 @@ public sealed partial class VcsTests : IDisposable
 
         agree = true;
         Avalonia.Controls.Button[] buttons = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(unstash).OfType<Avalonia.Controls.Button>()];
-        Assert.Equal("Drop Apply Pop", string.Join(' ', buttons.Select(b => b.Content)));
+        Assert.Equal("Drop Apply Pop", string.Join(' ', buttons.Select(b => Ui.WordsOf(b))));
         window.KeyPress(Avalonia.Input.Key.Delete, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, null);
         Assert.All(buttons, b => Assert.False(b.IsEnabled, $"{b.Content} could be pressed while a drop ran"));
         window.KeyPress(Avalonia.Input.Key.Delete, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, null);
@@ -2578,7 +2578,7 @@ public sealed partial class VcsTests : IDisposable
                     "Keeps the message, you as its tagger and the time with it.",
                     "Pushes it to origin in place of the v1.0 there, if it has one: whoever fetched that one keeps it until they fetch tags again with --force.",
                 ], dialog.WhatItDoes);
-            Assert.Equal("Move Tag", dialog.CreateButton.Content);
+            Assert.Equal("Move Tag", Ui.WordsOf(dialog.CreateButton));
             Ui.Click(dialog.CreateButton);
             Ui.Landed(() => window.TagWindow is null && !window.Vcs.IsBusy, "the tag moved and pushed");
             Assert.Equal($"Moved v1.0 from {GitHashes.Short(first)} to {GitHashes.Short(twice)} here and on origin: whoever fetched it before keeps it where it was", window.Status);
@@ -2664,7 +2664,7 @@ public sealed partial class VcsTests : IDisposable
             Ui.Landed(() => panel.Branches.Any(b => b.Name == "feature" && b.Worktree is not null), "feature read as checked out in the worktree");
             MenuItem checkout = panel.Menu(panel.Branches.Single(b => b.Name == "feature")).OfType<MenuItem>().Single(i => i.Header as string == "Checkout");
             Ui.Landed(() => !checkout.IsEnabled, "Checkout of feature greyed");
-            Assert.Contains("is checked out in the worktree", ToolTip.GetTip(checkout) as string, StringComparison.Ordinal);
+            Assert.Contains("is checked out in the worktree", Ui.WordsOf(checkout, ToolTip.TipProperty), StringComparison.Ordinal);
             WorktreeInfo made = panel.Worktrees.Single(w => PathNames.Same(PathNames.Canonical(w.Folder), beside));
             MenuItem refused = panel.WorktreeMenu(made).OfType<MenuItem>().Single(i => i.Header as string == "Remove Worktree…");
             Assert.False(refused.IsEnabled, "Remove Worktree… was offered while a window showed the worktree");

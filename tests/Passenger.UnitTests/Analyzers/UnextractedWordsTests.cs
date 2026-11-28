@@ -14,8 +14,9 @@ namespace Passenger.UnitTests.Analyzers;
 /// string or said in one language and made Words again; a name, words with no letter and Words given whole pass, but where a
 /// sweep asks for an exception's message or any string made Words. PSG0014 (<see cref="AgentsWords"/>), turned on in its
 /// place where agents read the words: Words made a string, given as an object or read as Shown are flagged, their English and
-/// words written in the code passing. And PSG0013 (<see cref="WordsComparisons"/>), on everywhere: Words compared with a
-/// string are flagged, their English passing.</summary>
+/// words written in the code passing. PSG0013 (<see cref="WordsComparisons"/>), on everywhere: Words compared with a string
+/// are flagged, their English passing. And PSG0015 (<see cref="WordsGivenAsObjects"/>), on everywhere: Words given to a
+/// control as an object are flagged, ShownWords' properties and what the code keeps passing.</summary>
 public class UnextractedWordsTests
 {
     [Fact]
@@ -58,11 +59,15 @@ public class UnextractedWordsTests
         ("new System.Text.StringBuilder().Append(Words.Verbatim(name));", "Words are given as an object, said in the person's language", AgentsReading),
         ("string s = $\"{Words.Verbatim(name).English}!\";", null, AgentsReading),
         ("Words w = \"Save all\";", null, AgentsReading),
+        ("Button b = new(); b.Content = Words.Verbatim(name);", "A Button's Content takes Words as an object, shown in the language of the moment and never said again", null),
+        ("ToolTip.SetTip(new Button(), Words.Verbatim(name));", "ToolTip.SetTip takes Words as an object, shown in the language of the moment and never said again", null),
+        ("Button b = new() { [Button.ContentProperty] = Words.Verbatim(name) };", "Button.ContentProperty, set by an indexer, takes Words as an object, shown in the language of the moment and never said again", null),
+        ("Button b = new() { [ShownWords.ContentProperty] = Words.Verbatim(name), Tag = Words.Verbatim(name) };", null, null),
     ], async row =>
     {
         string[] found = await FlaggedAsync(row.Code, row.Sweep);
         string[] expected = row.Flagged is null ? [] : [row.Flagged];
-        Assert.True(found.SequenceEqual(expected), $"PSG0012, PSG0013 and PSG0014 said [{string.Join("; ", found)}] of {row.Code}{(row.Sweep is null ? string.Empty : $" swept for {row.Sweep}")}, not [{string.Join("; ", expected)}]");
+        Assert.True(found.SequenceEqual(expected), $"PSG0012, PSG0013, PSG0014 and PSG0015 said [{string.Join("; ", found)}] of {row.Code}{(row.Sweep is null ? string.Empty : $" swept for {row.Sweep}")}, not [{string.Join("; ", expected)}]");
     }, row => row.Sweep is null ? row.Code : $"{row.Code} swept for {row.Sweep}");
 
     /// <summary>What a row's sweep says where PSG0014 is on in PSG0012's place, as for the code answering agents.</summary>
@@ -83,17 +88,28 @@ public class UnextractedWordsTests
                 public static bool operator !=(Words? left, Words? right) => false;
             }
         }
-        namespace Avalonia { public class AvaloniaObject { } }
+        namespace Avalonia
+        {
+            public class AvaloniaProperty { }
+            public class AvaloniaObject { public object? this[AvaloniaProperty property] { get => null; set { } } public object? Tag { get; set; } }
+        }
         namespace Avalonia.Controls
         {
             public class TextBlock : Avalonia.AvaloniaObject { public string? Text { get; set; } }
-            public class Button : Avalonia.AvaloniaObject { public object? Content { get; set; } }
+            public class Button : Avalonia.AvaloniaObject { public static readonly Avalonia.AvaloniaProperty ContentProperty = new(); public object? Content { get; set; } }
             public static class ToolTip { public static void SetTip(Avalonia.AvaloniaObject control, object? tip) { } }
         }
-        namespace Passenger.Editor { public static class ShownWords { public static void Set(Avalonia.AvaloniaObject control, Passenger.Core.Words words) { } } }
+        namespace Passenger.Editor
+        {
+            public static class ShownWords
+            {
+                public static readonly Avalonia.AvaloniaProperty ContentProperty = new();
+                public static void Set(Avalonia.AvaloniaObject control, Passenger.Core.Words words) { }
+            }
+        }
         """;
 
-    /// <summary>The messages PSG0012 (or PSG0014 in its place where agents read) and PSG0013 give over the code, the part
+    /// <summary>The messages PSG0012 (or PSG0014 in its place where agents read), PSG0013 and PSG0015 give over the code, the part
     /// naming what it is before the advice, the folder's .editorconfig asking PSG0012 for the sweep given.</summary>
     private static async Task<string[]> FlaggedAsync(string code, string? sweep)
     {
@@ -108,12 +124,13 @@ public class UnextractedWordsTests
                 ["PSG0012"] = sweep == AgentsReading ? ReportDiagnostic.Suppress : ReportDiagnostic.Warn,
                 ["PSG0013"] = ReportDiagnostic.Warn,
                 ["PSG0014"] = sweep == AgentsReading ? ReportDiagnostic.Warn : ReportDiagnostic.Suppress,
+                ["PSG0015"] = ReportDiagnostic.Warn,
             }, nullableContextOptions: NullableContextOptions.Enable));
         Diagnostic[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)];
         Assert.True(errors.Length == 0, $"The case does not compile:\n{code}\n{string.Join('\n', errors.Select(e => e.ToString()))}");
-        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new UnextractedWords(), new WordsComparisons(), new AgentsWords()],
+        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new UnextractedWords(), new WordsComparisons(), new AgentsWords(), new WordsGivenAsObjects()],
             new AnalyzerOptions([], new Swept(sweep == AgentsReading ? null : sweep))).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
-        return [.. found.Where(d => d.Id is "PSG0012" or "PSG0013" or "PSG0014").Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split(':')[0])];
+        return [.. found.Where(d => d.Id is "PSG0012" or "PSG0013" or "PSG0014" or "PSG0015").Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split(':')[0])];
     }
 
     /// <summary>A folder's .editorconfig as the analyzers read it, its only option the sweep it asks for.</summary>

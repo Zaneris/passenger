@@ -465,7 +465,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         Assert.Equal("#FF0000", window.PickingColour);
         Button choose = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Choose"));
         Assert.False(choose.IsEnabled, "The colour picker offers Choose over a read-only file's colour");
-        Assert.Equal("Palette.cs is read-only", ToolTip.GetTip(choose));
+        Assert.Equal("Palette.cs is read-only", Ui.WordsOf(choose, ToolTip.TipProperty));
         window.KeyTextInput("#00FF00");
         Ui.Settle();
         Ui.Press(window, "ENTER");

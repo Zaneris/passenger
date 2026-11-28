@@ -1449,7 +1449,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             Shown(window));
         Ui.Click(ToolbarControl<Button>(window, "Group By"));
         MenuItem ticked = Assert.Single(window.BottomPanel.Tests.OpenMenu!.Items.OfType<MenuItem>(), i => i is { ToggleType: MenuItemToggleType.Radio, IsChecked: true });
-        Assert.Equal("Project and Categories", ticked.Header);
+        Assert.Equal("Project and Categories", Ui.WordsOf(ticked));
         window.BottomPanel.Tests.OpenMenu!.Close();
 
         GroupBy(window, "Projects and Namespaces");

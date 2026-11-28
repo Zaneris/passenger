@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
@@ -377,7 +378,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         init
         {
             actions = value;
-            SaveAsProfileButton.Content = value?[AppActions.SaveAsLaunchProfile]?.Title;
+            ShownWords.Set(SaveAsProfileButton, ContentControl.ContentProperty, value?[AppActions.SaveAsLaunchProfile]?.Title);
             SaveAsProfileButton.IsVisible = value is not null;
             Opened += (_, _) => ShowSaveAs();
         }

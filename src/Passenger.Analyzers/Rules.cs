@@ -177,6 +177,18 @@ internal static class Rules
             + "Words made a string (by an interpolation, a +, ToString, a join or as an object) or read as Shown say the person's "
             + "language, and an agent would read it. Turned on in .editorconfig for the code answering agents.");
 
+    public static readonly DiagnosticDescriptor WordsGivenAsObject = new(
+        "PSG0015",
+        "Words are given to a control as an object",
+        "{0} takes Words as an object, shown in the language of the moment and never said again: give them through ShownWords",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A control's Content, Header or tip is an object, so Words given to it compile, and the control shows them "
+            + "by ToString in the language of that moment: a change of language leaves them as they were, and a screen reader, "
+            + "which names a control by its content's text, hears nothing. ShownWords says them into the control as text and "
+            + "says them again as the language changes.");
+
     public static readonly DiagnosticDescriptor KeysUnread = new(
         "PSG9001",
         "A resource keys file is not read",

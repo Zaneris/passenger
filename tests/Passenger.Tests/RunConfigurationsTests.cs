@@ -490,7 +490,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         Assert.Equal(["Program arguments"], dialog.Marked);
         Assert.Equal("Changed here from its launch profile: Program arguments.", dialog.Changes);
         Assert.True(dialog.WriteButton.IsEffectivelyVisible && dialog.ResetButton.IsEffectivelyVisible, "A changed generated configuration offers neither Write to Launch Profile nor Reset");
-        Assert.Equal("Reset to Launch Profile", dialog.ResetButton.Content);
+        Assert.Equal("Reset to Launch Profile", Ui.WordsOf(dialog.ResetButton));
         DialogButtonsTests.Check(dialog);
         Ui.Click(dialog.OkButton);
         Assert.Equal(["Hello: Greet"], Names(window));
@@ -668,13 +668,13 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             RunConfigurationsDialog dialog = window.ShowRunConfigurations();
             Assert.True(dialog.Choose("Hello: Greet"));
             Ui.Settle();
-            Assert.Equal("Save as Launch Profile", dialog.SaveAsProfileButton.Content);
+            Assert.Equal("Save as Launch Profile", Ui.WordsOf(dialog.SaveAsProfileButton));
             Assert.False(dialog.SaveAsProfileButton.IsEnabled, "Save as Launch Profile can be used on a configuration generated from a launch profile");
-            Assert.Equal("Hello: Greet is generated from its launch profile already: Write to Launch Profile writes its changes there", ToolTip.GetTip(dialog.SaveAsProfileButton));
+            Assert.Equal("Hello: Greet is generated from its launch profile already: Write to Launch Profile writes its changes there", Ui.WordsOf(dialog.SaveAsProfileButton, ToolTip.TipProperty));
             Add(dialog);
             Type(dialog.NameBox, "Greet");
             Assert.False(dialog.SaveAsProfileButton.IsEnabled, "Save as Launch Profile can be used on a name a launch profile has already");
-            Assert.Equal("Hello's launchSettings.json has a profile named Greet already", ToolTip.GetTip(dialog.SaveAsProfileButton));
+            Assert.Equal("Hello's launchSettings.json has a profile named Greet already", Ui.WordsOf(dialog.SaveAsProfileButton, ToolTip.TipProperty));
             Type(dialog.NameBox, "Hello: Staging");
             Type(dialog.ArgumentsBox, "one \"two three\"");
             Type(dialog.WorkingDirectoryBox, RunConfiguration.DotnetRunFolder);

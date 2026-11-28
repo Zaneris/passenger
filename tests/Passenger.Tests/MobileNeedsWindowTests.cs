@@ -297,7 +297,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
             Assert.True(dialog.CopyCommandButton.IsEffectivelyVisible, "The refusal asks the person to run a command, but offers no Copy Command beside it");
             Ui.Click(dialog.CopyCommandButton);
             Ui.WaitFor(() => Ui.Clipboard(dialog) == toRun, () => $"Copy Command to put {toRun} on the clipboard, which holds {Ui.Clipboard(dialog)}");
-            Assert.Equal("Copied", dialog.CopyCommandButton.Content);
+            Assert.Equal("Copied", Ui.WordsOf(dialog.CopyCommandButton));
 
             MainWindow.WorkloadStandIn = MainWindow.WorkloadStandIn with { Root = templates };
             int rounds = window.Session.Models.Rounds;

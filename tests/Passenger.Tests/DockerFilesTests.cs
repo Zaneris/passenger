@@ -617,7 +617,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             Ui.Settle();
             MenuItem lib = DockerSupportItem(window, "Lib");
             Assert.False(lib.IsEnabled, "Add > Docker Support is offered on a class library, whose Dockerfile could run nothing");
-            Assert.Equal("Lib is not a service: it makes no program to run in a container", ToolTip.GetTip(lib));
+            Assert.Equal("Lib is not a service: it makes no program to run in a container", Ui.WordsOf(lib, ToolTip.TipProperty));
             Assert.True(DockerSupportItem(window, "Worker").IsEnabled, "Add > Docker Support is greyed on the worker, which is a program");
 
             Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Api"), "Add", "Docker Support…");

@@ -420,7 +420,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             Button copy = dialog.CopyButtons["Claude Desktop"];
             Ui.Click(copy, settle: false);
             Ui.WaitFor(() => Ui.Clipboard(dialog) == setups["Claude Desktop"], "Claude Desktop's configuration on the clipboard");
-            Assert.Equal("Copied", copy.Content);
+            Assert.Equal("Copied", Ui.WordsOf(copy));
             Ui.Click(dialog.CopyButtons["Claude Code"], settle: false);
             Ui.WaitFor(() => Ui.Clipboard(dialog) == claude, "Claude Code's command on the clipboard");
             Assert.Equal(("Copy", "Copied"), (copy.Content, dialog.CopyButtons["Claude Code"].Content));
