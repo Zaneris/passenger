@@ -88,4 +88,12 @@
     <value>Made {file} in {project}</value>
     <comment>What Create Fake did; {file} is the fake's file under the test project, {project} the project.</comment>
   </data>
+  <data name="Completion" xml:space="preserve">
+    <value>Completion</value>
+    <comment>What a screen reader calls the list of completions placed at the caret.</comment>
+  </data>
+  <data name="Documentation" xml:space="preserve">
+    <value>Documentation</value>
+    <comment>What a screen reader calls the card beside the completion list that documents the chosen item.</comment>
+  </data>
 </root>

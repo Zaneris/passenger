@@ -41,7 +41,7 @@ internal sealed partial class CodeCompletion
     {
         this.context = context;
         this.popups = popups;
-        itemCard = new InfoCard("Documentation", context.Browse);
+        itemCard = new InfoCard(AssistWords.Documentation, context.Browse);
         popups.Add(completion);
         popups.Add(itemCard, Close);
         ListKeys.Act(completion.List, new ListActs { Open = () => IdeErrors.Observe(Commit()) });

@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Lsp;
 
 namespace Passenger.App.CSharp;
@@ -113,9 +114,9 @@ internal sealed class PopupPlacement
         {
             AutomationProperties.SetControlTypeOverride(popup, heard.Role);
         }
-        if (AutomationProperties.GetName(popup) != heard.Called)
+        if (ShownWords.Of(popup, AutomationProperties.NameProperty) != heard.Called)
         {
-            AutomationProperties.SetName(popup, heard.Called);
+            ShownWords.Set(popup, AutomationProperties.NameProperty, heard.Called);
         }
     }
 
@@ -479,7 +480,7 @@ internal interface IHeardPopup
 {
     AutomationControlType Role { get; }
 
-    string Called { get; }
+    Words Called { get; }
 }
 
 /// <summary>A popup placed at a line that is held to the editor (<see cref="PopupPlacement.Place(Control, Point, bool)"/>):
