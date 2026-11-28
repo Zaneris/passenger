@@ -326,7 +326,7 @@ public sealed class DatabaseServersTests
                 Ui.Press(window, "ENTER");
                 Assert.Equal(["tea", "coffee", "milk"], Names(kind, connection));
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Equal(["green tea", "coffee", "water"], Names(kind, connection));
 
                 // A console in manual commit holds its transaction until Commit or Rollback.
@@ -896,7 +896,8 @@ public sealed class DatabaseServersTests
     private static void Filter(MainWindow window, string column, string comparison, string words)
     {
         Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = column;
-        Tab<ComboBox>(window, "DatabaseFilterOperator").SelectedItem = comparison;
+        ComboBox comparisons = Tab<ComboBox>(window, "DatabaseFilterOperator");
+        comparisons.SelectedItem = comparisons.Items.OfType<ComboBoxItem>().Single(i => Ui.WordsOf(i) == comparison);
         TextBox value = Tab<TextBox>(window, "DatabaseFilterValue");
         value.Text = words;
         value.Focus();
@@ -1069,9 +1070,9 @@ public sealed class DatabaseServersTests
                 grid.Choose((Row("milk"), named), (Row("milk"), named));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "water");
-                Assert.Equal("2 documents changed, 1 document deleted, 1 document added pending", data.EditsSaid);
+                Assert.Equal("2 documents changed, 1 document deleted, 1 document added pending", data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said);
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal(MongoDB.Bson.BsonType.Int32, Order("tea")!["qty"].BsonType);
                 Assert.Equal(7, Order("tea")!["qty"].AsInt32);
                 Assert.Null(Order("milk"));
@@ -1081,7 +1082,7 @@ public sealed class DatabaseServersTests
                 orders.UpdateOne(new MongoDB.Bson.BsonDocument("name", "coffee"), new MongoDB.Bson.BsonDocument("$set", new MongoDB.Bson.BsonDocument("qty", 6)));
                 Write(window, grid, (Row("coffee"), qty), "9");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !data.Reading && data.Said.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said);
+                Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said.English);
                 Assert.Equal(6, Order("coffee")!["qty"].AsInt32);
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
@@ -1089,9 +1090,9 @@ public sealed class DatabaseServersTests
                 grid.Choose((Row("coffee"), named), (Row("coffee"), named));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
                 Ui.Click(grid, grid.SortArrow(named).Center);
-                Assert.True(data.Said == Refusals.DocumentChangesPending.Shown && data.Rows.OrderedBy is null, $"A sort with a deletion waiting read the page again: {data.Said}");
+                Assert.True(data.Said.English == Refusals.DocumentChangesPending.English && data.Rows.OrderedBy is null, $"A sort with a deletion waiting read the page again: {data.Said.English}");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !data.Reading && data.Said.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said);
+                Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said.English);
                 Assert.NotNull(Order("coffee"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
@@ -1100,10 +1101,10 @@ public sealed class DatabaseServersTests
                     new MongoDB.Driver.CreateIndexOptions { Unique = true, Name = "one_name" }));
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "juice");
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "tea");
-                Assert.Equal("2 documents added pending", data.EditsSaid);
+                Assert.Equal("2 documents added pending", data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !data.Reading && data.Said.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said);
-                Assert.Equal("1 document added pending", data.EditsSaid);
+                Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said.English);
+                Assert.Equal("1 document added pending", data.EditsSaid.English);
                 Assert.NotNull(Order("juice"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 orders.DeleteOne(new MongoDB.Bson.BsonDocument("name", "juice"));
@@ -1116,17 +1117,17 @@ public sealed class DatabaseServersTests
                     MongoDB.Bson.BsonDocument.Parse("{ name: 'exact', price: NumberDecimal('2.50') }"),
                 ]);
                 Ui.Await(data.ReadAgainAsync(), "the orders read again");
-                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => $"the orders with a Decimal128 of 1E+100 read ({data.Said})");
+                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => $"the orders with a Decimal128 of 1E+100 read ({data.Said.English})");
                 int price = Array.IndexOf(data.Rows!.Columns, "price");
                 Assert.True(price > named && data.Rows.Columns[named] == "name", $"The orders' columns read again as {string.Join(", ", data.Rows.Columns)}");
                 Assert.Equal(("1E+100", "2.50"), (data.Rows.Cell(Row("huge"), price), data.Rows.Cell(Row("exact"), price)));
                 Filter(window, "qty", "Equals", "2147483648");
-                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 0, () => $"no order of qty 2147483648, where {data.Rows?.RowCount} are read ({data.Said})");
+                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 0, () => $"no order of qty 2147483648, where {data.Rows?.RowCount} are read ({data.Said.English})");
                 Filter(window, "name", "Contains", string.Empty);
-                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => data.Said);
+                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => data.Said.English);
                 Write(window, grid, (Row("exact"), price), "2.75");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said);
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.True(Order("exact")!["price"] is MongoDB.Bson.BsonDecimal128 { Value: var written } && written.ToString() == "2.75",
                     $"A Decimal128 written as {Order("exact")!["price"].BsonType} {Order("exact")!["price"]}");
                 orders.DeleteMany(new MongoDB.Bson.BsonDocument("name", new MongoDB.Bson.BsonDocument("$in", new MongoDB.Bson.BsonArray { "most", "huge", "exact" })));
@@ -1250,7 +1251,7 @@ public sealed class DatabaseServersTests
 
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "orders"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 4 }, () => $"the orders as rows ({window.EditorArea.Active?.DatabaseTable?.Said})");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 4 }, () => $"the orders as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
                 DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
                 CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
                 int named = Array.IndexOf(data.Rows!.Columns, "name");
@@ -1264,9 +1265,9 @@ public sealed class DatabaseServersTests
                 // Tea and toast share an id in two partitions: each is its own row and its own change.
                 Write(window, grid, (Row("tea"), qty), "7");
                 Write(window, grid, (Row("toast"), qty), "0");
-                Assert.Equal("2 documents changed pending", data.EditsSaid);
+                Assert.Equal("2 documents changed pending", data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said);
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal((7, 0), (Qty("1", "drink"), Qty("1", "food")));
 
                 // A deletion is held to the item's _etag as read, so coffee, changed since, stays.
@@ -1275,7 +1276,7 @@ public sealed class DatabaseServersTests
                 grid.Choose((Row("coffee"), named), (Row("coffee"), named));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !data.Reading && data.Said.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said);
+                Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said.English);
                 Assert.Equal(6, Qty("2", "drink"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
@@ -1288,10 +1289,10 @@ public sealed class DatabaseServersTests
                     Write(window, grid, (data.Shown.RowCount - 2, categoryAt), "drink");
                     Write(window, grid, (data.Shown.RowCount - 2, named), item);
                 }
-                Assert.Equal("2 documents added pending", data.EditsSaid);
+                Assert.Equal("2 documents added pending", data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !data.Reading && data.Said.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said);
-                Assert.Equal("1 document added pending", data.EditsSaid);
+                Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said.English);
+                Assert.Equal("1 document added pending", data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 Ui.Await(orders.DeleteItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "juice taken out");
 
@@ -1301,11 +1302,11 @@ public sealed class DatabaseServersTests
                 Ui.Await(orders.CreateItemAsync(new Dictionary<string, object> { ["id"] = "n2", ["name"] = "none", ["qty"] = 1 }, Microsoft.Azure.Cosmos.PartitionKey.None),
                     "an order of no category");
                 Ui.Await(data.ReadAgainAsync(), "the orders read again");
-                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => data.Said);
+                Ui.WaitFor(() => !data.Reading && data.Rows?.RowCount == 6, () => data.Said.English);
                 Write(window, grid, (Row("nil"), qty), "0");
                 Write(window, grid, (Row("none"), qty), "0");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said);
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal((0, 0), (Convert.ToInt32(Ui.Await(orders.ReadItemAsync<Dictionary<string, object>>("n1", Microsoft.Azure.Cosmos.PartitionKey.Null), "nil").Resource["qty"],
                     CultureInfo.InvariantCulture), Convert.ToInt32(Ui.Await(orders.ReadItemAsync<Dictionary<string, object>>("n2", Microsoft.Azure.Cosmos.PartitionKey.None), "none")
                     .Resource["qty"], CultureInfo.InvariantCulture)));
@@ -1313,13 +1314,13 @@ public sealed class DatabaseServersTests
                 // A container of a hierarchical partition key is browsed and written by its paths whole.
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "lines"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 2, Table.Name: "lines" }, () => $"the lines as rows ({window.EditorArea.Active?.DatabaseTable?.Said})");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 2, Table.Name: "lines" }, () => $"the lines as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
                 DatabaseTableTab lines = window.EditorArea.Active!.DatabaseTable!;
                 CellGrid lined = Tab<CellGrid>(window, "DatabaseTabResults");
                 int region = Array.IndexOf(lines.Rows!.Columns, "region");
                 Write(window, lined, (Enumerable.Range(0, 2).Single(r => lines.Rows.Cell(r, region) == "north"), Array.IndexOf(lines.Rows.Columns, "qty")), "4");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => lines.Edits.IsEmpty && !lines.Reading, () => lines.Said);
+                Ui.WaitFor(() => lines.Edits.IsEmpty && !lines.Reading, () => lines.Said.English);
                 Microsoft.Azure.Cosmos.PartitionKey north = new Microsoft.Azure.Cosmos.PartitionKeyBuilder().Add("acme").Add("north").Build();
                 Assert.Equal(4, Convert.ToInt32(Ui.Await(cosmos.GetContainer("shop", "lines").ReadItemAsync<Dictionary<string, object>>("1", north), "acme's north line")
                     .Resource["qty"], CultureInfo.InvariantCulture));
@@ -1441,13 +1442,13 @@ public sealed class DatabaseServersTests
                     window.DatabaseExplorer.Choose(Key(key));
                     Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Value of {key} did not run");
                     Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows: { } read } tab && tab.Table.Name == key && read.RowCount == rows,
-                        () => $"{key}'s value as rows ({window.EditorArea.Active?.DatabaseTable?.Said})");
+                        () => $"{key}'s value as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
                     return window.EditorArea.Active!.DatabaseTable!;
                 }
                 void Submit(DatabaseTableTab data)
                 {
                     Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                    Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said);
+                    Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 }
                 int RowOf(DatabaseTableTab data, string first) => Enumerable.Range(0, data.Rows!.RowCount).Single(r => data.Rows.Cell(r, 0) == first);
                 CellGrid Grid() => Tab<CellGrid>(window, "DatabaseTabResults");
@@ -1463,7 +1464,7 @@ public sealed class DatabaseServersTests
                 keys.HashSet("user:1", "city", "Paris");
                 Write(window, Grid(), (RowOf(hash, "city"), 1), "Rome");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !hash.Reading && hash.Said.Contains("changed since it was read", StringComparison.Ordinal), () => hash.Said);
+                Ui.WaitFor(() => !hash.Reading && hash.Said.English.Contains("changed since it was read", StringComparison.Ordinal), () => hash.Said.English);
                 Assert.Equal("Paris", (string?)keys.HashGet("user:1", "city"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
@@ -1474,10 +1475,10 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.PumpUntil(() => hash.Reading, "the submission under way", TimeSpan.FromSeconds(2));
                 Ui.Click(Tab<Button>(window, "DatabaseTableCancel"), settle: false);
-                Ui.WaitFor(() => !hash.Reading, () => hash.Said);
-                Assert.True(hash.Edits.IsEmpty && hash.Said.Contains("written; stopped before the table was read again", StringComparison.Ordinal)
+                Ui.WaitFor(() => !hash.Reading, () => hash.Said.English);
+                Assert.True(hash.Edits.IsEmpty && hash.Said.English.Contains("written; stopped before the table was read again", StringComparison.Ordinal)
                     && (string?)keys.HashGet("user:1", "city") == "Turin",
-                    $"A transaction committed as Stop came was said: {hash.Said}, with {hash.EditsSaid}, the city {keys.HashGet("user:1", "city")}");
+                    $"A transaction committed as Stop came was said: {hash.Said.English}, with {hash.EditsSaid.English}, the city {keys.HashGet("user:1", "city")}");
 
                 DatabaseTableTab list = Open("queue", 3);
                 Write(window, Grid(), (1, 1), "B");
@@ -1508,13 +1509,13 @@ public sealed class DatabaseServersTests
                 Grid().Choose((RowOf(sorted, "ada"), 0), (RowOf(sorted, "ada"), 0));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !sorted.Reading && sorted.Said == Refusals.KeyChanged("scores").Shown, () => sorted.Said);
+                Ui.WaitFor(() => !sorted.Reading && sorted.Said.English == Refusals.KeyChanged("scores").English, () => sorted.Said.English);
                 Assert.Equal(4, keys.SortedSetScore("scores", "ada"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 Write(window, Grid(), (sorted.Shown!.RowCount - 1, 0), "bob");
                 Write(window, Grid(), (sorted.Shown!.RowCount - 2, 1), "1");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !sorted.Reading && sorted.Said == Refusals.KeyChanged("scores").Shown, () => sorted.Said);
+                Ui.WaitFor(() => !sorted.Reading && sorted.Said.English == Refusals.KeyChanged("scores").English, () => sorted.Said.English);
                 Assert.Equal(7, keys.SortedSetScore("scores", "bob"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
@@ -1663,7 +1664,7 @@ public sealed class DatabaseServersTests
 
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "orders"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Items did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => $"the orders as rows ({window.EditorArea.Active?.DatabaseTable?.Said})");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => $"the orders as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
                 DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
                 CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
                 int named = Array.IndexOf(data.Rows!.Columns, "name");
@@ -1682,9 +1683,9 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, grid, (data.Shown.RowCount - 1, Array.IndexOf(data.Rows.Columns, "id")), "0004");
                 Write(window, grid, (data.Shown.RowCount - 2, named), "water");
-                Assert.Equal("2 items changed, 1 item deleted, 1 item added pending", data.EditsSaid);
+                Assert.Equal("2 items changed, 1 item deleted, 1 item added pending", data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said);
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal("7", Order("1")!["qty"].N);
                 Assert.Equal("decaf", Order("2")!["note"].S);
                 Assert.Null(Order("3"));
@@ -1696,7 +1697,7 @@ public sealed class DatabaseServersTests
                 }), "coffee changed elsewhere");
                 Write(window, grid, (Row("coffee"), qty), "9");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !data.Reading && data.Said.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said);
+                Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("changed since it was read", StringComparison.Ordinal), () => data.Said.English);
                 Assert.Equal("6", Order("2")!["qty"].N);
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
 
@@ -1705,7 +1706,7 @@ public sealed class DatabaseServersTests
                     window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == table));
                     Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Items of {table} did not run");
                     Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: var read } tab && tab.Table.Name == table && read == rows,
-                        () => $"{table}'s items as rows ({window.EditorArea.Active?.DatabaseTable?.Said})");
+                        () => $"{table}'s items as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
                     return window.EditorArea.Active!.DatabaseTable!;
                 }
                 bool Held(string table, string key, Amazon.DynamoDBv2.Model.AttributeValue value) =>
@@ -1713,7 +1714,7 @@ public sealed class DatabaseServersTests
                 void Submitted(DatabaseTableTab tab)
                 {
                     Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                    Ui.WaitFor(() => tab.Edits.IsEmpty && !tab.Reading, () => tab.Said);
+                    Ui.WaitFor(() => tab.Edits.IsEmpty && !tab.Reading, () => tab.Said.English);
                 }
 
                 // A number key is read and found again by its digits exactly, past a decimal's 28 too: each item deleted is its own.
@@ -1739,7 +1740,7 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, blobbed, (blobs.Shown!.RowCount - 1, b), "0x0708");
                 Write(window, blobbed, (blobs.Shown.RowCount - 2, v), "c");
-                Assert.Equal("1 item changed, 1 item deleted, 1 item added pending", blobs.EditsSaid);
+                Assert.Equal("1 item changed, 1 item deleted, 1 item added pending", blobs.EditsSaid.English);
                 Submitted(blobs);
                 Amazon.DynamoDBv2.Model.AttributeValue Bytes(params byte[] bytes) => new() { B = new MemoryStream(bytes) };
                 Assert.Equal("z", Ui.Await(dynamo.GetItemAsync("blobs", new() { ["b"] = Bytes(1, 2, 3) }), "the first blob").Item["v"].S);
@@ -1753,16 +1754,16 @@ public sealed class DatabaseServersTests
                 bulked.Choose((0, k), (99, k));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, bulked, (bulk.Shown!.RowCount - 1, k), "extra");
-                Assert.Equal("100 items deleted, 1 item added pending", bulk.EditsSaid);
+                Assert.Equal("100 items deleted, 1 item added pending", bulk.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => !bulk.Reading && bulk.Said == Refusals.TooManyItemChanges(101, 100).Shown, () => bulk.Said);
+                Ui.WaitFor(() => !bulk.Reading && bulk.Said.English == Refusals.TooManyItemChanges(101, 100).English, () => bulk.Said.English);
                 Assert.Equal((true, false), (Held("bulk", "k", new() { S = first }), Held("bulk", "k", new() { S = "extra" })));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 Ui.Await(bulk.LoadAsync(11900), "the bulk items' last page");
-                Ui.WaitFor(() => !bulk.Reading && bulk.Rows is { RowCount: 100, More: false, Offset: 11900 }, () => $"{bulk.Rows?.RowCount} items read past 10,000 ({bulk.Said})");
+                Ui.WaitFor(() => !bulk.Reading && bulk.Rows is { RowCount: 100, More: false, Offset: 11900 }, () => $"{bulk.Rows?.RowCount} items read past 10,000 ({bulk.Said.English})");
                 bulked = Tab<CellGrid>(window, "DatabaseTabResults");
                 Ui.Click(bulked, bulked.SortArrow(Array.IndexOf(bulk.Rows!.Columns, "v")).Center);
-                Ui.WaitFor(() => !bulk.Reading && bulk.Rows?.OrderedBy is not null, () => bulk.Said);
+                Ui.WaitFor(() => !bulk.Reading && bulk.Rows?.OrderedBy is not null, () => bulk.Said.English);
                 Assert.Contains($"the first {Numbers.Said(10000)} items read", bulk.Header, StringComparison.Ordinal);
 
                 // A console of PartiQL, completion of a table's attributes, a read-only mark and an agent's read.
@@ -1837,7 +1838,7 @@ public sealed class DatabaseServersTests
 
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "orders"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => $"the orders as rows ({window.EditorArea.Active?.DatabaseTable?.Said})");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => $"the orders as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
                 DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
                 Assert.Equal(["customer", "at", "name", "qty", "tags"], data.Rows!.Columns);
                 Assert.Equal(["ann 2 coffee", "ann 1 tea", "bob 1 milk"], Enumerable.Range(0, 3).Select(r => $"{data.Rows.Cell(r, 0)} {data.Rows.Cell(r, 1)} {data.Rows.Cell(r, 2)}")
@@ -1849,7 +1850,7 @@ public sealed class DatabaseServersTests
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "events"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
                 Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 100, Table.Name: "events" },
-                    () => $"the events as rows ({window.EditorArea.Active?.DatabaseTable?.Said})");
+                    () => $"the events as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
                 DatabaseTableTab events = window.EditorArea.Active!.DatabaseTable!;
                 Filter(window, "what", "Equals", "e10000");
                 Ui.WaitFor(() => !events.Reading && events.Rows?.RowCount <= 1, () => $"the events filtered ({events.Said})");

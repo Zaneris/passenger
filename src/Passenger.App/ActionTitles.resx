@@ -441,16 +441,16 @@
     <comment>The title of the action app.database.addRow, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="DatabaseAddNamedRow" xml:space="preserve">
-    <value>Add {noun}</value>
-    <comment>Add Row's title on a table of documents; {noun} is the database's word for one (Item, Document).</comment>
+    <value>Add {noun, select, document {Document} item {Item} other {Row}}</value>
+    <comment>Add Row's title on a table of documents; {noun} is document (a collection's) or item (DynamoDB's).</comment>
   </data>
   <data name="DatabaseDeleteRows" xml:space="preserve">
     <value>Delete Rows</value>
     <comment>The title of the action app.database.deleteRows, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="DatabaseDeleteNamedRows" xml:space="preserve">
-    <value>Delete {noun}s</value>
-    <comment>Delete Rows' title on a table of documents; {noun} is the database's word for one (Item, Document).</comment>
+    <value>Delete {noun, select, document {Documents} item {Items} other {Rows}}</value>
+    <comment>Delete Rows' title on a table of documents; {noun} is document (a collection's) or item (DynamoDB's).</comment>
   </data>
   <data name="DatabaseExpire" xml:space="preserve">
     <value>Set Time to Live…</value>

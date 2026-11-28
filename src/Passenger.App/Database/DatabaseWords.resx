@@ -20,4 +20,324 @@
     <value>DuckDB's engine for {rid}</value>
     <comment>What a download of DuckDB's native engine is said to be, {rid} this machine's system (osx-arm64).</comment>
   </data>
+  <data name="NoChangesPending" xml:space="preserve">
+    <value>No changes pending</value>
+    <comment>A table tab's changes not yet written, when there are none.</comment>
+  </data>
+  <data name="NoChanges" xml:space="preserve">
+    <value>No changes</value>
+    <comment>A table's changes, said where there are none (what a submission wrote before it failed).</comment>
+  </data>
+  <data name="NoChangesWritten" xml:space="preserve">
+    <value>No changes written</value>
+    <comment>A table's changes written, said where there were none.</comment>
+  </data>
+  <data name="RowsChanged" xml:space="preserve">
+    <value>{noun, select, document {{count, plural, one {# document} other {# documents}}} item {{count, plural, one {# item} other {# items}}} other {{count, plural, one {# row} other {# rows}}}} changed</value>
+    <comment>A table's rows (a collection's documents, DynamoDB's items) changed and not yet written; {noun} is row, document or item. Listed with the deleted and added after commas.</comment>
+  </data>
+  <data name="RowsDeleted" xml:space="preserve">
+    <value>{noun, select, document {{count, plural, one {# document} other {# documents}}} item {{count, plural, one {# item} other {# items}}} other {{count, plural, one {# row} other {# rows}}}} deleted</value>
+    <comment>A table's rows (a collection's documents, DynamoDB's items) deleted and not yet written; {noun} is row, document or item.</comment>
+  </data>
+  <data name="RowsAdded" xml:space="preserve">
+    <value>{noun, select, document {{count, plural, one {# document} other {# documents}}} item {{count, plural, one {# item} other {# items}}} other {{count, plural, one {# row} other {# rows}}}} added</value>
+    <comment>A table's rows (a collection's documents, DynamoDB's items) added and not yet written; {noun} is row, document or item.</comment>
+  </data>
+  <data name="ChangesPending" xml:space="preserve">
+    <value>{changes} pending</value>
+    <comment>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted).</comment>
+  </data>
+  <data name="ChangesWritten" xml:space="preserve">
+    <value>{changes} written</value>
+    <comment>A table's changes once written: {changes} lists them (2 rows changed, 1 row deleted).</comment>
+  </data>
+  <data name="DeleteRows" xml:space="preserve">
+    <value>Delete {noun, select, document {{rows, plural, one {Document} other {Documents}}} item {{rows, plural, one {Item} other {Items}}} other {{rows, plural, one {Row} other {Rows}}}}</value>
+    <comment>The grid's menu item deleting the rows chosen; {noun} is row, document or item.</comment>
+  </data>
+  <data name="LoadingTable" xml:space="preserve">
+    <value>Loading table…</value>
+    <comment>Under a table tab's rows before its first page is read.</comment>
+  </data>
+  <data name="ReadingTable" xml:space="preserve">
+    <value>Reading table…</value>
+    <comment>Under a table tab's rows while a page is read.</comment>
+  </data>
+  <data name="ReadingTableNamed" xml:space="preserve">
+    <value>Reading {table}</value>
+    <comment>The stage while a table tab reads a page; {table} is the table's name.</comment>
+  </data>
+  <data name="ConnectionChanged" xml:space="preserve">
+    <value>The connection changed. Reopen this table from DB Deck.</value>
+    <comment>Under a table tab's rows once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</comment>
+  </data>
+  <data name="TablePage" xml:space="preserve">
+    <value>{table} · rows {first, number, integer}–{last, number, integer}</value>
+    <comment>Under a table tab's rows: the page shown, {first} and {last} its first and last rows' numbers.</comment>
+  </data>
+  <data name="TablePageMore" xml:space="preserve">
+    <value>{table} · rows {first, number, integer}–{last, number, integer} · more available</value>
+    <comment>Under a table tab's rows: the page shown, with more after it.</comment>
+  </data>
+  <data name="ExportsTable" xml:space="preserve">
+    <value>Writes every row of {table} to a file, reading them from {connection} a row at a time.</value>
+    <comment>Export Data's words of a table tab with no filter, its rows in the table's order.</comment>
+  </data>
+  <data name="ExportsTableSorted" xml:space="preserve">
+    <value>Writes every row of {table} in {column}'s order to a file, reading them from {connection} a row at a time.</value>
+    <comment>Export Data's words of a table tab sorted by {column}.</comment>
+  </data>
+  <data name="ExportsTableSortedDescending" xml:space="preserve">
+    <value>Writes every row of {table} in {column}'s order, descending, to a file, reading them from {connection} a row at a time.</value>
+    <comment>Export Data's words of a table tab sorted by {column}, descending.</comment>
+  </data>
+  <data name="ExportsFiltered" xml:space="preserve">
+    <value>Writes the rows of {table} whose {filtered} to a file, reading them from {connection} a row at a time.</value>
+    <comment>Export Data's words of a filtered table tab; {filtered} says the filter (Name is NULL, Name holds 'shop').</comment>
+  </data>
+  <data name="ExportsFilteredSorted" xml:space="preserve">
+    <value>Writes the rows of {table} whose {filtered} in {column}'s order to a file, reading them from {connection} a row at a time.</value>
+    <comment>Export Data's words of a filtered table tab sorted by {column}.</comment>
+  </data>
+  <data name="ExportsFilteredSortedDescending" xml:space="preserve">
+    <value>Writes the rows of {table} whose {filtered} in {column}'s order, descending, to a file, reading them from {connection} a row at a time.</value>
+    <comment>Export Data's words of a filtered table tab sorted by {column}, descending.</comment>
+  </data>
+  <data name="FilterIsNull" xml:space="preserve">
+    <value>{column} is NULL</value>
+    <comment>A table filter's rows, in Export Data's words: those whose {column} is NULL (SQL's own word).</comment>
+  </data>
+  <data name="FilterIsNotNull" xml:space="preserve">
+    <value>{column} is not NULL</value>
+    <comment>A table filter's rows, in Export Data's words: those whose {column} is not NULL (SQL's own word).</comment>
+  </data>
+  <data name="FilterEquals" xml:space="preserve">
+    <value>{column} is ''{value}''</value>
+    <comment>A table filter's rows, in Export Data's words: those whose {column} is the value.</comment>
+  </data>
+  <data name="FilterHolds" xml:space="preserve">
+    <value>{column} holds ''{value}''</value>
+    <comment>A table filter's rows, in Export Data's words: those whose {column} holds the value.</comment>
+  </data>
+  <data name="SubmitToProduction" xml:space="preserve">
+    <value>Submit to Production</value>
+    <comment>The title of the question before a table's changes are written to a connection marked production.</comment>
+  </data>
+  <data name="SubmitToProductionAsked" xml:space="preserve">
+    <value>{connection} is marked production. Write {changes} to {table}?</value>
+    <comment>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</comment>
+  </data>
+  <data name="Submit" xml:space="preserve">
+    <value>Submit</value>
+    <comment>The answer that writes a table's changes.</comment>
+  </data>
+  <data name="WritingTo" xml:space="preserve">
+    <value>Writing to {table}</value>
+    <comment>The stage while a table tab's changes are written.</comment>
+  </data>
+  <data name="PartlyWritten" xml:space="preserve">
+    <value>{failure} Written before it: {written}; {left}.</value>
+    <comment>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (2 rows changed pending).</comment>
+  </data>
+  <data name="Written" xml:space="preserve">
+    <value>{written}.</value>
+    <comment>A submission's changes written: {written} lists them (2 rows changed written).</comment>
+  </data>
+  <data name="WrittenNotReadAgain" xml:space="preserve">
+    <value>{written}; stopped before the table was read again.</value>
+    <comment>A submission's changes written and Stop pressed before the table was read again.</comment>
+  </data>
+  <data name="ChangesReverted" xml:space="preserve">
+    <value>Changes reverted.</value>
+    <comment>Under a table tab's rows once Revert Changes dropped its changes.</comment>
+  </data>
+  <data name="TableOperationCancelled" xml:space="preserve">
+    <value>Table operation cancelled.</value>
+    <comment>Under a table tab's rows once Stop ended a read or write.</comment>
+  </data>
+  <data name="ProductionTable" xml:space="preserve">
+    <value>{connection} is marked production: Submit asks before it writes</value>
+    <comment>A table tab's banner on a connection marked production.</comment>
+  </data>
+  <data name="StatusWithChanges" xml:space="preserve">
+    <value>{said} · {changes}</value>
+    <comment>Under a table tab's rows: what was read or written, then its changes not yet written (2 rows changed pending).</comment>
+  </data>
+  <data name="FilterContains" xml:space="preserve">
+    <value>Contains</value>
+    <comment>A table tab's filter: rows whose column holds the value.</comment>
+  </data>
+  <data name="FilterEqualsChoice" xml:space="preserve">
+    <value>Equals</value>
+    <comment>A table tab's filter: rows whose column is the value.</comment>
+  </data>
+  <data name="FilterIsNullChoice" xml:space="preserve">
+    <value>Is NULL</value>
+    <comment>A table tab's filter: rows whose column is NULL (SQL's own word).</comment>
+  </data>
+  <data name="FilterIsNotNullChoice" xml:space="preserve">
+    <value>Is not NULL</value>
+    <comment>A table tab's filter: rows whose column is not NULL (SQL's own word).</comment>
+  </data>
+  <data name="FilterValue" xml:space="preserve">
+    <value>Filter value</value>
+    <comment>A table tab's filter's value box, its placeholder.</comment>
+  </data>
+  <data name="FilterValueName" xml:space="preserve">
+    <value>Value to filter by</value>
+    <comment>A table tab's filter's value box, its name to a screen reader.</comment>
+  </data>
+  <data name="ApplyFilter" xml:space="preserve">
+    <value>Apply Filter</value>
+    <comment>A table tab's button reading its rows through the filter.</comment>
+  </data>
+  <data name="ClearFilter" xml:space="preserve">
+    <value>Clear Filter</value>
+    <comment>A table tab's button reading its rows with no filter.</comment>
+  </data>
+  <data name="ReadAgain" xml:space="preserve">
+    <value>Read Again</value>
+    <comment>A table tab's button reading its page again.</comment>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Previous Page</value>
+    <comment>A table tab's button reading the page before.</comment>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Next Page</value>
+    <comment>A table tab's button reading the page after.</comment>
+  </data>
+  <data name="StopReading" xml:space="preserve">
+    <value>Stop</value>
+    <comment>A table tab's button stopping its read or write.</comment>
+  </data>
+  <data name="MoreTableActions" xml:space="preserve">
+    <value>More</value>
+    <comment>A table tab's button opening the menu of every part of its bar.</comment>
+  </data>
+  <data name="ShownAsTable" xml:space="preserve">
+    <value>a database table</value>
+    <comment>What a table tab among the editors is, after its title, to a screen reader.</comment>
+  </data>
+  <data name="CloseTable" xml:space="preserve">
+    <value>Close Table</value>
+    <comment>The title of the question as a table tab with changes not yet written closes.</comment>
+  </data>
+  <data name="CloseTableAsked" xml:space="preserve">
+    <value>{table} has changes not yet written: {changes}. Submit them before it closes, or discard them?</value>
+    <comment>The question as a table tab with changes not yet written closes; {changes} lists them (2 rows changed).</comment>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Discard</value>
+    <comment>The answer that drops a table's changes, or rolls a console's transaction back, as it closes.</comment>
+  </data>
+  <data name="CloseConsole" xml:space="preserve">
+    <value>Close Console</value>
+    <comment>The title of the question as a query console with a transaction open closes.</comment>
+  </data>
+  <data name="CloseConsoleAsked" xml:space="preserve">
+    <value>A transaction is open in {console}. Commit it or roll it back before the console closes?</value>
+    <comment>The question as a query console with a transaction open closes.</comment>
+  </data>
+  <data name="ChangesNotWritten" xml:space="preserve">
+    <value>Database Changes Not Written</value>
+    <comment>The title of the question before a window, folder or Passenger closes with tables' changes not written or transactions open.</comment>
+  </data>
+  <data name="TableChangesHeld" xml:space="preserve">
+    <value>{table}'s {changes}</value>
+    <comment>Among what would be lost: a table's changes not written (2 rows changed).</comment>
+  </data>
+  <data name="TransactionHeld" xml:space="preserve">
+    <value>the transaction open in {console}</value>
+    <comment>Among what would be lost: a console's open transaction.</comment>
+  </data>
+  <data name="ChangesWouldBeLost" xml:space="preserve">
+    <value>{held} would be lost {leaving}.
+
+Write and Commit submits the tables' changes and commits the transactions; Discard drops the changes and rolls the transactions back.</value>
+    <comment>The question before a window, folder or Passenger closes: {held} lists what would be lost, {leaving} when (as the window closes); then what each answer does.</comment>
+  </data>
+  <data name="WriteAndCommit" xml:space="preserve">
+    <value>Write and Commit</value>
+    <comment>The answer that writes the tables' changes and commits the transactions before closing.</comment>
+  </data>
+  <data name="AsPassengerQuits" xml:space="preserve">
+    <value>as Passenger quits</value>
+    <comment>When changes would be lost, in the question before Passenger quits.</comment>
+  </data>
+  <data name="AsWindowCloses" xml:space="preserve">
+    <value>as the window closes</value>
+    <comment>When changes would be lost, in the question before the window closes.</comment>
+  </data>
+  <data name="AsSolutionCloses" xml:space="preserve">
+    <value>as the solution closes</value>
+    <comment>When changes would be lost, in the question before the solution closes.</comment>
+  </data>
+  <data name="AsFolderOpens" xml:space="preserve">
+    <value>as {folder} opens here</value>
+    <comment>When changes would be lost, in the question before another folder opens in the window.</comment>
+  </data>
+  <data name="ShownAsDiagram" xml:space="preserve">
+    <value>a database schema's diagram</value>
+    <comment>What a schema diagram's tab among the editors is, after its title, to a screen reader.</comment>
+  </data>
+  <data name="ExpireOnProduction" xml:space="preserve">
+    <value>Set Time to Live on Production</value>
+    <comment>The title of the question before a Redis key's time to live is set on a connection marked production.</comment>
+  </data>
+  <data name="ExpireOnProductionKept" xml:space="preserve">
+    <value>{connection} is marked production. {key} is kept for good.</value>
+    <comment>The question before a Redis key's time to live is taken away on a connection marked production.</comment>
+  </data>
+  <data name="ExpireOnProductionIn" xml:space="preserve">
+    <value>{connection} is marked production. {key} expires in {while}.</value>
+    <comment>The question before a Redis key's time to live is set on a connection marked production; {while} is how long (2 minutes).</comment>
+  </data>
+  <data name="SetTimeToLive" xml:space="preserve">
+    <value>Set</value>
+    <comment>The answer that sets a Redis key's time to live on a connection marked production.</comment>
+  </data>
+  <data name="RunOnProduction" xml:space="preserve">
+    <value>Run on Production</value>
+    <comment>The title of the question before statements that change data run on a connection marked production.</comment>
+  </data>
+  <data name="RunOnProductionAsked" xml:space="preserve">
+    <value>{connection} is marked production. {count, plural, one {This statement changes} other {These # statements change}} its data or schema:
+
+{statements}</value>
+    <comment>The question before statements that change data run on a connection marked production; {statements} are the statements themselves.</comment>
+  </data>
+  <data name="Run" xml:space="preserve">
+    <value>Run</value>
+    <comment>The answer that runs statements on a connection marked production, or with the parameters given.</comment>
+  </data>
+  <data name="ImportOnProduction" xml:space="preserve">
+    <value>Import into Production</value>
+    <comment>The title of the question before a file's rows are written into a table on a connection marked production.</comment>
+  </data>
+  <data name="ImportOnProductionAsked" xml:space="preserve">
+    <value>{connection} is marked production. Write the rows of {file} into {table}?</value>
+    <comment>The question before a file's rows are written into a table on a connection marked production.</comment>
+  </data>
+  <data name="ImportOnProductionNewAsked" xml:space="preserve">
+    <value>{connection} is marked production. Write the rows of {file} into a new table {table}?</value>
+    <comment>The question before a file's rows are written into a new table on a connection marked production.</comment>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import</value>
+    <comment>The answer that writes a file's rows into a table on a connection marked production.</comment>
+  </data>
+  <data name="ExportsResult" xml:space="preserve">
+    <value>Writes the {rows, plural, one {# row} other {# rows}} of {title} to a file.</value>
+    <comment>Export Data's words of a console's result read whole; {title} is the result's name.</comment>
+  </data>
+  <data name="ExportsRunAgain" xml:space="preserve">
+    <value>Writes every row its statement returns to a file, running it again on {connection}: {statement}</value>
+    <comment>Export Data's words of a console's result cut short, its statement only reading, so run again.</comment>
+  </data>
+  <data name="ExportsFirstRows" xml:space="preserve">
+    <value>Writes the first {rows, plural, one {# row} other {# rows}} {title} holds to a file: its statement changes data, so it is not run again.</value>
+    <comment>Export Data's words of a console's result cut short whose statement changes data.</comment>
+  </data>
 </root>

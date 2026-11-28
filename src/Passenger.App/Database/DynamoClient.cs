@@ -91,19 +91,19 @@ internal static class DynamoClient
             bool number = double.TryParse(filter.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double read) && double.IsFinite(read);
             request.FilterExpression = filter.Operator switch
             {
-                "Is NULL" => "attribute_not_exists(#f) OR #f = :nul",
-                "Is not NULL" => "attribute_exists(#f) AND #f <> :nul",
-                "Equals" => number ? "#f = :s OR #f = :n" : "#f = :s",
+                DatabaseFilters.IsNull => "attribute_not_exists(#f) OR #f = :nul",
+                DatabaseFilters.IsNotNull => "attribute_exists(#f) AND #f <> :nul",
+                DatabaseFilters.EqualTo => number ? "#f = :s OR #f = :n" : "#f = :s",
                 _ => "contains(#f, :s)",
             };
-            if (filter.Operator is "Is NULL" or "Is not NULL")
+            if (filter.Operator is DatabaseFilters.IsNull or DatabaseFilters.IsNotNull)
             {
                 values[":nul"] = new AttributeValue { NULL = true };
             }
             else
             {
                 values[":s"] = new AttributeValue { S = filter.Value };
-                if (filter.Operator == "Equals" && number)
+                if (filter.Operator == DatabaseFilters.EqualTo && number)
                 {
                     values[":n"] = new AttributeValue { N = filter.Value };
                 }

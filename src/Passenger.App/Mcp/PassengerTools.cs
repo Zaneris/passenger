@@ -4388,7 +4388,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         OpenDocument document = await DocumentAsync(path, cancel);
         return document.HoldsText ? document
-            : throw new InvalidOperationException($"{Relative(document.Path)} is {document.ShownAs}: it has no text to read or edit");
+            : throw new InvalidOperationException($"{Relative(document.Path)} is {document.ShownAs?.English}: it has no text to read or edit");
     }
 
     /// <summary>The offset of a line and column an agent names (from one) in an open file, a column past the line's end

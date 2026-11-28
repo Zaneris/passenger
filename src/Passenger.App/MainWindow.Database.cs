@@ -401,8 +401,8 @@ public partial class MainWindow
             return;
         }
         TimeSpan? life = asked.Trim().Length == 0 ? null : TimeSpan.FromSeconds(long.Parse(asked.Trim(), System.Globalization.CultureInfo.InvariantCulture));
-        if (source.Mark == DatabaseMark.Production && !await AskProductionAsync("Set Time to Live on Production",
-            $"{source.Name} is marked production. {(life is null ? $"{key} is kept for good" : $"{key} expires in {Durations.Said(life.Value)}")}.", "Set"))
+        if (source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.ExpireOnProduction,
+            life is null ? DatabaseWords.ExpireOnProductionKept(source.Name, key) : DatabaseWords.ExpireOnProductionIn(source.Name, key, Durations.Words(life.Value)), DatabaseWords.SetTimeToLive))
         {
             return;
         }
@@ -694,9 +694,8 @@ public partial class MainWindow
             Refuse(Refusals.ReadOnlyConnection(source.Name));
             return;
         }
-        if (changing.Length > 0 && source.Mark == DatabaseMark.Production && !await AskProductionAsync("Run on Production",
-            $"{source.Name} is marked production. {(changing.Length == 1 ? "This statement changes" : $"These {changing.Length} statements change")} its data or schema:\n\n"
-            + string.Join("\n\n", changing.Select(Shortened)), "Run"))
+        if (changing.Length > 0 && source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.RunOnProduction,
+            DatabaseWords.RunOnProductionAsked(source.Name, changing.Length, string.Join("\n\n", changing.Select(Shortened))), DatabaseWords.Run))
         {
             console.Ran(console.Results, "Not run.");
             return;
@@ -902,7 +901,7 @@ public partial class MainWindow
             {
                 Sql = sql,
                 Parameters = parameters,
-                Said = $"Writes every row of {table} to a file, reading them from {within.Name} a row at a time.",
+                Said = DatabaseWords.ExportsTable(table.ToString(), within.Name),
             };
             stem = table.Name;
         }
@@ -940,9 +939,9 @@ public partial class MainWindow
         {
             bool again = rows.More && SqlText.EffectOf(run.Statement, connection.Kind) == SqlEffect.Reads;
             bool asks = SqlParameters.Of([run.Statement], connection.Kind)[0].Count > 0;
-            string said = !rows.More ? $"Writes the {Plural.Of(rows.RowCount, "row")} of {title} to a file."
-                : again ? $"Writes every row its statement returns to a file, running it again on {connection.Name}: {Shortened(run.Statement)}"
-                : $"Writes the first {Plural.Of(rows.RowCount, "row")} {title} holds to a file: its statement changes data, so it is not run again.";
+            Words said = !rows.More ? DatabaseWords.ExportsResult(rows.RowCount, title)
+                : again ? DatabaseWords.ExportsRunAgain(connection.Name, Containers.ContainerSecrets.InSaid(Shortened(run.Statement)))
+                : DatabaseWords.ExportsFirstRows(rows.RowCount, title);
             return new ExportSource(connection, title, rows.Into ?? new InsertTarget(connection.Kind, SqlInserts.TableOf(run.Statement, connection.Kind)))
             {
                 Sql = run.Statement,
@@ -993,8 +992,9 @@ public partial class MainWindow
             return;
         }
         string file = Path.GetFileName(choice.File.Path);
-        if (to.Source.Mark == DatabaseMark.Production && !await AskProductionAsync("Import into Production",
-            $"{to.Source.Name} is marked production. Write the rows of {file} into {(choice.Made ? "a new table " : string.Empty)}{choice.Table}?", "Import"))
+        if (to.Source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.ImportOnProduction,
+            (choice.Made ? (Func<Words, Words, Words, Words>)DatabaseWords.ImportOnProductionNewAsked : DatabaseWords.ImportOnProductionAsked)(to.Source.Name, file, choice.Table.ToString()),
+            DatabaseWords.Import))
         {
             return;
         }
@@ -1056,11 +1056,8 @@ public partial class MainWindow
 
     /// <summary>Asks before a change on a connection marked production, Cancel taking Enter so no stray key runs it; never
     /// for an agent, which may not change a production database.</summary>
-    private async Task<bool> AskProductionAsync(string title, string question, string yes) =>
+    private async Task<bool> AskProductionAsync(Words title, Words question, Words yes) =>
         !AgentsOwn && Mcp.AgentCall.Current is null && await new ConfirmDialog(title, question, yes) { EnterAgrees = false }.ShowDialog<bool>(this);
-
-    private const string WriteAndCommit = "Write and Commit";
-    private const string DiscardChanges = "Discard";
 
     /// <summary>Whether the window asks the person, closed, about its database changes not written.</summary>
     private bool askingDatabase;
@@ -1074,7 +1071,7 @@ public partial class MainWindow
     /// <summary>Asks, <paramref name="leaving"/> the folder, whether to submit its tables' changes and commit its consoles'
     /// transactions, or discard and roll them back: true to go on once that is done, false for Cancel or a write refused
     /// (said where it was refused).</summary>
-    private async Task<bool> DatabaseAskedAsync(string leaving)
+    private async Task<bool> DatabaseAskedAsync(Words leaving)
     {
         ProjectSession asked = session;
         List<DatabaseTableTab> tables = PendingTables();
@@ -1083,16 +1080,15 @@ public partial class MainWindow
         {
             return true;
         }
-        string held = Plural.Listed([.. tables.Select(t => $"{t.Table}'s {t.EditsSaid.Replace(" pending", string.Empty, StringComparison.Ordinal)}"),
-            .. consoles.Select(c => $"the transaction open in {Path.GetFileName(c.Path)}")]);
-        string? answer = await Choose("Database Changes Not Written", $"{Containers.ContainerSecrets.InSaid(held)} would be lost {leaving}.\n\n"
-            + "Write and Commit submits the tables' changes and commits the transactions; Discard drops the changes and rolls the transactions back.",
-            [WriteAndCommit, DiscardChanges], null);
+        Words held = Plural.Listed([.. tables.Select(t => DatabaseWords.TableChangesHeld(Containers.ContainerSecrets.InSaid(t.Table.ToString()), t.Edits.Counted(t.Noun))),
+            .. consoles.Select(c => DatabaseWords.TransactionHeld(Containers.ContainerSecrets.InSaid(Path.GetFileName(c.Path))))]);
+        Words? answer = await new ChoiceDialog(DatabaseWords.ChangesNotWritten, DatabaseWords.ChangesWouldBeLost(held, leaving),
+            [DatabaseWords.WriteAndCommit, DatabaseWords.Discard], null).ShowDialog<Words?>(this);
         if (answer is null || session != asked || database is not { } controller)
         {
             return false;
         }
-        bool write = answer == WriteAndCommit;
+        bool write = answer == DatabaseWords.WriteAndCommit;
         foreach (DatabaseTableTab table in tables)
         {
             if (write)
@@ -1126,7 +1122,7 @@ public partial class MainWindow
         bool goOn;
         try
         {
-            goOn = await DatabaseAskedAsync(quit ? "as Passenger quits" : "as the window closes");
+            goOn = await DatabaseAskedAsync(quit ? DatabaseWords.AsPassengerQuits : DatabaseWords.AsWindowCloses);
         }
         finally
         {
@@ -1146,7 +1142,7 @@ public partial class MainWindow
     /// <summary>Close Solution once its database changes not written are answered for.</summary>
     private async Task CloseSolutionDatabaseAsync()
     {
-        if (await DatabaseAskedAsync("as the solution closes"))
+        if (await DatabaseAskedAsync(DatabaseWords.AsSolutionCloses))
         {
             CloseSolution();
         }
@@ -1155,7 +1151,7 @@ public partial class MainWindow
     /// <summary>Another folder opened here over database changes not written: asked, it opens once answered, else not at all.</summary>
     private async Task OpenDatabaseAsync(string path, string folder, Action? opened)
     {
-        if (await DatabaseAskedAsync($"as {Path.GetFileName(folder)} opens here"))
+        if (await DatabaseAskedAsync(DatabaseWords.AsFolderOpens(Path.GetFileName(folder))))
         {
             await OpenFolder(path, opened: opened);
         }
@@ -1191,13 +1187,13 @@ public partial class MainWindow
 
     private async Task CloseTableAsync(Editors.EditorGroup group, Workspace.OpenDocument document, DatabaseTableTab table)
     {
-        string? chosen = await new ChoiceDialog("Close Table", $"{table.Table} has changes not yet written: {table.EditsSaid.Replace(" pending", string.Empty, StringComparison.Ordinal)}. "
-            + "Submit them before it closes, or discard them?", ["Submit", "Discard"], null).ShowDialog<string?>(this);
-        if (chosen == "Submit")
+        Words? chosen = await new ChoiceDialog(DatabaseWords.CloseTable, DatabaseWords.CloseTableAsked(table.Table.ToString(), table.Edits.Counted(table.Noun)),
+            [DatabaseWords.Submit, DatabaseWords.Discard], null).ShowDialog<Words?>(this);
+        if (chosen == DatabaseWords.Submit)
         {
             await table.SubmitAsync();
         }
-        else if (chosen == "Discard")
+        else if (chosen == DatabaseWords.Discard)
         {
             table.Discard();
         }
@@ -1209,11 +1205,11 @@ public partial class MainWindow
 
     private async Task CloseConsoleAsync(Editors.EditorGroup group, Workspace.OpenDocument document, SqlConsole console)
     {
-        string? chosen = await new ChoiceDialog("Close Console", $"A transaction is open in {document.Name}. Commit it or roll it back before the console closes?",
-            ["Commit", "Roll Back"], null).ShowDialog<string?>(this);
+        Words? chosen = await new ChoiceDialog(DatabaseWords.CloseConsole, DatabaseWords.CloseConsoleAsked(document.Name),
+            [ActionTitles.DatabaseCommit, ActionTitles.DatabaseRollback], null).ShowDialog<Words?>(this);
         if (chosen is not null && database is { } controller)
         {
-            if (await controller.EndTransactionAsync(console, commit: chosen == "Commit") && !console.InTransaction && group.Has(document))
+            if (await controller.EndTransactionAsync(console, commit: chosen == ActionTitles.DatabaseCommit) && !console.InTransaction && group.Has(document))
             {
                 Editors.CloseTab(group, document);
             }

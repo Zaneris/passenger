@@ -30,6 +30,14 @@ public sealed class RowKey(object?[] values) : IEquatable<RowKey>
     public override string ToString() => ContainerSecrets.InSaid(string.Join(", ", Values.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture))));
 }
 
+/// <summary>What a table's row is, as its words choose by it: a table's row, a collection's document, DynamoDB's item.</summary>
+public static class DatabaseNouns
+{
+    public const string Row = "row";
+    public const string Document = "document";
+    public const string Item = "item";
+}
+
 /// <summary>A submission that wrote some of its changes before a failure or Stop ended it, as no transaction held them
 /// together: those not written, which still wait, and what ended it.</summary>
 public sealed class PartlyWritten(PendingEdits left, string why, Exception cause) : InvalidOperationException(why, cause)
@@ -56,21 +64,25 @@ public sealed record PendingEdits
 
     public bool IsEmpty => Changed.IsEmpty && Deleted.IsEmpty && Added.IsEmpty;
 
-    /// <summary>How many rows it changes, deletes and adds, said in a line.</summary>
-    public string Said => SaidOf("row");
+    /// <summary>How many it changes, deletes and adds, as words of what a row is (<paramref name="noun"/>: row, document or
+    /// item), each count said apart (2 rows changed, 1 row deleted).</summary>
+    public Words Counted(string noun) => IsEmpty ? DatabaseWords.NoChanges
+        : new[] { (Changed.Count, (Func<string, double, Words>)DatabaseWords.RowsChanged), (Deleted.Count, DatabaseWords.RowsDeleted), (Added.Count, DatabaseWords.RowsAdded) }
+            .Where(c => c.Item1 > 0).Select(c => c.Item2(noun, c.Item1)).Aggregate(Clauses.Beside);
 
-    /// <summary>How many it changes, deletes and adds, said in a line of what a row is (a document).</summary>
-    public string SaidOf(string noun) => IsEmpty ? "No changes pending"
-        : string.Join(", ", new[] { (Changed.Count, "changed"), (Deleted.Count, "deleted"), (Added.Count, "added") }
-            .Where(c => c.Item1 > 0).Select(c => $"{Plural.Of(c.Item1, noun)} {c.Item2}")) + " pending";
+    /// <summary>How many it changes, deletes and adds, said in a line of what a row is: 2 rows changed pending.</summary>
+    public Words Pending(string noun) => IsEmpty ? DatabaseWords.NoChangesPending : DatabaseWords.ChangesPending(Counted(noun));
 
-    /// <summary>What of it was written where <paramref name="left"/> still waits, said in a line of what a row is.</summary>
-    public string Besides(PendingEdits left, string noun) => (this with
+    /// <summary>How many it changed, deleted and added once written, said in a line of what a row is.</summary>
+    public Words Written(string noun) => IsEmpty ? DatabaseWords.NoChangesWritten : DatabaseWords.ChangesWritten(Counted(noun));
+
+    /// <summary>What of it was written where <paramref name="left"/> still waits, counted in words of what a row is.</summary>
+    public Words Besides(PendingEdits left, string noun) => (this with
     {
         Changed = Changed.RemoveRange(left.Changed.Keys),
         Deleted = Deleted.RemoveRange(left.Deleted.Keys),
         Added = Added.RemoveAll(left.Added.Contains),
-    }).SaidOf(noun).Replace(" pending", string.Empty, StringComparison.Ordinal);
+    }).Counted(noun);
 
     /// <summary>A cell of a row read written, or put back as read where what is written is <paramref name="asRead"/>.</summary>
     public PendingEdits Write(RowKey key, object?[] read, int column, string? text, bool asRead)
@@ -222,10 +234,10 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
         return KeyOf(row) is { } key && !Edits.Deleted.ContainsKey(key) && Page.IsEditable(row, column);
     }
 
-    /// <summary>What a row is, as its menus name it: a Row, or a Document of a collection.</summary>
-    public string Noun { get; init; } = "Row";
+    /// <summary>What a row is, as its menus name it: a row, a collection's document or DynamoDB's item, the words' choice.</summary>
+    public string Noun { get; init; } = DatabaseNouns.Row;
 
-    public override Words? DeleteTitle(int rows) => Editable && Grows ? $"Delete {Plural.Noun(rows, Noun)}" : null;
+    public override Words? DeleteTitle(int rows) => Editable && Grows ? DatabaseWords.DeleteRows(Noun, rows) : null;
 
     public override CellMark MarkOf(int row, int column)
     {

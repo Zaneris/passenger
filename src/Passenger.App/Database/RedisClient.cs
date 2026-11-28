@@ -147,9 +147,9 @@ internal static class RedisClient
         {
             kept = kept.Where(r => filter.Operator switch
             {
-                "Is NULL" => all.Rows[r][by] is null or AbsentField,
-                "Is not NULL" => all.Rows[r][by] is not (null or AbsentField),
-                "Equals" => all.Cell(r, by) == filter.Value,
+                DatabaseFilters.IsNull => all.Rows[r][by] is null or AbsentField,
+                DatabaseFilters.IsNotNull => all.Rows[r][by] is not (null or AbsentField),
+                DatabaseFilters.EqualTo => all.Cell(r, by) == filter.Value,
                 _ => all.Cell(r, by).Contains(filter.Value, StringComparison.OrdinalIgnoreCase),
             });
         }

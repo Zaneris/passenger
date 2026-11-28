@@ -1513,7 +1513,7 @@ public sealed class OpenDocument : Observable
     public bool HoldsText => Asset is null && Diff is null && Tool is null && DatabaseTab is null && !IsWorkbook && !IsBinary && !IsReleaseNotes;
 
     /// <summary>What a file whose tab holds no text is shown as, for what refuses its text to say; null for text.</summary>
-    public string? ShownAs => DatabaseTab is { } shown ? shown.ShownAs
+    public Words? ShownAs => DatabaseTab is { } shown ? shown.ShownAs
         : Asset is { Kind: AssetKind.Image } ? "an image, shown as a read-only preview"
         : Asset is not null ? "a font, shown as a read-only preview"
         : IsWorkbook ? "an Excel workbook, shown as its sheets' cells"

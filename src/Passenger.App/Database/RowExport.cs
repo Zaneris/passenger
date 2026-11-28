@@ -25,7 +25,7 @@ public sealed record ExportSource(DatabaseSource Connection, string Title, Inser
     public DatabaseRows? Held { get; init; }
 
     /// <summary>What the export dialog says it writes.</summary>
-    public string Said { get; init; } = string.Empty;
+    public Words Said { get; init; } = Words.Verbatim(string.Empty);
 }
 
 /// <summary>How an export writes its rows: the format, a CSV's separator and whether its first row names the columns, the

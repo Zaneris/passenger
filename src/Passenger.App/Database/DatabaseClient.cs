@@ -14,6 +14,15 @@ namespace Passenger.App.Database;
 
 public sealed record DatabaseFilter(string Column, string Value, string Operator);
 
+/// <summary>A table filter's comparisons, as its <see cref="DatabaseFilter.Operator"/> names them.</summary>
+public static class DatabaseFilters
+{
+    public const string Contains = "Contains";
+    public const string EqualTo = "Equals";
+    public const string IsNull = "Is NULL";
+    public const string IsNotNull = "Is not NULL";
+}
+
 internal static partial class DatabaseClient
 {
     internal const int PageSize = 100;
@@ -472,12 +481,12 @@ internal static partial class DatabaseClient
             };
             where = filter.Operator switch
             {
-                "Is NULL" => $" WHERE {column} IS NULL",
-                "Is not NULL" => $" WHERE {column} IS NOT NULL",
-                "Equals" => $" WHERE {text} = @filter",
+                DatabaseFilters.IsNull => $" WHERE {column} IS NULL",
+                DatabaseFilters.IsNotNull => $" WHERE {column} IS NOT NULL",
+                DatabaseFilters.EqualTo => $" WHERE {text} = @filter",
                 _ => $" WHERE LOWER({text}) LIKE LOWER(@filter) ESCAPE '!'",
             };
-            string value = filter.Operator == "Contains" ? "%" + filter.Value.Replace("!", "!!", StringComparison.Ordinal).Replace("%", "!%", StringComparison.Ordinal)
+            string value = filter.Operator == DatabaseFilters.Contains ? "%" + filter.Value.Replace("!", "!!", StringComparison.Ordinal).Replace("%", "!%", StringComparison.Ordinal)
                 .Replace("_", "!_", StringComparison.Ordinal).Replace("[", "![", StringComparison.Ordinal) + "%" : filter.Value;
             parameters.Add(("@filter", value));
         }

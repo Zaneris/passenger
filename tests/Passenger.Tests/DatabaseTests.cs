@@ -177,7 +177,7 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 Assert.True(data.Edits.IsEmpty);
                 Assert.True(window.Perform(Passenger.Editor.EditorActions.Undo), "Undo did not take back the revert");
-                Assert.Equal("2 rows changed, 1 row deleted, 1 row added pending", data.Edits.Said);
+                Assert.Equal("2 rows changed, 1 row deleted, 1 row added pending", data.EditsSaid.English);
                 Assert.Equal("Product 1", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
                 // A cell shown with a secret masked is written as shown, what the mask hid kept where the mask still stands.
                 int masked = Enumerable.Range(0, data.Shown.RowCount).First(r => data.Shown.Cell(r, 0) == "5");
@@ -188,7 +188,7 @@ public sealed class DatabaseTests
                 Ui.Press(window, "ENTER");
                 grid.Focus();
                 Ui.Press(window, window.Actions.Keymap.ShortcutsFor(AppActions.KeysIn(AppActions.DatabaseSubmit))[0].First.Notation());
-                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said);
+                Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal(100, data.Rows?.RowCount);
                 Assert.False(data.Document.HasPending);
                 Assert.Equal("New product", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
@@ -205,7 +205,7 @@ public sealed class DatabaseTests
                 Write(window, grid, (0, 1), "Must not overwrite");
                 Sql(folder, "UPDATE Products SET Name='Changed elsewhere' WHERE Id=1");
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => Tab<TextBlock>(window, "DatabaseTabStatus").Text?.Contains("changed since it was read", StringComparison.Ordinal) == true, () => data.Said);
+                Ui.WaitFor(() => Tab<TextBlock>(window, "DatabaseTabStatus").Text?.Contains("changed since it was read", StringComparison.Ordinal) == true, () => data.Said.English);
                 Assert.Equal("Changed elsewhere", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
                 Assert.Equal("Product 2", Scalar(folder, "SELECT Name FROM Products WHERE Id=2"));
                 Assert.False(data.Edits.IsEmpty, "The changes refused were dropped");

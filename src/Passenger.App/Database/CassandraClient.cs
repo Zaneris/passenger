@@ -78,9 +78,9 @@ internal static class CassandraClient
         {
             kept = kept.Where(r => filter.Operator switch
             {
-                "Is NULL" => all.Rows[r][by] is null,
-                "Is not NULL" => all.Rows[r][by] is not null,
-                "Equals" => all.Cell(r, by) == filter.Value,
+                DatabaseFilters.IsNull => all.Rows[r][by] is null,
+                DatabaseFilters.IsNotNull => all.Rows[r][by] is not null,
+                DatabaseFilters.EqualTo => all.Cell(r, by) == filter.Value,
                 _ => all.Cell(r, by).Contains(filter.Value, StringComparison.OrdinalIgnoreCase),
             });
         }

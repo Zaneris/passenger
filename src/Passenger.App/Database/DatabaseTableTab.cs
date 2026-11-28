@@ -6,6 +6,7 @@ using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
@@ -19,7 +20,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private readonly ActionWork work;
     private readonly DatabaseSource connection;
     private readonly Action<string> request;
-    private readonly Func<string, string, string, Task<bool>> ask;
+    private readonly Func<Words, Words, Words, Task<bool>> ask;
     private (string Column, bool Descending)? sort;
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? operation;
@@ -31,14 +32,14 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private readonly Stack<PendingEdits> done = new();
     private readonly Stack<PendingEdits> undone = new();
     private int added;
-    private string said = "Loading table…";
+    private Words said = DatabaseWords.LoadingTable;
     private CellGrid? grid;
     private bool disposed;
 
     /// <param name="request">Runs one of the window's actions, as its button asks.</param>
     /// <param name="ask">Asks the person a question (its title, words and the answer that goes on), true where they agree.</param>
     public DatabaseTableTab(DatabaseController owner, ActionWork work, DatabaseSource connection, string database, DatabaseTable table,
-        Action<string> request, Func<string, string, string, Task<bool>> ask)
+        Action<string> request, Func<Words, Words, Words, Task<bool>> ask)
     {
         this.owner = owner;
         this.work = work;
@@ -59,7 +60,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public string Database { get; }
     public string Title => Containers.ContainerSecrets.InSaid($"{Table.Name} · {Now.Name}");
 
-    public string ShownAs => "a database table";
+    public Words ShownAs => DatabaseWords.ShownAsTable;
 
     /// <summary>The page last read.</summary>
     public DatabaseRows? Rows => rows;
@@ -77,17 +78,17 @@ public sealed class DatabaseTableTab : IDatabaseTab
     /// <summary>Whether it shows a collection's documents rather than a table's rows.</summary>
     public bool HoldsDocuments => DatabaseKinds.HoldsDocuments(connection.Kind);
 
-    /// <summary>What a row is, as its bar and menus name it.</summary>
-    public string Noun => connection.Kind == DatabaseKind.DynamoDb ? "Item" : HoldsDocuments ? "Document" : "Row";
+    /// <summary>What a row is, as its bar and menus name it (<see cref="DatabaseNouns"/>).</summary>
+    public string Noun => connection.Kind == DatabaseKind.DynamoDb ? DatabaseNouns.Item : HoldsDocuments ? DatabaseNouns.Document : DatabaseNouns.Row;
 
     /// <summary>How many rows (a collection's documents) its changes change, delete and add, said in a line.</summary>
-    public string EditsSaid => edits.SaidOf(Noun.ToLowerInvariant());
+    public Words EditsSaid => edits.Pending(Noun);
 
     /// <summary>Whether a read or a write of it is under way.</summary>
     public bool Reading => operation is not null;
 
     /// <summary>What the tab says under its rows: what was read or written, or why not.</summary>
-    public string Said => operation is null ? said : "Reading table…";
+    public Words Said => operation is null ? said : DatabaseWords.ReadingTable;
 
     /// <summary>The connection as it stands now, its mark too, opening the tab's database.</summary>
     private DatabaseSource Now => (owner.Find(connection.Id) ?? connection).In(Database);
@@ -123,7 +124,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         if (!Valid)
         {
             operation?.Cancel();
-            said = "The connection changed. Reopen this table from Database.";
+            said = DatabaseWords.ConnectionChanged;
         }
         Follow();
         Document.TitleChanged();
@@ -138,13 +139,13 @@ public sealed class DatabaseTableTab : IDatabaseTab
     {
         if (WhyNotLeavePage is { } why)
         {
-            Say(why.Shown);
+            Say(why);
             return Task.CompletedTask;
         }
         return Read(offset, next);
     }
 
-    private Task Read(int offset, DatabaseFilter? next) => RunAsync(AppActions.DatabaseOpenTable, $"Reading {Table}", async cancel =>
+    private Task Read(int offset, DatabaseFilter? next) => RunAsync(AppActions.DatabaseOpenTable, DatabaseWords.ReadingTableNamed(Table.ToString()), async cancel =>
     {
         DatabaseSource source = Now;
         DatabaseSchema read = schema ?? await BackgroundWork.Run(() => DatabaseClient.SchemaAsync(source, Table, cancel), cancel);
@@ -154,7 +155,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         schema = read;
         Show(page);
         filter = next;
-        said = $"{Table} · rows {offset + (page.RowCount > 0 ? 1 : 0)}–{offset + page.RowCount}{(page.More ? " · more available" : string.Empty)}";
+        said = (page.More ? (Func<Words, double, double, Words>)DatabaseWords.TablePageMore : DatabaseWords.TablePage)(Table.ToString(), offset + (page.RowCount > 0 ? 1 : 0), offset + page.RowCount);
     });
 
     /// <summary>Reads the page shown again, as its filter and sort read it.</summary>
@@ -170,20 +171,28 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
         DatabaseSource source = Now;
         (string sql, List<(string Name, object? Value)> parameters) = DatabaseClient.Selecting(source.Kind, read, filter, sort);
-        string which = filter switch
+        Words? which = filter switch
         {
-            null => string.Empty,
-            { Operator: "Is NULL" } => $" whose {filter.Column} is NULL",
-            { Operator: "Is not NULL" } => $" whose {filter.Column} is not NULL",
-            { Operator: "Equals" } => $" whose {filter.Column} is '{filter.Value}'",
-            _ => $" whose {filter.Column} holds '{filter.Value}'",
+            null => null,
+            { Operator: DatabaseFilters.IsNull } => DatabaseWords.FilterIsNull(filter.Column),
+            { Operator: DatabaseFilters.IsNotNull } => DatabaseWords.FilterIsNotNull(filter.Column),
+            { Operator: DatabaseFilters.EqualTo } => DatabaseWords.FilterEquals(filter.Column, ContainerSecrets.InSaid(filter.Value)),
+            _ => DatabaseWords.FilterHolds(filter.Column, ContainerSecrets.InSaid(filter.Value)),
         };
-        string order = sort is { } by ? $" in {by.Column}'s order{(by.Descending ? ", descending" : string.Empty)}" : string.Empty;
+        Words said = (which, sort) switch
+        {
+            (null, null) => DatabaseWords.ExportsTable(Table.ToString(), source.Name),
+            (null, { Descending: false } by) => DatabaseWords.ExportsTableSorted(Table.ToString(), by.Column, source.Name),
+            (null, { } by) => DatabaseWords.ExportsTableSortedDescending(Table.ToString(), by.Column, source.Name),
+            ({ } filtered, null) => DatabaseWords.ExportsFiltered(Table.ToString(), filtered, source.Name),
+            ({ } filtered, { Descending: false } by) => DatabaseWords.ExportsFilteredSorted(Table.ToString(), filtered, by.Column, source.Name),
+            ({ } filtered, { } by) => DatabaseWords.ExportsFilteredSortedDescending(Table.ToString(), filtered, by.Column, source.Name),
+        };
         return new ExportSource(source, Table.ToString(), new InsertTarget(source.Kind, DatabaseClient.Full(source.Kind, Table)))
         {
             Sql = sql,
             Parameters = parameters,
-            Said = $"Writes {(filter is null ? "every row" : "the rows")} of {Table}{which}{order} to a file, reading them from {source.Name} a row at a time.",
+            Said = said,
         };
     }
 
@@ -193,19 +202,19 @@ public sealed class DatabaseTableTab : IDatabaseTab
         UiThread.Check();
         if (WhyNotSubmit is { } why)
         {
-            Say(why.Shown);
+            Say(why);
             return;
         }
         DatabaseSource source = Now;
         PendingEdits writing = edits;
-        if (source.Mark == DatabaseMark.Production && !await ask("Submit to Production",
-            $"{source.Name} is marked production. Write {writing.SaidOf(Noun.ToLowerInvariant()).Replace(" pending", string.Empty, StringComparison.Ordinal)} to {Table}?", "Submit"))
+        if (source.Mark == DatabaseMark.Production && !await ask(DatabaseWords.SubmitToProduction,
+            DatabaseWords.SubmitToProductionAsked(source.Name, writing.Counted(Noun), Table.ToString()), DatabaseWords.Submit))
         {
             return;
         }
         DatabaseSchema read = schema!;
         DatabaseRows page = rows!;
-        await RunAsync(AppActions.DatabaseSubmit, $"Writing to {Table}", async cancel =>
+        await RunAsync(AppActions.DatabaseSubmit, DatabaseWords.WritingTo(Table.ToString()), async cancel =>
         {
             if (!ReferenceEquals(writing, edits))
             {
@@ -221,16 +230,15 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 edits = partly.Left;
                 done.Clear();
                 undone.Clear();
-                said = $"{Containers.ContainerSecrets.InSaid(partly.Message)} Written before it: {writing.Besides(partly.Left, Noun.ToLowerInvariant())}; "
-                    + $"{partly.Left.SaidOf(Noun.ToLowerInvariant())}.";
+                said = DatabaseWords.PartlyWritten(Words.Verbatim(Containers.ContainerSecrets.InSaid(partly.Message)), writing.Besides(partly.Left, Noun), partly.Left.Pending(Noun));
                 Show(page);
                 return;
             }
             edits = PendingEdits.None;
             done.Clear();
             undone.Clear();
-            string written = writing.SaidOf(Noun.ToLowerInvariant()).Replace(" pending", " written", StringComparison.Ordinal);
-            said = $"{written}.";
+            Words written = writing.Written(Noun);
+            said = DatabaseWords.Written(written);
             (string Column, bool Descending)? order = sort;
             try
             {
@@ -239,7 +247,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             catch (Exception stopped) when (cancel.IsCancellationRequested && stopped is OperationCanceledException or System.Data.Common.DbException)
             {
                 // Stop came once the changes were the database's: they stay said written, the page as it was read until read again.
-                said = $"{written}; stopped before the table was read again.";
+                said = DatabaseWords.WrittenNotReadAgain(written);
                 Show(page);
             }
         });
@@ -250,11 +258,11 @@ public sealed class DatabaseTableTab : IDatabaseTab
     {
         if (WhyNotRevert is { } why)
         {
-            Say(why.Shown);
+            Say(why);
             return;
         }
         Edit(PendingEdits.None);
-        said = "Changes reverted.";
+        said = DatabaseWords.ChangesReverted;
         Follow();
     }
 
@@ -272,7 +280,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     {
         if (WhyNotStep(redo) is { } why)
         {
-            Say(why.Shown);
+            Say(why);
             return;
         }
         (redo ? done : undone).Push(edits);
@@ -285,7 +293,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     {
         if (WhyNotAddRow is { } why || grid is null || shown is null)
         {
-            Say((WhyNotAddRow ?? Refusals.DatabaseBusy).Shown);
+            Say(WhyNotAddRow ?? Refusals.DatabaseBusy);
             return;
         }
         int row = shown.RowCount - 1;
@@ -300,7 +308,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     {
         if (WhyNotDeleteRows is { } why)
         {
-            Say(why.Shown);
+            Say(why);
             return;
         }
         Delete(ChosenRows());
@@ -332,7 +340,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     {
         if (WhyNotEdited is { } refused)
         {
-            Say(refused.Shown);
+            Say(refused);
             return;
         }
         if (write.Table is not PendingTable table || !ReferenceEquals(table, shown) || write.Rows is not [int row])
@@ -342,7 +350,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         // The box held the cell as shown, a secret in it masked: what the masks hid goes back where they still stand.
         if (ContainerSecrets.Unmasked(table.Whole(row, write.Column), write.Text) is not { } unmasked)
         {
-            Say(Refusals.MaskedPartChanged.Shown);
+            Say(Refusals.MaskedPartChanged);
             return;
         }
         string? text = unmasked == "NULL" ? null : unmasked;
@@ -375,7 +383,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Follow();
     }
 
-    private void Say(string words)
+    private void Say(Words words)
     {
         said = words;
         Follow();
@@ -399,7 +407,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private async Task RunAsync(string action, string stage, Func<CancellationToken, Task> run)
+    private async Task RunAsync(string action, Words stage, Func<CancellationToken, Task> run)
     {
         UiThread.Check();
         if (!Valid || operation is not null || work.Begin(action, stage) is not { } started)
@@ -417,19 +425,19 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
         catch (OperationCanceledException)
         {
-            said = "Table operation cancelled.";
+            said = DatabaseWords.TableOperationCancelled;
             working.Tell(false, said);
         }
         catch (System.Data.Common.DbException) when (stop.IsCancellationRequested)
         {
-            said = "Table operation cancelled.";
+            said = DatabaseWords.TableOperationCancelled;
             working.Tell(false, said);
         }
         catch (Exception error) when (error is System.Data.Common.DbException or InvalidOperationException or ArgumentException or FormatException
             or OverflowException or InvalidCastException or IOException or TimeoutException)
         {
-            said = Containers.ContainerSecrets.InSaid(error.Message, known: [connection.ConnectionString]);
-            IdeErrors.Write($"Database table operation failed: {said}");
+            said = Words.Verbatim(Containers.ContainerSecrets.InSaid(error.Message, known: [connection.ConnectionString]));
+            IdeErrors.Write($"Database table operation failed: {said.English}");
             working.Tell(false, said);
         }
         finally
@@ -444,8 +452,12 @@ public sealed class DatabaseTableTab : IDatabaseTab
         CellGrid cells = new() { Name = "DatabaseTabResults" };
         grid = cells;
         ToolDropDown columns = new() { Name = "DatabaseFilterColumn" };
-        ToolDropDown comparison = new() { Name = "DatabaseFilterOperator", ItemsSource = new[] { "Contains", "Equals", "Is NULL", "Is not NULL" }, SelectedItem = filter?.Operator ?? "Contains" };
-        TextBox value = SearchBox.Of("Filter value", "Value to filter by");
+        ComboBoxItem[] comparisons = [.. new[] { (DatabaseFilters.Contains, DatabaseWords.FilterContains), (DatabaseFilters.EqualTo, DatabaseWords.FilterEqualsChoice),
+            (DatabaseFilters.IsNull, DatabaseWords.FilterIsNullChoice), (DatabaseFilters.IsNotNull, DatabaseWords.FilterIsNotNullChoice) }
+            .Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c.Item2, Tag = c.Item1 })];
+        ToolDropDown comparison = new() { Name = "DatabaseFilterOperator", ItemsSource = comparisons };
+        comparison.SelectedItem = comparisons.FirstOrDefault(c => Equals(c.Tag, filter?.Operator)) ?? comparisons[0];
+        TextBox value = SearchBox.Of(DatabaseWords.FilterValue, DatabaseWords.FilterValueName);
         value.Name = "DatabaseFilterValue";
         value.Text = filter?.Value ?? string.Empty;
         TextBlock status = MutedText.Wrapped(said);
@@ -455,22 +467,22 @@ public sealed class DatabaseTableTab : IDatabaseTab
         TextBlock header = MutedText.Wrapped(string.Empty);
         header.Name = "DatabaseTabHeader";
         header.Margin = new Thickness(Gaps.Normal, Gaps.Tight);
-        Button apply = ToolButtons.Of(IconKeys.Filter, "Apply Filter");
+        Button apply = ToolButtons.Of(IconKeys.Filter, DatabaseWords.ApplyFilter);
         apply.Name = "DatabaseApplyFilter";
-        Button clear = ToolButtons.Of(IconKeys.Close, "Clear Filter");
+        Button clear = ToolButtons.Of(IconKeys.Close, DatabaseWords.ClearFilter);
         clear.Name = "DatabaseClearFilter";
-        Button refresh = ToolButtons.Of(IconKeys.Rerun, "Read Again");
-        Button previous = ToolButtons.Of(IconKeys.ArrowUp, "Previous Page");
+        Button refresh = ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadAgain);
+        Button previous = ToolButtons.Of(IconKeys.ArrowUp, DatabaseWords.PreviousPage);
         previous.Name = "DatabasePreviousPage";
-        Button next = ToolButtons.Of(IconKeys.ArrowDown, "Next Page");
+        Button next = ToolButtons.Of(IconKeys.ArrowDown, DatabaseWords.NextPage);
         next.Name = "DatabaseNextPage";
-        Button cancel = ToolButtons.Of(IconKeys.Stop, "Stop");
+        Button cancel = ToolButtons.Of(IconKeys.Stop, DatabaseWords.StopReading);
         cancel.Name = "DatabaseTableCancel";
-        Button add = ToolButtons.Of(AppActions.DatabaseAddRow, IconKeys.Add, $"Add {Noun}", request);
-        Button delete = ToolButtons.Of(AppActions.DatabaseDeleteRows, IconKeys.Clear, $"Delete {Noun}s", request);
-        Button submit = ToolButtons.Of(AppActions.DatabaseSubmit, IconKeys.Commit, "Submit Changes", request);
-        Button revert = ToolButtons.Of(AppActions.DatabaseRevert, IconKeys.Rollback, "Revert Changes", request);
-        Button export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, "Export Data…", request);
+        Button add = ToolButtons.Of(AppActions.DatabaseAddRow, IconKeys.Add, ActionTitles.DatabaseAddNamedRow(Noun), request);
+        Button delete = ToolButtons.Of(AppActions.DatabaseDeleteRows, IconKeys.Clear, ActionTitles.DatabaseDeleteNamedRows(Noun), request);
+        Button submit = ToolButtons.Of(AppActions.DatabaseSubmit, IconKeys.Commit, ActionTitles.DatabaseSubmit, request);
+        Button revert = ToolButtons.Of(AppActions.DatabaseRevert, IconKeys.Rollback, ActionTitles.DatabaseRevert, request);
+        Button export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
         apply.Click += (_, _) => Apply();
         value.KeyDown += (_, e) =>
         {
@@ -491,18 +503,18 @@ public sealed class DatabaseTableTab : IDatabaseTab
         cancel.Click += (_, _) => operation?.Cancel();
         cells.CellWritten += (_, write) => Write(write);
         cells.RowsDeleted += (_, write) => Delete([.. write.Rows]);
-        cells.WriteRefused += (_, _) => Say((WhyNotEdited ?? Refusals.DatabaseBusy).Shown);
+        cells.WriteRefused += (_, _) => Say(WhyNotEdited ?? Refusals.DatabaseBusy);
         cells.SortRequested += (_, wanted) =>
         {
             if (WhyNotLeavePage is { } why)
             {
-                Say(why.Shown);
+                Say(why);
                 return;
             }
             sort = wanted is { } by && rows is { } read ? (read.Columns[by.Column], by.Descending) : null;
             IdeErrors.Observe(LoadAsync(0, filter));
         };
-        Button more = ToolButtons.Of(IconKeys.More, "More");
+        Button more = ToolButtons.Of(IconKeys.More, DatabaseWords.MoreTableActions);
         more.Name = "DatabaseTableMore";
         more.Click += (_, _) => MoreMenu().ShowAt(more);
         // One row: the filter's fields narrow first, then the parts go whole from the last back, each still in More's menu.
@@ -552,7 +564,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
         void Apply()
         {
-            if (columns.SelectedItem is string column && comparison.SelectedItem is string op)
+            if (columns.SelectedItem is string column && comparison.SelectedItem is ComboBoxItem { Tag: string op })
             {
                 IdeErrors.Observe(LoadAsync(0, new DatabaseFilter(column, value.Text ?? string.Empty, op)));
             }
@@ -566,22 +578,22 @@ public sealed class DatabaseTableTab : IDatabaseTab
             MenuFlyout menu = new() { Placement = Avalonia.Controls.PlacementMode.BottomEdgeAlignedRight };
             foreach (Control item in new Control[]
             {
-                ListMenus.Item("Read Again", () => IdeErrors.Observe(LoadAsync(rows?.Offset ?? 0, filter)), leaving, IconKeys.Rerun),
-                ListMenus.Item("Previous Page", () => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - DatabaseClient.PageSize), filter)),
+                ListMenus.Item(DatabaseWords.ReadAgain, () => IdeErrors.Observe(LoadAsync(rows?.Offset ?? 0, filter)), leaving, IconKeys.Rerun),
+                ListMenus.Item(DatabaseWords.PreviousPage, () => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - DatabaseClient.PageSize), filter)),
                     leaving ?? (rows?.Offset > 0 ? null : Refusals.NoPreviousPage), IconKeys.ArrowUp),
-                ListMenus.Item("Next Page", () => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + DatabaseClient.PageSize, filter)),
+                ListMenus.Item(DatabaseWords.NextPage, () => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + DatabaseClient.PageSize, filter)),
                     leaving ?? (rows?.More == true ? null : Refusals.NoNextPage), IconKeys.ArrowDown),
-                ListMenus.Item("Stop", () => operation?.Cancel(), operation is null ? Refusals.DatabaseNotReading : null, IconKeys.Stop),
-                ListMenus.Keyed("Export Data…", AppActions.DatabaseExport, () => request(AppActions.DatabaseExport), schema is null ? Refusals.DatabaseBusy : null),
-                ListMenus.Keyed("Import Data…", AppActions.DatabaseImport, () => request(AppActions.DatabaseImport), WhyNotImport),
+                ListMenus.Item(DatabaseWords.StopReading, () => operation?.Cancel(), operation is null ? Refusals.DatabaseNotReading : null, IconKeys.Stop),
+                ListMenus.Keyed(ActionTitles.DatabaseExport, AppActions.DatabaseExport, () => request(AppActions.DatabaseExport), schema is null ? Refusals.DatabaseBusy : null),
+                ListMenus.Keyed(ActionTitles.DatabaseImport, AppActions.DatabaseImport, () => request(AppActions.DatabaseImport), WhyNotImport),
                 new Separator(),
-                ListMenus.Keyed($"Add {Noun}", AppActions.DatabaseAddRow, () => request(AppActions.DatabaseAddRow), WhyNotAddRow),
-                ListMenus.Keyed($"Delete {Noun}s", AppActions.DatabaseDeleteRows, () => request(AppActions.DatabaseDeleteRows), WhyNotDeleteRows),
-                ListMenus.Keyed("Submit Changes", AppActions.DatabaseSubmit, () => request(AppActions.DatabaseSubmit), WhyNotSubmit),
-                ListMenus.Keyed("Revert Changes", AppActions.DatabaseRevert, () => request(AppActions.DatabaseRevert), WhyNotRevert),
+                ListMenus.Keyed(ActionTitles.DatabaseAddNamedRow(Noun), AppActions.DatabaseAddRow, () => request(AppActions.DatabaseAddRow), WhyNotAddRow),
+                ListMenus.Keyed(ActionTitles.DatabaseDeleteNamedRows(Noun), AppActions.DatabaseDeleteRows, () => request(AppActions.DatabaseDeleteRows), WhyNotDeleteRows),
+                ListMenus.Keyed(ActionTitles.DatabaseSubmit, AppActions.DatabaseSubmit, () => request(AppActions.DatabaseSubmit), WhyNotSubmit),
+                ListMenus.Keyed(ActionTitles.DatabaseRevert, AppActions.DatabaseRevert, () => request(AppActions.DatabaseRevert), WhyNotRevert),
                 new Separator(),
-                ListMenus.Item("Apply Filter", Apply, leaving, IconKeys.Filter),
-                ListMenus.Item("Clear Filter", () =>
+                ListMenus.Item(DatabaseWords.ApplyFilter, Apply, leaving, IconKeys.Filter),
+                ListMenus.Item(DatabaseWords.ClearFilter, () =>
                 {
                     value.Text = string.Empty;
                     IdeErrors.Observe(LoadAsync());
@@ -612,13 +624,13 @@ public sealed class DatabaseTableTab : IDatabaseTab
             ToolButtons.Grey(revert, WhyNotRevert, ActionTips.Of(revert));
             cells.Table = shown;
             DatabaseSource now = Now;
-            marked.Say((now.Mark switch
+            marked.Say(now.Mark switch
             {
-                DatabaseMark.Production => $"{now.Name} is marked production: Submit asks before it writes",
+                DatabaseMark.Production => DatabaseWords.ProductionTable(now.Name),
                 DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(now.Name),
                 _ => null,
-            })?.Shown);
-            status.Text = Said + (edits.IsEmpty || operation is not null ? string.Empty : $" · {EditsSaid}");
+            });
+            ShownWords.Set(status, TextBlock.TextProperty, edits.IsEmpty || operation is not null ? Said : DatabaseWords.StatusWithChanges(Said, EditsSaid));
             header.Text = Header is { } read ? Containers.ContainerSecrets.InSaid(read) : string.Empty;
             header.IsVisible = Header is not null;
         }

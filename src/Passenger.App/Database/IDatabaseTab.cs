@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Passenger.App.Workspace;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -15,7 +16,7 @@ public interface IDatabaseTab : IDisposable
     string Title { get; }
 
     /// <summary>What it is, for what refuses a file's text to say.</summary>
-    string ShownAs { get; }
+    Words ShownAs { get; }
 
     /// <summary>Its view, made as its tab is first shown.</summary>
     Control Make();
