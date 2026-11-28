@@ -150,7 +150,7 @@ public sealed partial class DebugController
         ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment));
         MomentShown = moment;
         view.ShowTimeline(null, moment);
-        Message?.Invoke(this, Words.Verbatim(view.ShownSnapshot?.Said ?? string.Empty));
+        Message?.Invoke(this, view.ShownSnapshot?.Said ?? Words.Verbatim(string.Empty));
     }
 
     /// <summary>The live stop shown again in place of a recorded moment.</summary>

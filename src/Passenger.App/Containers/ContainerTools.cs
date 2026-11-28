@@ -139,7 +139,7 @@ public static class ContainerTools
     /// <summary>The tools' folder on this machine for a system, its executable inside: a copy found, else downloaded.
     /// <paramref name="say"/> tells of a download's progress. Throws <see cref="ContainerToolsException"/> saying why there
     /// are none.</summary>
-    public static async Task<string> FolderAsync(ContainerToolsSource source, string rid, Action<string>? say, CancellationToken cancel)
+    public static async Task<string> FolderAsync(ContainerToolsSource source, string rid, Action<Words>? say, CancellationToken cancel)
     {
         string version = Product.Version;
         string? stale = null;
@@ -161,9 +161,9 @@ public static class ContainerTools
         try
         {
             return await ReleaseAssets.FolderAsync(source.Releases, Asset(rid), source.Cache, rid, Executable,
-                $"Passenger's container tools for {rid}", say is null ? null : said => say(said.Shown), cancel,
+                ContainerWords.ToolsFor(rid), say, cancel,
                 unreached: Product.Version.StartsWith("0.1.", StringComparison.Ordinal) || !File.Exists(Path.Combine(AppContext.BaseDirectory, "LICENSE.txt"))
-                    ? $"a build of your own makes them with just container-tools {rid}" : null).ConfigureAwait(false);
+                    ? ContainerWords.OwnBuildMakesTools(rid) : null).ConfigureAwait(false);
         }
         catch (ReleaseAssetException failed)
         {
@@ -180,7 +180,7 @@ public static class ContainerTools
     /// <summary>A container's programs reached through Passenger's tools: the tools there, else copied in for its system (a
     /// copy found here or downloaded from <paramref name="source"/>, <paramref name="say"/> telling each stage and a download's
     /// progress), and whether its image runs under emulation. Throws <see cref="ContainerToolsException"/> saying why not.</summary>
-    public static async Task<ContainerReach> ReachAsync(ContainerEngine engine, string container, ContainerToolsSource source, Action<string>? say,
+    public static async Task<ContainerReach> ReachAsync(ContainerEngine engine, string container, ContainerToolsSource source, Action<Words>? say,
         CancellationToken cancel)
     {
         ContainerSystem system = await SystemOfContainerAsync(engine, container, cancel).ConfigureAwait(false);
@@ -190,7 +190,7 @@ public static class ContainerTools
         {
             string rid = system.Rid ?? throw new ContainerToolsException($"{container}'s image is for {system.Architecture}, for which Passenger has no container tools");
             string folder = await FolderAsync(source, rid, say, cancel).ConfigureAwait(false);
-            say?.Invoke($"Copying Passenger's container tools into {container}");
+            say?.Invoke(ContainerWords.CopyingTools(container));
             tools = await CopyIntoAsync(engine, container, folder, cancel).ConfigureAwait(false);
         }
         return new ContainerReach(engine, container, tools, system.Architecture == architecture ? null : Emulation(system.Architecture, architecture));

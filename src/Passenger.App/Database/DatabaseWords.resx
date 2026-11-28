@@ -16,4 +16,8 @@
     <value>{statements, plural, one {The statement takes} other {The statements take}} {parameters, plural, one {a parameter} other {# parameters}}. Give each a value: a number, text, 'quoted text' or NULL.</value>
     <comment>Run with Parameters: what a query asks before it runs; 'quoted text' and NULL are SQL's own.</comment>
   </data>
+  <data name="DuckDbEngineFor" xml:space="preserve">
+    <value>DuckDB's engine for {rid}</value>
+    <comment>What a download of DuckDB's native engine is said to be, {rid} this machine's system (osx-arm64).</comment>
+  </data>
 </root>

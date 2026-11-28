@@ -351,7 +351,7 @@ public partial class MainWindow
     /// <summary>What Apply Hot Reload Changes says where Godot reloads a game's GDScript as each file is saved, there being
     /// nothing else to apply: the chosen debugged game's GDScript session (<see cref="DebugController.ReloadedAsSaved"/>), or a
     /// game of GDScript alone Run runs with Hot Reload. Null for anything else.</summary>
-    internal string? ScriptsReloadAsSaved() => session.Debug.Running.Count > 0 ? null
+    internal Words? ScriptsReloadAsSaved() => session.Debug.Running.Count > 0 ? null
         : session.Debug.HotReload is not null || session.Debug.IsDebugging ? session.Debug.ReloadedAsSaved
         : buildRun.IsRunning && session.RunPlan is { ScriptsAlone: true, GodotEditor: false } scripts && session.Games.Any(g => g.Name == scripts.Name && g.ReloadsScripts)
             ? DebugController.ScriptsReloadAsSaved(scripts.Name) : null;

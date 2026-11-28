@@ -157,7 +157,7 @@ public partial class MainWindow
     private async Task<(DotnetProcess Target, AdapterPlace Place)> InContainerAsync(DotnetProcess process, string container, Working held)
     {
         (string? folder, string? indexed, IReadOnlyList<string> files) = (session.Folder, session.Index.Root, session.Index.Files);
-        (DotnetProcess target, ContainerReach reach) = await ProgramInContainerAsync(process, container, UiThread.Marshal<string>(said => held.Say(said)), held.Stopping);
+        (DotnetProcess target, ContainerReach reach) = await ProgramInContainerAsync(process, container, UiThread.Marshal<Words>(said => held.Say(said)), held.Stopping);
         (ContainerPaths paths, WorkspaceSources? sources) = await BackgroundWork.Run(async () =>
             (folder is null ? ContainerPaths.None : await reach.PathsAsync(folder, held.Stopping), indexed is null ? null : new WorkspaceSources(indexed, files)), held.Stopping);
         return (target, reach.Adapter(process.Program, paths) with { Sources = sources });
@@ -166,7 +166,7 @@ public partial class MainWindow
     /// <summary>A program in a container reached through Passenger's tools (<see cref="ContainerTools.ReachAsync"/>) and found
     /// there by its id: the one of its command line, or, one named by its id alone (a debugged session's), as it is; its note
     /// given the container's caveat.</summary>
-    private Task<(DotnetProcess Target, ContainerReach Reach)> ProgramInContainerAsync(DotnetProcess process, string container, Action<string> say, CancellationToken stop)
+    private Task<(DotnetProcess Target, ContainerReach Reach)> ProgramInContainerAsync(DotnetProcess process, string container, Action<Words> say, CancellationToken stop)
     {
         ContainerEngine engine = Engine;
         ContainerToolsSource source = session.ContainerTools;
@@ -188,7 +188,7 @@ public partial class MainWindow
     /// <summary>A program in a container made ready for the profiler (Attach Profiler's): reached and found by its id there
     /// (<see cref="ProgramInContainerAsync"/>), and the place it is recorded at, docker exec, the paths its PDBs name made
     /// this machine's through <paramref name="paths"/> (as they are where it was built here).</summary>
-    private async Task<(DotnetProcess Target, ProfilePlace Place)> ProfiledInContainerAsync(DotnetProcess process, ContainerPaths paths, Action<string> say,
+    private async Task<(DotnetProcess Target, ProfilePlace Place)> ProfiledInContainerAsync(DotnetProcess process, ContainerPaths paths, Action<Words> say,
         CancellationToken stop)
     {
         string container = process.Container ?? throw new ArgumentException($"{process.Program} runs on this machine, in no container", nameof(process));

@@ -32,7 +32,7 @@ public sealed record ProfilerParts(
     Func<int, long, bool> RevealControl,
     EditorArea Editors,
     Func<Task<DotnetProcess?>> ChooseInContainer,
-    Func<DotnetProcess, ContainerPaths, Action<string>, CancellationToken, Task<(DotnetProcess Target, ProfilePlace Place)>> InContainer,
+    Func<DotnetProcess, ContainerPaths, Action<Words>, CancellationToken, Task<(DotnetProcess Target, ProfilePlace Place)>> InContainer,
     Action<string> ShowInFileManager,
     Func<string, string, string, Task<bool>> Confirm,
     Func<RunConfiguration, string?, Task<Words?>>? ProfileAspire = null,
@@ -876,7 +876,7 @@ public sealed class ProfilerCommands
         try
         {
             (DotnetProcess found, ProfilePlace place) = await parts.InContainer(target.Elsewhere!, target.Paths ?? ContainerPaths.None,
-                UiThread.Marshal<string>(said => work.Say(said)), work.Stopping);
+                UiThread.Marshal<Words>(said => work.Say(said)), work.Stopping);
             work.Say(ProfilingWords.Recording(target.Name));
             return await ProfilingSession.AttachAsync(found.Id, target.File, snapshotFolder, place, target.Resume, work.Stopping);
         }

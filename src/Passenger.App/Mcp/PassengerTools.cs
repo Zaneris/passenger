@@ -3079,7 +3079,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
-    private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment) => new(moment.Index, moment.Kind, shown.Said,
+    private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment) => new(moment.Index, moment.Kind, shown.Said.English,
         [.. shown.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} at {Relative(path)}:{f.Line}" : f.Name)],
         [.. shown.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? shown.Values(top.Locals).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut);
 
@@ -3842,7 +3842,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private Task<CallToolResult> DebugSnapshots(CancellationToken cancel) => OnUi(cancel, () =>
     {
         IReadOnlyList<TakenSnapshot> taken = Session.Debug.Snapshots;
-        return Task.FromResult(Held([.. taken.Select(s => new SnapshotInfo(s.Number, s.Point, s.Program, s.Time, s.ThreadName, Math.Round(s.Paused.TotalMilliseconds, 3),
+        return Task.FromResult(Held([.. taken.Select(s => new SnapshotInfo(s.Number, s.Point, s.Program, s.Time, s.ThreadName.English, Math.Round(s.Paused.TotalMilliseconds, 3),
             [.. s.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} at {Relative(path)}:{f.Line}" : f.Name)],
             [.. s.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? s.Values(top.Locals).Select(v => Valued(s, v, 1)) : []],
             s.Taken.Asked.Count == 0 ? null : [.. s.Taken.Asked.Select(v => Valued(s, v, 1))], s.Taken.Cut))], "snapshot", "the newest are listed first"));

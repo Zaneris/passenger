@@ -152,14 +152,14 @@ public sealed partial record LaunchPlan
     public Debugging.BrowserDebugging? Browser { get; init; }
 
     /// <summary>Why no browser debugs its code there, where Debug looked and found none (no Chromium, no proxy restored).</summary>
-    public string? BrowserWhyNot { get; init; }
+    public Words? BrowserWhyNot { get; init; }
 
     /// <summary>What a debugger of this plan cannot debug, in words for the person: code that runs in the browser where no
     /// browser debugs it, which no breakpoint stops, and why; null when it debugs all of it.</summary>
-    public string? NotDebugged => InBrowser.Count == 0 || Project is null || Browser is not null ? null
-        : $"{Plural.Listed([.. InBrowser.Select(NameOf)])}'s components run in the browser on .NET's WebAssembly runtime, and their breakpoints are not hit: "
-            + (PathNames.Same(InBrowser[0], Project) ? "only the development server that serves them runs under the debugger" : $"{NameOf(Project)}'s are")
-            + $". {BrowserWhyNot ?? "Passenger debugs them in a Chromium browser when Debug starts the app itself"}";
+    public Words? NotDebugged => InBrowser.Count == 0 || Project is null || Browser is not null ? null
+        : PathNames.Same(InBrowser[0], Project)
+            ? LaunchWords.NotDebuggedServed(Plural.Listed(Words.Names(InBrowser.Select(NameOf))), BrowserWhyNot ?? LaunchWords.DebuggedWhenStarted)
+            : LaunchWords.NotDebuggedBesideServer(Plural.Listed(Words.Names(InBrowser.Select(NameOf))), NameOf(Project), BrowserWhyNot ?? LaunchWords.DebuggedWhenStarted);
 
     /// <summary>Why a breakpoint in a WebAssembly app's own code never stops it where no browser debugs it, its development
     /// server being what runs under the debugger.</summary>

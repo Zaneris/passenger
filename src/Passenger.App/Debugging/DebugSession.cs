@@ -579,7 +579,7 @@ public sealed class DebugSession
     /// off the window's thread; for a 32-bit program (<paramref name="x86"/>) in the 32-bit host its caller had ready.</summary>
     private static Func<Task<AdapterEnd>> OwnAdapter(AdapterPlace? place, bool elsewhere, bool x86, string? x86Host) =>
         async () => new ProcessEnd(await ChildProcesses.StartAsync(AdapterStart(place, elsewhere,
-            x86 ? x86Host ?? throw new InvalidOperationException($"{X86DebuggerSource.Named} was not made ready for a 32-bit program") : null)));
+            x86 ? x86Host ?? throw new InvalidOperationException($"{X86DebuggerSource.Named.English} was not made ready for a 32-bit program") : null)));
 
     /// <summary>Opens the session: the adapter told what to start, the breakpoints sent (a quiet session's none, and no
     /// exception to stop at), then configurationDone, whose answer waits for the program's runtime however long it takes. A

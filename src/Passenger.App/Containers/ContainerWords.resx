@@ -112,4 +112,16 @@
     <value>A Release build: optimized, so under Just My Code none of its code is yours and no breakpoint in it stops</value>
     <comment>What a person should know of a program in a container built Release, before attaching.</comment>
   </data>
+  <data name="ToolsFor" xml:space="preserve">
+    <value>Passenger's container tools for {rid}</value>
+    <comment>What a download of Passenger's container tools is said to be, {rid} the container's system (linux-x64).</comment>
+  </data>
+  <data name="OwnBuildMakesTools" xml:space="preserve">
+    <value>a build of your own makes them with just container-tools {rid}</value>
+    <comment>Said after a failed download of the container tools by a Passenger built from source, which no release carries them for.</comment>
+  </data>
+  <data name="CopyingTools" xml:space="preserve">
+    <value>Copying Passenger's container tools into {container}</value>
+    <comment>The stage of copying Passenger's container tools into a container to debug or profile its program.</comment>
+  </data>
 </root>

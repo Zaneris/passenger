@@ -24,7 +24,7 @@ public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri P
     /// <summary>What a plan's browser half needs on this machine, or why it cannot be debugged there (no Chromium browser,
     /// the one named no Chromium, no proxy restored, no page); none at all for a plan with no code in the browser. The browser
     /// is the one its run names (<paramref name="chosen"/>, <see cref="PageBrowsers"/>), else the first found.</summary>
-    public static (BrowserDebugging? Ready, string? WhyNot) For(LaunchPlan plan, IReadOnlyList<ProjectModel> projects, PageBrowser? chosen)
+    public static (BrowserDebugging? Ready, Words? WhyNot) For(LaunchPlan plan, IReadOnlyList<ProjectModel> projects, PageBrowser? chosen)
     {
         if (plan.InBrowser.Count == 0 || plan.Project is not { } own)
         {
@@ -33,15 +33,15 @@ public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri P
         (string Program, IReadOnlyList<string> Arguments)? named = PageBrowsers.Named(chosen?.Line);
         if (chosen is not null && named is ({ } program, _) && ChromiumBrowsers.NotChromium(program))
         {
-            return (null, Refusals.NotChromium(chosen.Where, program).Shown);
+            return (null, Refusals.NotChromium(chosen.Where, program));
         }
         if (ChromiumBrowsers.Find(named) is not { } browser)
         {
-            return (null, ChromiumBrowsers.NoneFound(chosen?.Line, chosen?.Where ?? PageBrowsers.SettingPlace).Shown);
+            return (null, ChromiumBrowsers.NoneFound(chosen?.Line, chosen?.Where ?? PageBrowsers.SettingPlace));
         }
         if (plan.Page is not { } page)
         {
-            return (null, "Its configuration opens no page (a launch profile's applicationUrl or launchUrl names it), so there is nothing to debug in the browser");
+            return (null, DebuggingWords.NoPageToDebug);
         }
         ProjectModel? client = projects.FirstOrDefault(p => PathNames.Same(p.Path, plan.InBrowser[0]));
         ProjectModel? server = projects.FirstOrDefault(p => PathNames.Same(p.Path, own));
@@ -49,7 +49,7 @@ public sealed record BrowserDebugging(ChromiumFound Browser, string Proxy, Uri P
             ?? (server is null ? null : BrowserProxy.Of(server, plan.RunsOn, Hosting, Path.Combine("tools", "BlazorDebugProxy")));
         if (proxy is null)
         {
-            return (null, $"{Path.GetFileNameWithoutExtension(plan.InBrowser[0])}'s restore brought no .NET browser debug proxy ({BrowserProxy.FileName}, in {WebAssemblyPack}): restore it, then debug again");
+            return (null, DebuggingWords.NoBrowserProxy(Path.GetFileNameWithoutExtension(plan.InBrowser[0]), BrowserProxy.FileName, WebAssemblyPack));
         }
         return (new BrowserDebugging(browser, proxy, page, plan.InBrowser), null);
     }

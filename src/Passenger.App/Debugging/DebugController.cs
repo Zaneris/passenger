@@ -373,7 +373,7 @@ public sealed partial class DebugController : IDisposable
         }
         Words? stage = work?.Stage;
         bool done = false;
-        Action<string> say = UiThread.Marshal<string>(line =>
+        Action<Words> say = UiThread.Marshal<Words>(line =>
         {
             // A stage the download posted that lands once it is over is no longer the work's.
             if (done)
@@ -382,7 +382,7 @@ public sealed partial class DebugController : IDisposable
             }
             if (work is null)
             {
-                Message?.Invoke(this, Words.Verbatim(line));
+                Message?.Invoke(this, line);
             }
             else
             {
@@ -395,7 +395,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (Updates.ReleaseAssetException failed)
         {
-            return (null, Refusals.X86DebuggerMissing(failed.Message));
+            return (null, Refusals.X86DebuggerMissing(failed.Why));
         }
         finally
         {
@@ -518,7 +518,7 @@ public sealed partial class DebugController : IDisposable
         : hotReload.WhyNot);
 
     /// <summary>Why a program launched with Settings' Hot Reload while debugging off takes no changes.</summary>
-    private static string LaunchedWithout => $"This program was launched with Hot Reload when debugging off ({SettingsDialog.PlaceOfPage(SettingsDialog.HotReloadPage)})";
+    private static Words LaunchedWithout => DebuggingWords.LaunchedWithoutHotReload(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage));
 
     /// <summary>Whether the Godot game a GDScript session debugs reloads each of its scripts as it is saved (its start took
     /// Hot Reload): the window's games answer.</summary>
@@ -526,15 +526,14 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>What Apply Changes says of the chosen game's GDScript session where Godot reloads each script as it is saved:
     /// there is nothing else to apply. Null for any other session, or one whose game takes no saved script.</summary>
-    public string? ReloadedAsSaved => NotLive() is null && Reloaded is { HotReload: null, Session: { Engine: DebugEngine.GDScript } scripts } tab && ReloadsScripts(scripts)
+    public Words? ReloadedAsSaved => NotLive() is null && Reloaded is { HotReload: null, Session: { Engine: DebugEngine.GDScript } scripts } tab && ReloadsScripts(scripts)
         ? ScriptsReloadAsSaved(tab.Name) : null;
 
     /// <summary>What Apply Changes says of a game whose GDScript Godot reloads as each file is saved.</summary>
-    public static string ScriptsReloadAsSaved(string name) => $"Godot reloads each GDScript file of {name} in the game as it is saved, with nothing else to apply";
+    public static Words ScriptsReloadAsSaved(string name) => DebuggingWords.ScriptsReloadAsSaved(name);
 
     /// <summary>Why the debugger in the browser applies no Hot Reload changes.</summary>
-    public const string BrowserReload = "Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: "
-        + "Run the app with Hot Reload to have its page take changes";
+    public static Words BrowserReload => DebuggingWords.BrowserReload;
 
     /// <summary>Apply Hot Reload Changes to the chosen program debugged with Hot Reload and its group, restarting none.</summary>
     public async Task<HotReloadOutcome> ApplyChangesAsync() => (await ApplyAsync(Debugged(), null)).Outcome;
@@ -1389,7 +1388,7 @@ public sealed partial class DebugController : IDisposable
         }
         if (plan?.NotDebugged is { } notDebugged)
         {
-            shown.Append($"{notDebugged}\n");
+            shown.Append($"{notDebugged.English}\n");
         }
         foreach (Words note in plan?.Notes ?? [])
         {
@@ -2057,7 +2056,7 @@ public sealed partial class DebugController : IDisposable
         : null;
 
     /// <summary>Why what needs the debugger's hold of the program cannot run while it starts (Stop can).</summary>
-    private const string StillStarting = "The debugger is still taking hold of the program";
+    private static Words StillStarting => DebuggingWords.StillTakingHold;
 
     /// <summary>Ends every session's program and adapter as the IDE closes (<see cref="DebugSession.CloseAsync"/>): one Hot
     /// Reload changed ends, though attached to, as its runtime would hold it for good once let go.</summary>
@@ -3036,7 +3035,7 @@ public sealed partial class DebugController : IDisposable
     /// runs, what of it the debugger cannot debug.</summary>
     private Words Said(DebugTab tab) =>
         tab.Session!.State is DebugState.Starting or DebugState.Running && tab.Plan?.NotDebugged is { } notDebugged
-            ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), Words.Verbatim(notDebugged))
+            ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), notDebugged)
             : Said(tab.Session!, tab.Name, tab == chosen);
 
     private Words Said(DebugSession session, string name, bool read) => session.State switch
@@ -3361,7 +3360,7 @@ public sealed partial class DebugController : IDisposable
         rows.AddRange(snapshot.LocalsOf(chosen).Select(v => VariableNode.From(v, 0, captured: true)));
         if (rows.Count == 0)
         {
-            rows.Add(new VariableNode("Not read", snapshot.Unread(chosen), null, 0, 0, VariableRole.Error) { Captured = true });
+            rows.Add(new VariableNode(DebuggingWords.NotRead.Shown, snapshot.Unread(chosen).Shown, null, 0, 0, VariableRole.Error) { Captured = true });
         }
         view.Tree.Show(rows);
         view.SayMoved(null);
@@ -3555,7 +3554,8 @@ public sealed partial class DebugController : IDisposable
             document.LineAnnotations = stopException is { } thrown && thrown.FrameId == current.Id
                 ? [new LineAnnotation(line, thrown.Text, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                 : bindingStop is { } failed && bindingFrame == current.Id
-                    ? [new LineAnnotation(line, $"Binding error{(BindingErrors.Where(failed.Problem) is { } where ? $" at {where}" : string.Empty)}: {BindingErrors.Stopped(failed.Problem.Failure)}", LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
+                    ? [new LineAnnotation(line, (BindingErrors.Where(failed.Problem) is { } where ? DebuggingWords.BindingErrorAt(where, BindingErrors.Stopped(failed.Problem.Failure))
+                        : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))).Shown, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                     : [.. tip, .. inline];
         }
     }

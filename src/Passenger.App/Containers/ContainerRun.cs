@@ -1244,14 +1244,13 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
             return (ServiceInContainer?)new ServiceInContainer(reach, program, started.Output.Trim().Trim('"'));
         }, stop);
 
-        void Told(string said)
+        void Told(Words said)
         {
             // A line a stage: a download's percentages are a status's, not the console's.
-            string stage = said.Split(": ", 2)[0];
-            if (stage != told)
+            if (!Updates.ReleaseAssets.IsProgress(said) && said.English != told)
             {
-                told = stage;
-                Say(service, stage, error: false);
+                told = said.English;
+                Say(service, said.Shown, error: false);
             }
         }
     }

@@ -139,7 +139,7 @@ public sealed class X86ProgramTests
             window.Debugger.Breakpoints.Toggle(Path.Combine(PathNames.Canonical(folder), "Program.cs"), Started);
             string? refused = Ui.Await(window.DebugAsync(), "Debug's refusal of a 32-bit debugger whose download did not match", TimeSpan.FromMinutes(4))?.English;
             string mismatched = Refusals.Undebugged("Hello",
-                Refusals.X86DebuggerMissing($"{X86DebuggerSource.Named} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used")).Shown;
+                Refusals.X86DebuggerMissing($"{X86DebuggerSource.Named.English} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used")).Shown;
             Assert.True(refused == mismatched, $"Debug with a 32-bit debugger whose download did not match its SHA256SUMS answered\n{refused ?? "nothing: it debugged"}\nwhere it should say\n{mismatched}");
             Assert.False(window.Debugger.IsDebugging, "A session started on a 32-bit debugger whose download did not match its SHA256SUMS");
             Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(cache, Product.Version)));
@@ -148,7 +148,7 @@ public sealed class X86ProgramTests
             github.Serve(tag, "SHA256SUMS", Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(SHA256.HashData(zip))}  {X86DebuggerSource.Asset}\n"));
             github.Hold(X86DebuggerSource.Asset);
             Task<Words?> held = window.DebugAsync();
-            Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.Debug)?.Stage.Shown.StartsWith($"Downloading {X86DebuggerSource.Named}", StringComparison.Ordinal) == true
+            Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.Debug)?.Stage.Shown.StartsWith($"Downloading {X86DebuggerSource.Named.English}", StringComparison.Ordinal) == true
                 || held.IsCompleted, "Debug's work to say it is downloading the 32-bit debugger", TimeSpan.FromMinutes(4));
             Assert.False(held.IsCompleted, $"Debug ended before it downloaded the 32-bit debugger: {(held.IsCompleted ? held.Result : null)}");
             Ui.Run(window, AppActions.Stop, settle: false);

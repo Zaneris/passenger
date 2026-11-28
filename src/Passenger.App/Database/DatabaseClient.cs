@@ -36,7 +36,7 @@ internal static partial class DatabaseClient
             }
             catch (Updates.ReleaseAssetException failed)
             {
-                throw new IOException(Refusals.NoDuckDbEngine(failed.Message).English, failed);
+                throw new IOException(Refusals.NoDuckDbEngine(failed.Why).English, failed);
             }
         }
         string whole = Whole(source);

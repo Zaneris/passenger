@@ -394,7 +394,7 @@ public sealed partial class PassengerTools
             {
                 BindingProblem placed = Builds.Placed(live, failure);
                 Passenger.App.Run.Problem problem = placed.Problem;
-                return new AppBindingError(which, failure.Level, failure.Control, failure.Property, failure.Path, BindingErrors.Message(failure),
+                return new AppBindingError(which, failure.Level, failure.Control, failure.Property, failure.Path, BindingErrors.Message(failure).English,
                     problem.Path is { } file ? $"{Relative(file)}:{problem.Position.Line + 1}:{problem.Position.Column + 1}" : null, failure.Count, failure.Nearest);
             });
             return live.Untold.Bindings == 0 ? listed : listed.Concat(BindingErrors.Untold(live).Take(1).Select(untold =>

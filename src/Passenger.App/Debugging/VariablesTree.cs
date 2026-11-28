@@ -168,7 +168,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
 
     /// <summary>A lazy row as what it read: the debugger's one variable in its place, by its name, or why it read none.</summary>
     public static VariableNode Read(VariableNode lazy, DapVariable? read, Words? refused) =>
-        new(lazy.Name, read?.Value ?? refused?.English ?? "The debugger read nothing", read?.Type, read?.VariablesReference ?? 0, lazy.Depth,
+        new(lazy.Name, read?.Value ?? (refused ?? DebuggingWords.ReadNothing).English, read?.Type, read?.VariablesReference ?? 0, lazy.Depth,
             read is not null && read.PresentationHint?.Has(DapAttributes.FailedEvaluation) != true ? VariableRole.Value : VariableRole.Error)
         {
             Parent = lazy.Parent,
@@ -179,7 +179,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             NeedsThreads = SaysNeedsThreads(read?.PresentationHint),
             Mark = read?.Mark,
             MemoryReference = read?.MemoryReference,
-            Failure = read is null ? refused : read.ValueWords?.Said,
+            Failure = read is null ? refused ?? DebuggingWords.ReadNothing : read.ValueWords?.Said,
         };
 
     /// <summary>A row as its expression read again with every thread let go, in its place: a watch stays a watch.</summary>

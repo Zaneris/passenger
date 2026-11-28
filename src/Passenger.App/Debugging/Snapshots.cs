@@ -42,25 +42,22 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
 
     /// <summary>What it is, when it was taken and how long the program was held for it, plainly: "Snapshot 3 of Program.cs:12,
     /// taken at 14:02:11.532 on Main Thread. The program was held 1.3 ms."</summary>
-    public string Said => Moment is { } recorded
-        ? $"Recorded moment {Numbers.Said(recorded.Index)}: {recorded.Said}{(recorded.Kind == DapMomentKinds.Call ? " called" : "")}, at {Time} on {ThreadWords}. "
-            + recorded.Kind switch
-            {
-                DapMomentKinds.Call => "Its arguments are as they were then.",
-                DapMomentKinds.Return => "Its arguments are as they were at its call.",
-                _ => "Its values are as they were then.",
-            }
-        : $"Snapshot {Number} of {Point}, taken at {Time} on {ThreadWords}. The program was held {Durations.Said(Paused)}.";
+    public Words Said => Moment is { } recorded
+        ? DebuggingWords.RecordedMomentSaid(kind: recorded.Kind is DapMomentKinds.Call or DapMomentKinds.Return ? recorded.Kind : "other",
+            index: Numbers.Words(recorded.Index), what: recorded.Said, time: Time, thread: ThreadWords)
+        : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadWords, paused: Durations.Words(Paused));
 
-    private string ThreadWords => string.IsNullOrEmpty(Taken.ThreadName) ? $"thread {Taken.ThreadId}" : Taken.ThreadName;
+    private Words ThreadWords => string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : Taken.ThreadName;
+
+    private string ThreadId => Taken.ThreadId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Why a frame below its top shows no values: what it reads.</summary>
-    public string Unread(DapStackFrame frame) => Moment is not null ? "A recording reads the values of each call's own frame alone"
-        : frame.PresentationHint == FrameHints.Subtle ? "A snapshot reads the values of the user's code alone" : "A snapshot reads the values of its top frames of the user's code";
+    public Words Unread(DapStackFrame frame) => Moment is not null ? DebuggingWords.RecordingReadsOwnFrame
+        : frame.PresentationHint == FrameHints.Subtle ? DebuggingWords.SnapshotReadsUserCode : DebuggingWords.SnapshotReadsTopFrames;
 
     /// <summary>When it was taken, to the millisecond, by the machine's clock where Passenger runs.</summary>
     public string Time => Taken.At.ToLocalTime().ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Its thread as a person reads it.</summary>
-    public string ThreadName => string.IsNullOrEmpty(Taken.ThreadName) ? $"thread {Taken.ThreadId}" : $"{Taken.ThreadName} ({Taken.ThreadId})";
+    public Words ThreadName => string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : DebuggingWords.ThreadNamed(Taken.ThreadName, ThreadId);
 }

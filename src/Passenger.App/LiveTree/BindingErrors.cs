@@ -30,7 +30,7 @@ public static partial class BindingErrors
         (BindingFailure failure, Problem at) = (problem.Failure, problem.Problem);
         string place = at.Path is { } file ? $"{PathNames.Shown(file, folder)}({at.Position.Line + 1},{at.Position.Column + 1}): " : string.Empty;
         string again = failure.Count > 1 ? $" (×{Numbers.Said(failure.Count)})" : string.Empty;
-        return $"{place}binding error: {failure.Control}.{failure.Property} to {failure.Path}: {Message(failure)}{again}\n";
+        return $"{place}binding error: {failure.Control}.{failure.Property} to {failure.Path}: {Message(failure).English}{again}\n";
     }
 
     /// <summary>What an app could not tell of its failed bindings, as Problems' Bindings says it under them: the failures it
@@ -53,9 +53,9 @@ public static partial class BindingErrors
         $"binding errors past the first {Numbers.Said(app.Bindings.Count)} failed bindings are counted, not listed: Problems' Bindings says how many\n";
 
     /// <summary>The framework's message, and the nearest members when the path named one its source's type does not have.</summary>
-    public static string Message(BindingFailure failure) => failure.Nearest.Count == 0
-        ? failure.Message
-        : $"{failure.Message.TrimEnd()} Did you mean {Plural.Either(failure.Nearest)}?";
+    public static Words Message(BindingFailure failure) => failure.Nearest.Count == 0
+        ? Words.Verbatim(failure.Message)
+        : Debugging.DebuggingWords.DidYouMean(failure.Message.TrimEnd(), Plural.Either(Words.Names(failure.Nearest)));
 
     /// <summary>A failure the debugger stopped at (Avalonia Binding Errors), as the Debug console says it, its place first so
     /// the console links it: "MainWindow.axaml(10,26): paused on a binding error: TextBlock#Caption.Text to Nmae (DataContext
@@ -64,17 +64,15 @@ public static partial class BindingErrors
     {
         Problem at = problem.Problem;
         string place = at.Path is { } file ? $"{PathNames.Shown(file, folder)}({at.Position.Line + 1},{at.Position.Column + 1}): " : string.Empty;
-        return $"{place}paused on a binding error: {Stopped(problem.Failure)}\n";
+        return $"{place}paused on a binding error: {Stopped(problem.Failure).English}\n";
     }
 
     /// <summary>What a failure the debugger stopped at binds, the part of its path that failed when not the whole, its
     /// control's DataContext and why: "TextBlock#Caption.Text to Person.Nmae at Nmae (DataContext MainViewModel): Could not
     /// find ... Did you mean Name?".</summary>
-    public static string Stopped(BindingFailure failure)
-    {
-        string at = failure.ErrorPoint is { Length: > 0 } point && point != failure.Path ? $" at {point}" : string.Empty;
-        return $"{failure.Control}.{failure.Property} to {failure.Path}{at} (DataContext {failure.DataContext ?? "null"}): {Message(failure)}";
-    }
+    public static Words Stopped(BindingFailure failure) => failure.ErrorPoint is { Length: > 0 } point && point != failure.Path
+        ? Debugging.DebuggingWords.BindingStoppedAt($"{failure.Control}.{failure.Property}", failure.Path, point, failure.DataContext ?? "null", Message(failure))
+        : Debugging.DebuggingWords.BindingStopped($"{failure.Control}.{failure.Property}", failure.Path, failure.DataContext ?? "null", Message(failure));
 
     /// <summary>Where a problem is, as the status bar names it: "MainWindow.axaml:10".</summary>
     public static string? Where(BindingProblem problem) =>
@@ -117,7 +115,7 @@ public static partial class BindingErrors
             position = text.GetPosition(member.Start);
         }
         ProblemSeverity severity = failure.Level is "Error" or "Fatal" ? ProblemSeverity.Error : ProblemSeverity.Warning;
-        return new BindingProblem(failure, new Problem(severity, Message(failure), null, path, position, null));
+        return new BindingProblem(failure, new Problem(severity, Message(failure).English, null, path, position, null));
     }
 
     /// <summary>Where the member a failed path names is in its XAML: in its control's start tag, in the attribute that sets

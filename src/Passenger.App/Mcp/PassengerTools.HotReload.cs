@@ -43,7 +43,7 @@ public sealed partial class PassengerTools
         {
             // The window's words name its Settings page; an agent starts a program Hot Reload applies to by run or debug_start.
             string started = debugger.IsDebugging ? string.Empty : $" ({McpTools.Run} with hotReload true, or {McpTools.DebugStart}, starts one it applies to)";
-            return why.English == window.ScriptsReloadAsSaved() ? new HotReloadInfo("nothingToApply", why.English, [], [], 0, [], false, false)
+            return why == window.ScriptsReloadAsSaved() ? new HotReloadInfo("nothingToApply", why.English, [], [], 0, [], false, false)
                 : throw new InvalidOperationException($"Hot Reload cannot apply changes: {why.English}{started}");
         }
         // The window's Apply Hot Reload Changes, its restarts made as the agent asks (else as Settings say) and never asked.

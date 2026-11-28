@@ -14,7 +14,7 @@ public sealed record X86DebuggerSource(string Carried, ReleaseFeed Releases, str
     public const string Asset = "Passenger-debugger-win-x86.zip";
 
     /// <summary>What the person is told it is.</summary>
-    public const string Named = "Passenger's 32-bit debugger";
+    public static Words Named => DebuggingWords.X86Debugger;
 
     /// <summary>The host's program, which a folder holding the host has.</summary>
     private const string Program = ChildProcesses.HelperHost + ".exe";
@@ -36,6 +36,6 @@ public sealed record X86DebuggerSource(string Carried, ReleaseFeed Releases, str
 
     /// <summary>The host's folder: <see cref="Here"/>, else downloaded now, <paramref name="say"/> telling its progress. Throws
     /// <see cref="ReleaseAssetException"/> saying why there is none.</summary>
-    public async Task<string> FolderAsync(Action<string>? say, CancellationToken cancel) =>
-        Here ?? await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Platform, Program, Named, say is null ? null : said => say(said.Shown), cancel).ConfigureAwait(false);
+    public async Task<string> FolderAsync(Action<Words>? say, CancellationToken cancel) =>
+        Here ?? await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Platform, Program, Named, say, cancel).ConfigureAwait(false);
 }

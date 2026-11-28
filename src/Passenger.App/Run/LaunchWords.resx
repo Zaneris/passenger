@@ -964,4 +964,16 @@
     <value>{service} has no program running</value>
     <comment>A service of an AppHost's run the debugger or the profiler was asked to reach, which runs no program now; {service} names it as the run does (Api of Shop).</comment>
   </data>
+  <data name="NotDebuggedServed" xml:space="preserve">
+    <value>{projects}'s components run in the browser on .NET's WebAssembly runtime, and their breakpoints are not hit: only the development server that serves them runs under the debugger. {why}</value>
+    <comment>What Debug cannot debug of a Blazor WebAssembly app where no browser debugs it: {projects} lists its projects of code in the browser, {why} says why no browser does.</comment>
+  </data>
+  <data name="NotDebuggedBesideServer" xml:space="preserve">
+    <value>{projects}'s components run in the browser on .NET's WebAssembly runtime, and their breakpoints are not hit: {server}'s are. {why}</value>
+    <comment>What Debug cannot debug of a Blazor Web App where no browser debugs its client: {projects} its projects of code in the browser, {server} the server project whose breakpoints are hit, {why} why no browser debugs them.</comment>
+  </data>
+  <data name="DebuggedWhenStarted" xml:space="preserve">
+    <value>Passenger debugs them in a Chromium browser when Debug starts the app itself</value>
+    <comment>Why no browser debugs an app's WebAssembly code where Debug did not start the app (it attached to it).</comment>
+  </data>
 </root>

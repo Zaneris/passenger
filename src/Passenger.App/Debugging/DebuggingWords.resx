@@ -1005,4 +1005,92 @@
 {note}</value>
     <comment>The tip of a program's command line in Attach to Process, with what to know of it below.</comment>
   </data>
+  <data name="RecordedMomentSaid" xml:space="preserve">
+    <value>{kind, select, call {Recorded moment {index}: {what} called, at {time} on {thread}. Its arguments are as they were then.} return {Recorded moment {index}: {what}, at {time} on {thread}. Its arguments are as they were at its call.} other {Recorded moment {index}: {what}, at {time} on {thread}. Its values are as they were then.}}</value>
+    <comment>What a recorded moment of step back debugging is, over its values: {index} its number, {what} the debugger's words for it (Add() returned 5), {kind} call, return or other, {time} when (14:02:11.532), {thread} its thread.</comment>
+  </data>
+  <data name="SnapshotSaid" xml:space="preserve">
+    <value>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</value>
+    <comment>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</comment>
+  </data>
+  <data name="ThreadNumbered" xml:space="preserve">
+    <value>thread {id}</value>
+    <comment>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</comment>
+  </data>
+  <data name="ThreadNamed" xml:space="preserve">
+    <value>{name} ({id})</value>
+    <comment>A thread by its name and its id, in the Snapshots tab's rows.</comment>
+  </data>
+  <data name="RecordingReadsOwnFrame" xml:space="preserve">
+    <value>A recording reads the values of each call's own frame alone</value>
+    <comment>Why a recorded moment's frame below its top shows no values.</comment>
+  </data>
+  <data name="SnapshotReadsUserCode" xml:space="preserve">
+    <value>A snapshot reads the values of the user's code alone</value>
+    <comment>Why a snapshot's frame of code not the user's shows no values.</comment>
+  </data>
+  <data name="SnapshotReadsTopFrames" xml:space="preserve">
+    <value>A snapshot reads the values of its top frames of the user's code</value>
+    <comment>Why a snapshot's frame below its top frames shows no values.</comment>
+  </data>
+  <data name="SaidAndCut" xml:space="preserve">
+    <value>{said} {cut}.</value>
+    <comment>A snapshot's or a recorded moment's words with what the debugger left unread after them (Not read: values past its first 1,000).</comment>
+  </data>
+  <data name="NotRead" xml:space="preserve">
+    <value>Not read</value>
+    <comment>The name of the row the Variables list shows in place of a snapshot frame's values, which it did not read.</comment>
+  </data>
+  <data name="NoPageToDebug" xml:space="preserve">
+    <value>Its configuration opens no page (a launch profile's applicationUrl or launchUrl names it), so there is nothing to debug in the browser</value>
+    <comment>Why no browser debugs a Blazor app's WebAssembly code: its run configuration names no page.</comment>
+  </data>
+  <data name="NoBrowserProxy" xml:space="preserve">
+    <value>{project}'s restore brought no .NET browser debug proxy ({file}, in {pack}): restore it, then debug again</value>
+    <comment>Why no browser debugs a Blazor app's WebAssembly code: its restore lacks .NET's debug proxy ({file}) of the package {pack}.</comment>
+  </data>
+  <data name="DidYouMean" xml:space="preserve">
+    <value>{message} Did you mean {nearest}?</value>
+    <comment>A failed binding's message from its framework ({message}), with the nearest members its source's type has ({nearest}, one or another).</comment>
+  </data>
+  <data name="BindingStopped" xml:space="preserve">
+    <value>{binding} to {path} (DataContext {context}): {why}</value>
+    <comment>A binding failure the debugger stopped at: {binding} the control's property (TextBlock#Caption.Text), {path} its path, {context} its control's DataContext's type, {why} the framework's message.</comment>
+  </data>
+  <data name="BindingStoppedAt" xml:space="preserve">
+    <value>{binding} to {path} at {point} (DataContext {context}): {why}</value>
+    <comment>A binding failure the debugger stopped at, {point} the part of its path that failed; as BindingStopped.</comment>
+  </data>
+  <data name="BindingError" xml:space="preserve">
+    <value>Binding error: {error}</value>
+    <comment>The editor's line under a binding error the debugger stopped at: {error} says what failed.</comment>
+  </data>
+  <data name="BindingErrorAt" xml:space="preserve">
+    <value>Binding error at {where}: {error}</value>
+    <comment>The editor's line under a binding error the debugger stopped at, {where} its place in the XAML (MainWindow.axaml:10).</comment>
+  </data>
+  <data name="ReadNothing" xml:space="preserve">
+    <value>The debugger read nothing</value>
+    <comment>A lazy row's value in the Variables list where the debugger read no value and said no reason.</comment>
+  </data>
+  <data name="LaunchedWithoutHotReload" xml:space="preserve">
+    <value>This program was launched with Hot Reload when debugging off ({place})</value>
+    <comment>Why Apply Hot Reload Changes takes no changes into a debugged program: Settings had Hot Reload while debugging off as it launched; {place} names that Settings page.</comment>
+  </data>
+  <data name="ScriptsReloadAsSaved" xml:space="preserve">
+    <value>Godot reloads each GDScript file of {name} in the game as it is saved, with nothing else to apply</value>
+    <comment>Why Apply Hot Reload Changes has nothing to do for a Godot game ({name}) whose GDScript reloads as each file is saved.</comment>
+  </data>
+  <data name="BrowserReload" xml:space="preserve">
+    <value>Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: Run the app with Hot Reload to have its page take changes</value>
+    <comment>Why Apply Hot Reload Changes cannot reach a Blazor app's code debugged in the browser.</comment>
+  </data>
+  <data name="StillTakingHold" xml:space="preserve">
+    <value>The debugger is still taking hold of the program</value>
+    <comment>Why Apply Hot Reload Changes or Detach cannot run yet: the debugger still starts or attaches.</comment>
+  </data>
+  <data name="X86Debugger" xml:space="preserve">
+    <value>Passenger's 32-bit debugger</value>
+    <comment>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</comment>
+  </data>
 </root>

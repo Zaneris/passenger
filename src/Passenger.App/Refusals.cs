@@ -383,7 +383,7 @@ public static partial class Refusals
     /// <summary>A 32-bit program debugged where the debugger's 32-bit host, which a release downloads the first time one is
     /// (<see cref="Debugging.X86DebuggerSource"/>), could not be had, and why: its download failed, did not match the
     /// release's SHA256SUMS, or would not unpack.</summary>
-    public static Words X86DebuggerMissing(string why) => X86DebuggerMissingBecause(DotnetProcesses.RunsAs32Bit, why);
+    public static Words X86DebuggerMissing(Words why) => X86DebuggerMissingBecause(DotnetProcesses.RunsAs32Bit, why);
 
     /// <summary>A 32-bit x86 program whose x86 .NET installation, in <paramref name="root"/>, lacks what it runs on, each by
     /// the installer that brings it and its version (<see cref="Run.X86Programs.Installers"/>), with where to download each.</summary>

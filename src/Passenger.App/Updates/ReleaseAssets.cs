@@ -17,6 +17,9 @@ public static class ReleaseAssets
     /// <summary>The downloads under way, one a folder.</summary>
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Downloads = new(StringComparer.Ordinal);
 
+    /// <summary>Whether words a download said are its progress (a percentage) rather than a stage of its own.</summary>
+    public static bool IsProgress(Words said) => said.Key == nameof(UpdatesWords.DownloadingPercent);
+
     /// <summary>The folder of a cache's holding a release file of this version: <paramref name="name"/> in its version's.</summary>
     public static string FolderOf(string cache, string name) => Path.Combine(cache, Product.Version, name);
 

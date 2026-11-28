@@ -348,10 +348,10 @@ public sealed class DebugView : DockPanel, IOwnKeys
     public ListBox SnapshotsList => snapshots;
 
     /// <summary>What Variables says over a snapshot's values shown as a past stop, null while it shows none.</summary>
-    private string? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? $"{shown.Said} {cut}." : shown.Said : null;
+    private string? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut).Shown : shown.Said.Shown : null;
 
     /// <summary>What Variables says over a recorded moment's values shown as a past stop, null while it shows none.</summary>
-    private string? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? $"{shown.Said} {cut}." : shown.Said : null;
+    private string? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut).Shown : shown.Said.Shown : null;
 
     /// <summary>A recorded moment's row: what happened, indented by the recorded calls it ran in, then where and when, muted.</summary>
     private Control MomentRow()
@@ -407,7 +407,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         return row.Showing<TakenSnapshot>(snapshot =>
         {
             point.Text = $"{snapshot.Point} #{snapshot.Number}";
-            when.Text = $"{snapshot.Time} · {snapshot.Program} · {snapshot.ThreadName} · held {Core.Durations.Said(snapshot.Paused)}";
+            when.Text = $"{snapshot.Time} · {snapshot.Program} · {snapshot.ThreadName.Shown} · held {Core.Durations.Said(snapshot.Paused)}";
         });
     }
 
