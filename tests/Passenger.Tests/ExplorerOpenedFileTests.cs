@@ -124,7 +124,7 @@ public sealed class ExplorerOpenedFileTests : IDisposable
         Assert.True(window.Perform(AppActions.FocusEditor));
         Ui.Settle();
         Button button = HeaderButton(window, AppActions.SelectOpenedFile);
-        Assert.StartsWith("Select Opened File", ToolTip.GetTip(button) as string, StringComparison.Ordinal);
+        Assert.StartsWith("Select Opened File", Ui.WordsOf(button, ToolTip.TipProperty), StringComparison.Ordinal);
         Ui.Click(button);
         Assert.True(Chosen(window) == order && window.EditorArea.CodeEditor.IsKeyboardFocusWithin,
             $"Select Opened File's button left {Chosen(window)} chosen and the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name}, where Order.cs is chosen and the editor keeps them");

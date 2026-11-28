@@ -1824,6 +1824,27 @@ public static class Ui
         return point;
     }
 
+    /// <summary>The words a control shows in English, the one way a test reads them: of <paramref name="property"/>, else its
+    /// own (a button's Content, a menu item's or tab's Header, a text block's Text, a window's Title), the English of the words given
+    /// it through ShownWords while it still shows them, else the text it was given; fails where it shows no words.</summary>
+    public static string WordsOf(AvaloniaObject control, AvaloniaProperty? property = null)
+    {
+        AvaloniaProperty of = property ?? control switch
+        {
+            Window => Window.TitleProperty,
+            Avalonia.Controls.Primitives.HeaderedContentControl => Avalonia.Controls.Primitives.HeaderedContentControl.HeaderProperty,
+            ContentControl => ContentControl.ContentProperty,
+            Avalonia.Controls.Primitives.HeaderedSelectingItemsControl => Avalonia.Controls.Primitives.HeaderedSelectingItemsControl.HeaderProperty,
+            Avalonia.Controls.Primitives.HeaderedItemsControl => Avalonia.Controls.Primitives.HeaderedItemsControl.HeaderProperty,
+            TextBox => TextBox.TextProperty,
+            TextBlock => TextBlock.TextProperty,
+            _ => throw new Xunit.Sdk.XunitException($"A {control.GetType().Name} has no words of its own: name the property to read"),
+        };
+        object? shown = control.GetValue(of);
+        return ShownWords.Of(control, of) is { } words && Equals(shown, words.Shown) ? words.English
+            : shown as string ?? throw new Xunit.Sdk.XunitException($"A {control.GetType().Name}'s {of.Name} shows no words but {shown?.GetType().Name ?? "nothing"}");
+    }
+
     /// <summary>The words a control's open tip shows, as the tip lays them out; fails where none of its is open.</summary>
     public static TextBlock TipWords(Control control)
     {

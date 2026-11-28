@@ -4,6 +4,7 @@ using Passenger.App.Run;
 using Passenger.App.Run.Devices;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 using A = Passenger.App.AppActions;
 
@@ -74,7 +75,7 @@ public partial class MainWindow
         RunTargetName.Text = found?.Shown ?? chosen?.Name ?? "Choose a device";
         string? tied = chosen is not null && session.Configurations.Chosen is { LaunchProfile.Length: 0 }
             ? DeviceTargets.ProfileFor(Run.LaunchProfile.Read(project), chosen.Platform)?.Name : null;
-        ToolTip.SetTip(RunTargetButton, gone ?? (chosen is null ? Refusals.NoRunTarget(project.Name)
+        ShownWords.Set(RunTargetButton, ToolTip.TipProperty, gone ?? (chosen is null ? Refusals.NoRunTarget(project.Name)
             : $"{project.Name} runs on {chosen.Name}{(tied is null ? string.Empty : $" with its launch profile {tied}")}"));
     }
 

@@ -173,15 +173,27 @@ public sealed class GodotExportTests
     /// <summary>The file the C# game's preset exports it to, from the project's folder.</summary>
     private static string CSharpOutput => OperatingSystem.IsMacOS() ? "build/Spinner.zip" : OperatingSystem.IsWindows() ? "build/Spinner.exe" : $"build/Spinner.{Arch}";
 
+    /// <summary>The C# game's solution, as Godot's editor makes one beside a new C# script: Godot's export builds and carries
+    /// a game's C# only where a solution in the project's solution directory names its project.</summary>
+    private static readonly string Solution = "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 2012\n"
+        + "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Spinner\", \"Spinner.csproj\", \"{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}\"\nEndProject\n"
+        + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\t\tExportDebug|Any CPU = ExportDebug|Any CPU\n"
+        + "\t\tExportRelease|Any CPU = ExportRelease|Any CPU\n\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
+        + string.Concat(((string[])["Debug", "ExportDebug", "ExportRelease"]).Select(c =>
+            $"\t\t{{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}}.{c}|Any CPU.ActiveCfg = {c}|Any CPU\n\t\t{{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}}.{c}|Any CPU.Build.0 = {c}|Any CPU\n"))
+        + "\tEndGlobalSection\nEndGlobal\n";
+
     /// <summary>A Godot 4 C# game on the SDK's own framework, with one export preset for this system and this machine's
-    /// architecture alone, whose nuget.config names the Godot's own packages and a feed of the test's holding the runtime
-    /// pack the test project downloaded, and no other; with user folders of its own.</summary>
+    /// architecture alone, its solution as Godot's editor makes it, whose nuget.config names the Godot's own packages and a
+    /// feed of the test's holding the runtime pack the test project downloaded, and no other; with user folders of its
+    /// own.</summary>
     private static (string Folder, IReadOnlyDictionary<string, string> Homes) CSharpGame()
     {
         string folder = TestFolders.Create("godot-export-cs-");
         GodotTests.Game.Make(folder, Godot!.Version!, Godot.Packages!, "using Godot;\n\npublic partial class Main : Node\n{\n}\n",
             "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://Main.cs\" id=\"1\"]\n\n[node name=\"Main\" type=\"Node\"]\nscript = ExtResource(\"1\")\n");
         File.AppendAllText(Path.Combine(folder, GodotProject.FileName), "\n[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n");
+        File.WriteAllText(Path.Combine(folder, "Spinner.sln"), Solution);
         string version = AvaloniaApp.Metadata("RuntimePackVersion");
         string project = Path.Combine(folder, "Spinner.csproj");
         File.WriteAllText(project, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(project), "<TargetFramework>[^<]*</TargetFramework>",

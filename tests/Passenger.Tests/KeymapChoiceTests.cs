@@ -506,7 +506,7 @@ public sealed class KeymapChoiceTests : IDisposable
             window.ShowToolWindow(ToolWindowIds.Containers);
             Ui.Settle();
             Button refresh = window.ContainersWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.ContainersRefresh);
-            Assert.Equal("Refresh", ToolTip.GetTip(refresh));
+            Assert.Equal("Refresh", Ui.WordsOf(refresh, ToolTip.TipProperty));
             window.ShowToolWindow(ToolWindowIds.Debug);
             Ui.Settle();
 
@@ -519,7 +519,7 @@ public sealed class KeymapChoiceTests : IDisposable
             Assert.Equal($"Refresh ({Shortcut.Parse(refreshKeys).Display()})", ToolTip.GetTip(refresh));
             window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VisualStudio });
             Ui.Settle();
-            Assert.Equal("Refresh", ToolTip.GetTip(refresh));
+            Assert.Equal("Refresh", Ui.WordsOf(refresh, ToolTip.TipProperty));
             window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VSCode });
             Ui.Settle();
             NativeMenuItem goToFile = Ui.Submenu(window.MenuBar, "Navigate").Items.OfType<NativeMenuItem>().First(i => i.Header == window.Actions[AppActions.GoToFile]!.Title.English);

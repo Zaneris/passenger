@@ -86,7 +86,7 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             Assert.StartsWith("WPF runs only on Windows: Passenger builds Gallery here for its code help", gallery.Tip?.English, StringComparison.Ordinal);
             Assert.StartsWith("Windows Forms runs only on Windows", forms.Tip?.English, StringComparison.Ordinal);
 
-            Assert.Equal("Gallery cannot run here: WPF runs only on Windows", ToolTip.GetTip(window.FindControl<Button>("RunConfigButton")!));
+            Assert.Equal("Gallery cannot run here: WPF runs only on Windows", Ui.WordsOf(window.FindControl<Button>("RunConfigButton")!, ToolTip.TipProperty));
             Ui.Click(window.FindControl<Button>("RunConfigButton")!);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             MenuItem[] items = [.. chooser.Items.OfType<MenuItem>()];
