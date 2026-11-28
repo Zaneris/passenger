@@ -39,7 +39,7 @@ internal sealed partial class CodeActions
             IReadOnlyList<ResourcePlace> places = await BackgroundWork.Run(() => XamlRefactorings.Places(file, styles: false, texts));
             dialog = new ExtractResourceDialog(value, places, key => XamlRefactorings.KeyProblem(file, key), async (key, place, everywhere) =>
             {
-                string? refused = await ApplyFileChangesAsync(name, XamlRefactorings.ExtractResource(file, value, key, place, everywhere));
+                string? refused = (await ApplyFileChangesAsync(name, XamlRefactorings.ExtractResource(file, value, key, place, everywhere)))?.Shown;
                 if (refused is null)
                 {
                     int replaced = everywhere ? value.Uses.Count : 1;
@@ -76,7 +76,7 @@ internal sealed partial class CodeActions
             IReadOnlyList<ResourcePlace> places = await BackgroundWork.Run(() => XamlRefactorings.Places(file, styles: source.ByClass, texts));
             dialog = new ExtractStyleDialog(source, places, styleName => XamlRefactorings.StyleNameProblem(file, source, styleName), async (styleName, chosen, place) =>
             {
-                string? refused = await ApplyFileChangesAsync(name, XamlRefactorings.ExtractStyle(file, source, styleName, chosen, place));
+                string? refused = (await ApplyFileChangesAsync(name, XamlRefactorings.ExtractStyle(file, source, styleName, chosen, place)))?.Shown;
                 if (refused is null)
                 {
                     context.Say($"Extracted {Core.Plural.Of(chosen.Count, "property", "properties")} of {source.ElementName} to style '{styleName}' in {place.Title}");
@@ -151,14 +151,15 @@ internal sealed partial class CodeActions
     /// <summary><see cref="ChangeFilesAsync"/> as one command, answered once the files not open it wrote have landed, the
     /// status bar saying meanwhile which another program holds (<see cref="CommandHistory.Recording.LandedAsync"/>).
     /// Null once made; else why not, all it did taken back where a file was refused.</summary>
-    internal async Task<string?> ApplyFileChangesAsync(string name, IReadOnlyList<XamlFileChange> changes)
+    internal async Task<Words?> ApplyFileChangesAsync(Words name, IReadOnlyList<XamlFileChange> changes)
     {
         using CommandHistory.Recording recording = context.Editors.Commands.Record(name);
-        if (await ChangeFilesAsync(name, changes, recording) is { } refused)
+        if (await ChangeFilesAsync(name.Shown, changes, recording) is { } refused)
         {
-            return refused;
+            return Words.Verbatim(refused);
         }
-        return await recording.LandedAsync(said => context.Say(said)) is [(string path, Exception why), ..] ? await recording.TakenBackAsync(WorkspaceEdits.Unwritten(path, why)) : null;
+        return await recording.LandedAsync(said => context.Say(said)) is [(string path, Exception why), ..]
+            ? Words.Verbatim(await recording.TakenBackAsync(WorkspaceEdits.Unwritten(path, why))) : null;
     }
 
     /// <summary>The refactorings offered at the caret of a XAML file (Refactor This, and after the fixes in Show

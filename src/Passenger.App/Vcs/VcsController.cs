@@ -285,10 +285,10 @@ public sealed class VcsController : IDisposable
     /// commit, a checkout, a stash, a rollback, an update): what is committed is what the editor shows, and nothing unsaved
     /// is left behind for the next save to write over what git put there. Null once all are on disk, else why not, and git
     /// is not run.</summary>
-    public Func<Working?, CancellationToken, Task<string?>>? SaveFirst { get; set; }
+    public Func<Working?, CancellationToken, Task<Words?>>? SaveFirst { get; set; }
 
-    private Task<string?> SavedFirstAsync(Working? work = null) =>
-        SaveFirst?.Invoke(work, work?.Stopping ?? CancellationToken.None) ?? Task.FromResult<string?>(null);
+    private async Task<string?> SavedFirstAsync(Working? work = null) =>
+        SaveFirst is { } save && await save(work, work?.Stopping ?? CancellationToken.None) is { } unsaved ? unsaved.English : null;
 
     /// <summary>Names what an operation does to the files, for Local History, by its activity's name (Git checkout,
     /// Rollback, Update from VCS): what it changes is kept under that name until the hold is disposed.</summary>

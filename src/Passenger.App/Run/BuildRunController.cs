@@ -438,7 +438,7 @@ public sealed partial class BuildRunController
         // A start's own build checks and keeps its projects itself (BuildForAsync).
         checking = kind is BuildKind.Build or BuildKind.Rebuild && publish is null && side is null && cause != BuildCause.BeforeLaunch ? [] : null;
         made.Clear();
-        string? unsaved = parts.Editors.SaveAllSaying();
+        Words? unsaved = parts.Editors.SaveAllSaying();
         session.Problems.Clear();
         reading = null;
         builtTexts = null;

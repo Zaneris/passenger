@@ -38,4 +38,16 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>{what}: writing {files} and {more, number} more…</value>
     <comment>The window's work while a command writes files that are not open; {what} is the command, {files} the names of the first three it has yet to write, apart by commas, {more} how many more.</comment>
   </data>
+  <data name="CouldNotBeSaved" xml:space="preserve">
+    <value>{file} could not be saved: {why}</value>
+    <comment>Why files were not handed to another program (a build, Git, a restore): {file} is the file's name, {why} the system's or Passenger's words.</comment>
+  </data>
+  <data name="StoppedWhileSaving" xml:space="preserve">
+    <value>Stopped while {file} was being saved</value>
+    <comment>Why files were not handed to another program: the work was stopped while it waited for {file}, a file's name, to be saved.</comment>
+  </data>
+  <data name="WaitingToBeSaved" xml:space="preserve">
+    <value>Waiting for {files} to be saved…</value>
+    <comment>The status bar while saves still land before files are handed to another program; {files} names the files, apart by commas.</comment>
+  </data>
 </root>

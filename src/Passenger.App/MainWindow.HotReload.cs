@@ -375,10 +375,10 @@ public partial class MainWindow
         UiThread.Check();
         Words game = session.Games.FirstOrDefault(g => g.ReloadsScripts)?.Name is { } name ? Words.Verbatim(name) : DebuggingWords.TheGame;
         List<string> refused = [.. scripts.Where(script => !Editors.Save(script)).Select(script => script.Name)];
-        string? unlanded = await EditorArea.LandedAsync(null, CancellationToken.None);
+        Words? unlanded = await EditorArea.LandedAsync(null, CancellationToken.None);
         List<string> saved = [.. scripts.Select(script => script.Name).Except(refused)];
         return refused.Count > 0 || unlanded is not null
-            ? DebuggingWords.ScriptsNotAllSaved(game, unlanded is not null ? Words.Verbatim(unlanded) : DebuggingWords.CouldNotBeSaved(Plural.Listed(Words.Names(refused))))
+            ? DebuggingWords.ScriptsNotAllSaved(game, unlanded ?? DebuggingWords.CouldNotBeSaved(Plural.Listed(Words.Names(refused))))
             : DebuggingWords.ScriptsSaved(Plural.Listed(Words.Names(saved)), saved.Count, game);
     }
 

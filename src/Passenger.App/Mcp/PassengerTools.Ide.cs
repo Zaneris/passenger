@@ -311,7 +311,7 @@ public sealed partial class PassengerTools
         }
         if (await Passenger.App.Editors.EditorArea.LandedAsync(null, cancel) is { } unlanded)
         {
-            said.Add(unlanded);
+            said.Add(unlanded.English);
         }
         if (done.NotReplaced(Relative) is { } refused)
         {
@@ -387,7 +387,7 @@ public sealed partial class PassengerTools
         }
         if (saved == "saved" && await Passenger.App.Editors.EditorArea.LandedAsync(null, cancel) is { } unlanded)
         {
-            saved = $"not saved: {unlanded}";
+            saved = $"not saved: {unlanded.English}";
         }
         else if (converted is not null)
         {

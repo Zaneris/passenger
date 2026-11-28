@@ -79,7 +79,7 @@ public sealed partial class FolderPackages
         {
             if (SaveFirst is { } save && await save(working, stopping.Token) is { } unsaved)
             {
-                failure = Words.Verbatim(unsaved);
+                failure = unsaved;
             }
             else
             {
@@ -101,7 +101,7 @@ public sealed partial class FolderPackages
                     working?.Say(PackagesWords.UpdatingIn(named));
                     if (SaveFirst is { } saveProject && await saveProject(working, stopping.Token) is { } unsavedProject)
                     {
-                        failure = PackagesWords.InProject(named, Words.Verbatim(unsavedProject));
+                        failure = PackagesWords.InProject(named, unsavedProject);
                         break;
                     }
                     stopping.Token.ThrowIfCancellationRequested();

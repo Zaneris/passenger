@@ -261,7 +261,7 @@ public sealed class NuGetSourcesView : Panel
         {
             if (owner.Packages.SaveFirst is { } save && await save(null, CancellationToken.None) is { } unsaved)
             {
-                throw new IOException(unsaved);
+                throw new RefusedException(unsaved);
             }
             await BackgroundWork.Run(change);
             if (await Editors.EditorArea.LandedAsync(paths, Waiting) is [(_, Exception unlanded), ..])

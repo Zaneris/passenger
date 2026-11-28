@@ -327,7 +327,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if (await Passenger.App.Editors.EditorArea.LandedAsync(null, cancel) is { } unsaved)
         {
-            throw new InvalidOperationException(unsaved);
+            throw new InvalidOperationException(unsaved.English);
         }
     }
 

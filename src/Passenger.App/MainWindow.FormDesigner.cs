@@ -473,7 +473,7 @@ public partial class MainWindow
             DesignEditKinds.Order => edit.X < 0 ? FormWords.EditUp(named) : FormWords.EditDown(named),
             _ => FormWords.EditUnhook(named, member),
         };
-        DesignEdited done = await shown.Design.EditAsync(edit, title.Shown, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
+        DesignEdited done = await shown.Design.EditAsync(edit, title, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
         if (done.Refused is { } why)
         {
             Refuse(why);
