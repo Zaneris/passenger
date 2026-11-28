@@ -66,7 +66,7 @@ public abstract record ReleaseAnswer(string Said)
 
     /// <summary>The question went unanswered or its answer did not read: no network, a refusal, an error, no answer in
     /// time.</summary>
-    public sealed record Failed(string Reason, string Said) : ReleaseAnswer(Said);
+    public sealed record Failed(Words Reason, string Said) : ReleaseAnswer(Said);
 }
 
 /// <summary>Asks GitHub's list of releases, one GET as <see cref="OutboundHttp"/> makes it with the API's media type added:
@@ -121,31 +121,30 @@ public static partial class Releases
         limit.CancelAfter(feed.Timeout);
         try
         {
-            string missing = $"{feed.Listing} has no releases (404 Not Found)";
-            (byte[]? bytes, Words? unread) = await OutboundHttp.ReadAsync(Http, feed.Listing, ListingLimit, "The list of releases", missing, GitHubJson, limit.Token).ConfigureAwait(false);
-            string? why = unread?.English;
+            Words missing = UpdatesWords.NoReleases(Words.Verbatim(feed.Listing.ToString()));
+            (byte[]? bytes, Words? unread) = await OutboundHttp.ReadAsync(Http, feed.Listing, ListingLimit, UpdatesWords.ListOfReleases, missing, GitHubJson, limit.Token).ConfigureAwait(false);
             if (bytes is null)
             {
-                return why == missing ? new ReleaseAnswer.Current(missing) : Failed(feed, why ?? "it gave no answer");
+                return unread == missing ? new ReleaseAnswer.Current(missing.English) : Failed(feed, unread ?? UpdatesWords.NoAnswerGiven);
             }
             GitHubRelease[]? releases = JsonSerializer.Deserialize<GitHubRelease[]>(bytes, Json);
-            return releases is null ? Failed(feed, "its answer is not a list of releases (null)") : Compare(releases, running);
+            return releases is null ? Failed(feed, UpdatesWords.NotReleases(Words.Verbatim("null"))) : Compare(releases, running);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            return Failed(feed, FormattableString.Invariant($"no answer in {Durations.Said(feed.Timeout)}"));
+            return Failed(feed, UpdatesWords.NoAnswerIn(Durations.Words(feed.Timeout)));
         }
         catch (OperationCanceledException)
         {
-            return Failed(feed, "the window closed before it answered");
+            return Failed(feed, UpdatesWords.WindowClosedFirst);
         }
         catch (NotSupportedException error)
         {
-            return Failed(feed, error.Message);
+            return Failed(feed, Words.Verbatim(error.Message));
         }
         catch (JsonException error)
         {
-            return Failed(feed, $"its answer is not a list of releases ({error.Message})");
+            return Failed(feed, UpdatesWords.NotReleases(Words.Verbatim(error.Message)));
         }
     }
 
@@ -202,8 +201,8 @@ public static partial class Releases
             ? version.Groups["version"].Value
             : null;
 
-    private static ReleaseAnswer.Failed Failed(ReleaseFeed feed, string reason) =>
-        new(reason, $"could not ask {feed.Listing} for the latest release: {reason}");
+    private static ReleaseAnswer.Failed Failed(ReleaseFeed feed, Words reason) =>
+        new(reason, $"could not ask {feed.Listing} for the latest release: {reason.English}");
 
     /// <summary>A release's tag: a version of two to four numbers, a v before it or not, a pre-release label and build
     /// metadata after it or not.</summary>

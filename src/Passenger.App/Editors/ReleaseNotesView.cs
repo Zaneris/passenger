@@ -33,13 +33,13 @@ public sealed class ReleaseNotesView : ScrollViewer
             if (earlier.Read() is { } text)
             {
                 versions.Add(earlier.Version);
-                blocks.AddRange([new Markdown.Rule(), new Markdown.Heading(1, ReleaseNotes.HeadingOf(earlier.Version)), .. Markdown.Parse(text)]);
+                blocks.AddRange([new Markdown.Rule(), new Markdown.Heading(1, ReleaseNotes.HeadingOf(earlier.Version).Shown), .. Markdown.Parse(text)]);
             }
         }
         Versions = versions;
         Image mark = new() { Classes = { StyleClasses.NotesMark }, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Passenger/Assets/passenger.png"))) };
         RenderOptions.SetBitmapInterpolationMode(mark, BitmapInterpolationMode.HighQuality);
-        Title = ReleaseNotes.HeadingOf(version);
+        Title = ReleaseNotes.HeadingOf(version).Shown;
         Grid hero = new() { Classes = { StyleClasses.NotesHero }, ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         hero.Children.Add(mark);
         hero.Children.Add(new StackPanel

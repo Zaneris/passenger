@@ -1987,4 +1987,8 @@
     <value>{what} was not applied: {file} changed while the C# language server took in the files just made; try again</value>
     <comment>A refactoring not applied because its file was edited while the server read the files it had just made.</comment>
   </data>
+  <data name="NoUpdateReady" xml:space="preserve">
+    <value>No update is downloaded and ready to install</value>
+    <comment>Why Restart to Update is greyed: no update has been downloaded and checked.</comment>
+  </data>
 </root>

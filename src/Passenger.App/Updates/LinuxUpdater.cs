@@ -82,8 +82,8 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
 
     public override string Installed => Folder;
 
-    public override string? Asks => kind == InstallKind.System && asker is not null && !Writable()
-        ? $"Installing it in {Folder} asks for an administrator's password" : null;
+    public override Words? Asks => kind == InstallKind.System && asker is not null && !Writable()
+        ? UpdatesWords.AsksPassword(Words.Verbatim(Folder)) : null;
 
     /// <summary>The running copy's updater: the archive's passenger/ folder its executable's app/ folder is in.</summary>
     internal static LinuxUpdater? OfThisInstall(string staging, out string why)
@@ -122,12 +122,11 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         }
         if (await PackageOfAsync(executable, cancel).ConfigureAwait(false) is { } package)
         {
-            return new UpdatedElsewhere($"This copy of Passenger is {package}: the system's package manager updates it.", Download: false);
+            return new UpdatedElsewhere(UpdatesWords.SystemPackage(Words.Verbatim(package.Manager), Words.Verbatim(package.Name)), Download: false);
         }
         if (kind == InstallKind.Unpacked || !File.Exists(Path.Combine(Folder, "install.sh")))
         {
-            return new UpdatedElsewhere($"This copy of Passenger runs from {Folder}, where its archive was unpacked, so it is updated by hand: "
-                + "a newer archive unpacked in its place, or this one installed by its install.sh, after which it updates itself.", Download: true);
+            return new UpdatedElsewhere(UpdatesWords.UnpackedByHand(Words.Verbatim(Folder)), Download: true);
         }
         return null;
     }
@@ -144,7 +143,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
 
     /// <summary>The package a package manager installed the app from, as the person would name it, or null: the answer of
     /// each package database on the PATH for the app's path.</summary>
-    private static async Task<string?> PackageOfAsync(string executable, CancellationToken cancel)
+    private static async Task<(string Manager, string Name)?> PackageOfAsync(string executable, CancellationToken cancel)
     {
         (string Tool, string Manager, string[] Arguments)[] databases =
         [
@@ -163,7 +162,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
             if (owner.Succeeded && owner.FirstLine is { Length: > 0 } line)
             {
                 string name = tool == "dpkg-query" ? line.Split(':')[0].Trim() : line;
-                return $"{manager}'s package {name}";
+                return (manager, name);
             }
         }
         return null;
@@ -287,12 +286,13 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         }
         catch (InvalidDataException error)
         {
-            throw new UpdateRefusedException($"{Path.GetFileName(archive)} does not unpack as a gzipped tar archive", error.Message);
+            throw new UpdateRefusedException(UpdatesWords.NotTarArchive(Words.Verbatim(Path.GetFileName(archive))), error.Message);
         }
         string[] top = [.. Directory.EnumerateFileSystemEntries(partial).Select(Path.GetFileName).OfType<string>()];
         if (!top.SequenceEqual(["passenger"]))
         {
-            throw new UpdateRefusedException($"{Path.GetFileName(archive)} holds {(top.Length == 0 ? "nothing" : string.Join(", ", top))}, not one passenger folder");
+            throw new UpdateRefusedException(top.Length == 0 ? UpdatesWords.ArchiveHoldsNothing(Words.Verbatim(Path.GetFileName(archive)))
+                : UpdatesWords.ArchiveHolds(Words.Verbatim(Path.GetFileName(archive)), Words.Verbatim(string.Join(", ", top))));
         }
         Directory.Move(Path.Combine(partial, "passenger"), Path.Combine(unpacked, "passenger"));
         Directory.Delete(partial);
@@ -307,18 +307,18 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
             string path = Path.Combine(passenger, part);
             if (!File.Exists(path) || !File.GetUnixFileMode(path).HasFlag(UnixFileMode.UserExecute))
             {
-                throw new UpdateRefusedException($"the archive's passenger folder has no executable {part}");
+                throw new UpdateRefusedException(UpdatesWords.NoExecutable(Words.Verbatim(part)));
             }
         }
         if (!File.Exists(Path.Combine(passenger, DesktopEntry + ".desktop")))
         {
-            throw new UpdateRefusedException("the archive's passenger folder has no desktop entry");
+            throw new UpdateRefusedException(UpdatesWords.NoDesktopEntry);
         }
         string deps = Path.Combine(passenger, "app", "Passenger.deps.json");
         string? named = File.Exists(deps) ? UpdateFolders.AppVersion(File.ReadAllText(deps)) : null;
         if (named != version)
         {
-            throw new UpdateRefusedException($"the archive's Passenger is {(named is null ? "of no version" : named)}, not {version}");
+            throw new UpdateRefusedException(named is null ? UpdatesWords.ArchiveIsNoVersion(Words.Verbatim(version)) : UpdatesWords.ArchiveIs(Words.Verbatim(named), Words.Verbatim(version)));
         }
     }
 
@@ -328,7 +328,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         ? Path.Combine(Staging, version, Releases.ThisSystemsAsset() ?? string.Empty)
         : Path.Combine(UpdateFolders.Beside(Folder, version), "passenger");
 
-    protected override string? Replace(string staged, string version) => kind == InstallKind.System ? InstallForEveryone(staged) : Swap(staged, version);
+    protected override Words? Replace(string staged, string version) => kind == InstallKind.System ? InstallForEveryone(staged) : Swap(staged, version);
 
     /// <summary>The download's folder, of one person's install; an install for everyone left the release it replaced
     /// there, for the new one's start to remove (<see cref="TidyAsync"/>).</summary>
@@ -343,7 +343,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     /// <summary>The release unpacked beside the install and the install trade places in one step, where the file system
     /// can exchange two folders (renameat2's RENAME_EXCHANGE), else in two renames (<see cref="InPlaceUpdater.InTwoRenames"/>);
     /// the release replaced is left beside, where the unpacked one was. Gives why not.</summary>
-    private string? Swap(string passenger, string version)
+    private Words? Swap(string passenger, string version)
     {
         int failed;
         try
@@ -360,7 +360,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         }
         if (failed is not (InvalidArgument or NotImplemented))
         {
-            return Marshal.GetPInvokeErrorMessage(failed);
+            return Words.Verbatim(Marshal.GetPInvokeErrorMessage(failed));
         }
         return InTwoRenames(passenger, Path.Combine(Path.GetDirectoryName(passenger)!, "replaced"), version).Why;
     }
@@ -369,11 +369,11 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     /// against the release's SHA-256 and unpacks where only root writes: as root through pkexec, or itself where this user
     /// can write the install (root), the release it replaces kept beside the archive, given to this user, for the new
     /// one's start to remove. Gives why not.</summary>
-    private string? InstallForEveryone(string archive)
+    private Words? InstallForEveryone(string archive)
     {
         if (sum is not { } expected)
         {
-            return $"no SHA-256 of {archive} was read from the release's {ReleaseSums.Name}";
+            return UpdatesWords.NoSumRead(Words.Verbatim(archive), Words.Verbatim(ReleaseSums.Name));
         }
         string script = Path.Combine(Folder, "install.sh");
         string[] arguments = ["--system", "--archive", archive, "--sha256", expected, "--keep-replaced"];
@@ -383,9 +383,9 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         ChildResult ran = Run(command);
         IdeErrors.Write($"Updates: {ChildProcesses.Display(command)} said: {ran.Said}");
         return ran.Succeeded ? null
-            : ran.ExitCode == 126 && asker is not null ? $"no administrator's password was given to pkexec. To install it, run {Command(archive, expected)}"
-            : ran.ExitCode == 127 && asker is not null ? $"pkexec could not ask for an administrator's password ({ran.Said}). To install it, run {Command(archive, expected)}"
-            : $"install.sh failed ({ran.Said}). To install it, run {Command(archive, expected)}";
+            : ran.ExitCode == 126 && asker is not null ? UpdatesWords.NoPasswordGiven(Words.Verbatim(Command(archive, expected)))
+            : ran.ExitCode == 127 && asker is not null ? UpdatesWords.PkexecFailed(Words.Verbatim(ran.Said), Words.Verbatim(Command(archive, expected)))
+            : UpdatesWords.InstallScriptFailed(Words.Verbatim(ran.Said), Words.Verbatim(Command(archive, expected)));
     }
 
     /// <summary>One person's menu entry, its icons and file types and the command's link, refreshed by the installed
