@@ -37,7 +37,7 @@ public partial class MainWindow
     private Task mobileAsking = Task.CompletedTask;
 
     /// <summary>The words the person hid, until the want changes.</summary>
-    private string? mobileHidden;
+    private Words? mobileHidden;
 
     /// <summary>A load problem the want may explain, held from the status bar until the ask under way lands.</summary>
     private ServerSaid? mobileHeld;
@@ -164,7 +164,7 @@ public partial class MainWindow
             string? folder = Folder;
             MobileWant want = await BackgroundWork.Run(async () =>
             {
-                string? androidHost = await AndroidHosts.UnbuiltAsync(folder);
+                Words? androidHost = await AndroidHosts.UnbuiltAsync(folder);
                 List<ProjectNeeds> needs = [];
                 foreach ((string path, string name, IReadOnlyList<string> frameworks, Dictionary<string, string> globals) in asked)
                 {
@@ -197,7 +197,7 @@ public partial class MainWindow
     private void ShowMobile()
     {
         UiThread.Check();
-        string? said = MobileWant.Said;
+        Words? said = MobileWant.Said;
         MobileBanner.Say(said is not null && said != mobileHidden ? said : null);
         workloadsLink!.IsVisible = MobileWant.Workloads.Count > 0;
         androidLink!.IsVisible = MobileWant.AndroidLacks;
@@ -232,24 +232,24 @@ public partial class MainWindow
         {
             return false;
         }
-        status.Say(words, said.Severity, null);
+        status.Say(words.Shown, said.Severity, null);
         return true;
     }
 
     /// <summary>Make the Mobile Edits, of every project's heads or of <paramref name="only"/> one's: each project, Info.plist
     /// and SceneDelegate written as its edits say, read again as they stand once the gate is passed, as one command of Undo;
     /// then the projects are evaluated and what they need asked again. What it came to, as the status bar says it.</summary>
-    private async Task<(bool Made, string Said)> MakeMobileEditsAsync(string? only)
+    private async Task<(bool Made, Words Said)> MakeMobileEditsAsync(string? only)
     {
         UiThread.Check();
         List<HeadEdits> heads = [.. MobileWant.Heads.Where(h => h.Makes && (only is null || PathNames.Same(h.Project, only)))];
         if (heads.Count == 0)
         {
-            return (false, Refusals.NoMobileEdits.Shown);
+            return (false, Refusals.NoMobileEdits);
         }
         if (work.Begin(AppActions.MakeMobileEdits, "Making the mobile edits") is not { } making)
         {
-            return (false, ActionWork.Busy(work.Of(AppActions.MakeMobileEdits)!).Shown);
+            return (false, ActionWork.Busy(work.Of(AppActions.MakeMobileEdits)!));
         }
         using (making)
         {
@@ -299,7 +299,7 @@ public partial class MainWindow
             return Came(left.Count == 0, left.Count == 0 ? $"The mobile edits of {named} are made{madeSince}"
                 : $"The mobile edits were made, but {Plural.Listed([.. left])} still {Plural.Agreeing(left.Count, "needs", "need")} what the banner says{madeSince}");
 
-            (bool, string) Came(bool made, string said)
+            (bool, Words) Came(bool made, Words said)
             {
                 Told(making, made, said);
                 return (made, said);
@@ -320,16 +320,16 @@ public partial class MainWindow
     /// <summary>Keep .NET's Assemblies Whole in Debug: MtouchLink None written for the project's Mac Catalyst head's Debug
     /// build alone, one command of Undo through the window's gate, saying its obj and bin are to be emptied before its next
     /// build; what it came to, as the status bar says it.</summary>
-    private async Task<(bool Made, string Said)> KeepWholeAsync(string? project)
+    private async Task<(bool Made, Words Said)> KeepWholeAsync(string? project)
     {
         UiThread.Check();
         if (project is null || session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is not { } model)
         {
-            return (false, Refusals.NothingTrimmed.Shown);
+            return (false, Refusals.NothingTrimmed);
         }
         if (work.Begin(AppActions.KeepAssembliesWhole, $"Keeping .NET's assemblies whole in {model.Name}'s Debug build") is not { } keeping)
         {
-            return (false, ActionWork.Busy(work.Of(AppActions.KeepAssembliesWhole)!).Shown);
+            return (false, ActionWork.Busy(work.Of(AppActions.KeepAssembliesWhole)!));
         }
         using (keeping)
         {
@@ -347,7 +347,7 @@ public partial class MainWindow
                 _ = FileText.SaveOver(project, now, whole);
                 return null;
             });
-            (bool, string) came = refused is null ? (true, MobileHeads.Whole(model.Name)) : (false, $"{model.Name}'s Debug build was left as it was: {refused}");
+            (bool, Words) came = refused is null ? (true, MobileHeads.Whole(model.Name)) : (false, $"{model.Name}'s Debug build was left as it was: {refused}");
             Told(keeping, came.Item1, came.Item2);
             if (refused is null)
             {
@@ -376,7 +376,7 @@ public partial class MainWindow
             {
                 Elsewhere = async (_, _) =>
                 {
-                    (bool made, string said) = await KeepWholeAsync(trimmed.Project);
+                    (bool made, Words said) = await KeepWholeAsync(trimmed.Project);
                     return made ? new CSharp.RefactorOutcome(said, null, [new CSharp.RefactoredFile(trimmed.Project, CSharp.RefactoredChange.Changed, [])], [])
                         : CSharp.RefactorOutcome.Refused(said);
                 },
@@ -391,7 +391,7 @@ public partial class MainWindow
         {
             Elsewhere = async (_, _) =>
             {
-                (bool made, string said) = await MakeMobileEditsAsync(head.Project);
+                (bool made, Words said) = await MakeMobileEditsAsync(head.Project);
                 return made ? new CSharp.RefactorOutcome(said, null, [.. head.Files.Select(f => new CSharp.RefactoredFile(f, CSharp.RefactoredChange.Changed, []))], [])
                     : CSharp.RefactorOutcome.Refused(said);
             },
@@ -532,7 +532,7 @@ public partial class MainWindow
                 return;
             }
             string what = Plural.Listed([.. (want.NoAndroidSdk ? ["the Android SDK"] : Array.Empty<string>()), .. packages,
-                .. (want.Java is { } java ? [$"Microsoft's build of OpenJDK {java} (GPL-2.0 with the Classpath Exception)"] : Array.Empty<string>())]);
+                .. (want.Java is { } java ? [$"Microsoft's build of OpenJDK {java}{(want.JavaOrLater ? " or later" : string.Empty)} (GPL-2.0 with the Classpath Exception)"] : Array.Empty<string>())]);
             // The installer's own JDK folder is JAVA_HOME's, which it would install over, and on Linux, with none set, none at all.
             string? jdk = want.Java is { } version
                 ? AndroidFolders.Jdk(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), version)

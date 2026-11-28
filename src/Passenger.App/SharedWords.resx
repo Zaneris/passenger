@@ -116,4 +116,8 @@
     <value>{action} failed: {why}</value>
     <comment>An action that failed, by its title, and why: as the C# language server's answer says it.</comment>
   </data>
+  <data name="Sentences" xml:space="preserve">
+    <value>{first}. {then}</value>
+    <comment>Two sentences said one after the other: what a banner says of several needs, each its own sentence.</comment>
+  </data>
 </root>

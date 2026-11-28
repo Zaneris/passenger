@@ -379,7 +379,7 @@ public static partial class Refusals
         string.Join(", ", lacking.Select(l => $"https://dotnet.microsoft.com/download/dotnet/{l.Version}").Distinct(StringComparer.Ordinal)));
 
     /// <summary>An Android app run where this machine (<paramref name="host"/>, "Linux on Arm64") builds none.</summary>
-    public static Words AndroidBuiltElsewhere(string host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
+    public static Words AndroidBuiltElsewhere(Words host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
 
     /// <summary>The Android workload listed no device or emulator, with how to get one: the SDK's avdmanager named where the SDK
     /// has it (<paramref name="avdManager"/>).</summary>

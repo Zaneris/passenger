@@ -4544,7 +4544,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             SdkMissing = SdkMissingSaid(session),
             Trust = (session.Folder is null ? null : session.Trusted ? "trusted" : Refusals.Untrusted)?.English,
-            MobileNeeds = window.MobileWant.Said,
+            MobileNeeds = window.MobileWant.Said?.English,
             UnreadSolution = session.Workspace?.Unread is { } unread ? UnreadSolutionSaid(unread) : null,
             BuildConfiguration = session.BuildChoices.Chosen is not { } built ? null
                 : session.BuildChoices.Offered.Where(o => !o.Is(built)).Select(o => o.Key).ToList() is { Count: > 0 } others

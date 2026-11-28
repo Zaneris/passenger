@@ -67,7 +67,7 @@ public sealed record HeadEdits(string Project, string Name)
 
     /// <summary>Why an edit is not Passenger's to make (what it edits set outside the project's own properties, a version
     /// it cannot map); null where each is.</summary>
-    public string? ByHand { get; init; }
+    public Words? ByHand { get; init; }
 
     /// <summary>Whether Passenger writes an edit of the project's.</summary>
     public bool WritesProject { get; init; }
@@ -90,57 +90,63 @@ public sealed record HeadEdits(string Project, string Name)
         .. Manifests.Where(m => m is { SceneSdk: not null, Scenes: SceneDelegation.Maui, DelegateFile: not null }).Select(m => m.DelegateFile!)];
 
     /// <summary>The banner's sentence: each edit, and what is left to the person.</summary>
-    public string Said
+    public Words Said
     {
         get
         {
-            List<string> edits = [];
-            string mono = $"(Passenger builds, runs and debugs mobile apps from .NET {MobilePlatforms.FirstOnCoreClr}, on CoreCLR)";
+            List<Words> edits = [];
             if (Moves is [var (framework, moved)])
             {
-                edits.Add($"{moved} in place of {framework}, whose {MobilePlatforms.Named(FrameworkNames.PlatformOf(framework)!)} apps run on Mono {mono}");
+                edits.Add(MobileWords.MovedOne(Words.Verbatim(moved), Words.Verbatim(framework), Words.Verbatim(MobilePlatforms.Named(FrameworkNames.PlatformOf(framework)!)),
+                    MobileWant.OnCoreClr));
             }
             else if (Moves.Count > 1)
             {
-                edits.Add($"{Plural.Listed([.. Moves.Select(m => m.Moved)])} in place of {Plural.Listed([.. Moves.Select(m => m.Framework)])}, whose mobile apps run on Mono {mono}");
+                edits.Add(MobileWords.MovedMany(Plural.Listed(Words.Names(Moves.Select(m => m.Moved))), Plural.Listed(Words.Names(Moves.Select(m => m.Framework))), MobileWant.OnCoreClr));
             }
             foreach (HeadMinimum raised in Raised)
             {
-                string platform = MobilePlatforms.Named(raised.Platform);
+                Words platform = Words.Verbatim(MobilePlatforms.Named(raised.Platform));
+                Words named = raised.Platform == FrameworkNames.Android ? Words.Verbatim("Android API") : platform;
                 ManifestEdit? same = Manifests.FirstOrDefault(m => m.Platform == raised.Platform && m.Key == AppManifests.MinimumOSVersion && m.Now == raised.Least);
-                edits.Add($"{(raised.Platform == FrameworkNames.Android ? "Android API" : platform)} {raised.Least} at the least, the least .NET "
-                    + $"{MobilePlatforms.FirstOnCoreClr}'s {platform} workload builds for, in place of {raised.Version} in its project{(same is null ? string.Empty : $" and {Named(same)}")}");
+                edits.Add(same is null
+                    ? MobileWords.Raised(named, Words.Verbatim(raised.Least), MobileWant.OnCoreClr, platform, Words.Verbatim(raised.Version))
+                    : MobileWords.RaisedWithManifest(named, Words.Verbatim(raised.Least), MobileWant.OnCoreClr, platform, Words.Verbatim(raised.Version), Named(same)));
             }
             foreach (ManifestEdit manifest in Manifests.Where(m => m.Now is not null && !Raised.Any(r => r.Platform == m.Platform && m.Key == AppManifests.MinimumOSVersion && m.Now == r.Least)))
             {
                 edits.Add(manifest.Key == AppManifests.MinimumSystemVersion
-                    ? $"macOS {manifest.Now} as {Named(manifest)}'s {manifest.Key}, Mac Catalyst {manifest.Building}'s, in place of {manifest.Was}"
-                    : $"{MobilePlatforms.Named(manifest.Platform)} {manifest.Now} as {Named(manifest)}'s {manifest.Key}, as its project says, in place of {manifest.Was}");
+                    ? MobileWords.ManifestCatalyst(Words.Verbatim(manifest.Now!), Named(manifest), Words.Verbatim(manifest.Key ?? string.Empty), Words.Verbatim(manifest.Building ?? string.Empty),
+                        Words.Verbatim(manifest.Was ?? string.Empty))
+                    : MobileWords.ManifestVersion(Words.Verbatim(MobilePlatforms.Named(manifest.Platform)), Words.Verbatim(manifest.Now!), Named(manifest), Words.Verbatim(manifest.Key ?? string.Empty),
+                        Words.Verbatim(manifest.Was ?? string.Empty)));
             }
             foreach (ManifestEdit manifest in Manifests.Where(m => m.SceneSdk is not null))
             {
-                edits.Add($"a scene manifest ({AppManifests.SceneManifest}) in {Named(manifest)}, which the {MobilePlatforms.Named(manifest.Platform)} {manifest.SceneSdk} SDK asks of every app"
-                    + manifest.Scenes switch
-                    {
-                        SceneDelegation.Maui when manifest.DelegateFile is not null => ", naming a SceneDelegate of MAUI's MauiUISceneDelegate written beside it",
-                        SceneDelegation.Maui or SceneDelegation.OwnClass => ", naming its SceneDelegate",
-                        SceneDelegation.OwnToWrite => $", and a scene delegate of the app's own ({SceneGuide})",
-                        _ => string.Empty,
-                    });
+                Words key = Words.Verbatim(AppManifests.SceneManifest);
+                Words platform = Words.Verbatim(MobilePlatforms.Named(manifest.Platform));
+                Words sdk = Words.Verbatim(manifest.SceneSdk!);
+                edits.Add(manifest.Scenes switch
+                {
+                    SceneDelegation.Maui when manifest.DelegateFile is not null => MobileWords.SceneManifestMaui(key, Named(manifest), platform, sdk),
+                    SceneDelegation.Maui or SceneDelegation.OwnClass => MobileWords.SceneManifestNamed(key, Named(manifest), platform, sdk),
+                    SceneDelegation.OwnToWrite => MobileWords.SceneManifestOwn(key, Named(manifest), platform, sdk, Words.Verbatim(SceneGuide)),
+                    _ => MobileWords.SceneManifest(key, Named(manifest), platform, sdk),
+                });
             }
             if (edits.Count == 0)
             {
                 // Its Mac Catalyst head's trimmed Debug build alone, which the banner leaves to its run and its fix.
-                return string.Empty;
+                return Words.Verbatim(string.Empty);
             }
-            string listed = edits.Count == 1 ? edits[0] : $"{string.Join("; ", edits[..^1])}; and {edits[^1]}";
-            return $"{Name} needs {(edits.Count == 1 ? "an edit" : "edits")} to build and run here: {listed}{(ByHand is null ? string.Empty : $". {ByHand}")}";
+            Words listed = edits.Count == 1 ? edits[0] : MobileWords.EditsAnd(edits[..^1].Skip(1).Aggregate(edits[0], Clauses.Then), edits[^1]);
+            return ByHand is null ? MobileWords.HeadNeeds(Words.Verbatim(Name), edits.Count, listed) : MobileWords.HeadNeedsByHand(Words.Verbatim(Name), edits.Count, listed, ByHand);
         }
     }
 
     /// <summary>An Info.plist as the banner names it: Info.plist where the project has one to edit, else its path in the project.</summary>
-    private string Named(ManifestEdit manifest) => Manifests.Select(m => m.Path).Distinct(PathNames.Comparer).Count() == 1 ? "Info.plist"
-        : PathNames.Relative(manifest.Path, System.IO.Path.GetDirectoryName(Project)!) ?? manifest.Path;
+    private Words Named(ManifestEdit manifest) => Words.Verbatim(Manifests.Select(m => m.Path).Distinct(PathNames.Comparer).Count() == 1 ? "Info.plist"
+        : PathNames.Relative(manifest.Path, System.IO.Path.GetDirectoryName(Project)!) ?? manifest.Path);
 
     /// <summary>Apple's guide to an app's scenes, which the iOS workload names too.</summary>
     public const string SceneGuide = "https://aka.ms/uiscene";
@@ -292,7 +298,7 @@ public static partial class MobileHeads
         List<HeadMinimum> raised = [.. answers.Where(a => Below(a.Version, a.Least)).Select(a => a.Platform == FrameworkNames.Android
             ? new HeadMinimum(a.Platform, Level(a.Version!), Level(a.Least!)) : new HeadMinimum(a.Platform, a.Version!, a.Least!))];
         List<ManifestEdit> manifests = [];
-        List<string> byHand = [];
+        List<Words> byHand = [];
         foreach (HeadAnswer apple in answers.Where(a => a.Platform != FrameworkNames.Android && a is { MakesApp: true, Manifest: not null }))
         {
             if (Manifest(apple, raised.FirstOrDefault(r => r.Platform == apple.Platform)?.Least ?? apple.Version, maui, answers, read, byHand) is { } edit)
@@ -313,16 +319,16 @@ public static partial class MobileHeads
         {
             return trims ? edits : null;
         }
-        (string made, string? why) = moves.Count > 0 || raised.Count > 0 ? ProjectText(text, edits) : (text, null);
+        (string made, Words? why) = moves.Count > 0 || raised.Count > 0 ? ProjectText(text, edits) : (text, null);
         if (why is not null)
         {
             byHand.Insert(0, why);
         }
-        return edits with { WritesProject = made != text, ByHand = byHand.Count == 0 ? null : string.Join(". ", byHand) };
+        return edits with { WritesProject = made != text, ByHand = byHand.Count == 0 ? null : byHand.Skip(1).Aggregate(byHand[0], SharedWords.Sentences) };
     }
 
     /// <summary>An Apple head's Info.plist edits, building for <paramref name="building"/>; null where it needs none.</summary>
-    private static ManifestEdit? Manifest(HeadAnswer apple, string? building, bool maui, IReadOnlyList<HeadAnswer> answers, Func<string, string?> read, List<string> byHand)
+    private static ManifestEdit? Manifest(HeadAnswer apple, string? building, bool maui, IReadOnlyList<HeadAnswer> answers, Func<string, string?> read, List<Words> byHand)
     {
         if (read(apple.Manifest!) is not { } plist || AppManifests.Keys(plist) is not { } keys)
         {
@@ -338,7 +344,7 @@ public static partial class MobileHeads
                 ? AppManifests.Strings(versions, CatalystVersions).FirstOrDefault(v => Same(v.Key, building)).Value : null;
             if (wanted is null)
             {
-                byHand.Add($"Its {key} {held} is to be the macOS version of Mac Catalyst {building}");
+                byHand.Add(MobileWords.CatalystByHand(Words.Verbatim(key), Words.Verbatim(held), Words.Verbatim(building)));
             }
         }
         bool scenes = apple.ChecksScenes && Major(apple.SdkVersion) is >= ScenesAsked && !keys.ContainsKey(AppManifests.SceneManifest)
@@ -366,10 +372,10 @@ public static partial class MobileHeads
     /// <summary>The project's text with its frameworks moved and each head's least version raised where
     /// <paramref name="edits"/> say, each where the project's own property sets it for that head, and why not for each set
     /// elsewhere (null for none).</summary>
-    public static (string Text, string? Why) ProjectText(string text, HeadEdits edits)
+    public static (string Text, Words? Why) ProjectText(string text, HeadEdits edits)
     {
         string now = text;
-        List<string> unmade = [];
+        List<Func<bool, Words>> unmade = [];
         foreach (Func<string, string?> step in Steps(edits, unmade))
         {
             if (step(now) is { } changed)
@@ -377,26 +383,28 @@ public static partial class MobileHeads
                 now = changed;
             }
         }
-        string left = string.Join("; ", unmade);
-        return (now, left.Length == 0 ? null : char.ToUpperInvariant(left[0]) + left[1..]);
+        return (now, unmade.Count == 0 ? null : unmade.Skip(1).Aggregate(unmade[0](true), (left, next) => Clauses.Then(left, next(false))));
     }
 
     /// <summary>The project's edits, each a change of its text that is null where it cannot be made, said in
-    /// <paramref name="unmade"/> as it is tried.</summary>
-    private static IEnumerable<Func<string, string?>> Steps(HeadEdits edits, List<string> unmade)
+    /// <paramref name="unmade"/> as it is tried, given whether its words begin the sentence.</summary>
+    private static IEnumerable<Func<string, string?>> Steps(HeadEdits edits, List<Func<bool, Words>> unmade)
     {
         if (edits.Moves.Count > 0)
         {
             yield return text => Unmade(ProjectEdits.WithFrameworksMoved(text, edits.Moves.ToDictionary(m => m.Framework, m => m.Moved, StringComparer.OrdinalIgnoreCase)),
-                $"its frameworks {Plural.Listed([.. edits.Moves.Select(m => m.Framework)])} are set outside the project's own properties: set {Plural.Listed([.. edits.Moves.Select(m => m.Moved)])} there");
+                first => MobileWords.FrameworksElsewhere(First(first), Plural.Listed(Words.Names(edits.Moves.Select(m => m.Framework))), Plural.Listed(Words.Names(edits.Moves.Select(m => m.Moved)))));
         }
         foreach (HeadMinimum raised in edits.Raised)
         {
             yield return text => Unmade(ProjectEdits.WithPlatformProperty(text, MSBuildNames.SupportedOSPlatformVersion, raised.Platform, raised.Version, raised.Least),
-                $"its {MobilePlatforms.Named(raised.Platform)} {MSBuildNames.SupportedOSPlatformVersion} {raised.Version} is set outside the project's own properties: set {raised.Least} there");
+                first => MobileWords.MinimumElsewhere(First(first), Words.Verbatim(MobilePlatforms.Named(raised.Platform)), Words.Verbatim(MSBuildNames.SupportedOSPlatformVersion),
+                    Words.Verbatim(raised.Version), Words.Verbatim(raised.Least)));
         }
 
-        string? Unmade(string? changed, string why)
+        static string First(bool first) => first ? "yes" : "no";
+
+        string? Unmade(string? changed, Func<bool, Words> why)
         {
             if (changed is null)
             {
@@ -412,9 +420,7 @@ public static partial class MobileHeads
 
     /// <summary>What making the Debug build whole comes to: the edit, and that the head's next build needs its obj and bin
     /// emptied first, as it fails on what a trimmed one left there.</summary>
-    public static string Whole(string name) =>
-        $"{name}'s Mac Catalyst Debug build keeps .NET's own assemblies whole ({MacCatalystApp.LinkNone}): delete its obj and bin folders before its next build, "
-        + "which fails on what a trimmed one left there";
+    public static Words Whole(string name) => MobileWords.KeptWhole(Words.Verbatim(name), Words.Verbatim(MacCatalystApp.LinkNone));
 
     /// <summary>The lines of a project naming its Mac Catalyst framework, where the fix keeping its Debug build whole stands.</summary>
     public static IReadOnlyList<TextRange> CatalystPlaces(string text)

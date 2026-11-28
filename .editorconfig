@@ -126,3 +126,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/State/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Mobile/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning

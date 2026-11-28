@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="LacksWorkloads" xml:space="preserve">
+    <value>the .NET {count, plural, one {workload} other {workloads}} {workloads}</value>
+    <comment>What mobile projects lack, in the banner's sentence: .NET workloads, {workloads} listing them by id.</comment>
+  </data>
+  <data name="LacksJdk" xml:space="preserve">
+    <value>a JDK (Java {java})</value>
+    <comment>What an Android project lacks, in the banner's sentence: a JDK of the Java version its workload asks.</comment>
+  </data>
+  <data name="LacksJdkOrLater" xml:space="preserve">
+    <value>a JDK (Java {java} or later)</value>
+    <comment>What an Android project lacks, in the banner's sentence: a JDK, its workload asking no version, so {java} or a later one.</comment>
+  </data>
+  <data name="LacksAndroidSdk" xml:space="preserve">
+    <value>the Android SDK</value>
+    <comment>What an Android project lacks, in the banner's sentence.</comment>
+  </data>
+  <data name="LacksAndroidPackages" xml:space="preserve">
+    <value>the Android SDK's {packages}</value>
+    <comment>What an Android project lacks, in the banner's sentence: the SDK's packages, as sdkmanager names them.</comment>
+  </data>
+  <data name="LacksXcode" xml:space="preserve">
+    <value>Xcode ({why})</value>
+    <comment>What an Apple project lacks, in the banner's sentence; {why} is the Apple workload's words.</comment>
+  </data>
+  <data name="XcodeUnchosen" xml:space="preserve">
+    <value>Xcode, which is in {found} but not chosen (sudo xcode-select -s {found})</value>
+    <comment>What an Apple project lacks, in the banner's sentence: an Xcode in Applications that none chose; {found} is its path.</comment>
+  </data>
+  <data name="XcodeIn" xml:space="preserve">
+    <value>Xcode, which is in {found}</value>
+    <comment>What an Apple project lacks, in the banner's sentence: an Xcode found, which DEVELOPER_DIR keeps from being used.</comment>
+  </data>
+  <data name="LacksSimulators" xml:space="preserve">
+    <value>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode › Settings › Components, or {commands})</value>
+    <comment>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), and the commands that download them.</comment>
+  </data>
+  <data name="Needs" xml:space="preserve">
+    <value>{projects} {count, plural, one {needs} other {need}} {lacks}</value>
+    <comment>The banner's sentence of what mobile projects lack; {count} counts the projects, {lacks} lists what they lack.</comment>
+  </data>
+  <data name="JavaHomeNoJdk" xml:space="preserve">
+    <value>JAVA_HOME names {folder}, where the Android workload finds no JDK</value>
+    <comment>The banner's sentence where JAVA_HOME names a folder with no JDK the Android workload can use.</comment>
+  </data>
+  <data name="DeveloperDirNoXcode" xml:space="preserve">
+    <value>DEVELOPER_DIR names {folder}, where the Apple workloads find no Xcode</value>
+    <comment>The banner's sentence where DEVELOPER_DIR names a folder with no Xcode.</comment>
+  </data>
+  <data name="OnMono" xml:space="preserve">
+    <value>{project} targets {framework}, whose mobile apps run on Mono: Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR</value>
+    <comment>The banner's sentence of a project whose mobile framework runs its apps on Mono; {version} is the first .NET whose mobile apps run on CoreCLR.</comment>
+  </data>
+  <data name="AppleOnlyOnMac" xml:space="preserve">
+    <value>{projects} {count, plural, one {builds} other {build}} only on a Mac, with Xcode</value>
+    <comment>The banner's sentence, off a Mac, of projects whose every app is an Apple platform's.</comment>
+  </data>
+  <data name="AppleAppsOnlyOnMac" xml:space="preserve">
+    <value>{projects} {count, plural, one {builds} other {build}} for {platforms} only on a Mac, with Xcode</value>
+    <comment>The banner's sentence, off a Mac, of projects with Apple apps beside others; {platforms} lists those apps' platforms.</comment>
+  </data>
+  <data name="AndroidOnlyOn" xml:space="preserve">
+    <value>{projects} {count, plural, one {builds} other {build}} for Android only on {builders}: {why}</value>
+    <comment>Where projects with an Android app build, off such a machine; {builders} names where Android apps are built, {why} why not here.</comment>
+  </data>
+  <data name="AndroidBuilders" xml:space="preserve">
+    <value>Windows, a Mac or x64 Linux</value>
+    <comment>Where .NET's Android apps are built.</comment>
+  </data>
+  <data name="AndroidToolsX64" xml:space="preserve">
+    <value>.NET's Android build tools are x64 programs, which {host} does not run</value>
+    <comment>Why this machine ({host}, Linux on Arm64) builds no Android app.</comment>
+  </data>
+  <data name="LinuxOn" xml:space="preserve">
+    <value>Linux on {processor}</value>
+    <comment>This machine as a person names it where it builds no Android app; {processor} is its processor (Arm64).</comment>
+  </data>
+  <data name="Arm32" xml:space="preserve">
+    <value>32-bit Arm</value>
+    <comment>A 32-bit Arm processor, as the words naming a machine that builds no Android app say it.</comment>
+  </data>
+  <data name="X86" xml:space="preserve">
+    <value>32-bit x86</value>
+    <comment>A 32-bit x86 processor, as the words naming a machine that builds no Android app say it.</comment>
+  </data>
+  <data name="MovedOne" xml:space="preserve">
+    <value>{moved} in place of {framework}, whose {platform} apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</value>
+    <comment>A mobile head's edit: its framework moved to one whose apps run on CoreCLR; {version} is the first such .NET.</comment>
+  </data>
+  <data name="MovedMany" xml:space="preserve">
+    <value>{moved} in place of {frameworks}, whose mobile apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</value>
+    <comment>A mobile project's edit: its frameworks moved to those whose apps run on CoreCLR; {version} is the first such .NET.</comment>
+  </data>
+  <data name="Raised" xml:space="preserve">
+    <value>{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project</value>
+    <comment>A mobile head's edit: its least platform version raised to the least its workload builds for.</comment>
+  </data>
+  <data name="RaisedWithManifest" xml:space="preserve">
+    <value>{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project and {manifest}</value>
+    <comment>A mobile head's edit: its least platform version raised in its project and its Info.plist; {manifest} names the Info.plist.</comment>
+  </data>
+  <data name="ManifestCatalyst" xml:space="preserve">
+    <value>macOS {now} as {manifest}'s {key}, Mac Catalyst {building}'s, in place of {was}</value>
+    <comment>A Mac Catalyst head's edit of its Info.plist: the macOS its Mac Catalyst version runs on.</comment>
+  </data>
+  <data name="ManifestVersion" xml:space="preserve">
+    <value>{platform} {now} as {manifest}'s {key}, as its project says, in place of {was}</value>
+    <comment>An Apple head's edit of its Info.plist: the least version its project says.</comment>
+  </data>
+  <data name="SceneManifest" xml:space="preserve">
+    <value>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app</value>
+    <comment>An Apple head's edit of its Info.plist: the scene manifest its SDK asks for, its app having a delegate of its own.</comment>
+  </data>
+  <data name="SceneManifestMaui" xml:space="preserve">
+    <value>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming a SceneDelegate of MAUI's MauiUISceneDelegate written beside it</value>
+    <comment>An Apple head's edit of its Info.plist: the scene manifest, and the scene delegate written for it.</comment>
+  </data>
+  <data name="SceneManifestNamed" xml:space="preserve">
+    <value>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming its SceneDelegate</value>
+    <comment>An Apple head's edit of its Info.plist: the scene manifest, naming the scene delegate the app has.</comment>
+  </data>
+  <data name="SceneManifestOwn" xml:space="preserve">
+    <value>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own ({guide})</value>
+    <comment>An Apple head's edit of its Info.plist: the scene manifest, and a scene delegate the app is to write; {guide} is Apple's guide.</comment>
+  </data>
+  <data name="EditsAnd" xml:space="preserve">
+    <value>{edits}; and {last}</value>
+    <comment>A mobile project's edits listed, the last after and.</comment>
+  </data>
+  <data name="HeadNeeds" xml:space="preserve">
+    <value>{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}</value>
+    <comment>The banner's sentence of a mobile project whose heads need edits to build here.</comment>
+  </data>
+  <data name="HeadNeedsByHand" xml:space="preserve">
+    <value>{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}. {byHand}</value>
+    <comment>The banner's sentence of a mobile project whose heads need edits to build here, and what is left to the person.</comment>
+  </data>
+  <data name="CatalystByHand" xml:space="preserve">
+    <value>Its {key} {held} is to be the macOS version of Mac Catalyst {building}</value>
+    <comment>What is left to the person of a Mac Catalyst head's edit: Passenger cannot map the version.</comment>
+  </data>
+  <data name="FrameworksElsewhere" xml:space="preserve">
+    <value>{first, select, yes {Its} other {its}} frameworks {frameworks} are set outside the project's own properties: set {moved} there</value>
+    <comment>What is left to the person of a mobile project's edit; {first} is yes where it begins the sentence.</comment>
+  </data>
+  <data name="MinimumElsewhere" xml:space="preserve">
+    <value>{first, select, yes {Its} other {its}} {platform} {property} {version} is set outside the project's own properties: set {least} there</value>
+    <comment>What is left to the person of a mobile head's edit; {first} is yes where it begins the sentence.</comment>
+  </data>
+  <data name="KeptWhole" xml:space="preserve">
+    <value>{name}'s Mac Catalyst Debug build keeps .NET's own assemblies whole ({setting}): delete its obj and bin folders before its next build, which fails on what a trimmed one left there</value>
+    <comment>What Keep .NET's Assemblies Whole in Debug did, and what to do before the next build.</comment>
+  </data>
+  <data name="IntoOwn" xml:space="preserve">
+    <value>into {own}, for you alone, as the .NET in {root} installs workloads for each user</value>
+    <comment>Where a workload install puts the workloads, in an offer or a question, where the .NET installs them for each user.</comment>
+  </data>
+  <data name="IntoDotnet" xml:space="preserve">
+    <value>into the .NET in {root}</value>
+    <comment>Where a workload install puts the workloads, in an offer or a question.</comment>
+  </data>
+</root>

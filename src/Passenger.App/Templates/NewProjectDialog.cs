@@ -1154,7 +1154,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
         if (template.Pack is { } pack)
         {
-            return pack.WhyNotFor(template.Name) ?? $"{template.Name} comes with {pack.Named}, which is not installed: Install it first";
+            return pack.WhyNotFor(template.Name)?.Shown ?? $"{template.Name} comes with {pack.Named}, which is not installed: Install it first";
         }
         if (template.GodotGame && GodotWhyNot() is { } godot)
         {
@@ -1818,7 +1818,7 @@ public sealed class NewProjectDialog : IdeWindow
         formatRow?.IsVisible = !solution;
         if (chosen is { Pack: { } pack })
         {
-            string? whyNot = pack.WhyNotFor(chosen.Name);
+            string? whyNot = pack.WhyNotFor(chosen.Name)?.Shown;
             offerText.Text = whyNot ?? pack.Offer;
             offerCommand.Text = whyNot is not null ? $"{char.ToUpperInvariant(pack.Named[0])}{pack.Named[1..]} is not installed, and Passenger offers no install of it here."
                 : Offered(pack);
