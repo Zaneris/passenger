@@ -17,32 +17,27 @@ public static partial class DeployLogins
     /// <summary>kubectl's configuration files, in place of .kube/config in the home folder, separated as PATH is.</summary>
     public const string KubeConfig = "KUBECONFIG";
 
-    /// <summary>What a step of these needs is missing here, as words after its name ("needs the Azure CLI's login, …"), the
-    /// engine's problem given where it does not answer; null when each login it needs is here.</summary>
-    public static string? Missing(DeployNeeds needs, string? engineProblem)
+    /// <summary>What a step of these needs is missing here, the engine's problem given where it does not answer; null when
+    /// each login it needs is here.</summary>
+    public static DeployMissing? Missing(DeployNeeds needs, string? engineProblem)
     {
-        string? why = needs.HasFlag(DeployNeeds.AzureLogin) ? AzureWhyNot() : null;
+        DeployMissing? why = needs.HasFlag(DeployNeeds.AzureLogin) ? AzureWhyNot() : null;
         why ??= needs.HasFlag(DeployNeeds.KubernetesContext) ? KubernetesWhyNot() : null;
-        return why ?? (needs.HasFlag(DeployNeeds.ContainerEngine) && engineProblem is not null ? $"needs a container engine that answers: {engineProblem}" : null);
+        return why ?? (needs.HasFlag(DeployNeeds.ContainerEngine) && engineProblem is not null ? new DeployMissing(DeployLack.ContainerEngine, engineProblem) : null);
     }
 
-    /// <summary>Steps missing the same said once: "deploy and deploy-api need the Azure CLI's login, …".</summary>
-    public static string Said(IReadOnlyList<string> steps, string missing) =>
-        steps.Count > 1 && missing.StartsWith("needs ", StringComparison.Ordinal) ? $"{Plural.Listed(steps)} need {missing["needs ".Length..]}" : $"{Plural.Listed(steps)} {missing}";
-
     /// <summary>Why the Azure CLI's login is not here: no az on PATH, or a profile that lists no account; null when it is.</summary>
-    public static string? AzureWhyNot()
+    public static DeployMissing? AzureWhyNot()
     {
         if (Programs.Command("az") is null)
         {
-            return "needs the Azure CLI's login, and no az is on PATH: install the Azure CLI, then run az login in the Terminal";
+            return new DeployMissing(DeployLack.AzureCli);
         }
         string folder = Environment.GetEnvironmentVariable(AzureConfigFolder) is { Length: > 0 } named ? Path.GetFullPath(named)
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".azure");
         string profile = Path.Combine(folder, "azureProfile.json");
         string? text = Read(profile);
-        return text is not null && AzureAccountIn(text) is not null ? null
-            : $"needs the Azure CLI's login, and az has none here ({PathNames.Shown(profile, null)} lists no account): run az login in the Terminal";
+        return text is not null && AzureAccountIn(text) is not null ? null : new DeployMissing(DeployLack.AzureLogin, PathNames.Shown(profile, null));
     }
 
     /// <summary>The account an Azure CLI profile's text holds, its default subscription's (else its first's) user; null
@@ -68,15 +63,15 @@ public static partial class DeployLogins
 
     /// <summary>Why Helm's Kubernetes context is not here: no helm on PATH, or kubectl's configuration sets no current
     /// context; null when it is.</summary>
-    public static string? KubernetesWhyNot()
+    public static DeployMissing? KubernetesWhyNot()
     {
         if (Programs.Command("helm") is null)
         {
-            return "needs Helm, and no helm is on PATH: install Helm, then deploy again";
+            return new DeployMissing(DeployLack.Helm);
         }
         IReadOnlyList<string> files = KubeConfigFiles(Environment.GetEnvironmentVariable(KubeConfig), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         return files.Any(file => Read(file) is { } text && CurrentContextIn(text) is not null) ? null
-            : $"needs a Kubernetes context, and {Plural.Listed([.. files.Select(file => PathNames.Shown(file, null))])} sets none: choose one with kubectl config use-context in the Terminal";
+            : new DeployMissing(DeployLack.KubernetesContext, string.Join('\n', files.Select(file => PathNames.Shown(file, null))));
     }
 
     /// <summary>kubectl's configuration files: those its variable names, in order, else the one in the home folder.</summary>
@@ -135,3 +130,18 @@ public static partial class DeployLogins
         }
     }
 }
+
+/// <summary>What a deploy step lacks here: the Azure CLI, its login, Helm, a Kubernetes context, or a container engine that
+/// answers.</summary>
+public enum DeployLack
+{
+    AzureCli,
+    AzureLogin,
+    Helm,
+    KubernetesContext,
+    ContainerEngine,
+}
+
+/// <summary>What a deploy step lacks here and what was found instead, as the window says it: the Azure CLI's profile that
+/// lists no account, kubectl's files that set no context (one a line, as shown), or the engine's problem.</summary>
+public sealed record DeployMissing(DeployLack Lack, string Detail = "");

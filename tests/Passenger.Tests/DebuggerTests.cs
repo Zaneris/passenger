@@ -454,7 +454,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         BreakpointPopup waiting = Assert.IsType<BreakpointPopup>(window.Popup);
         Ui.Settle();
         ComboBox waitFor = waiting.GetVisualDescendants().OfType<ComboBox>().Single();
-        Assert.Equal([BreakpointProperties.WaitsForNone, "Program.cs:4", "Program.cs:5"], waitFor.Items.OfType<string>());
+        Assert.Equal([BreakpointProperties.WaitsForNone.English, "Program.cs:4", "Program.cs:5"], waitFor.Items.OfType<string>());
         waitFor.SelectedItem = "Program.cs:5";
         Ui.Click(Button(waiting, "Done"));
         LineBreakpoint traced = window.Debugger.Breakpoints.In(Program).Single(b => b.Line == 4);
@@ -556,7 +556,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.ToggleTemporaryBreakpoint);
         BreakpointsWindow breakpoints = OpenBreakpoints(window);
         Ui.Click(breakpoints.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "Add Breakpoint"));
-        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddMethod);
+        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddMethod.English);
         window.KeyTextInput("Program.Main");
         Ui.Press(window, "Enter");
         MethodBreakpoint main = Assert.IsType<MethodBreakpoint>(breakpoints.Chosen);
@@ -2279,7 +2279,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     private static ExceptionBreakpoint AddException(MainWindow window, BreakpointsWindow breakpoints, string typed, string type)
     {
         Ui.Click(breakpoints.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "Add Breakpoint"));
-        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddExceptions);
+        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddExceptions.English);
         window.KeyTextInput(typed);
         Ui.WaitFor(() => breakpoints.Offered.FirstOrDefault() == type, $"{type} offered first for \"{typed}\", not [{string.Join(", ", breakpoints.Offered.Take(5))}]");
         Ui.Press(window, "Enter");

@@ -45,17 +45,17 @@ public partial class MainWindow
             IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(configuration.Project);
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             AspireSelection[] choices = resources.Select(resource => new AspireSelection(configuration.Project, resource))
                 .Where(selection => current.Aspire.FindService(selection)?.ProcessId is > 0).ToArray();
             if (choices.Length == 0)
             {
-                return "No running .NET services are available to profile";
+                return AspireWords.NoServicesToProfile;
             }
             AspireServiceDialog dialog = new(choices);
             AspireSelection? selected = await dialog.ShowDialog<AspireSelection?>(this);
-            return selected is null ? "Profiling was canceled" : await ProfileAspireServiceAsync(current, selected);
+            return selected is null ? AspireWords.ProfilingCanceled : await ProfileAspireServiceAsync(current, selected);
         }
         catch (Exception error) when (AspireFailure(error))
         {
@@ -391,7 +391,7 @@ public partial class MainWindow
         {
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             (AspireAppRun app, AspireResourceRun service) = RunningOf(current, selection);
             return await DebugAspireRunningAsync(current, app, service, attach);
@@ -410,7 +410,7 @@ public partial class MainWindow
     private static (AspireAppRun App, AspireResourceRun Service) RunningOf(ProjectSession current, AspireSelection selection)
     {
         AspireAppRun app = current.Aspire.FindApp(selection.AppHostPath) is { IsTest: false } owned ? owned
-            : throw new InvalidOperationException(NotRunHere(selection.AppHostPath));
+            : throw new RefusedException(NotRunHere(selection.AppHostPath));
         AspireResourceRun service = current.Aspire.FindService(selection)
             ?? throw new RefusedException(Refusals.NotRunning(selection.Resource.DisplayName, app.Name));
         return (app, service);
@@ -447,7 +447,7 @@ public partial class MainWindow
         {
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             (AspireAppRun app, AspireResourceRun service) = RunningOf(current, selection);
             return await ProfileAspireRunningAsync(current, app, service);
@@ -486,7 +486,7 @@ public partial class MainWindow
         {
             if (session != current || current.IsEnded)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             if (current.Aspire.FindService(selection) is { } running && current.Aspire.FindApp(selection.AppHostPath) is { } app)
             {
@@ -501,8 +501,7 @@ public partial class MainWindow
             if (session == current && !current.IsEnded)
             {
                 Aspire.Refresh();
-                Say(debugging ? $"Debugging {selection.Resource.DisplayName} of {owner} from its start: its AppHost was asked to start it"
-                    : $"Running {selection.Resource.DisplayName} of {owner} without the debugger: its AppHost was asked to start it");
+                Say(debugging ? AspireWords.DebuggingFromStart(selection.Resource.DisplayName, owner) : AspireWords.RunningFromStart(selection.Resource.DisplayName, owner));
             }
             return null;
         }
@@ -621,7 +620,7 @@ public partial class MainWindow
         Containers.EngineState engine = await Engine.StateAsync(again: true, cancel: cancel);
         if (session != current || current.IsEnded)
         {
-            return Refusals.SolutionClosed.Shown;
+            return Refusals.SolutionClosed;
         }
         ShowAspireEngine(engine);
         FollowEngineForAspire(current);

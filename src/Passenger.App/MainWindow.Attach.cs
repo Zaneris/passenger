@@ -40,7 +40,7 @@ public partial class MainWindow
     {
         Add(A.AttachToProcess, ActionTitles.AttachToProcess, ActionGroups.Debug, _ => ShowAttachToProcess(), menu: ("Run", 0, 3));
         Add(A.ReattachToProcess, ActionTitles.ReattachToProcess, ActionGroups.Debug, context => IdeErrors.Observe(Reattach()),
-            _ => attachedTo.Count == 0 ? "Nothing has been attached to in this window: Attach to Process chooses a program" : null, ("Run", 0, 4));
+            _ => attachedTo.Count == 0 ? DebuggingWords.NothingAttached : null, ("Run", 0, 4));
     }
 
     /// <summary>Every .NET program a debugger can be attached to: this machine's, then those in running containers.</summary>
@@ -105,11 +105,11 @@ public partial class MainWindow
         UiThread.Check();
         if (process.WhyNot is { } why)
         {
-            return Refusals.Unattached(process.Program, why).Shown;
+            return Refusals.Unattached(process.Program, why);
         }
-        if (work.Begin(AppActions.AttachToProcess, $"Attaching to {process.Program}…") is not { } attaching)
+        if (work.Begin(AppActions.AttachToProcess, DebuggingWords.Attaching(process.Program)) is not { } attaching)
         {
-            return ActionWork.Busy(work.Of(AppActions.AttachToProcess)!).Shown;
+            return ActionWork.Busy(work.Of(AppActions.AttachToProcess)!);
         }
         using Working held = attaching;
         using IDisposable background = BackgroundWork.Scope();
@@ -126,11 +126,11 @@ public partial class MainWindow
             catch (Exception failed) when (failed is ContainerToolsException or ContainerCommandException or FileNotFoundException or OperationCanceledException or TimeoutException
                 or System.Text.Json.JsonException)
             {
-                return failed is OperationCanceledException ? $"Attaching to {name} was stopped" : $"Could not attach to {name}: {failed.Message}";
+                return failed is OperationCanceledException ? DebuggingWords.AttachingStopped(name) : DebuggingWords.CouldNotAttach(name, failed.Message);
             }
             if (target.WhyNot is { } blocked)
             {
-                return Refusals.Unattached(name, blocked).Shown;
+                return Refusals.Unattached(name, blocked);
             }
         }
         attachedTo.RemoveAll(p => Same(p, target));
@@ -145,7 +145,7 @@ public partial class MainWindow
         }
         if (refused is null && target.Note is { } known)
         {
-            Say($"Debugging {name}: {known}");
+            Say(DebuggingWords.DebuggingNoted(name, known));
         }
         return refused;
     }
@@ -231,12 +231,12 @@ public partial class MainWindow
     private async Task Reattach()
     {
         DotnetProcess last = attachedTo[^1];
-        using Working? looking = BeginWork(AppActions.ReattachToProcess, $"Looking for {last.Program} to attach to…");
+        using Working? looking = BeginWork(AppActions.ReattachToProcess, DebuggingWords.LookingToAttach(last.Program));
         if (looking is null)
         {
             return;
         }
-        status.Text = $"Looking for {last.Program} to attach to";
+        status.Text = DebuggingWords.LookingToAttachSaid(last.Program).Shown;
         IReadOnlyList<DotnetProcess> running = await AttachableAsync();
         List<DotnetProcess> candidates = running.FirstOrDefault(p => p.Id == last.Id && Same(p, last)) is { } same ? [same]
             : running.Where(p => Same(p, last)).ToList() is { Count: > 0 } alike ? alike
@@ -251,9 +251,9 @@ public partial class MainWindow
             looking.Tell(problem is null, problem ?? DebuggingWords.AttachedTo(only.Program));
             return;
         }
-        status.Text = candidates.Count == 0
-            ? $"Reattach to Process: no .NET process named {last.Program} is running{(last.Container is { } container ? $" in {container}" : string.Empty)}"
-            : $"Reattach to Process: {Numbers.Said(candidates.Count)} programs are named {last.Program}; choose one";
+        status.Text = (candidates.Count == 0
+            ? last.Container is { } container ? DebuggingWords.NoneRunningIn(last.Program, container) : DebuggingWords.NoneRunning(last.Program)
+            : DebuggingWords.SeveralNamed(candidates.Count, last.Program)).Shown;
         ShowAttachToProcess(last.Program);
     }
 

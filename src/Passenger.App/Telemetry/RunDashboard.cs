@@ -101,13 +101,13 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         {
             return plan with
             {
-                Notes = [.. plan.Notes, $"{plan.Name} sends its logs and traces where its own {Plural.Listed(elsewhere)} {Plural.Agreeing(elsewhere.Count, "says", "say")}, so Passenger's dashboard is not started for it"],
+                Notes = [.. plan.Notes, TelemetryWords.SendsElsewhere(plan.Name, Plural.Listed(Words.Names(elsewhere)), elsewhere.Count)],
             };
         }
         (RunDashboard? dashboard, string? why) = await StartAsync(plan.Name, engine, containers, folder, stateFolder, cancel);
         if (dashboard is null)
         {
-            return plan with { Notes = [.. plan.Notes, $"{plan.Name} runs without its logs and traces collected: {why}"] };
+            return plan with { Notes = [.. plan.Notes, TelemetryWords.Uncollected(plan.Name, why ?? string.Empty)] };
         }
         string named = Path.GetFileNameWithoutExtension(plan.Project ?? plan.ProgramName);
         OtlpEnvironment told = OtlpEnvironment.Of(dashboard.Grpc!, dashboard.Http!, dashboard.OtlpKey!, named, own)!;
@@ -117,16 +117,15 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         {
             environment[variable] = value;
         }
-        string sent = told.Elsewhere.Count == 0 ? "logs and traces" : Plural.Listed(told.Sent);
-        List<string> notes = [.. plan.Notes, $"{plan.Name}'s {sent} go to Aspire's dashboard ({dashboard.ProjectName}), which the Containers window's "
-            + "Telemetry tab and an agent's telemetry read"];
+        List<Words> notes = [.. plan.Notes, told.Elsewhere.Count == 0 ? TelemetryWords.GoToDashboard(plan.Name, dashboard.ProjectName)
+            : TelemetryWords.SentGoToDashboard(plan.Name, Plural.Listed(Words.Names(told.Sent)), dashboard.ProjectName)];
         if (told.Elsewhere.Count > 0)
         {
-            notes.Add($"The rest of what {plan.Name} sends goes where its own {Plural.Listed(told.Elsewhere)} {Plural.Agreeing(told.Elsewhere.Count, "says", "say")}, without the dashboard's key");
+            notes.Add(TelemetryWords.RestElsewhere(plan.Name, Plural.Listed(Words.Names(told.Elsewhere)), told.Elsewhere.Count));
         }
         if (told.Kept.Count > 0)
         {
-            notes.Add($"{plan.Name} keeps its own {Plural.Listed(told.Kept)}, as its environment sets");
+            notes.Add(TelemetryWords.KeepsOwn(plan.Name, Plural.Listed(Words.Names(told.Kept))));
         }
         return plan with { Environment = environment, Dashboard = dashboard, Notes = notes };
     }

@@ -21,7 +21,7 @@ public partial class MainWindow
     public string SnapshotFolder => profiler!.SnapshotFolder;
 
     private void AddProfiler() => profiler = new ProfilerCommands(new ProfilerParts(() => session, () => buildRun, Dock, actions!, Bottom.Run,
-        text => status.Text = text, () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
+        text => status.Text = text.Shown, () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
         ChooseProfiledAsync, ProfiledInContainerAsync, ShowInFileManager, (title, text, yes) => Confirm(title, text, yes), ProfileAspireAsync, ShowInTerminal));
 
     /// <summary>Profiles the chosen configuration as Profile does: null once it runs, else what stopped it.</summary>
@@ -39,7 +39,7 @@ public partial class MainWindow
 
     /// <summary>An agent's end of a run whose program the debugger holds paused: let go unread, and why; null when the
     /// program is not held.</summary>
-    public string? LetGoHeldProfile() => profiler!.LetGoHeld();
+    public Core.Words? LetGoHeldProfile() => profiler!.LetGoHeld();
 
     /// <summary>Get Memory Snapshot of the program being profiled; one given up by <paramref name="cancel"/> (an agent's) is
     /// said so, and the tools taking it in a container are ended.</summary>

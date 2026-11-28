@@ -38,7 +38,12 @@ public partial class MainWindow
             // A game whose GDScript Godot reloads as each file is saved takes its edits as they are saved.
             if (UnsavedGameScripts() is { Count: > 0 } unsaved)
             {
-                IdeErrors.Observe(WorkingAsync(AppActions.ApplyHotReloadChanges, DebuggingWords.SavingGameScripts, async () => (true, status.Text = await SaveGameScriptsAsync(unsaved))));
+                IdeErrors.Observe(WorkingAsync(AppActions.ApplyHotReloadChanges, DebuggingWords.SavingGameScripts, async () =>
+                {
+                    Words saved = await SaveGameScriptsAsync(unsaved);
+                    status.Text = saved.Shown;
+                    return (true, saved);
+                }));
             }
             // A container run's services take the edits through their debuggers, Run's app without dotnet watch its XAML.
             else if (session.Debug.HotReload is not null || session.Debug.Running.Count > 0 || session.Debug.IsDebugging || RunXamlEdited)
@@ -51,7 +56,7 @@ public partial class MainWindow
                 IdeErrors.Observe(WorkingAsync(AppActions.ApplyHotReloadChanges, DebuggingWords.ApplyingHotReload, async () =>
                     await SaveForWatchAsync(TimeSpan.Zero) is { } outcome
                         ? (outcome.Result is HotReloadResult.Applied or HotReloadResult.NothingToApply, outcome.Said)
-                        : (true, status.Text ?? "Hot Reload: saved for dotnet watch to apply")));
+                        : (true, savedForWatch ?? DebuggingWords.SavedForWatch)));
             }
         }, _ => Untrusted() is { } untrusted ? untrusted
             : session.Debug.Running.Count > 0 || UnsavedGameScripts().Count > 0 ? null
@@ -60,8 +65,8 @@ public partial class MainWindow
             : RunXamlEdited ? null
             : buildRun.IsRunning && session.RunPlan is { GodotEditor: true } editor ? GodotEditorRunsWithout(editor.Name)
             : ScriptsReloadAsSaved() is { } saved ? saved
-            : buildRun.IsRunning ? $"This program runs without Hot Reload: Run it with Hot Reload on ({SettingsDialog.PlaceOfPage(SettingsDialog.HotReloadPage)}), or Debug it"
-            : $"Nothing runs: Debug the program, or Run it with Hot Reload on ({SettingsDialog.PlaceOfPage(SettingsDialog.HotReloadPage)})", ("Run", 0, 9));
+            : buildRun.IsRunning ? DebuggingWords.RunsWithoutHotReload(SettingsDialog.PlaceOfPage(SettingsDialog.HotReloadPage))
+            : DebuggingWords.NothingRunsForHotReload(SettingsDialog.PlaceOfPage(SettingsDialog.HotReloadPage)), ("Run", 0, 9));
         // What dotnet watch says from now is of the save, not of the one followed.
         Editors.Opened += (_, document) => document.Saved += (_, _) => UnfollowWatch();
         // A GDScript file saved reaches the Godot game that runs it with Hot Reload.
@@ -198,16 +203,14 @@ public partial class MainWindow
 
     /// <summary>The words dotnet watch says an apply came to with, on a line of its own that begins "dotnet watch" (as Run
     /// starts it, its emojis suppressed), what each means, and what it came to.</summary>
-    private static readonly (string Words, string Said, HotReloadResult Result)[] WatchSays =
+    private static readonly (string Words, Words Said, HotReloadResult Result)[] WatchSays =
     [
-        ("changes applied", "Hot Reload: dotnet watch applied the changes", HotReloadResult.Applied),
-        ("No managed code changes to apply", "Hot Reload: no managed code changes to apply", HotReloadResult.NothingToApply),
-        ("Restart is needed to apply the changes", "Hot Reload: dotnet watch is restarting the application to apply the changes", HotReloadResult.RestartNeeded),
-        ("Attempted to invoke a deleted method implementation",
-            "Hot Reload: the program called a method as it was before the edit changed its signature: dotnet watch is restarting the application to apply the changes",
-            HotReloadResult.RestartNeeded),
-        ("Restarting application", "Hot Reload: dotnet watch is restarting the application to apply the changes", HotReloadResult.RestartNeeded),
-        ("Unable to apply changes due to compilation errors", "Hot Reload: dotnet watch could not apply the changes: the code does not compile", HotReloadResult.Errors),
+        ("changes applied", DebuggingWords.WatchApplied, HotReloadResult.Applied),
+        ("No managed code changes to apply", DebuggingWords.WatchNothingToApply, HotReloadResult.NothingToApply),
+        ("Restart is needed to apply the changes", DebuggingWords.WatchRestarting, HotReloadResult.RestartNeeded),
+        ("Attempted to invoke a deleted method implementation", DebuggingWords.WatchDeletedMethodCalled, HotReloadResult.RestartNeeded),
+        ("Restarting application", DebuggingWords.WatchRestarting, HotReloadResult.RestartNeeded),
+        ("Unable to apply changes due to compilation errors", DebuggingWords.WatchDoesNotCompile, HotReloadResult.Errors),
     ];
 
     /// <summary>The variable that gives <see cref="WatchSaysLater"/> in milliseconds.</summary>
@@ -222,6 +225,9 @@ public partial class MainWindow
 
     /// <summary>Ends following what dotnet watch says of the last save made for it; null when none is followed.</summary>
     private Action? unfollowWatch;
+
+    /// <summary>What the status bar said as the last save for dotnet watch was made, before dotnet watch said anything of it.</summary>
+    private Words? savedForWatch;
 
     private void UnfollowWatch()
     {
@@ -241,10 +247,12 @@ public partial class MainWindow
         // Before the following begins, which this save would end.
         if (await Editors.SaveAllLandedAsync(null, CancellationToken.None) is { } unsaved)
         {
-            status.Text = $"Hot Reload: {unsaved}";
+            savedForWatch = DebuggingWords.HotReloadUnsaved(unsaved);
+            status.Text = savedForWatch.Shown;
             return null;
         }
-        status.Text = "Hot Reload: saved for dotnet watch to apply";
+        savedForWatch = DebuggingWords.SavedForWatch;
+        status.Text = savedForWatch.Shown;
         ProjectSession current = session;
         ProcessRunner run = current.Runner;
         TaskCompletionSource said = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -297,13 +305,13 @@ public partial class MainWindow
     }
 
     /// <summary>What a line of dotnet watch's says an apply came to, or null: the program's own lines are never its.</summary>
-    private static (string Said, HotReloadResult Result)? WatchMeant(string line)
+    private static (Words Said, HotReloadResult Result)? WatchMeant(string line)
     {
         if (!line.StartsWith("dotnet watch", StringComparison.Ordinal))
         {
             return null;
         }
-        foreach ((string words, string meaning, HotReloadResult result) in WatchSays)
+        foreach ((string words, Words meaning, HotReloadResult result) in WatchSays)
         {
             if (line.Contains(words, StringComparison.Ordinal))
             {
@@ -321,7 +329,7 @@ public partial class MainWindow
     /// restart made as <paramref name="restart"/> says; null when one is under way already.</summary>
     internal async Task<HotReloadApplied?> ApplyHotReloadAsync(HotReloadRestart restart)
     {
-        if (work.Begin(AppActions.ApplyHotReloadChanges, "Applying Hot Reload changes…", stoppable: false) is not { } working)
+        if (work.Begin(AppActions.ApplyHotReloadChanges, DebuggingWords.ApplyingHotReload, stoppable: false) is not { } working)
         {
             return null;
         }
@@ -362,16 +370,16 @@ public partial class MainWindow
 
     /// <summary>Saves a game's unsaved scripts, their writes landed, as Save All saves: Godot reloads each in the game as it
     /// is saved. What came of it, in words.</summary>
-    internal async Task<string> SaveGameScriptsAsync(IReadOnlyList<OpenDocument> scripts)
+    internal async Task<Words> SaveGameScriptsAsync(IReadOnlyList<OpenDocument> scripts)
     {
         UiThread.Check();
-        string game = session.Games.FirstOrDefault(g => g.ReloadsScripts)?.Name ?? "the game";
+        Words game = session.Games.FirstOrDefault(g => g.ReloadsScripts)?.Name is { } name ? Words.Verbatim(name) : DebuggingWords.TheGame;
         List<string> refused = [.. scripts.Where(script => !Editors.Save(script)).Select(script => script.Name)];
         string? unlanded = await EditorArea.LandedAsync(null, CancellationToken.None);
         List<string> saved = [.. scripts.Select(script => script.Name).Except(refused)];
         return refused.Count > 0 || unlanded is not null
-            ? $"Not every script of {game} was saved, so not every edit reaches it: {unlanded ?? $"{Plural.Listed(refused)} could not be saved"}"
-            : $"Saved {Plural.Listed(saved)}: Godot reloads {Plural.Agreeing(saved.Count, "it", "them")} in {game}";
+            ? DebuggingWords.ScriptsNotAllSaved(game, unlanded is not null ? Words.Verbatim(unlanded) : DebuggingWords.CouldNotBeSaved(Plural.Listed(Words.Names(refused))))
+            : DebuggingWords.ScriptsSaved(Plural.Listed(Words.Names(saved)), saved.Count, game);
     }
 
     /// <summary>The restart for edits Hot Reload could not apply, as an agent asks it: never the question, which is the
@@ -526,7 +534,7 @@ public partial class MainWindow
                 return false;
             }
         }
-        status.Text = "Restarting application to apply changes…";
+        status.Text = DebuggingWords.RestartingToApply.Shown;
         tab.Console.Append("Hot Reload: Restarting application to apply changes…\n");
         if (tab.RestartFor is { } restart)
         {

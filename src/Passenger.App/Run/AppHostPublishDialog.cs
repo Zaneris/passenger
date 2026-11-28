@@ -90,7 +90,7 @@ public sealed class AppHostPublishDialog : IdeWindow
     public bool IsReadingSteps { get; private set; }
 
     /// <summary>The steps offered, publish first, each with why it cannot run here; null where it can.</summary>
-    public IReadOnlyList<(string Name, string? WhyNot)> Steps =>
+    public IReadOnlyList<(string Name, Words? WhyNot)> Steps =>
         [(AppHostPipeline.Publish, null), .. (offer?.Steps ?? []).Select(step => (step.Name, step.WhyNot))];
 
     /// <summary>What the dialog says of the steps: the one chosen's words, why none are offered, or why each refused is.</summary>
@@ -178,7 +178,7 @@ public sealed class AppHostPublishDialog : IdeWindow
             + string.Join(' ', AppHostPipeline.RunArguments(step?.Name ?? AppHostPipeline.Publish, Destination is null ? at : Path.GetRelativePath(open, Destination))
                 .Select(ChildProcesses.Quote));
         IEnumerable<string> refused = (offer?.Steps ?? []).Where(s => s.Missing is not null).GroupBy(s => s.Missing!)
-            .Select(same => DeployLogins.Said([.. same.Select(s => s.Name)], same.Key));
+            .Select(same => DeployLoginWords.Of([.. same.Select(s => s.Name)], same.Key).Shown);
         string chosenSaid = (step is null ? PublishWords : step.Description ?? $"Runs {step.Name} and the steps it runs after, as the AppHost declares them").TrimEnd('.');
         stepSaid.Text = IsReadingSteps ? $"{chosenSaid}. Reading its deploy steps…"
             : offer?.Problem is { } none ? $"{chosenSaid}. No deploy steps: {none}"

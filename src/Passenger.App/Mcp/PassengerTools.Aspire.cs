@@ -146,7 +146,7 @@ public sealed partial class PassengerTools
         bool unstarted = resource is not null && app.IsLeftUnstarted(resource);
         RunResult answer = ResourceAnswer(name, app.Name, "Resources", resource is null ? null : StandingOf(app, resource),
             [.. resources.Where(shown => !shown.IsHidden)
-                .Select(shown => StandingOf(app, shown))], app.Notes, output, waitSeconds,
+                .Select(shown => StandingOf(app, shown))], [.. app.Notes.Select(n => n.English)], output, waitSeconds,
             unstarted ? $"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy}" : null);
         if (AspireStates.IsFailed(resource?.State) && !unstarted)
         {

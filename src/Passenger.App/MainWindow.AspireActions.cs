@@ -27,7 +27,7 @@ public partial class MainWindow
                 return (true, Aspire.Status);
             }));
         },
-            c => NeedsAspire(c) ?? (Aspire.SelectedApp is null ? "No Aspire AppHost is selected" : null));
+            c => NeedsAspire(c) ?? (Aspire.SelectedApp is null ? AspireWords.NoAppHostSelected : null));
         // A resource's Debug, Attach, Run without Debugger and Profile are every run of services' (AddServiceActions).
         Add(A.AspireCommand, ActionTitles.AspireCommand, ActionGroups.Aspire, context =>
         {
@@ -46,9 +46,9 @@ public partial class MainWindow
         }, NeedsAspireResource);
         Add(A.AspireLogFind, ActionTitles.AspireLogFind, ActionGroups.Aspire, _ => { ShowToolWindow(ToolWindowIds.Aspire); Aspire.ShowPage(RunWindows.LogTab); AspireWindow.OpenFind(); }, NeedsAspire);
         Add(A.AspireShowTrace, ActionTitles.AspireShowTrace, ActionGroups.Aspire, _ => { ShowToolWindow(ToolWindowIds.Aspire); AspireWindow.ShowSelectedTrace(); },
-            c => NeedsAspire(c) ?? (aspireView?.Telemetry.SelectedLog is { TraceId.Length: > 0 } ? null : "No log with a trace is selected"));
+            c => NeedsAspire(c) ?? (aspireView?.Telemetry.SelectedLog is { TraceId.Length: > 0 } ? null : Telemetry.TelemetryWords.NoLogWithTrace));
         Add(A.AspireShowRelatedLogs, ActionTitles.AspireShowRelatedLogs, ActionGroups.Aspire, _ => { ShowToolWindow(ToolWindowIds.Aspire); AspireWindow.ShowRelatedLogs(); },
-            c => NeedsAspire(c) ?? (aspireView?.Telemetry is { SelectedTrace: not null, SelectedSpan: not null } ? null : "No trace span is selected"));
+            c => NeedsAspire(c) ?? (aspireView?.Telemetry is { SelectedTrace: not null, SelectedSpan: not null } ? null : Telemetry.TelemetryWords.NoTraceSpan));
         foreach (string page in AspireModel.Pages)
         {
             // Details is the chosen resource's, beside every resource listed; each found by its tab's former name too, Stats by what it charts.
@@ -93,7 +93,7 @@ public partial class MainWindow
             {
                 IdeErrors.Observe(CopyAsync(flowchart, AspireWords.CopiedGraph(aspireView.Graph.Nodes.Count)));
             }
-        }, c => NeedsAspire(c) ?? (aspireView?.Graph.Nodes.Count is > 0 ? null : "The Aspire graph shows no resources"), words: ["Export Aspire Graph as Mermaid"]);
+        }, c => NeedsAspire(c) ?? (aspireView?.Graph.Nodes.Count is > 0 ? null : AspireWords.GraphShowsNone), words: ["Export Aspire Graph as Mermaid"]);
         Add(A.AspireOpenLink, ActionTitles.AspireOpenLink, ActionGroups.Aspire, _ =>
         {
             if (Aspire.TakePendingLink() is { Scheme: "http" or "https" } link)
@@ -112,18 +112,18 @@ public partial class MainWindow
                 GoToAspireSource(new FileLink(source, new Passenger.Text.TextPosition(0, 0)));
             }
         },
-            c => NeedsAspire(c) ?? (Aspire.SelectedResource?.Source is { } source && Path.IsPathFullyQualified(source) ? null : "No resource source is selected"));
+            c => NeedsAspire(c) ?? (Aspire.SelectedResource?.Source is { } source && Path.IsPathFullyQualified(source) ? null : AspireWords.NoSourceSelected));
         Add(A.AspireContainer, ActionTitles.AspireContainer, ActionGroups.Aspire, _ =>
         {
             if (Aspire.SelectedContainerId is { } id)
             {
                 Aspire.SelectContainer?.Invoke(id);
             }
-        }, c => NeedsAspire(c) ?? (Aspire.SelectedContainerId is null ? "No container resource is selected"
-            : Aspire.SelectContainer is null ? "Container selection is unavailable" : null));
+        }, c => NeedsAspire(c) ?? (Aspire.SelectedContainerId is null ? AspireWords.NoContainerSelected
+            : Aspire.SelectContainer is null ? AspireWords.ContainerSelectionUnavailable : null));
     }
 
-    private Words? NeedsAspireResource(ActionContext context) => NeedsAspire(context) ?? (Aspire.Selection is null ? "No Aspire resource is selected" : null);
+    private Words? NeedsAspireResource(ActionContext context) => NeedsAspire(context) ?? (Aspire.Selection is null ? AspireWords.NoResourceSelected : null);
 
     /// <summary>Why an action of the Aspire window cannot run: the window serves nothing in the open folder.</summary>
     private Words? NeedsAspire(ActionContext _) => Unserved(ToolWindowIds.Aspire);

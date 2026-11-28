@@ -430,7 +430,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         if (https.OverHttp is { } note)
         {
-            app.Notes.Add(note.Shown);
+            app.Notes.Add(note);
         }
         foreach (string line in said)
         {
@@ -502,7 +502,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 {
                     if (await Task.WhenAny(pending, app.Runner.Ended).WaitAsync(connecting.Token) != pending)
                     {
-                        throw new LaunchException("The AppHost exited before it became ready. Read its AppHost console in the Aspire window.");
+                        throw new LaunchException(AspireWords.ExitedBeforeReady);
                     }
                     app.Interactions = await pending;
                     connecting.Token.ThrowIfCancellationRequested();
@@ -638,7 +638,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         if (!WebAddress.OnThisMachine(endpoint) || endpoint.Scheme is not ("http" or "https"))
         {
-            throw new LaunchException("Aspire's resource service must use a loopback HTTP or HTTPS endpoint");
+            throw new LaunchException(AspireWords.LoopbackOnly);
         }
         app.ResourceServiceEndpoint = endpoint;
         app.ResourceServiceKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -650,7 +650,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     /// it, as it said (<see cref="TakenPorts"/>): another program's socket in the moment between the choice and the bind,
     /// which on Windows any socket on the port is. It is started again on another, a few times at most.</summary>
     private sealed class ResourceServicePortTaken(int port, string said)
-        : LaunchException($"The AppHost's resource service could not listen on port {port}, which another program took as the AppHost started: {said}")
+        : LaunchException(AspireWords.PortTaken(port.ToString(System.Globalization.CultureInfo.InvariantCulture), said))
     {
         public const int Tries = 3;
 
@@ -802,13 +802,13 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         {
             if (configuration.Program.Length > 0)
             {
-                throw new LaunchException("Owned Aspire AppHosts must launch the project's built target; clear Exe path");
+                throw new LaunchException(AspireWords.LaunchBuiltTarget);
             }
             return await LaunchPlan.ResolveAsync(configuration, workspace.Projects, configured, stateFolder, cancellation);
         }
         if (configuration.Program.Length > 0 || configuration.Framework.Length > 0)
         {
-            throw new LaunchException("Single-file AppHosts use the framework declared in the file; clear Exe path and Target framework");
+            throw new LaunchException(AspireWords.FileFramework);
         }
         string folder = Path.GetDirectoryName(configuration.Project)!;
         // What it reads of the disk (the file, its folder, its launch profile) is read off the UI thread.
@@ -816,7 +816,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         {
             if (!AspireAppHosts.IsSingleFile(configuration.Project))
             {
-                throw new LaunchException($"The selected C# file names neither {Passenger.Host.AspireHosts.Sdk} nor {Passenger.Host.AspireHosts.Package} in its directives, so it is no Aspire AppHost");
+                throw new LaunchException(AspireWords.NoAppHostDirective(Passenger.Host.AspireHosts.Sdk, Passenger.Host.AspireHosts.Package));
             }
             if (AspireAppHosts.SingleFileWhyNot(configuration.Project, Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)) is { } unsupported)
             {
@@ -839,14 +839,14 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         string target = evaluated.Property(Passenger.Host.CarriedProperties.TargetPath) ?? string.Empty;
         if (!evaluated.Succeeded || !Path.IsPathFullyQualified(target) || !await BackgroundWork.Run(() => File.Exists(target), cancellation))
         {
-            throw new LaunchException($"MSBuild could not resolve the built single-file AppHost {Passenger.Host.CarriedProperties.TargetPath}");
+            throw new LaunchException(AspireWords.TargetUnresolved(Passenger.Host.CarriedProperties.TargetPath));
         }
         string Expand(string value)
         {
             string expanded = Environment.ExpandEnvironmentVariables(value.Replace($"$({MSBuildNames.ProjectDir})", folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
             if (expanded.Contains("$(", StringComparison.Ordinal))
             {
-                throw new LaunchException($"Single-file AppHosts support the {MSBuildNames.ProjectDir} macro, not MSBuild output properties");
+                throw new LaunchException(AspireWords.FileMacro(MSBuildNames.ProjectDir));
             }
             return expanded;
         }
@@ -871,7 +871,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     {
         if (configuration.Program.Length > 0 || configuration.Framework.Length > 0 || configuration.LaunchProfile.Length > 0)
         {
-            throw new LaunchException($"{Path.GetFileName(configuration.Project)} runs through the aspire CLI, which reads its launch profile itself: clear Exe path, Target framework and Launch profile");
+            throw new LaunchException(AspireWords.RunsThroughCli(Path.GetFileName(configuration.Project)));
         }
         string? given = Cli;
         (string? cli, Dictionary<string, string> environment) = await BackgroundWork.Run(() => (given ?? Programs.Command("aspire"), AspireAppHosts.CliProfile(configuration.Project)),
@@ -905,13 +905,13 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         if (profiles.FirstOrDefault(profile => configuration.LaunchProfile.Length == 0 || profile.Name == configuration.LaunchProfile) is not { } chosen)
         {
             return configuration.LaunchProfile.Length == 0 ? configuration
-                : throw new LaunchException($"Launch profile {configuration.LaunchProfile} was not found");
+                : throw new LaunchException(AspireWords.ProfileNotFound(configuration.LaunchProfile));
         }
         // A profile naming no command runs the AppHost itself.
         LaunchProfile profile = chosen.Command is null ? chosen with { Command = LaunchProfile.ProjectCommand } : chosen;
         if (!profile.RunsProject)
         {
-            throw new LaunchException("Single-file AppHosts require a Project launch profile");
+            throw new LaunchException(AspireWords.FileProfileKind);
         }
         Dictionary<string, string> environment = profile.Environment();
         environment.TryAdd(LaunchProfile.NameVariable, chosen.Name);
@@ -985,7 +985,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         cancellation.ThrowIfCancellationRequested();
         if (app.Stopping || workspace.IsEnded || disposed || app.Resources.Count >= 200)
         {
-            throw new LaunchException("The Aspire app is stopping or its service limit was reached");
+            throw new LaunchException(AspireWords.StoppingOrLimit);
         }
         string path = PathNames.Canonical(request.ProjectPath);
         if (Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase))
@@ -996,12 +996,12 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         bool referenced = workspace.Projects.Any(project => project.ProjectReferences.Any(reference => PathNames.Same(reference, path)));
         if (!WorkspaceModel.IsProject(path))
         {
-            throw new LaunchException("DCP requested a project outside this workspace and its project references");
+            throw new LaunchException(AspireWords.OutsideWorkspace);
         }
         // One the folder holds, or reaches as its solution's and its AppHosts' projects beside it (lent its trust), or one referenced.
         if (known is null && !referenced && !workspace.Reaches(path))
         {
-            string refused = workspace.WhyNotReached(path);
+            Words refused = workspace.WhyNotReached(path);
             Say(app, refused);
             throw new LaunchException(refused);
         }
@@ -1016,7 +1016,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             LoadingVariables.WhyNot(request.Environment.Select(variable => (variable.Name, variable.Value)), own)), cancellation);
         if (!exists)
         {
-            throw new LaunchException("DCP requested a project outside this workspace and its project references");
+            throw new LaunchException(AspireWords.OutsideWorkspace);
         }
         if (loads is not null)
         {
@@ -1024,7 +1024,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         if (app.Stopping || workspace.IsEnded || disposed)
         {
-            throw new LaunchException("The Aspire app is stopping or its service limit was reached");
+            throw new LaunchException(AspireWords.StoppingOrLimit);
         }
         RunConfiguration configuration = profile is null
             ? new RunConfiguration { Name = project.Name, Project = path, WorkingDirectory = RunConfiguration.DotnetRunFolder }
@@ -1060,7 +1060,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         cancellation.ThrowIfCancellationRequested();
         if (app.Stopping || workspace.IsEnded || app.Resources.Count >= 200)
         {
-            throw new LaunchException("The Aspire application ended or reached its service limit during launch");
+            throw new LaunchException(AspireWords.EndedDuringLaunch);
         }
         if (UnseenApps.WhyNot(plan, "run") is { } seen)
         {
@@ -1135,7 +1135,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             // The run of services' one attach to this start, whose session (or recording) lets it go: a Functions app's to its worker.
             if (held is { } purpose && (request.Functions && (resource.Worker = await FunctionsHost.StartedWorkerAsync(resource.ProcessId ?? throw new LaunchException(BuildRunController.StoppedStarting(serviceName)), cancellation)) is null
                 ? FunctionsHost.NoWorker
-                : await (AttachStart ?? throw new LaunchException("The debugger is unavailable"))(app, resource, purpose, cancellation)) is { } unattached)
+                : await (AttachStart ?? throw new LaunchException(AspireWords.DebuggerUnavailable))(app, resource, purpose, cancellation)) is { } unattached)
             {
                 if (purpose == RunStart.Profile)
                 {
@@ -1152,8 +1152,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 {
                     await LetGoAsync(resource.ProcessId);
                 }
-                Say(app, $"{serviceName} of {app.Name} runs without the debugger, which could not attach: {unattached}"
-                    + (request.Functions ? "; func was started again, its worker not held for one" : string.Empty));
+                Say(app, request.Functions ? AspireWords.RunsUndebuggedFunc(serviceName, app.Name, unattached) : AspireWords.RunsUndebugged(serviceName, app.Name, unattached));
             }
             cancellation.ThrowIfCancellationRequested();
             if (profiling)
@@ -1212,12 +1211,12 @@ public sealed partial class AspireController(ProjectSession workspace, string st
 
     /// <summary>What a service's start says of itself the person is to hear, said in the window: a service held at its start
     /// for a debugger that could not reach it, which then runs on unheld; a start refused before it began.</summary>
-    public event EventHandler<string>? Said;
+    public event EventHandler<Words>? Said;
 
     /// <summary>Says what a service's start says of itself (<see cref="Said"/>), written in its AppHost's console too.</summary>
-    private void Say(AspireAppRun app, string said)
+    private void Say(AspireAppRun app, Words said)
     {
-        app.Console.Append(said + "\n", error: true);
+        app.Console.Append(said.English + "\n", error: true);
         Said?.Invoke(this, said);
     }
 

@@ -513,7 +513,7 @@ public sealed partial class DebugController : IDisposable
         : Reloaded.App?.Xaml is { Changed: true } ? null
         : Reloaded.Session.Engine == DebugEngine.WebAssembly ? BrowserReload
         : hotReload is null ? (Reloaded.Session.Engine == DebugEngine.GDScript ? ReloadedAsSaved ?? LaunchedWithout
-            : Reloaded.Session.Attached ? "Hot Reload applies changes to a program the debugger launched, not to one it attached to"
+            : Reloaded.Session.Attached ? DebuggingWords.HotReloadNotAttached
             : LaunchedWithout)
         : hotReload.WhyNot);
 
@@ -738,7 +738,7 @@ public sealed partial class DebugController : IDisposable
             ? await reload.ApplyAsync()
             : null;
         HotReloadOutcome? markup = xaml is null ? null : await xaml.ApplyAsync(paused: (target as DebugTab)?.Session?.State == DebugState.Paused);
-        return HotReloadOutcome.Both(code, markup) ?? new HotReloadOutcome(HotReloadResult.Failed, $"{target.Name} is not debugged with Hot Reload");
+        return HotReloadOutcome.Both(code, markup) ?? new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.NotDebuggedWithHotReload(target.Name));
     }
 
     /// <summary>A .NET MAUI app's edits applied, its XAML with its C# in one update (MAUI's source generator writes the XAML's
@@ -1391,9 +1391,9 @@ public sealed partial class DebugController : IDisposable
         {
             shown.Append($"{notDebugged}\n");
         }
-        foreach (string note in plan?.Notes ?? [])
+        foreach (Words note in plan?.Notes ?? [])
         {
-            shown.Append($"{note}\n");
+            shown.Append($"{note.English}\n");
         }
         Message?.Invoke(this, $"Debugging {name}");
         DebugSession? starting = null;
@@ -2126,7 +2126,7 @@ public sealed partial class DebugController : IDisposable
         Add(AppActions.Pause, ActionTitles.Pause, (d, c) => IdeErrors.Observe(d.Session!.PauseAsync()),
             (d, _) => d.NotLive() ?? d.Session!.State switch
             {
-                DebugState.Paused => "The program is paused already",
+                DebugState.Paused => DebuggingWords.PausedAlready,
                 DebugState.Starting => StillStarting,
                 _ => null,
             }, new("Run", 1, 1));
@@ -2142,7 +2142,7 @@ public sealed partial class DebugController : IDisposable
         {
             (string path, int line) = d.executionPoint!.Value;
             d.Navigate?.Invoke(d, (path, new TextPosition(d.Current(path, line), 0)));
-        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null ? "Where the program is paused has no source" : null), new("Run", 1, 8));
+        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null ? DebuggingWords.PausedWithoutSource : null), new("Run", 1, 8));
         Add(AppActions.Evaluate, ActionTitles.Evaluate, (d, c) => d.view.FocusEvaluate(c.Symbol ?? string.Empty), (d, _) => d.NotPaused(), new("Run", 1, 9));
         Add(AppActions.AddToWatches, ActionTitles.AddToWatches, (d, c) => IdeErrors.Observe(d.Evaluate(c.Symbol!, watch: true)),
             (d, c) => d.NotPaused() ?? (c.Symbol is { Length: > 0 } ? null : Refusals.NoExpression), null);
@@ -3738,12 +3738,12 @@ public sealed partial class DebugController : IDisposable
         UiThread.Check();
         if (Session is not { State: DebugState.Paused } session || (within ?? frame) is not { } current)
         {
-            Message?.Invoke(this, $"{VariablesList.RunWithThreads}: {NotPaused() ?? Refusals.NotPaused}");
+            Message?.Invoke(this, SharedWords.Refused(VariablesList.RunWithThreads, NotPaused() ?? Refusals.NotPaused).Shown);
             return;
         }
         if (node.Expression is not { } expression)
         {
-            Message?.Invoke(this, $"{VariablesList.RunWithThreads}: {node.NoExpression}");
+            Message?.Invoke(this, SharedWords.Refused(VariablesList.RunWithThreads, node.NoExpression ?? Refusals.NoExpression).Shown);
             return;
         }
         // Held until the row is in, so a picture taken after the choice shows what it read.

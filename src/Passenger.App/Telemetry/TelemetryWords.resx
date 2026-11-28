@@ -108,4 +108,36 @@
     <value>{name}, process {process}{container, select, true { in its container} other {}}: read every second</value>
     <comment>The Stats page's words once the program's metrics are read; {process} is its id.</comment>
   </data>
+  <data name="NoLogWithTrace" xml:space="preserve">
+    <value>No log with a trace is selected</value>
+    <comment>Show Trace refused: the log chosen carries no trace.</comment>
+  </data>
+  <data name="NoTraceSpan" xml:space="preserve">
+    <value>No trace span is selected</value>
+    <comment>Show Related Logs refused: no span of a trace is chosen.</comment>
+  </data>
+  <data name="SendsElsewhere" xml:space="preserve">
+    <value>{name} sends its logs and traces where its own {variables} {count, plural, one {says} other {say}}, so Passenger's dashboard is not started for it</value>
+    <comment>A run's note: the program's own OpenTelemetry variables send its telemetry elsewhere.</comment>
+  </data>
+  <data name="Uncollected" xml:space="preserve">
+    <value>{name} runs without its logs and traces collected: {why}</value>
+    <comment>A run's note: Passenger's dashboard did not start, and why.</comment>
+  </data>
+  <data name="GoToDashboard" xml:space="preserve">
+    <value>{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</value>
+    <comment>A run's note: its telemetry goes to Passenger's dashboard.</comment>
+  </data>
+  <data name="SentGoToDashboard" xml:space="preserve">
+    <value>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</value>
+    <comment>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</comment>
+  </data>
+  <data name="RestElsewhere" xml:space="preserve">
+    <value>The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</value>
+    <comment>A run's note: the rest of its telemetry goes where its own variables say.</comment>
+  </data>
+  <data name="KeepsOwn" xml:space="preserve">
+    <value>{name} keeps its own {variables}, as its environment sets</value>
+    <comment>A run's note: the program keeps its own OpenTelemetry variables.</comment>
+  </data>
 </root>

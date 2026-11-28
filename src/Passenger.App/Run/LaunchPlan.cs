@@ -133,7 +133,7 @@ public sealed partial record LaunchPlan
 
     /// <summary>What its start says of itself in the program's console as it begins: where its logs and traces go, a variable
     /// of its own kept, why none are collected.</summary>
-    public IReadOnlyList<string> Notes { get; init; } = [];
+    public IReadOnlyList<Words> Notes { get; init; } = [];
 
     /// <summary>The dashboard its program's logs and traces go to (its configuration's Collect logs and traces), which its
     /// start ends with the program; null where none was brought up.</summary>
@@ -510,7 +510,7 @@ public sealed partial record LaunchPlan
             Page = configuration.BrowserUrl.Length > 0 ? BrowserLaunch.Address(Expand(configuration.BrowserUrl)) : null,
             Web = WebOf(project, framework, properties, workspace, projects),
             Unseen = headless,
-            Notes = underDotnet is null ? [] : [$"{configuration.Name} runs as dotnet {System.IO.Path.GetFileName(target)}, not by its apphost: {underDotnet}"],
+            Notes = underDotnet is null ? [] : [LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet)],
             Device = device is { Kind: not Devices.TargetKind.ThisMachine } && configuration.Program.Length == 0 ? new Devices.DeviceLaunch(device, framework ?? project.TargetFrameworks[0]) : null,
             MacCatalyst = platform == Devices.TargetPlatform.MacCatalyst && configuration.Program.Length == 0
                 ? new Devices.MacCatalystLaunch(framework ?? project.TargetFrameworks[0]) : null,

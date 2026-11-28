@@ -188,7 +188,7 @@ public sealed class ContainerProfilingTests(ContainerProfilingTests.Spins.Built 
             Recording(window, container);
             Ui.Hold(TimeSpan.FromSeconds(2), "the profiler in the container to sample the debugged program");
             SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the snapshot of the debugged program", TimeSpan.FromMinutes(2));
-            Assert.True(read.Snapshot?.HotSpots.Any(h => h.Name.StartsWith("Hot.Spin", StringComparison.Ordinal)) == true, read.Message);
+            Assert.True(read.Snapshot?.HotSpots.Any(h => h.Name.StartsWith("Hot.Spin", StringComparison.Ordinal)) == true, read.Message.English);
 
             Assert.True(window.Perform(AppActions.Detach), "Detach could not run on the program in the container");
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugger to let go of the program in the container");

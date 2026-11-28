@@ -36,7 +36,7 @@ public sealed record ServiceProgram(int Id, AdapterPlace? Place, Profiler.Profil
 {
     public string? WhyNot { get; init; }
 
-    public IReadOnlyList<string> Notes { get; init; } = [];
+    public IReadOnlyList<Words> Notes { get; init; } = [];
 
     public string? Caveat { get; init; }
 
@@ -111,7 +111,7 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
 
     /// <summary>What the run said of itself as it came up (its notes: what serves HTTP, a service that runs without the
     /// debugger), which an agent's answer carries too.</summary>
-    public List<string> Notes { get; } = [];
+    public List<Words> Notes { get; } = [];
 
     /// <summary>The services that what came to attach to them could not reach as they last started, each with why (its
     /// program's <see cref="ServiceProgram.WhyNot"/>): they run on without it.</summary>
