@@ -81,7 +81,7 @@ public static class AdapterProgram
             Passenger.Debugger.Decompilation.SymbolCache.Held = AdapterEnvironment.HoldDecompile;
             _ = Passenger.Core.Waits.Scale;
         }
-        catch (FormatException error)
+        catch (Exception error) when (error is FormatException or ArgumentException)
         {
             Console.Error.WriteLine(error.Message);
             return 2;

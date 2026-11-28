@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Passenger.Core;
+using Passenger.Dap;
 
 namespace Passenger.Debugger.Relay;
 
@@ -101,10 +102,10 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
             _stream.Write(header);
             _stream.Write(said);
         }
-        byte[] hello = ReadFrame(out uint id) ?? throw new IOException("The relay closed before it said hello");
+        byte[] hello = ReadFrame(out uint id) ?? throw new LinkBrokenException(DebuggerWords.RelayClosedBeforeHello);
         if (id != 0 || hello[0] != 0x80)
         {
-            throw new IOException("The relay's first word was not its hello");
+            throw new LinkBrokenException(DebuggerWords.RelayNoHello);
         }
         ProcessId = BinaryPrimitives.ReadUInt32LittleEndian(hello.AsSpan(1));
         CorDebug = BinaryPrimitives.ReadUInt64LittleEndian(hello.AsSpan(5));
@@ -238,10 +239,10 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
         answer.Length - at >= 4 ? BinaryPrimitives.ReadInt32LittleEndian(answer.AsSpan(at)) : throw Refused($"its answer ends at byte {answer.Length}, short of a count");
 
     /// <summary>A call's answer no relay of Passenger's gives: the link ended (<see cref="Broken"/>), and the call failed.</summary>
-    private IOException Refused(string why)
+    private LinkBrokenException Refused(string why)
     {
         Broken(why);
-        return new IOException($"The app's relay is broken: {why}");
+        return new LinkBrokenException(DebuggerWords.RelayBroken(why));
     }
 
     public void Broken(string why)
@@ -356,7 +357,7 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
             told = _gone;
         }
         _events.CompleteAdding();
-        _pending.End(asked => new IOException($"The app's relay went away before it answered {asked}"));
+        _pending.End(asked => new LinkBrokenException(DebuggerWords.RelayWentAway(asked)));
         told?.Invoke();
     }
 
@@ -389,7 +390,7 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
         id = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(4));
         if (length is < 5 or > LongestFrame)
         {
-            throw new IOException($"The relay sent a frame of {length} bytes, which no frame of its is");
+            throw new LinkBrokenException(DebuggerWords.RelayFrameSize(length.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         byte[] body = new byte[length - 4];
         return Fill(body) ? body : null;

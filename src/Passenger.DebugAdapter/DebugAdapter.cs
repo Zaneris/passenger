@@ -152,7 +152,7 @@ public sealed class DebugAdapter
             }
             catch (InvalidOperationException refused)
             {
-                throw new DapException(DapCommands.ResolveMemory, refused.Message);
+                throw new DapException(DapCommands.ResolveMemory, DebuggerException.Of(refused));
             }
         });
         // Mark Object: an object known again at every stop and named by its label.
@@ -164,7 +164,7 @@ public sealed class DebugAdapter
             }
             catch (InvalidOperationException refused)
             {
-                throw new DapException(DapCommands.MarkObject, refused.Message);
+                throw new DapException(DapCommands.MarkObject, DebuggerException.Of(refused));
             }
         });
         connection.Handle<UnmarkObjectArguments>(DapCommands.UnmarkObject, arguments => Locked(() => debugger.UnmarkObject(arguments.Label)));
@@ -820,7 +820,7 @@ public sealed class DebugAdapter
         }
         catch (InvalidOperationException refused)
         {
-            throw new DapException(DapCommands.ReadMemory, refused.Message);
+            throw new DapException(DapCommands.ReadMemory, DebuggerException.Of(refused));
         }
     }
 

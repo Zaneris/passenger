@@ -672,7 +672,7 @@ public partial class ManagedDebugger
         {
             Cor.CORDBG_E_ILLEGAL_IN_OPTIMIZED_CODE => DebuggerWords.EvaluationInOptimizedCode,
             Cor.CORDBG_E_ILLEGAL_AT_GC_UNSAFE_POINT => DebuggerWords.EvaluationAtUnsafePoint,
-            _ => DebuggerWords.EvaluationWhereStopped(refused.Message),
+            _ => DebuggerWords.EvaluationWhereStopped(Words.Verbatim(refused.Message)),
         };
     }
 

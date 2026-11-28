@@ -1,5 +1,6 @@
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -18,7 +19,7 @@ public partial class ManagedDebugger
     {
         if (!_stopShown || EvalStatus.IsRunning || _expressionEvaluator is not { } evaluator)
         {
-            throw new InvalidOperationException("Pause the program to resolve an address");
+            throw new DebuggerException(DebuggerWords.PauseToResolve);
         }
         return evaluator.MemoryAddressAsync(expression, ContextOf(frameId));
     }
@@ -28,7 +29,7 @@ public partial class ManagedDebugger
     {
         if (!_stopShown || EvalStatus.IsRunning || _process is not { } process)
         {
-            throw new InvalidOperationException("Pause the program to read its memory");
+            throw new DebuggerException(DebuggerWords.PauseToRead);
         }
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(count, 4096);

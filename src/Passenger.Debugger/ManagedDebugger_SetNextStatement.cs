@@ -41,8 +41,7 @@ public partial class ManagedDebugger
         }
         if (target is not null && (target.Rewritten || (target.StartLine != line && RunsReplacedCode(function, version))))
         {
-            throw new InvalidOperationException($"Line {line} is not a statement of the code the paused method runs: Hot Reload changed the method, "
-                + "and it runs its code from before the change until it goes on into the new code");
+            throw new DebuggerException(DebuggerWords.LineInReplacedCode(line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         return target is null ? null : (target.StartLine, target.StartColumn, target.ILOffset);
     }
@@ -58,19 +57,19 @@ public partial class ManagedDebugger
     {
         if (!_threads.TryGetValue(threadId, out ThreadInfo? info) || TopFrame(info.Thread) is not ICorDebugILFrame frame)
         {
-            throw new InvalidOperationException("The thread is not stopped in managed code");
+            throw new DebuggerException(DebuggerWords.ThreadNotInManaged);
         }
         ICorDebugFunction function = frame.Function;
         if (FindModule(function.Module) is not { MetadataReader.HasSymbols: true } module
             || !module.MetadataReader.Points(function.Token, module.MetadataReader.VersionOf(frame)).Any(point => !point.IsHidden && point.Offset == ilOffset))
         {
-            throw new InvalidOperationException("The program cannot go on from there: no statement of the code the paused method runs begins there");
+            throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.NoStatementThere));
         }
         int safe = frame.TryCanSetIP(checked((uint)ilOffset));
         _logger?.Invoke($"Set Next Statement on thread {threadId} to IL_{ilOffset:X4}: the runtime says 0x{safe:X8}");
         if (safe is not (Cor.S_OK or FromPartWay))
         {
-            throw new InvalidOperationException($"The program cannot go on from there: {WhyNotThere(safe, info.Thread)}");
+            throw new DebuggerException(DebuggerWords.CannotGoOnThere(WhyNotThere(safe, info.Thread)));
         }
         frame.SetIP(ilOffset);
         ForgetReturnedValues();
@@ -85,19 +84,18 @@ public partial class ManagedDebugger
 
     /// <summary>Why the runtime will not move a thread to a place, in a person's words, by its answer to CanSetIP. A frame the
     /// runtime's own code runs above (<see cref="TopFrame"/>) is no leaf to it: at an exception, its dispatch.</summary>
-    private static string WhyNotThere(int answer, ICorDebugThread thread) => unchecked((uint)answer) switch
+    private static Core.Words WhyNotThere(int answer, ICorDebugThread thread) => unchecked((uint)answer) switch
     {
-        PartWayThrough => "the code there is part way through a statement, which would go on without what its start computes",
-        0x8013130E => "it is inside a finally block, which runs only as its try block is left",
-        0x8013130F or 0x8013131E => "the program is in a finally block, which must end first",
-        0x80131310 => "it is inside a catch block, which runs only for an exception it catches",
-        0x8013131F => "the program is in a catch block, which this system lets it leave only by its end",
-        0x8013131C => "it would enter or leave an exception filter",
-        0x80131333 => AtException,
-        0x80131311 when thread.TryGetCurrentException(out _) is Cor.S_OK => AtException,
-        0x80131311 => "the runtime's own code runs above the method, called from it",
-        _ => $"the runtime will not move the thread there (0x{answer:X8})",
+        PartWayThrough => DebuggerWords.PartWayThrough,
+        0x8013130E => DebuggerWords.IntoFinally,
+        0x8013130F or 0x8013131E => DebuggerWords.InFinally,
+        0x80131310 => DebuggerWords.IntoCatch,
+        0x8013131F => DebuggerWords.InCatch,
+        0x8013131C => DebuggerWords.AcrossFilter,
+        0x80131333 => DebuggerWords.AtException,
+        0x80131311 when thread.TryGetCurrentException(out _) is Cor.S_OK => DebuggerWords.AtException,
+        0x80131311 => DebuggerWords.RuntimeCodeAbove,
+        _ => DebuggerWords.WillNotMove(answer.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)),
     };
 
-    private const string AtException = "the thread is stopped at an exception being thrown";
 }

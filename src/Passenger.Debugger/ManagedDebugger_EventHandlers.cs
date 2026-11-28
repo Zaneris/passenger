@@ -212,9 +212,9 @@ public partial class ManagedDebugger
             {
                 // Its size is the program's word, so the image is read only as long as its headers lay it out, a piece at a time.
                 System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(corModule.TryGetSize(out uint size));
-                ICorDebugProcess process = _process ?? throw new InvalidOperationException("A module loaded before its process");
+                ICorDebugProcess process = _process ?? throw new UnreachableException("A module loaded before its process");
                 metadataReader = ModuleMetadataReader.TryLoadFromBytes(Relay.ModuleImages.Read(process, baseAddress.Value, size, out string? why)
-                    ?? throw new InvalidOperationException($"Its image in the program's memory is not read: {why}"));
+                    ?? throw new DebuggerException(DebuggerWords.ImageUnread(why ?? string.Empty)));
             }
             else
             {
@@ -222,7 +222,7 @@ public partial class ManagedDebugger
             }
             if (metadataReader is null)
             {
-                throw new InvalidOperationException("The module's PE metadata could not be read.");
+                throw new DebuggerException(DebuggerWords.ModuleMetadataUnread);
             }
 
             _logger?.Invoke(metadataReader.HasSymbols ? $"  Symbols loaded for {moduleName}" : $"  No symbols found for {moduleName}");

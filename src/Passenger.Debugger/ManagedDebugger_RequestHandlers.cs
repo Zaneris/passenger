@@ -125,7 +125,7 @@ public partial class ManagedDebugger
         catch (Exception error)
         {
             _logger?.Invoke($"Starting {launchInfo.Program} failed: {error}");
-            throw new InvalidOperationException($"Could not start {launchInfo.Program}: {error.Message}", error);
+            throw new DebuggerException(DebuggerWords.CouldNotStartProgram(launchInfo.Program, DebuggerException.Of(error)), error);
         }
         _launch = launch;
         _initialThreadId = launch.InitialThreadId;
@@ -159,10 +159,10 @@ public partial class ManagedDebugger
             _logger?.Invoke($"Taking hold of process {processId} failed: {error}");
             // A program that ended meanwhile is why, whatever the debugger was refused on the way.
             await Task.WhenAny(launchExit, Task.Delay(TimeSpan.FromMilliseconds(500)));
-            string ended = launchExit.IsCompletedSuccessfully && launchExit.Result is int code ? $" (the program had ended, with {ExitCodes.Said(code)})" : "";
+            Core.Words? ended = launchExit.IsCompletedSuccessfully && launchExit.Result is int code ? ExitCodes.Words(code) : null;
             // A program the debugger could not take hold of (not .NET, or failed first) is not left behind, held.
             launch.Kill();
-            throw new InvalidOperationException($"Could not take hold of process {processId} as it started: {error.Message}{ended}", error);
+            throw new DebuggerException(ended is { } gone ? DebuggerWords.NotHeldAsStartedEnded(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), DebuggerException.Of(error), gone) : DebuggerWords.NotHeldAsStarted(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), DebuggerException.Of(error)), error);
         }
         _isAttached = true;
         ConfigureExceptionCallbacks();
@@ -500,17 +500,17 @@ public partial class ManagedDebugger
         ArgumentNullException.ThrowIfNull(_process);
         if (!_threads.TryGetValue(threadId, out ThreadInfo? threadInfo))
         {
-            throw new InvalidOperationException($"The program has no thread {threadId} to step: it has ended");
+            throw new DebuggerException(DebuggerWords.NoThreadToStep(threadId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         // Held while the IDE shows a stop, even after an evaluation that could not be stopped (RunEvalAsync takes it back).
         if (_process.TryIsRunning(out bool running) is Cor.S_OK && running)
         {
-            throw new InvalidOperationException("The program is running, so it cannot step");
+            throw new DebuggerException(DebuggerWords.RunningNoStep);
         }
         ICorDebugThread thread = threadInfo.Thread;
         if (_stepper is not null || _stepAfterEvaluation is not null)
         {
-            throw new InvalidOperationException("A step operation is already in progress");
+            throw new DebuggerException(DebuggerWords.StepUnderWay);
         }
         _forcing = force;
         ForgetReturnedValues();
@@ -809,11 +809,11 @@ public partial class ManagedDebugger
     {
         if (_frameReferenceManager.GetAwaitingFrameById(frameId) is var (awaitedOn, at))
         {
-            return AwaitingFrame(awaitedOn, at) ?? throw new InvalidOperationException($"Stack frame '{frameId}' awaits a run the program has gone on from");
+            return AwaitingFrame(awaitedOn, at) ?? throw new DebuggerException(DebuggerWords.FrameAwaitsGone(frameId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
-        (ThreadId threadId, FrameStackDepth frameStackDepth) frameInfo = _frameReferenceManager.GetFrameInfoById(frameId) ?? throw new ArgumentException(_frameReferenceManager.Unknown(frameId));
+        (ThreadId threadId, FrameStackDepth frameStackDepth) frameInfo = _frameReferenceManager.GetFrameInfoById(frameId) ?? throw new DebuggerException(_frameReferenceManager.Unknown(frameId));
         return GetFrameForThreadIdAndStackDepth(frameInfo.threadId, frameInfo.frameStackDepth) as ICorDebugILFrame
-            ?? throw new InvalidOperationException($"Stack frame '{frameId}' cannot be resolved because it is not an IL frame.");
+            ?? throw new DebuggerException(DebuggerWords.FrameNotIlId(frameId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     /// <summary>The method awaiting a thread's resumed run at a place in its chain, read again from the chain as it stands.</summary>
@@ -949,7 +949,7 @@ public partial class ManagedDebugger
         (ThreadId threadId, FrameStackDepth frameStackDepth)? frameInfo = _frameReferenceManager.GetFrameInfoById(frameId);
         if (frameInfo is not var (threadId, frameStackDepth))
         {
-            throw new ArgumentException(_frameReferenceManager.Unknown(frameId));
+            throw new DebuggerException(_frameReferenceManager.Unknown(frameId));
         }
         RequireStop();
 
@@ -1248,18 +1248,18 @@ public partial class ManagedDebugger
     {
         if (frameId is null or 0)
         {
-            throw new InvalidOperationException("Frame ID is required for evaluation");
+            throw new UnreachableException("Frame ID is required for evaluation");
         }
 
         if (_frameReferenceManager.GetSyntheticAsyncFrameById(frameId.Value) is not null || _frameReferenceManager.GetAwaitingFrameById(frameId.Value) is not null)
         {
-            throw new InvalidOperationException("Expression evaluation is not supported for synthetic async caller frames");
+            throw new DebuggerException(DebuggerWords.NoEvaluationInAsyncCaller);
         }
 
         (ThreadId threadId, FrameStackDepth frameStackDepth)? frameInfo = _frameReferenceManager.GetFrameInfoById(frameId.Value);
         if (frameInfo is not var (threadId, frameStackDepth))
         {
-            throw new InvalidOperationException(_frameReferenceManager.Unknown(frameId.Value));
+            throw new DebuggerException(_frameReferenceManager.Unknown(frameId.Value));
         }
         RequireStop();
 
@@ -1372,7 +1372,7 @@ public partial class ManagedDebugger
         if (thread.TryGetCurrentException(out ICorDebugValue? currentException) is not Cor.S_OK)
         {
             _logger?.Invoke("No current exception");
-            throw new InvalidOperationException("No current exception on thread");
+            throw new DebuggerException(DebuggerWords.NoExceptionOnThread);
         }
         List<ThrownException> chain = StoredChain(currentException, thread);
         try
@@ -1472,7 +1472,7 @@ public partial class ManagedDebugger
     /// could not be stopped, still running on the thread, has its frames above it.</summary>
     private ICorDebugILFrame StopFrame(ICorDebugThread thread) =>
         TopFrame(thread) as ICorDebugILFrame
-            ?? throw new InvalidOperationException("The thread is stopped outside managed code, so its exception cannot be read");
+            ?? throw new DebuggerException(DebuggerWords.ExceptionOutsideManaged);
 
     /// <summary>One exception of a stop, from what its fields hold to what its getters add, held by a strong handle, which
     /// outlives the evaluations that run before it is read again.</summary>
@@ -1546,7 +1546,7 @@ public partial class ManagedDebugger
                 }
             }
         }
-        return read ? chain : throw new InvalidOperationException("The thread's exception is not an object the debugger can read");
+        return read ? chain : throw new DebuggerException(DebuggerWords.ExceptionUnreadable);
 
         static string? Text(ICorDebugObjectValue exception, string field) => ExceptionField(exception, field)?.UnwrapDebugValue() is ICorDebugStringValue text ? text.String : null;
     }

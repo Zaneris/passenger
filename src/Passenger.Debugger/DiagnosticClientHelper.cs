@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Passenger.Core;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -19,11 +20,11 @@ public static class DiagnosticClientHelper
         }
         catch (OperationCanceledException) when (sessionEnded.IsCancellationRequested)
         {
-            throw new InvalidOperationException("the session ended before the debugger could take hold of it");
+            throw new DebuggerException(DebuggerWords.SessionEndedBeforeHold);
         }
         if (refused is not null && !answered.IsCompleted)
         {
-            throw new InvalidOperationException(refused.English);
+            throw new DebuggerException(refused);
         }
     }
 

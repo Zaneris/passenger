@@ -193,11 +193,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0016.severity = warning
 
-# The engine's files whose failures still carry their words in English, until their areas' passes.
-[src/Passenger.Debugger/{AsyncStepper,ClrDebugExtensions,DiagnosticClientHelper,ManagedDebugger_EventHandlers,ManagedDebugger_Marks,ManagedDebugger_Memory,ManagedDebugger_RequestHandlers,ManagedDebugger_SetNextStatement,ManagedDebugger_SmartStepInto,ManagedDebugger,Relay/RelayConnection,Relay/RelaySession,SuspendedLaunch}.cs]
-dotnet_diagnostic.PSG0012.severity = none
-dotnet_diagnostic.PSG0016.severity = none
-
 [src/Passenger.App/Debugging/{InProcessAdapter,WebAssemblyAdapter}.cs]
 dotnet_diagnostic.PSG0016.severity = warning
 

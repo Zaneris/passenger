@@ -458,24 +458,24 @@ public partial class ManagedDebugger
         ArgumentNullException.ThrowIfNull(_process);
         if (!_stepInTargets.TryGetValue(targetId, out StepInPlan? plan) || plan.ThreadId != threadId)
         {
-            throw new InvalidOperationException("That call is not one the program can step into from where it is now");
+            throw new DebuggerException(DebuggerWords.CallNotSteppable);
         }
         if (!_threads.TryGetValue(threadId, out ThreadInfo? threadInfo))
         {
-            throw new InvalidOperationException($"The program has no thread {threadId} to step: it has ended");
+            throw new DebuggerException(DebuggerWords.NoThreadToStep(threadId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         if (_process.TryIsRunning(out bool running) is Cor.S_OK && running)
         {
-            throw new InvalidOperationException("The program is running, so it cannot step");
+            throw new DebuggerException(DebuggerWords.RunningNoStep);
         }
         if (_stepper is not null || _stepAfterEvaluation is not null || EvalStatus.Abandoned.ContainsKey(threadId))
         {
-            throw new InvalidOperationException("A step operation is already in progress");
+            throw new DebuggerException(DebuggerWords.StepUnderWay);
         }
         ICorDebugThread thread = threadInfo.Thread;
         if (TopFrame(thread) is not ICorDebugILFrame frame || RangeOf(frame) != plan.Frame)
         {
-            throw new InvalidOperationException("The thread is no longer in the frame the call was listed for");
+            throw new DebuggerException(DebuggerWords.FrameLeftForCall);
         }
         ForgetReturnedValues();
         ICorDebugFunctionBreakpoint breakpoint = plan.Module.Module.GetFunctionFromToken(plan.MethodToken).ILCode.CreateBreakpoint(plan.EntryOffset);

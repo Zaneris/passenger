@@ -36,13 +36,13 @@ public partial class FrameReferenceManager
     }
 
     /// <summary>Why a frame id not held is refused: it was an earlier stop's, or was never given.</summary>
-    public string Unknown(int frameId)
+    public Core.Words Unknown(int frameId)
     {
         lock (_lock)
         {
             return frameId > 0 && frameId < _firstOfStop
-                ? $"Frame {frameId} is from an earlier stop, and the program has run on since"
-                : $"Unknown stack frame ID '{frameId}'.";
+                ? Dap.DebuggerWords.FrameFromEarlierStop(frameId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                : Dap.DebuggerWords.FrameUnknown(frameId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
     }
 

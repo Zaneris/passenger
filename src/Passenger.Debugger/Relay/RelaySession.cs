@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
+using System.Diagnostics;
 
 namespace Passenger.Debugger.Relay;
 
@@ -529,7 +530,7 @@ internal sealed unsafe partial class RelaySession
                 return parameter.ElementType.IsInterface ? RelayArg.Objects(count) : RelayArg.Out(count * parameter.ElementSize);
             }
             default:
-                throw new InvalidOperationException($"No way to send {parameter.Name} of {method.Name}");
+                throw new UnreachableException($"No way to send {parameter.Name} of {method.Name}");
         }
     }
 
@@ -541,7 +542,7 @@ internal sealed unsafe partial class RelaySession
         }
         return RemoteObjects.Of(standIn) is { Pointer: not 0 } known ? known.Pointer
             : RemoteObjects.Of(standIn) is { } unknown ? unknown.Owner.StandIns.Values.FirstOrDefault(each => each.Pointer != 0)?.Pointer ?? 0
-            : throw new InvalidOperationException("An object of the host's own was passed to the app");
+            : throw new UnreachableException("An object of the host's own was passed to the app");
     }
 
     /// <summary>Counts the calls carried to the app by method, and says them at each Continue, the end of a stop.</summary>

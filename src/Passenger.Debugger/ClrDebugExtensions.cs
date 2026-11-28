@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using Microsoft.Diagnostics.NETCore.Client;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -70,7 +71,7 @@ public static class ClrDebugExtensions
                 int registerHr = DbgShim.RegisterForRuntimeStartup(checked((uint)pid), &OnRuntimeStartup, GCHandle.ToIntPtr(startupHandle), out unregisterToken);
                 if (registerHr < 0)
                 {
-                    throw new InvalidOperationException($"dbgshim could not watch for its runtime to start: {Described(registerHr)}", Marshal.GetExceptionForHR(registerHr));
+                    throw new DebuggerException(DebuggerWords.StartUnwatched(Described(registerHr)), Marshal.GetExceptionForHR(registerHr));
                 }
             }
             pipe?.StopWatching();
@@ -86,18 +87,18 @@ public static class ClrDebugExtensions
             {
                 if (sessionEnded.IsCancellationRequested)
                 {
-                    throw new InvalidOperationException("the session ended before its runtime told the debugger it had started");
+                    throw new DebuggerException(DebuggerWords.SessionEndedBeforeStart);
                 }
                 if (ended())
                 {
-                    throw new InvalidOperationException("it ended before its runtime told the debugger it had started");
+                    throw new DebuggerException(DebuggerWords.EndedBeforeStart);
                 }
                 await Task.WhenAny(startup.Answered.Task, Task.Delay(100, sessionEnded)).ConfigureAwait(false);
             }
             (ICorDebug? CorDebug, int Hr) result = await startup.Answered.Task.ConfigureAwait(false);
             if (result.CorDebug is not { } corDebug)
             {
-                throw new InvalidOperationException($"dbgshim could not take hold of process {pid}'s runtime: {Described(result.Hr)}");
+                throw new DebuggerException(DebuggerWords.RuntimeNotHeld(pid.ToString(System.Globalization.CultureInfo.InvariantCulture), Described(result.Hr)));
             }
             try
             {
@@ -106,7 +107,7 @@ public static class ClrDebugExtensions
             catch (Exception error)
             {
                 log?.Invoke($"Taking hold of process {pid} as its runtime started failed: {error}");
-                throw new InvalidOperationException(Described(error.HResult), error);
+                throw new DebuggerException(Described(error.HResult), error);
             }
         }
         finally
@@ -123,9 +124,9 @@ public static class ClrDebugExtensions
 
     /// <summary>An HRESULT as a person reads it: the system's words, and for the one Windows gives a debugger kept from a
     /// process, when it gives it (ICorDebug attaches as Windows' own debugger too, and puts a handle in the process).</summary>
-    private static string Described(int hr) => hr switch
+    private static Core.Words Described(int hr) => hr switch
     {
-        unchecked((int)0x80070005) => "Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has",
-        _ => Marshal.GetExceptionForHR(hr)?.Message ?? $"0x{hr:X8}",
+        unchecked((int)0x80070005) => DebuggerWords.AccessDenied,
+        _ => Core.Words.Verbatim(Marshal.GetExceptionForHR(hr)?.Message ?? $"0x{hr:X8}"),
     };
 }

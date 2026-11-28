@@ -393,7 +393,7 @@ public partial class ManagedDebugger
         {
             if (reader.TryRead(out CorDebugManagedCallbackEventArgs? callbackEvent) is false)
             {
-                throw new InvalidOperationException("Expected to read an event from the runtime event queue, but none was available");
+                throw new UnreachableException("Expected to read an event from the runtime event queue, but none was available");
             }
 
             bool abandoned = IsAbandonedEvaluationsEnd(callbackEvent);
@@ -403,7 +403,7 @@ public partial class ManagedDebugger
                 return callbackEvent;
             }
         }
-        throw new InvalidOperationException("Expected to read an eval event from the runtime event queue, but Channel completed unexpectedly");
+        throw new DebuggerException(DebuggerWords.EventsEnded);
     }
 
     private static ICorDebugThread? EvaluationThread(CorDebugManagedCallbackEventArgs callbackEvent) => callbackEvent switch
@@ -527,7 +527,7 @@ public partial class ManagedDebugger
             }
             if (FailsHandling is { } failed && e.GetType().Name == failed + EventSuffix)
             {
-                throw new InvalidOperationException($"Held: the handling of {failed} fails as it begins");
+                throw new DebuggerException(DebuggerWords.HandlingHeld(failed));
             }
             switch (e)
             {
@@ -692,7 +692,7 @@ public partial class ManagedDebugger
         }
         catch (ArgumentException)
         {
-            throw new InvalidOperationException($"There is no process {processId} to attach to");
+            throw new DebuggerException(DebuggerWords.NoProcessToAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         try
         {
@@ -705,7 +705,7 @@ public partial class ManagedDebugger
             _logger?.Invoke($"Attaching to process {processId} failed: {error}");
             // A program held at its start, which the attach never let go, runs on undebugged rather than wait there for good.
             await ReleaseHeldTargetAsync().ConfigureAwait(false);
-            throw new InvalidOperationException($"Could not attach to process {processId}: {error.Message}", error);
+            throw new DebuggerException(DebuggerWords.CouldNotAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), DebuggerException.Of(error)), error);
         }
         if (OperatingSystem.IsWindows() && TryHold(process))
         {
@@ -938,7 +938,7 @@ public partial class ManagedDebugger
         get;
         set => field = value is null || typeof(CorDebugManagedCallbackEventArgs).Assembly.GetType($"{typeof(CorDebugManagedCallbackEventArgs).Namespace}.{value}{EventSuffix}") is not null
             ? value
-            : throw new FormatException($"\"{value}\" names no kind of the runtime's events to fail the handling of");
+            : throw new ArgumentException($"\"{value}\" names no kind of the runtime's events to fail the handling of", nameof(value));
     }
 
     /// <summary>What each of the runtime's events' types is named with, after its kind.</summary>
@@ -1329,12 +1329,12 @@ public partial class ManagedDebugger
         ICorDebugFrame? frame = from ?? TopFrame(thread);
         if (frame is not ICorDebugILFrame ilFrame)
         {
-            throw new InvalidOperationException("Active frame is not an IL frame");
+            throw new DebuggerException(DebuggerWords.FrameNotIl);
         }
 
         if (_stepper is not null)
         {
-            throw new InvalidOperationException("A step operation is already in progress");
+            throw new DebuggerException(DebuggerWords.StepUnderWay);
         }
 
         ICorDebugILFrame? below = JustMyCodeNow ? null : AboveShownCaller(thread, frame);
@@ -1629,7 +1629,7 @@ public partial class ManagedDebugger
     {
         if (_process is not null)
         {
-            throw new InvalidOperationException("A process is already being debugged, you must terminate/detach first.");
+            throw new DebuggerException(DebuggerWords.AlreadyDebugging);
         }
     }
 
@@ -1639,7 +1639,7 @@ public partial class ManagedDebugger
     {
         if (_process is { } process && process.TryIsRunning(out bool running) is Cor.S_OK && running)
         {
-            throw new InvalidOperationException("The program is running, so its threads' frames and values cannot be read until it stops");
+            throw new DebuggerException(DebuggerWords.RunningUnread);
         }
     }
 
@@ -1656,7 +1656,7 @@ public partial class ManagedDebugger
         ICorDebugFrame frame = GetFrameForThreadIdAndStackDepth(threadId, stackDepth);
         if (frame is not ICorDebugILFrame ilFrame)
         {
-            throw new InvalidOperationException("Frame is not an IL frame");
+            throw new DebuggerException(DebuggerWords.FrameNotIl);
         }
 
         return ilFrame;

@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.Win32.SafeHandles;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -200,7 +201,7 @@ public sealed partial class SuspendedLaunch : IDisposable
                 resumeOwn = own.Resume,
             };
         }
-        Process held = Process.Start(start) ?? throw new InvalidOperationException($"{program} did not start");
+        Process held = Process.Start(start) ?? throw new DebuggerException(DebuggerWords.DidNotStart(program));
         return new SuspendedLaunch(held.Id, 0, held, held.StandardInput.BaseStream, ChildProcesses.OutputStream(held), ChildProcesses.ErrorStream(held))
         {
             InitialThreadId = OnlyThread(held),
@@ -437,7 +438,7 @@ public sealed partial class SuspendedLaunch : IDisposable
     private static FileStream Stream(int descriptor, FileAccess access) => new(new SafeFileHandle(descriptor, ownsHandle: true), access, 1);
 
     private static int Check(int result, string call) =>
-        result >= 0 ? result : throw new IOException($"{call} failed: errno {Marshal.GetLastPInvokeError()}");
+        result >= 0 ? result : throw new LinkBrokenException(DebuggerWords.CallFailedErrno(call, Marshal.GetLastPInvokeError()));
 
     private static int Dup(int descriptor) => checked((int)SystemNativeDup(descriptor));
 

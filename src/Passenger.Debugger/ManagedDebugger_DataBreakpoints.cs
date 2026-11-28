@@ -127,7 +127,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (Failures.OfRuntime(error))
         {
             _logger?.Invoke($"dataBreakpointInfo {name}: {error}");
-            return new DataBreakpointAnswer(null, DebuggerWords.CouldNotRead(name, error.Message));
+            return new DataBreakpointAnswer(null, DebuggerWords.CouldNotRead(name, DebuggerException.Of(error)));
         }
     }
 

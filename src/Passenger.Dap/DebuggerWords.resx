@@ -1219,4 +1219,232 @@
     <value>The runtime refused the update to {module} ({why}), and may hold part of it: restart to apply changes</value>
     <comment>Why Hot Reload stopped for the session: the runtime refused a change and may hold part of it; {module} the module's name, {why} the runtime's reason.</comment>
   </data>
+  <data name="EventsEnded" xml:space="preserve">
+    <value>Expected to read an eval event from the runtime event queue, but Channel completed unexpectedly</value>
+    <comment>Why an evaluation has no value: the runtime's events ended before its own came, as the debugging ended.</comment>
+  </data>
+  <data name="HandlingHeld" xml:space="preserve">
+    <value>Held: the handling of {kind} fails as it begins</value>
+    <comment>A test's hold of the debugger: the handling of a kind of the runtime's events fails; {kind} the event's name as the runtime names it.</comment>
+  </data>
+  <data name="NoProcessToAttach" xml:space="preserve">
+    <value>There is no process {process} to attach to</value>
+    <comment>Why Attach failed: no process has the id given; {process} the id.</comment>
+  </data>
+  <data name="CouldNotAttach" xml:space="preserve">
+    <value>Could not attach to process {process}: {why}</value>
+    <comment>Why Attach failed; {process} the process's id, {why} the failure.</comment>
+  </data>
+  <data name="StepUnderWay" xml:space="preserve">
+    <value>A step operation is already in progress</value>
+    <comment>Why a step is refused: another step has not ended.</comment>
+  </data>
+  <data name="AlreadyDebugging" xml:space="preserve">
+    <value>A process is already being debugged, you must terminate/detach first.</value>
+    <comment>Why a launch or attach is refused: the session debugs a program already.</comment>
+  </data>
+  <data name="RunningUnread" xml:space="preserve">
+    <value>The program is running, so its threads' frames and values cannot be read until it stops</value>
+    <comment>Why the program's frames and values cannot be read: it runs.</comment>
+  </data>
+  <data name="ImageUnread" xml:space="preserve">
+    <value>Its image in the program's memory is not read: {why}</value>
+    <comment>Why a module loaded in memory has no symbols: its image could not be read from the program's memory; {why} the failure.</comment>
+  </data>
+  <data name="ModuleMetadataUnread" xml:space="preserve">
+    <value>The module's PE metadata could not be read.</value>
+    <comment>Why a module has no symbols: its metadata could not be read; PE stays as written.</comment>
+  </data>
+  <data name="CouldNotStartProgram" xml:space="preserve">
+    <value>Could not start {program}: {why}</value>
+    <comment>Why a launch failed; {program} the program's path, {why} the failure.</comment>
+  </data>
+  <data name="NotHeldAsStarted" xml:space="preserve">
+    <value>Could not take hold of process {process} as it started: {why}</value>
+    <comment>Why a launch failed: the debugger could not take hold of the program as it started; {process} its id, {why} the failure.</comment>
+  </data>
+  <data name="NotHeldAsStartedEnded" xml:space="preserve">
+    <value>Could not take hold of process {process} as it started: {why} (the program had ended, with {exit})</value>
+    <comment>Why a launch failed: the debugger could not take hold of the program, which had ended; {process} its id, {why} the failure, {exit} how it ended (exit code 1…).</comment>
+  </data>
+  <data name="NoThreadToStep" xml:space="preserve">
+    <value>The program has no thread {thread} to step: it has ended</value>
+    <comment>Why a step is refused: the thread has ended; {thread} its id.</comment>
+  </data>
+  <data name="RunningNoStep" xml:space="preserve">
+    <value>The program is running, so it cannot step</value>
+    <comment>Why a step is refused: the program runs.</comment>
+  </data>
+  <data name="FrameAwaitsGone" xml:space="preserve">
+    <value>Stack frame ''{frame}'' awaits a run the program has gone on from</value>
+    <comment>Why a frame of an async call's callers cannot be read: the program has gone on; {frame} the frame's id.</comment>
+  </data>
+  <data name="FrameNotIlId" xml:space="preserve">
+    <value>Stack frame ''{frame}'' cannot be resolved because it is not an IL frame.</value>
+    <comment>Why a frame cannot be read: it is not .NET code; {frame} the frame's id; IL stays as written.</comment>
+  </data>
+  <data name="NoEvaluationInAsyncCaller" xml:space="preserve">
+    <value>Expression evaluation is not supported for synthetic async caller frames</value>
+    <comment>Why an expression is not evaluated: the frame is an async call's caller the debugger shows, which runs no code now.</comment>
+  </data>
+  <data name="FrameFromEarlierStop" xml:space="preserve">
+    <value>Frame {frame} is from an earlier stop, and the program has run on since</value>
+    <comment>Why a frame cannot be read: it is an earlier stop's; {frame} the frame's id.</comment>
+  </data>
+  <data name="FrameUnknown" xml:space="preserve">
+    <value>Unknown stack frame ID ''{frame}''.</value>
+    <comment>Why a frame cannot be read: no frame has the id; {frame} the id.</comment>
+  </data>
+  <data name="NoExceptionOnThread" xml:space="preserve">
+    <value>No current exception on thread</value>
+    <comment>Why an exception cannot be read: the thread holds none.</comment>
+  </data>
+  <data name="ExceptionOutsideManaged" xml:space="preserve">
+    <value>The thread is stopped outside managed code, so its exception cannot be read</value>
+    <comment>Why an exception cannot be read: its thread stands outside .NET code.</comment>
+  </data>
+  <data name="ExceptionUnreadable" xml:space="preserve">
+    <value>The thread's exception is not an object the debugger can read</value>
+    <comment>Why an exception cannot be read: it is no object the debugger reads.</comment>
+  </data>
+  <data name="LineInReplacedCode" xml:space="preserve">
+    <value>Line {line} is not a statement of the code the paused method runs: Hot Reload changed the method, and it runs its code from before the change until it goes on into the new code</value>
+    <comment>Why Set Next Statement or Run to Cursor cannot go to a line: Hot Reload changed the method the program is paused in; {line} the line's number.</comment>
+  </data>
+  <data name="ThreadNotInManaged" xml:space="preserve">
+    <value>The thread is not stopped in managed code</value>
+    <comment>Why Set Next Statement is refused: the thread stands outside .NET code.</comment>
+  </data>
+  <data name="CannotGoOnThere" xml:space="preserve">
+    <value>The program cannot go on from there: {why}</value>
+    <comment>Why Set Next Statement is refused; {why} why, as the entries after this say it.</comment>
+  </data>
+  <data name="NoStatementThere" xml:space="preserve">
+    <value>no statement of the code the paused method runs begins there</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: no statement begins at the place.</comment>
+  </data>
+  <data name="PartWayThrough" xml:space="preserve">
+    <value>the code there is part way through a statement, which would go on without what its start computes</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is part way through a statement.</comment>
+  </data>
+  <data name="IntoFinally" xml:space="preserve">
+    <value>it is inside a finally block, which runs only as its try block is left</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is inside a finally block.</comment>
+  </data>
+  <data name="InFinally" xml:space="preserve">
+    <value>the program is in a finally block, which must end first</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program stands in a finally block.</comment>
+  </data>
+  <data name="IntoCatch" xml:space="preserve">
+    <value>it is inside a catch block, which runs only for an exception it catches</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is inside a catch block.</comment>
+  </data>
+  <data name="InCatch" xml:space="preserve">
+    <value>the program is in a catch block, which this system lets it leave only by its end</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program stands in a catch block.</comment>
+  </data>
+  <data name="AcrossFilter" xml:space="preserve">
+    <value>it would enter or leave an exception filter</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the move crosses an exception filter.</comment>
+  </data>
+  <data name="AtException" xml:space="preserve">
+    <value>the thread is stopped at an exception being thrown</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the thread stands at an exception being thrown.</comment>
+  </data>
+  <data name="RuntimeCodeAbove" xml:space="preserve">
+    <value>the runtime's own code runs above the method, called from it</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</comment>
+  </data>
+  <data name="WillNotMove" xml:space="preserve">
+    <value>the runtime will not move the thread there (0x{code})</value>
+    <comment>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime refuses for another reason; {code} its answer as eight hexadecimal digits.</comment>
+  </data>
+  <data name="CallNotSteppable" xml:space="preserve">
+    <value>That call is not one the program can step into from where it is now</value>
+    <comment>Why Smart Step Into is refused: the call chosen is not one the program reaches from where it stands.</comment>
+  </data>
+  <data name="FrameLeftForCall" xml:space="preserve">
+    <value>The thread is no longer in the frame the call was listed for</value>
+    <comment>Why Smart Step Into is refused: the thread has left the frame whose calls were listed.</comment>
+  </data>
+  <data name="MarkNull" xml:space="preserve">
+    <value>{expression} is null, no object to mark</value>
+    <comment>Why Mark Object is refused: the value is null; {expression} as written.</comment>
+  </data>
+  <data name="MarkString" xml:space="preserve">
+    <value>{expression} is a string, which is copied as it goes, no object to mark</value>
+    <comment>Why Mark Object is refused: the value is a string; {expression} as written.</comment>
+  </data>
+  <data name="MarkNotOnHeap" xml:space="preserve">
+    <value>{expression} is no object on the heap to mark: a struct or a number is copied as it goes</value>
+    <comment>Why Mark Object is refused: the value is no object; {expression} as written.</comment>
+  </data>
+  <data name="PauseToResolve" xml:space="preserve">
+    <value>Pause the program to resolve an address</value>
+    <comment>Why the Memory view's address is not resolved: the program runs.</comment>
+  </data>
+  <data name="PauseToRead" xml:space="preserve">
+    <value>Pause the program to read its memory</value>
+    <comment>Why the Memory view reads nothing: the program runs.</comment>
+  </data>
+  <data name="StartUnwatched" xml:space="preserve">
+    <value>dbgshim could not watch for its runtime to start: {why}</value>
+    <comment>Why a launch failed: the debugger could not watch for the program's runtime to start; {why} the failure. dbgshim stays as written.</comment>
+  </data>
+  <data name="SessionEndedBeforeStart" xml:space="preserve">
+    <value>the session ended before its runtime told the debugger it had started</value>
+    <comment>Why a launch failed: the debugging ended before the program's runtime started.</comment>
+  </data>
+  <data name="EndedBeforeStart" xml:space="preserve">
+    <value>it ended before its runtime told the debugger it had started</value>
+    <comment>Why a launch failed: the program ended before its runtime started.</comment>
+  </data>
+  <data name="RuntimeNotHeld" xml:space="preserve">
+    <value>dbgshim could not take hold of process {process}'s runtime: {why}</value>
+    <comment>Why a launch failed: the debugger could not take hold of the program's runtime; {process} its id, {why} the failure. dbgshim stays as written.</comment>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</value>
+    <comment>Why a launch or attach failed: Windows denied access; E_ACCESSDENIED stays as written.</comment>
+  </data>
+  <data name="SessionEndedBeforeHold" xml:space="preserve">
+    <value>the session ended before the debugger could take hold of it</value>
+    <comment>Why a launch failed: the debugging ended before the debugger took hold of the program.</comment>
+  </data>
+  <data name="BuilderHasNoTask" xml:space="preserve">
+    <value>The builder has neither SetNotificationForWaitCompletion nor a task</value>
+    <comment>Why an async step cannot go on: the async method's builder gives no task; the names stay as written.</comment>
+  </data>
+  <data name="ObjectIdNotHandle" xml:space="preserve">
+    <value>ObjectIdForDebugger is not a handle value</value>
+    <comment>Why an async step cannot go on: the runtime gave no handle for the async method's task; the name stays as written.</comment>
+  </data>
+  <data name="DidNotStart" xml:space="preserve">
+    <value>{program} did not start</value>
+    <comment>Why a launch failed: the program did not start; {program} its path.</comment>
+  </data>
+  <data name="CallFailedErrno" xml:space="preserve">
+    <value>{call} failed: errno {errno, number}</value>
+    <comment>Why a launch failed: a system call failed; {call} its name, as written.</comment>
+  </data>
+  <data name="RelayClosedBeforeHello" xml:space="preserve">
+    <value>The relay closed before it said hello</value>
+    <comment>Why debugging an app on a device failed: the debugger's relay in the app closed at once.</comment>
+  </data>
+  <data name="RelayNoHello" xml:space="preserve">
+    <value>The relay's first word was not its hello</value>
+    <comment>Why debugging an app on a device failed: the debugger's relay in the app did not begin as it should.</comment>
+  </data>
+  <data name="RelayBroken" xml:space="preserve">
+    <value>The app's relay is broken: {why}</value>
+    <comment>Why debugging an app on a device ended: the debugger's relay in the app answered as no relay of Passenger's does; {why} what it gave, as written.</comment>
+  </data>
+  <data name="RelayWentAway" xml:space="preserve">
+    <value>The app's relay went away before it answered {asked}</value>
+    <comment>Why a request to an app on a device failed: the debugger's relay went before it answered; {asked} what was asked, as written.</comment>
+  </data>
+  <data name="RelayFrameSize" xml:space="preserve">
+    <value>The relay sent a frame of {size} bytes, which no frame of its is</value>
+    <comment>Why debugging an app on a device ended: the debugger's relay sent a message of a size it never sends; {size} its size.</comment>
+  </data>
 </root>

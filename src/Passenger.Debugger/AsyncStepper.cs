@@ -1,4 +1,6 @@
 using Passenger.Debugger.Interop;
+using System.Diagnostics;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -104,7 +106,7 @@ internal sealed partial class AsyncStepper
             ICorDebugType[] typeParameterArgs = objectValue.ExactType.TypeParameters;
             if (function is null)
             {
-                task = await GetObjectIdForDebugger(builder, thread) ?? throw new InvalidOperationException("The builder has neither SetNotificationForWaitCompletion nor a task");
+                task = await GetObjectIdForDebugger(builder, thread) ?? throw new DebuggerException(DebuggerWords.BuilderHasNoTask);
                 // Task's own, which takes no type arguments: the box's are its state machine's.
                 eval = thread.CreateEval();
                 boolValue = eval.NewBooleanValue(true);
@@ -125,7 +127,7 @@ internal sealed partial class AsyncStepper
             );
             if (result is not null)
             {
-                throw new InvalidOperationException("SetNotificationForWaitCompletion returned a value when void was expected");
+                throw new UnreachableException("SetNotificationForWaitCompletion returned a value when void was expected");
             }
 
             return true;
@@ -627,7 +629,7 @@ internal sealed partial class AsyncStepper
 
         if (result is not ICorDebugHandleValue handleValue)
         {
-            throw new InvalidOperationException("ObjectIdForDebugger is not a handle value");
+            throw new DebuggerException(DebuggerWords.ObjectIdNotHandle);
         }
 
         return handleValue;

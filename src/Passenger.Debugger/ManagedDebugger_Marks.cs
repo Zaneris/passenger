@@ -33,17 +33,17 @@ public partial class ManagedDebugger
             {
                 if (reference.IsNull)
                 {
-                    throw new InvalidOperationException($"{expression} is null, no object to mark");
+                    throw new DebuggerException(DebuggerWords.MarkNull(expression));
                 }
                 target = reference.Dereference();
             }
             if (result.Text is not null || target is ICorDebugStringValue)
             {
-                throw new InvalidOperationException($"{expression} is a string, which is copied as it goes, no object to mark");
+                throw new DebuggerException(DebuggerWords.MarkString(expression));
             }
             if (target is not ICorDebugHeapValue2 heap)
             {
-                throw new InvalidOperationException($"{expression} is no object on the heap to mark: a struct or a number is copied as it goes");
+                throw new DebuggerException(DebuggerWords.MarkNotOnHeap(expression));
             }
             if (MarkAt(target) is { } known)
             {

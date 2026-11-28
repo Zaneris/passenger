@@ -36,3 +36,10 @@ internal sealed class RuntimeRefusedException(Words why, int hresult) : System.R
 {
     public Words Why { get; } = why;
 }
+
+/// <summary>A link to a program the debugger reads through (the app's relay, a started program's pipes) that failed, its
+/// words kept, and still an IOException, which the catches of a broken link tell apart.</summary>
+internal sealed class LinkBrokenException(Words why) : IOException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
