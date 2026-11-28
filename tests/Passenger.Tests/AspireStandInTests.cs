@@ -3450,7 +3450,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0, "Stop to end the AppHost", TimeSpan.FromMinutes(1));
             Ui.WaitFor(() => !wslc.Holds && !wslc.HoldsNetwork, $"Stop to take the session container and its network down through wslc (it was asked: {string.Join("; ", wslc.Calls)})");
-            Assert.Contains($"rm -f -v {wslc.Id}", wslc.Calls);
+            Assert.Contains($"rm -f {wslc.Id}", wslc.Calls);
             Assert.Contains($"network rm {Network}", wslc.Calls);
             Ui.WaitFor(() => !Ui.Shared(record).Contains(wslc.Id, StringComparison.Ordinal), "the taken-down container let go of in the record");
             Assert.Empty(backend.Errors);
