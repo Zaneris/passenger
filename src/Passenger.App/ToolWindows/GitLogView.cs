@@ -130,7 +130,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         filter = SearchBox.Of("Filter commits");
         filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
         ToolTip.SetTip(filter, "Commits whose message, author or branch holds the words, or whose hash starts with them");
-        filter.TextChanged += (_, _) => Filter();
+        TypedText.Hear(filter, Filter);
         Button refresh = ToolButtons.Of(AppActions.GitLogRefresh, IconKeys.Rerun, "Refresh", action => ActionRequested?.Invoke(this, action));
         // The Branch filter, shown while the log is filtered to a branch, its x showing every branch again.
         branchFilter = new FilterChip("Clear Branch Filter") { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
@@ -283,7 +283,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             ShowBranchFilter((null, null));
             await ReachAsync(hash);
         }
-        FilterText = string.Empty;
+        TypedText.Set(filter, string.Empty);
         Filter();
         if (rows.FirstOrDefault(r => r.Commit.Hash == hash) is { } row)
         {

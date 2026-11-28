@@ -75,18 +75,7 @@ public partial class ExplorerView : UserControl
         Grid.SetRow(more, 2);
         Body.Children.Add(more);
         filtering = new Debounce(FilterPause, MatchAsync);
-        filter.TextChanged += (_, _) =>
-        {
-            if (string.IsNullOrWhiteSpace(filter.Text))
-            {
-                filtering.Stop();
-                IdeErrors.Observe(MatchAsync());
-            }
-            else
-            {
-                filtering.Restart();
-            }
-        };
+        TypedText.Hear(filter, Filtered);
         filter.KeyDown += OnFilterKey;
         Rows.ItemsSource = Tree.Rows;
         ReusedRows.Use(Rows, Row);
@@ -577,8 +566,22 @@ public partial class ExplorerView : UserControl
         Hint.IsVisible = none || !Rows.IsVisible;
     }
 
+    /// <summary>The filter's text changed: emptied, every row again at once; else the files it names once typing pauses.</summary>
+    private void Filtered()
+    {
+        if (string.IsNullOrWhiteSpace(filter.Text))
+        {
+            filtering.Stop();
+            IdeErrors.Observe(MatchAsync());
+        }
+        else
+        {
+            filtering.Restart();
+        }
+    }
+
     /// <summary>The filter's keys: Down or Enter takes the rows' keys, on the row chosen or the first file shown; Escape
-    /// empties it and gives the rows their keys back.</summary>
+    /// empties it and gives the rows their keys back, on every row again.</summary>
     private void OnFilterKey(object? sender, KeyEventArgs e)
     {
         if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Down or Key.Enter or Key.Escape))
@@ -587,7 +590,8 @@ public partial class ExplorerView : UserControl
         }
         if (e.Key == Key.Escape)
         {
-            filter.Text = string.Empty;
+            TypedText.Set(filter, string.Empty);
+            Filtered();
         }
         else if (filtering.IsWaiting || answered != asked)
         {

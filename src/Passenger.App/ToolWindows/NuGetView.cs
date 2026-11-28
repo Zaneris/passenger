@@ -163,11 +163,11 @@ public sealed partial class NuGetView : DockPanel
         updateSelected = new Button { Content = "Update Selected", Focusable = false, IsVisible = false, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         updateSelected.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.NuGetUpdateSelected);
         typing = new Debounce(Pause, SearchAsync);
-        search.TextChanged += (_, _) =>
+        TypedText.Hear(search, () =>
         {
             Hold(null);
             typing.Restart();
-        };
+        });
         prerelease.IsCheckedChanged += (_, _) =>
         {
             Hold(null);

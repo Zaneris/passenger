@@ -35,7 +35,7 @@ public sealed class StepLibraryView : DockPanel
     {
         list = new ListBox { Classes = { StyleClasses.Tree } };
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        filter.TextChanged += (_, _) => List();
+        TypedText.Hear(filter, List);
         filter.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Down && list.ItemCount > 0)

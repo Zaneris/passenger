@@ -146,7 +146,7 @@ public sealed class TestsView : DockPanel
 
         // Above the tree: what changes it, then a filter for each outcome; the search on the right.
         search = SearchBox.Finding("Filter tests");
-        search.TextChanged += (_, _) => model.SearchFor(search.Text ?? string.Empty);
+        TypedText.Hear(search, () => model.SearchFor(search.Text ?? string.Empty));
         search.KeyDown += OnSearchKey;
         groupBy = ToolButtons.Of(IconKeys.GroupBy, "Group By", ShowGroupBy);
         all = Filter(IconKeys.TestAll, TokenKeys.Icon, "All Tests", out allCount);

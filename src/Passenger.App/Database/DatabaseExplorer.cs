@@ -155,7 +155,7 @@ public sealed class DatabaseExplorer : DockPanel
                 e.Handled = true;
             }
         }, RoutingStrategies.Tunnel);
-        search.TextChanged += (_, _) => Filter();
+        TypedText.Hear(search, Filter);
         search.KeyDown += (_, e) =>
         {
             if (ListKeys.Move(list, e))
@@ -164,7 +164,8 @@ public sealed class DatabaseExplorer : DockPanel
             }
             else if (e.Key == Key.Escape && search.Text is { Length: > 0 })
             {
-                search.Text = string.Empty;
+                TypedText.Set(search, string.Empty);
+                Filter();
                 ListKeys.Hold(list, chooseFirst: true);
                 e.Handled = true;
             }

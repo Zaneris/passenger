@@ -97,7 +97,7 @@ public sealed class AttachToProcessDialog : IdeWindow
 
         Search = SearchBox.Of("Search processes", "Search processes by name, ID, user, command line or container");
         Search.Text = search;
-        Search.TextChanged += (_, _) => ShowRows();
+        TypedText.Hear(Search, ShowRows);
         Search.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         Button refresh = ToolButtons.Of(IconKeys.Rerun, "Refresh", () => IdeErrors.Observe(RefreshAsync()));
         refresh.Margin = new Thickness(Gaps.Small, 0, 0, 0);

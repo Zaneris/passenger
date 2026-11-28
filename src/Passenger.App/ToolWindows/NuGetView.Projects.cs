@@ -74,7 +74,7 @@ public sealed partial class NuGetView
     {
         TextBox typed = SearchBox.Of("Filter projects");
         typed.Margin = new Thickness(Gaps.Wide, 0, Gaps.Tight, 0);
-        typed.TextChanged += (_, _) => ShowProjectsAgain();
+        TypedText.Hear(typed, ShowProjectsAgain);
         FilterMenu menu = new("Sort and Filter Projects", ProjectFilterItems);
         menu.Inside(typed);
         projectCount.Classes.Add(StyleClasses.Muted);

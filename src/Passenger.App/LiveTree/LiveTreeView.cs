@@ -169,7 +169,7 @@ public sealed class LiveTreeView : DockPanel
         tabs.Chosen += (_, page) => ShowPage(page);
         filter = SearchBox.Of("Filter properties");
         filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
-        filter.TextChanged += (_, _) => ShowProperties();
+        TypedText.Hear(filter, ShowProperties);
         defaults = Segments.Toggle("Defaults");
         ToolTip.SetTip(defaults, "Show the properties at their default values too");
         defaults.Click += (_, _) => ShowProperties();

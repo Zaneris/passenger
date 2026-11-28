@@ -31,7 +31,7 @@ public sealed class GodotResourcePicker : Border
         list = new ListBox { Classes = { StyleClasses.Tree }, Height = ListRow.Height * 12 };
         ReusedRows.Use(list, Row);
         empty = new EmptyState { Text = "Looking for the project's resources…" };
-        filter.TextChanged += (_, _) => Show();
+        TypedText.Hear(filter, Show);
         filter.KeyDown += (_, e) =>
         {
             if (ListKeys.Move(list, e))

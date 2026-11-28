@@ -68,7 +68,7 @@ public sealed class ToolboxView : DockPanel
 
     public ToolboxView()
     {
-        filter.TextChanged += (_, _) => Relist();
+        TypedText.Hear(filter, Relist);
         filter.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Down && rows.Count > 0)
