@@ -42,8 +42,8 @@ public partial class MainWindow
     private void TakeVimMappings(VimMappings read)
     {
         vimRegisters.Mappings = read;
-        IReadOnlyList<string> refused = Vim.SetAll(vimRegisters, read.Settings);
-        List<string> said = [.. read.Problems.Select(p => $"line {p.Line}: {p.Why}"), .. refused];
+        IReadOnlyList<Words> refused = Vim.SetAll(vimRegisters, read.Settings);
+        List<string> said = [.. read.Problems.Select(p => $"line {p.Line}: {p.Why.English}"), .. refused.Select(r => r.English)];
         if (said.Count > 0)
         {
             Say($"Vim mode passed over {Plural.Of(said.Count, "line")} of {Passenger.App.Editors.VimMappingsFile.FileName}, {said[0]}{(said.Count > 1 ? " (and more: see the IDE log)" : string.Empty)}");
@@ -57,7 +57,7 @@ public partial class MainWindow
     private void FollowVim(CodeEditor editor)
     {
         editor.VimAsked += (_, request) => OnVimAsked(editor, request);
-        editor.VimSaid += (_, said) => status.Say(said.Text, said.Error ? ProblemSeverity.Error : null);
+        editor.VimSaid += (_, said) => status.Say(said.Text.Shown, said.Error ? ProblemSeverity.Error : null);
         editor.VimJumped += (_, from) =>
         {
             if (editor == Editors.CodeEditor)

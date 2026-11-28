@@ -180,7 +180,7 @@ public sealed partial class Vim
         {
             if (Registers.LastSearch is not { } last)
             {
-                return Said("E35: No previous regular expression");
+                return Said(Words.Verbatim("E35: No previous regular expression"));
             }
             pattern = last.Pattern;
         }
@@ -218,11 +218,11 @@ public sealed partial class Vim
         return -1;
     }
 
-    private static VimResult Said(string message, bool error = true) => new(true) { Message = message, MessageIsError = error };
+    private static VimResult Said(Words message, bool error = true) => new(true) { Message = message, MessageIsError = error };
 
     /// <summary>The query the editor's own find takes for a Vim pattern, case as the options and the pattern say; null
     /// with why where it can't be read.</summary>
-    private SearchQuery? QueryOf(string pattern, out string? problem, bool smartCase = true)
+    private SearchQuery? QueryOf(string pattern, out Words? problem, bool smartCase = true)
     {
         VimPattern read = VimPatterns.Translate(pattern, Options.IgnoreCase, smartCase && Options.SmartCase);
         problem = read.Problem;
@@ -230,7 +230,7 @@ public sealed partial class Vim
     }
 
     /// <summary>Every match of a query in the text, by the editor's own find, kept while the text and query stand.</summary>
-    private IReadOnlyList<TextRange>? Matches(TextSnapshot text, SearchQuery query, out string? problem)
+    private IReadOnlyList<TextRange>? Matches(TextSnapshot text, SearchQuery query, out Words? problem)
     {
         problem = null;
         if (found is { } kept && ReferenceEquals(kept.Text, text) && kept.Regex == query.Text && kept.MatchCase == query.MatchCase)
@@ -240,7 +240,7 @@ public sealed partial class Vim
         SearchResult result = TextSearch.FindAll(text, query, TextSearch.AtOnce, int.MaxValue);
         if (result.Problem is { } why)
         {
-            problem = why.Shown;
+            problem = why;
             return null;
         }
         found = (text, query.Text, query.MatchCase, result.Matches);
@@ -254,17 +254,17 @@ public sealed partial class Vim
         searchSaid = null;
         if (Registers.LastSearch is not { } last)
         {
-            searchSaid = ("E35: No previous regular expression", true);
+            searchSaid = (Words.Verbatim("E35: No previous regular expression"), true);
             return null;
         }
-        if (QueryOf(last.Pattern, out string? problem) is not { } query || Matches(text, query, out problem) is not { } matches)
+        if (QueryOf(last.Pattern, out Words? problem) is not { } query || Matches(text, query, out problem) is not { } matches)
         {
-            searchSaid = (problem ?? "The pattern can't be read", true);
+            searchSaid = (problem ?? VimWords.PatternUnread, true);
             return null;
         }
         if (matches.Count == 0)
         {
-            searchSaid = ($"E486: Pattern not found: {last.Pattern}", true);
+            searchSaid = (Words.Verbatim($"E486: Pattern not found: {last.Pattern}"), true);
             return null;
         }
         bool back = last.Back != reverse;
@@ -281,11 +281,11 @@ public sealed partial class Vim
             {
                 if (!Options.WrapScan)
                 {
-                    searchSaid = ($"E{(back ? "384" : "385")}: Search hit {(back ? "TOP" : "BOTTOM")} without match for: {last.Pattern}", true);
+                    searchSaid = (Words.Verbatim($"E{(back ? "384" : "385")}: Search hit {(back ? "TOP" : "BOTTOM")} without match for: {last.Pattern}"), true);
                     return null;
                 }
                 next = back ? matches.Count - 1 : 0;
-                searchSaid = (back ? "search hit TOP, continuing at BOTTOM" : "search hit BOTTOM, continuing at TOP", false);
+                searchSaid = (Words.Verbatim(back ? "search hit TOP, continuing at BOTTOM" : "search hit BOTTOM, continuing at TOP"), false);
             }
             index = next;
         }
@@ -326,7 +326,7 @@ public sealed partial class Vim
     private static int LastOf(TextRange match) => Math.Max(match.Start, match.End - 1);
 
     /// <summary>What the last search said (a wrap, a pattern not found), for the status bar.</summary>
-    private (string Text, bool Error)? searchSaid;
+    private (Words Text, bool Error)? searchSaid;
 
     /// <summary>* and # (g* and g# without the word's edges): the keyword at or after the caret on its line searched for,
     /// forward or back, as the last search; on a line with none from the caret on, the run of other non-blanks at or
@@ -351,7 +351,7 @@ public sealed partial class Vim
             }
             if (start >= line.End)
             {
-                searchSaid = ("E348: No string under cursor", true);
+                searchSaid = (Words.Verbatim("E348: No string under cursor"), true);
                 return null;
             }
         }
@@ -394,7 +394,7 @@ public sealed partial class Vim
         char mark = name is "'" or "`" ? '\'' : name[0];
         if (view.Mark(mark, text) is not { } at)
         {
-            searchSaid = ("E20: Mark not set", true);
+            searchSaid = (Words.Verbatim("E20: Mark not set"), true);
             return mark == '\'' ? new VimTarget(0, exact ? VimMotionKind.Exclusive : VimMotionKind.Linewise) : null;
         }
         return exact ? new VimTarget(Settled(text, at, breakEnds), VimMotionKind.Exclusive) : new VimTarget(VimMotions.FirstNonBlank(text, text.GetLineFromOffset(at), breakEnds), VimMotionKind.Linewise);
