@@ -685,7 +685,7 @@ public sealed class NewProjectDialog : IdeWindow
                 writes.Made(plan.Root);
             }
             // A new solution's folder is the person's own code from its first file, trusted before anything is restored.
-            if (target is null && WorkspaceTrust.TrustsAlone(PathNames.Canonical(plan.Root)) && !AgentAsks.PersonsAlone(Refusals.TrustIsThePersons.Shown))
+            if (target is null && WorkspaceTrust.TrustsAlone(PathNames.Canonical(plan.Root)) && !AgentAsks.PersonsAlone(Refusals.TrustIsThePersons))
             {
                 WorkspaceTrust.Trust(PathNames.Canonical(plan.Root));
             }

@@ -417,7 +417,7 @@ public partial class MainWindow
         CancellationToken stop)
     {
         UiThread.Check();
-        if (RefusedToAgentsInput(Refusals.AgentInstallsMobile.Shown))
+        if (RefusedToAgentsInput(Refusals.AgentInstallsMobile))
         {
             return (false, Refusals.AgentInstallsMobile.Shown, null);
         }
@@ -510,7 +510,7 @@ public partial class MainWindow
     {
         UiThread.Check();
         MobileWant want = MobileWant;
-        if (RefusedToAgentsInput(Refusals.AgentInstallsMobile.Shown) || !want.AndroidLacks || want.AndroidSdk is not { } sdk
+        if (RefusedToAgentsInput(Refusals.AgentInstallsMobile) || !want.AndroidLacks || want.AndroidSdk is not { } sdk
             || session.Projects.FirstOrDefault(p => want.Projects.Contains(p.Name, StringComparer.Ordinal)
                 && p.TargetFrameworks.Any(f => MobilePlatforms.Of(f) == FrameworkNames.Android)) is not { } project
             || work.Begin(AppActions.InstallAndroidDependencies, "Reading the Android SDK's licences") is not { } installing)
@@ -651,7 +651,7 @@ public partial class MainWindow
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             Height = 260,
         };
-        return new ConfirmDialog(title, text, "Accept and Install", "Decline", shown) { EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile.Shown }.ShowDialog<bool>(this);
+        return new ConfirmDialog(title, text, "Accept and Install", "Decline", shown) { EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile }.ShowDialog<bool>(this);
     }
 
     /// <summary>An install's program run, each line it writes <paramref name="heard"/> on the window's thread, ended once

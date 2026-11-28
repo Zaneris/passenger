@@ -185,7 +185,7 @@ public partial class MainWindow
     private void TrustFolder(string folder)
     {
         UiThread.Check();
-        if (RefusedToAgentsInput(Refusals.TrustIsThePersons.Shown))
+        if (RefusedToAgentsInput(Refusals.TrustIsThePersons))
         {
             return;
         }

@@ -255,7 +255,7 @@ public static partial class Refusals
 
     /// <summary>What an edit did, and the files it left as they were for being edited meanwhile: "Renamed in 3 files, but not
     /// in A.cs and B.cs: they were edited meanwhile"; what it did alone where it left none.</summary>
-    public static Words EditedMeanwhile(string done, IReadOnlyList<string> files) =>
+    public static Words EditedMeanwhile(Words done, IReadOnlyList<string> files) =>
         files.Count == 0 ? done : DoneButNotIn(done, Plural.Listed(Words.Names(files)), files.Count);
 
     /// <summary>An edit said not applied to the files it left as they were for being edited meanwhile: "Extract Method was not
