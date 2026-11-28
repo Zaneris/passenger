@@ -3360,7 +3360,8 @@ public sealed partial class DebugController : IDisposable
         rows.AddRange(snapshot.LocalsOf(chosen).Select(v => VariableNode.From(v, 0, captured: true)));
         if (rows.Count == 0)
         {
-            rows.Add(new VariableNode(DebuggingWords.NotRead.Shown, snapshot.Unread(chosen).Shown, null, 0, 0, VariableRole.Error) { Captured = true });
+            Words unread = snapshot.Unread(chosen);
+            rows.Add(new VariableNode(DebuggingWords.NotRead.Shown, unread.English, null, 0, 0, VariableRole.Error) { Captured = true, Failure = unread });
         }
         view.Tree.Show(rows);
         view.SayMoved(null);
