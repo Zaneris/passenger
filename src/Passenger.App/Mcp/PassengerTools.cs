@@ -1784,7 +1784,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // What an Aspire run said of itself as it started (its HTTPS over HTTP).
         if (Session.Configurations.Chosen is { } chosen && Session.Aspire.IsAspire(chosen) && Session.Aspire.FindApp(chosen.Project) is { } aspire)
         {
-            status += string.Concat(aspire.Notes.Select(n => $"\nNote: {n}"));
+            status += string.Concat(aspire.Notes.Select(n => $"\nNote: {n.English}"));
         }
         // A program that said it needs a terminal, as the Run window offers one.
         if (builds.RunNeed is { } need)
@@ -1837,10 +1837,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>The programs a start ran each in a tab (a run of several parts', a game's copies), each waited for until it
     /// ends, its host starts or its game is up, within the wait; how each stands, and each one's last lines under its name.</summary>
-    private async Task<RunResult> ProgramsRunAsync(string name, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<string> Notes) started,
+    private async Task<RunResult> ProgramsRunAsync(string name, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes) started,
         int waitSeconds, CancellationToken cancel)
     {
-        (IReadOnlyList<string> debugged, IReadOnlyList<INamedRun> ran, IReadOnlyList<string> notes) = started;
+        (IReadOnlyList<string> debugged, IReadOnlyList<INamedRun> ran, IReadOnlyList<Words> said) = started;
+        IReadOnlyList<string> notes = [.. said.Select(n => n.English)];
         List<(INamedRun Run, HeardServing Serving)> each = [.. ran.Select(r => (r, new HeardServing(() => r, () => (r as TerminalRun)?.Session,
             r is PartRun part ? part.Runner.Shown : () => TextSnapshot.Empty)))];
         AgentCall.Say($"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for each of its programs to end, its host to start or its game to be up");
@@ -1982,7 +1983,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             IReadOnlyList<global::Passenger.App.Containers.ServiceState> states = await run.StatesAsync(cancel);
             return $"Running {run.Plan.Name} (Compose project {run.Plan.ProjectName}):\n" + string.Join('\n', ServiceStandings(run, states).Select(s => $"  {s}"))
-                + string.Concat(run.Notes.Select(n => $"\nNote: {n}"));
+                + string.Concat(run.Notes.Select(n => $"\nNote: {n.English}"));
         }
         catch (Exception failed) when (failed is global::Passenger.App.Containers.ContainerCommandException or TimeoutException or System.Text.Json.JsonException)
         {

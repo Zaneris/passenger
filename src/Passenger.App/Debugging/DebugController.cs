@@ -1391,9 +1391,9 @@ public sealed partial class DebugController : IDisposable
         {
             shown.Append($"{notDebugged}\n");
         }
-        foreach (string note in plan?.Notes ?? [])
+        foreach (Words note in plan?.Notes ?? [])
         {
-            shown.Append($"{note}\n");
+            shown.Append($"{note.English}\n");
         }
         Message?.Invoke(this, $"Debugging {name}");
         DebugSession? starting = null;

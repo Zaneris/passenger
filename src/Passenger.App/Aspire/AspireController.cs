@@ -430,7 +430,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         if (https.OverHttp is { } note)
         {
-            app.Notes.Add(note.Shown);
+            app.Notes.Add(note);
         }
         foreach (string line in said)
         {

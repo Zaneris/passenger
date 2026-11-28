@@ -87,8 +87,7 @@ public sealed record ContainerPlan(string Name, string Folder, string ProjectNam
     };
 
     /// <summary>What the run says of a .NET service marked Don't start that a service it starts depends on.</summary>
-    public static string DependedOn(string service) =>
-        $"{service} is marked Don't start, but a service it starts depends on it: Compose starts it from its own image, as its files build it";
+    public static Words DependedOn(string service) => LaunchWords.DependedOn(service);
 
     /// <summary>The .NET services Debug debugs: those the configuration marks Debug, else every .NET service it starts (Run
     /// with Hot Reload: every one it starts).</summary>
@@ -119,7 +118,7 @@ public sealed record ContainerPlan(string Name, string Folder, string ProjectNam
 
     /// <summary>What the run says of itself as it comes up (a service marked Don't start that another depends on, one run as
     /// the person on this Linux engine), after its status.</summary>
-    public IReadOnlyList<string> Notes { get; init; } = [];
+    public IReadOnlyList<Words> Notes { get; init; } = [];
 
     /// <summary>The dashboard it runs beside its services when its configuration collects logs and traces; null when not.</summary>
     public ContainerTelemetry? Telemetry { get; init; }
@@ -279,10 +278,10 @@ public static class ContainerPlans
         List<string> touched = start.Count == 0 ? [.. model.Services.Select(s => s.Name)] : Needed(model, start);
         List<string> backing = [.. model.Services.Select(s => s.Name).Where(s => !dotnetNames.Contains(s))];
         List<string> watched = [.. model.Services.Where(s => s.Watches && !dotnetNames.Contains(s.Name) && (start.Count == 0 || start.Contains(s.Name))).Select(s => s.Name)];
-        List<string> notes = [.. dotnet.Where(d => !d.Starts && touched.Contains(d.Service)).Select(d => ContainerPlan.DependedOn(d.Service))];
+        List<Words> notes = [.. dotnet.Where(d => !d.Starts && touched.Contains(d.Service)).Select(d => ContainerPlan.DependedOn(d.Service))];
         if (uncarried.Count > 0)
         {
-            notes.Add($"{configuration.Name} runs without {string.Join(", ", uncarried)} of its docker run arguments, which its container's compose service has no place for");
+            notes.Add(LaunchWords.RunArgumentsUncarried(configuration.Name, string.Join(", ", uncarried)));
         }
         EngineState engineState = await engine.StateAsync(cancel: cancel);
         // An image this engine cannot run would only stop as its container starts, and stop again at each restart.
@@ -297,12 +296,11 @@ public static class ContainerPlans
         {
             foreach (DotnetService runs in dotnet.Where(d => d.Starts && touched.Contains(d.Service)))
             {
-                string[] kept = [.. Serves(model[runs.Service]!) ? ["development certificate"] : Array.Empty<string>(),
-                    .. !Development(model[runs.Service]!) || UserSecrets(projects.FirstOrDefault(p => PathNames.Same(p.Path, runs.Project))) is null ? Array.Empty<string>() : ["user secrets"]];
+                Words[] kept = [.. Serves(model[runs.Service]!) ? [LaunchWords.DevelopmentCertificate] : Array.Empty<Words>(),
+                    .. !Development(model[runs.Service]!) || UserSecrets(projects.FirstOrDefault(p => PathNames.Same(p.Path, runs.Project))) is null ? Array.Empty<Words>() : [LaunchWords.UserSecrets]];
                 if (kept.Length > 0)
                 {
-                    string who = engineState.Rootless ? "as root in its container, which is you on this rootless engine" : $"as you ({user}) on this Linux engine";
-                    notes.Add($"{runs.Service} runs {who}, as fast mode does, so it can read the {Plural.Listed(kept)} kept for you alone");
+                    notes.Add(engineState.Rootless ? LaunchWords.RunsAsRoot(runs.Service, Plural.Listed(kept)) : LaunchWords.RunsAsYou(runs.Service, user, Plural.Listed(kept)));
                 }
             }
         }
@@ -1220,7 +1218,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         return new ServiceProgram(there.Program.Id, place, ProfilePlaceOf(dotnet, there))
         {
             WhyNot = there.Program.WhyNot,
-            Notes = [.. ((string?[])[there.Program.Note, there.Reach.Emulated]).OfType<string>()],
+            Notes = [.. ((string?[])[there.Program.Note, there.Reach.Emulated]).OfType<string>().Select(Words.Verbatim)],
             Caveat = there.Reach.Emulated,
             HotReload = there.Program.HotReload,
         };
@@ -1371,7 +1369,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
             (telemetry, string? why) = await dashboard.ReadAsync(engine, Plan.Compose, Plan.Folder, cancel);
             if (why is not null)
             {
-                Notes.Add($"no logs and traces: {why}");
+                Notes.Add(LaunchWords.NoLogsAndTraces(why));
             }
         }
         return null;

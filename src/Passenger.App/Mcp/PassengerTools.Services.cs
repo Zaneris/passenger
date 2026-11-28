@@ -205,7 +205,7 @@ public sealed partial class PassengerTools
             throw new InvalidOperationException($"The container run that runs {service} has ended");
         }
         return ResourceAnswer(service, run.Name, "Services", states.FirstOrDefault(s => s.Service == service) is { } own ? Standing.Of(own) : null,
-            [.. ServiceStandings(run, states)], run.Notes, output, waitSeconds);
+            [.. ServiceStandings(run, states)], [.. run.Notes.Select(n => n.English)], output, waitSeconds);
     }
 
     /// <summary>The container run's services as the engine says they stand once <paramref name="done"/> holds or the time is
@@ -309,7 +309,7 @@ public sealed partial class PassengerTools
                 Ports = engine?.Ports is { Length: > 0 } ports ? ports : null,
                 Container = engine?.Container,
             }, run, dotnet);
-        })]) { Notes = run.Notes.Count > 0 ? [.. run.Notes] : null };
+        })]) { Notes = run.Notes.Count > 0 ? [.. run.Notes.Select(n => n.English)] : null };
     }
 
     /// <summary>A resource as workspace says it with what reaches its .NET service from here, a run of services' of either

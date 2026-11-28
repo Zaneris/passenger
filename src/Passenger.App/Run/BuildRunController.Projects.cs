@@ -24,7 +24,7 @@ public sealed partial class BuildRunController
     /// <summary>What each run of several parts' last start started, by its name: its programs debugged, by their tabs' names,
     /// and those run, each in its tab of the Run or Terminal window, in the order they started, with what those said of their
     /// start.</summary>
-    private readonly Dictionary<string, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<string> Notes)> profileStarts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes)> profileStarts = new(StringComparer.Ordinal);
 
     /// <summary>The parts of runs of several parts and the copies of games Run runs (<see cref="PartRun.Copy"/>), in tabs of
     /// the Run window, in the order they were started, those of a run started since gone.</summary>
@@ -88,7 +88,7 @@ public sealed partial class BuildRunController
             }
             if (part.Kind != RunPartKind.Project)
             {
-                (ProcessStartInfo? start, IReadOnlyList<string> notes, Words? problem) = await PartStartAsync(part, work);
+                (ProcessStartInfo? start, IReadOnlyList<Words> notes, Words? problem) = await PartStartAsync(part, work);
                 if (Checkpoint(work, chosen.Name) is { } left)
                 {
                     return left;
@@ -304,7 +304,7 @@ public sealed partial class BuildRunController
             }
             RunningChanged?.Invoke(this, EventArgs.Empty);
             // What a program run in the terminal says of its start goes with the status, its tab being the program's own.
-            List<string> notes = [.. starts.Where(s => !s.Debugged).SelectMany(s => s.Plan?.Notes ?? s.Notes)];
+            List<Words> notes = [.. starts.Where(s => !s.Debugged).SelectMany(s => s.Plan?.Notes ?? s.Notes)];
             profileStarts[chosen.Name] = (inTabs, ran, notes);
             parts.Say(notes.Aggregate(Started(chosen.Name, inTabs, [.. ran.Select(r => r.Name)], [.. ran.Select(r => r is TerminalRun)]), (said, note) => Clauses.Then(said, note)),
                 ran.Count > 0 && inTabs.Count == 0 ? StatusPlace.Window(parts.Dock, ran.All(r => r is TerminalRun) ? ToolWindowIds.Terminal : ToolWindowIds.Run) : null);
@@ -348,12 +348,12 @@ public sealed partial class BuildRunController
     /// <summary>One part of a run of several parts as its start was worked out: its name, a .NET project's configuration and
     /// plan, or any other's start, whether it is debugged, and what its start says.</summary>
     private sealed record PartStart(RunPart Part, string Name, RunConfiguration? Configuration, LaunchPlan? Plan, ProcessStartInfo? Start, bool Debugged,
-        IReadOnlyList<string> Notes);
+        IReadOnlyList<Words> Notes);
 
     /// <summary>How a part that is no .NET project starts: a script by its package's own manager, its package's install by it,
     /// a command as a terminal finds its program, in its folder (the open folder's where it names none); with what is said of
     /// its start, or why it cannot start.</summary>
-    private async Task<(ProcessStartInfo? Start, IReadOnlyList<string> Notes, Words? Problem)> PartStartAsync(RunPart part, Working work)
+    private async Task<(ProcessStartInfo? Start, IReadOnlyList<Words> Notes, Words? Problem)> PartStartAsync(RunPart part, Working work)
     {
         string top = session.Folder ?? Path.GetDirectoryName(part.Project) ?? string.Empty;
         if (part.Kind == RunPartKind.Command)
@@ -399,7 +399,7 @@ public sealed partial class BuildRunController
         (ProcessStartInfo? start, string? problem) = part.Kind == RunPartKind.Install
             ? ScriptRuns.Install(package, node)
             : ScriptRuns.Start(package, part.Script, CommandLine.Split(part.Arguments), node);
-        return (start, needs, problem);
+        return (start, [.. needs.Select(Words.Verbatim)], problem);
     }
 
     /// <summary>What a run of several parts says once its programs have started: those debugged, each in a Debug tab, and
@@ -707,7 +707,7 @@ public sealed partial class BuildRunController
             {
                 plan.Dashboard?.Dispose();
             }
-            if (restarted && profileStarts.TryGetValue(its.Profile.Name, out (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<string> Notes) last))
+            if (restarted && profileStarts.TryGetValue(its.Profile.Name, out (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes) last))
             {
                 profileStarts[its.Profile.Name] = (last.Debugged, [.. last.Ran.Select(r => r == running ? again[0] : r)], last.Notes);
             }
@@ -718,8 +718,8 @@ public sealed partial class BuildRunController
     /// <summary>What a multi-project configuration's last start started: its programs debugged, by their Debug tabs' names,
     /// those run, each in its tab of the Terminal window (ended since or not), in the order they started, and what those
     /// run said of their start.</summary>
-    public (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<string> Notes) ProjectsOf(string name) =>
-        profileStarts.TryGetValue(name, out (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<string> Notes) started)
+    public (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes) ProjectsOf(string name) =>
+        profileStarts.TryGetValue(name, out (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes) started)
             ? ([.. started.Debugged], [.. started.Ran], [.. started.Notes]) : ([], [], []);
 
     /// <summary>Ends what a multi-project configuration's last start runs and debugs, done once each has ended.</summary>

@@ -340,9 +340,9 @@ public sealed class ProfilerCommands
             if (!inTerminal)
             {
                 run.Clear();
-                foreach (string note in plan!.Notes)
+                foreach (Words note in plan!.Notes)
                 {
-                    run.Append($"{note}\n");
+                    run.Append($"{note.English}\n");
                 }
                 builds.ShowInRun(dashboard);
             }
@@ -405,7 +405,7 @@ public sealed class ProfilerCommands
             }
             View.Running(chosen.Name, () => running.Elapsed);
             Words said = !running.Samples ? FramesAloneSaid(chosen.Name)
-                : inTerminal ? plan!.Notes.Count == 0 ? ProfilingWords.ProfilingInTerminal(chosen.Name) : ProfilingWords.ProfilingInTerminalNoted(chosen.Name, string.Join("; ", plan.Notes))
+                : inTerminal ? plan!.Notes.Count == 0 ? ProfilingWords.ProfilingInTerminal(chosen.Name) : ProfilingWords.ProfilingInTerminalNoted(chosen.Name, plan.Notes.Aggregate(Clauses.Then))
                 : ProfilingWords.Profiling(chosen.Name);
             parts.Say(said);
             work.Tell(true, said);
