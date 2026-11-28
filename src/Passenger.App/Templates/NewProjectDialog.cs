@@ -817,16 +817,18 @@ public sealed class NewProjectDialog : IdeWindow
     }
 
     /// <summary>A Godot game written as Godot's editor writes a new project (<see cref="GodotGames"/>) in the plan's project
-    /// folder, the solution made already for one in C#, whose project is restored then from the Godot found's own packages,
-    /// its .gitignore left to the repository's where that takes its lines (<paramref name="ignored"/>); what was made, or
-    /// null, what Create made removed and why said, when it could not be written.</summary>
+    /// folder, the solution made already for one in C#, which has one of its own too where the Godot found would export its
+    /// C# from no other (<see cref="OwnsSolution"/>), its project restored then from that Godot's own packages, its .gitignore
+    /// left to the repository's where that takes its lines (<paramref name="ignored"/>); what was made, or null, what Create
+    /// made removed and why said, when it could not be written.</summary>
     private async Task<CreatedProjects?> MakeGameAsync(Plan plan, Writes writes, bool ignored, CancellationToken cancel)
     {
         GodotFound found = (await godotFound)!;
         bool csharp = !ScriptGame;
         string name = NameGiven;
         progress.Text = $"Writing the Godot game {name}…";
-        IReadOnlyList<(string Path, string Text)> files = [.. GodotGames.Files(name, csharp, found.Version ?? string.Empty, Framework, found.Packages)
+        IReadOnlyList<(string Path, string Text)> files = [.. GodotGames.Files(name, csharp, found.Version ?? string.Empty, Framework, found.Packages,
+                OwnsSolution(plan) ? Guid.NewGuid() : null)
             .Where(f => !ignored || f.Path != RepositoryFiles.NameOf(RepositoryFile.GitIgnore))];
         string folder = plan.ProjectFolder;
         string? unwritten = await writes.During(() => BackgroundWork.Run(() =>
@@ -904,6 +906,12 @@ public sealed class NewProjectDialog : IdeWindow
         }
         return true;
     }
+
+    /// <summary>Whether the C# Godot game made as planned needs a solution of its own beside its project, which the Godot found
+    /// exports its C# from (<see cref="GodotGames.NeedsOwnSolution"/>): all but one in the folder of the solution it joins
+    /// where that Godot takes that solution.</summary>
+    private bool OwnsSolution(Plan plan) => template is { GodotGame: true } && !ScriptGame
+        && GodotGames.NeedsOwnSolution(plan.ProjectFolder, NameGiven, plan.Solution ?? target?.Solution, GodotExecutables.FindsSolutionByProject(GodotVersion));
 
     /// <summary>Whether Create gives the repository it makes the file.</summary>
     private bool Gives(RepositoryFile file) => MakesRepository && repositoryFiles[(int)file].IsChosen;
@@ -1774,6 +1782,7 @@ public sealed class NewProjectDialog : IdeWindow
         command.Text = template is null ? string.Empty
             : template.GodotGame ? $"Passenger writes {Plural.Listed([.. GodotGames.Files(NameGiven, !ScriptGame, GodotVersion ?? "4").Select(f => f.Path)])}"
                 + (ScriptGame ? string.Empty : $", the project on Godot.NET.Sdk/{GodotVersion ?? "the Godot found's version"}")
+                + (Folder.Length > 0 && Path.IsPathFullyQualified(Folder) && OwnsSolution(Planned()) ? $", and {NameGiven}.sln, the solution Godot exports its C# from" : string.Empty)
             : template.OwnProject ? $"Passenger writes {NameGiven}.csproj on the Windows App SDK {WinUIApps.WindowsAppSdk}, App.xaml, MainWindow.xaml and their code, "
                 + $"app.manifest and its launch profile{(Packaged ? ", Package.appxmanifest and its logos" : string.Empty)}"
             : $"dotnet new {string.Join(' ', Arguments(null).Select(ChildProcesses.Quote))}";

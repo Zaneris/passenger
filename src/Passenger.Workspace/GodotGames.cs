@@ -42,8 +42,10 @@ public static partial class GodotGames
     }
 
     /// <summary>A game's files: <paramref name="version"/> is the Godot found's ("4.7.2"), <paramref name="framework"/> the
-    /// project's target framework and <paramref name="packages"/> the folder of Godot's own packages, for C#.</summary>
-    public static IReadOnlyList<(string Path, string Text)> Files(string name, bool csharp, string version, string? framework = null, string? packages = null)
+    /// project's target framework, <paramref name="packages"/> the folder of Godot's own packages and <paramref name="solution"/>
+    /// the project's id in a solution of its own beside it, where it needs one (<see cref="NeedsOwnSolution"/>), for C#.</summary>
+    public static IReadOnlyList<(string Path, string Text)> Files(string name, bool csharp, string version, string? framework = null, string? packages = null,
+        Guid? solution = null)
     {
         List<(string, string)> files =
         [
@@ -59,8 +61,34 @@ public static partial class GodotGames
             {
                 files.Add(("nuget.config", NuGetConfig(packages)));
             }
+            if (solution is { } id)
+            {
+                files.Add(($"{name}.sln", Solution(name, $"{name}.csproj", id)));
+            }
         }
         return files;
+    }
+
+    /// <summary>Whether a C# game made in <paramref name="folder"/> as <paramref name="name"/> needs a solution of its own
+    /// beside its project for its Godot's exports to build and carry its C# (<see cref="GodotProject.SolutionTaken"/>): all
+    /// but one whose solution, <paramref name="joins"/>, is in its folder and taken there by that Godot, by the project it
+    /// names from Godot 4.6 (<paramref name="byProject"/>), else as the game's name's .sln.</summary>
+    public static bool NeedsOwnSolution(string folder, string name, string? joins, bool byProject) =>
+        joins is null || !PathNames.Same(Path.GetDirectoryName(joins)!, folder) || !byProject && !PathNames.Same(joins, Path.Combine(folder, name + ".sln"));
+
+    /// <summary>A game's own solution, as Godot's editor writes one: a .sln naming its project (<paramref name="project"/>,
+    /// from the solution's folder) as <paramref name="name"/> by <paramref name="id"/>, in Godot.NET.Sdk's configurations.</summary>
+    public static string Solution(string name, string project, Guid id)
+    {
+        string guid = id.ToString("B").ToUpperInvariant();
+        string[] configurations = ["Debug", "ExportDebug", "ExportRelease"];
+        return "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 2012\n"
+            + $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{name}\", \"{project.Replace('/', '\\')}\", \"{guid}\"\nEndProject\n"
+            + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n"
+            + string.Concat(configurations.Select(c => $"\t\t{c}|Any CPU = {c}|Any CPU\n"))
+            + "\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
+            + string.Concat(configurations.Select(c => $"\t\t{guid}.{c}|Any CPU.ActiveCfg = {c}|Any CPU\n\t\t{guid}.{c}|Any CPU.Build.0 = {c}|Any CPU\n"))
+            + "\tEndGlobalSection\nEndGlobal\n";
     }
 
     /// <summary>The frameworks a new game's project can target so Godot's .NET host runs it, newest first: those offered and

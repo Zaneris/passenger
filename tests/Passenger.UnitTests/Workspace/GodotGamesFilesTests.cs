@@ -4,7 +4,7 @@ namespace Passenger.UnitTests.Workspace;
 
 /// <summary>A new Godot 4 game's files as Godot's editor writes a new project's: project.godot starting its main scene,
 /// whose root runs a script that prints, and for C# its project on the Godot found's Godot.NET.Sdk restoring Godot's
-/// packages from that Godot's own folder.</summary>
+/// packages from that Godot's own folder, with a solution of its own where its Godot would export its C# from no other.</summary>
 public class GodotGamesFilesTests
 {
     /// <summary>A new game's files and frameworks are those its Godot builds and runs.</summary>
@@ -14,7 +14,9 @@ public class GodotGamesFilesTests
             A_csharp_game_is_a_project_godot_a_scene_its_script_and_a_project_on_the_godots_sdk),
         (nameof(A_gdscript_game_has_no_project_and_its_scene_runs_its_gdscript), A_gdscript_game_has_no_project_and_its_scene_runs_its_gdscript),
         (nameof(A_game_targets_the_newest_framework_its_godot_builds_and_runs_else_the_newest_it_can_never_one_older_than_its_godots),
-            A_game_targets_the_newest_framework_its_godot_builds_and_runs_else_the_newest_it_can_never_one_older_than_its_godots));
+            A_game_targets_the_newest_framework_its_godot_builds_and_runs_else_the_newest_it_can_never_one_older_than_its_godots),
+        (nameof(A_csharp_game_has_a_solution_of_its_own_unless_the_one_it_joins_beside_it_is_the_one_its_godot_takes),
+            A_csharp_game_has_a_solution_of_its_own_unless_the_one_it_joins_beside_it_is_the_one_its_godot_takes));
 
     private void A_csharp_game_is_a_project_godot_a_scene_its_script_and_a_project_on_the_godots_sdk()
     {
@@ -54,5 +56,24 @@ public class GodotGamesFilesTests
         Assert.Equal("net11.0", GodotGames.Default(runnable, null));
         Assert.Equal("net11.0", GodotGames.Default(runnable, 7));
         Assert.Null(GodotGames.Default([], 10));
+    }
+
+    private void A_csharp_game_has_a_solution_of_its_own_unless_the_one_it_joins_beside_it_is_the_one_its_godot_takes()
+    {
+        string games = "games";
+        string game = Path.Combine(games, "Spinner");
+        Assert.Equal([false, false, true, true, true, true], [
+            GodotGames.NeedsOwnSolution(game, "Spinner", Path.Combine(game, "Space.slnx"), byProject: true),
+            GodotGames.NeedsOwnSolution(game, "Spinner", Path.Combine(game, "Spinner.sln"), byProject: false),
+            GodotGames.NeedsOwnSolution(game, "Spinner", Path.Combine(game, "Spinner.slnx"), byProject: false),
+            GodotGames.NeedsOwnSolution(game, "Spinner", Path.Combine(game, "Space.sln"), byProject: false),
+            GodotGames.NeedsOwnSolution(game, "Spinner", Path.Combine(games, "Games.slnx"), byProject: true),
+            GodotGames.NeedsOwnSolution(game, "Spinner", null, byProject: true)]);
+        Guid id = new("5c3a3f7e-7d1b-4f7c-9e3b-2a6d8c4e1f09");
+        (string path, string solution) = GodotGames.Files("Spinner", csharp: true, "4.7.2", "net10.0", solution: id)[^1];
+        Assert.Equal("Spinner.sln", path);
+        Assert.Contains("Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Spinner\", \"Spinner.csproj\", \"{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}\"\nEndProject\n", solution, StringComparison.Ordinal);
+        Assert.Contains("\t\t{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU\n", solution, StringComparison.Ordinal);
+        Assert.DoesNotContain(GodotGames.Files("Spinner", csharp: false, "4.7.2", solution: id), f => f.Path.EndsWith(".sln", StringComparison.Ordinal));
     }
 }
