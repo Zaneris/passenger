@@ -4,7 +4,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
 using Passenger.Dap;
+using Passenger.Editor;
 
 namespace Passenger.App.Debugging;
 
@@ -17,16 +19,16 @@ namespace Passenger.App.Debugging;
 public sealed class BreakpointProperties : UserControl
 {
     /// <summary>What Wait for shows for a breakpoint that waits for none.</summary>
-    public const string WaitsForNone = "No other breakpoint";
+    public static Words WaitsForNone => DebuggingWords.WaitsForNone;
 
-    private readonly CheckBox enabled = new() { Content = "Enabled" };
-    private readonly CheckBox suspend = new() { Content = "Suspend execution" };
-    private readonly CheckBox temporary = new() { Content = "Remove once hit" };
-    private readonly CheckBox snapshot = new() { Content = "Take a snapshot" };
+    private readonly CheckBox enabled = new() { [ShownWords.ContentProperty] = DebuggingWords.BreakpointEnabled };
+    private readonly CheckBox suspend = new() { [ShownWords.ContentProperty] = DebuggingWords.SuspendExecution };
+    private readonly CheckBox temporary = new() { [ShownWords.ContentProperty] = DebuggingWords.RemoveOnceHit };
+    private readonly CheckBox snapshot = new() { [ShownWords.ContentProperty] = DebuggingWords.TakeSnapshot };
     private readonly ComboBox waitFor = new FormDropDown();
     private readonly Grid waitForRow;
-    private readonly TextBox captures = Field("Read at each snapshot: order.Total; items.Count");
-    private readonly TextBox limit = Field($"{BreakpointHits.CaptureLimit}");
+    private readonly TextBox captures = Field(DebuggingWords.CapturesPlaceholder);
+    private readonly TextBox limit = Field(Words.Verbatim($"{BreakpointHits.CaptureLimit}"));
     private readonly TextBlock limitProblem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
     private readonly StackPanel snapshotFields;
 
@@ -35,16 +37,16 @@ public sealed class BreakpointProperties : UserControl
 
     /// <summary>The breakpoints Wait for offers, in its order: none first.</summary>
     private List<CodeBreakpoint?> waitChoices = [null];
-    private readonly TextBox condition = Field("A C# condition: count > 2");
-    private readonly TextBox hitCount = Field("Stop on hits: ==3, >=2, %2");
+    private readonly TextBox condition = Field(DebuggingWords.CSharpCondition);
+    private readonly TextBox hitCount = Field(DebuggingWords.HitCountPlaceholder);
     private readonly TextBlock hitCountProblem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
-    private readonly TextBox log = Field("Logged on each hit: count is {count}");
+    private readonly TextBox log = Field(DebuggingWords.LogPlaceholder);
     private readonly TextBlock logProblem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
-    private readonly CheckBox thrownInUserCode = new() { Content = "User code" };
-    private readonly CheckBox thrownInExternalCode = new() { Content = "External code" };
-    private readonly CheckBox handledInUserCode = new() { Content = "User code" };
-    private readonly CheckBox handledInExternalCode = new() { Content = "External code" };
-    private readonly CheckBox unhandled = new() { Content = "Unhandled" };
+    private readonly CheckBox thrownInUserCode = new() { [ShownWords.ContentProperty] = DebuggingWords.UserCode };
+    private readonly CheckBox thrownInExternalCode = new() { [ShownWords.ContentProperty] = DebuggingWords.ExternalCode };
+    private readonly CheckBox handledInUserCode = new() { [ShownWords.ContentProperty] = DebuggingWords.UserCode };
+    private readonly CheckBox handledInExternalCode = new() { [ShownWords.ContentProperty] = DebuggingWords.ExternalCode };
+    private readonly CheckBox unhandled = new() { [ShownWords.ContentProperty] = DebuggingWords.Unhandled };
     private readonly TextBlock inactive = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly StackPanel suspendIf;
 
@@ -55,24 +57,24 @@ public sealed class BreakpointProperties : UserControl
             Spacing = Gaps.Small,
             Children =
             {
-                FormRows.Of("Condition", condition),
-                new StackPanel { Children = { FormRows.Of("Hit count", hitCount), FormRows.Of(null, hitCountProblem) } },
-                new StackPanel { Children = { FormRows.Of("Log message", log), FormRows.Of(null, logProblem) } },
-                (waitForRow = FormRows.Of("Wait for", waitFor)),
+                FormRows.Of(DebuggingWords.Condition, condition),
+                new StackPanel { Children = { FormRows.Of(DebuggingWords.HitCount, hitCount), FormRows.Of(null, hitCountProblem) } },
+                new StackPanel { Children = { FormRows.Of(DebuggingWords.LogMessage, log), FormRows.Of(null, logProblem) } },
+                (waitForRow = FormRows.Of(DebuggingWords.WaitFor, waitFor)),
                 (snapshotFields = new StackPanel
                 {
                     Spacing = Gaps.Small,
                     Children =
                     {
-                        FormRows.Of("Also read", captures),
-                        new StackPanel { Children = { FormRows.Of("Snapshots at most", limit), FormRows.Of(null, limitProblem) } },
+                        FormRows.Of(DebuggingWords.AlsoRead, captures),
+                        new StackPanel { Children = { FormRows.Of(DebuggingWords.SnapshotsAtMost, limit), FormRows.Of(null, limitProblem) } },
                     },
                 }),
             },
         };
-        ToolTip.SetTip(waitFor, "Its hits are passed over until this breakpoint is hit in the same run");
-        ToolTip.SetTip(snapshot, "Each hit reads the stack and locals and lets the program go on, never stopping it");
-        ToolTip.SetTip(limit, "Its later hits in the session pass by, so a busy line holds the program a bounded while");
+        ShownWords.Set(waitFor, ToolTip.TipProperty, DebuggingWords.WaitForTip);
+        ShownWords.Set(snapshot, ToolTip.TipProperty, DebuggingWords.SnapshotTip);
+        ShownWords.Set(limit, ToolTip.TipProperty, DebuggingWords.SnapshotLimitTip);
         hitCountProblem.Classes.Add(StyleClasses.Error);
         logProblem.Classes.Add(StyleClasses.Error);
         limitProblem.Classes.Add(StyleClasses.Error);
@@ -95,8 +97,8 @@ public sealed class BreakpointProperties : UserControl
             Spacing = Gaps.Tight,
             Children =
             {
-                FormRows.Of("Exception thrown in", Row(thrownInUserCode, thrownInExternalCode)),
-                FormRows.Of("Exception handler", Row(handledInUserCode, handledInExternalCode, unhandled)),
+                FormRows.Of(DebuggingWords.ExceptionThrownIn, Row(thrownInUserCode, thrownInExternalCode)),
+                FormRows.Of(DebuggingWords.ExceptionHandler, Row(handledInUserCode, handledInExternalCode, unhandled)),
             },
         };
         // Two forms, so the rows shown only for an exception breakpoint never widen the labels of every breakpoint's.
@@ -110,7 +112,7 @@ public sealed class BreakpointProperties : UserControl
         {
             Spacing = Gaps.Small,
             IsVisible = false,
-            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Suspend If" }, scenarios, inactive },
+            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = DebuggingWords.SuspendIf }, scenarios, inactive },
         };
         Content = new StackPanel
         {
@@ -152,20 +154,20 @@ public sealed class BreakpointProperties : UserControl
         {
             temporary.IsChecked = code.Temporary;
             waitChoices = [null, .. store.All.Concat<CodeBreakpoint>(store.Methods).Where(b => b != code && BreakpointStore.CanWaitFor(code, b))];
-            waitFor.ItemsSource = waitChoices.Select(b => b?.Location ?? WaitsForNone).ToList();
+            waitFor.ItemsSource = waitChoices.Select(b => b?.Location ?? WaitsForNone.Shown).ToList();
             waitFor.SelectedIndex = Math.Max(0, waitChoices.IndexOf(code.WaitsFor));
         }
         condition.Text = breakpoint.Condition ?? string.Empty;
         // A property breakpoint's condition reads the change it stops at, and XAML Binding Errors' the failed binding.
-        condition.PlaceholderText = breakpoint switch
+        ShownWords.Set(condition, TextBox.PlaceholderTextProperty, breakpoint switch
         {
-            PropertyBreakpoint => "A C# condition: newValue != oldValue",
-            BindingErrorBreakpoint => $"A C# condition: {BindingStop.Name}.Path == \"Name\"",
-            ScriptErrorBreakpoint => "A GDScript condition: counter > 2",
-            LineBreakpoint line when Godot.GodotScriptAdapter.Takes(line.Path) => "A GDScript condition: counter > 2",
-            _ => "A C# condition: count > 2",
-        };
-        log.PlaceholderText = breakpoint is BindingErrorBreakpoint ? $"Logged on each hit: {{{BindingStop.Name}.Description,nq}}" : "Logged on each hit: count is {count}";
+            PropertyBreakpoint => DebuggingWords.PropertyCondition,
+            BindingErrorBreakpoint => DebuggingWords.BindingCondition(BindingStop.Name),
+            ScriptErrorBreakpoint => DebuggingWords.GDScriptCondition,
+            LineBreakpoint line when Godot.GodotScriptAdapter.Takes(line.Path) => DebuggingWords.GDScriptCondition,
+            _ => DebuggingWords.CSharpCondition,
+        });
+        ShownWords.Set(log, TextBox.PlaceholderTextProperty, breakpoint is BindingErrorBreakpoint ? DebuggingWords.BindingLogPlaceholder(BindingStop.Name) : DebuggingWords.LogPlaceholder);
         TypedText.Set(hitCount, breakpoint.HitCondition ?? string.Empty);
         TypedText.Set(log, breakpoint.LogMessage ?? string.Empty);
         CheckHitCount();
@@ -260,7 +262,7 @@ public sealed class BreakpointProperties : UserControl
     private void CheckLimit()
     {
         bool readable = string.IsNullOrWhiteSpace(limit.Text) || Limit() is not null;
-        limitProblem.Text = readable ? null : $"A snapshot point takes from 1 to {Core.Numbers.Said(BreakpointHits.MostCaptures)} snapshots";
+        ShownWords.Set(limitProblem, TextBlock.TextProperty, readable ? null : DebuggingWords.SnapshotLimitProblem(BreakpointHits.MostCaptures));
         limitProblem.IsVisible = !readable;
     }
 
@@ -284,7 +286,7 @@ public sealed class BreakpointProperties : UserControl
         }
     }
 
-    private static TextBox Field(string watermark) => new() { PlaceholderText = watermark, MinWidth = 280 };
+    private static TextBox Field(Words watermark) => new() { [ShownWords.PlaceholderTextProperty] = watermark, MinWidth = 280 };
 
     private static StackPanel Row(params Control[] controls)
     {
@@ -301,9 +303,9 @@ public sealed class BreakpointPopup : UserControl
     public BreakpointPopup(CodeBreakpoint breakpoint, BreakpointStore store, string? moreShortcut)
     {
         Properties.Show(breakpoint, store);
-        Button remove = new() { Content = "Remove" };
-        Button more = new() { Content = moreShortcut is null ? "More" : $"More ({moreShortcut})" };
-        Button done = new() { Content = "Done", Classes = { StyleClasses.Primary } };
+        Button remove = new() { [ShownWords.ContentProperty] = DebuggingWords.Remove };
+        Button more = new() { [ShownWords.ContentProperty] = moreShortcut is null ? DebuggingWords.More : SharedWords.WithKeys(DebuggingWords.More, moreShortcut) };
+        Button done = new() { [ShownWords.ContentProperty] = DebuggingWords.Done, Classes = { StyleClasses.Primary } };
         remove.Click += (_, _) =>
         {
             store.Remove(breakpoint);
@@ -368,36 +370,36 @@ public sealed class BreakpointPopup : UserControl
 public sealed class BreakpointsWindow : UserControl
 {
     /// <summary>The words of the + menu's two kinds.</summary>
-    public const string AddMethod = "Method Breakpoint…";
+    public static Words AddMethod => DebuggingWords.AddMethodBreakpoint;
 
-    public const string AddExceptions = "CLR Exception Breakpoints…";
+    public static Words AddExceptions => DebuggingWords.AddExceptionBreakpoints;
 
     private readonly BreakpointStore store;
     private readonly Func<Task<IReadOnlyList<string>>> exceptionTypes;
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
     private readonly BreakpointProperties properties = new();
     private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle } };
-    private readonly Button remove = new() { Content = "Remove" };
-    private readonly Button goTo = new() { Content = "Go to Source" };
-    private readonly Button removeTool = ToolButtons.Of(IconKeys.Minimize, "Remove");
+    private readonly Button remove = new() { [ShownWords.ContentProperty] = DebuggingWords.Remove };
+    private readonly Button goTo = new() { [ShownWords.ContentProperty] = SharedWords.GoToSource };
+    private readonly Button removeTool = ToolButtons.Of(IconKeys.Minimize, DebuggingWords.Remove);
     private readonly StackPanel chosenPane;
     private readonly StackPanel addPane;
-    private readonly TextBox typed = SearchBox.Of("Search exception types", "An exception type: InvalidOperationException");
+    private readonly TextBox typed = SearchBox.Of(DebuggingWords.SearchExceptionTypes, DebuggingWords.ExceptionTypePlaceholder);
     private readonly ListBox found = new() { Classes = { StyleClasses.Tree }, Height = 210 };
     private readonly StackPanel methodPane;
-    private readonly TextBox method = new() { PlaceholderText = "A method: Calculator.Add, or Calculator.Add(int, int)" };
-    private readonly Button add = ToolButtons.Of(IconKeys.Add, "Add Breakpoint");
+    private readonly TextBox method = new() { [ShownWords.PlaceholderTextProperty] = DebuggingWords.MethodPlaceholder };
+    private readonly Button add = ToolButtons.Of(IconKeys.Add, DebuggingWords.AddBreakpoint);
     private IReadOnlyList<string> known = [];
 
     public BreakpointsWindow(BreakpointStore store, Breakpoint? chosen, Func<Task<IReadOnlyList<string>>> exceptionTypes)
     {
         this.store = store;
         this.exceptionTypes = exceptionTypes;
-        Button done = new() { Content = "Done", Classes = { StyleClasses.Primary } };
-        Button import = new() { Content = "Import…" };
-        Button export = new() { Content = "Export…" };
-        ToolTip.SetTip(import, "Adds the breakpoints a file of them holds");
-        ToolTip.SetTip(export, "Writes every line, method and exception breakpoint to a file");
+        Button done = new() { [ShownWords.ContentProperty] = DebuggingWords.Done, Classes = { StyleClasses.Primary } };
+        Button import = new() { [ShownWords.ContentProperty] = DebuggingWords.Import };
+        Button export = new() { [ShownWords.ContentProperty] = DebuggingWords.Export };
+        ShownWords.Set(import, ToolTip.TipProperty, DebuggingWords.ImportTip);
+        ShownWords.Set(export, ToolTip.TipProperty, DebuggingWords.ExportTip);
         import.Click += (_, _) =>
         {
             properties.Apply(store);
@@ -433,12 +435,12 @@ public sealed class BreakpointsWindow : UserControl
         ToolWindows.ListMenus.Attach(list, () => Chosen is not { } breakpoint ? [] :
         [
             ToolWindows.ListMenus.Source(GoTo, breakpoint is LineBreakpoint or MethodBreakpoint { Path: not null } ? null : Refusals.BreakpointOnNoLine),
-            ToolWindows.ListMenus.Item(breakpoint.Enabled ? "Disable" : "Enable", () =>
+            ToolWindows.ListMenus.Item(breakpoint.Enabled ? DebuggingWords.Disable : DebuggingWords.Enable, () =>
             {
                 store.Update(breakpoint, !breakpoint.Enabled, breakpoint.Suspend, breakpoint.Condition, breakpoint.HitCondition, breakpoint.LogMessage);
                 Fill(breakpoint);
             }),
-            ToolWindows.ListMenus.Remove("Remove Breakpoint", RemoveChosen, Removable(breakpoint) ? null : Refusals.BreakpointKept),
+            ToolWindows.ListMenus.Remove(DebuggingWords.RemoveBreakpoint, RemoveChosen, Removable(breakpoint) ? null : Refusals.BreakpointKept),
         ]);
         // Escape closes it wherever the focus is in it, as a dialog's does.
         AddHandler(KeyDownEvent, (_, e) =>
@@ -457,24 +459,24 @@ public sealed class BreakpointsWindow : UserControl
         TypedText.Hear(typed, ShowFound);
         typed.AddHandler(KeyDownEvent, OnTypedKeyDown, RoutingStrategies.Tunnel);
         ListKeys.Act(found, new ListActs { Open = AddChosenType });
-        Button addType = new() { Content = "Add", Classes = { StyleClasses.Primary } };
+        Button addType = new() { [ShownWords.ContentProperty] = DebuggingWords.Add, Classes = { StyleClasses.Primary } };
         addType.Click += (_, _) => AddChosenType();
         StackPanel answers = DialogFooter.Popup(addType, ShowChosen);
         answers.HorizontalAlignment = HorizontalAlignment.Right;
 
         // Add Method Breakpoint, in the window: Enter adds the method named.
         method.AddHandler(KeyDownEvent, OnMethodKeyDown, RoutingStrategies.Tunnel);
-        Button addMethod = new() { Content = "Add", Classes = { StyleClasses.Primary } };
+        Button addMethod = new() { [ShownWords.ContentProperty] = DebuggingWords.Add, Classes = { StyleClasses.Primary } };
         addMethod.Click += (_, _) => AddTypedMethod();
         StackPanel methodAnswers = DialogFooter.Popup(addMethod, ShowChosen);
         methodAnswers.HorizontalAlignment = HorizontalAlignment.Right;
         TextBlock methodNote = FormRows.Note();
-        methodNote.Text = "Stops as each method of that name begins (a constructor's is Type..ctor), in every module loaded; its parameters as C# writes them name one overload.";
+        ShownWords.Set(methodNote, TextBlock.TextProperty, DebuggingWords.MethodNote);
         methodPane = new StackPanel
         {
             Spacing = Gaps.Normal,
             IsVisible = false,
-            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Add Method Breakpoint" }, method, methodNote, methodAnswers },
+            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = DebuggingWords.AddMethodTitle }, method, methodNote, methodAnswers },
         };
         addPane = new StackPanel
         {
@@ -482,7 +484,7 @@ public sealed class BreakpointsWindow : UserControl
             IsVisible = false,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Add CLR Exception Breakpoints" },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = DebuggingWords.AddExceptionsTitle },
                 typed,
                 Framed(found),
                 answers,
@@ -515,7 +517,7 @@ public sealed class BreakpointsWindow : UserControl
                 Spacing = Gaps.Wide,
                 Children =
                 {
-                    new TextBlock { Text = "Breakpoints", Classes = { StyleClasses.PaneTitle } },
+                    new TextBlock { [ShownWords.TextProperty] = DebuggingWords.Breakpoints, Classes = { StyleClasses.PaneTitle } },
                     body,
                     new DockPanel
                     {

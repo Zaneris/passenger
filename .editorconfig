@@ -129,3 +129,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Mobile/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Debugging/BreakpointViews.cs,Debugging/HotReload.cs,Debugging/DebugController*.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs}]
+dotnet_diagnostic.PSG0012.severity = warning

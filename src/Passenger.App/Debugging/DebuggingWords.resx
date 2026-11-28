@@ -108,4 +108,380 @@
     <value>Applying Hot Reload changes…</value>
     <comment>Apply Hot Reload Changes' stage while dotnet watch applies the saved edits.</comment>
   </data>
+  <data name="WaitsForNone" xml:space="preserve">
+    <value>No other breakpoint</value>
+    <comment>A breakpoint's Wait for: it waits for no other breakpoint.</comment>
+  </data>
+  <data name="BreakpointEnabled" xml:space="preserve">
+    <value>Enabled</value>
+    <comment>A breakpoint's properties: whether it is on.</comment>
+  </data>
+  <data name="SuspendExecution" xml:space="preserve">
+    <value>Suspend execution</value>
+    <comment>A breakpoint's properties: whether a hit stops the program.</comment>
+  </data>
+  <data name="RemoveOnceHit" xml:space="preserve">
+    <value>Remove once hit</value>
+    <comment>A breakpoint's properties: the breakpoint goes once it is hit.</comment>
+  </data>
+  <data name="TakeSnapshot" xml:space="preserve">
+    <value>Take a snapshot</value>
+    <comment>A breakpoint's properties: each hit reads the stack and locals in place of stopping.</comment>
+  </data>
+  <data name="CapturesPlaceholder" xml:space="preserve">
+    <value>Read at each snapshot: order.Total; items.Count</value>
+    <comment>A snapshot point's Also read field, empty: the expressions it reads, apart by semicolons.</comment>
+  </data>
+  <data name="CSharpCondition" xml:space="preserve">
+    <value>A C# condition: count &gt; 2</value>
+    <comment>A breakpoint's Condition field, empty.</comment>
+  </data>
+  <data name="PropertyCondition" xml:space="preserve">
+    <value>A C# condition: newValue != oldValue</value>
+    <comment>A property breakpoint's Condition field, empty: it reads the change it stops at.</comment>
+  </data>
+  <data name="BindingCondition" xml:space="preserve">
+    <value>A C# condition: {name}.Path == "Name"</value>
+    <comment>XAML Binding Errors' Condition field, empty: {name} names the failed binding.</comment>
+  </data>
+  <data name="GDScriptCondition" xml:space="preserve">
+    <value>A GDScript condition: counter &gt; 2</value>
+    <comment>A GDScript breakpoint's Condition field, empty.</comment>
+  </data>
+  <data name="HitCountPlaceholder" xml:space="preserve">
+    <value>Stop on hits: ==3, &gt;=2, %2</value>
+    <comment>A breakpoint's Hit count field, empty.</comment>
+  </data>
+  <data name="LogPlaceholder" xml:space="preserve">
+    <value>Logged on each hit: count is '{count}'</value>
+    <comment>A breakpoint's Log message field, empty: the quoted {count} is written as is, a value the message reads.</comment>
+  </data>
+  <data name="BindingLogPlaceholder" xml:space="preserve">
+    <value>Logged on each hit: '{'{name}.Description,nq'}'</value>
+    <comment>XAML Binding Errors' Log message field, empty: {name} names the failed binding, the quoted braces around it written as is.</comment>
+  </data>
+  <data name="UserCode" xml:space="preserve">
+    <value>User code</value>
+    <comment>An exception breakpoint's Suspend If: the exception thrown, or handled, in the program's own code.</comment>
+  </data>
+  <data name="ExternalCode" xml:space="preserve">
+    <value>External code</value>
+    <comment>An exception breakpoint's Suspend If: the exception thrown, or handled, in a library's code.</comment>
+  </data>
+  <data name="Unhandled" xml:space="preserve">
+    <value>Unhandled</value>
+    <comment>An exception breakpoint's Suspend If: the exception is handled nowhere.</comment>
+  </data>
+  <data name="Condition" xml:space="preserve">
+    <value>Condition</value>
+    <comment>A breakpoint's properties: its condition's label.</comment>
+  </data>
+  <data name="HitCount" xml:space="preserve">
+    <value>Hit count</value>
+    <comment>A breakpoint's properties: its hit count's label.</comment>
+  </data>
+  <data name="LogMessage" xml:space="preserve">
+    <value>Log message</value>
+    <comment>A breakpoint's properties: its log message's label.</comment>
+  </data>
+  <data name="WaitFor" xml:space="preserve">
+    <value>Wait for</value>
+    <comment>A breakpoint's properties: the breakpoint it waits for.</comment>
+  </data>
+  <data name="AlsoRead" xml:space="preserve">
+    <value>Also read</value>
+    <comment>A snapshot point's properties: what it reads besides the stack and locals.</comment>
+  </data>
+  <data name="SnapshotsAtMost" xml:space="preserve">
+    <value>Snapshots at most</value>
+    <comment>A snapshot point's properties: how many snapshots it takes.</comment>
+  </data>
+  <data name="WaitForTip" xml:space="preserve">
+    <value>Its hits are passed over until this breakpoint is hit in the same run</value>
+    <comment>Wait for's tip.</comment>
+  </data>
+  <data name="SnapshotTip" xml:space="preserve">
+    <value>Each hit reads the stack and locals and lets the program go on, never stopping it</value>
+    <comment>Take a snapshot's tip.</comment>
+  </data>
+  <data name="SnapshotLimitTip" xml:space="preserve">
+    <value>Its later hits in the session pass by, so a busy line holds the program a bounded while</value>
+    <comment>Snapshots at most's tip.</comment>
+  </data>
+  <data name="ExceptionThrownIn" xml:space="preserve">
+    <value>Exception thrown in</value>
+    <comment>An exception breakpoint's Suspend If: where the exception was thrown.</comment>
+  </data>
+  <data name="ExceptionHandler" xml:space="preserve">
+    <value>Exception handler</value>
+    <comment>An exception breakpoint's Suspend If: where the exception is handled.</comment>
+  </data>
+  <data name="SuspendIf" xml:space="preserve">
+    <value>Suspend If</value>
+    <comment>An exception breakpoint's panel of where it stops.</comment>
+  </data>
+  <data name="SnapshotLimitProblem" xml:space="preserve">
+    <value>A snapshot point takes from 1 to {most, number} snapshots</value>
+    <comment>Under Snapshots at most, a number it cannot take.</comment>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>More</value>
+    <comment>The breakpoint popup's button to the Breakpoints window.</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>A button removing the breakpoint chosen.</comment>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>A button closing the breakpoint popup or the Breakpoints window.</comment>
+  </data>
+  <data name="AddMethodBreakpoint" xml:space="preserve">
+    <value>Method Breakpoint…</value>
+    <comment>The Breakpoints window's + menu: add a method breakpoint.</comment>
+  </data>
+  <data name="AddExceptionBreakpoints" xml:space="preserve">
+    <value>CLR Exception Breakpoints…</value>
+    <comment>The Breakpoints window's + menu: add exception breakpoints.</comment>
+  </data>
+  <data name="SearchExceptionTypes" xml:space="preserve">
+    <value>Search exception types</value>
+    <comment>Add CLR Exception Breakpoints' search field.</comment>
+  </data>
+  <data name="ExceptionTypePlaceholder" xml:space="preserve">
+    <value>An exception type: InvalidOperationException</value>
+    <comment>Add CLR Exception Breakpoints' search field, empty.</comment>
+  </data>
+  <data name="MethodPlaceholder" xml:space="preserve">
+    <value>A method: Calculator.Add, or Calculator.Add(int, int)</value>
+    <comment>Add Method Breakpoint's field, empty.</comment>
+  </data>
+  <data name="AddBreakpoint" xml:space="preserve">
+    <value>Add Breakpoint</value>
+    <comment>The Breakpoints window's + button's tip.</comment>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import…</value>
+    <comment>The Breakpoints window's button reading breakpoints from a file.</comment>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Export…</value>
+    <comment>The Breakpoints window's button writing breakpoints to a file.</comment>
+  </data>
+  <data name="ImportTip" xml:space="preserve">
+    <value>Adds the breakpoints a file of them holds</value>
+    <comment>Import…'s tip.</comment>
+  </data>
+  <data name="ExportTip" xml:space="preserve">
+    <value>Writes every line, method and exception breakpoint to a file</value>
+    <comment>Export…'s tip.</comment>
+  </data>
+  <data name="Disable" xml:space="preserve">
+    <value>Disable</value>
+    <comment>A breakpoint's menu item turning it off.</comment>
+  </data>
+  <data name="Enable" xml:space="preserve">
+    <value>Enable</value>
+    <comment>A breakpoint's menu item turning it on.</comment>
+  </data>
+  <data name="RemoveBreakpoint" xml:space="preserve">
+    <value>Remove Breakpoint</value>
+    <comment>A breakpoint's menu item removing it.</comment>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+    <comment>A button adding the method or exception type chosen as a breakpoint.</comment>
+  </data>
+  <data name="MethodNote" xml:space="preserve">
+    <value>Stops as each method of that name begins (a constructor's is Type..ctor), in every module loaded; its parameters as C# writes them name one overload.</value>
+    <comment>Add Method Breakpoint's note under its field.</comment>
+  </data>
+  <data name="AddMethodTitle" xml:space="preserve">
+    <value>Add Method Breakpoint</value>
+    <comment>The Breakpoints window's pane adding a method breakpoint.</comment>
+  </data>
+  <data name="AddExceptionsTitle" xml:space="preserve">
+    <value>Add CLR Exception Breakpoints</value>
+    <comment>The Breakpoints window's pane adding exception breakpoints.</comment>
+  </data>
+  <data name="Breakpoints" xml:space="preserve">
+    <value>Breakpoints</value>
+    <comment>The Breakpoints window's title.</comment>
+  </data>
+  <data name="HotReloadNeedsServer" xml:space="preserve">
+    <value>Hot Reload needs the C# language server, which has not started</value>
+    <comment>Why Hot Reload could not begin for a debugged program.</comment>
+  </data>
+  <data name="DebuggingSessionEnded" xml:space="preserve">
+    <value>The debugging session ended</value>
+    <comment>Why Hot Reload could not begin: the program's session ended as it began.</comment>
+  </data>
+  <data name="HotReloadCouldNotStart" xml:space="preserve">
+    <value>Hot Reload could not start: {why}</value>
+    <comment>The C# language server failed as Hot Reload began, and its words.</comment>
+  </data>
+  <data name="ServerRestartedSinceLaunch" xml:space="preserve">
+    <value>The C# language server restarted since the program was launched: restart to apply changes</value>
+    <comment>Apply Changes refused: the server holding the program's Hot Reload session restarted.</comment>
+  </data>
+  <data name="DebuggerCouldNotSay" xml:space="preserve">
+    <value>The debugger could not say what the program can take: {why}</value>
+    <comment>Apply Changes failed asking the debugger which edits the program takes.</comment>
+  </data>
+  <data name="RuntimeDidNotSay" xml:space="preserve">
+    <value>The program's runtime did not say which edits it can take</value>
+    <comment>Apply Changes failed: the runtime gave no Edit and Continue capabilities.</comment>
+  </data>
+  <data name="HotReloadFailedInServer" xml:space="preserve">
+    <value>Hot Reload failed in the C# language server: {why}</value>
+    <comment>Apply Changes failed in the server, and its words.</comment>
+  </data>
+  <data name="HotReloadFailed" xml:space="preserve">
+    <value>Hot Reload failed: {why}</value>
+    <comment>Apply Changes failed, the server's words why.</comment>
+  </data>
+  <data name="RestartNeededToApply" xml:space="preserve">
+    <value>Restart is needed to apply the changes: {edits}</value>
+    <comment>Apply Changes: the edits named ({edits}, each with its file and line) the runtime cannot take while the program runs.</comment>
+  </data>
+  <data name="CompilationErrors" xml:space="preserve">
+    <value>Unable to apply changes due to compilation errors: {errors}</value>
+    <comment>Apply Changes: the code does not compile; the first errors with their files and lines.</comment>
+  </data>
+  <data name="DebuggerCouldNotApply" xml:space="preserve">
+    <value>The debugger could not apply the changes: {why}</value>
+    <comment>Apply Changes failed in the debugger, and its words.</comment>
+  </data>
+  <data name="RuntimeRefusedUpdate" xml:space="preserve">
+    <value>The runtime refused the update to {module}: restart to apply changes</value>
+    <comment>Apply Changes: the runtime refused a module's update without saying why.</comment>
+  </data>
+  <data name="CSharpApplied" xml:space="preserve">
+    <value>C# changes applied in {ms} ms ({methods, plural, one {# method} other {# methods}} updated)</value>
+    <comment>Apply Changes applied C# edits: how long it took in milliseconds, and how many methods changed.</comment>
+  </data>
+  <data name="CSharpAppliedTo" xml:space="preserve">
+    <value>C# changes applied in {ms} ms: {files} ({methods, plural, one {# method} other {# methods}} updated)</value>
+    <comment>Apply Changes applied C# edits: how long it took in milliseconds, the files changed, and how many methods changed.</comment>
+  </data>
+  <data name="NoChangesToApply" xml:space="preserve">
+    <value>No managed code changes to apply.</value>
+    <comment>Apply Changes found no edit to apply.</comment>
+  </data>
+  <data name="NoChangesToApplyBecause" xml:space="preserve">
+    <value>No managed code changes to apply: {said}{more, plural, =0 {} other {; and # more}}.</value>
+    <comment>Apply Changes applied nothing, with what the C# language server said why ({said}, the first two) and how many more it said.</comment>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{first}; and {more, number} more</value>
+    <comment>The first edits named, and how many more there are.</comment>
+  </data>
+  <data name="HotReloadNotAttached" xml:space="preserve">
+    <value>Hot Reload applies changes to a program the debugger launched, not to one it attached to</value>
+    <comment>Apply Hot Reload Changes refused for a program the debugger attached to.</comment>
+  </data>
+  <data name="NotDebuggedWithHotReload" xml:space="preserve">
+    <value>{name} is not debugged with Hot Reload</value>
+    <comment>Apply Changes for a debugged program that takes no Hot Reload.</comment>
+  </data>
+  <data name="PausedAlready" xml:space="preserve">
+    <value>The program is paused already</value>
+    <comment>Pause refused: the program is paused.</comment>
+  </data>
+  <data name="PausedWithoutSource" xml:space="preserve">
+    <value>Where the program is paused has no source</value>
+    <comment>Show Execution Point refused: the stop has no source file.</comment>
+  </data>
+  <data name="NothingAttached" xml:space="preserve">
+    <value>Nothing has been attached to in this window: Attach to Process chooses a program</value>
+    <comment>Reattach to Process refused: nothing was attached to yet.</comment>
+  </data>
+  <data name="Attaching" xml:space="preserve">
+    <value>Attaching to {program}…</value>
+    <comment>Attach to Process' stage while it attaches.</comment>
+  </data>
+  <data name="CouldNotAttach" xml:space="preserve">
+    <value>Could not attach to {name}: {why}</value>
+    <comment>Attaching to a program in a container failed, and why.</comment>
+  </data>
+  <data name="DebuggingNoted" xml:space="preserve">
+    <value>Debugging {name}: {note}</value>
+    <comment>The status bar once attached, with what is known of the program's debugging (a container's caveat).</comment>
+  </data>
+  <data name="LookingToAttach" xml:space="preserve">
+    <value>Looking for {program} to attach to…</value>
+    <comment>Reattach to Process' stage while it looks for the program last attached to.</comment>
+  </data>
+  <data name="LookingToAttachSaid" xml:space="preserve">
+    <value>Looking for {program} to attach to</value>
+    <comment>The status bar while Reattach to Process looks for the program last attached to.</comment>
+  </data>
+  <data name="NoneRunning" xml:space="preserve">
+    <value>Reattach to Process: no .NET process named {program} is running</value>
+    <comment>Reattach to Process found no program of the name last attached to.</comment>
+  </data>
+  <data name="NoneRunningIn" xml:space="preserve">
+    <value>Reattach to Process: no .NET process named {program} is running in {container}</value>
+    <comment>Reattach to Process found no program of the name last attached to in its container.</comment>
+  </data>
+  <data name="SeveralNamed" xml:space="preserve">
+    <value>Reattach to Process: {count, number} programs are named {program}; choose one</value>
+    <comment>Reattach to Process found several programs of the name, and opens Attach to Process to choose.</comment>
+  </data>
+  <data name="SavedForWatch" xml:space="preserve">
+    <value>Hot Reload: saved for dotnet watch to apply</value>
+    <comment>The status bar once Apply Hot Reload Changes saved the files for dotnet watch, before it said anything of them.</comment>
+  </data>
+  <data name="HotReloadUnsaved" xml:space="preserve">
+    <value>Hot Reload: {why}</value>
+    <comment>Apply Hot Reload Changes could not save the files for dotnet watch, and why.</comment>
+  </data>
+  <data name="RunsWithoutHotReload" xml:space="preserve">
+    <value>This program runs without Hot Reload: Run it with Hot Reload on ({settings}), or Debug it</value>
+    <comment>Apply Hot Reload Changes refused: what Run runs takes no Hot Reload; {settings} is the Settings page that turns it on.</comment>
+  </data>
+  <data name="NothingRunsForHotReload" xml:space="preserve">
+    <value>Nothing runs: Debug the program, or Run it with Hot Reload on ({settings})</value>
+    <comment>Apply Hot Reload Changes refused: nothing runs; {settings} is the Settings page that turns Hot Reload on.</comment>
+  </data>
+  <data name="WatchApplied" xml:space="preserve">
+    <value>Hot Reload: dotnet watch applied the changes</value>
+    <comment>dotnet watch said it applied the saved edits.</comment>
+  </data>
+  <data name="WatchNothingToApply" xml:space="preserve">
+    <value>Hot Reload: no managed code changes to apply</value>
+    <comment>dotnet watch said the saved edits changed no code.</comment>
+  </data>
+  <data name="WatchRestarting" xml:space="preserve">
+    <value>Hot Reload: dotnet watch is restarting the application to apply the changes</value>
+    <comment>dotnet watch restarts the program to apply the saved edits.</comment>
+  </data>
+  <data name="WatchDeletedMethodCalled" xml:space="preserve">
+    <value>Hot Reload: the program called a method as it was before the edit changed its signature: dotnet watch is restarting the application to apply the changes</value>
+    <comment>dotnet watch restarts the program, which called a method whose signature an edit changed.</comment>
+  </data>
+  <data name="WatchDoesNotCompile" xml:space="preserve">
+    <value>Hot Reload: dotnet watch could not apply the changes: the code does not compile</value>
+    <comment>dotnet watch could not apply the saved edits: they do not compile.</comment>
+  </data>
+  <data name="TheGame" xml:space="preserve">
+    <value>the game</value>
+    <comment>A game named no other way, in a sentence of its scripts saved.</comment>
+  </data>
+  <data name="ScriptsNotAllSaved" xml:space="preserve">
+    <value>Not every script of {game} was saved, so not every edit reaches it: {why}</value>
+    <comment>Saving a Godot game's scripts for Hot Reload left some unsaved, and why.</comment>
+  </data>
+  <data name="CouldNotBeSaved" xml:space="preserve">
+    <value>{scripts} could not be saved</value>
+    <comment>The scripts a save refused.</comment>
+  </data>
+  <data name="ScriptsSaved" xml:space="preserve">
+    <value>Saved {scripts}: Godot reloads {count, plural, one {it} other {them}} in {game}</value>
+    <comment>Apply Hot Reload Changes saved a Godot game's scripts ({scripts}, {count} of them), which Godot reloads in the game.</comment>
+  </data>
+  <data name="RestartingToApply" xml:space="preserve">
+    <value>Restarting application to apply changes…</value>
+    <comment>The status bar while the debugged program restarts for edits Hot Reload could not apply.</comment>
+  </data>
 </root>
