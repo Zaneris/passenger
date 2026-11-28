@@ -255,7 +255,7 @@ public static partial class Refusals
 
     /// <summary>What an edit did, and the files it left as they were for being edited meanwhile: "Renamed in 3 files, but not
     /// in A.cs and B.cs: they were edited meanwhile"; what it did alone where it left none.</summary>
-    public static Words EditedMeanwhile(string done, IReadOnlyList<string> files) =>
+    public static Words EditedMeanwhile(Words done, IReadOnlyList<string> files) =>
         files.Count == 0 ? done : DoneButNotIn(done, Plural.Listed(Words.Names(files)), files.Count);
 
     /// <summary>An edit said not applied to the files it left as they were for being edited meanwhile: "Extract Method was not
@@ -379,7 +379,7 @@ public static partial class Refusals
         string.Join(", ", lacking.Select(l => $"https://dotnet.microsoft.com/download/dotnet/{l.Version}").Distinct(StringComparer.Ordinal)));
 
     /// <summary>An Android app run where this machine (<paramref name="host"/>, "Linux on Arm64") builds none.</summary>
-    public static Words AndroidBuiltElsewhere(string host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
+    public static Words AndroidBuiltElsewhere(Words host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
 
     /// <summary>The Android workload listed no device or emulator, with how to get one: the SDK's avdmanager named where the SDK
     /// has it (<paramref name="avdManager"/>).</summary>

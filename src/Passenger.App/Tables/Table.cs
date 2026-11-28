@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.Core;
 
 namespace Passenger.App.Tables;
 
@@ -39,7 +40,7 @@ public abstract class Table
     public virtual bool IsNewRow(int row) => false;
 
     /// <summary>What taking some of its rows out of the file is called, null where they cannot be.</summary>
-    public virtual string? DeleteTitle(int rows) => null;
+    public virtual Words? DeleteTitle(int rows) => null;
 
     /// <summary>What a cell shows of a change not yet written: written over, in a row added or in one deleted.</summary>
     public virtual CellMark MarkOf(int row, int column) => CellMark.None;

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -85,7 +86,7 @@ public static class AgentAsks
     /// <summary>Whether what only the person does (trusting a folder) is refused here: in an attached agent's input into
     /// Passenger's own windows or the work it started (<see cref="Input"/>), the agent told <paramref name="why"/> where its
     /// input is still being delivered; false in any other flow.</summary>
-    public static bool PersonsAlone(string why)
+    public static bool PersonsAlone(Words why)
     {
         if (inputting.Value is not { } input)
         {
@@ -93,7 +94,7 @@ public static class AgentAsks
         }
         if (input.Running)
         {
-            input.Refused ??= why;
+            input.Refused ??= why.English;
         }
         return true;
     }
@@ -127,7 +128,7 @@ public static class AgentAsks
     {
         if (act.Running)
         {
-            act.Refused = Refusals.AsksThePerson.Shown;
+            act.Refused = Refusals.AsksThePerson.English;
         }
         else
         {

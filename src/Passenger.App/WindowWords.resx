@@ -52,4 +52,10 @@
     <value>Copied {text}</value>
     <comment>The status bar once a text is put on the clipboard: the text itself.</comment>
   </data>
+  <data name="NoSdkTip" xml:space="preserve">
+    <value>{why}
+
+{said}</value>
+    <comment>The tip of a project's row in the Explorer while the folder has no .NET SDK: why, then what dotnet said, a paragraph apart.</comment>
+  </data>
 </root>

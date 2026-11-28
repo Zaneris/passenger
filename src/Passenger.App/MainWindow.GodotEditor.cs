@@ -195,9 +195,9 @@ public partial class MainWindow
         Told(work, false, $"Passenger cannot write Godot's editor settings: {why}; set them in Godot's Editor Settings{(copy ? ", the values copied" : string.Empty)}");
     }
 
-    private void Told(Working work, bool succeeded, string said)
+    private void Told(Working work, bool succeeded, Words said)
     {
-        status.Text = said;
+        Say(said);
         work.Tell(succeeded, said);
     }
 

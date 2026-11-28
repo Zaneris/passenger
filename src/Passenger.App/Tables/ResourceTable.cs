@@ -78,7 +78,7 @@ public sealed class ResourceTable : Table
 
     public override bool IsNewRow(int row) => IsResx && row == File.Entries.Count;
 
-    public override string? DeleteTitle(int rows) => IsResx ? $"Delete {Plural.Noun(rows, "Key")}" : null;
+    public override Words? DeleteTitle(int rows) => IsResx ? TableWords.DeleteKeys(rows) : null;
 
     /// <summary>A .resx's every cell, but the new row's value and comment until it has its name; an XLIFF unit's target.</summary>
     public override bool IsEditable(int row, int column) => IsResx ? !IsNewRow(row) || column == Name : column == Target;

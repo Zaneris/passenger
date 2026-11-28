@@ -129,7 +129,7 @@ public sealed partial class MobileHeadEditsTests
                 Choose(window, project, "net11.0-maccatalyst", "Keep .NET's Assemblies Whole in Debug");
                 Ui.WaitFor(() => File.ReadAllText(project).Contains("== 'maccatalyst'\">None</MtouchLink>", StringComparison.Ordinal),
                     () => $"the fix to keep the Mac Catalyst head's Debug build whole: {Ui.Said(window)}\n{File.ReadAllText(project)}", Slow);
-                Assert.Equal(MobileHeads.Whole("M10"), window.Status);
+                Assert.Equal(MobileHeads.Whole("M10").English, window.Status);
             }
             Builds(window, project, "net11.0-ios");
             Builds(window, project, "net11.0-maccatalyst");

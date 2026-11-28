@@ -1971,4 +1971,12 @@
     <value>No place to go forward to</value>
     <comment>Why Forward cannot go: no place after.</comment>
   </data>
+  <data name="NotApplied" xml:space="preserve">
+    <value>{what} was not applied: {why}</value>
+    <comment>A refactoring or fix that was not applied ({what}), and why.</comment>
+  </data>
+  <data name="NotAppliedChangedWhileTakenIn" xml:space="preserve">
+    <value>{what} was not applied: {file} changed while the C# language server took in the files just made; try again</value>
+    <comment>A refactoring not applied because its file was edited while the server read the files it had just made.</comment>
+  </data>
 </root>

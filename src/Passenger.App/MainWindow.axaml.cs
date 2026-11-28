@@ -233,7 +233,7 @@ public partial class MainWindow : IdeWindow
         Editors.ForEachEditor(FollowVim);
         Editors.SaveFailed += (_, problem) => status.Text = problem;
         Editors.OpenFailed += (_, problem) => status.Text = problem;
-        Editors.Refused += (_, problem) => status.Text = problem;
+        Editors.Refused += (_, problem) => Say(problem);
         Editors.Opened += (_, document) => session.Attach(document);
         Editors.Opened += (_, document) => document.EnsuresFinalLineBreak = () => settings.EnsureFinalLineBreak;
         Editors.Opened += (_, document) => document.Decorations.SetAddresses(WrittenLink);
@@ -1086,7 +1086,7 @@ public partial class MainWindow : IdeWindow
     {
         if (State.StateFile.TakeUnsaid(StateFolder) is { Count: > 0 } said)
         {
-            Say(string.Join("; ", said.Select(s => s.Said)), SetAsidePlace(said[0].Kept));
+            Say(said.Skip(1).Aggregate(said[0].Said, (all, next) => Clauses.Then(all, next.Said)), SetAsidePlace(said[0].Kept));
         }
     }
 

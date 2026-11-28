@@ -1,4 +1,5 @@
 using Passenger.App.Mobile;
+using Passenger.Core;
 
 namespace Passenger.App.Templates;
 
@@ -12,7 +13,7 @@ public sealed record TemplatePack(string Id, string Offer, string Version, strin
 
     /// <summary>This machine as a person names it ("Linux on Arm64") where it builds none of the Android apps the package
     /// makes (<see cref="AndroidHosts"/>), so no install of it is offered; null where it builds them.</summary>
-    public string? Unbuilt { get; init; }
+    public Words? Unbuilt { get; init; }
 
     /// <summary>The package or workload as the dialog names it.</summary>
     public string Named => IsWorkload ? $"the .NET {Id} workload" : Id;
@@ -22,7 +23,7 @@ public sealed record TemplatePack(string Id, string Offer, string Version, strin
 
     /// <summary>Why no install is offered for <paramref name="kind"/>, one of its kinds by name, in the words the banner over
     /// the window says of a project (<see cref="Unbuilt"/>); null where one is.</summary>
-    public string? WhyNotFor(string kind) => Unbuilt is { } host ? $"{kind} builds {AndroidHosts.Elsewhere(host)}" : null;
+    public Words? WhyNotFor(string kind) => Unbuilt is { } host ? AndroidHosts.Elsewhere(Words.Verbatim(kind), 1, host) : null;
 }
 
 /// <summary>A project (or a solution, which only New Solution makes) a template package gives, as its template.json
@@ -50,7 +51,7 @@ public static partial class TemplatePacks
     /// installs on, Apple's where <paramref name="apple"/> (macOS, Windows), MAUI's elsewhere as its Android part alone, which
     /// none is offered to install where this machine builds no Android app (<paramref name="androidHost"/>, as
     /// <see cref="AndroidHosts.UnbuiltAsync"/> names it); their kinds from each workload's templates at the version named.</summary>
-    public static IEnumerable<TemplatePack> Workloads(bool apple, string? androidHost)
+    public static IEnumerable<TemplatePack> Workloads(bool apple, Words? androidHost)
     {
         yield return new TemplatePack(apple ? "maui" : "maui-android", "Install the .NET MAUI workload for creating apps for Android, iOS, Mac Catalyst and Windows from one project",
             "11.0.0", "Microsoft",

@@ -189,7 +189,7 @@ public partial class MainWindow
         pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null;
         hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath;
         // The status bar's word of the folder's want, said before the machine's .NET was read, in the banner's words.
-        if (sdkSaid is not null && status.Text == sdkSaid && session.Models.MissingSdk is { } missing && SdkWords(missing) != sdkSaid)
+        if (sdkSaid is not null && status.Text == sdkSaid && session.Models.MissingSdk is { } missing && SdkWords(missing).Shown != sdkSaid)
         {
             ShowSdk();
         }
@@ -229,7 +229,7 @@ public partial class MainWindow
     private async Task InstallDotnetAsync(ActionContext context)
     {
         UiThread.Check();
-        if (RefusedToAgentsInput(Refusals.InstallIsThePersons.Shown) || DotnetWant.Installs is not { } wanted || work.Begin(AppActions.InstallDotnetSdk, "Asking Microsoft which .NET SDK to install") is not { } installing)
+        if (RefusedToAgentsInput(Refusals.InstallIsThePersons) || DotnetWant.Installs is not { } wanted || work.Begin(AppActions.InstallDotnetSdk, "Asking Microsoft which .NET SDK to install") is not { } installing)
         {
             return;
         }
@@ -273,7 +273,7 @@ public partial class MainWindow
                     return;
                 }
             }
-            else if (!await ConfirmAsync(title, text, "Install", addToPath, Refusals.InstallIsThePersons.Shown))
+            else if (!await ConfirmAsync(title, text, "Install", addToPath, Refusals.InstallIsThePersons))
             {
                 Told(installing, false, "No .NET SDK was installed");
                 return;
@@ -332,13 +332,13 @@ public partial class MainWindow
     private async Task AddDotnetToPathAsync()
     {
         UiThread.Check();
-        if (RefusedToAgentsInput(Refusals.AgentChangesPath.Shown) || shellPath is not { } change || work.Begin(AppActions.AddDotnetToPath, "Asking to add .NET to your shell's PATH", stoppable: false) is not { } adding)
+        if (RefusedToAgentsInput(Refusals.AgentChangesPath) || shellPath is not { } change || work.Begin(AppActions.AddDotnetToPath, "Asking to add .NET to your shell's PATH", stoppable: false) is not { } adding)
         {
             return;
         }
         using (adding)
         {
-            if (!await ConfirmAsync("Add .NET to your shell's PATH?", $"Passenger {change.Shown}.", "Add to PATH", null, Refusals.AgentChangesPath.Shown))
+            if (!await ConfirmAsync("Add .NET to your shell's PATH?", $"Passenger {change.Shown}.", "Add to PATH", null, Refusals.AgentChangesPath))
             {
                 Told(adding, false, "Your shell's PATH was left as it was");
                 return;

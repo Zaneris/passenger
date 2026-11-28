@@ -62,8 +62,8 @@ public partial class MainWindow
     /// the person answers saying why (<see cref="ConfirmDialog.PersonsAlone"/>). In an agent's own IDE nobody is there to
     /// ask: an action the agent ran (<see cref="ActionWork.Hear"/>) is its asking, so what that action asks is agreed to,
     /// but for what only the person answers.</summary>
-    private Task<bool> ConfirmAsync(string title, string text, string yes, Control? detail, string? personsAlone = null) =>
-        confirm is { } answer ? answer(title, text, yes)
+    private Task<bool> ConfirmAsync(Words title, Words text, Words yes, Control? detail, Words? personsAlone = null) =>
+        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown)
         : AgentsOwn && ActionWork.Heard is not null && personsAlone is null ? Task.FromResult(true)
         : new ConfirmDialog(title, text, yes, detail: detail) { PersonsAlone = personsAlone }.ShowDialog<bool>(this);
 

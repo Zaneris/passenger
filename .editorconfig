@@ -42,6 +42,9 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/MainWindow.GodotEditorPlay.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
+[src/Passenger.App/{MainWindow.Agents.cs,ConfirmDialog.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
 [src/Passenger.App/{Migrations/**.cs,MainWindow.Migrations.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
@@ -112,4 +115,17 @@ dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/MainWindow.Clipboard.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Tables/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+# What Discord shows of the person's work is read by other people there, in English whatever language the window is in.
+[src/Passenger.App/{Discord/**.cs,MainWindow.Discord.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/State/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Mobile/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning

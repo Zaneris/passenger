@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Tables;
 
@@ -13,7 +15,7 @@ namespace Passenger.App.Tables;
 public sealed class TableViewer
 {
     private readonly Segments<int> choices = new();
-    private readonly CheckBox header = new() { Classes = { StyleClasses.Caption }, Content = "First row is header", Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox header = new() { Classes = { StyleClasses.Caption }, [ShownWords.ContentProperty] = TableWords.FirstRowHeader, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock size = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly EmptyState message = new() { IsVisible = false };
     private readonly Dictionary<TableFile, ((int, int) Anchor, (int, int) Caret, Vector Scroll)> kept = [];
@@ -55,9 +57,9 @@ public sealed class TableViewer
     }
 
     /// <summary>Raised with why a cell written or a row taken out did not change the file.</summary>
-    public event EventHandler<string>? Refused;
+    public event EventHandler<Words>? Refused;
 
-    private void Said(string? refused)
+    private void Said(Words? refused)
     {
         if (refused is not null)
         {
@@ -172,11 +174,10 @@ public sealed class TableViewer
         header.IsVisible = file.HasHeaderChoice && file.ShowsTable;
         header.IsChecked = file.HeaderRow;
         message.IsVisible = file.Table is null;
-        message.Text = file.Problem ?? (file.IsReading ? "Reading…" : string.Empty);
+        message.Say(file.Problem ?? (file.IsReading ? TableWords.Reading : null));
         View.IsVisible = file.Table is not null;
-        size.Text = file.Table is { } table && file.ShowsTable
-            ? $"{Core.Numbers.Said(table.RecordCount)} {Core.Plural.Noun(table.RecordCount, "row")} × {Core.Numbers.Said(table.ColumnCount)} {Core.Plural.Noun(table.ColumnCount, "column")}"
-            : file.IsReading ? "Reading…" : string.Empty;
+        ShownWords.Set(size, TextBlock.TextProperty, file.Table is { } table && file.ShowsTable ? TableWords.Size(table.RecordCount, table.ColumnCount)
+            : file.IsReading ? TableWords.Reading : null);
         painting = false;
     }
 
@@ -184,14 +185,15 @@ public sealed class TableViewer
     private void PaintChoices()
     {
         TableFile shown = file!;
-        string[] names = shown.IsWorkbook ? [.. shown.Sheets] : ["Table", "Text"];
+        (Words Words, string? Name)[] names = shown.IsWorkbook ? [.. shown.Sheets.Select(s => (Words.Verbatim(s), (string?)null))]
+            : [(TableWords.AsTable, "ShowTable"), (TableWords.AsText, "ShowText")];
         int chosen = shown.IsWorkbook ? shown.Sheet : shown.ShowsTable ? 0 : 1;
-        if (choices.Toggles.Count != names.Length || names.Where((name, i) => (string?)choices.Toggles[i].Content != name).Any())
+        if (choices.Toggles.Count != names.Length || names.Where((name, i) => ShownWords.Of(choices.Toggles[i], ContentControl.ContentProperty) != name.Words).Any())
         {
             choices.Clear();
             for (int i = 0; i < names.Length; i++)
             {
-                choices.Add(i, names[i], shown.IsWorkbook ? null : $"Show{names[i]}");
+                choices.Add(i, names[i].Words, names[i].Name);
             }
         }
         choices.Choice = chosen;

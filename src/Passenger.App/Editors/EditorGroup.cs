@@ -1085,8 +1085,8 @@ public sealed class EditorGroup : DockPanel
             ShownWords.Set(name, TextBlock.TextProperty, document.Tool?.Window.Title ?? Words.Verbatim(document.Title));
             icon.DataKey = document.IconKey;
             icon.ForegroundKey = document.IconBrushKey;
-            ShownWords.Set(border, ToolTip.TipProperty, document.Tool?.Window.Title ?? Words.Verbatim(document.DatabaseTab is not null ? document.Title
-                : document.Follows ? $"{document.Path}\n\nFollows the file chosen in the Commit window; pin the tab or edit in it to keep it" : document.Path));
+            ShownWords.Set(border, ToolTip.TipProperty, document.Tool?.Window.Title ?? (document.DatabaseTab is not null ? Words.Verbatim(document.Title)
+                : document.Follows ? EditorWords.FollowsCommitChoice(Words.Verbatim(document.Path)) : Words.Verbatim(document.Path)));
             border.Classes.Set(StyleClasses.Follows, document.Follows);
             border.Classes.Set(StyleClasses.Modified, document.IsModified || document.HasPending);
             Database.DatabaseMark mark = area.MarkOf?.Invoke(document) ?? Database.DatabaseMark.None;

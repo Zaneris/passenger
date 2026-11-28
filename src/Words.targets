@@ -3,9 +3,15 @@
        class by Passenger.Analyzers' WordsResources, and each translation beside it (xlf/Name.fr.xlf, XLIFF 1.2, its units'
        source, target and state) becomes a satellite .resx of that culture as the project builds, the target alone of each
        unit that has one, so ResourceManager finds a translation where it is and the English where it isn't. -->
+  <!-- A .resx of another project's folder, linked in beside the code of that folder that says its words (a unit test
+       project's copy of the App's logic), names its class's namespace there as WordsNamespace on each of its items, as the
+       SDK takes an embedded .resx among the additional files too, and is embedded under that name:
+       <AdditionalFiles Include="…/Mobile/MobileWords.resx" WordsNamespace="Passenger.App.Mobile" /> and <EmbeddedResource
+       Include="…/Mobile/MobileWords.resx" LogicalName="Passenger.App.Mobile.MobileWords.resources" WordsNamespace="Passenger.App.Mobile" />. -->
   <ItemGroup>
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="WordsNamespace" />
     <AdditionalFiles Include="**/*.resx" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/*.*.resx" />
     <AdditionalFiles Include="**/xlf/*.xlf" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
   </ItemGroup>

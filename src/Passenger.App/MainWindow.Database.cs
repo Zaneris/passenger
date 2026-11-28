@@ -185,7 +185,7 @@ public partial class MainWindow
             Menus = [new MenuPlace("Tools/Database", 5, 1)],
             Words = ["CSV", "JSON", "Load Rows"],
         });
-        foreach ((string id, string _) in Tables.CellGrid.CopyFormats)
+        foreach ((string id, Words _) in Tables.CellGrid.CopyFormats)
         {
             Words title = id switch
             {

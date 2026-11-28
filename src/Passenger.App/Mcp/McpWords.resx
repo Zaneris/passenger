@@ -84,4 +84,52 @@
     <value>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</value>
     <comment>What an agent let into the window may do; {where} is the folder's name, or this window.</comment>
   </data>
+  <data name="CannotReachWindow" xml:space="preserve">
+    <value>Agents cannot reach this window: {why}</value>
+    <comment>The status bar where the window could not open its socket to agents; {why} is the system's words.</comment>
+  </data>
+  <data name="WaitsToLetIn" xml:space="preserve">
+    <value>{agent} waits for you: let it in?</value>
+    <comment>The status bar while an agent's call waits on the person's answer whether it may work in the window.</comment>
+  </data>
+  <data name="OpenHere" xml:space="preserve">
+    <value>Open {name} here?</value>
+    <comment>The title of the question whether an agent may open another folder or solution in the window; {name} is its name.</comment>
+  </data>
+  <data name="WantsToOpen" xml:space="preserve">
+    <value>{agent} wants to open {opening} here, replacing {replacing}.</value>
+    <comment>The question whether an agent may open another folder or solution in the window; {opening} is its path, {replacing} what the window has open.</comment>
+  </data>
+  <data name="WaitsToOpen" xml:space="preserve">
+    <value>{agent} waits for you: open {name} here?</value>
+    <comment>The status bar while an agent's call waits on the person's answer whether it may open another folder or solution in the window.</comment>
+  </data>
+  <data name="WaitsToAllow" xml:space="preserve">
+    <value>{agent} waits for you: allow {tool}?</value>
+    <comment>The status bar while an agent's call waits on the person's answer whether it may use a tool; {tool} is the tool's name.</comment>
+  </data>
+  <data name="WaitsToAllowInOwnWindows" xml:space="preserve">
+    <value>{agent} waits for you: allow {tool} in Passenger's windows?</value>
+    <comment>The status bar while an agent's call giving input to Passenger's own windows waits on the person's answer; {tool} is the tool's name.</comment>
+  </data>
+  <data name="WaitsToAllowEveryTool" xml:space="preserve">
+    <value>{agent} waits for you: allow every tool?</value>
+    <comment>The status bar while an agent's request to use every tool that changes something waits on the person's answer.</comment>
+  </data>
+  <data name="AgentWorking" xml:space="preserve">
+    <value>Agent: {work}</value>
+    <comment>The status bar while an agent's call runs; {work} is what the tool does, as its title says it in English.</comment>
+  </data>
+  <data name="AgentsConnected" xml:space="preserve">
+    <value>{count, plural, one {Agent connected} other {# agents connected}}</value>
+    <comment>The status bar while agents are connected to the window; {count} counts them.</comment>
+  </data>
+  <data name="AgentAskingTip" xml:space="preserve">
+    <value>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</value>
+    <comment>The tip of the status bar's agent words while an agent's call waits on a question.</comment>
+  </data>
+  <data name="AgentUsingTip" xml:space="preserve">
+    <value>An agent is using this window through Passenger's MCP server</value>
+    <comment>The tip of the status bar's agent words while agents are connected.</comment>
+  </data>
 </root>

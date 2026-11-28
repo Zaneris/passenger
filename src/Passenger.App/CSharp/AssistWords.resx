@@ -40,4 +40,52 @@
     <value>Fakes/{file} is there already</value>
     <comment>Beside a fake a test project has already; {file} is its file's name.</comment>
   </data>
+  <data name="SignatureChanged" xml:space="preserve">
+    <value>Changed the signature of {member} in {count, plural, one {# file} other {# files}}</value>
+    <comment>What Change Signature did; {member} is the method or type changed, {count} how many files.</comment>
+  </data>
+  <data name="InterfaceExtracted" xml:space="preserve">
+    <value>Extracted the interface {name} from {type} to {file}</value>
+    <comment>What Extract Interface did.</comment>
+  </data>
+  <data name="MoveToAnotherFile" xml:space="preserve">
+    <value>Move to Another File</value>
+    <comment>The refactoring that moves a type into a file of its own, as its command of Undo and its refusals name it.</comment>
+  </data>
+  <data name="MoveToNamespace" xml:space="preserve">
+    <value>Move to Namespace</value>
+    <comment>The refactoring that moves a type into another namespace, as its command of Undo and its refusals name it.</comment>
+  </data>
+  <data name="MovedToFile" xml:space="preserve">
+    <value>Moved {kind} {name} to {file}</value>
+    <comment>What Move to Another File did; {kind} is the type's C# keyword (class, struct).</comment>
+  </data>
+  <data name="MovedToNamespace" xml:space="preserve">
+    <value>Moved {kind} {name} to namespace {space} in {count, plural, one {# file} other {# files}}</value>
+    <comment>What Move to Namespace did; {kind} is the type's C# keyword, {count} how many files.</comment>
+  </data>
+  <data name="MembersPulledUp" xml:space="preserve">
+    <value>Pulled {count, plural, one {# member} other {# members}} of {type} up to {base}</value>
+    <comment>What Pull Members Up did; {count} counts the members.</comment>
+  </data>
+  <data name="MembersPushedDown" xml:space="preserve">
+    <value>Pushed {count, plural, one {# member} other {# members}} of {type} down to {classes, plural, one {# class} other {# classes}}</value>
+    <comment>What Push Members Down did; {count} counts the members, {classes} the classes they went to.</comment>
+  </data>
+  <data name="ChangedNothing" xml:space="preserve">
+    <value>{what} changed nothing</value>
+    <comment>A refactoring the C# language server made without a change to any file; {what} is its name.</comment>
+  </data>
+  <data name="UsesLeft" xml:space="preserve">
+    <value>{done}, but left {count, plural, one {# use as it was} other {# uses as they were}}: {uses}</value>
+    <comment>What a refactoring did ({done}), and the uses it left as they were, each its file and line and why.</comment>
+  </data>
+  <data name="FilledWithDoubles" xml:space="preserve">
+    <value>Filled the call's missing arguments with {library}'s doubles</value>
+    <comment>What Fill Arguments with Doubles did; {library} is the test doubles library.</comment>
+  </data>
+  <data name="FakeMade" xml:space="preserve">
+    <value>Made {file} in {project}</value>
+    <comment>What Create Fake did; {file} is the fake's file under the test project, {project} the project.</comment>
+  </data>
 </root>
