@@ -19,6 +19,7 @@ public sealed class Words : IEquatable<Words>
     private static readonly ConcurrentDictionary<(ResourceManager Resources, string Culture), ResourceSet?> Sets = new();
     private static readonly ConcurrentDictionary<string, MessagePattern?> Patterns = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<(ResourceManager Resources, string Key, string Culture), bool> Fits = new();
+    private static readonly ConcurrentDictionary<(System.Reflection.Assembly Home, string Name), ResourceManager> Kept = new();
 
     private readonly ResourceManager? resources;
     private readonly string name;
@@ -129,6 +130,37 @@ public sealed class Words : IEquatable<Words>
     public static bool operator ==(Words? left, Words? right) => left is null ? right is null : left.Equals(right);
 
     public static bool operator !=(Words? left, Words? right) => !(left == right);
+
+    /// <summary>These words as a later session says them again (<see cref="KeptWords"/>): a resource's by its resources'
+    /// name, its key and its arguments, each kept in turn; verbatim words as written; words a language's own patterns say
+    /// by their English, as no key says them.</summary>
+    public KeptWords Keep() => resources is { } own
+        ? new KeptWords(English, own.BaseName, name, [.. arguments.Select(a => KeptArgument.Of(a.Name, a.Value))])
+        : new KeptWords(IsVerbatim ? name : English);
+
+    /// <summary>Words <see cref="Keep"/> kept, said again: their resources read from <paramref name="home"/>, the assembly
+    /// that carries them; their English as kept where the key is no longer there or takes other arguments.</summary>
+    public static Words Of(KeptWords kept, System.Reflection.Assembly home)
+    {
+        if (kept is not { Resources: { } named, Key: { } key })
+        {
+            return Verbatim(kept.English);
+        }
+        ResourceManager resources = Kept.GetOrAdd((home, named), at => new ResourceManager(at.Name, at.Home));
+        string? english;
+        try
+        {
+            english = resources.GetString(key, CultureInfo.InvariantCulture);
+        }
+        catch (MissingManifestResourceException)
+        {
+            english = null;
+        }
+        (string Name, object? Value)[] given = [.. (kept.Arguments ?? []).Select(a => (a.Name, a.Value(home)))];
+        return english is not null && Parsed(english) is { } pattern
+            && pattern.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal).SequenceEqual(given.Select(g => g.Name).Order(StringComparer.Ordinal))
+            ? new Words(resources, key, given) : Verbatim(kept.English);
+    }
 
     /// <summary>The message read in the nearest culture of <paramref name="language"/>'s chain that gives the key with the
     /// English's arguments, else the English, and the culture it is written in (the invariant one for English).</summary>
