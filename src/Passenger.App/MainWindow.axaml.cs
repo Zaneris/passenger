@@ -233,7 +233,7 @@ public partial class MainWindow : IdeWindow
         Editors.ForEachEditor(FollowVim);
         Editors.SaveFailed += (_, problem) => status.Text = problem;
         Editors.OpenFailed += (_, problem) => status.Text = problem;
-        Editors.Refused += (_, problem) => status.Text = problem;
+        Editors.Refused += (_, problem) => Say(problem);
         Editors.Opened += (_, document) => session.Attach(document);
         Editors.Opened += (_, document) => document.EnsuresFinalLineBreak = () => settings.EnsureFinalLineBreak;
         Editors.Opened += (_, document) => document.Decorations.SetAddresses(WrittenLink);
