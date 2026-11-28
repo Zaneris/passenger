@@ -74,6 +74,10 @@ public static partial class GodotExecutables
     /// <summary>Whether a Godot of a version has <see cref="RecoveryMode"/>: from Godot 4.5.</summary>
     public static bool HasRecoveryMode(string? version) => version is not null && Numbers(version) >= new Version(4, 5);
 
+    /// <summary>Whether a Godot of a version takes a C# game's solution as the one in its folder naming the game's project:
+    /// from Godot 4.6, and where the version is unknown; before, only by its name.</summary>
+    public static bool FindsSolutionByProject(string? version) => version is null || Numbers(version) is not { } numbers || numbers >= new Version(4, 6);
+
     /// <summary>Whether a Godot of a version draws a game here with no window on the person's screen: on macOS through its
     /// embedded display, from Godot 4.5; on Windows any Godot 4, in a window on a desktop of its own (<see cref="OwnDesktop"/>);
     /// on Linux where Xvfb is installed, in a window on an X server of Passenger's own that shows nowhere.</summary>

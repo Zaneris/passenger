@@ -123,10 +123,17 @@
 
   <!-- .NET's runtime pack for this machine at the SDK's own version, which a Godot game's C# export publishes with (its
        export is self-contained), and which this project's RuntimeIdentifiers have the SDK download already: GodotExportTests
-       copies it into a feed of the run's own, so the export reaches no nuget.org. -->
+       copies it into a feed of the run's own, so the export reaches no nuget.org. On macOS the other processor's .NET and
+       ASP.NET Core runtime packs too, which a restore for a runtime takes as this machine's are taken below: a Mac's export
+       is universal, publishing for both. -->
   <ItemGroup>
     <AssemblyMetadata Include="RuntimePack" Value="Microsoft.NETCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)" />
     <AssemblyMetadata Include="RuntimePackVersion" Value="$(BundledNETCoreAppPackageVersion)" />
+    <PackageDownload Include="Microsoft.NETCore.App.Runtime.osx-arm64;Microsoft.NETCore.App.Runtime.osx-x64" Exclude="Microsoft.NETCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)"
+                     Condition="$([MSBuild]::IsOSPlatform('OSX'))" Version="[$(BundledNETCoreAppPackageVersion)]" />
+    <PackageDownload Include="Microsoft.AspNetCore.App.Runtime.osx-arm64;Microsoft.AspNetCore.App.Runtime.osx-x64" Exclude="Microsoft.AspNetCore.App.Runtime.$(NETCoreSdkRuntimeIdentifier)"
+                     Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+                     Version="[@(KnownFrameworkReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.App')->WithMetadataValue('TargetFramework', '$(BundledNETCoreAppTargetFramework)')->'%(LatestRuntimeFrameworkVersion)')]" />
   </ItemGroup>
 
   <!-- The package graphs of the GdUnit4 and GoDotTest tests the Godot tests write (tests/GodotGraphs), in the package

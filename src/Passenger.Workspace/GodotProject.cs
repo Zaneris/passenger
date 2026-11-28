@@ -80,7 +80,68 @@ public sealed partial record GodotProject(string Folder, string? Name, string? M
         {
             WindowSize = (width > 0 ? width : 1152, height > 0 ? height : 648),
             Stretches = values.GetValueOrDefault("display/window/stretch/mode") is { } mode && mode != "disabled",
+            SolutionDirectory = values.GetValueOrDefault("dotnet/project/solution_directory"),
         };
+    }
+
+    /// <summary>Where Godot's editor looks for the game's solution, as dotnet/project/solution_directory writes it from the
+    /// project's folder; null where it says none.</summary>
+    public string? SolutionDirectory { get; init; }
+
+    /// <summary>The name Godot gives the game's C#, its project file's and assembly's: dotnet/project/assembly_name, else the
+    /// project's name with each character a file name or an assembly's load refuses made a dash, UnnamedProject for none; a
+    /// name of Godot's own assemblies takes an underscore.</summary>
+    public string CSharpName
+    {
+        get
+        {
+            string name = AssemblyName is { Length: > 0 } assembly ? assembly : string.Join('-', (Name ?? string.Empty).Trim(Edges).Split(Unnamable));
+            name = name.Length == 0 ? "UnnamedProject" : name;
+            return name is "GodotSharp" or "GodotSharpEditor" or "Godot.SourceGenerators" ? name + "_" : name;
+        }
+    }
+
+    /// <summary>The characters Godot trims from a project's name: a space and every control character.</summary>
+    private static readonly char[] Edges = [.. Enumerable.Range(0, ' ' + 1).Select(c => (char)c)];
+
+    /// <summary>The characters of a project's name Godot makes dashes of in the game's C# name.</summary>
+    private static readonly char[] Unnamable = [':', '*', '?', '"', '<', '>', '|', '/', '\\', ';', '\'', '=', ','];
+
+    /// <summary>The C# project Godot's editor builds the game's C# from: <see cref="CSharpName"/>'s beside its project.godot.</summary>
+    public string CSharpProject => Path.Combine(Folder, CSharpName + ".csproj");
+
+    /// <summary>The folder Godot's editor looks for the game's solution in: <see cref="SolutionDirectory"/>'s, its own where
+    /// that says none.</summary>
+    public string SolutionFolder => SolutionDirectory is { Length: > 0 } written
+        ? Path.TrimEndingDirectorySeparator(GodotResPaths.Globalized(Folder, written.StartsWith(GodotResPaths.Scheme, StringComparison.Ordinal) ? written : GodotResPaths.Scheme + written))
+        : Folder;
+
+    /// <summary>The solution Godot's editor takes the game's C# from, without which its exports build and carry none of it:
+    /// for a Godot that finds it by its project (<see cref="GodotExecutables.FindsSolutionByProject"/>) the one .sln or
+    /// .slnx in <see cref="SolutionFolder"/> naming <see cref="CSharpProject"/>; else, and where several do,
+    /// <see cref="CSharpName"/>'s .sln there, whatever it names; null where there is none. Reads the disk.</summary>
+    public string? SolutionTaken(bool byProject)
+    {
+        string folder = SolutionFolder;
+        if (byProject)
+        {
+            string project = PathNames.Canonical(CSharpProject);
+            try
+            {
+                string[] naming = [.. Directory.EnumerateFiles(folder).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".sln" or ".slnx")
+                    .Where(f => SolutionModel.Load(f)?.Projects.Any(p => PathNames.Same(p.Path, project)) == true)];
+                if (naming is [{ } one])
+                {
+                    return one;
+                }
+            }
+            catch (Exception unlisted) when (unlisted is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+        string named = Path.Combine(folder, CSharpName + ".sln");
+        return File.Exists(named) ? named : null;
     }
 
     /// <summary>The size its game's window opens at: the window's override where project.godot gives one, else its viewport's,

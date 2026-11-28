@@ -342,6 +342,15 @@ public static partial class Refusals
     /// <summary>An agent's act in Godot's editor whose addon is older than one that takes it.</summary>
     public static Words GodotAddonOlder(string project, int version) => GodotAddonOlderAt(project, version.ToString(CultureInfo.InvariantCulture));
 
+    /// <summary>A C# game's export Godot would build and carry none of the C# of, for want of the solution Godot takes it from
+    /// (<see cref="GodotProject.SolutionTaken"/>): one naming its project, or before Godot 4.6 one of the game's C# name.</summary>
+    public static Words GodotSolutionMissing(GodotProject game, string? version)
+    {
+        string folder = PathNames.Shown(game.SolutionFolder, null);
+        string project = PathNames.Route(game.CSharpProject, game.SolutionFolder);
+        return GodotExecutables.FindsSolutionByProject(version) ? GodotSolutionNamesNone(folder, project) : GodotSolutionNotIn(version ?? string.Empty, folder, game.CSharpName, project);
+    }
+
     /// <summary>dotnet format, which Settings' C# formatter chose, ended with an exit code other than 0, saying why.</summary>
     public static Words DotnetFormatFailed(int exit, string said) => said.Length > 0
         ? DotnetFormatFailedSaying(exit.ToString(CultureInfo.InvariantCulture), said)

@@ -113,9 +113,14 @@ public static class TemplateFamilies
         return Purposes.FirstOrDefault(k => k.Takes(classifications));
     }
 
-    /// <summary>The families with one more in its place: among those of no project type, by name.</summary>
+    /// <summary>The families with one more in its place: among those of no project type, by name; as they were where none of
+    /// its Types is made on this system (<see cref="ProjectTemplate.MadeHere"/>).</summary>
     public static IReadOnlyList<TemplateFamily> With(IReadOnlyList<TemplateFamily> families, TemplateFamily added)
     {
+        if (!added.Types.Any(t => t.MadeHere))
+        {
+            return families;
+        }
         int at = families.Count;
         for (int i = 0; i < families.Count; i++)
         {
