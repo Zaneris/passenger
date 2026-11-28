@@ -2231,14 +2231,14 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => window.Aspire.Rows.Any(row => row.Resource.Name == "apiservice"), "the refused service's row");
             Control row = Row(window, "apiservice");
             RowIcon dot = row.GetSelfAndVisualDescendants().OfType<RunRowView>().Single().StateMark;
-            Assert.Equal($"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy}", ToolTip.GetTip(dot));
+            Assert.Equal($"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy.English}", ToolTip.GetTip(dot));
             Assert.True(dot.ForegroundKey == TokenKeys.TextMuted && dot.DataKey == RunRows.ShapeOf(RunState.Stopped),
                 $"A service left unstarted is marked {dot.DataKey} in {dot.ForegroundKey}, not as stopped");
             Ui.Click(Words(row, "apiservice"));
             Ui.Click(Tab(window, "Details"));
             string[] shown = [.. window.AspireWindow.Details.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text ?? string.Empty)];
             Assert.Contains(AspireAppRun.NotStarted, shown);
-            Assert.Contains(AspireAppRun.NotStartedWhy, shown);
+            Assert.Contains(AspireAppRun.NotStartedWhy.English, shown);
             Assert.DoesNotContain("FailedToStart", shown);
             Assert.Empty(backend.Errors);
         }

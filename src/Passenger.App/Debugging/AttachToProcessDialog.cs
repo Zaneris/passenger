@@ -320,10 +320,10 @@ public sealed class AttachToProcessDialog : IdeWindow
             name.Text = process.Name;
             id.Text = process.Id == 0 ? string.Empty : process.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
             user.Text = process.User;
-            string? said = process.WhyNot ?? process.Note;
-            string shownLine = masked(process.CommandLine);
-            line.Text = said is null ? shownLine : $"{shownLine}  ({said})";
-            ToolTip.SetTip(line, said is null ? shownLine : $"{shownLine}\n{said}");
+            Words? said = process.WhyNot ?? process.Note;
+            Words shownLine = Words.Verbatim(masked(process.CommandLine));
+            ShownWords.Set(line, TextBlock.TextProperty, said is null ? shownLine : DebuggingWords.CommandLineNoted(shownLine, said));
+            ShownWords.Set(line, ToolTip.TipProperty, said is null ? shownLine : DebuggingWords.CommandLineNotedTip(shownLine, said));
         });
     }
 

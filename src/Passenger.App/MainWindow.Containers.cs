@@ -179,7 +179,7 @@ public partial class MainWindow
             return null;
         }
         return found is { WhyNot: null, Recorded: { } place } ? DotnetLookup.Found(found.Id, place)
-            : DotnetLookup.Missing((found?.WhyNot is { } why ? $"{service}: {why}" : Refusals.NotRunning(service, run.Name)).Shown);
+            : DotnetLookup.Missing((found?.WhyNot is { } why ? Run.LaunchWords.ServiceNoted(service, why) : Refusals.NotRunning(service, run.Name)).Shown);
     }
 
     /// <summary>The window's folder opened: when it holds a Compose file or a Dockerfile, the engine is asked once, off the

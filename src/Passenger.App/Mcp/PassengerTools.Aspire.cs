@@ -147,7 +147,7 @@ public sealed partial class PassengerTools
         RunResult answer = ResourceAnswer(name, app.Name, "Resources", resource is null ? null : StandingOf(app, resource),
             [.. resources.Where(shown => !shown.IsHidden)
                 .Select(shown => StandingOf(app, shown))], [.. app.Notes.Select(n => n.English)], output, waitSeconds,
-            unstarted ? $"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy}" : null);
+            unstarted ? $"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy.English}" : null);
         if (AspireStates.IsFailed(resource?.State) && !unstarted)
         {
             throw new InvalidOperationException($"{answer.Status}\n{output}".TrimEnd());

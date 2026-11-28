@@ -188,4 +188,12 @@
     <value>{method} is not in the open code</value>
     <comment>A profiled method is in no file of the open folder.</comment>
   </data>
+  <data name="NoServiceProfilerReaches" xml:space="preserve">
+    <value>{run} started no .NET service the profiler can reach ({why})</value>
+    <comment>Why a container run configuration's Profile recorded nothing: each service held for the profiler, with why it could not be reached.</comment>
+  </data>
+  <data name="NoServiceToProfile" xml:space="preserve">
+    <value>{run} started no .NET service to profile</value>
+    <comment>Why a container run configuration's Profile recorded nothing: it started no .NET service.</comment>
+  </data>
 </root>

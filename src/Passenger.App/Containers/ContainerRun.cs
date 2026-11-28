@@ -26,7 +26,7 @@ public sealed record DotnetService(string Service, string Project, string Assemb
 
     /// <summary>Why fast mode cannot run it (built for one runtime, a Dockerfile with no runtime stage), kept for a service
     /// marked Don't start, which its run refuses only when a start of it is asked later; null when it can run.</summary>
-    public string? Unfit { get; init; }
+    public Words? Unfit { get; init; }
 
     /// <summary>The build configuration its project builds in under the folder's choice, as its evaluation says: what its
     /// image built as deployed is given for a Dockerfile's BUILD_CONFIGURATION; null where the evaluation named none.</summary>
@@ -238,19 +238,17 @@ public static class ContainerPlans
             ServiceStart action = configuration.ServiceActions.GetValueOrDefault(service.Name, ServiceStart.Run);
             DockerfileStages? stages = service.DockerfilePath is { } dockerfile && File.Exists(dockerfile) ? DockerfileStages.Read(File.ReadAllText(dockerfile)) : null;
             string? stage = null;
-            string? unfit = null;
+            Words? unfit = null;
             if (mode == ContainerMode.Fast)
             {
                 if (its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } || string.Equals(its.GetValueOrDefault(MSBuildNames.SelfContained), "true", StringComparison.OrdinalIgnoreCase))
                 {
-                    unfit = $"{configuration.Name} cannot run {service.Name} in fast mode: {project.Name} is built for one runtime"
-                        + $"{(its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } r ? $" ({r})" : string.Empty)}, and fast mode runs a framework-dependent build with dotnet; "
-                        + "choose Build images, as deployed in Run > Edit Configurations";
+                    unfit = its.GetValueOrDefault(MSBuildNames.RuntimeIdentifier) is { Length: > 0 } r ? LaunchWords.FastModeOneRuntimeOf(configuration.Name, service.Name, project.Name, r)
+                        : LaunchWords.FastModeOneRuntime(configuration.Name, service.Name, project.Name);
                 }
                 else if (stages is not null && (stage = stages.FastStage(its.GetValueOrDefault(CarriedProperties.DockerfileFastModeStage))?.Name) is null)
                 {
-                    unfit = $"{configuration.Name} cannot run {service.Name} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in "
-                        + "(a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run > Edit Configurations";
+                    unfit = LaunchWords.FastModeNoRuntimeStage(configuration.Name, service.Name);
                 }
                 // One marked Don't start is refused only when a start of it is asked, later in the run.
                 if (unfit is not null && action != ServiceStart.DontStart)
@@ -1109,14 +1107,14 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
 
     /// <summary>A service of a container run left unstarted is started by the Containers window's Start, or its own Run, Debug
     /// or Profile.</summary>
-    public const string StartsService = "its Start, Run, Debug or Profile starts it";
+    public static Words StartsService => LaunchWords.ContainerServiceStarts;
 
-    public override string StartsIt => StartsService;
+    public override Words StartsIt => StartsService;
 
     /// <summary>The .NET services it left unstarted, by name, which the Containers window lists as not started.</summary>
     public IReadOnlyList<string> Unstarted => [.. Plan.Dotnet.Where(d => d.Action == ServiceStart.DontStart).Select(d => d.Service)];
 
-    public override string? WhyNotStartedLater(IRunService service) => LeftUnstarted(service) ? Dotnet(service).Unfit : null;
+    public override Words? WhyNotStartedLater(IRunService service) => LeftUnstarted(service) ? Dotnet(service).Unfit : null;
 
     /// <summary>A service it left unstarted started from now by its next restart (<c>up --detach --no-deps</c>, its image built
     /// first as deployed): the plan runs it from Passenger's build, which in fast mode must be there to run.</summary>
@@ -1194,7 +1192,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         }
         catch (Exception failed) when (failed is ContainerToolsException or ContainerCommandException or FileNotFoundException or TimeoutException or JsonException)
         {
-            throw new ServiceUnreachedException(failed.Message, failed);
+            throw new ServiceUnreachedException(RefusedException.Of(failed), failed);
         }
         if (found is not { } there)
         {
@@ -1203,11 +1201,11 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         if (there.Program.WhyNot is { } unreached)
         {
             // In the run's console, which still says it once a later word has taken the status bar's place; once a start.
-            string said = $"{there.Reach.Container}\n{there.Started}\n{unreached}";
+            string said = $"{there.Reach.Container}\n{there.Started}\n{unreached.English}";
             if (unreachedSaid.GetValueOrDefault(service.Name) != said)
             {
                 unreachedSaid[service.Name] = said;
-                Say(service, unreached, error: false);
+                Say(service, unreached.Shown, error: false);
             }
         }
         ContainerPaths paths = Plan.Mode == ContainerMode.Images ? dotnet.Paths : ContainerPaths.None;
@@ -1218,7 +1216,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         return new ServiceProgram(there.Program.Id, place, ProfilePlaceOf(dotnet, there))
         {
             WhyNot = there.Program.WhyNot,
-            Notes = [.. ((string?[])[there.Program.Note, there.Reach.Emulated]).OfType<string>().Select(Words.Verbatim)],
+            Notes = [.. ((Words?[])[there.Program.Note, there.Reach.Emulated]).OfType<Words>()],
             Caveat = there.Reach.Emulated,
             HotReload = there.Program.HotReload,
         };

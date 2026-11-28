@@ -22,10 +22,10 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     public bool HotReload { get; init; }
 
     /// <summary>What a person should know before attaching (a Release build's code, a container's processor emulated), or null.</summary>
-    public string? Note { get; init; }
+    public Words? Note { get; init; }
 
     /// <summary>Why no debugger can attach to it (its runtime's diagnostics turned off), or null when one can.</summary>
-    public string? WhyNot { get; init; }
+    public Words? WhyNot { get; init; }
 
     /// <summary>What the program is to a person: the .dll the dotnet host runs ("Shop.Api" for "dotnet Shop.Api.dll"),
     /// else the executable's name without its extension.</summary>

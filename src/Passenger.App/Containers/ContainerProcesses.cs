@@ -54,7 +54,7 @@ public static class ContainerProcesses
                 return [];
             }
             ContainerSystem system = await ContainerTools.SystemOfContainerAsync(engine, name, cancel);
-            string? emulated = system.Architecture == engineArchitecture ? null : ContainerTools.Emulation(system.Architecture, engineArchitecture);
+            Words? emulated = system.Architecture == engineArchitecture ? null : ContainerTools.Emulation(system.Architecture, engineArchitecture);
             IReadOnlyList<DotnetProcess> found = await ContainerTools.InContainerAsync(engine, name, cancel) is { } tools
                 ? await ContainerTools.ProcessesAsync(engine, name, tools, cancel)
                 : outside;

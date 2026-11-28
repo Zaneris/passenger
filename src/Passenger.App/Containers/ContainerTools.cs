@@ -46,7 +46,7 @@ public sealed record ContainerToolsSource(IReadOnlyList<string> Local, ReleaseFe
 /// <summary>A container whose .NET programs Passenger's tools reach (<see cref="ContainerTools.ReachAsync"/>): the tools'
 /// executable there, and why a debugger there may not attach (its image run under emulation), null where nothing stands in
 /// its way. What it runs there goes over docker exec: the tools' list of programs, the debug adapter, the profiler.</summary>
-public sealed record ContainerReach(ContainerEngine Engine, string Container, string Tools, string? Emulated)
+public sealed record ContainerReach(ContainerEngine Engine, string Container, string Tools, Words? Emulated)
 {
     /// <summary>Its .NET programs, by their ids there (<see cref="ContainerTools.ProcessesAsync"/>).</summary>
     public Task<IReadOnlyList<DotnetProcess>> ProcessesAsync(CancellationToken cancel) => ContainerTools.ProcessesAsync(Engine, Container, Tools, cancel);
@@ -103,7 +103,7 @@ public sealed record ContainerReach(ContainerEngine Engine, string Container, st
         new(words => Engine.Command(ContainerTools.ToolsCommand(Container, Tools, words)), Container, path => paths.ToHost(path) ?? path);
 
     /// <summary>A program's note there with the container's caveat beside it, once.</summary>
-    public string? Noted(string? note) => ContainerTools.Noted(note, Emulated);
+    public Words? Noted(Words? note) => ContainerTools.Noted(note, Emulated);
 }
 
 /// <summary>Passenger's container tools on this side (src/Passenger.ContainerTools runs inside): a copy for a container's
@@ -197,12 +197,11 @@ public static class ContainerTools
     }
 
     /// <summary>Why a debugger may not attach in a container whose image is for another processor than its engine's.</summary>
-    public static string Emulation(string image, string engine) =>
-        $"its image is for {image}, which this {engine} engine runs under emulation, where the debugger may not attach";
+    public static Words Emulation(string image, string engine) => ContainerWords.Emulation(image, engine);
 
     /// <summary>A program's note with a container's caveat beside it, once; either alone where the other is null.</summary>
-    public static string? Noted(string? note, string? caveat) =>
-        caveat is null || note?.Contains(caveat, StringComparison.Ordinal) == true ? note : note is null ? caveat : $"{note}; {caveat}";
+    public static Words? Noted(Words? note, Words? caveat) =>
+        caveat is null || note?.English.Contains(caveat.English, StringComparison.Ordinal) == true ? note : note is null ? caveat : Clauses.Then(note, caveat);
 
     /// <summary>The engine's own processor, docker's name for it (amd64, arm64).</summary>
     public static async Task<string> EngineArchitectureAsync(ContainerEngine engine, CancellationToken cancel)
@@ -393,8 +392,9 @@ public static class ContainerTools
                 {
                     Container = container,
                     HotReload = JsonMembers.Bool(p, "hotReload") == true,
-                    Note = JsonMembers.Bool(p, "optimized") == true ? ReleaseBuild : null,
-                    WhyNot = JsonMembers.Scalar(p, "whyNot"),
+                    Note = JsonMembers.Bool(p, "optimized") == true ? ContainerWords.ReleaseBuild : null,
+                    // The tools' own words, which they say in English.
+                    WhyNot = JsonMembers.Scalar(p, "whyNot") is { } whyNot ? Words.Verbatim(whyNot) : null,
                 })];
         }
         catch (JsonException unread)
@@ -402,9 +402,6 @@ public static class ContainerTools
             throw new ContainerToolsException($"Passenger's tools in {container} answered what is no list of programs: {unread.Message}");
         }
     }
-
-    /// <summary>What a person should know of a Release build: Just My Code finds none of its code the user's.</summary>
-    public const string ReleaseBuild = "A Release build: optimized, so under Just My Code none of its code is yours and no breakpoint in it stops";
 
     /// <summary>docker exec runs the tools in the container's environment, which a run held for the debugger sets for its
     /// program: the tools' own runtime would hold at its start too, waiting for a debugger never coming, or load the

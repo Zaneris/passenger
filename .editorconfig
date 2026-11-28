@@ -203,3 +203,6 @@ dotnet_diagnostic.PSG0016.severity = none
 
 [src/Passenger.App/Debugging/{InProcessAdapter,WebAssemblyAdapter}.cs]
 dotnet_diagnostic.PSG0016.severity = warning
+
+[src/Passenger.App/{Run/ServiceRun.cs,Containers/ContainerTools.cs,Containers/ContainerProcesses.cs}]
+dotnet_diagnostic.PSG0012.severity = warning

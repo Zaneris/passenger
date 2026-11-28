@@ -876,7 +876,7 @@ public sealed partial class PassengerTools
         return reachable switch
         {
             [{ } only] => only,
-            [] when there.Count > 0 => throw new InvalidOperationException($"No program in {container} can be profiled: {there[0].WhyNot}"),
+            [] when there.Count > 0 => throw new InvalidOperationException($"No program in {container} can be profiled: {there[0].WhyNot?.English}"),
             [] => throw new InvalidOperationException($"No .NET program runs in a container named {container}; debug_state of processes lists those there are"),
             _ => throw new InvalidOperationException($"{Numbers.Said(reachable.Count)} .NET programs run in {container} ({string.Join(", ", reachable.Select(p => p.Program))}): "
                 + "attach the debugger to the one to profile (debug_attach), then profile with attach alone"),

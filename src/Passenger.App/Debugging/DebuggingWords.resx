@@ -996,4 +996,13 @@
     <value>The debugger marks no object</value>
     <comment>Why Mark Object is greyed where the debugger has none.</comment>
   </data>
+  <data name="CommandLineNoted" xml:space="preserve">
+    <value>{line}  ({note})</value>
+    <comment>A program's command line in Attach to Process with what to know of it (why no debugger can attach, a Release build, an emulated image).</comment>
+  </data>
+  <data name="CommandLineNotedTip" xml:space="preserve">
+    <value>{line}
+{note}</value>
+    <comment>The tip of a program's command line in Attach to Process, with what to know of it below.</comment>
+  </data>
 </root>

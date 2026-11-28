@@ -540,9 +540,9 @@ public sealed class ProfilerCommands
 
     /// <summary>Why a container configuration's Profile recorded nothing: each service it held for the profiler that the
     /// profiler could not reach, with why, else that it started none.</summary>
-    private static string NoneProfiled(string name, ContainerRun? run) => run?.Unreached is { Count: > 0 } unreached
-        ? $"{name} started no .NET service the profiler can reach ({string.Join("; ", unreached.Select(u => $"{u.Key}: {u.Value}"))})"
-        : $"{name} started no .NET service to profile";
+    private static Words NoneProfiled(string name, ContainerRun? run) => run?.Unreached is { Count: > 0 } unreached
+        ? ProfilingWords.NoServiceProfilerReaches(name, unreached.Select(u => LaunchWords.ServiceNoted(u.Key, u.Value)).Aggregate(Clauses.Then))
+        : ProfilingWords.NoServiceToProfile(name);
 
     /// <summary>A run handed over to the window: the session's, the profiler window following it, and its snapshot read at its
     /// program's end (or its recording's, in a container) unless Get Snapshot read it first.</summary>

@@ -56,7 +56,7 @@ public sealed class AspireDetailsPane(Action<Uri> browse, Action<string> open, A
         about.Add(("State", leftUnstarted ? State(AspireAppRun.NotStarted, null) : State(resource.State ?? "Unknown", Health(resource))));
         if (leftUnstarted)
         {
-            about.Add(("Why", Words(AspireAppRun.NotStartedWhy, brush: TokenKeys.TextMuted)));
+            about.Add(("Why", Words(AspireAppRun.NotStartedWhy.Shown, brush: TokenKeys.TextMuted)));
         }
         else if (resource.State == AspireStates.Waiting && WaitingFor(own, others) is { Length: > 0 } waiting)
         {

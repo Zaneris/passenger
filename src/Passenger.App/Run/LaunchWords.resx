@@ -944,4 +944,24 @@
     <value>{service}: {note}</value>
     <comment>A run's note on one of its services.</comment>
   </data>
+  <data name="FastModeOneRuntime" xml:space="preserve">
+    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</value>
+    <comment>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project.</comment>
+  </data>
+  <data name="FastModeOneRuntimeOf" xml:space="preserve">
+    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</value>
+    <comment>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project.</comment>
+  </data>
+  <data name="FastModeNoRuntimeStage" xml:space="preserve">
+    <value>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run &gt; Edit Configurations</value>
+    <comment>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into.</comment>
+  </data>
+  <data name="ContainerServiceStarts" xml:space="preserve">
+    <value>its Start, Run, Debug or Profile starts it</value>
+    <comment>What starts a service a container run configuration left unstarted, after Refusals' NotStarted.</comment>
+  </data>
+  <data name="NoProgramRunning" xml:space="preserve">
+    <value>{service} has no program running</value>
+    <comment>A service of an AppHost's run the debugger or the profiler was asked to reach, which runs no program now; {service} names it as the run does (Api of Shop).</comment>
+  </data>
 </root>

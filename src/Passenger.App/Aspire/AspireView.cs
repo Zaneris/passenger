@@ -590,7 +590,7 @@ public sealed class AspireView : DockPanel, IDisposable
             Expands = row.Expands,
             Expanded = row.Expanded,
             State = row.LeftUnstarted ? RunState.Stopped : StateOf(resource),
-            StateTip = row.LeftUnstarted ? $"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy}"
+            StateTip = row.LeftUnstarted ? $"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy.Shown}"
                 : resource.State == AspireStates.ValueMissing ? $"Value missing. {AspireDetailsPane.ValueMissingWhy}"
                 : resource.IsUnsetParameter ? $"{resource.State}. {AspireDetailsPane.UnsetWhy}" : resource.State ?? "Unknown state",
             Health = AspireDetailsPane.Health(resource),

@@ -744,7 +744,7 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
         try
         {
             Debugged(window, "the images to be built and debugged");
-            Assert.Contains("api: " + ContainerTools.ReleaseBuild, window.Status, StringComparison.Ordinal);
+            Assert.Contains("api: " + ContainerWords.ReleaseBuild.English, window.Status, StringComparison.Ordinal);
             Assert.Contains("quiet runs without the debugger: Its runtime was started with DOTNET_EnableDiagnostics=0", window.Status, StringComparison.Ordinal);
             Assert.DoesNotContain(window.Debugger.Tabs, t => t.Name == "quiet");
             Assert.Equal("running", ContainerRunsTests.States(project)["quiet"]);

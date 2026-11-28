@@ -34,11 +34,11 @@ public interface IRunService
 /// refusal adds (<see cref="Caveat"/>) and whether it was started open to Hot Reload.</summary>
 public sealed record ServiceProgram(int Id, AdapterPlace? Place, Profiler.ProfilePlace? Recorded)
 {
-    public string? WhyNot { get; init; }
+    public Words? WhyNot { get; init; }
 
     public IReadOnlyList<Words> Notes { get; init; } = [];
 
-    public string? Caveat { get; init; }
+    public Words? Caveat { get; init; }
 
     public bool HotReload { get; init; }
 
@@ -55,7 +55,10 @@ public sealed record ServiceProgram(int Id, AdapterPlace? Place, Profiler.Profil
 
 /// <summary>Why a service's program could not be reached where its run's kind runs it (its container, its tools, its
 /// process), said as the service's action's failure.</summary>
-public sealed class ServiceUnreachedException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class ServiceUnreachedException(Words why, Exception? inner = null) : Exception(why.English, inner), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>A .NET service of a run named where it is written (a compose file's service, an AppHost's <c>AddProject</c>,
 /// <c>AddCSharpApp</c> or <c>AddDotnetProject</c>, whose gutter icon names it), which the service actions act on: its run and
@@ -100,7 +103,11 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     public HashSet<string> AttachedRunning { get; } = new(StringComparer.Ordinal);
 
     /// <summary>A service as the profiler window and the status bar name what is recorded: by the run too.</summary>
-    public virtual string NameOf(IRunService service) => $"{service.Name} of {Name}";
+    public virtual string NameOf(IRunService service) => NameOf(service.Name);
+
+    /// <summary>A service of the run by its name, as <see cref="NameOf(IRunService)"/> names one: a name the run, its Debug
+    /// tabs, the profiler and an agent all key by, said as it is.</summary>
+    protected string NameOf(string service) => $"{service} of {Name}";
 
     /// <summary>The service the profiler records, which Stop ends (<see cref="EndProfiling"/>, its snapshot read) before it
     /// takes the programs; null when none is.</summary>
@@ -115,7 +122,7 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
 
     /// <summary>The services that what came to attach to them could not reach as they last started, each with why (its
     /// program's <see cref="ServiceProgram.WhyNot"/>): they run on without it.</summary>
-    public Dictionary<string, string> Unreached { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, Words> Unreached { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Where its services' logs and traces are read (an AppHost's dashboard, a container run's own), null while it
     /// has none.</summary>
@@ -200,17 +207,17 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     public virtual bool LeftUnstarted(string name) => ServiceNamed(name) is { } service && LeftUnstarted(service);
 
     /// <summary>What starts a service the run left unstarted, as its kind starts one.</summary>
-    public abstract string StartsIt { get; }
+    public abstract Words StartsIt { get; }
 
     /// <summary>How a service the run left unstarted is said where an action has nothing to reach in it, every kind's words.</summary>
-    public string WhyNotStarted(string name) => Refusals.NotStarted(ServiceNamed(name) is { } service ? NameOf(service) : $"{name} of {Name}", StartsIt).Shown;
+    public Words WhyNotStarted(string name) => Refusals.NotStarted(ServiceNamed(name) is { } service ? NameOf(service) : NameOf(name), StartsIt);
 
     /// <summary>Why one of a service's actions (<see cref="AppActions.ServiceDebug"/> and the rest) cannot act on a service of
     /// the run, or null: Attach has nothing to reach in one the run left unstarted.</summary>
-    public virtual string? WhyNot(string action, IRunService service) => action == AppActions.ServiceAttach && LeftUnstarted(service) ? WhyNotStarted(service.Name) : null;
+    public virtual Words? WhyNot(string action, IRunService service) => action == AppActions.ServiceAttach && LeftUnstarted(service) ? WhyNotStarted(service.Name) : null;
 
     /// <summary>Why a service the run left unstarted cannot be started later where its kind runs it, or null when it can.</summary>
-    public virtual string? WhyNotStartedLater(IRunService service) => null;
+    public virtual Words? WhyNotStartedLater(IRunService service) => null;
 
     /// <summary>Makes a service the run left unstarted one it starts from now, its next restart starting it (held once for the
     /// profiler, when <paramref name="profiled"/>, besides the hold chosen), and Stop, Rerun and its restarts taking it as any

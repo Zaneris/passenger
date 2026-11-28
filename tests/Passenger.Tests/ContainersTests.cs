@@ -1183,9 +1183,9 @@ public sealed class ContainersTests
         try
         {
             string? refused = Ui.Await(window.AttachAsync(new DotnetProcess(0, "Spins", "dotnet /app/Spins.dll", "root", true) { Container = container }), "the attach's answer")?.English;
-            Assert.True(refused?.Contains(ContainerTools.Emulation(image, engine), StringComparison.Ordinal) == true,
+            Assert.True(refused?.Contains(ContainerTools.Emulation(image, engine).English, StringComparison.Ordinal) == true,
                 $"Attaching in a container of an {image} image on an {engine} engine did not say it runs under emulation: {refused}");
-            Assert.Contains(ContainerTools.ReleaseBuild, refused, StringComparison.Ordinal);
+            Assert.Contains(ContainerWords.ReleaseBuild.English, refused, StringComparison.Ordinal);
         }
         finally
         {

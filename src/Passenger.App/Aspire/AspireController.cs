@@ -1539,13 +1539,13 @@ public sealed class AspireAppRun : ServiceRun
     /// <summary>How a resource the run left unstarted is said, where DCP says the start it refused failed, and why.</summary>
     public const string NotStarted = "Not started";
 
-    public static readonly string NotStartedWhy = $"{Refusals.Sentence(Refusals.DontStart.English)}; {StartsService}";
+    public static Words NotStartedWhy => Clauses.Then(Refusals.DontStart.Capitalized(), StartsService);
 
     /// <summary>A service an AppHost's run left unstarted is started by its resource's Start, Debug Service or Run Service
     /// without Debugger, each of which has its AppHost start it.</summary>
-    public const string StartsService = "its Start, Debug Service or Run Service without Debugger starts it";
+    public static Words StartsService => AspireWords.ResourceStarts;
 
-    public override string StartsIt => StartsService;
+    public override Words StartsIt => StartsService;
 
     public override bool LeftUnstarted(string name) => unstarted.Contains(name);
 
@@ -1798,11 +1798,11 @@ public sealed class AspireAppRun : ServiceRun
                 Browser = running.Browser,
                 WhyNot = DiagnosticsOff(running.Plan.Environment),
             })
-            : throw new ServiceUnreachedException($"{service.Name} of {Name} has no program running");
+            : throw new ServiceUnreachedException(LaunchWords.NoProgramRunning(NameOf(service)));
 
     /// <summary>Why no debugger or profiler can reach a program its environment starts with its runtime's diagnostics off
     /// (never held at its start, then, since nothing could let it go); null when they are on.</summary>
-    internal static string? DiagnosticsOff(IReadOnlyDictionary<string, string> environment) => HeldStart.DebuggerOff(environment.GetValueOrDefault)?.Shown;
+    internal static Words? DiagnosticsOff(IReadOnlyDictionary<string, string> environment) => HeldStart.DebuggerOff(environment.GetValueOrDefault);
 
     /// <summary>Where a service answers: its project resource's URL as the AppHost's resource service gives it, HTTP first;
     /// null before the AppHost's resource service is reached, and for a resource with none.</summary>
