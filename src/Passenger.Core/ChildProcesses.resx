@@ -40,4 +40,8 @@
     <value>{program} did not start</value>
     <comment>Why a program Passenger starts on its own (an update's installer) could not be had; {program} the program's path.</comment>
   </data>
+  <data name="SaidAndMore" xml:space="preserve">
+    <value>{said} … and {more, plural, one {# more line} other {# more lines}}</value>
+    <comment>What a failed program said, cut to its first lines: {said} those lines as it wrote them, joined; {more} how many lines more it wrote.</comment>
+  </data>
 </root>

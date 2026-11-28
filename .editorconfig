@@ -90,10 +90,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Text/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.Core/{WorkspaceTrust.cs,DotnetProcesses.cs,Dotnet.cs,ExitCodes.cs,IWordedFailure.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Core/{ChildProcesses.cs,DotnetInstall.cs,DotnetMerge.cs,DotnetReleases.cs,ChromiumBrowsers.cs,GodotExecutables.cs,GodotEditorDotnet.cs,HeldStart.cs,ShellPath.cs,ShellEnvironment.cs,FoldersUp.cs,OutboundHttp.cs,LoadingVariables.cs,UserEnvironment.cs,ThisCopy.cs,FolderMoves.cs}]
+[src/Passenger.Core/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.Workspace/{GodotGames.cs,ProjectHost.cs}]
