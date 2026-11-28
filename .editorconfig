@@ -104,3 +104,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.Profiler/SessionStarts.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Terminal/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning
