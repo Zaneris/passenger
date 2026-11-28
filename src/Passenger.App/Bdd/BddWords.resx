@@ -93,4 +93,17 @@
 {then}</value>
     <comment>A tip's lines, one under another.</comment>
   </data>
+  <data name="NoDefinitionBinds" xml:space="preserve">
+    <value>No step definition binds this step</value>
+    <comment>A .feature file's step's mark: no step definition binds it.</comment>
+  </data>
+  <data name="NoDefinitionBindsWhy" xml:space="preserve">
+    <value>No step definition binds this step
+{why}</value>
+    <comment>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</comment>
+  </data>
+  <data name="SeveralDefinitionsBind" xml:space="preserve">
+    <value>Several step definitions bind this step: {definitions}</value>
+    <comment>A .feature file's step's mark: it is ambiguous; {definitions} the definitions, apart by commas.</comment>
+  </data>
 </root>

@@ -32,20 +32,20 @@ public sealed record BoundStep(StepBinding Binding, IReadOnlyList<StepArgument> 
 /// that Reqnroll would still refuse it (their parameters, their scope), with why; the arguments a definition is refused
 /// for, where they are written; and why a run fails on the count of its definition's parameters, which binds it all the
 /// same (null where the count is the step's).</summary>
-public sealed record StepMatch(MatchStatus Status, IReadOnlyList<BoundStep> Bindings, string? Why = null)
+public sealed record StepMatch(MatchStatus Status, IReadOnlyList<BoundStep> Bindings, Words? Why = null)
 {
     public static readonly StepMatch None = new(MatchStatus.Undefined, []);
 
     public IReadOnlyList<RefusedArgument> Refused { get; init; } = [];
 
-    public string? Miscounted { get; init; }
+    public Words? Miscounted { get; init; }
 }
 
 /// <summary>An argument a definition is refused for: where it is written (a line and column of the file; of a text matched
 /// alone, line 0 and its place in the text), why, and whether a run binds the step and fails converting it (else no
 /// definition binds the step, one whose expression would but for this argument); or, <see cref="Unjudged"/>, one whose check
 /// could not finish, which neither takes nor refuses it.</summary>
-public sealed record RefusedArgument(int Line, int Column, int Length, string Why, bool Fails)
+public sealed record RefusedArgument(int Line, int Column, int Length, Words Why, bool Fails)
 {
     /// <summary>Whether the argument's check stopped at a regex's time limit, so it is said unchecked, not refused.</summary>
     public bool Unjudged { get; init; }
@@ -67,7 +67,7 @@ public sealed class StepMatcher
     private readonly CultureInfo culture;
 
     /// <summary>The definitions whose expression ran past its time on a step, which match nothing from then on.</summary>
-    private readonly ConcurrentDictionary<StepBinding, string> stopped = new(ReferenceEqualityComparer.Instance);
+    private readonly ConcurrentDictionary<StepBinding, Words> stopped = new(ReferenceEqualityComparer.Instance);
 
     public StepMatcher(IReadOnlyList<StepBinding> bindings, IReadOnlyList<StepTransformation> transformations, CultureInfo culture)
     {
@@ -96,8 +96,8 @@ public sealed class StepMatcher
     public ReqnrollParameterTypes Types { get; }
 
     /// <summary>Why a definition cannot bind any step (its own error, or its expression's); null where it can.</summary>
-    public string? ErrorOf(StepBinding binding) =>
-        stopped.TryGetValue(binding, out string? why) ? why : compiled.FirstOrDefault(c => ReferenceEquals(c.Binding, binding)).Error;
+    public Words? ErrorOf(StepBinding binding) =>
+        stopped.TryGetValue(binding, out Words? why) ? why : compiled.FirstOrDefault(c => ReferenceEquals(c.Binding, binding)).Error is { } error ? Words.Verbatim(error) : null;
 
     /// <summary>A step of a file read as it runs: an outline's once for each example row with its values (the context
     /// taking the row's examples' tags), a background's in the context of each scenario after it; matched where every
@@ -148,9 +148,9 @@ public sealed class StepMatcher
     public StepMatch Match(StepKind kind, string text, bool hasDocString, bool hasTable, StepContext context)
     {
         List<(StepBinding Binding, Match Match, int Fit)> fitting = [];
-        List<string> refused = [];
+        List<Words> refused = [];
         // Those whose expression and scope fit but not their parameters (an argument, their count), and whether one fits all but its scope.
-        List<(StepBinding Binding, Match Match, RefusedArgument[] Arguments, string? Miscounted)> unconverted = [];
+        List<(StepBinding Binding, Match Match, RefusedArgument[] Arguments, Words? Miscounted)> unconverted = [];
         // Arguments of definitions that fit whose check could not finish, said unchecked where the step binds to them.
         List<(StepBinding Binding, RefusedArgument Argument)> unjudged = [];
         bool outOfScope = false;
@@ -165,7 +165,7 @@ public sealed class StepMatcher
             int? fit = Fit(binding, context);
             if (arguments != binding.Parameters.Count)
             {
-                string counted = $"{binding.Shown} takes {Plural.Of(binding.Parameters.Count, "parameter")}, and the step gives {Numbers.Said(arguments)}";
+                Words counted = StepWords.TakesParameters(Words.Verbatim(binding.Shown), binding.Parameters.Count, arguments);
                 refused.Add(counted);
                 if (fit is not null)
                 {
@@ -187,7 +187,7 @@ public sealed class StepMatcher
                 }
                 if (wrong.Count == 0)
                 {
-                    refused.Add($"{binding.Shown} cannot take \"{captured[i].Value}\" as {TypeNames.Short(binding.Parameters[i].Type)}");
+                    refused.Add(StepWords.CannotTake(Words.Verbatim(binding.Shown), Words.Verbatim(captured[i].Value), Words.Verbatim(TypeNames.Short(binding.Parameters[i].Type))));
                 }
                 wrong.Add(refusal);
             }
@@ -201,7 +201,7 @@ public sealed class StepMatcher
             }
             if (fit is null)
             {
-                refused.Add($"{binding.Shown} is scoped to another feature, scenario or tag");
+                refused.Add(StepWords.ScopedElsewhere(Words.Verbatim(binding.Shown)));
                 outOfScope = true;
                 continue;
             }
@@ -209,7 +209,7 @@ public sealed class StepMatcher
         }
         if (fitting.Count == 0)
         {
-            string? why = refused.Count > 0 ? string.Join("\n", refused) : null;
+            Words? why = refused.Count > 0 ? refused.Aggregate(Clauses.Below) : null;
             if (outOfScope)
             {
                 return new StepMatch(MatchStatus.Undefined, [], why);
@@ -221,7 +221,7 @@ public sealed class StepMatcher
                 return new StepMatch(MatchStatus.Defined, [new BoundStep(only.Binding, ArgumentsOf(only.Match))])
                 {
                     Refused = only.Arguments,
-                    Miscounted = only.Miscounted is { } counted ? $"{counted}: a run binds the step to it and fails there" : null,
+                    Miscounted = only.Miscounted is { } counted ? StepWords.RunFailsThere(counted) : null,
                 };
             }
             RefusedArgument[] arguments = unconverted.Count > 0 ? [.. unconverted.SelectMany(u => u.Arguments)] : NearlyBound(kind, text, hasDocString, hasTable, context);
@@ -245,12 +245,14 @@ public sealed class StepMatcher
         try
         {
             return StepConversions.Refusal(argument.Value, parameter, Transformations, culture) is { } takes
-                ? new RefusedArgument(0, argument.Index, argument.Length, $"{binding.Shown} takes {parameter.Name} as {takes}, which \"{argument.Value}\" is not", true)
+                ? new RefusedArgument(0, argument.Index, argument.Length,
+                    StepWords.TakesAsNot(Words.Verbatim(binding.Shown), Words.Verbatim(parameter.Name), takes, Words.Verbatim(argument.Value)), true)
                 : null;
         }
         catch (RegexMatchTimeoutException)
         {
-            return new RefusedArgument(0, argument.Index, argument.Length, $"Whether {binding.Shown} takes \"{argument.Value}\" as {parameter.Name} was not checked: {TextSearch.RegexStopped}", false)
+            return new RefusedArgument(0, argument.Index, argument.Length,
+                StepWords.TakesUnchecked(Words.Verbatim(binding.Shown), Words.Verbatim(argument.Value), Words.Verbatim(parameter.Name), TextSearch.RegexStopped), false)
             {
                 Unjudged = true,
             };
@@ -276,14 +278,14 @@ public sealed class StepMatcher
                 {
                     if (StepExpressions.ParameterRefusal(types[i], argument.Value) is { } takes)
                     {
-                        found.Add(new RefusedArgument(0, argument.Index, argument.Length,
-                            $"No step definition binds \"{text}\": {binding.Shown} would, but its {{{types[i].Name}}} takes {takes}, which \"{argument.Value}\" is not", false));
+                        found.Add(new RefusedArgument(0, argument.Index, argument.Length, StepWords.NoneBindsWould(Words.Verbatim(text), Words.Verbatim(binding.Shown),
+                            Words.Verbatim($"{{{types[i].Name}}}"), takes, Words.Verbatim(argument.Value)), false));
                     }
                 }
                 catch (RegexMatchTimeoutException)
                 {
-                    found.Add(new RefusedArgument(0, argument.Index, argument.Length,
-                        $"No step definition binds \"{text}\": {binding.Shown} would, but whether its {{{types[i].Name}}} takes \"{argument.Value}\" was not checked: {TextSearch.RegexStopped}", false)
+                    found.Add(new RefusedArgument(0, argument.Index, argument.Length, StepWords.NoneBindsUnchecked(Words.Verbatim(text), Words.Verbatim(binding.Shown),
+                        Words.Verbatim($"{{{types[i].Name}}}"), Words.Verbatim(argument.Value), TextSearch.RegexStopped), false)
                     {
                         Unjudged = true,
                     });
@@ -340,7 +342,7 @@ public sealed class StepMatcher
         }
         catch (RegexMatchTimeoutException)
         {
-            stopped[binding] = $"Its expression: {TextSearch.RegexStoppedIn($"matching \"{text}\"")}";
+            stopped[binding] = StepWords.ExpressionStopped(TextSearch.RegexStoppedIn(StepWords.MatchingStep(Words.Verbatim(text))));
             return null;
         }
     }

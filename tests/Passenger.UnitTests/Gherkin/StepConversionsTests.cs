@@ -79,11 +79,11 @@ public sealed class StepConversionsTests
             ("de-DE", "DateTime", "a date (as de-DE writes one, like 31.01.2024)"),
             ("en-US", "Color", "one of Color's names (Red, Green or DarkBlue, in any letter case, spaces left out) or a number"),
             ("en-US", "Money", "text matching ^\\$(\\d+)$ (made by Transforms.ToMoney)"),
-        ], row => Assert.Equal(row.Item3, StepConversions.Refusal("~", ParameterOf(row.Item2), [ToMoney], CultureInfo.GetCultureInfo(row.Item1))))),
+        ], row => Assert.Equal(row.Item3, StepConversions.Refusal("~", ParameterOf(row.Item2), [ToMoney], CultureInfo.GetCultureInfo(row.Item1))?.English))),
         ("a type of the solution's own no transformation makes takes no text and one nothing is known of takes any", () =>
         {
             Assert.Equal("a Basket, which only a [StepArgumentTransformation] makes from text, and none makes one",
-                StepConversions.Refusal("full", ParameterOf("Basket"), [ToMoney], CultureInfo.InvariantCulture));
+                StepConversions.Refusal("full", ParameterOf("Basket"), [ToMoney], CultureInfo.InvariantCulture)?.English);
             Assert.Null(StepConversions.Refusal("full", new StepParameter("anything", "Shop.Anything"), [ToMoney], CultureInfo.InvariantCulture));
         }),
         ("a transformation with no expression takes any text but one taking a table takes none", () =>

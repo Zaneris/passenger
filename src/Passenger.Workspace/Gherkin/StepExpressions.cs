@@ -91,7 +91,7 @@ public static partial class StepExpressions
 
     /// <summary>What a Cucumber Expression's parameter type takes, in words, where it refuses a text as its argument; null
     /// where it takes it. A parameter type's regex past its time limit throws a <see cref="RegexMatchTimeoutException"/>.</summary>
-    public static string? ParameterRefusal(IParameterType type, string value)
+    public static Words? ParameterRefusal(IParameterType type, string value)
     {
         bool quoted = type.Name == ParameterTypeConstants.StringParameterName;
         string[] regexes = quoted ? ParameterTypeConstants.StringParameterRegexps : type.RegexStrings;
@@ -101,11 +101,11 @@ public static partial class StepExpressions
         }
         return regexes switch
         {
-            _ when quoted => "text in double or single quotes",
-            [ParameterTypeConstants.IntParameterRegex] => "a whole number in digits",
-            [ParameterTypeConstants.WordParameterRegex] => "one word, with no spaces",
-            [{ } only] when only == ParameterTypeConstants.FloatParameterRegex => "a number in digits",
-            _ => $"text matching {Plural.Either(regexes)}",
+            _ when quoted => StepWords.QuotedText,
+            [ParameterTypeConstants.IntParameterRegex] => StepWords.DigitsWholeNumber,
+            [ParameterTypeConstants.WordParameterRegex] => StepWords.OneWord,
+            [{ } only] when only == ParameterTypeConstants.FloatParameterRegex => StepWords.DigitsNumber,
+            _ => StepWords.TextMatching(Plural.Either(Words.Names(regexes))),
         };
     }
 

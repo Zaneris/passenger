@@ -45,7 +45,7 @@ internal sealed partial class GherkinAssist
                 card.AddText("Several step definitions bind this step equally: Reqnroll refuses to run it");
                 break;
             default:
-                card.AddText($"No step definition binds this {step.Kind} step{(match.Why is { } why ? $": {why}" : string.Empty)}");
+                card.AddText($"No step definition binds this {step.Kind} step{(match.Why is { } why ? $": {why.English}" : string.Empty)}");
                 break;
         }
         return true;

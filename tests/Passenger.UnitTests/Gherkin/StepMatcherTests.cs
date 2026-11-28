@@ -109,11 +109,11 @@ public sealed class StepMatcherTests
 
                 Assert.Equal(MatchStatus.Defined, bound.Status);
                 RefusedArgument unseen = Assert.Single(bound.Refused);
-                Assert.True(unseen is { Unjudged: true, Fails: false, Column: 11, Length: 3 } && unseen.Why.EndsWith($"\"$12\" as price was not checked: {Passenger.Text.TextSearch.RegexStopped}", StringComparison.Ordinal),
+                Assert.True(unseen is { Unjudged: true, Fails: false, Column: 11, Length: 3 } && unseen.Why.English.EndsWith($"\"$12\" as price was not checked: {Passenger.Text.TextSearch.RegexStopped.English}", StringComparison.Ordinal),
                     $"A transformation that stopped at its time limit came to {unseen}, not the argument said unchecked");
                 Assert.Equal(MatchStatus.Undefined, nearly.Status);
                 RefusedArgument said = Assert.Single(nearly.Refused);
-                Assert.True(said is { Unjudged: true, Fails: false } && said.Why.EndsWith($"whether its {{money}} takes \"twelve\" was not checked: {Passenger.Text.TextSearch.RegexStopped}", StringComparison.Ordinal),
+                Assert.True(said is { Unjudged: true, Fails: false } && said.Why.English.EndsWith($"whether its {{money}} takes \"twelve\" was not checked: {Passenger.Text.TextSearch.RegexStopped.English}", StringComparison.Ordinal),
                     $"A parameter type that stopped at its time limit came to {said}, not the argument said unchecked");
             }
             Assert.Empty(Match(matcher, StepKind.Given, "a price of $12").Refused);
@@ -195,11 +195,11 @@ public sealed class StepMatcherTests
             RefusedArgument refused = Assert.Single(match.Refused);
             Assert.Equal((0, 12, 10, true), (refused.Line, refused.Column, refused.Length, refused.Fails));
             Assert.Equal("CalculatorSteps.GivenTheDate(DateTime) takes when as a date (as the invariant culture writes one, like 01/31/2024), which \"31/01/2024\" is not",
-                refused.Why);
+                refused.Why.English);
             Assert.Empty(matcher.Match(StepKind.Given, "the date is 01/31/2024", false, false, new StepContext("F", "S", [])).Refused);
             Assert.Null(match.Miscounted);
             Assert.Equal(("WhenIWait", "CalculatorSteps.WhenIWait(Int32, Int32) takes 2 parameters, and the step gives 1: a run binds the step to it and fails there"),
-                (Assert.Single(miscounted.Bindings).Binding.Method, miscounted.Miscounted));
+                (Assert.Single(miscounted.Bindings).Binding.Method, miscounted.Miscounted?.English));
             Assert.Empty(miscounted.Refused);
             Assert.Equal(miscounted.Miscounted, matcher.Match(outline.Steps[0], outline).Miscounted);
         }),
@@ -216,8 +216,8 @@ public sealed class StepMatcherTests
             RefusedArgument refused = Assert.Single(two.Refused);
             Assert.Equal((0, 20, 3, false), (refused.Line, refused.Column, refused.Length, refused.Fails));
             Assert.Equal("No step definition binds \"the first number is two\": CalculatorSteps.GivenTheFirstNumberIs(Int32) would, but its {int} takes "
-                + "a whole number in digits, which \"two\" is not", refused.Why);
-            Assert.Contains("text in double or single quotes", Assert.Single(unquoted.Refused).Why, StringComparison.Ordinal);
+                + "a whole number in digits, which \"two\" is not", refused.Why.English);
+            Assert.Contains("text in double or single quotes", Assert.Single(unquoted.Refused).Why.English, StringComparison.Ordinal);
             Assert.Empty(Match(matcher, StepKind.Given, "something else entirely").Refused);
         }),
         ("two definitions refused only their arguments leave the step undefined with each refusal", () =>

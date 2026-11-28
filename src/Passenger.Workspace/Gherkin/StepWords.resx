@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TakesParameters" xml:space="preserve">
+    <value>{binding} takes {count, plural, one {# parameter} other {# parameters}}, and the step gives {given, number}</value>
+    <comment>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {count} how many parameters it takes, {given} how many arguments the step gives.</comment>
+  </data>
+  <data name="CannotTake" xml:space="preserve">
+    <value>{binding} cannot take "{value}" as {type}</value>
+    <comment>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {value} the step's argument, {type} the parameter's type.</comment>
+  </data>
+  <data name="ScopedElsewhere" xml:space="preserve">
+    <value>{binding} is scoped to another feature, scenario or tag</value>
+    <comment>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)").</comment>
+  </data>
+  <data name="RunFailsThere" xml:space="preserve">
+    <value>{why}: a run binds the step to it and fails there</value>
+    <comment>Why a step's run fails, as its mark says it; {why} why its only definition does not take its arguments.</comment>
+  </data>
+  <data name="TakesAsNot" xml:space="preserve">
+    <value>{binding} takes {parameter} as {takes}, which "{value}" is not</value>
+    <comment>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {parameter} the parameter's name, {takes} what it takes ("a whole number"), {value} the step's argument.</comment>
+  </data>
+  <data name="TakesUnchecked" xml:space="preserve">
+    <value>Whether {binding} takes "{value}" as {parameter} was not checked: {stopped}</value>
+    <comment>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {value} the step's argument, {parameter} the parameter's name, {stopped} why (a regex took too long).</comment>
+  </data>
+  <data name="NoneBindsWould" xml:space="preserve">
+    <value>No step definition binds "{text}": {binding} would, but its {type} takes {takes}, which "{value}" is not</value>
+    <comment>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {text} the step, {type} the expression's parameter type as written ("{int}"), {takes} what it takes, {value} the step's argument.</comment>
+  </data>
+  <data name="NoneBindsUnchecked" xml:space="preserve">
+    <value>No step definition binds "{text}": {binding} would, but whether its {type} takes "{value}" was not checked: {stopped}</value>
+    <comment>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {text} the step, {type} the expression's parameter type as written ("{int}"), {value} the step's argument, {stopped} why (a regex took too long).</comment>
+  </data>
+  <data name="ExpressionStopped" xml:space="preserve">
+    <value>Its expression: {stopped}</value>
+    <comment>Why a step definition binds no step, as its mark says it; {stopped} that its regex took too long, and where.</comment>
+  </data>
+  <data name="MatchingStep" xml:space="preserve">
+    <value>matching "{text}"</value>
+    <comment>Where a step definition's regex took too long, after "stopped in"; {text} the step.</comment>
+  </data>
+  <data name="WholeNumber" xml:space="preserve">
+    <value>a whole number</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>a number</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="TrueOrFalse" xml:space="preserve">
+    <value>true or false</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="OneCharacter" xml:space="preserve">
+    <value>one character</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="Date" xml:space="preserve">
+    <value>a date</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="TimeSpanTaken" xml:space="preserve">
+    <value>a time span</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="TimeOfDay" xml:space="preserve">
+    <value>a time of day</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>a version</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>an address</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</comment>
+  </data>
+  <data name="Like" xml:space="preserve">
+    <value>like {example}</value>
+    <comment>An example of what a parameter takes, inside parentheses after it ("a time span (like 1.02:30:00)"); {example} the example.</comment>
+  </data>
+  <data name="FromTo" xml:space="preserve">
+    <value>from {least} to {most}</value>
+    <comment>The numbers a parameter takes, inside parentheses after it ("a whole number (from 0 to 255)"); {least} and {most} the bounds.</comment>
+  </data>
+  <data name="AsCultureWrites" xml:space="preserve">
+    <value>as {culture} writes one, like {example}</value>
+    <comment>How a number or date a parameter takes is written, inside parentheses after it; {culture} the culture ("en-US"), {example} an example.</comment>
+  </data>
+  <data name="InvariantCulture" xml:space="preserve">
+    <value>the invariant culture</value>
+    <comment>The culture a parameter's numbers and dates are read in, where none is named, after "as" ("as the invariant culture writes one").</comment>
+  </data>
+  <data name="Takes" xml:space="preserve">
+    <value>{noun}{nullable, select, true {, or nothing} other {}}</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {noun} what ("a whole number"), {nullable} true where nothing is taken too.</comment>
+  </data>
+  <data name="TakesWithDetail" xml:space="preserve">
+    <value>{noun} ({detail}){nullable, select, true {, or nothing} other {}}</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {noun} what ("a whole number"), {detail} more of it ("from 0 to 255"), {nullable} true where nothing is taken too.</comment>
+  </data>
+  <data name="TextMatching" xml:space="preserve">
+    <value>text matching {regex}</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {regex} the regular expression, or a choice of them.</comment>
+  </data>
+  <data name="TextMatchingMadeBy" xml:space="preserve">
+    <value>text matching {regex} (made by {method})</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {regex} a transformation's regular expression, {method} the transformation.</comment>
+  </data>
+  <data name="OnlyTransformed" xml:space="preserve">
+    <value>a {type}, which only a [StepArgumentTransformation] makes from text, and none makes one</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {type} the parameter's type; [StepArgumentTransformation] as written.</comment>
+  </data>
+  <data name="EnumNames" xml:space="preserve">
+    <value>one of {type}'s names ({names}, in any letter case{nullable, select, true {} other {, spaces left out}}) or a number{nullable, select, true {, or nothing} other {}}</value>
+    <comment>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {type} the enum, {names} its names as a choice, {nullable} true where nothing is taken too.</comment>
+  </data>
+  <data name="QuotedText" xml:space="preserve">
+    <value>text in double or single quotes</value>
+    <comment>What a Cucumber Expression's {string} takes, as a phrase in a step's mark.</comment>
+  </data>
+  <data name="DigitsWholeNumber" xml:space="preserve">
+    <value>a whole number in digits</value>
+    <comment>What a Cucumber Expression's {int} takes, as a phrase in a step's mark.</comment>
+  </data>
+  <data name="OneWord" xml:space="preserve">
+    <value>one word, with no spaces</value>
+    <comment>What a Cucumber Expression's {word} takes, as a phrase in a step's mark.</comment>
+  </data>
+  <data name="DigitsNumber" xml:space="preserve">
+    <value>a number in digits</value>
+    <comment>What a Cucumber Expression's {float} takes, as a phrase in a step's mark.</comment>
+  </data>
+  <data name="ColumnPassedOver" xml:space="preserve">
+    <value>{helper}&lt;{type}&gt; sets no member from "{column}", so it is passed over: {type} has no public property or field (a column names one in any letter case, spaces and other characters left out)</value>
+    <comment>Why a step's table column is passed over, as its mark says it; {helper} the table helper (CreateSet), {type} the type, {column} the column's name.</comment>
+  </data>
+  <data name="ColumnPassedOverHas" xml:space="preserve">
+    <value>{helper}&lt;{type}&gt; sets no member from "{column}", so it is passed over: {type} has {members} (a column names one in any letter case, spaces and other characters left out)</value>
+    <comment>Why a step's table column is passed over, as its mark says it; {helper} the table helper (CreateSet), {type} the type, {column} the column's name, {members} its members' names as a list.</comment>
+  </data>
+  <data name="ColumnUnchecked" xml:space="preserve">
+    <value>{helper}&lt;{type}&gt; may set a member from "{column}" by an alias, not checked: {stopped}</value>
+    <comment>Why a step's table column may not be read, as its mark says it; {helper} the table helper, {type} the type, {column} the column, {stopped} that a regex took too long.</comment>
+  </data>
+</root>
