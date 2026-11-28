@@ -157,10 +157,10 @@ public sealed class MSBuildDocument : IDisposable
                     // Both marks shortened to fit the width a list gives a detail; the card says them whole.
                     string? detail = (known.Of(ask.Id, v), deprecation) switch
                     {
-                        ([{ } gravest, ..], not null) => $"{gravest.Severity} vulnerability, deprecated",
-                        ([{ } gravest, ..], null) => $"{gravest.Severity} severity vulnerability",
-                        (_, not null) => "Deprecated",
-                        _ => VersionOrder.IsPrerelease(v) ? "prerelease" : null,
+                        ([{ } gravest, ..], not null) => MSBuildWords.VulnerableDeprecated(Words.Verbatim(gravest.Severity.ToString())).Shown,
+                        ([{ } gravest, ..], null) => MSBuildWords.SeverityVulnerability(Words.Verbatim(gravest.Severity.ToString())).Shown,
+                        (_, not null) => MSBuildWords.Deprecated.Shown,
+                        _ => VersionOrder.IsPrerelease(v) ? MSBuildWords.Prerelease.Shown : null,
                     };
                     string said = string.Join("\n", new[] { Advise(known, ask.Id, v)?.Message, deprecation is null ? null : Told(ask.Id, v, deprecation) }.OfType<string>());
                     return new MSBuildItem(v, MSBuildItemKind.Version, v, detail, said.Length > 0 ? said : null) { SortText = $"{i:D4}" };
@@ -169,7 +169,7 @@ public sealed class MSBuildDocument : IDisposable
         }
         catch (Exception failed) when (FeedSet.IsFeedFailure(failed) && !cancel.IsCancellationRequested)
         {
-            service.Say($"{feed?.Name ?? "The folder's NuGet feeds"} did not answer: {failed.Message}");
+            service.Say(MSBuildWords.DidNotAnswer(feed is null ? MSBuildWords.FolderFeeds : Words.Verbatim(feed.Name), Words.Verbatim(failed.Message)));
             return null;
         }
     }
@@ -183,7 +183,7 @@ public sealed class MSBuildDocument : IDisposable
     }
 
     /// <summary>The hover card's words for the name at an offset.</summary>
-    public async Task<string?> DescribeAsync(int offset)
+    public async Task<IReadOnlyList<Words>?> DescribeAsync(int offset)
     {
         if (await SymbolAsync(offset) is not { } found)
         {
@@ -256,7 +256,7 @@ public sealed class MSBuildDocument : IDisposable
         {
             if (!disposed)
             {
-                service.Say($"MSBuild could not evaluate {Path.GetFileName(project)}: {failed.Reason}");
+                service.Say(MSBuildWords.CouldNotEvaluate(Words.Verbatim(Path.GetFileName(project)), failed.Why));
             }
             return;
         }

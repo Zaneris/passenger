@@ -230,7 +230,9 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         Foreground = colour ?? Brush(TokenKeys.TextMuted),
     });
 
-    void IHoverCard.AddText(string text) => AddText(text);
+    void IHoverCard.AddText(Words text) => AddText(text.Shown);
+
+    void IHoverCard.AddCode(Words code, Languages.Language? language) => AddCode(code.Shown, language);
 
     public void AddChart(Control chart) => parts.Children.Add(chart);
 

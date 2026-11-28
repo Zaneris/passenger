@@ -100,7 +100,7 @@ internal sealed class MSBuildAssist : LanguageAssist
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(context.Editors);
         return new Declared(Declared.Served(targets.Select(t => (t.Place.Path, PositionOf(texts(t.Place.Path), t.Place))), texts), Refusals.NoDeclaration)
         {
-            Names = [.. targets.Select(t => (string?)t.Title)],
+            Names = [.. targets.Select(t => (string?)t.Title.Shown)],
         };
     }
 
@@ -348,13 +348,12 @@ internal sealed class MSBuildAssist : LanguageAssist
     /// was set and MSBuild's documentation.</summary>
     private static async Task<bool> MSBuildHover(IHoverCard hoverCard, MSBuildDocument msbuild, int offset, CancellationToken cancel)
     {
-        if (await msbuild.DescribeAsync(offset) is not { } described || cancel.IsCancellationRequested)
+        if (await msbuild.DescribeAsync(offset) is not { Count: > 0 } described || cancel.IsCancellationRequested)
         {
             return false;
         }
-        string[] lines = described.Split('\n', StringSplitOptions.TrimEntries);
-        hoverCard.AddCode(lines[0]);
-        foreach (string line in lines.Skip(1).Where(l => l.Length > 0))
+        hoverCard.AddCode(described[0]);
+        foreach (Words line in described.Skip(1))
         {
             hoverCard.AddText(line);
         }

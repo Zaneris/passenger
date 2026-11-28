@@ -408,7 +408,7 @@ public partial class MainWindow
         {
             if (session == next)
             {
-                status.Text = message;
+                status.Text = message.Shown;
             }
         };
         if (next.Web is { } web)

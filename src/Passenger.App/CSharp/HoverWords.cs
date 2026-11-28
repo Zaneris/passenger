@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Lsp;
 
 namespace Passenger.App.CSharp;
@@ -10,9 +11,9 @@ internal sealed class HoverWords : IHoverCard
 
     public string Text => string.Concat(parts.Select((p, i) => (i == 0 ? string.Empty : p.Served || parts[i - 1].Served ? "\n\n" : "\n") + p.Text));
 
-    public void AddCode(string code, Languages.Language? language = null) => Add(code, false);
+    public void AddCode(Words code, Languages.Language? language = null) => Add(code.English, false);
 
-    public void AddText(string text) => Add(text, false);
+    public void AddText(Words text) => Add(text.English, false);
 
     public void AddHover(Hover hover, bool csharp = false) => Add(Plain(hover), true);
 

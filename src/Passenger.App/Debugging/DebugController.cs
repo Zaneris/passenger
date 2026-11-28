@@ -3635,8 +3635,7 @@ public sealed partial class DebugController : IDisposable
             return false;
         }
         card.AddCode(pinsRead.TryGetValue(pin, out (string Value, bool Failed) read) ? $"{pin.Expression}{(read.Failed ? ": " : " = ")}{read.Value}" : pin.Expression);
-        card.AddText($"Pinned to this line: read again at each stop with a frame in {Path.GetFileName(document.Path)}. "
-            + $"{PinToLineTitle} with the caret on the expression here again unpins it.");
+        card.AddText(DebuggingWords.PinCard(Words.Verbatim(Path.GetFileName(document.Path)), ActionTitles.PinToLine));
         return true;
     }
 

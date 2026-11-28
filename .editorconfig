@@ -172,3 +172,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Packages/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+# MSBuildDocument.cs's marks are still to give their markers Words; MSBuildCompletion.cs's and MSBuildSchema.cs's notes stand with the schema's.
+[src/Passenger.App/MSBuild/{CentralPackages,MSBuildFiles,MSBuildInsight,MSBuildNavigation,MSBuildService,MSBuildSyntax}.cs]
+dotnet_diagnostic.PSG0012.severity = warning

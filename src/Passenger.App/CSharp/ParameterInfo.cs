@@ -299,9 +299,9 @@ internal sealed class ParameterInfo
 
         public int Count => parts.Count;
 
-        public void AddCode(string code, Languages.Language? language = null) => parts.Add(card => card.AddCode(code, language));
+        public void AddCode(Words code, Languages.Language? language = null) => parts.Add(card => ((IHoverCard)card).AddCode(code, language));
 
-        public void AddText(string text) => parts.Add(card => card.AddText(text));
+        public void AddText(Words text) => parts.Add(card => ((IHoverCard)card).AddText(text));
 
         public void AddHover(Hover hover, bool csharp = false) => parts.Add(card => card.AddHover(hover, csharp));
 

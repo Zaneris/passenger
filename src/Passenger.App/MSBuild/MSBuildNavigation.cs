@@ -1,4 +1,3 @@
-using System.Text;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Text;
@@ -26,7 +25,7 @@ public enum MSBuildSymbolKind
 public sealed record MSBuildSymbol(MSBuildSymbolKind Kind, string Name, TextRange Range, XmlElement? Element, string? Owner = null);
 
 /// <summary>A place Go to Declaration offers: what it is, and where.</summary>
-public sealed record MSBuildTarget(string Title, MSBuildPlace Place);
+public sealed record MSBuildTarget(Words Title, MSBuildPlace Place);
 
 /// <summary>Hover and Go to Declaration in an MSBuild file: the name at an offset read from the text as typed, described
 /// from the project's evaluation (a property's value and where it was last set, an item element's items, a target's
@@ -117,80 +116,85 @@ public static class MSBuildNavigation
         return (position.Line + 1, position.Character + 1);
     }
 
-    /// <summary>The hover card's words: what the name is and, from the evaluation, its value now and where that was set.</summary>
-    public static string? Describe(MSBuildSymbol symbol, MSBuildContext context, VulnerabilityLookup? vulnerabilities = null)
+    /// <summary>The hover card's lines, its first the name as code: what the name is and, from the evaluation, its value
+    /// now and where that was set; null where it says nothing.</summary>
+    public static IReadOnlyList<Words>? Describe(MSBuildSymbol symbol, MSBuildContext context, VulnerabilityLookup? vulnerabilities = null)
     {
         MSBuildInsight? insight = context.Insight;
-        StringBuilder card = new();
+        List<Words> card = [];
         switch (symbol.Kind)
         {
             case MSBuildSymbolKind.Property:
                 InsightProperty? property = insight?.Property(symbol.Name);
-                card.AppendLine(property is null ? symbol.Name : $"{property.Name} = {Shown(property.Value)}");
-                card.AppendLine(property is null ? (insight is { Evaluated: true } ? "MSBuild property, not set in this project" : "MSBuild property")
-                    : $"MSBuild property, {Origin(property, insight!)}");
+                card.Add(property is null ? Words.Verbatim(symbol.Name) : Assigned(property.Name, property.Value));
+                card.Add(property is null ? (insight is { Evaluated: true } ? MSBuildWords.PropertyUnset : MSBuildWords.Property)
+                    : MSBuildWords.PropertyFrom(Origin(property, insight!)));
                 AppendDocumentation(card, context.Schema.Properties.GetValueOrDefault(symbol.Name)?.Documentation);
                 break;
             case MSBuildSymbolKind.Item:
                 DescribeItem(card, symbol, context, vulnerabilities);
                 break;
             case MSBuildSymbolKind.Metadata:
-                card.AppendLine(symbol.Owner is { } owner ? $"%({owner}.{symbol.Name})" : $"%({symbol.Name})");
-                card.AppendLine("MSBuild item metadata");
+                card.Add(Words.Verbatim(symbol.Owner is { } owner ? $"%({owner}.{symbol.Name})" : $"%({symbol.Name})"));
+                card.Add(MSBuildWords.Metadata);
                 AppendDocumentation(card, symbol.Owner is { } type ? Documentation(context, type, symbol.Name) : null);
                 break;
             case MSBuildSymbolKind.Target:
-                card.AppendLine($"Target {symbol.Name}");
+                card.Add(Words.Verbatim($"Target {symbol.Name}"));
                 if (insight?.Target(symbol.Name) is { } target && target.Defined.Count > 0)
                 {
-                    card.AppendLine($"MSBuild target, defined in {Where(insight.Place(target.Defined[0]))}"
-                        + (target.Defined.Count > 1 ? $" (and {Plural.Of(target.Defined.Count - 1, "other place")})" : string.Empty));
+                    card.Add(target.Defined.Count > 1 ? MSBuildWords.TargetInMore(Where(insight.Place(target.Defined[0])), target.Defined.Count - 1)
+                        : MSBuildWords.TargetIn(Where(insight.Place(target.Defined[0]))));
                 }
                 else
                 {
-                    card.AppendLine(insight is { Evaluated: true } ? "MSBuild target, defined nowhere this project imports" : "MSBuild target");
+                    card.Add(insight is { Evaluated: true } ? MSBuildWords.TargetNowhere : MSBuildWords.Target);
                 }
                 break;
             case MSBuildSymbolKind.Task:
-                card.AppendLine($"Task {symbol.Name}");
-                card.AppendLine("MSBuild task");
+                card.Add(Words.Verbatim($"Task {symbol.Name}"));
+                card.Add(MSBuildWords.Task);
                 AppendDocumentation(card, context.Schema.Tasks.GetValueOrDefault(symbol.Name)?.Documentation);
                 break;
             case MSBuildSymbolKind.Element:
-                card.AppendLine(symbol.Name);
+                card.Add(Words.Verbatim(symbol.Name));
                 AppendDocumentation(card, context.Schema.Structure.GetValueOrDefault(symbol.Name)?.Documentation);
                 if (symbol.Name == "Import" && symbol.Element is { } import && Imported(import, context) is { Count: > 0 } files)
                 {
-                    card.AppendLine($"Imports {string.Join(", ", files)}");
+                    card.Add(MSBuildWords.Imports(Words.Names(files).Aggregate(Clauses.Beside)));
                 }
                 break;
             case MSBuildSymbolKind.Attribute:
-                card.AppendLine($"{symbol.Owner}.{symbol.Name}");
+                card.Add(Words.Verbatim($"{symbol.Owner}.{symbol.Name}"));
                 AppendDocumentation(card, AttributeDocumentation(context, symbol));
                 break;
             case MSBuildSymbolKind.Import:
-                card.AppendLine($"Import {symbol.Name}");
-                card.AppendLine(symbol.Element is { } element && Imported(element, context) is { Count: > 0 } imported
-                    ? $"Imports {string.Join(", ", imported)}"
-                    : insight is { Evaluated: true } ? "Imports nothing: the file is not there, or the condition is false" : "MSBuild import");
+                card.Add(Words.Verbatim($"Import {symbol.Name}"));
+                card.Add(symbol.Element is { } element && Imported(element, context) is { Count: > 0 } imported
+                    ? MSBuildWords.Imports(Words.Names(imported).Aggregate(Clauses.Beside))
+                    : insight is { Evaluated: true } ? MSBuildWords.ImportsNothing : MSBuildWords.Import);
                 break;
             case MSBuildSymbolKind.Sdk:
-                card.AppendLine($"Sdk {symbol.Name}");
-                card.AppendLine(insight?.SdkImports(symbol.Name) is { Count: > 0 } sdk ? $"MSBuild SDK, from {Path.GetDirectoryName(Path.GetDirectoryName(sdk[0]))}" : "MSBuild SDK");
+                card.Add(Words.Verbatim($"Sdk {symbol.Name}"));
+                card.Add(insight?.SdkImports(symbol.Name) is { Count: > 0 } sdk ? MSBuildWords.SdkFrom(Words.Verbatim(Path.GetDirectoryName(Path.GetDirectoryName(sdk[0])) ?? string.Empty))
+                    : MSBuildWords.Sdk);
                 break;
             case MSBuildSymbolKind.File:
                 string full = Full(context.Path, symbol.Name);
-                card.AppendLine(symbol.Name);
-                card.AppendLine(!Core.FoundPaths.Askable(full) || There(full) ? full : $"{full} is not there");
+                card.Add(Words.Verbatim(symbol.Name));
+                card.Add(!Core.FoundPaths.Askable(full) || There(full) ? Words.Verbatim(full) : MSBuildWords.NotThere(Words.Verbatim(full)));
                 break;
         }
-        string described = card.ToString().TrimEnd();
-        return described.Length == 0 ? null : described;
+        return card.Count == 0 ? null : card;
     }
+
+    /// <summary>A property or metadata and its value, as the card's code shows them.</summary>
+    private static Words Assigned(string name, string value) =>
+        value.Trim().Length == 0 ? MSBuildWords.AssignedEmpty(Words.Verbatim(name)) : Words.Verbatim($"{name} = {Shown(value)}");
 
     /// <summary>An item element's or item type's card: its items as evaluated, the first's metadata, a package's version
     /// (its central one under central package management) and a known vulnerability or deprecation of it.</summary>
-    private static void DescribeItem(StringBuilder card, MSBuildSymbol symbol, MSBuildContext context, VulnerabilityLookup? vulnerabilities)
+    private static void DescribeItem(List<Words> card, MSBuildSymbol symbol, MSBuildContext context, VulnerabilityLookup? vulnerabilities)
     {
         MSBuildInsight? insight = context.Insight;
         string type = symbol.Name;
@@ -199,19 +203,20 @@ public static class MSBuildNavigation
             : null;
         if (made is not null)
         {
-            card.AppendLine($"{type} {string.Join(";", made.Includes.Take(3))}{(made.Count > 3 ? $" (and {Numbers.Said(made.Count - 3)} more)" : string.Empty)}");
+            Words includes = Words.Verbatim($"{type} {string.Join(";", made.Includes.Take(3))}");
+            card.Add(made.Count > 3 ? MSBuildWords.MoreItems(includes, made.Count - 3) : includes);
             foreach ((string name, string value) in made.Metadata.Take(8))
             {
-                card.AppendLine($"{name} = {Shown(value)}");
+                card.Add(Assigned(name, value));
             }
         }
         else if (symbol.Element is { } written && MSBuildSyntax.ValueOf(written, "Include", context.Tree.Text) is { Length: > 0 } include)
         {
-            card.AppendLine($"{type} {include}");
+            card.Add(Words.Verbatim($"{type} {include}"));
         }
         else
         {
-            card.AppendLine($"@({type})");
+            card.Add(Words.Verbatim($"@({type})"));
         }
         if (MSBuildSyntax.PackageItems.Contains(type) && symbol.Element is { } package && insight is not null
             && MSBuildSyntax.ValueOf(package, "Include", context.Tree.Text) is { Length: > 0 } id)
@@ -219,16 +224,16 @@ public static class MSBuildNavigation
             string? version = made?.Metadata.GetValueOrDefault(MSBuildNames.VersionOverride) is { Length: > 0 } overridden ? overridden : made?.Metadata.GetValueOrDefault(MSBuildNames.Version);
             if (string.IsNullOrEmpty(version) && type == MSBuildNames.PackageReference && insight.CentralVersions().TryGetValue(id, out (string Version, MSBuildPlace Place) central))
             {
-                card.AppendLine($"Version = {central.Version}, central, set in {Where(central.Place)}");
+                card.Add(MSBuildWords.CentralVersion(Words.Verbatim(central.Version), Where(central.Place)));
                 version = central.Version;
             }
             if (version is { Length: > 0 } && vulnerabilities?.Invoke(id, version) is { } advisory)
             {
-                card.AppendLine(advisory);
+                AppendDocumentation(card, advisory);
             }
         }
         InsightItemType? known = insight?.ItemType(type);
-        card.AppendLine(known is null ? "MSBuild item" : $"MSBuild item, {Core.Plural.Of(known.Count, $"{type} item")} in the project");
+        card.Add(known is null ? MSBuildWords.Item : MSBuildWords.ItemsIn(known.Count, Words.Verbatim(type)));
         AppendDocumentation(card, context.Schema.Items.GetValueOrDefault(type)?.Documentation);
     }
 
@@ -239,7 +244,7 @@ public static class MSBuildNavigation
         if (insight is null)
         {
             return symbol.Kind == MSBuildSymbolKind.File && There(Full(context.Path, symbol.Name))
-                ? [new MSBuildTarget(symbol.Name, new MSBuildPlace(Full(context.Path, symbol.Name), 1, 1))]
+                ? [new MSBuildTarget(Words.Verbatim(symbol.Name), new MSBuildPlace(Full(context.Path, symbol.Name), 1, 1))]
                 : [];
         }
         switch (symbol.Kind)
@@ -252,25 +257,25 @@ public static class MSBuildNavigation
                 (int line, int column) = symbol.Element is { } own ? PlaceOf(context.Tree.Text, own.Start) : (0, 0);
                 return [.. property.Set.Select(insight.Place)
                     .Where(p => !(p.Line == line && p.Column == column && Core.PathNames.Same(p.Path, context.Path)))
-                    .Select(p => new MSBuildTarget($"{property.Name} in {Where(p)}", p))];
+                    .Select(p => new MSBuildTarget(MSBuildWords.NameIn(Words.Verbatim(property.Name), Where(p)), p))];
             case MSBuildSymbolKind.Target:
                 return insight.Target(symbol.Name) is { } target
-                    ? [.. target.Defined.Select(insight.Place).Select(p => new MSBuildTarget($"{symbol.Name} in {Where(p)}", p))]
+                    ? [.. target.Defined.Select(insight.Place).Select(p => new MSBuildTarget(MSBuildWords.NameIn(Words.Verbatim(symbol.Name), Where(p)), p))]
                     : [];
             case MSBuildSymbolKind.Item when symbol.Element is null:
                 return insight.ItemType(symbol.Name) is { } type
-                    ? [.. type.Defined.Select(insight.Place).Select(p => new MSBuildTarget($"{symbol.Name} in {Where(p)}", p))]
+                    ? [.. type.Defined.Select(insight.Place).Select(p => new MSBuildTarget(MSBuildWords.NameIn(Words.Verbatim(symbol.Name), Where(p)), p))]
                     : [];
             case MSBuildSymbolKind.Import:
             case MSBuildSymbolKind.Element when symbol.Name == "Import":
                 return symbol.Element is { } import
-                    ? [.. Imported(import, context).Select(f => new MSBuildTarget(Path.GetFileName(f), new MSBuildPlace(f, 1, 1)))]
+                    ? [.. Imported(import, context).Select(f => new MSBuildTarget(Words.Verbatim(Path.GetFileName(f)), new MSBuildPlace(f, 1, 1)))]
                     : [];
             case MSBuildSymbolKind.Sdk:
-                return [.. insight.SdkImports(symbol.Name).Select(f => new MSBuildTarget($"{Path.GetFileName(f)} of {symbol.Name}", new MSBuildPlace(f, 1, 1)))];
+                return [.. insight.SdkImports(symbol.Name).Select(f => new MSBuildTarget(MSBuildWords.FileOfSdk(Words.Verbatim(Path.GetFileName(f)), Words.Verbatim(symbol.Name)), new MSBuildPlace(f, 1, 1)))];
             case MSBuildSymbolKind.File:
                 string full = Full(context.Path, symbol.Name);
-                return There(full) ? [new MSBuildTarget(symbol.Name, new MSBuildPlace(full, 1, 1))] : [];
+                return There(full) ? [new MSBuildTarget(Words.Verbatim(symbol.Name), new MSBuildPlace(full, 1, 1))] : [];
         }
         return [];
     }
@@ -301,18 +306,20 @@ public static class MSBuildNavigation
     private static bool There(string full) => Core.FoundPaths.Askable(full) && File.Exists(full);
 
     /// <summary>Where a property's value came from: the file and line that last set it, the environment, the command line.</summary>
-    private static string Origin(InsightProperty property, MSBuildInsight insight) => property.Origin switch
+    private static Words Origin(InsightProperty property, MSBuildInsight insight) => property.Origin switch
     {
-        PropertyOrigin.Global => "a global property",
-        PropertyOrigin.Environment => "from an environment variable",
-        PropertyOrigin.Reserved => "reserved, set by MSBuild",
-        _ when property.Set.Count > 0 => $"set in {Where(insight.Place(property.Set[0]))}"
-            + (property.Set.Count > 1 ? $" (over {Plural.Of(property.Set.Count - 1, "earlier definition")})" : string.Empty),
-        _ => "set by MSBuild",
+        PropertyOrigin.Global => MSBuildWords.GlobalProperty,
+        PropertyOrigin.Environment => MSBuildWords.FromEnvironment,
+        PropertyOrigin.Reserved => MSBuildWords.Reserved,
+        _ when property.Set.Count > 1 => MSBuildWords.SetInOver(Where(insight.Place(property.Set[0])), property.Set.Count - 1),
+        _ when property.Set.Count > 0 => MSBuildWords.SetIn(Where(insight.Place(property.Set[0]))),
+        _ => MSBuildWords.SetByMSBuild,
     };
 
     /// <summary>A place as a person reads it: the file's name and its line.</summary>
-    public static string Where(MSBuildPlace place) => place.Line > 0 ? $"{Path.GetFileName(place.Path)}, line {place.Line}" : Path.GetFileName(place.Path);
+    public static Words Where(MSBuildPlace place) => place.Line > 0
+        ? MSBuildWords.FileLine(Words.Verbatim(Path.GetFileName(place.Path)), Words.Verbatim(place.Line.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+        : Words.Verbatim(Path.GetFileName(place.Path));
 
     /// <summary>A value on one line, its runs of white space (a list written a line an entry) as one space, and not too long.</summary>
     public static string Shown(string value)
@@ -321,11 +328,12 @@ public static class MSBuildNavigation
         return flat.Length == 0 ? "(empty)" : flat.Length > 200 ? flat[..199] + "…" : flat;
     }
 
-    private static void AppendDocumentation(StringBuilder card, string? documentation)
+    /// <summary>Words as written (MSBuild's documentation, a package's advisory), a line each, none blank.</summary>
+    private static void AppendDocumentation(List<Words> card, string? documentation)
     {
-        if (documentation is { Length: > 0 })
+        foreach (string line in (documentation ?? string.Empty).Split('\n', StringSplitOptions.TrimEntries).Where(l => l.Length > 0))
         {
-            card.AppendLine(documentation);
+            card.Add(Words.Verbatim(line));
         }
     }
 

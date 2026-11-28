@@ -484,4 +484,8 @@
     <value>Restarting application to apply changes…</value>
     <comment>The status bar while the debugged program restarts for edits Hot Reload could not apply.</comment>
   </data>
+  <data name="PinCard" xml:space="preserve">
+    <value>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</value>
+    <comment>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</comment>
+  </data>
 </root>

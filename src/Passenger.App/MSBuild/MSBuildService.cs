@@ -54,7 +54,7 @@ public sealed class MSBuildService(Func<string?> folder, Func<WorkspaceModel?> w
     }
 
     /// <summary>Something to say in the status bar: why a project could not be evaluated, or a feed did not answer.</summary>
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     public MSBuildDocument? For(OpenDocument document) => documents.GetValueOrDefault(document);
 
@@ -263,7 +263,7 @@ public sealed class MSBuildService(Func<string?> folder, Func<WorkspaceModel?> w
         }
     }
 
-    internal void Say(string message) => Message?.Invoke(this, message);
+    internal void Say(Words message) => Message?.Invoke(this, message);
 
     public void Dispose()
     {
