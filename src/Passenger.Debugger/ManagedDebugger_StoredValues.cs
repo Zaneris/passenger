@@ -143,21 +143,10 @@ public partial class ManagedDebugger
         }
     }
 
-    /// <summary>A list's first <paramref name="count"/> elements of the array it keeps them in, past a hundred in ranges.</summary>
-    private async Task AddListElements(ICorDebugArrayValue items, int count, ThreadId threadId, FrameStackDepth stackDepth, string? expression, List<VariableInfo> result)
-    {
-        if (count <= StoredItemsListed)
-        {
-            await AddArrayElements(items, threadId, stackDepth, result, count: checked((uint)count), expression: expression);
-            return;
-        }
-        for (int start = 0; start < count; start += StoredItemsListed)
-        {
-            uint taken = (uint)Math.Min(StoredItemsListed, count - start);
-            result.Add(GroupRow($"[{start}..{start + taken - 1}]", new VariablesReference(StoredReferenceKind.ArrayRange, items, threadId, stackDepth, null, [], (uint)start, taken,
-                Expression: expression), PresentationHintKind.Virtual));
-        }
-    }
+    /// <summary>A list's first <paramref name="count"/> elements of the array it keeps them in, past a hundred in ranges
+    /// nested as an array's are.</summary>
+    private Task AddListElements(ICorDebugArrayValue items, int count, ThreadId threadId, FrameStackDepth stackDepth, string? expression, List<VariableInfo> result) =>
+        AddArrayElements(items, threadId, stackDepth, result, startOffset: 0, count: checked((uint)count), expression: expression);
 
     /// <summary>A dictionary's entry as its debugger view shows one: named by its key, its value the row's.</summary>
     private async Task AddEntryRow(ICorDebugObjectValue entry, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result)

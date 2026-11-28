@@ -2420,39 +2420,56 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>An element listed under a range (an array longer than a hundred, a row of a two-dimensional one) takes a
-    /// value set in its row as any element does: the range's row is no step of the expression that reaches it.</summary>
+    /// value set in its row as any element does: the range's row is no step of the expression that reaches it. An array of
+    /// ten million opens to ranges nested by powers of a hundred, no level over a hundred rows (#1431), and an element three
+    /// ranges down takes a value set there too.</summary>
     private void A_value_set_on_an_element_listed_under_a_range_is_the_one_the_program_goes_on_with()
     {
-        Write("Program.cs", "int[] numbers = new int[250];\nint[,] grid = new int[2, 2];\nConsole.WriteLine($\"set {numbers[150]} {grid[1, 0]}\");\n");
+        Write("Program.cs", "int[] numbers = new int[250];\nint[,] grid = new int[2, 2];\nint[] huge = new int[10_000_000];\n"
+            + "Console.WriteLine($\"set {numbers[150]} {grid[1, 0]} {huge[1_234_567]}\");\n");
         MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 0));
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(3, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
-        WaitDebugging(window, () => Row(window, "grid") is not null, "the stop before the line that writes them");
+        WaitDebugging(window, () => Row(window, "huge") is not null, "the stop before the line that writes them");
 
         TreeKeysCheck.Press(window, window.BottomPanel.Debug.Tree.Rows, Row(window, "numbers")!, "Variables");
-        SetElement(window, "numbers", "[100..199]", "[150]", "7");
-        SetElement(window, "grid", "[1, ...]", "[1, 0]", "5");
+        Assert.Equal(["[0..99]", "[100..199]", "[200..249]"], Opened(window, Row(window, "numbers")!).Select(r => r.Name));
+        SetElement(window, "numbers", ["[100..199]"], "[150]", "7");
+        SetElement(window, "grid", ["[1, ...]"], "[1, 0]", "5");
+
+        VariableNode[] millions = Opened(window, Row(window, "huge")!);
+        Assert.True(millions.Length == 10 && millions[0].Name == "[0..999999]" && millions[^1].Name == "[9000000..9999999]",
+            $"huge opened to {millions.Length} rows, [{string.Join(", ", millions.Select(r => r.Name).Take(3))}, …], not ten ranges of a million");
+        VariableNode[] tenThousands = Opened(window, millions[1]);
+        Assert.True(tenThousands.Length == 100 && tenThousands[0].Name == "[1000000..1009999]" && tenThousands[^1].Name == "[1990000..1999999]",
+            $"[1000000..1999999] opened to {tenThousands.Length} rows, from {tenThousands[0].Name} to {tenThousands[^1].Name}");
+        VariableNode[] hundreds = Opened(window, tenThousands[23]);
+        Assert.True(hundreds.Length == 100 && hundreds[45].Name == "[1234500..1234599]", $"[1230000..1239999] opened to {hundreds.Length} rows, its 46th {hundreds[45].Name}");
+        SetElement(window, "huge", ["[1000000..1999999]", "[1230000..1239999]", "[1234500..1234599]"], "[1234567]", "9");
+
         Assert.True(window.Status?.StartsWith("Could not set", StringComparison.Ordinal) != true, $"Set Value was refused: {window.Status}");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("set ", StringComparison.Ordinal),
             "the program to write the values");
-        Assert.Contains("set 7 5", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        Assert.Contains("set 7 5 9", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
 
-        static void SetElement(MainWindow window, string local, string range, string element, string value)
+        static VariableNode[] Opened(MainWindow window, VariableNode parent)
         {
-            Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
-            VariableNode Child(VariableNode parent, string name)
-            {
-                Task opened = view.Tree.Expand(parent);
-                Ui.WaitFor(() => opened.IsCompleted, $"{parent.Name}'s rows");
-                return parent.Children?.FirstOrDefault(c => c.Name == name)
+            Task opened = window.BottomPanel.Debug.Tree.Expand(parent);
+            Ui.WaitFor(() => opened.IsCompleted, $"{parent.Name}'s rows");
+            return [.. parent.Children ?? []];
+        }
+
+        static void SetElement(MainWindow window, string local, string[] ranges, string element, string value)
+        {
+            VariableNode Child(VariableNode parent, string name) =>
+                Opened(window, parent).FirstOrDefault(c => c.Name == name)
                     ?? throw new InvalidOperationException($"{parent.Name} has no row {name}: {string.Join(", ", (parent.Children ?? []).Select(c => c.Name))}");
-            }
             VariableNode top = Row(window, local)!;
-            VariableNode row = Child(Child(top, range), element);
+            VariableNode row = Child(ranges.Aggregate(top, Child), element);
             ListBox list = window.DebugWindow.VariablesList;
             Ui.Click(Ui.Row(list, row), settle: false);
             Ui.Press(window, "F2");

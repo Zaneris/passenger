@@ -836,11 +836,27 @@ public partial class ManagedDebugger
         }
     }
 
-    /// <summary>An array's rows under <paramref name="indexPrefix"/>, its outer dimensions' indices so far: a dimension over 100
-    /// long in ranges of 100 (<paramref name="startOffset"/> and <paramref name="count"/> one opened), an outer dimension's
-    /// indices each opening to the next, the last's elements, declared as <paramref name="declared"/>'s element type (else the
-    /// array's), reached by their index from <paramref name="expression"/>, at most <paramref name="most"/> rows in all. A range
-    /// and an outer index are virtual rows. True when the rows open through the array, which is then kept.</summary>
+    /// <summary>The most rows one level of an array opens to: a stretch longer is split into ranges (<see cref="RangeSize"/>).</summary>
+    private const uint RangeRows = 100;
+
+    /// <summary>How long each range is that a stretch of <paramref name="length"/> elements is split into: the least power of
+    /// <see cref="RangeRows"/> that leaves at most <see cref="RangeRows"/> of them, so a range opens to ranges again until
+    /// they hold elements: 10,000,000 elements open to 10 ranges of 1,000,000, each to 100 of 10,000, each to 100 of 100.</summary>
+    internal static ulong RangeSize(ulong length)
+    {
+        ulong size = RangeRows;
+        while ((length + size - 1) / size > RangeRows)
+        {
+            size *= RangeRows;
+        }
+        return size;
+    }
+
+    /// <summary>An array's rows under <paramref name="indexPrefix"/>, its outer dimensions' indices, over the dimension from
+    /// <paramref name="startOffset"/> for <paramref name="count"/> (whole but in a range): over 100 long in ranges nested by
+    /// <see cref="RangeSize"/>, an outer dimension's indices each opening to the next, the last's elements, typed as
+    /// <paramref name="declared"/>'s element (else the array's), reached from <paramref name="expression"/>, at most
+    /// <paramref name="most"/> rows. Ranges and outer indices are virtual rows. True when they open through the array.</summary>
     private async Task<bool> AddArrayElements(ICorDebugArrayValue arrayValue, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result, uint[]? indexPrefix = null, uint? startOffset = null, uint? count = null, ICorDebugValue? referenceValue = null,
         DeclaredType? declared = null, string? expression = null, int most = int.MaxValue)
     {
@@ -852,24 +868,26 @@ public partial class ManagedDebugger
         uint currentDimensionStart = baseIndices[currentDimension];
         uint currentDimensionLength = dimensions[currentDimension];
         bool outer = currentDimension < rank - 1;
+        uint first = startOffset ?? 0;
+        uint span = count ?? currentDimensionLength;
 
-        if (count is null && currentDimensionLength > 100)
+        if (span > RangeRows)
         {
-            for (uint rangeStart = 0u; rangeStart < currentDimensionLength && result.Count < most; rangeStart += 100)
+            ulong size = RangeSize(span);
+            for (ulong rangeStart = first; rangeStart < (ulong)first + span && result.Count < most; rangeStart += size)
             {
-                uint rangeCount = Math.Min(100u, currentDimensionLength - rangeStart);
-                uint firstIndex = currentDimensionStart + rangeStart;
-                uint lastIndex = firstIndex + rangeCount - 1;
+                uint rangeCount = (uint)Math.Min(size, (ulong)first + span - rangeStart);
+                ulong firstIndex = currentDimensionStart + rangeStart;
+                ulong lastIndex = firstIndex + rangeCount - 1;
                 string name = $"[{string.Concat(indexPrefix.Select(index => $"{index}, "))}{firstIndex}..{lastIndex}{(outer ? ", ..." : "")}]";
-                result.Add(GroupRow(name, new VariablesReference(StoredReferenceKind.ArrayRange, referenceValue ?? arrayValue, threadId, stackDepth, null, indexPrefix, rangeStart, rangeCount,
+                result.Add(GroupRow(name, new VariablesReference(StoredReferenceKind.ArrayRange, referenceValue ?? arrayValue, threadId, stackDepth, null, indexPrefix, (uint)rangeStart, rangeCount,
                     Declared: declared, Expression: expression), PresentationHintKind.Virtual));
             }
             return true;
         }
         if (outer)
         {
-            uint first = startOffset ?? 0;
-            for (uint offset = first; offset < first + (count ?? currentDimensionLength) && result.Count < most; offset++)
+            for (uint offset = first; offset < first + span && result.Count < most; offset++)
             {
                 uint[] indices = [.. indexPrefix, currentDimensionStart + offset];
                 string name = $"[{string.Join(", ", indices)}, ...]";
@@ -881,11 +899,11 @@ public partial class ManagedDebugger
 
         // The elements first: an evaluation below may neuter the array value.
         DeclaredType? elementDeclared = declared?.Element ?? DeclaredAs(arrayValue.ExactType.FirstTypeParameter);
-        uint elementCount = Math.Min(count ?? currentDimensionLength, (uint)Math.Max(0, most - result.Count));
+        uint elementCount = Math.Min(span, (uint)Math.Max(0, most - result.Count));
         (uint[] Indices, ICorDebugValue Element)[] elements = ValueEnumerable.Range(0, checked((int)elementCount))
             .Select(offset =>
             {
-                uint[] indices = [.. indexPrefix, currentDimensionStart + (startOffset ?? 0) + checked((uint)offset)];
+                uint[] indices = [.. indexPrefix, currentDimensionStart + first + checked((uint)offset)];
                 return (Indices: indices, Element: arrayValue.GetElement(rank, indices));
             })
             .ToArray();
