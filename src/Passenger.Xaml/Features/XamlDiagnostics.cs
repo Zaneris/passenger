@@ -27,12 +27,15 @@ public sealed record XamlDiagnostic(TextRange Range, XamlSeverity Severity, Word
     public ResourceGap? Gap { get; init; }
 }
 
-/// <summary>A quick fix: its title, the file it changes, and its edits made from that file's text as it is when the fix
-/// is chosen; with what its list says beside its title, and the other files it changes or makes with it.</summary>
-public sealed record XamlFix(string Title, string Path, Func<string, IReadOnlyList<TextEdit>> Edits)
+/// <summary>A quick fix: its title in each reader's language, the file it changes, and its edits made from that file's text
+/// as it is when the fix is chosen; with what its list says beside its title, and the other files it changes or makes with it.</summary>
+public sealed record XamlFix(Words Worded, string Path, Func<string, IReadOnlyList<TextEdit>> Edits)
 {
+    /// <summary>Its title in English, as an agent names it.</summary>
+    public string Title => Worded.English;
+
     /// <summary>What the list of fixes says beside it; the file it changes when null.</summary>
-    public string? Detail { get; init; }
+    public Words? Detail { get; init; }
 
     /// <summary>The files it changes or makes beyond <see cref="Path"/>, made with it as one command.</summary>
     public IReadOnlyList<XamlFileChange> Others { get; init; } = [];

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NeutralLanguage" xml:space="preserve">
+    <value>the neutral language</value>
+    <comment>The language of a resource's neutral .resx (the one with no culture in its name), named in a sentence where a language's name would stand: 'Welcome' is not translated to the neutral language yet.</comment>
+  </data>
+  <data name="NeutralValue" xml:space="preserve">
+    <value>neutral: {value}</value>
+    <comment>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; the neutral .resx gives it; neutral names that file's language; {value} its value as written.</comment>
+  </data>
+  <data name="NeutralNone" xml:space="preserve">
+    <value>neutral: none ({file})</value>
+    <comment>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; the neutral .resx lacks it; neutral names that file's language; {file} the .resx.</comment>
+  </data>
+  <data name="CultureValue" xml:space="preserve">
+    <value>{culture}: {value}</value>
+    <comment>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; {culture} the language's culture as written (fr, de-CH), {value} its translation as written.</comment>
+  </data>
+  <data name="CultureValueToReview" xml:space="preserve">
+    <value>{culture}: {value} (needs review)</value>
+    <comment>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; its XLIFF file marks the translation as needing review; {culture} the culture as written (fr, de-CH), {value} the translation as written.</comment>
+  </data>
+  <data name="CultureNotTranslated" xml:space="preserve">
+    <value>{culture}: not translated yet ({file})</value>
+    <comment>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; its file lists it untranslated; {culture} the culture as written (fr, de-CH), {file} the file.</comment>
+  </data>
+  <data name="CultureNone" xml:space="preserve">
+    <value>{culture}: none ({file})</value>
+    <comment>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; its file lacks it; {culture} the culture as written (fr, de-CH), {file} the file.</comment>
+  </data>
+  <data name="KeyCard" xml:space="preserve">
+    <value>''{key}'' ({type}):</value>
+    <comment>The first line of the hover card on a localized string's key in C# or XAML, each language's line below it; {key} the key, {type} the class reading it (with the resource's name where it differs: Resources, Strings).</comment>
+  </data>
+  <data name="NoResource" xml:space="preserve">
+    <value>''{key}'' ({type}): no .resx gives {resource}</value>
+    <comment>The hover card on a localized string's key in C# or XAML whose resource no .resx gives; {key} the key, {type} the class reading it, {resource} the resource's name.</comment>
+  </data>
+</root>

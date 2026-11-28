@@ -49,7 +49,7 @@ internal sealed partial class CSharpAssist
 
     /// <summary>What the hover card says of a localized key: each language's value (the neutral file's first), or that it has
     /// none, is not translated yet or wants review; that no file gives the resource where none is found.</summary>
-    private async Task<string?> LocalizationHoverAsync(OpenDocument document, int offset, CancellationToken cancel)
+    private async Task<Words?> LocalizationHoverAsync(OpenDocument document, int offset, CancellationToken cancel)
     {
         if (context.WebOf(document) is not null || context.CSharp?.For(document)?.Lsp is not { } lsp
             || await LocalizedAtAsync(lsp, document, offset, cancel) is not ({ } read, { } resource, var set))
@@ -58,15 +58,10 @@ internal sealed partial class CSharpAssist
         }
         if (set is null)
         {
-            return $"'{read.Key}' ({resource.Type}): no .resx gives {resource.Name}";
+            return LocalizationWords.NoResource(read.Key, resource.Type, resource.Name);
         }
-        return LocalizationCard(read.Key, resource.Type, set);
+        return set.Card(read.Key, resource.Type);
     }
-
-    /// <summary>A localized key's card: the key and its type (with the files' name where it is not the type's: a resource under
-    /// another name, a Designer class's .resx), then each language's value; C#'s and XAML's alike.</summary>
-    internal static string LocalizationCard(string key, string type, ResourceSet set) =>
-        string.Join('\n', [$"'{key}' ({(set.Name == type ? type : $"{type}, {set.Name}")}):", .. set.Languages(key)]);
 
     /// <summary>Where Go to Declaration goes from a localized key: each file's entry of it (a .resx's <c>&lt;data name&gt;</c>,
     /// an XLIFF unit's id), named by its language, in the server's lines, and for a generated class's property whether the

@@ -108,7 +108,8 @@ public class ResourceFilesTests
         Assert.Equal(["fr: Strings.fr.xlf, untranslated"], set.Lacking("Greeting").Select(Said));
         Assert.Equal(["de: Strings.de.resx, missing"], set.Lacking("Bye").Select(Said));
         Assert.Equal(["de: Strings.de.resx, missing", "fr: Strings.fr.xlf, untranslated"], set.Lacking("Raw").Select(Said));
-        Assert.Equal(["neutral: none (Strings.resx)", "de: none (Strings.de.resx)", "fr: Au revoir (needs review)"], set.Languages("Bye"));
+        Assert.Equal(["neutral: none (Strings.resx)", "de: none (Strings.de.resx)", "fr: Au revoir (needs review)"], set.Languages("Bye").Select(l => l.English));
+        Assert.Equal("'Bye' (Resources, Strings):\nneutral: none (Strings.resx)\nde: none (Strings.de.resx)\nfr: Au revoir (needs review)", set.Card("Bye", "Resources").English);
         Assert.Equal("'Raw' is not translated to French yet (Strings.fr.xlf)", set.Lacking("Raw").Last().Message.English);
     }
 

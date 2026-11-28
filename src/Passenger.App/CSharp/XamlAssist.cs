@@ -286,7 +286,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             foreach (XamlItem offered in list?.Items ?? [])
             {
                 // Beside an expression's code, the markup extensions its name may still become come first.
-                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail, SortText = code is null ? null : "!" + offered.Label };
+                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail?.Shown, SortText = code is null ? null : "!" + offered.Label };
                 xamlOffered[item] = offered;
                 items.Add(item);
             }
@@ -1024,7 +1024,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             return;
         }
         // A failed binding's fixes (the running app's word) come first, then the file's own problems', then the refactorings.
-        List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. fixes.Select(f => new Choice(f.Title, f.Detail ?? Path.GetFileName(f.Path), f)),
+        List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. fixes.Select(f => new Choice(f.Worded, f.Detail ?? Words.Verbatim(Path.GetFileName(f.Path)), f)),
             .. refactorings];
         OpenDocument? document = context.Editors.Active;
         popups.ShowModal(new ChoicePopup(refactor ? "Refactor This" : "Fixes", choices), caret, refactor ? "Refactor This" : "Show Context Actions", choice =>
@@ -1221,13 +1221,13 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>What the hover card says of a XAML file's localized string, beside what the name is: each language's value, as
     /// C#'s card says it; that no file gives the resource where none is found.</summary>
-    private async Task<string?> XamlLocalizationHoverAsync(XamlDocument xaml, int offset)
+    private async Task<Words?> XamlLocalizationHoverAsync(XamlDocument xaml, int offset)
     {
         if (await xaml.FileAsync() is not { } file || await XamlLocalizedAtAsync(file, offset) is not ({ } read, var set))
         {
             return null;
         }
-        return set is null ? $"'{read.Key}' ({read.Type.Name}): no .resx gives {read.Manager}" : CSharpAssist.LocalizationCard(read.Key, read.Type.Name, set);
+        return set is null ? LocalizationWords.NoResource(read.Key, read.Type.Name, read.Manager) : set.Card(read.Key, read.Type.Name);
     }
 
     /// <summary>Where Go to Declaration goes from a XAML file's localized string beyond the generated property: each file's entry
