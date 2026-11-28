@@ -212,7 +212,7 @@ public sealed class CodeAssist
     }
 
     /// <summary>Something to say in the status bar ("No usages found").</summary>
-    public event EventHandler<string>? Message
+    public event EventHandler<Words>? Message
     {
         add => context.Message += value;
         remove => context.Message -= value;
