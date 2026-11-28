@@ -1072,7 +1072,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             return ([], $"Rollback puts back whole files, and only some changes to {part.Change.Name} are chosen: select the files to roll back");
         }
         IReadOnlyList<FileChange> changes = RollbackTargets();
-        return (changes, vcs.WhyNotRollback(changes));
+        return (changes, vcs.WhyNotRollback(changes)?.Shown);
     }
 
     /// <summary>The files selected, else those ticked; while git's index holds staged changes, whose boxes say what is
@@ -1140,7 +1140,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 list.Selection.Select(i);
             }
         }
-        placeholder.Text = vcs.Repository is null ? vcs.NoRepository : "No changes";
+        placeholder.Text = vcs.Repository is null ? vcs.NoRepository.Shown : "No changes";
         bool creates = vcs.Repository is null && vcs.WhyNotCreate is null;
         placeholder.Offer(creates ? AppActions.CreateRepository : null, ActionTitles.CreateRepository);
         placeholder.IsVisible = rows.Count == 0;
@@ -1295,7 +1295,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     /// <summary>Why files can't be staged (or unstaged): git's index holds them whole already (or holds nothing of them), or
     /// they can't be at all (<see cref="VcsController.WhyNotStage"/>).</summary>
-    public string? WhyNotStage(IReadOnlyList<FileChange> changes, bool stage) => vcs.WhyNotStage(changes)
+    public string? WhyNotStage(IReadOnlyList<FileChange> changes, bool stage) => vcs.WhyNotStage(changes)?.Shown
         ?? (stage && changes.All(c => c.Staged == StagedState.Whole && !c.MovedOnlyInIndex) ? $"{Core.Plural.Agreeing(changes.Count, "It is", "They are")} staged whole already"
         : !stage && changes.All(c => c.Staged == StagedState.None) ? $"Nothing of {Core.Plural.Agreeing(changes.Count, "it", "them")} is staged"
         : null);

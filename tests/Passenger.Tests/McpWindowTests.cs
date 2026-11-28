@@ -335,7 +335,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             string? pressed = null;
             window.Vcs.Message += (_, message) =>
             {
-                if (message.StartsWith("Pushed", StringComparison.Ordinal) || message.StartsWith("Push failed", StringComparison.Ordinal))
+                if (message.English.StartsWith("Pushed", StringComparison.Ordinal) || message.English.StartsWith("Push failed", StringComparison.Ordinal))
                 {
                     _ = window.RunAsync();
                     pressed = window.Status;

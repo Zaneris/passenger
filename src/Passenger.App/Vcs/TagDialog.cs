@@ -12,7 +12,7 @@ namespace Passenger.App.Vcs;
 
 /// <summary>What New Tag… opens on: the revision it tags (a commit's hash, a branch, HEAD), a tag's name where one is
 /// moved, how commits are signed, and the remotes it may be pushed to (none, with why, where none can be reached).</summary>
-public sealed record TagStart(string At, string? Name, SigningSetup Signing, IReadOnlyList<string> Remotes, string? WhyNotPush);
+public sealed record TagStart(string At, string? Name, SigningSetup Signing, IReadOnlyList<string> Remotes, Words? WhyNotPush);
 
 /// <summary>New Tag… and Move Tag…: a tag's name, the commit it names (any revision, looked up as typed), lightweight or
 /// annotated with a message, signed where a key is set up, and pushed to a remote or kept here; and under them what it
@@ -54,19 +54,19 @@ public sealed class TagDialog : IdeWindow
         signing = start.Signing;
         remotes = start.WhyNotPush is null ? start.Remotes : [];
         FormRows.Scope(this);
-        Title = start.Name is null ? "New Tag" : "Move Tag";
+        this[ShownWords.TitleProperty] = start.Name is null ? VcsWords.NewTagTitle : VcsWords.MoveTagTitle;
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         looking = new Debounce(TypingPauses.GitNames, LookAsync);
 
-        name = new TextBox { Text = start.Name ?? string.Empty, PlaceholderText = "v1.0" };
+        name = new TextBox { Text = start.Name ?? string.Empty, [ShownWords.PlaceholderTextProperty] = VcsWords.TagNameHint };
         at = new TextBox { Text = start.At };
         TypedText.Hear(name, Typed);
         TypedText.Hear(at, Typed);
-        kind.Add(false, "Lightweight", "Lightweight");
-        kind.Add(true, "Annotated", "Annotated");
+        kind.Add(false, VcsWords.Lightweight, "Lightweight");
+        kind.Add(true, VcsWords.Annotated, "Annotated");
         kind.Choice = signing.SignsTags;
         kind.Chosen += (_, _) => Lay();
         message = new TextBox
@@ -74,29 +74,29 @@ public sealed class TagDialog : IdeWindow
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             Height = 88,
-            PlaceholderText = "Why this commit is tagged: a release's notes, say",
+            [ShownWords.PlaceholderTextProperty] = VcsWords.TagMessageHint,
         };
         TypedText.Hear(message, Lay);
-        sign = new CheckBox { Content = signing.CanSign ? $"Sign it with {signing.KeyShown.English}" : "Sign it", IsChecked = signing.CanSign && (signing.SignsTags || signing.Signs) };
-        ToolButtons.Grey(sign, signing.CanSign ? null : $"No key is set up to sign with: Git › {SigningFailure.SetUp.English} sets one up");
+        sign = new CheckBox { [ShownWords.ContentProperty] = signing.CanSign ? VcsWords.SignItWith(signing.KeyShown) : VcsWords.SignIt, IsChecked = signing.CanSign && (signing.SignsTags || signing.Signs) };
+        ToolButtons.Grey(sign, signing.CanSign ? null : VcsWords.NoKeyToSign(SigningFailure.SetUp));
         sign.IsCheckedChanged += (_, _) => Lay();
-        push = new FormDropDown { ItemsSource = (string[])["Keep it in this repository", .. remotes.Select(r => $"Push it to {r}")], SelectedIndex = 0 };
-        ToolButtons.Grey(push, start.WhyNotPush ?? (start.Remotes.Count == 0 ? "The repository has no remote to push it to" : null));
+        push = new FormDropDown { ItemsSource = (string[])[VcsWords.KeepInRepository.Shown, .. remotes.Select(r => VcsWords.PushItTo(Words.Verbatim(r)).Shown)], SelectedIndex = 0 };
+        ToolButtons.Grey(push, start.WhyNotPush ?? (start.Remotes.Count == 0 ? VcsWords.NoRemoteToPushTag : null));
         push.SelectionChanged += (_, _) => Lay();
 
-        messageRow = FormRows.Of("Message", message, top: true);
+        messageRow = FormRows.Of(VcsWords.MessageLabel, message, top: true);
         signRow = FormRows.Of(null, sign);
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
             Children =
             {
-                FormRows.Of("Name", name),
-                FormRows.Of("At", at, [atNote]),
-                FormRows.Of("Kind", kind, [kindNote]),
+                FormRows.Of(VcsWords.NameLabel, name),
+                FormRows.Of(VcsWords.AtLabel, at, [atNote]),
+                FormRows.Of(VcsWords.KindLabel, kind, [kindNote]),
                 messageRow,
                 signRow,
-                FormRows.Of("Then", push),
+                FormRows.Of(VcsWords.ThenLabel, push),
             },
         };
         StackPanel preview = new()
@@ -104,18 +104,18 @@ public sealed class TagDialog : IdeWindow
             Spacing = Gaps.Tight,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "What it does" },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
                 new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
             },
         };
-        CreateButton = DialogFooter.Default(Title == "Move Tag" ? "Move Tag" : "Create Tag");
+        CreateButton = DialogFooter.Default(start.Name is null ? VcsWords.CreateTag : VcsWords.MoveTagTitle);
         CreateButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
-        Content = DialogFooter.Headed(Title,
+        Content = DialogFooter.Headed(start.Name is null ? VcsWords.NewTagTitle : VcsWords.MoveTagTitle,
             new TextBlock
             {
                 Classes = { StyleClasses.Muted },
                 TextWrapping = TextWrapping.Wrap,
-                Text = "A tag names a commit for good, as a release's version does, where a branch moves on with each commit.",
+                [ShownWords.TextProperty] = VcsWords.TagAbout,
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, preview } },
             DialogFooter.OkCancel(CreateButton, () => Close(null), problem));
@@ -228,37 +228,37 @@ public sealed class TagDialog : IdeWindow
     /// <summary>The plan as the dialog stands where git would carry it out; null, with why said, where not.</summary>
     private TagPlan? Planned()
     {
-        string? why = WhyNot();
-        problem.Text = touched ? why : null;
+        Words? why = WhyNot();
+        problem[ShownWords.TextProperty] = touched ? why : null;
         CreateButton.IsEnabled = why is null;
         return why is null ? new TagPlan(TagName, looked.Commit!, kind.Choice ? message.Text!.TrimEnd() : null, kind.Choice && sign.IsChecked == true, PushTo, looked.Tag) : null;
     }
 
-    private string? WhyNot()
+    private Words? WhyNot()
     {
         if (RefNames.WhyNot(TagName, "tag") is { } badName)
         {
-            return badName.Shown;
+            return badName;
         }
         if (At.Length == 0)
         {
-            return "Say which commit to tag: a hash, a branch or HEAD";
+            return VcsWords.SayCommitToTag;
         }
         if (looked.TagName != TagName || looked.At != At)
         {
-            return "Looking up the name and the commit…";
+            return VcsWords.LookingUpNameCommit;
         }
         if (looked.Commit is null)
         {
-            return $"{At} names no commit here";
+            return VcsWords.NamesNoCommit(Words.Verbatim(At));
         }
         if (kind.Choice && string.IsNullOrWhiteSpace(message.Text))
         {
-            return "An annotated tag needs a message";
+            return VcsWords.AnnotatedNeedsMessage;
         }
         if (looked.Tag is { } tag && tag.Commit == looked.Commit.Hash && !kind.Choice && !tag.IsAnnotated)
         {
-            return $"{TagName} names {looked.Commit.Short} already";
+            return VcsWords.TagNamesAlready(Words.Verbatim(TagName), Words.Verbatim(looked.Commit.Short));
         }
         return null;
     }
@@ -269,18 +269,17 @@ public sealed class TagDialog : IdeWindow
         bool annotated = kind.Choice;
         messageRow.IsVisible = annotated;
         signRow.IsVisible = annotated;
-        kindNote.Text = annotated
-            ? "A record of its own: who tagged the commit, when and why, which can be signed, and which git describe and release tools go by."
-            : "A name for the commit and nothing more: no message, tagger or date of its own, and never signed.";
+        kindNote[ShownWords.TextProperty] = annotated ? VcsWords.AnnotatedNote : VcsWords.LightweightNote;
         bool current = looked.TagName == TagName && looked.At == At;
-        atNote.Text = !current || At.Length == 0 ? null : looked.Commit is { } commit ? $"{commit.Short} {commit.Subject}" : $"{At} names no commit here";
+        atNote[ShownWords.TextProperty] = !current || At.Length == 0 ? null
+            : looked.Commit is { } commit ? Words.Verbatim($"{commit.Short} {commit.Subject}") : VcsWords.NamesNoCommit(Words.Verbatim(At));
         TagPlan? plan = Planned();
         string? moving = looked.Tag is { } tag && current && looked.Commit is not null ? Shown(tag, looked.TagCommit) : null;
-        CreateButton.Content = moving is null ? "Create Tag" : "Move Tag";
+        CreateButton[ShownWords.ContentProperty] = moving is null ? VcsWords.CreateTag : VcsWords.MoveTagTitle;
         said.Children.Clear();
-        foreach (string sentence in Sentences(plan, moving))
+        foreach (Words sentence in Sentences(plan, moving))
         {
-            said.Children.Add(new TextBlock { Text = sentence, TextWrapping = TextWrapping.Wrap });
+            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
         }
         gitWords.Text = plan is null ? null : GitSaid(plan);
         gitWords.IsVisible = plan is not null;
@@ -291,37 +290,29 @@ public sealed class TagDialog : IdeWindow
 
     /// <summary>The preview's sentences: what is made or moved, what an annotated tag keeps and signing means, and where it
     /// goes; with no plan yet, only what is known.</summary>
-    private IEnumerable<string> Sentences(TagPlan? plan, string? moving)
+    private IEnumerable<Words> Sentences(TagPlan? plan, string? moving)
     {
         if (plan is null)
         {
-            yield return TagName.Length == 0 ? "Name the tag, and say which commit it names." : "Nothing yet: what stands in the way is said below.";
+            yield return TagName.Length == 0 ? VcsWords.NameTagAndCommit : VcsWords.NothingYet;
             yield break;
         }
-        string kindWords = plan.IsAnnotated ? "an annotated" : "a lightweight";
-        string target = $"{plan.Commit.Short} ({plan.Commit.Subject})";
-        yield return moving is null
-            ? $"Makes {kindWords} tag {plan.Name} at {target}."
-            : plan.Moving!.Commit == plan.Commit.Hash
-                ? $"Makes {plan.Name} again at {target}, as {kindWords} tag in place of the {(plan.Moving.IsAnnotated ? "annotated" : "lightweight")} one there."
-                : $"Moves {plan.Name} from {moving} to {target}.";
+        string kindOf = plan.IsAnnotated ? "annotated" : "lightweight";
+        (Words name, Words target) = (Words.Verbatim(plan.Name), Words.Verbatim($"{plan.Commit.Short} ({plan.Commit.Subject})"));
+        yield return moving is null ? VcsWords.MakesTag(kindOf, name, target)
+            : plan.Moving!.Commit == plan.Commit.Hash ? VcsWords.MakesTagAgain(name, target, kindOf, plan.Moving.IsAnnotated ? "annotated" : "lightweight")
+            : VcsWords.MovesTag(name, Words.Verbatim(moving), target);
         if (plan.IsAnnotated)
         {
-            yield return plan.Sign
-                ? $"Keeps the message, you as its tagger and the time with it; signs it with {signing.KeyShown.English}, so whoever fetches it can check it is yours."
-                : "Keeps the message, you as its tagger and the time with it.";
+            yield return plan.Sign ? VcsWords.KeepsMessageSigned(signing.KeyShown) : VcsWords.KeepsMessage;
         }
         if (plan.PushTo is { } remote)
         {
-            yield return plan.Moving is null
-                ? $"Pushes it to {remote}, where whoever fetches from {remote} gets it."
-                : $"Pushes it to {remote} in place of the {plan.Name} there, if it has one: whoever fetched that one keeps it until they fetch tags again with --force.";
+            yield return plan.Moving is null ? VcsWords.PushesTagTo(Words.Verbatim(remote)) : VcsWords.PushesTagInPlace(Words.Verbatim(remote), name);
         }
         else
         {
-            yield return plan.Moving is null
-                ? "Keeps it in this repository alone: others get it once it is pushed (Push… in its menu in the Git log's branches)."
-                : $"A remote that has {plan.Name}, and whoever fetched it, keeps it where it was until it is pushed again.";
+            yield return plan.Moving is null ? VcsWords.KeepsTagHere : VcsWords.RemoteKeepsOld(name);
         }
     }
 

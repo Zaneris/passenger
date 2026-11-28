@@ -596,11 +596,11 @@ public sealed partial class Git
     /// not trusted, a file it writes out is stored through a filter, which runs only once the folder is trusted
     /// (<see cref="UnfilteredAsync(Func{Task{IReadOnlyList{string}?}}, IReadOnlyList{string})"/>); null where it can, or
     /// the revision names no commit, which git refuses itself.</summary>
-    public async Task<string?> WhyNotSwitchedAsync(string target)
+    public async Task<Words?> WhyNotSwitchedAsync(string target)
     {
         // What git answers is what the window shows next (an action greyed): a screenshot waits for it.
         using GitHold held = new();
-        return (await UnfilteredSwitchAsync(target))?.Message;
+        return (await UnfilteredSwitchAsync(target))?.Said;
     }
 
     private async Task<GitResult?> UnfilteredSwitchAsync(string target) => await MayFilterAsync() && await CommitOfAsync(target) is { } commit
@@ -623,11 +623,11 @@ public sealed partial class Git
 
     /// <summary>Why a branch cannot be checked out by its name here (<see cref="WhyNotSwitchedAsync"/>, of the local branch,
     /// or of each remote's of that name it would be made from); null where it can.</summary>
-    public async Task<string?> WhyNotCheckedOutAsync(string branch)
+    public async Task<Words?> WhyNotCheckedOutAsync(string branch)
     {
         // What git answers is what the window shows next (an action greyed): a screenshot waits for it.
         using GitHold held = new();
-        return (await UnfilteredCheckoutAsync(branch))?.Message;
+        return (await UnfilteredCheckoutAsync(branch))?.Said;
     }
 
     private async Task<GitResult?> UnfilteredCheckoutAsync(string branch)
@@ -702,11 +702,11 @@ public sealed partial class Git
     /// <summary>Why the uncommitted changes cannot be stashed here: in a folder not trusted, git would store a file among
     /// them, and write it out again from HEAD, through a filter, which runs only once the folder is trusted; null where they
     /// can be.</summary>
-    public async Task<string?> WhyNotStashedAsync()
+    public async Task<Words?> WhyNotStashedAsync()
     {
         // What git answers is what the window shows next (an action greyed): a screenshot waits for it.
         using GitHold held = new();
-        return (await UnfilteredStashAsync())?.Message;
+        return (await UnfilteredStashAsync())?.Said;
     }
 
     private Task<GitResult?> UnfilteredStashAsync() => UnfilteredAsync(StashedAsync);
@@ -722,11 +722,11 @@ public sealed partial class Git
 
     /// <summary>Why a stash cannot be applied here: in a folder not trusted, a file it writes out is stored through a filter,
     /// which runs only once the folder is trusted; null where it can be, or the stash is no longer listed.</summary>
-    public async Task<string?> WhyNotUnstashedAsync(StashInfo stash)
+    public async Task<Words?> WhyNotUnstashedAsync(StashInfo stash)
     {
         // What git answers is what the window shows next (an action greyed): a screenshot waits for it.
         using GitHold held = new();
-        return (await UnfilteredUnstashAsync(stash))?.Message;
+        return (await UnfilteredUnstashAsync(stash))?.Said;
     }
 
     private Task<GitResult?> UnfilteredUnstashAsync(StashInfo stash) => UnfilteredAsync(() => UnstashedAsync(stash.Commit), stash.Commit);

@@ -36,7 +36,7 @@ public sealed partial class PassengerTools
         await vcs.Opened;
         // Read now, so a rename made a moment ago is measured from where the file was.
         await vcs.RefreshAsync();
-        Git repository = vcs.Repository ?? throw new InvalidOperationException(vcs.NoRepository);
+        Git repository = vcs.Repository ?? throw new InvalidOperationException(vcs.NoRepository.English);
         if (path is null)
         {
             return await VcsChangesAsync(vcs, repository, repository.Root);
@@ -104,7 +104,7 @@ public sealed partial class PassengerTools
         };
         if (done.Problem is { } failed)
         {
-            throw new InvalidOperationException(failed);
+            throw new InvalidOperationException(failed.English);
         }
         int left = vcs.Conflicts.Count;
         return left == 0 ? $"{Relative(full)} resolved; no conflicts are left" : $"{Relative(full)} resolved; {Plural.Of(left, "file")} {Plural.Agreeing(left, "is", "are")} still in conflict";
@@ -256,19 +256,20 @@ public sealed partial class PassengerTools
     {
         if (vcs.WhyNotStage([.. whole, .. parts.Keys]) is { } refused)
         {
-            throw new ArgumentException(refused);
+            throw new ArgumentException(refused.English);
         }
         string verb = stage ? "Stage" : "Unstage";
         List<string> said = [];
         if (whole.Count > 0)
         {
             string[] paths = [.. whole.SelectMany(c => c.From is { } from ? new[] { c.Path, from } : [c.Path])];
-            said.Add(Done(await window.IndexChangedAsync($"{verb} {Plural.Listed([.. whole.Select(c => c.Name)])}", paths, () => vcs.StageAsync(whole, stage))));
+            said.Add(Done(await window.IndexChangedAsync(Core.Words.Verbatim($"{verb} {Plural.Listed([.. whole.Select(c => c.Name)])}"), paths, () => vcs.StageAsync(whole, stage))));
         }
         foreach ((FileChange change, PartialCommit chosen) in parts)
         {
             string[] paths = change.From is { } from ? [change.Path, from] : [change.Path];
-            said.Add(Done(await window.IndexChangedAsync($"{verb} {VcsController.Said(chosen.Diff, chosen.Hunks)} of {change.Name}", paths,
+            Core.Words part = VcsController.Said(chosen.Diff, chosen.Hunks);
+            said.Add(Done(await window.IndexChangedAsync(stage ? VcsWords.StageChangesOf(part, Core.Words.Verbatim(change.Name)) : VcsWords.UnstageChangesOf(part, Core.Words.Verbatim(change.Name)), paths,
                 () => stage ? vcs.StageChangesAsync(change.Path, chosen) : vcs.UnstageChangesAsync(change, chosen.Diff, chosen.Hunks))));
         }
         return string.Join("; ", said);
@@ -310,7 +311,7 @@ public sealed partial class PassengerTools
         string? before = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         await Session.Vcs.Opened;
-        Git repository = Session.Vcs.Repository ?? throw new InvalidOperationException(Session.Vcs.NoRepository);
+        Git repository = Session.Vcs.Repository ?? throw new InvalidOperationException(Session.Vcs.NoRepository.English);
         if (count < 1)
         {
             throw new ArgumentException($"count is {Numbers.Said(count)}: vcs_log lists 1 or more", nameof(count));
@@ -409,7 +410,7 @@ public sealed partial class PassengerTools
         // Refused before anything is saved: a checkout writing out a file git stores through a filter that cannot run here.
         if (!create && await vcs.WhyNotCheckoutAsync(branch) is { } refused)
         {
-            throw new InvalidOperationException(refused);
+            throw new InvalidOperationException(refused.English);
         }
         AgentCall.Say($"Checking out {branch}");
         Func<Task<VcsOutcome>> checkout = create ? () => vcs.NewBranchAsync(branch) : () => vcs.CheckoutAsync(branch);
@@ -425,7 +426,7 @@ public sealed partial class PassengerTools
         }
         if (switched.Problem is { } failed)
         {
-            throw new InvalidOperationException(failed);
+            throw new InvalidOperationException(failed.English);
         }
         return stashed is null ? $"On {vcs.Branch}" : $"On {vcs.Branch}; the changes were stashed as stash@{{0}} ({stashed.Message})";
     });
@@ -449,7 +450,7 @@ public sealed partial class PassengerTools
         await vcs.Opened;
         if (vcs.Repository is null)
         {
-            throw new InvalidOperationException(vcs.NoRepository);
+            throw new InvalidOperationException(vcs.NoRepository.English);
         }
         if (action != "list")
         {
@@ -471,7 +472,7 @@ public sealed partial class PassengerTools
             }
             if ((action == "push" ? vcs.WhyNotStash : action is "pop" or "apply" ? await vcs.WhyNotUnstashAsync(stash!) : null) is { } refused)
             {
-                throw new InvalidOperationException(refused);
+                throw new InvalidOperationException(refused.English);
             }
             await SaveLandedAsync(cancel);
             VcsOutcome done = action switch
@@ -483,7 +484,7 @@ public sealed partial class PassengerTools
             };
             if (done.Problem is { } failed)
             {
-                throw new InvalidOperationException(failed);
+                throw new InvalidOperationException(failed.English);
             }
         }
         return [.. (await vcs.StashesAsync()).Select(s => new StashSummary(s.Index, GitHashes.Short(s.Commit), s.Message, s.Time))];

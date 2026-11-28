@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Passenger.Core;
 
 namespace Passenger.App.Vcs;
 
@@ -30,7 +31,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
     /// <param name="selected">How much of the initial name starts selected, from its start; all of it when null.</param>
     /// <param name="working">What is being done with a name while it is tried, in words; none to say nothing.</param>
     public NamePopup(string title, string initial, Func<string, Task<string?>> attempt, IReadOnlyList<(string Name, Control Icon)>? kinds = null,
-        (string Text, bool On)? option = null, int? selected = null, Func<string, string>? working = null)
+        (Words Text, bool On)? option = null, int? selected = null, Func<string, string>? working = null)
     {
         this.attempt = attempt;
         this.working = working;
@@ -117,7 +118,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
         string? failed;
         try
         {
-            Task<string?> tried = typed.Length == 0 ? Task.FromResult<string?>("A name is needed") : attempt(typed);
+            Task<string?> tried = typed.Length == 0 ? Task.FromResult<string?>(VcsWords.NameNeeded.Shown) : attempt(typed);
             if (!tried.IsCompleted && working is not null)
             {
                 problem.Text = working(typed);

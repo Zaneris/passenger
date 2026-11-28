@@ -22,7 +22,7 @@ public partial class MainWindow
         Add(AppActions.ResolveConflicts, ActionTitles.ResolveConflicts, _ => ShowConflicts(), 7,
             () => session.Vcs.Conflicts.Count == 0 ? "No conflicts found" : null);
         Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 8,
-            () => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsController.ContinueRefused : null));
+            () => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null));
         Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 9, () => session.Vcs.WhyNotSkip);
         Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync("Abort Rebase", $"Abort rebase in {Path.GetFileName(session.Vcs.Repository?.Root)}?")), 10, NoRebase);
         Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync("Abort Merge", "Abort merge?")), 11,
@@ -67,7 +67,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null || session.Vcs.Conflicts.Count == 0)
         {
-            status.Text = session.Vcs.Repository is null ? session.Vcs.NoRepository : "No conflicts found";
+            status.Text = session.Vcs.Repository is null ? session.Vcs.NoRepository.Shown : "No conflicts found";
             return null;
         }
         if (conflictsDialog is { } open)
@@ -132,7 +132,7 @@ public partial class MainWindow
         MergeView view = DiffPanes.ForMerge(texts, path);
         MergeWindow window = null!;
         window = new MergeWindow($"Merge Revisions for {repository.Relative(path)}", view, async text => (await session.Vcs.ResolveAsync(path, text)).Succeeded,
-            (title, text, yes, no) => AskAsync(window, title, text, yes, no));
+            (title, text, yes, no) => AskAsync(window, title.Shown, text.Shown, yes.Shown, no.Shown));
         // A dialog, yet an editor of the IDE's: its keymap runs there as in a diff's window.
         windowKeys.Attach(window);
         Window owner = over is { IsVisible: true } ? over : this;

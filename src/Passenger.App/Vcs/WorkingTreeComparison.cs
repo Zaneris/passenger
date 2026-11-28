@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -15,7 +16,7 @@ public sealed record WorkingTreeComparison(string Name, string Revision, StashIn
     public string RevisionOf(FileChange file) => Stash is not null && file.Kind == ChangeKind.Unversioned ? $"{Revision}^3" : Revision;
 
     /// <summary>What the tab says above its files.</summary>
-    public string Explanation => Stash is { } stash
-        ? $"Files that {Name} changes (\"{stash.Message}\"), each to compare with the working tree"
-        : $"Files that differ between {Name} and the working tree";
+    public Words Explanation => Stash is { } stash
+        ? VcsWords.StashFilesTitle(Words.Verbatim(Name), Words.Verbatim(stash.Message))
+        : VcsWords.DifferFilesTitle(Words.Verbatim(Name));
 }

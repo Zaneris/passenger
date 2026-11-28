@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -10,7 +11,7 @@ namespace Passenger.App.Vcs;
 /// <summary>What Add Remote… and Edit Remote… open on: the remote edited (null for a new one), the other remotes' names,
 /// how many of its branches this repository holds and which local branches track it, and why nothing can be fetched here
 /// (a folder not trusted), if so.</summary>
-public sealed record RemoteStart(RemoteInfo? Editing, IReadOnlyList<string> Others, IReadOnlyList<string> Branches, IReadOnlyList<string> Tracking, string? WhyNotFetch);
+public sealed record RemoteStart(RemoteInfo? Editing, IReadOnlyList<string> Others, IReadOnlyList<string> Branches, IReadOnlyList<string> Tracking, Words? WhyNotFetch);
 
 /// <summary>Add Remote… and Edit Remote…: a remote's name and URL, and for a new one whether its branches are fetched at
 /// once; under them what it will do before anything runs, in words and in git's. A URL that holds a password or token is
@@ -35,46 +36,47 @@ public sealed class RemoteDialog : IdeWindow
     {
         this.start = start;
         FormRows.Scope(this);
-        Title = start.Editing is null ? "Add Remote" : "Edit Remote";
+        Words title = start.Editing is null ? VcsWords.AddRemoteTitle : VcsWords.EditRemoteTitle;
+        this[ShownWords.TitleProperty] = title;
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         shownUrl = start.Editing is { } editing ? VcsController.UrlShown(editing.Url) : string.Empty;
-        name = new TextBox { Text = start.Editing?.Name ?? (start.Others.Contains("origin", StringComparer.Ordinal) ? string.Empty : "origin"), PlaceholderText = "origin" };
-        url = new TextBox { Text = shownUrl, PlaceholderText = "https://example.com/team/project.git" };
-        urlNote.Text = shownUrl != start.Editing?.Url && start.Editing is not null ? "It holds a password or token, shown masked: type the whole URL to change it." : null;
+        name = new TextBox { Text = start.Editing?.Name ?? (start.Others.Contains(DefaultRemote, StringComparer.Ordinal) ? string.Empty : DefaultRemote), PlaceholderText = DefaultRemote };
+        url = new TextBox { Text = shownUrl, [ShownWords.PlaceholderTextProperty] = VcsWords.RemoteUrlHint };
+        urlNote[ShownWords.TextProperty] = shownUrl != start.Editing?.Url && start.Editing is not null ? VcsWords.UrlMasked : null;
         TypedText.Hear(name, Typed);
         TypedText.Hear(url, Typed);
-        then = new FormDropDown { ItemsSource = (string[])["Fetch its branches now", "Leave it until fetched"], SelectedIndex = start.WhyNotFetch is null ? 0 : 1 };
+        then = new FormDropDown { ItemsSource = (string[])[VcsWords.FetchNow.Shown, VcsWords.LeaveUnfetched.Shown], SelectedIndex = start.WhyNotFetch is null ? 0 : 1 };
         ToolButtons.Grey(then, start.WhyNotFetch);
         then.SelectionChanged += (_, _) => Lay();
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
-            Children = { FormRows.Of("Name", name), FormRows.Of("URL", url, [urlNote]) },
+            Children = { FormRows.Of(VcsWords.NameLabel, name), FormRows.Of(VcsWords.UrlLabel, url, [urlNote]) },
         };
         if (start.Editing is null)
         {
-            fields.Children.Add(FormRows.Of("Then", then));
+            fields.Children.Add(FormRows.Of(VcsWords.ThenLabel, then));
         }
         StackPanel preview = new()
         {
             Spacing = Gaps.Tight,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "What it does" },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
                 new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
             },
         };
-        SaveButton = DialogFooter.Default(start.Editing is null ? "Add Remote" : "Save Remote");
+        SaveButton = DialogFooter.Default(start.Editing is null ? VcsWords.AddRemoteTitle : VcsWords.SaveRemote);
         SaveButton.Click += (_, _) => Save();
-        Content = DialogFooter.Headed(Title,
+        Content = DialogFooter.Headed(title,
             new TextBlock
             {
                 Classes = { StyleClasses.Muted },
                 TextWrapping = TextWrapping.Wrap,
-                Text = "A remote is another copy of the repository, on a server or in a folder, that this one fetches branches from and pushes them to, by a short name.",
+                [ShownWords.TextProperty] = VcsWords.RemoteAbout,
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, preview } },
             DialogFooter.OkCancel(SaveButton, () => Close(null), problem));
@@ -86,6 +88,9 @@ public sealed class RemoteDialog : IdeWindow
             first.SelectAll();
         }, DispatcherPriority.Loaded);
     }
+
+    /// <summary>The name git gives a repository's first remote, offered for the first one added.</summary>
+    private const string DefaultRemote = "origin";
 
     public Button SaveButton { get; }
 
@@ -135,20 +140,20 @@ public sealed class RemoteDialog : IdeWindow
     /// <summary>The plan as the dialog stands where git would carry it out; null, with why said, where not.</summary>
     private RemotePlan? Planned()
     {
-        string? why = WhyNot();
-        problem.Text = touched ? why : null;
+        Words? why = WhyNot();
+        problem[ShownWords.TextProperty] = touched ? why : null;
         SaveButton.IsEnabled = why is null;
         return why is null ? new RemotePlan(start.Editing?.Name, RemoteName, Url, Fetches) : null;
     }
 
-    private string? WhyNot()
+    private Words? WhyNot()
     {
         IReadOnlyList<string> others = [.. start.Others.Where(o => o != start.Editing?.Name)];
         if ((Remotes.WhyNot(RemoteName, others) ?? Remotes.WhyNotUrl(Url)) is { } refused)
         {
-            return refused.Shown;
+            return refused;
         }
-        return start.Editing is { } editing && editing.Name == RemoteName && editing.Url == Url ? "Change its name or its URL first" : null;
+        return start.Editing is { } editing && editing.Name == RemoteName && editing.Url == Url ? VcsWords.ChangeNameOrUrl : null;
     }
 
     /// <summary>What it will do said again, in words and in git's.</summary>
@@ -156,40 +161,38 @@ public sealed class RemoteDialog : IdeWindow
     {
         RemotePlan? plan = Planned();
         said.Children.Clear();
-        foreach (string sentence in Sentences(plan))
+        foreach (Words sentence in Sentences(plan))
         {
-            said.Children.Add(new TextBlock { Text = sentence, TextWrapping = TextWrapping.Wrap });
+            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
         }
         gitWords.Text = plan is null ? null : GitSaid(plan);
         gitWords.IsVisible = plan is not null;
     }
 
     /// <summary>The preview's sentences: what is added or changed, what comes of it here, and what the remote keeps.</summary>
-    private IEnumerable<string> Sentences(RemotePlan? plan)
+    private IEnumerable<Words> Sentences(RemotePlan? plan)
     {
         if (plan is null)
         {
-            yield return start.Editing is null ? "Name the remote and give its URL." : "Nothing yet: what stands in the way is said below.";
+            yield return start.Editing is null ? VcsWords.NameRemoteAndUrl : VcsWords.NothingYet;
             yield break;
         }
-        string shown = VcsController.UrlShown(plan.Url);
+        Words shown = Words.Verbatim(VcsController.UrlShown(plan.Url));
         if (start.Editing is not { } editing)
         {
-            yield return $"Adds the remote {plan.Name}, which this repository fetches from and pushes to at {shown}.";
-            yield return plan.Fetch
-                ? $"Fetches its branches now: they come under Remote › {plan.Name} in the Git log's branches, and nothing of yours changes."
-                : "Fetches nothing yet: Fetch, in the Git menu, brings its branches in.";
+            yield return VcsWords.AddsRemote(Words.Verbatim(plan.Name), shown);
+            yield return plan.Fetch ? VcsWords.FetchesNow(Words.Verbatim(plan.Name)) : VcsWords.FetchesNothingYet;
             yield break;
         }
         if (plan.Name != editing.Name)
         {
-            yield return VcsWords.RenamesRemote(editing.Name, plan.Name, start.Branches.Count, start.Tracking.Count, Plural.Listed(Words.Names(start.Tracking))).Shown;
+            yield return VcsWords.RenamesRemote(editing.Name, plan.Name, start.Branches.Count, start.Tracking.Count, Plural.Listed(Words.Names(start.Tracking)));
         }
         if (plan.Url != editing.Url)
         {
-            yield return $"Fetches from and pushes to {shown} from now on, in place of {VcsController.UrlShown(editing.Url)}; its branches here stay as last fetched until it is fetched again.";
+            yield return VcsWords.FetchesFromNow(shown, Words.Verbatim(VcsController.UrlShown(editing.Url)));
         }
-        yield return "The repository it names is not changed.";
+        yield return VcsWords.RemoteKept;
     }
 
     /// <summary>The plan in git's own words, a URL's secret masked.</summary>

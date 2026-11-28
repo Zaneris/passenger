@@ -64,7 +64,8 @@ public sealed class PushDialog : IdeWindow
         this.start = start;
         this.previewOf = previewOf;
         FormRows.Scope(this);
-        Title = $"Push {start.Branch}";
+        Words title = VcsWords.PushTitle(Words.Verbatim(start.Branch));
+        this[ShownWords.TitleProperty] = title;
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -72,7 +73,7 @@ public sealed class PushDialog : IdeWindow
         looking = new Debounce(TypingPauses.GitNames, LookAsync);
         remote = new FormDropDown { ItemsSource = start.Remotes, SelectedIndex = start.Remote is { } opened ? start.Remotes.ToList().IndexOf(opened) : -1 };
         remoteBranch = new TextBox { Text = start.RemoteBranch };
-        track = new CheckBox { Content = "Track it from now on", IsChecked = start.UpstreamRemote is null };
+        track = new CheckBox { [ShownWords.ContentProperty] = VcsWords.TrackFromNow, IsChecked = start.UpstreamRemote is null };
         if (first is not null && start.Remote is { } read)
         {
             looked = (read, start.RemoteBranch, first);
@@ -93,7 +94,7 @@ public sealed class PushDialog : IdeWindow
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
-            Children = { FormRows.Of("To", remote), FormRows.Of("As", remoteBranch), FormRows.Of(null, track) },
+            Children = { FormRows.Of(VcsWords.ToLabel, remote), FormRows.Of(VcsWords.AsLabel, remoteBranch), FormRows.Of(null, track) },
         };
         ReusedRows.Use(sends, Row);
         Grid.SetIsSharedSizeScope(sends, true);
@@ -107,24 +108,24 @@ public sealed class PushDialog : IdeWindow
             Spacing = Gaps.Tight,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "What it does" },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
                 new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
             },
         };
-        PushButton = DialogFooter.Default("Push");
+        PushButton = DialogFooter.Default(VcsWords.PushButton);
         PushButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
-        ForceButton = new Button { Content = "Force Push" };
+        ForceButton = new Button { [ShownWords.ContentProperty] = VcsWords.ForcePushButton };
         ForceButton.Click += (_, _) => IdeErrors.Observe(StartAsync(force: true));
         DockPanel left = new() { Children = { new StackPanel { Classes = { StyleClasses.Footer }, Children = { ForceButton }, [DockPanel.DockProperty] = Dock.Left }, problem } };
         problem.Margin = new Thickness(Gaps.Group, 0, 0, 0);
         problem.VerticalAlignment = VerticalAlignment.Center;
-        string tracks = start.Upstream is { } upstream ? $"{start.Branch} tracks {upstream}, where Push… sends it." : $"{start.Branch} tracks no remote's branch yet.";
-        Content = DialogFooter.Headed(Title,
+        Words pushed = Words.Verbatim(start.Branch);
+        Content = DialogFooter.Headed(title,
             new TextBlock
             {
                 Classes = { StyleClasses.Muted },
                 TextWrapping = TextWrapping.Wrap,
-                Text = $"Sends the commits of {start.Branch} to a branch of any remote. {tracks}",
+                [ShownWords.TextProperty] = start.Upstream is { } upstream ? VcsWords.PushAboutTracks(pushed, Words.Verbatim(upstream)) : VcsWords.PushAboutUntracked(pushed),
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, preview } },
             DialogFooter.OkCancel(PushButton, () => Close(null), left));
@@ -211,25 +212,25 @@ public sealed class PushDialog : IdeWindow
     /// <summary>The plan as the dialog stands where git would push it; null, with why said, where not.</summary>
     private PushPlan? Planned()
     {
-        string? why = WhyNot();
-        problem.Text = touched ? why : null;
+        Words? why = WhyNot();
+        problem[ShownWords.TextProperty] = touched ? why : null;
         PushButton.IsEnabled = why is null;
         ToolButtons.Grey(ForceButton, why ?? WhyNotForce());
         return why is null ? new PushPlan(start.Branch, Remote, RemoteBranch, Tracks && !TrackedAlready) : null;
     }
 
-    private string? WhyNot() =>
-        start.Remotes.Count == 0 ? "The repository has no remote: Manage Remotes…, in the Git menu, adds one"
-        : RefNames.WhyNot(RemoteBranch, "branch") is { } badName ? badName.Shown
-        : !Current ? "Reading what the remote has, as last fetched…"
+    private Words? WhyNot() =>
+        start.Remotes.Count == 0 ? VcsWords.NoRemoteManage
+        : RefNames.WhyNot(RemoteBranch, "branch") is { } badName ? badName
+        : !Current ? VcsWords.ReadingRemoteLastFetched
         : null;
 
     /// <summary>Why Force Push has nothing to do where Push would push: nothing of the remote's branch is replaced, as last
     /// fetched, so it would push as Push does.</summary>
-    private string? WhyNotForce() =>
+    private Words? WhyNotForce() =>
         looked.Preview is not { } preview ? null
-        : !preview.RemoteHasBranch ? $"{Remote} has no branch {RemoteBranch} to replace, as last fetched: Push makes it"
-        : preview.RemoteAhead == 0 ? $"{Remote}/{RemoteBranch} has no commit {start.Branch} lacks, as last fetched: Push sends it"
+        : !preview.RemoteHasBranch ? VcsWords.NoBranchToReplace(Words.Verbatim(Remote), Words.Verbatim(RemoteBranch))
+        : preview.RemoteAhead == 0 ? VcsWords.NoCommitLacking(Words.Verbatim($"{Remote}/{RemoteBranch}"), Words.Verbatim(start.Branch))
         : null;
 
     /// <summary>The track box said for the remote's branch chosen, then the commits it sends and what it will do said again.</summary>
@@ -237,46 +238,43 @@ public sealed class PushDialog : IdeWindow
     {
         bool trackedAlready = TrackedAlready;
         track.IsEnabled = !trackedAlready;
-        track.Content = trackedAlready ? $"{start.Branch} tracks {Remote}/{RemoteBranch} already" : $"Track {Remote}/{RemoteBranch} from now on";
+        Words there = Words.Verbatim($"{Remote}/{RemoteBranch}");
+        track[ShownWords.ContentProperty] = trackedAlready ? VcsWords.TracksAlready(Words.Verbatim(start.Branch), there) : VcsWords.TrackThere(there);
         PushPlan? plan = Planned();
         PushPreview? preview = plan is null ? null : looked.Preview;
         sends.ItemsSource = preview?.Sends ?? [];
         sendsPane.IsVisible = preview is { Sends.Count: > 0 };
-        sendsTitle.Text = preview is null ? null : preview.Sends.Count < preview.SendsCount
-            ? $"The newest {Numbers.Said(preview.Sends.Count)} of the {Plural.Of(preview.SendsCount, "commit")} it sends"
-            : $"The {Plural.Of(preview.SendsCount, "commit")} it sends, newest first";
+        sendsTitle[ShownWords.TextProperty] = preview is null ? null : preview.Sends.Count < preview.SendsCount
+            ? VcsWords.NewestSent(preview.Sends.Count, preview.SendsCount) : VcsWords.AllSent(preview.SendsCount);
         said.Children.Clear();
-        foreach (string sentence in Sentences(plan))
+        foreach (Words sentence in Sentences(plan))
         {
-            said.Children.Add(new TextBlock { Text = sentence, TextWrapping = TextWrapping.Wrap });
+            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
         }
         gitWords.Text = plan is null ? null : GitSaid(plan);
         gitWords.IsVisible = plan is not null;
     }
 
     /// <summary>The preview's sentences: what it sends and makes, what stands in its way, and what the branch tracks after.</summary>
-    private IEnumerable<string> Sentences(PushPlan? plan)
+    private IEnumerable<Words> Sentences(PushPlan? plan)
     {
         if (plan is null || looked.Preview is not { } preview)
         {
-            yield return plan is null && start.Remotes.Count > 0 && !Current ? "Reading what the remote has…" : "Nothing yet: what stands in the way is said below.";
+            yield return plan is null && start.Remotes.Count > 0 && !Current ? VcsWords.ReadingRemote : VcsWords.NothingYet;
             yield break;
         }
-        string there = $"{plan.Remote}/{plan.RemoteBranch}";
-        string sends = Plural.Of(preview.SendsCount, "commit");
+        (Words there, Words branch) = (Words.Verbatim($"{plan.Remote}/{plan.RemoteBranch}"), Words.Verbatim(plan.Branch));
+        (Words remote, Words remoteBranch) = (Words.Verbatim(plan.Remote), Words.Verbatim(plan.RemoteBranch));
         yield return preview.RemoteHasBranch
-            ? preview.SendsCount == 0 ? $"Sends nothing: {there} has every commit of {plan.Branch} already, as last fetched." : $"Sends {sends} to {there}, as last fetched."
-            : preview.SendsCount == 0 ? $"Makes the branch {plan.RemoteBranch} on {plan.Remote} at {plan.Branch}'s commit, which {plan.Remote} has already."
-            : $"Makes the branch {plan.RemoteBranch} on {plan.Remote}, sending {sends} it lacks, as last fetched.";
+            ? preview.SendsCount == 0 ? VcsWords.SendsNothing(there, branch) : VcsWords.SendsTo(preview.SendsCount, there)
+            : preview.SendsCount == 0 ? VcsWords.MakesBranchAt(remoteBranch, remote, branch) : VcsWords.MakesBranchSending(remoteBranch, remote, preview.SendsCount);
         if (preview.RemoteAhead > 0)
         {
-            yield return $"{there} has {Plural.Of(preview.RemoteAhead, "commit")} {plan.Branch} lacks, as after a rebase or an amend: git refuses Push until "
-                + $"{Plural.Agreeing(preview.RemoteAhead, "it is", "they are")} brought in (merge or rebase onto {there}), and Force Push replaces "
-                + $"{Plural.Agreeing(preview.RemoteAhead, "it", "them")}, only while {there} stands as last fetched.";
+            yield return VcsWords.RemoteAhead(there, preview.RemoteAhead, branch);
         }
-        yield return plan.Track ? $"{plan.Branch} tracks {there} from now on: Push… and Update Project go there."
-            : start.Upstream is { } upstream ? $"{plan.Branch} keeps tracking {upstream}."
-            : $"{plan.Branch} still tracks nothing: Push… asks where to send it.";
+        yield return plan.Track ? VcsWords.TracksFromNow(branch, there)
+            : start.Upstream is { } upstream ? VcsWords.KeepsTracking(branch, Words.Verbatim(upstream))
+            : VcsWords.TracksNothing(branch);
     }
 
     /// <summary>The plan in git's own words.</summary>
@@ -297,7 +295,7 @@ public sealed class PushDialog : IdeWindow
             hash.Text = commit.Short;
             subject.Text = commit.Subject;
             author.Text = commit.Author;
-            AutomationProperties.SetName(line, $"{commit.Short}, {commit.Subject}, {commit.Author}");
+            line[ShownWords.NameProperty] = VcsWords.CommitRowName(Words.Verbatim(commit.Short), Words.Verbatim(commit.Subject), Words.Verbatim(commit.Author));
         });
     }
 }

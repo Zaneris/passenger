@@ -330,7 +330,7 @@ public sealed class DiffTabsTests : IDisposable
 
         // Where no change is, it says so and changes nothing; the file's Undo takes the last one back.
         Ui.Press(window, Ui.Shortcut(AppActions.RollbackLines));
-        Assert.Equal(DiffView.NoChangeHere, window.Status);
+        Assert.Equal(DiffView.NoChangeHere.English, window.Status);
         view.Right.Focus();
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
         Ui.Landed(() => file.Text.Snapshot.ToString().Contains("long count", StringComparison.Ordinal) && view.Hunks.Count == 1, "Undo to bring the first change back");

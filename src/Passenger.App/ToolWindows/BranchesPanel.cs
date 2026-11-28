@@ -268,7 +268,7 @@ public sealed class BranchesPanel : DockPanel
         string it = Quoted(branch.Name);
         bool isCurrent = branch.IsCurrent;
         List<Control> items = [];
-        void Add(string header, Action run, string? whyNot = null) => items.Add(ListMenus.Item(header, run, whyNot));
+        void Add(string header, Action run, Words? whyNot = null) => items.Add(ListMenus.Item(header, run, whyNot));
         string? detached = (current is null ? Refusals.Detached : null)?.Shown;
         void Separate()
         {
@@ -376,7 +376,7 @@ public sealed class BranchesPanel : DockPanel
 
     /// <summary>A menu's item greyed once what it does is found refused (a checkout writing out a file git cannot here), its
     /// tip saying why.</summary>
-    private static async Task GreyWhenRefusedAsync(MenuItem item, Task<string?> refused)
+    private static async Task GreyWhenRefusedAsync(MenuItem item, Task<Words?> refused)
     {
         if (await refused is { } why)
         {

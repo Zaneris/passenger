@@ -696,8 +696,8 @@ public partial class ExplorerView : UserControl
             }
             change.Text = node.Change is { } kind ? Vcs.ChangedFileRow.LetterOf(kind) : null;
             change.IsVisible = node.Change is not null;
-            ToolTip.SetTip(change, node.Change is { } said ? Vcs.ChangedFileRow.WordOf(said) : null);
-            AutomationProperties.SetName(change, node.Change is { } named ? Vcs.ChangedFileRow.WordOf(named) : null);
+            change[ShownWords.TipProperty] = node.Change is { } said ? Vcs.ChangedFileRow.WordOf(said) : null;
+            change[ShownWords.NameProperty] = node.Change is { } named ? Vcs.ChangedFileRow.WordOf(named) : null;
             ShownWords.Set(detail, TextBlock.TextProperty, node.Detail);
         });
     }

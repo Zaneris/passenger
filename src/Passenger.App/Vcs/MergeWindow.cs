@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -14,13 +15,13 @@ namespace Passenger.App.Vcs;
 public sealed class MergeWindow : IdeWindow, IOwnKeys
 {
     private readonly Func<string, Task<bool>> resolve;
-    private readonly Func<string, string, string, string, Task<bool>> ask;
+    private readonly Func<Words, Words, Words, Words, Task<bool>> ask;
     private readonly Button[] buttons;
     private bool finished;
 
     /// <param name="resolve">Writes a text to the file and marks it resolved, saying whether it did.</param>
     /// <param name="ask">Asks the person: a title, the question, the button that agrees and the one that does not.</param>
-    public MergeWindow(string title, MergeView view, Func<string, Task<bool>> resolve, Func<string, string, string, string, Task<bool>> ask)
+    public MergeWindow(string title, MergeView view, Func<string, Task<bool>> resolve, Func<Words, Words, Words, Words, Task<bool>> ask)
     {
         this.resolve = resolve;
         this.ask = ask;
@@ -32,10 +33,10 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         View = view;
 
-        Button acceptLeft = Action("Accept Left", () => AcceptAsync(MergeSide.Left));
-        Button acceptRight = Action("Accept Right", () => AcceptAsync(MergeSide.Right));
-        Button cancel = Action("Cancel", CancelAsync);
-        Button apply = Action("Apply Changes", ApplyAsync);
+        Button acceptLeft = Action(VcsWords.AcceptLeft, () => AcceptAsync(MergeSide.Left));
+        Button acceptRight = Action(VcsWords.AcceptRight, () => AcceptAsync(MergeSide.Right));
+        Button cancel = Action(SharedWords.Cancel, CancelAsync);
+        Button apply = Action(VcsWords.ApplyChanges, ApplyAsync);
         apply.Classes.Add(StyleClasses.Primary);
         buttons = [acceptLeft, acceptRight, cancel, apply];
         StackPanel sides = new() { Classes = { StyleClasses.Footer }, Children = { acceptLeft, acceptRight } };
@@ -76,7 +77,7 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     {
         int changes = View.UnresolvedChanges;
         int conflicts = View.UnresolvedConflicts;
-        if (changes + conflicts > 0 && !await ask("Apply Changes", Unprocessed(changes, conflicts), "Yes", "No"))
+        if (changes + conflicts > 0 && !await ask(VcsWords.ApplyChanges, Unprocessed(changes, conflicts), VcsWords.AskYes, VcsWords.AskNo))
         {
             return false;
         }
@@ -86,9 +87,9 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     /// <summary>Accept Left or Accept Right: the file as that side has it, whole, asked first when the result was changed.</summary>
     public async Task<bool> AcceptAsync(MergeSide side)
     {
-        string what = side == MergeSide.Left ? "Accept Left" : "Accept Right";
-        if (View.IsModified && !await ask(what, $"There are unsaved changes in the result file. Discard changes and {what.ToLowerInvariant()} anyway?",
-            $"Discard Changes and {what}", "Continue Merge"))
+        bool left = side == MergeSide.Left;
+        if (View.IsModified && !await ask(left ? VcsWords.AcceptLeft : VcsWords.AcceptRight, left ? VcsWords.DiscardAcceptLeft : VcsWords.DiscardAcceptRight,
+            left ? VcsWords.DiscardAndAcceptLeft : VcsWords.DiscardAndAcceptRight, VcsWords.ContinueMerge))
         {
             return false;
         }
@@ -98,7 +99,7 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     /// <summary>Cancel: the file left in conflict, asked first when the merge was begun.</summary>
     public async Task CancelAsync()
     {
-        if (View.IsModified && !await ask("Cancel File Merge", "Are you sure you want to exit without applying changes?", "Yes", "No"))
+        if (View.IsModified && !await ask(VcsWords.CancelFileMerge, VcsWords.ExitUnapplied, VcsWords.AskYes, VcsWords.AskNo))
         {
             return;
         }
@@ -132,24 +133,12 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     }
 
     /// <summary>The words for what Apply Changes leaves behind.</summary>
-    private static string Unprocessed(int changes, int conflicts)
-    {
-        List<string> left = [];
-        if (changes > 0)
-        {
-            left.Add(Plural.Of(changes, "change"));
-        }
-        if (conflicts > 0)
-        {
-            left.Add(Plural.Of(conflicts, "conflict"));
-        }
-        string verb = Plural.Agreeing(changes > 0 ? changes : conflicts, "is", "are");
-        return $"There {verb} {Plural.Listed(left)} left unprocessed.\nSave changes and mark the conflict resolved anyway?";
-    }
+    private static Words Unprocessed(int changes, int conflicts) =>
+        changes == 0 ? VcsWords.UnprocessedConflicts(conflicts) : conflicts == 0 ? VcsWords.UnprocessedChanges(changes) : VcsWords.UnprocessedBoth(changes, conflicts);
 
-    private static Button Action(string label, Func<Task> run)
+    private static Button Action(Words label, Func<Task> run)
     {
-        Button button = new() { Content = label };
+        Button button = new() { [ShownWords.ContentProperty] = label };
         button.Click += (_, _) => IdeErrors.Observe(run());
         return button;
     }

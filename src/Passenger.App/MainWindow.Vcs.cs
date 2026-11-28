@@ -168,7 +168,7 @@ public partial class MainWindow
         view.NewBranchRequested += (_, commit) =>
         {
             NamePopup popup = new($"New Branch from {commit.Short}", string.Empty,
-                async name => (await SwitchWithChangesAsync(name.Trim(), commit.Hash, () => session.Vcs.NewBranchAtAsync(name, commit.Hash)))?.Problem);
+                async name => (await SwitchWithChangesAsync(name.Trim(), commit.Hash, () => session.Vcs.NewBranchAtAsync(name, commit.Hash)))?.Problem?.Shown);
             popups.Show(popup, _ => { });
         };
         view.CheckoutRequested += (_, commit) => IdeErrors.Observe(CheckoutRevisionAsync(commit));
@@ -202,7 +202,7 @@ public partial class MainWindow
         {
             if (session == next)
             {
-                status.Text = message;
+                status.Text = message.Shown;
             }
         };
         vcs.Changed += (_, _) =>
@@ -269,7 +269,7 @@ public partial class MainWindow
             {
                 if (session == next)
                 {
-                    status.Text = message;
+                    status.Text = message.Shown;
                 }
             };
             other.Changed += (_, _) =>
@@ -452,27 +452,27 @@ public partial class MainWindow
     {
         if ((session.Vcs.Repository is null ? session.Vcs.NoRepository : session.Vcs.WhyNotStash) is { } refused)
         {
-            status.Text = refused;
+            status.Text = refused.Shown;
             return null;
         }
         NamePopup? popup = null;
-        popup = new("Stash Changes", string.Empty, async message => (await session.Vcs.StashAsync(message, popup!.Option?.IsChecked != false)).Problem,
+        popup = new("Stash Changes", string.Empty, async message => (await session.Vcs.StashAsync(message, popup!.Option?.IsChecked != false)).Problem?.Shown,
             option: (IncludeNewFiles, true));
         popups.Show(popup, _ => { });
         return popup;
     }
 
     /// <summary>Stash Changes' box for whether new files, which git does not track yet, are put away too.</summary>
-    public const string IncludeNewFiles = "Put new files away too";
+    public static Words IncludeNewFiles => VcsWords.IncludeNewFiles;
 
     /// <summary>Which of several remotes to take (a branch that tracks none pushed to, a tag pushed or deleted on), asked in
     /// <paramref name="asking"/>'s words: chosen from a list of them, null once the popup closes with none chosen (Escape, a
     /// click outside it).</summary>
-    private Task<string?> ChooseRemoteAsync(string asking, IReadOnlyList<string> remotes)
+    private Task<string?> ChooseRemoteAsync(Words asking, IReadOnlyList<string> remotes)
     {
         TaskCompletionSource<string?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         string? chosen = null;
-        ChoicePopup popup = new(asking, "Search for remotes", [.. remotes.Select(r => new Choice(r, string.Empty, r))], "No remote matches");
+        ChoicePopup popup = new(asking.Shown, "Search for remotes", [.. remotes.Select(r => new Choice(r, string.Empty, r))], "No remote matches");
         // Heard before the popup closes for it, which ends the question.
         popup.Done += (_, choice) => chosen = choice?.Value as string;
         popup.DetachedFromVisualTree += (_, _) => answer.TrySetResult(chosen);
@@ -560,7 +560,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null)
         {
-            status.Text = session.Vcs.NoRepository;
+            status.Text = session.Vcs.NoRepository.Shown;
             return null;
         }
         using Working? reading = BeginWork(AppActions.Unstash, "Reading the stashes…");
@@ -569,7 +569,7 @@ public partial class MainWindow
             return null;
         }
         UnstashPopup popup = new(await session.Vcs.StashesAsync(), async (stash, pop) => (await session.Vcs.UnstashAsync(stash, pop)).Succeeded,
-            DropStashAsync, (title, text, yes) => Confirm(title, text, yes), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
+            DropStashAsync, (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
         popup.Done += (_, _) =>
         {
             // Escape may have closed it while a pop ran, and another popup taken its place since.
@@ -604,7 +604,7 @@ public partial class MainWindow
     /// <summary>Create New Branch: from the head, checked out at once.</summary>
     public void ShowNewBranch()
     {
-        NamePopup popup = new("Create New Branch", string.Empty, async name => (await session.Vcs.NewBranchAsync(name)).Problem);
+        NamePopup popup = new("Create New Branch", string.Empty, async name => (await session.Vcs.NewBranchAsync(name)).Problem?.Shown);
         popups.Show(popup, _ => { });
     }
 
@@ -625,7 +625,7 @@ public partial class MainWindow
         VcsController vcs = session.VcsFor(path);
         if (vcs.Repository is null)
         {
-            status.Text = vcs.NoRepository;
+            status.Text = vcs.NoRepository.Shown;
             return null;
         }
         ModeChange? mode = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Mode;
@@ -1253,9 +1253,9 @@ public partial class MainWindow
 
     private async Task RollbackAsync(IReadOnlyList<FileChange> changes)
     {
-        if ((changes.Count == 0 ? "No files are chosen to roll back" : VcsOf(changes).WhyNotRollback(changes)) is { } refused)
+        if ((changes.Count == 0 ? VcsWords.NoFilesToRollBack : VcsOf(changes).WhyNotRollback(changes)) is { } refused)
         {
-            status.Text = refused;
+            status.Text = refused.Shown;
             return;
         }
         // The files are listed, so what goes back is seen before it does, and every file a rollback deletes is said to be.
@@ -1273,7 +1273,7 @@ public partial class MainWindow
 
     /// <summary>Files Git's operation takes away that git has nothing of (a rollback's unversioned files), moved to the
     /// Trash in one command of Undo named <paramref name="command"/>, which brings them back: each that stayed, saying why.</summary>
-    private async Task<IReadOnlyList<string>> TrashForGitAsync(string command, IReadOnlyList<string> paths)
+    private async Task<IReadOnlyList<Words>> TrashForGitAsync(Words command, IReadOnlyList<string> paths)
     {
         using CommandHistory.Recording recording = Editors.Commands.RecordWrites(command);
         IReadOnlyList<string> left = paths;
@@ -1281,11 +1281,11 @@ public partial class MainWindow
         {
             if (await TrashAsync(left, recording) is not { } refused)
             {
-                return [status.Text ?? $"{Plural.Listed([.. left.Select(Path.GetFileName).OfType<string>()])} could not be moved to the Trash"];
+                return [status.Text is { } said ? Words.Verbatim(said) : VcsWords.NotTrashed(Plural.Listed(Words.Names(left.Select(Path.GetFileName).OfType<string>())))];
             }
             if (refused.Count == 0 || attempt == GitTrashAttempts)
             {
-                return [.. refused.Select(r => $"{Path.GetFileName(r.Path)} could not be moved to the Trash: {r.Why}")];
+                return [.. refused.Select(r => VcsWords.FileNotTrashed(Words.Verbatim(Path.GetFileName(r.Path)), Words.Verbatim(r.Why)))];
             }
             left = [.. refused.Select(r => r.Path)];
             await Task.Delay(TimeSpan.FromMilliseconds(500));
@@ -1315,15 +1315,15 @@ public partial class MainWindow
 
     /// <summary>Rollback Lines' work, in an editor or a diff, held from its first moment, what it came to said in the status
     /// bar and told.</summary>
-    private Task RollingBackAsync(Func<Task<(bool RolledBack, string Said)>> rollBack) =>
+    private Task RollingBackAsync(Func<Task<(bool RolledBack, Words Said)>> rollBack) =>
         WorkingAsync(AppActions.RollbackLines, VcsWords.RollingBackChange, async () =>
         {
-            (bool rolledBack, string said) = await rollBack();
-            status.Text = said;
+            (bool rolledBack, Words said) = await rollBack();
+            status.Text = said.Shown;
             return (rolledBack, said);
         });
 
-    private async Task<(bool RolledBack, string Said)> RolledBackLinesAsync()
+    private async Task<(bool RolledBack, Words Said)> RolledBackLinesAsync()
     {
         if (Editors.Active is not { } document)
         {
@@ -1417,7 +1417,7 @@ public partial class MainWindow
         {
             if (diff.StageAtCarets(stage) is { } refused)
             {
-                status.Text = refused;
+                status.Text = refused.Shown;
             }
             return;
         }
@@ -1466,7 +1466,8 @@ public partial class MainWindow
         }
         if (VcsOf(changes).WhyNotStage(changes) is { } refused)
         {
-            work.Tell(false, status.Text = refused);
+            status.Text = refused.Shown;
+            work.Tell(false, refused);
             return;
         }
         string[] paths = [.. changes.SelectMany(c => c.From is { } from ? new[] { c.Path, from } : [c.Path])];
@@ -1490,7 +1491,8 @@ public partial class MainWindow
         }
         FileDiff diff = view.Compared;
         string[] paths = change.From is { } from ? [path, from] : [path];
-        VcsOutcome outcome = await IndexChangedAsync($"{(stage ? "Stage" : "Unstage")} {VcsController.Said(diff, changes)} of {change.Name}", paths,
+        Words said = VcsController.Said(diff, changes);
+        VcsOutcome outcome = await IndexChangedAsync(stage ? VcsWords.StageChangesOf(said, Words.Verbatim(change.Name)) : VcsWords.UnstageChangesOf(said, Words.Verbatim(change.Name)), paths,
             () => stage ? session.Vcs.StageChangesAsync(path, new PartialCommit(diff, changes, change.From)) : session.Vcs.UnstageChangesAsync(change, diff, changes));
         work.Tell(outcome.Succeeded, outcome.Message);
         view.RefreshStaged();
@@ -1499,7 +1501,7 @@ public partial class MainWindow
     /// <summary>Runs a change of git's index over <paramref name="paths"/>, kept as one command of global Undo named
     /// <paramref name="command"/> where the index changed: its Undo puts each entry back as it was, its Redo as it left
     /// it, while the index still holds them as the other left them. What came of it, said in the status bar.</summary>
-    internal async Task<VcsOutcome> IndexChangedAsync(string command, IReadOnlyList<string> paths, Func<Task<VcsOutcome>> change)
+    internal async Task<VcsOutcome> IndexChangedAsync(Words command, IReadOnlyList<string> paths, Func<Task<VcsOutcome>> change)
     {
         VcsController vcs = paths.Count > 0 ? session.VcsFor(paths[0]) : session.Vcs;
         IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> before = await vcs.IndexEntriesAsync(paths);
@@ -1510,7 +1512,7 @@ public partial class MainWindow
         {
             using CommandHistory.Recording made = Editors.Commands.Record(command);
             made.Also(new CommandHistory.Part($"Git's index of {Plural.Listed([.. paths.Select(Path.GetFileName).OfType<string>().Distinct()])}", _ => null,
-                redo => vcs.PutIndexEntriesAsync(redo ? after : before))
+                async redo => (await vcs.PutIndexEntriesAsync(redo ? after : before))?.Shown)
             {
                 Read = async redo => (await vcs.IndexEntriesAsync(paths)).SequenceEqual(redo ? before : after) ? null : "Git's index has changed since",
             });

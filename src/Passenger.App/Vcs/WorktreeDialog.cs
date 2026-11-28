@@ -34,7 +34,7 @@ public sealed class WorktreeDialog : IdeWindow
     private readonly TextBlock fromNote = FormRows.Note();
     private readonly TextBox folder;
     private readonly TextBlock folderNote = FormRows.Note(path: true);
-    private readonly CheckBox open = new() { Content = "Open it in a new window", IsChecked = true };
+    private readonly CheckBox open = new() { [ShownWords.ContentProperty] = VcsWords.OpenInNewWindow, IsChecked = true };
     private readonly Grid existingRow;
     private readonly Grid nameRow;
     private readonly Grid fromRow;
@@ -58,16 +58,16 @@ public sealed class WorktreeDialog : IdeWindow
         this.commitOf = commitOf;
         free = [.. start.Branches.Where(b => b.Kind == RefKind.Local && b.Worktree is null).Select(b => b.Name)];
         FormRows.Scope(this);
-        Title = "New Worktree";
+        this[ShownWords.TitleProperty] = VcsWords.NewWorktreeTitle;
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         looking = new Debounce(TypingPauses.GitNames, LookAsync);
 
-        kind.Add(false, "A branch there is", "ExistingBranch");
-        kind.Add(true, "A new branch", "NewBranch");
-        ToolButtons.Grey(kind[false], free.Length > 0 ? null : "Every branch is checked out in a worktree already");
+        kind.Add(false, VcsWords.BranchThereIs, "ExistingBranch");
+        kind.Add(true, VcsWords.NewBranchChoice, "NewBranch");
+        ToolButtons.Grey(kind[false], free.Length > 0 ? null : VcsWords.EveryBranchCheckedOut);
         bool startsFree = start.From is { Kind: RefKind.Local, Worktree: null };
         kind.Choice = !startsFree;
         kind.Chosen += (_, _) => Typed();
@@ -76,10 +76,10 @@ public sealed class WorktreeDialog : IdeWindow
         name = new TextBox
         {
             Text = start.From is { Kind: RefKind.Remote } remote ? remote.Name[(remote.Name.IndexOf('/', StringComparison.Ordinal) + 1)..] : string.Empty,
-            PlaceholderText = "feature/login",
+            [ShownWords.PlaceholderTextProperty] = VcsWords.BranchNameHint,
         };
         TypedText.Hear(name, Typed);
-        from = new TextBox { Text = start.From is { } branch ? branch.Ref.GitName ?? branch.Ref.FullName : "HEAD" };
+        from = new TextBox { Text = start.From is { } branch ? branch.Ref.GitName ?? branch.Ref.FullName : Head };
         TypedText.Hear(from, Typed);
         folder = new TextBox();
         TypedText.Hear(folder, () =>
@@ -89,19 +89,19 @@ public sealed class WorktreeDialog : IdeWindow
         });
         open.IsCheckedChanged += (_, _) => Lay();
 
-        existingRow = FormRows.Of("Branch", existing);
-        nameRow = FormRows.Of("Branch", name);
-        fromRow = FormRows.Of("From", from, [fromNote]);
+        existingRow = FormRows.Of(VcsWords.BranchLabel, existing);
+        nameRow = FormRows.Of(VcsWords.BranchLabel, name);
+        fromRow = FormRows.Of(VcsWords.FromLabel, from, [fromNote]);
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
             Children =
             {
-                FormRows.Of("Checks out", kind),
+                FormRows.Of(VcsWords.ChecksOutLabel, kind),
                 existingRow,
                 nameRow,
                 fromRow,
-                FormRows.Of("Folder", BrowseRow.Of(folder, BrowseAsync), [folderNote]),
+                FormRows.Of(VcsWords.FolderLabel, BrowseRow.Of(folder, BrowseAsync), [folderNote]),
                 FormRows.Of(null, open),
             },
         };
@@ -110,18 +110,18 @@ public sealed class WorktreeDialog : IdeWindow
             Spacing = Gaps.Tight,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "What it does" },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
                 new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
             },
         };
-        CreateButton = DialogFooter.Default("Create Worktree");
+        CreateButton = DialogFooter.Default(VcsWords.CreateWorktree);
         CreateButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
-        Content = DialogFooter.Headed(Title,
+        Content = DialogFooter.Headed(VcsWords.NewWorktreeTitle,
             new TextBlock
             {
                 Classes = { StyleClasses.Muted },
                 TextWrapping = TextWrapping.Wrap,
-                Text = "A worktree is another checkout of this repository in a folder of its own, so two branches are worked on at once without stashing or switching.",
+                [ShownWords.TextProperty] = VcsWords.WorktreeAbout,
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, preview } },
             DialogFooter.OkCancel(CreateButton, () => Close(null), problem));
@@ -133,6 +133,9 @@ public sealed class WorktreeDialog : IdeWindow
             Dispatcher.UIThread.Post(() => (kind.Choice ? name : (Control)existing).Focus(), DispatcherPriority.Loaded);
         };
     }
+
+    /// <summary>What git calls the commit checked out, a new branch's start unless another is given.</summary>
+    private const string Head = "HEAD";
 
     public Button CreateButton { get; }
 
@@ -208,7 +211,7 @@ public sealed class WorktreeDialog : IdeWindow
 
     private async Task BrowseAsync()
     {
-        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Folder for the worktree" });
+        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = VcsWords.FolderForWorktree.Shown });
         if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
         {
             folder.Text = path;
@@ -218,50 +221,50 @@ public sealed class WorktreeDialog : IdeWindow
     /// <summary>The plan as the dialog stands where git would carry it out; null, with why said, where not.</summary>
     private WorktreePlan? Planned()
     {
-        string? why = WhyNot();
-        problem.Text = touched ? why : null;
+        Words? why = WhyNot();
+        problem[ShownWords.TextProperty] = touched ? why : null;
         CreateButton.IsEnabled = why is null;
         return why is null ? new WorktreePlan(Path.GetFullPath(Folder), Branch, kind.Choice ? looked.Commit!.Hash : null) : null;
     }
 
-    private string? WhyNot()
+    private Words? WhyNot()
     {
         if (!kind.Choice && Branch.Length == 0)
         {
-            return "Choose the branch to check out";
+            return VcsWords.ChooseBranch;
         }
         if (kind.Choice)
         {
             if (RefNames.WhyNot(Branch, "branch") is { } badName)
             {
-                return badName.Shown;
+                return badName;
             }
             if (start.Branches.Any(b => b.Kind == RefKind.Local && b.Name == Branch))
             {
-                return $"{Branch} is a branch already: choose it as a branch there is";
+                return VcsWords.IsBranchAlready(Words.Verbatim(Branch));
             }
             if (From.Length == 0)
             {
-                return "Say which commit the branch starts from: a hash, a branch or HEAD";
+                return VcsWords.SayStartCommit;
             }
             if (looked.At != From)
             {
-                return "Looking up the commit…";
+                return VcsWords.LookingUpCommit;
             }
             if (looked.Commit is null)
             {
-                return $"{From} names no commit here";
+                return VcsWords.NamesNoCommit(Words.Verbatim(From));
             }
         }
         if (Folder.Length == 0)
         {
-            return "Say which folder the worktree goes in";
+            return VcsWords.SayFolder;
         }
         if (!Path.IsPathFullyQualified(Folder))
         {
-            return "Give the folder's whole path";
+            return VcsWords.WholePath;
         }
-        return Directory.Exists(Folder) && Directory.EnumerateFileSystemEntries(Folder).Any() ? $"{PathNames.Shown(Folder, null)} holds files already" : null;
+        return Directory.Exists(Folder) && Directory.EnumerateFileSystemEntries(Folder).Any() ? VcsWords.HoldsFiles(Words.Verbatim(PathNames.Shown(Folder, null))) : null;
     }
 
     /// <summary>The rows the choice of branch needs, then what it will do said again.</summary>
@@ -272,13 +275,14 @@ public sealed class WorktreeDialog : IdeWindow
         nameRow.IsVisible = fresh;
         fromRow.IsVisible = fresh;
         bool current = looked.At == From;
-        fromNote.Text = !fresh || !current || From.Length == 0 ? null : looked.Commit is { } commit ? $"{commit.Short} {commit.Subject}" : $"{From} names no commit here";
+        fromNote[ShownWords.TextProperty] = !fresh || !current || From.Length == 0 ? null
+            : looked.Commit is { } commit ? Words.Verbatim($"{commit.Short} {commit.Subject}") : VcsWords.NamesNoCommit(Words.Verbatim(From));
         folderNote.Text = Folder.Length > 0 && Path.IsPathFullyQualified(Folder) ? PathNames.Shown(Folder, null) : null;
         WorktreePlan? plan = Planned();
         said.Children.Clear();
-        foreach (string sentence in Sentences(plan))
+        foreach (Words sentence in Sentences(plan))
         {
-            said.Children.Add(new TextBlock { Text = sentence, TextWrapping = TextWrapping.Wrap });
+            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
         }
         gitWords.Text = plan is null ? null : GitSaid(plan);
         gitWords.IsVisible = plan is not null;
@@ -286,21 +290,19 @@ public sealed class WorktreeDialog : IdeWindow
 
     /// <summary>The preview's sentences: the branch made where it is new, the checkout in its folder and what a worktree
     /// shares, git's one worktree a branch, and where it opens.</summary>
-    private IEnumerable<string> Sentences(WorktreePlan? plan)
+    private IEnumerable<Words> Sentences(WorktreePlan? plan)
     {
         if (plan is null)
         {
-            yield return "Nothing yet: what stands in the way is said below.";
+            yield return VcsWords.NothingYet;
             yield break;
         }
-        string where = IsBeside(plan.Folder) ? $"{Path.GetFileName(plan.Folder)}, a folder beside this repository's" : PathNames.Shown(plan.Folder, null);
-        yield return plan.From is null
-            ? $"Checks {plan.Branch} out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one."
-            : $"Makes the branch {plan.Branch} from {looked.Commit!.Short} ({looked.Commit.Subject}) and checks it out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one.";
-        yield return $"While {plan.Branch} is checked out there, no other worktree can check it out: git keeps a branch in one worktree at a time.";
-        yield return open.IsChecked == true
-            ? "Opens it in a new window, trusted as this repository is."
-            : "Leaves it closed: Worktrees in the Git log's branches opens it.";
+        Words where = IsBeside(plan.Folder) ? VcsWords.FolderBeside(Words.Verbatim(Path.GetFileName(plan.Folder))) : Words.Verbatim(PathNames.Shown(plan.Folder, null));
+        Words branch = Words.Verbatim(plan.Branch);
+        yield return plan.From is null ? VcsWords.ChecksOutIn(branch, where)
+            : VcsWords.MakesBranchIn(branch, Words.Verbatim(looked.Commit!.Short), Words.Verbatim(looked.Commit.Subject), where);
+        yield return VcsWords.OneWorktreeABranch(branch);
+        yield return open.IsChecked == true ? VcsWords.OpensInWindow : VcsWords.LeavesClosed;
     }
 
     /// <summary>Whether a folder is beside the main working tree, in the folder that holds it.</summary>

@@ -74,14 +74,14 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         this.foresee = foresee;
         onto = plan.Base;
         steps = [.. plan.Commits];
-        Title = "Interactive Rebase";
+        this[ShownWords.TitleProperty] = VcsWords.InteractiveRebaseTitle;
         Width = DialogWidths.Workspace;
         Height = 600;
         MinWidth = 640;
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        ground = new MadeRow(null, ontoWords ?? "No commit before them",
-            ontoWords is null ? "The history starts with the commits above" : "Where the commits go, as it is", []);
+        ground = new MadeRow(null, ontoWords ?? VcsWords.NoCommitBefore.Shown,
+            (ontoWords is null ? VcsWords.HistoryStarts : VcsWords.WhereCommitsGo).Shown, []);
 
         list = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(list, Row);
@@ -89,10 +89,10 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         ListKeys.Act(list, new ListActs { Remove = () => Give(RebaseCommand.Drop), Keys = Keyed });
         ListMenus.Attach(list, () => Chosen is not { } row ? [] :
         [
-            .. Commands.Select(c => (Control)ListMenus.Item($"{Word(c)}", () => Give(c), row.Step.Command == c ? $"{row.Step.Commit.Short} is set to {Word(c)} already" : null)),
+            .. Commands.Select(c => (Control)ListMenus.Item(Words.Verbatim(Word(c)), () => Give(c), row.Step.Command == c ? VcsWords.SetAlready(Words.Verbatim(row.Step.Commit.Short), Words.Verbatim(Word(c))) : null)),
             new Separator(),
-            ListMenus.Item("Move Up", () => Shift(-1), WhyNotShift(-1)),
-            ListMenus.Item("Move Down", () => Shift(1), WhyNotShift(1)),
+            ListMenus.Item(VcsWords.MoveUp, () => Shift(-1), WhyNotShift(-1)),
+            ListMenus.Item(VcsWords.MoveDown, () => Shift(1), WhyNotShift(1)),
         ]);
         surface.Children.Add(list);
         surface.Children.Add(drop);
@@ -101,11 +101,11 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         list.AddHandler(PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         list.AddHandler(PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
 
-        UpButton = ToolButtons.Of(IconKeys.ArrowUp, ActionTips.Named("Move Up", KeyWords.Of(Key.Up, KeyModifiers.Alt)), () => Shift(-1));
-        DownButton = ToolButtons.Of(IconKeys.ArrowDown, ActionTips.Named("Move Down", KeyWords.Of(Key.Down, KeyModifiers.Alt)), () => Shift(1));
+        UpButton = ToolButtons.Of(IconKeys.ArrowUp, ActionTips.Named(VcsWords.MoveUp, KeyWords.Of(Key.Up, KeyModifiers.Alt)), () => Shift(-1));
+        DownButton = ToolButtons.Of(IconKeys.ArrowDown, ActionTips.Named(VcsWords.MoveDown, KeyWords.Of(Key.Down, KeyModifiers.Alt)), () => Shift(1));
         message = new TextBox
         {
-            [Avalonia.Automation.AutomationProperties.NameProperty] = "Message",
+            [ShownWords.NameProperty] = VcsWords.MessageLabel,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             Height = 104,
@@ -116,24 +116,24 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         ReusedRows.Use(history, MadeRowView);
 
         Grid page = new() { ColumnDefinitions = { new ColumnDefinition(3, GridUnitType.Star), new ColumnDefinition(Gaps.Group, GridUnitType.Pixel), new ColumnDefinition(2, GridUnitType.Star) } };
-        page.Children.Add(Pane("Commits, newest first", Framed(surface), new StackPanel
+        page.Children.Add(Pane(VcsWords.CommitsNewestFirst, Framed(surface), new StackPanel
         {
             Spacing = Gaps.Tight,
             Margin = new Thickness(0, Gaps.Wide, 0, 0),
-            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Message of the commit it makes" }, message },
+            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.MessageOfCommit }, message },
         }, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { UpButton, DownButton } }));
-        Control after = Pane("The history it makes", Framed(history), left, null);
+        Control after = Pane(VcsWords.HistoryItMakes, Framed(history), left, null);
         Grid.SetColumn(after, 2);
         page.Children.Add(after);
 
-        StartButton = DialogFooter.Default("Start Rebasing");
+        StartButton = DialogFooter.Default(VcsWords.StartRebasing);
         StartButton.Click += (_, _) => Start();
-        Content = DialogFooter.Headed($"Rebase {branch} from {steps[0].Commit.Short}",
+        Content = DialogFooter.Headed(VcsWords.RebaseFrom(Words.Verbatim(branch), Words.Verbatim(steps[0].Commit.Short)),
             new TextBlock
             {
                 Classes = { StyleClasses.Muted },
                 TextWrapping = TextWrapping.Wrap,
-                Text = "Drag a commit to move it, and choose what happens to each: the history it makes shows beside them before anything runs.",
+                [ShownWords.TextProperty] = VcsWords.RebaseAbout,
             },
             page, DialogFooter.OkCancel(StartButton, () => Close(null), problem));
         Lay();
@@ -207,8 +207,9 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         }
     }
 
-    private string? WhyNotShift(int by) => Chosen is not { } row ? "No commit is chosen"
-        : rows.IndexOf(row) + by is int to && (to < 0 || to >= rows.Count) ? $"{row.Step.Commit.Short} is the {(by < 0 ? "newest" : "oldest")} already"
+    private Words? WhyNotShift(int by) => Chosen is not { } row ? VcsWords.NoCommitChosen
+        : rows.IndexOf(row) + by is int to && (to < 0 || to >= rows.Count)
+            ? by < 0 ? VcsWords.NewestAlready(Words.Verbatim(row.Step.Commit.Short)) : VcsWords.OldestAlready(Words.Verbatim(row.Step.Commit.Short))
         : null;
 
     /// <summary>A row put at a place of the list, newest first; the steps, oldest first, follow.</summary>
@@ -276,9 +277,9 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         }
         IReadOnlyList<PlannedCommit> dropped = plan.Dropped;
         left.IsVisible = dropped.Count > 0;
-        left.Text = $"Left out: {string.Join(", ", dropped.Select(c => $"{c.Commit.Short} {c.Commit.Subject}"))}";
-        string? why = plan.WhyNot?.Shown;
-        problem.Text = touched ? why : null;
+        left[ShownWords.TextProperty] = VcsWords.LeftOut(Words.Verbatim(string.Join(", ", dropped.Select(c => $"{c.Commit.Short} {c.Commit.Subject}"))));
+        Words? why = plan.WhyNot;
+        problem[ShownWords.TextProperty] = touched ? why : null;
         StartButton.IsEnabled = why is null;
         UpButton.IsEnabled = WhyNotShift(-1) is null;
         DownButton.IsEnabled = WhyNotShift(1) is null;
@@ -351,18 +352,19 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             return row;
         }
         bool sure = its.Any(s => s.Sure);
-        IEnumerable<string> said = its.Select(s =>
+        Words said = its.Select(s =>
         {
             PlannedCommit commit = row.Made.From.First(c => c.Commit.Hash == s.Commit);
-            return $"{(s.Sure ? "Stops" : "May stop")} at {commit.Commit.Short} {commit.Commit.Subject} for conflicts in {FilesWords(s.Files)}";
-        });
-        string why = string.Join("; ", said) + (sure ? string.Empty : ", foreseen as if the conflicts before it were resolved to each commit's own files");
-        return row with { Stops = sure ? "stops for conflicts" : "may stop for conflicts", StopsWhy = why };
+            (Words hash, Words subject) = (Words.Verbatim(commit.Commit.Short), Words.Verbatim(commit.Commit.Subject));
+            return s.Sure ? VcsWords.StopsAt(hash, subject, FilesWords(s.Files)) : VcsWords.MayStopAt(hash, subject, FilesWords(s.Files));
+        }).Aggregate(Clauses.Then);
+        Words why = sure ? said : VcsWords.ForeseenAsIf(said);
+        return row with { Stops = (sure ? VcsWords.StopsForConflicts : VcsWords.MayStopForConflicts).Shown, StopsWhy = why.Shown };
     }
 
     /// <summary>The files in conflict as a sentence lists them, the first few named.</summary>
-    private static string FilesWords(IReadOnlyList<string> files) =>
-        files.Count <= 4 ? Plural.Listed(files) : Plural.Listed([.. files.Take(3), Plural.Of(files.Count - 3, "more file")]);
+    private static Words FilesWords(IReadOnlyList<string> files) =>
+        files.Count <= 4 ? Plural.Listed(Words.Names(files)) : Plural.Listed([.. Words.Names(files.Take(3)), VcsWords.MoreFiles(files.Count - 3)]);
 
     /// <summary>Where a commit the rebase makes comes from, in words: kept as it is, or made new of its commits.</summary>
     private static string FromWords(RebasedCommit commit)
@@ -370,10 +372,10 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         string first = commit.From[0].Commit.Short;
         if (commit.Kept)
         {
-            return $"{first}, kept as it is";
+            return VcsWords.KeptAsItIs(Words.Verbatim(first)).Shown;
         }
         IEnumerable<string> folded = commit.From.Skip(1).Select(c => c.Commit.Short);
-        return commit.From.Count > 1 ? $"New, of {first} with {Plural.Listed([.. folded])} folded in" : $"New, of {first}";
+        return (commit.From.Count > 1 ? VcsWords.NewOfFolded(Words.Verbatim(first), Plural.Listed(Words.Names(folded))) : VcsWords.NewOf(Words.Verbatim(first))).Shown;
     }
 
     private static List<string> TagsOf(RebasedCommit commit)
@@ -381,19 +383,19 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         List<string> tags = [];
         if (commit.Moved)
         {
-            tags.Add("moved");
+            tags.Add(VcsWords.TagMovedCommit.Shown);
         }
         if (commit.Reworded)
         {
-            tags.Add("new message");
+            tags.Add(VcsWords.TagNewMessage.Shown);
         }
         if (commit.From.Count > 1)
         {
-            tags.Add($"{commit.From.Count - 1} folded in");
+            tags.Add(VcsWords.TagFoldedIn(commit.From.Count - 1).Shown);
         }
         if (commit.Stops)
         {
-            tags.Add("stops to edit");
+            tags.Add(VcsWords.TagStopsToEdit.Shown);
         }
         return tags;
     }
@@ -411,7 +413,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         {
             TypedText.Set(message, shown);
         }
-        message.PlaceholderText = Chosen is { Step.Command: RebaseCommand.Drop } ? "Left out, it makes no commit" : null;
+        message[ShownWords.PlaceholderTextProperty] = Chosen is { Step.Command: RebaseCommand.Drop } ? VcsWords.LeftOutNoCommit : null;
         UpButton.IsEnabled = WhyNotShift(-1) is null;
         DownButton.IsEnabled = WhyNotShift(1) is null;
     }
@@ -487,14 +489,14 @@ public sealed class InteractiveRebaseDialog : IdeWindow
     public static string Word(RebaseCommand command) => command.ToString();
 
     /// <summary>What a command does, as its box's tip says it.</summary>
-    private static string Tip(RebaseCommand command) => command switch
+    private static Words Tip(RebaseCommand command) => command switch
     {
-        RebaseCommand.Pick => "Pick: keep the commit as it is",
-        RebaseCommand.Reword => "Reword: keep the commit under a new message, written below the list",
-        RebaseCommand.Edit => "Edit: stop after the commit, to change it and commit again before the rebase goes on",
-        RebaseCommand.Squash => "Squash: fold the commit into the one under it, their messages joined",
-        RebaseCommand.Fixup => "Fixup: fold the commit into the one under it, keeping that one's message",
-        _ => "Drop: leave the commit and its change out",
+        RebaseCommand.Pick => VcsWords.PickTip,
+        RebaseCommand.Reword => VcsWords.RewordTip,
+        RebaseCommand.Edit => VcsWords.EditTip,
+        RebaseCommand.Squash => VcsWords.SquashTip,
+        RebaseCommand.Fixup => VcsWords.FixupTip,
+        _ => VcsWords.DropTip,
     };
 
     /// <summary>A commit's row: what happens to it, its hash, its subject (struck through where it is left out) and, where it
@@ -505,10 +507,10 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         foreach (RebaseCommand command in Commands)
         {
             ComboBoxItem item = new() { Content = Word(command) };
-            ToolTip.SetTip(item, Tip(command));
+            item[ShownWords.TipProperty] = Tip(command);
             box.Items.Add(item);
         }
-        Avalonia.Automation.AutomationProperties.SetName(box, "Action");
+        box[ShownWords.NameProperty] = VcsWords.ActionName;
         TextBlock hash = new() { Classes = { StyleClasses.Muted, StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) };
         TextBlock subject = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock into = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) };
@@ -539,14 +541,14 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             setting = true;
             box.SelectedIndex = Array.IndexOf(Commands, row.Step.Command);
             setting = false;
-            ToolTip.SetTip(box, Tip(row.Step.Command));
+            box[ShownWords.TipProperty] = Tip(row.Step.Command);
             hash.Text = row.Step.Commit.Short;
             subject.Text = row.Step.Commit.Subject;
             bool gone = row.Step.Command is RebaseCommand.Drop;
             subject.TextDecorations = gone ? TextDecorations.Strikethrough : null;
             subject.Classes.Set(StyleClasses.Muted, gone);
             into.IsVisible = row.Into is not null;
-            into.Text = row.Into is null ? null : $"into {row.Into}";
+            into.Text = row.Into is null ? null : VcsWords.IntoCommit(Words.Verbatim(row.Into)).Shown;
             Avalonia.Automation.AutomationProperties.SetName(line, string.Join(", ", ((string?[])[Word(row.Step.Command), row.Step.Commit.Short, row.Step.Commit.Subject, into.Text]).OfType<string>()));
         });
     }
@@ -598,7 +600,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
     private static Border Framed(Control content) => new() { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = content };
 
     /// <summary>One of the page's two panes: its title (with its buttons at its right), what it lists, and what goes under.</summary>
-    private static DockPanel Pane(string title, Control content, Control under, Control? buttons)
+    private static DockPanel Pane(Words title, Control content, Control under, Control? buttons)
     {
         DockPanel heading = new() { Margin = new Thickness(0, 0, 0, Gaps.Tight), MinHeight = 28 };
         if (buttons is not null)
@@ -606,7 +608,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             DockPanel.SetDock(buttons, Dock.Right);
             heading.Children.Add(buttons);
         }
-        heading.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = title, VerticalAlignment = VerticalAlignment.Center });
+        heading.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title, VerticalAlignment = VerticalAlignment.Center });
         DockPanel.SetDock(heading, Dock.Top);
         DockPanel.SetDock(under, Dock.Bottom);
         return new DockPanel { Children = { heading, under, content } };

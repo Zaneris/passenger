@@ -365,7 +365,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         readFor = filterRead;
         Filter();
         string name = Scope is null ? string.Empty : Path.GetFileName(Path.TrimEndingDirectorySeparator(Scope.Path));
-        placeholder.Text = repository is null ? vcs.NoRepository
+        placeholder.Text = repository is null ? vcs.NoRepository.Shown
             : Range is { } compared ? $"{compared.From} contains all commits from {compared.To}"
             : Scope is null ? "No commits yet"
             : Scope.IsLines ? $"No commit changed these lines of {name}"

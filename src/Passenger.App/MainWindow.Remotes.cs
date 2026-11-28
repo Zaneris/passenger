@@ -63,7 +63,7 @@ public partial class MainWindow
             IReadOnlyList<string> remotes = await vcs.RemotesAsync();
             IReadOnlyList<string> branches = editing is null ? [] : [.. (await vcs.BranchTreeAsync()).Branches
                 .Where(b => b.Kind == RefKind.Remote && b.Name.StartsWith(editing.Name + "/", StringComparison.Ordinal)).Select(b => b.Name)];
-            start = new RemoteStart(editing, remotes, branches, editing is null ? [] : await vcs.TrackingAsync(editing.Name), vcs.WhyNotRemote?.Shown);
+            start = new RemoteStart(editing, remotes, branches, editing is null ? [] : await vcs.TrackingAsync(editing.Name), vcs.WhyNotRemote);
         }
         RemoteDialog dialog = new(start);
         remoteDialog = dialog;

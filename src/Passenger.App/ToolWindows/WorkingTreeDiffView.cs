@@ -83,7 +83,7 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
         }
         bool first = !read;
         read = true;
-        placeholder.Text = vcs.Repository is null ? vcs.NoRepository : "No differences";
+        placeholder.Text = vcs.Repository is null ? vcs.NoRepository.Shown : "No differences";
         placeholder.IsVisible = changed.Count == 0;
         // The same files again leave the rows, their choice and their keys as they are.
         if (!changed.SequenceEqual(files.Files))

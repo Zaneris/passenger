@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -32,20 +34,20 @@ public sealed class GitQuestionDialog : IdeWindow
         StackPanel fields = new() { Spacing = FormRows.Between };
         if (user is not null)
         {
-            fields.Children.Add(FormRows.Of("User", user));
+            fields.Children.Add(FormRows.Of(VcsWords.UserLabel, user));
         }
         if (secret is not null)
         {
             fields.Children.Add(FormRows.Of(question.Kind switch
             {
-                GitQuestionKind.Passphrase => "Passphrase",
-                GitQuestionKind.Other => "Answer",
-                _ => "Password",
+                GitQuestionKind.Passphrase => VcsWords.PassphraseLabel,
+                GitQuestionKind.Other => VcsWords.AnswerLabel,
+                _ => VcsWords.PasswordLabel,
             }, secret));
         }
 
-        Button ok = new() { Content = yesNo ? "Yes" : question.Kind == GitQuestionKind.User ? "Sign In" : "OK", IsDefault = agent is null, Classes = { StyleClasses.Primary } };
-        Button cancel = DialogFooter.Cancel(Decline, yesNo ? "No" : "Cancel");
+        Button ok = new() { [ShownWords.ContentProperty] = yesNo ? VcsWords.AskYes : question.Kind == GitQuestionKind.User ? VcsWords.SignIn : SharedWords.Ok, IsDefault = agent is null, Classes = { StyleClasses.Primary } };
+        Button cancel = DialogFooter.Cancel(Decline, yesNo ? VcsWords.AskNo : SharedWords.Cancel);
         ok.Click += (_, _) => Accept();
         List<Control> paragraphs = [DialogFooter.Paragraph(Said(question))];
         if (fields.Children.Count > 0)
@@ -56,10 +58,8 @@ public sealed class GitQuestionDialog : IdeWindow
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
             TextWrapping = TextWrapping.Wrap,
-            Text = (agent is null ? string.Empty : $"Asked for {agent}'s call through Passenger's MCP server: the answer goes to git, never to the agent. ")
-                + (yesNo ? "ssh keeps a host it is told to trust in its known_hosts."
-                    : question.Signs ? $"It is given to {question.SignsWith} to sign this commit alone: Passenger keeps none of it."
-                    : "It is given to git for this operation alone: Passenger keeps none of it, and git keeps it only where a credential helper is set (git config credential.helper)."),
+            Text = (agent is null ? string.Empty : VcsWords.AskedForAgent(Words.Verbatim(agent)).Shown)
+                + (yesNo ? VcsWords.KnownHostsKept : question.Signs ? VcsWords.GivenToSign(Words.Verbatim(question.SignsWith)) : VcsWords.GivenToGit).Shown,
         };
         paragraphs.Add(kept);
         DialogFooter.Question(this, Titled(question), paragraphs, DialogFooter.Of(ok, cancel));
@@ -107,21 +107,25 @@ public sealed class GitQuestionDialog : IdeWindow
         Close(false);
     }
 
-    private static string Titled(GitQuestion question) => question.Kind switch
+    private static Words Titled(GitQuestion question) => question.Kind switch
     {
-        GitQuestionKind.User => $"Sign in to {question.Place.English}",
-        GitQuestionKind.Password => $"Password for {(question.User is { } user ? $"{user} at " : string.Empty)}{question.Place.English}",
-        GitQuestionKind.Passphrase => $"Passphrase for {question.Place.English}",
-        GitQuestionKind.YesNo => $"Trust {question.Place.English}?",
-        _ => "Git asks",
+        GitQuestionKind.User => VcsWords.SignInTo(question.Place),
+        GitQuestionKind.Password => question.User is { } user ? VcsWords.PasswordForUser(Words.Verbatim(user), question.Place) : VcsWords.PasswordFor(question.Place),
+        GitQuestionKind.Passphrase => VcsWords.PassphraseFor(question.Place),
+        GitQuestionKind.YesNo => VcsWords.TrustPlace(question.Place),
+        _ => VcsWords.GitAsks,
     };
 
-    private static string Said(GitQuestion question) => question.Kind switch
+    private static Words Said(GitQuestion question)
     {
-        GitQuestionKind.User => $"Git needs a login to reach {question.About}.",
-        GitQuestionKind.Password => question.User is { } user ? $"Git needs the password of {user} to reach {question.About}." : $"Git needs a password to reach {question.About}.",
-        GitQuestionKind.Passphrase when question.Signs => $"Signing the commit needs the passphrase of the key {question.About}.",
-        GitQuestionKind.Passphrase => $"ssh needs the passphrase of the key {question.About} to reach the remote.",
-        _ => question.Prompt.Trim(),
-    };
+        Words about = Words.Verbatim(question.About ?? string.Empty);
+        return question.Kind switch
+        {
+            GitQuestionKind.User => VcsWords.NeedsLogin(about),
+            GitQuestionKind.Password => question.User is { } user ? VcsWords.NeedsPasswordOf(Words.Verbatim(user), about) : VcsWords.NeedsPassword(about),
+            GitQuestionKind.Passphrase when question.Signs => VcsWords.SigningNeedsPassphrase(about),
+            GitQuestionKind.Passphrase => VcsWords.SshNeedsPassphrase(about),
+            _ => Words.Verbatim(question.Prompt.Trim()),
+        };
+    }
 }

@@ -89,9 +89,9 @@ public partial class MainWindow
         ];
         return Told(true, $"{string.Join("; ", said)}: Undo puts yours back");
 
-        VcsOutcome Told(bool succeeded, string message)
+        VcsOutcome Told(bool succeeded, Words message)
         {
-            status.Text = message;
+            status.Text = message.Shown;
             ActionWork.Tell(succeeded, message);
             return new VcsOutcome(succeeded, message);
         }

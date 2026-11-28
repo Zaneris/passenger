@@ -1971,7 +1971,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(notes, "a new file\n");
         NamePopup stash = window.ShowStash()!;
         Ui.Settle();
-        Assert.Equal(MainWindow.IncludeNewFiles, stash.Option!.Content);
+        Assert.Equal(MainWindow.IncludeNewFiles.English, stash.Option!.Content);
         Assert.True(stash.Option.IsChecked, "Stash Changes offered to leave new files out to begin with");
         Ui.Click(stash.Option);
         stash.Text = "Count only";

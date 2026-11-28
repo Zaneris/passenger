@@ -1050,8 +1050,8 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// command, said once those not open have landed.</summary>
     private async Task ApplyFixAsync(CodeActions actions, XamlFix fix)
     {
-        Words? refused = await actions.ApplyFileChangesAsync(fix.Title, [new XamlFileChange(fix.Path, fix.Edits), .. fix.Others]);
-        context.Say(refused is null ? fix.Title : $"{fix.Title} was not applied: {refused}");
+        Words? refused = await actions.ApplyFileChangesAsync(fix.Worded, [new XamlFileChange(fix.Path, fix.Edits), .. fix.Others]);
+        context.Say(refused is null ? fix.Worded : Refusals.NotApplied(fix.Worded, refused));
     }
 
     /// <summary>The hover card's words for a XAML name.</summary>

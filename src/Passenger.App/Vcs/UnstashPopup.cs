@@ -5,6 +5,8 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -18,7 +20,7 @@ public sealed class UnstashPopup : UserControl
     private readonly ListBox list;
     private readonly Func<StashInfo, bool, Task<bool>> unstash;
     private readonly Func<StashInfo, Task<bool>> drop;
-    private readonly Func<string, string, string, Task<bool>> confirm;
+    private readonly Func<Words, Words, Words, Task<bool>> confirm;
     private readonly Action<StashInfo> show;
     private readonly Button[] actions;
     private bool running;
@@ -26,7 +28,7 @@ public sealed class UnstashPopup : UserControl
     /// <param name="confirm">Asks before a drop (its title, the question, the button that drops).</param>
     /// <param name="show">Shows a stash's files beside the working tree's.</param>
     public UnstashPopup(IReadOnlyList<StashInfo> stashes, Func<StashInfo, bool, Task<bool>> unstash, Func<StashInfo, Task<bool>> drop,
-        Func<string, string, string, Task<bool>> confirm, Action<StashInfo> show)
+        Func<Words, Words, Words, Task<bool>> confirm, Action<StashInfo> show)
     {
         this.unstash = unstash;
         this.drop = drop;
@@ -43,9 +45,9 @@ public sealed class UnstashPopup : UserControl
         };
         ReusedRows.Use(list, Row);
         ListKeys.Act(list, new ListActs { Open = ShowFiles });
-        Button pop = Action("Pop", () => PopAsync(), primary: true);
-        Button apply = Action("Apply", () => ApplyAsync());
-        Button remove = Action("Drop", () => DropAsync());
+        Button pop = Action(VcsWords.PopStash, () => PopAsync(), primary: true);
+        Button apply = Action(VcsWords.ApplyStash, () => ApplyAsync());
+        Button remove = Action(VcsWords.DropStash, () => DropAsync());
         actions = [pop, apply, remove];
         Content = new Border
         {
@@ -54,9 +56,9 @@ public sealed class UnstashPopup : UserControl
             {
                 Children =
                 {
-                    new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Unstash Changes", Margin = new Thickness(Gaps.Wide, Gaps.Wide, Gaps.Wide, Gaps.Small) },
+                    new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.UnstashChanges, Margin = new Thickness(Gaps.Wide, Gaps.Wide, Gaps.Wide, Gaps.Small) },
                     stashes.Count == 0
-                        ? new TextBlock { Classes = { StyleClasses.Muted }, Text = "Nothing is stashed", Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Wide) }
+                        ? new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = VcsWords.NothingStashed, Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Wide) }
                         : list,
                     new StackPanel
                     {
@@ -103,7 +105,7 @@ public sealed class UnstashPopup : UserControl
 
     /// <summary>Drop, asked first; a no leaves the popup open on the stash.</summary>
     public Task DropAsync() => Use(drop, stash => confirm(
-        $"Remove Stash stash@{{{stash.Index}}}?", $"Do you want to remove stash@{{{stash.Index}}}?\n\"{stash.Message}\"\nUndo brings it back while git keeps its commit.", "Remove"));
+        VcsWords.RemoveStashTitle(stash.Index), VcsWords.RemoveStashQuestion(stash.Index, Words.Verbatim(stash.Message)), VcsWords.RemoveStashYes));
 
     /// <summary>Runs an action on the chosen stash unless one is running, so a second press waits for the first to end.</summary>
     private async Task Use(Func<StashInfo, Task<bool>> action, Func<StashInfo, Task<bool>>? ask = null)
@@ -165,9 +167,9 @@ public sealed class UnstashPopup : UserControl
         }
     }
 
-    private static Button Action(string label, Func<Task> run, bool primary = false)
+    private static Button Action(Words label, Func<Task> run, bool primary = false)
     {
-        Button button = new() { Content = label };
+        Button button = new() { [ShownWords.ContentProperty] = label };
         if (primary)
         {
             button.Classes.Add(StyleClasses.Primary);

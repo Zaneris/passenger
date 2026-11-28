@@ -480,7 +480,7 @@ public sealed partial class PassengerTools
                 return await ApplyOwnFix(xaml.Document, fix, value: name);
             case XamlFix fix:
                 IReadOnlyList<XamlFileChange> changes = [new XamlFileChange(fix.Path, fix.Edits), .. fix.Others];
-                refused = (await window.Assist.Actions.ApplyFileChangesAsync(fix.Title, changes))?.English;
+                refused = (await window.Assist.Actions.ApplyFileChangesAsync(fix.Worded, changes))?.English;
                 if (refused is not null)
                 {
                     throw new InvalidOperationException($"{what} was not applied: {refused}");

@@ -72,9 +72,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Right.Show(mine, SelectionSet.Single(0), default);
         DiffSigns.Give(Left);
         DiffSigns.Give(Right);
-        named = (titles?.Left ?? "HEAD", titles?.Right ?? (editable ? "Your version" : "Your version (read-only)"));
+        named = (titles?.Left ?? "HEAD", titles?.Right ?? (editable ? VcsWords.YourVersion : VcsWords.YourVersionReadOnly).Shown);
         bands = new DiffStrip(Bands, MergeSide.Left, Left, () => RollsBack, ignores: false,
-            (band, stage) => (stage ? $"{(HeldAt(band.Index) == true ? "Unstage" : "Stage")} change {band.Index + 1}" : $"Roll back change {band.Index + 1} to {named.Left}", null),
+            (band, stage) => (!stage ? VcsWords.RollBackChangeTo(band.Index + 1, Core.Words.Verbatim(named.Left))
+                : HeldAt(band.Index) == true ? VcsWords.UnstageChange(band.Index + 1) : VcsWords.StageChange(band.Index + 1), null),
             (band, stage, _) =>
             {
                 if (!stage)
@@ -88,10 +89,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
             }, AppActions.RollbackLines, band => HeldAt(band.Index), AppActions.Stage) { Width = 36 };
 
         Grid sides = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,*") };
-        Left.ReadOnlyWhy = Refusals.ReadOnly(named.Left);
-        Right.ReadOnlyWhy = editable ? null : Refusals.ReadOnly(named.Right);
-        sides.Children.Add(DiffLines.Title(named.Left, 0));
-        sides.Children.Add(DiffLines.Title(named.Right, 2));
+        Left.ReadOnlyWhy = Refusals.ReadOnly(Core.Words.Verbatim(named.Left));
+        Right.ReadOnlyWhy = editable ? null : Refusals.ReadOnly(Core.Words.Verbatim(named.Right));
+        sides.Children.Add(DiffLines.Title(Core.Words.Verbatim(named.Left), 0));
+        sides.Children.Add(DiffLines.Title(Core.Words.Verbatim(named.Right), 2));
         Grid.SetRow(Left, 1);
         Grid.SetRow(Right, 1);
         Grid.SetColumn(Right, 2);
@@ -100,15 +101,15 @@ public sealed class DiffView : DockPanel, IOwnKeys
         sides.Children.Add(Left);
         sides.Children.Add(Right);
         DiffLines.Divide(sides, new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto"), Children = { bands, hunkBoxes } }, 1);
-        leftNone = NoFilePane(Left, "New file");
-        rightNone = NoFilePane(Right, "Deleted file");
+        leftNone = NoFilePane(Left, VcsWords.NewFile);
+        rightNone = NoFilePane(Right, VcsWords.DeletedFile);
         sides.Children.Add(leftNone);
         sides.Children.Add(rightNone);
 
         count = new TextBlock();
-        settings = ToolButtons.Of(AppActions.DiffSettings, IconKeys.Settings, "Settings", _ => ShowSettings());
+        settings = ToolButtons.Of(AppActions.DiffSettings, IconKeys.Settings, VcsWords.DiffSettingsTip, _ => ShowSettings());
         settings.ContextMenu = SettingsMenu();
-        Button jump = ToolButtons.Of(IconKeys.Edit, ActionTips.Named("Jump to Source", KeyWords.Of(ListKeys.SourceKey)), AskForSource);
+        Button jump = ToolButtons.Of(IconKeys.Edit, ActionTips.Named(ActionTitles.DiffJumpToSource, KeyWords.Of(ListKeys.SourceKey)), AskForSource);
         jump.Name = AppActions.DiffJumpToSource;
         Children.Add(DiffLines.Bar(name, Step, count, [jump], settings));
         Find = new Editors.FindBar { [DockProperty] = Dock.Top };
@@ -287,15 +288,15 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>Asks to stage the changes or lines at the carets (<see cref="ChosenAtCarets"/>), or to unstage them where
     /// git's index holds every change they are of whole (Stage's keys, turning as the change's own button turns): why not,
     /// else null once asked.</summary>
-    public string? StageAtCarets(bool? stage = null)
+    public Words? StageAtCarets(bool? stage = null)
     {
         if (!Stages)
         {
-            return "Only a diff of the working tree against the last commit stages its changes";
+            return VcsWords.OnlyWorkingTreeStages;
         }
         if (ChosenAtCarets() is not { Count: > 0 } changes)
         {
-            return "No change here to stage";
+            return VcsWords.NoChangeToStage;
         }
         bool[] held = [.. ChangesAtCarets().Select(c => HeldAt(Hunks.ToList().IndexOf(c)) == true)];
         StageRequested?.Invoke(this, (changes, stage ?? !(held.Length > 0 && held.All(h => h))));
@@ -330,7 +331,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
                     boxedHunks.Add(index);
                 }
                 boxedHunks[used] = index;
-                ToolButtons.Tip(box, $"Include change {index + 1} in commit");
+                ToolButtons.Tip(box, VcsWords.IncludeChange(index + 1));
                 box.IsChecked = hunksTaken[index];
                 box.IsVisible = true;
                 Canvas.SetTop(box, top + ((line - box.Height) / 2));
@@ -379,7 +380,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     {
         if (opened || Find.IsVisible)
         {
-            Find.Attach(side, side == Left ? Right : Left, null, (side == Right && IsEditable ? null : Refusals.ReadOnly(side == Left ? named.Left : named.Right))?.Shown);
+            Find.Attach(side, side == Left ? Right : Left, null, (side == Right && IsEditable ? null : Refusals.ReadOnly(Core.Words.Verbatim(side == Left ? named.Left : named.Right)))?.Shown);
         }
     }
 
@@ -401,7 +402,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     public CodeEditor Keyed => Right.IsVisible ? Right : Left;
 
     /// <summary>A side's pane where its version has no such file: the side's ground, saying so, no line taken for its text.</summary>
-    private static Border NoFilePane(CodeEditor side, string words)
+    private static Border NoFilePane(CodeEditor side, Words words)
     {
         Border pane = new() { Child = new ToolWindows.EmptyState(words), IsVisible = false };
         pane.Bind(Border.BackgroundProperty, side.GetResourceObservable(TokenKeys.Editor_Background));
@@ -463,7 +464,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     public bool RollsBack => IsEditable || putsBackOnDisk is not null;
 
     /// <summary>Why no change of the diff can be put back: its file's side is a version of its own.</summary>
-    public Words? WhyNotRollBack => RollsBack ? null : Refusals.ReadOnly(named.Right);
+    public Words? WhyNotRollBack => RollsBack ? null : Refusals.ReadOnly(Core.Words.Verbatim(named.Right));
 
     /// <summary>The copy of a file not open takes its text from disk (<paramref name="text"/>, null where it can't be read)
     /// where that differs, after something wrote it: a change put back, its Undo, another program.</summary>
@@ -532,23 +533,23 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>Puts one difference back as the other side has it: an edit of the open file its Undo takes back, or written to
     /// a file not open (<see cref="PutsBackOnDisk"/>), the copy taking it. Null once put back, else why not (a version of its
     /// own, edited since the differences were found, which may have moved it, or the write refused).</summary>
-    public async Task<string?> RevertAsync(DiffHunk hunk)
+    public async Task<Words?> RevertAsync(DiffHunk hunk)
     {
         if (WhyNotRollBack is { } readOnly)
         {
-            return readOnly.Shown;
+            return readOnly;
         }
         TextSnapshot compared = shown.Text;
         if (!ReferenceEquals(Right.Document.Snapshot, compared) || !Hunks.Contains(hunk))
         {
-            return "The file changed since its differences were found: roll the change back again";
+            return VcsWords.ChangedSinceFound;
         }
         TextEdit edit = shown.Restore(hunk);
         if (!IsEditable)
         {
-            if (await putsBackOnDisk!(compared, edit, $"change {Hunks.ToList().IndexOf(hunk) + 1}") is { } refused)
+            if (await putsBackOnDisk!(compared, edit, VcsWords.ChangeNumber(Hunks.ToList().IndexOf(hunk) + 1).Shown) is { } refused)
             {
-                return refused;
+                return Core.Words.Verbatim(refused);
             }
             // The copy shows what was written, unless it took the disk's text meanwhile.
             if (!ReferenceEquals(Right.Document.Snapshot, compared))
@@ -580,11 +581,11 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>Rollback Lines in the diff: the change at the caret of the side with the keys (the file's, unless the last
     /// commit's has them) put back as the other side has it, once the differences are of the file's text as it is now.
     /// What came of it, in words.</summary>
-    public async Task<(bool RolledBack, string Said)> RollBackAtCaretAsync()
+    public async Task<(bool RolledBack, Words Said)> RollBackAtCaretAsync()
     {
         if (WhyNotRollBack is { } readOnly)
         {
-            return (false, readOnly.Shown);
+            return (false, readOnly);
         }
         bool head = Left.IsKeyboardFocusWithin;
         // Typed in just before, the differences shown are of an older text, whose changes may stand elsewhere now.
@@ -594,18 +595,18 @@ public sealed class DiffView : DockPanel, IOwnKeys
         }
         if (away is not null)
         {
-            return (false, "The diff was closed");
+            return (false, VcsWords.DiffClosed);
         }
         if ((head ? shown.HeadHunkAt(Left.CaretPosition.Line) : shown.HunkAt(Right.CaretPosition.Line)) is not { } hunk)
         {
             return (false, NoChangeHere);
         }
         int index = Hunks.ToList().IndexOf(hunk) + 1;
-        return await RevertAsync(hunk) is { } refused ? (false, refused) : (true, $"Rolled back change {index} to {named.Left}");
+        return await RevertAsync(hunk) is { } refused ? (false, refused) : (true, VcsWords.RolledBackChange(index, Core.Words.Verbatim(named.Left)));
     }
 
     /// <summary>What Rollback Lines says with no change at the caret.</summary>
-    public const string NoChangeHere = "No change here to roll back";
+    public static Words NoChangeHere => VcsWords.NoChangeHere;
 
     /// <summary>What a step past the file's last difference, or before its first, does instead of going round: true where it
     /// went to another file's (the Commit window's next or previous changed file); null, or false, to go round.</summary>
@@ -713,16 +714,17 @@ public sealed class DiffView : DockPanel, IOwnKeys
         for (int i = 0; i < Hunks.Count; i++)
         {
             DiffHunk hunk = Hunks[i];
-            string where = hunk.OldCount == 0 ? $"{Lines(hunk.NewStart, hunk.NewCount)} of {named.Right} added"
-                : hunk.NewCount == 0 ? $"{Lines(hunk.OldStart, hunk.OldCount)} of {named.Left} removed"
-                : $"{Lines(hunk.OldStart, hunk.OldCount)} of {named.Left} changed to {Lines(hunk.NewStart, hunk.NewCount)} of {named.Right}";
-            text.Append("\n\nChange ").Append(i + 1).Append(" of ").Append(Hunks.Count).Append(": ").Append(where);
+            (Words headSide, Words fileSide) = (Core.Words.Verbatim(named.Left), Core.Words.Verbatim(named.Right));
+            Words where = hunk.OldCount == 0 ? VcsWords.LinesAdded(Lines(hunk.NewStart, hunk.NewCount), fileSide)
+                : hunk.NewCount == 0 ? VcsWords.LinesRemoved(Lines(hunk.OldStart, hunk.OldCount), headSide)
+                : VcsWords.LinesChanged(Lines(hunk.OldStart, hunk.OldCount), headSide, Lines(hunk.NewStart, hunk.NewCount), fileSide);
+            text.Append("\n\n").Append(VcsWords.ChangeOfCount(i + 1, Hunks.Count, where).Shown);
             Append(left, hunk.OldStart, hunk.OldCount, "- ");
             Append(right, hunk.NewStart, hunk.NewCount, "+ ");
         }
         return text.ToString();
 
-        static string Lines(int start, int count) => count == 1 ? $"Line {start + 1}" : $"Lines {start + 1} to {start + count}";
+        static Words Lines(int start, int count) => count == 1 ? VcsWords.LineNumber(start + 1) : VcsWords.LineRange(start + 1, start + count);
 
         void Append(TextSnapshot side, int start, int count, string mark)
         {
@@ -736,12 +738,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     private void Count()
     {
-        string lines = highlighting == DiffHighlighting.None ? "Differences highlighting is off" : Hunks.Count switch
-        {
-            0 => "No differences",
-            1 => "1 difference",
-            _ => $"{Numbers.Said(Hunks.Count)} differences",
-        };
+        string lines = (highlighting == DiffHighlighting.None ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count)).Shown;
         string[] besides = [.. new[] { separators, note }.OfType<string>()];
         count.Text = besides.Length == 0 ? lines : string.Join("; ", Hunks.Count == 0 && highlighting != DiffHighlighting.None ? besides : [lines, .. besides]);
     }
@@ -785,14 +782,15 @@ public sealed class DiffView : DockPanel, IOwnKeys
     }
 
     /// <summary>Highlighting Differences' ways, as the diff's Settings and Settings' Version Control page name them.</summary>
-    public static readonly IReadOnlyList<(DiffHighlighting Value, string Name)> HighlightingWays =
-        [(DiffHighlighting.Lines, "Lines"), (DiffHighlighting.Words, "Words"), (DiffHighlighting.Characters, "Characters"), (DiffHighlighting.None, "None")];
+    public static readonly IReadOnlyList<(DiffHighlighting Value, Words Name)> HighlightingWays =
+        [(DiffHighlighting.Lines, VcsWords.HighlightLines), (DiffHighlighting.Words, VcsWords.HighlightWordsWay), (DiffHighlighting.Characters, VcsWords.HighlightCharacters),
+            (DiffHighlighting.None, VcsWords.HighlightNone)];
 
     /// <summary>The diff's settings: Highlighting Differences, the way in use ticked.</summary>
     private ContextMenu SettingsMenu()
     {
-        List<Control> items = [ToolWindows.ListMenus.Heading("Highlighting Differences")];
-        foreach ((DiffHighlighting way, string title) in HighlightingWays)
+        List<Control> items = [ToolWindows.ListMenus.Heading(VcsWords.HighlightingDifferences)];
+        foreach ((DiffHighlighting way, Words title) in HighlightingWays)
         {
             items.Add(MenuChoice.Of(title, way == highlighting, () => Highlighting = way));
         }

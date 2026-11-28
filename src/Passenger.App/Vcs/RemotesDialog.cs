@@ -4,6 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
@@ -18,7 +20,7 @@ public sealed class RemotesDialog : IdeWindow
     private readonly Func<RemoteInfo, Task> remove;
     private readonly ObservableCollection<RemoteInfo> rows = [];
     private readonly ListBox list;
-    private readonly ToolWindows.EmptyState empty = new("No remotes: Add Remote… adds one") { IsVisible = false };
+    private readonly ToolWindows.EmptyState empty = new(VcsWords.NoRemotes) { IsVisible = false };
     private readonly Button editButton;
     private readonly Button removeButton;
     private int reads;
@@ -31,7 +33,7 @@ public sealed class RemotesDialog : IdeWindow
         this.read = read;
         this.edit = edit;
         this.remove = remove;
-        Title = "Remotes";
+        this[ShownWords.TitleProperty] = VcsWords.RemotesTitle;
         Width = DialogWidths.Wide;
         Height = 360;
         MinWidth = 480;
@@ -42,9 +44,9 @@ public sealed class RemotesDialog : IdeWindow
         list.SelectionChanged += (_, _) => UpdateButtons();
         ListKeys.Act(list, new ListActs { Open = () => Run(EditChosenAsync) });
         Border table = new() { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = new Panel { Children = { list, empty } } };
-        AddButton = ActionButton("Add Remote…", () => Run(() => AfterAsync(edit(null))));
-        editButton = ActionButton("Edit Remote…", () => Run(EditChosenAsync));
-        removeButton = ActionButton("Remove Remote…", () => Run(async () =>
+        AddButton = ActionButton(VcsWords.AddRemoteButton, () => Run(() => AfterAsync(edit(null))));
+        editButton = ActionButton(VcsWords.EditRemoteButton, () => Run(EditChosenAsync));
+        removeButton = ActionButton(VcsWords.RemoveRemoteButton, () => Run(async () =>
         {
             if (list.SelectedItem is RemoteInfo chosen)
             {
@@ -64,9 +66,9 @@ public sealed class RemotesDialog : IdeWindow
             Classes = { StyleClasses.Muted },
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, Gaps.Wide),
-            Text = "Each remote is another copy of the repository that this one fetches branches from and pushes them to, by its name.",
+            [ShownWords.TextProperty] = VcsWords.RemotesAbout,
         };
-        Button close = new() { Content = "Close", IsCancel = true };
+        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsCancel = true };
         close.Click += (_, _) => Close();
         Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { about, actions, table } }, DialogFooter.Bar(DialogFooter.Listed(close)));
         Opened += (_, _) =>
@@ -95,7 +97,8 @@ public sealed class RemotesDialog : IdeWindow
 
     /// <summary>How each remote's row reads: its name, then its URL, masked as everywhere.</summary>
     public static string Said(RemoteInfo remote) =>
-        remote.PushUrl is { } push && push != remote.Url ? $"{VcsController.UrlShown(remote.Url)} (pushes to {VcsController.UrlShown(push)})" : VcsController.UrlShown(remote.Url);
+        remote.PushUrl is { } push && push != remote.Url
+            ? VcsWords.PushesTo(Words.Verbatim(VcsController.UrlShown(remote.Url)), Words.Verbatim(VcsController.UrlShown(push))).Shown : VcsController.UrlShown(remote.Url);
 
     /// <summary>Reads the remotes again, the one chosen kept by its name.</summary>
     public async Task ReadAsync()
@@ -135,7 +138,7 @@ public sealed class RemotesDialog : IdeWindow
 
     private void UpdateButtons()
     {
-        string? none = list.SelectedItem is null ? "Choose a remote first" : null;
+        Words? none = list.SelectedItem is null ? VcsWords.ChooseRemoteFirst : null;
         ToolButtons.Grey(editButton, none);
         ToolButtons.Grey(removeButton, none);
     }
@@ -153,10 +156,10 @@ public sealed class RemotesDialog : IdeWindow
         });
     }
 
-    private static Button ActionButton(string label, Action run)
+    private static Button ActionButton(Words label, Action run)
     {
         // The column's buttons one width, the widest's.
-        Button button = new() { Content = label, MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Stretch };
+        Button button = new() { [ShownWords.ContentProperty] = label, MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Stretch };
         button.Click += (_, _) => run();
         return button;
     }

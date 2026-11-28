@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Vcs;
@@ -89,8 +90,8 @@ public static class DiffLines
             VerticalAlignment = VerticalAlignment.Center,
         };
         start.Children.AddRange(tools);
-        start.Children.Add(ToolButtons.Of(IconKeys.ArrowUp, ActionTips.Named("Previous Difference", StepKeysShown(-1)), () => step(-1)));
-        start.Children.Add(ToolButtons.Of(IconKeys.ArrowDown, ActionTips.Named("Next Difference", StepKeysShown(1)), () => step(1)));
+        start.Children.Add(ToolButtons.Of(IconKeys.ArrowUp, ActionTips.Named(VcsWords.PreviousDifference, StepKeysShown(-1)), () => step(-1)));
+        start.Children.Add(ToolButtons.Of(IconKeys.ArrowDown, ActionTips.Named(VcsWords.NextDifference, StepKeysShown(1)), () => step(1)));
         start.Children.Add(new TextBlock { Classes = { StyleClasses.Strong }, Text = name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) });
         status.VerticalAlignment = VerticalAlignment.Center;
         status.Margin = new Thickness(Gaps.Wide, 0);
@@ -110,9 +111,9 @@ public static class DiffLines
     }
 
     /// <summary>What a pane shows, over it in its column, ending in an ellipsis where it has no room.</summary>
-    public static Control Title(string text, int column)
+    public static Control Title(Words text, int column)
     {
-        TextBlock label = new() { Classes = { StyleClasses.Caption }, Text = text, Margin = new Thickness(Gaps.Wide, Gaps.Tight), TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock label = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = text, Margin = new Thickness(Gaps.Wide, Gaps.Tight), TextTrimming = TextTrimming.CharacterEllipsis };
         label.Classes.Add(StyleClasses.Muted);
         Grid.SetColumn(label, column);
         return label;

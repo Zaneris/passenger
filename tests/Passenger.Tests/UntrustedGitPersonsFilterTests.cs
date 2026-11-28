@@ -142,7 +142,7 @@ public sealed class UntrustedGitPersonsFilterTests : IDisposable
         using (WorkspaceTrust.Ask(tree))
         {
             Git git = await OpenAsync(tree);
-            Assert.Equal(Why, await git.WhyNotCheckedOutAsync("pictured"));
+            Assert.Equal(Why, (await git.WhyNotCheckedOutAsync("pictured"))?.English);
             GitResult checkedOut = await git.CheckoutAsync("pictured");
             Assert.Equal((false, Why), (checkedOut.Succeeded, checkedOut.Message));
             Assert.Equal("main", await git.BranchAsync());
@@ -160,7 +160,7 @@ public sealed class UntrustedGitPersonsFilterTests : IDisposable
             Assert.True((await git.CheckoutAsync("main")).Succeeded, "The checkout back to main failed");
 
             StashInfo stash = Assert.Single(await git.StashesAsync());
-            Assert.Equal(Why, await git.WhyNotUnstashedAsync(stash));
+            Assert.Equal(Why, (await git.WhyNotUnstashedAsync(stash))?.English);
             GitResult applied = await git.UnstashAsync(stash, pop: true);
             Assert.Equal((false, Why), (applied.Succeeded, applied.Message));
             Assert.Equal("one\n", File.ReadAllText(picture));
@@ -171,7 +171,7 @@ public sealed class UntrustedGitPersonsFilterTests : IDisposable
             IReadOnlyList<FileChange> changes = (await git.StatusAsync()).Changes;
             FileChange changed = changes.Single(c => c.Path == picture);
             Assert.Equal(Why, changed.Unfiltered?.English);
-            Assert.Equal(Why, await git.WhyNotStashedAsync());
+            Assert.Equal(Why, (await git.WhyNotStashedAsync())?.English);
             GitResult stashed = await git.StashAsync("Both set aside");
             Assert.Equal((false, Why), (stashed.Succeeded, stashed.Message));
             Assert.Single(await git.StashesAsync());

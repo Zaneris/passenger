@@ -19,9 +19,6 @@ public sealed class VcsController : IDisposable
     /// <summary>How long typing pauses before an annotated file is blamed again: a git each time, so longer.</summary>
     private static readonly TimeSpan BlameDelay = TimeSpan.FromMilliseconds(500);
 
-    public const string Busy = "Git is still busy with the last change";
-
-
     /// <summary>What a commit's work is held under, which the Commit window's button starts and no action names.</summary>
     public const string Committing = "vcs.commit";
 
@@ -118,7 +115,7 @@ public sealed class VcsController : IDisposable
     public bool GitMissing { get; private set; }
 
     /// <summary>What is said where Git is asked for and the window has none: why git cannot read one, where it cannot.</summary>
-    public string NoRepository => (Refused ?? Refusals.NoRepository).Shown;
+    public Words NoRepository => Refused ?? Refusals.NoRepository;
 
     /// <summary>Why nothing goes to a remote or comes from one (Push, Fetch, Update Project, a branch's Update and Push…, a
     /// remote's branch deleted): the repository is in a folder not trusted, where git reaches no remote, as it could not
@@ -128,19 +125,19 @@ public sealed class VcsController : IDisposable
     /// <summary>Why Rollback cannot put <paramref name="changes"/> back: in a folder not trusted, git would write out one it
     /// stores through a filter, which runs only once the folder is trusted (<see cref="FileChange.Unfiltered"/>), as the last
     /// status read them; null where it can. A file added or unversioned is put back without git writing it.</summary>
-    public string? WhyNotRollback(IReadOnlyList<FileChange> changes) =>
-        changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added)).Select(c => c.Unfiltered?.English).FirstOrDefault(why => why is not null);
+    public Words? WhyNotRollback(IReadOnlyList<FileChange> changes) =>
+        changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added)).Select(c => c.Unfiltered).FirstOrDefault(why => why is not null);
 
     /// <summary>Why the changes cannot be stashed: in a folder not trusted, git would store one it stores through a filter,
     /// and write it out again from the head, as the last status read them; null where they can be.</summary>
-    public string? WhyNotStash => Changes.Select(c => c.Unfiltered?.English).FirstOrDefault(why => why is not null);
+    public Words? WhyNotStash => Changes.Select(c => c.Unfiltered).FirstOrDefault(why => why is not null);
 
     /// <summary>Why a branch cannot be checked out by its name (a local one, or a remote's one would be made from): in a
     /// folder not trusted, git would write out a file it stores through a filter; null where it can.</summary>
-    public async Task<string?> WhyNotCheckoutAsync(string branch) => git is { } repository ? await repository.WhyNotCheckedOutAsync(branch) : null;
+    public async Task<Words?> WhyNotCheckoutAsync(string branch) => git is { } repository ? await repository.WhyNotCheckedOutAsync(branch) : null;
 
     /// <summary><see cref="WhyNotCheckoutAsync"/> of the branches panel's Checkout (<see cref="CheckoutRefAsync"/>).</summary>
-    public async Task<string?> WhyNotCheckoutRefAsync(BranchInfo branch, IReadOnlyList<BranchInfo> all)
+    public async Task<Words?> WhyNotCheckoutRefAsync(BranchInfo branch, IReadOnlyList<BranchInfo> all)
     {
         if (git is not { } repository)
         {
@@ -148,7 +145,7 @@ public sealed class VcsController : IDisposable
         }
         if (branch.CheckedOutElsewhere is { } worktree)
         {
-            return Refusals.InWorktree(branch.Name, worktree).Shown;
+            return Refusals.InWorktree(branch.Name, worktree);
         }
         string? local = branch.Kind == RefKind.Local ? branch.Name : branch.Kind == RefKind.Remote ? LocalOf(branch, all) : null;
         return local is not null ? await repository.WhyNotCheckedOutAsync(local) : await repository.WhyNotSwitchedAsync(branch.Ref.FullName);
@@ -156,7 +153,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Why a stash cannot be applied: in a folder not trusted, git would write out a file it stores through a
     /// filter; null where it can.</summary>
-    public async Task<string?> WhyNotUnstashAsync(StashInfo stash) => git is { } repository ? await repository.WhyNotUnstashedAsync(stash) : null;
+    public async Task<Words?> WhyNotUnstashAsync(StashInfo stash) => git is { } repository ? await repository.WhyNotUnstashedAsync(stash) : null;
 
     /// <summary>The open folder, whose working tree each read looks for again while the window has none (git refused it,
     /// is not installed, or found none: one made since, by git init in a terminal or a clone, is taken), and a read after
@@ -266,7 +263,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>What happened, for the status bar: what is under way (a push), and each operation's outcome in the words
     /// it returns them in (a commit made, a push refused and git's reason).</summary>
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     /// <summary>A commit, an update, a rollback, a stash or a change of branch is running. Another is refused until it
     /// ends, since git's index lock would fail it halfway (a double-click on Commit).</summary>
@@ -287,12 +284,12 @@ public sealed class VcsController : IDisposable
     /// is not run.</summary>
     public Func<Working?, CancellationToken, Task<Words?>>? SaveFirst { get; set; }
 
-    private async Task<string?> SavedFirstAsync(Working? work = null) =>
-        SaveFirst is { } save && await save(work, work?.Stopping ?? CancellationToken.None) is { } unsaved ? unsaved.English : null;
+    private async Task<Words?> SavedFirstAsync(Working? work = null) =>
+        SaveFirst is { } save ? await save(work, work?.Stopping ?? CancellationToken.None) : null;
 
     /// <summary>Names what an operation does to the files, for Local History, by its activity's name (Git checkout,
     /// Rollback, Update from VCS): what it changes is kept under that name until the hold is disposed.</summary>
-    public Func<string, IDisposable?>? Activity { get; set; }
+    public Func<Words, IDisposable?>? Activity { get; set; }
 
     /// <summary>Has Local History read the files a Git operation is about to write (a checkout's, an update's, a stash's, a
     /// resolution's, a rollback's: <see cref="Git.Writing"/>) as they stand, so what it writes over each is kept as a change
@@ -304,7 +301,7 @@ public sealed class VcsController : IDisposable
     /// <summary>Moves the files an operation takes away that git has nothing of (a rollback's unversioned files) to the
     /// Trash, as one command of Undo named as the operation, which brings them back: each that stayed, saying why. With
     /// none, they stay, said so.</summary>
-    public Func<string, IReadOnlyList<string>, Task<IReadOnlyList<string>>>? MoveToTrash { get; set; }
+    public Func<Words, IReadOnlyList<string>, Task<IReadOnlyList<Words>>>? MoveToTrash { get; set; }
 
     /// <summary>Done once the folder last opened is known to be in a working tree or not, so a question asked straight
     /// after a folder opens waits for that rather than hearing there is none.</summary>
@@ -336,11 +333,11 @@ public sealed class VcsController : IDisposable
         await RefreshAsync();
         if (generation == opened && Refused is { } refused)
         {
-            Message?.Invoke(this, refused.Shown);
+            Message?.Invoke(this, refused);
         }
         else if (generation == opened && found.WorkTreeNamed is { } named && git is { } repository)
         {
-            Message?.Invoke(this, $"Git works on {repository.Root} alone while it is not trusted: the repository's settings name its working tree at {named}");
+            Message?.Invoke(this, VcsWords.WorksAloneUntrusted(Words.Verbatim(repository.Root), Words.Verbatim(named)));
         }
     }
 
@@ -445,12 +442,12 @@ public sealed class VcsController : IDisposable
         UiThread.Check();
         if (WhyNotCreate is { } why)
         {
-            return Report(false, why.Shown);
+            return Report(false, why);
         }
         string folder = lookIn!;
         string ignore = Path.Join(folder, ".gitignore");
         bool ignoring = Path.Exists(ignore);
-        if (!Begin(AppActions.CreateRepository, ignoring ? Creating : "Writing .gitignore…", out Working? work))
+        if (!Begin(AppActions.CreateRepository, ignoring ? VcsWords.CreatingRepository : VcsWords.WritingGitIgnore, out Working? work))
         {
             return Report(false, UnderWay(AppActions.CreateRepository));
         }
@@ -465,7 +462,7 @@ public sealed class VcsController : IDisposable
             wrote = written.Count > 0;
             unwritten = refused;
         }
-        work?.Say(Creating);
+        work?.Say(VcsWords.CreatingRepository);
         GitResult init = await Git.InitAsync(folder);
         if (!init.Succeeded)
         {
@@ -473,16 +470,13 @@ public sealed class VcsController : IDisposable
             {
                 Unwrite(ignore);
             }
-            return Report(false, $"No Git repository was created: {init.Message}");
+            return Report(false, VcsWords.NoRepositoryCreated(init.Said));
         }
         await OpenAsync(folder);
-        string created = $"Created a Git repository in {Path.GetFileName(folder)}";
+        Words named = Words.Verbatim(Path.GetFileName(folder));
         return git is null ? Report(false, NoRepository)
-            : Report(true, unwritten is null ? created : $"{created}, with no .gitignore: {unwritten}");
+            : Report(true, unwritten is null ? VcsWords.CreatedRepository(named) : VcsWords.CreatedRepositoryNoIgnore(named, Words.Verbatim(unwritten)));
     }
-
-    /// <summary>Create Git Repository's stage as git makes the repository.</summary>
-    private const string Creating = "Creating the Git repository…";
 
     /// <summary>Takes away the .gitignore Create Git Repository wrote for a repository git could not make.</summary>
     private static void Unwrite(string path)
@@ -599,7 +593,7 @@ public sealed class VcsController : IDisposable
         MergeState? merge = null;
         UInt128? refs = null;
         (int Ahead, int Behind)? divergence = null;
-        string? failure = null;
+        Words? failure = null;
         long begun = 0;
         try
         {
@@ -612,7 +606,7 @@ public sealed class VcsController : IDisposable
         }
         catch (InvalidOperationException failed)
         {
-            failure = failed.Message;
+            failure = RefusedException.Of(failed);
         }
         if (readHeld is { } held)
         {
@@ -970,7 +964,7 @@ public sealed class VcsController : IDisposable
             BlameLine line = lines[i];
             bool first = i == 0 || lines[i - 1].Hash != line.Hash;
             string author = line.Author.Length > 14 ? line.Author[..14] : line.Author;
-            labels.Add(!first ? null : line.IsCommitted ? $"{line.Time.ToLocalTime():yyyy-MM-dd} {author}" : "Not committed yet");
+            labels.Add(!first ? null : line.IsCommitted ? $"{line.Time.ToLocalTime():yyyy-MM-dd} {author}" : VcsWords.NotCommittedYet.Shown);
         }
         return labels;
     }
@@ -981,7 +975,7 @@ public sealed class VcsController : IDisposable
     public Words? WhyNotCommit(bool anyChosen, string message, bool amend, IReadOnlyList<FileChange>? chosen = null) =>
         Conflicts.Count > 0 ? Refusals.CommitWithConflicts
         // Stopped for conflicts, a commit of its own would go beside the rebase's; a step that stops it (an edit) asks for one.
-        : Merge.Operation is MergeOperation.Rebase && Merge.Stop is null ? $"{Merge.UnderWay?.English}: Continue Rebase commits what is resolved and goes on, or Abort Rebase ends it"
+        : Merge.Operation is MergeOperation.Rebase && Merge.Stop is null ? VcsWords.CommitDuringRebase(Merge.UnderWay ?? Words.Verbatim(string.Empty))
         // A merge's commit finishes it even when it changed no file (every conflict resolved as HEAD had it).
         : !anyChosen && !amend && !Merge.CommitsWhole ? Refusals.NoFilesChosenToCommit
         : chosen?.Select(c => c.Uncommittable).FirstOrDefault(why => why is not null) is { } uncommittable ? uncommittable
@@ -1003,10 +997,10 @@ public sealed class VcsController : IDisposable
         }
         if (((push ? WhyNotRemote : null) ?? WhyNotCommit(chosen.Count > 0, message, amend, chosen)) is { } refused)
         {
-            return new CommitResult(Report(false, refused.Shown), null, null);
+            return new CommitResult(Report(false, refused), null, null);
         }
         bool merging = Merge.CommitsWhole && !amend;
-        if (!Begin(Committing, $"Committing {Plural.Of(chosen.Count, "file")}…", out Working? work))
+        if (!Begin(Committing, VcsWords.CommittingFiles(chosen.Count), out Working? work))
         {
             return new CommitResult(Report(false, UnderWay(Committing)), null, null);
         }
@@ -1039,23 +1033,13 @@ public sealed class VcsController : IDisposable
                 : await repository.CommitAsync(paths, message, amend, merging, excluded, given, signer.Asker, partial);
             if (Failed(commit, given, setup) is { } unmade)
             {
-                VcsOutcome failed = Report(false, first is null ? unmade : $"The moves were committed as {first.Short}, but not the rest: {unmade}");
+                VcsOutcome failed = Report(false, first is null ? unmade : VcsWords.MovesCommittedNotRest(Words.Verbatim(first.Short), unmade));
                 await RefreshAsync();
                 return new CommitResult(failed, null, null);
             }
             CommitInfo? made = await repository.HeadAsync();
-            int count = chosen.Count;
-            string committed = count switch
-            {
-                0 => "Committed",
-                1 => "1 file committed",
-                _ => $"{Numbers.Said(count)} files committed",
-            };
-            if (moved.Count > 0)
-            {
-                committed = $"{Plural.Of(moved.Count, "move")} committed, then {committed}";
-            }
-            VcsOutcome done = Report(true, $"{committed}: {ChildResult.FirstLineOf(message)}");
+            Words firstLine = Words.Verbatim(ChildResult.FirstLineOf(message));
+            VcsOutcome done = Report(true, moved.Count > 0 ? VcsWords.CommittedMovesFirst(moved.Count, chosen.Count, firstLine) : VcsWords.Committed(chosen.Count, firstLine));
             await RefreshAsync();
             return new CommitResult(done, made, null) { Moves = first };
         }, refused => new CommitResult(refused, null, null));
@@ -1067,7 +1051,7 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>Why a commit failed in the person's words (its signing's, where it was to be signed); null once it was made.</summary>
-    private static string? Failed(GitResult commit, CommitSigning given, SigningSetup setup)
+    private static Words? Failed(GitResult commit, CommitSigning given, SigningSetup setup)
     {
         commit = commit with { Output = ContainerSecrets.InSaid(commit.Output), Error = ContainerSecrets.InSaid(commit.Error) };
         if (commit.Succeeded)
@@ -1075,9 +1059,9 @@ public sealed class VcsController : IDisposable
             return null;
         }
         bool signs = given.Sign ?? setup.Signs;
-        return !signs ? commit.Message
-            : commit.Unanswered is { } unanswered ? SigningFailure.Unsigned(commit.Why ?? unanswered).English
-            : SigningFailure.Of(commit.Error, setup)?.English ?? commit.Message;
+        return !signs ? commit.Said
+            : commit.Unanswered is { } unanswered ? SigningFailure.Unsigned(commit.Why ?? Words.Verbatim(unanswered))
+            : SigningFailure.Of(commit.Error, setup) ?? commit.Said;
     }
 
     /// <summary>The chosen files' moves, each where it was and where it is: those of renamed files chosen whole.</summary>
@@ -1111,9 +1095,9 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Push, $"Pushing {Branch}…", out Working? work, stoppable: true))
+        if (!Begin(AppActions.Push, VcsWords.PushingBranch(Words.Verbatim(Branch ?? string.Empty)), out Working? work, stoppable: true))
         {
             return Report(false, UnderWay(AppActions.Push));
         }
@@ -1123,9 +1107,9 @@ public sealed class VcsController : IDisposable
         {
             if (await repository.BranchAsync() is not { } branch)
             {
-                return Report(false, "A detached head has no branch to push");
+                return Report(false, VcsWords.DetachedNoPush);
             }
-            (remote, string? refused) = await RemoteForAsync(repository, branch, ask);
+            (remote, Words? refused) = await RemoteForAsync(repository, branch, ask);
             if (refused is not null)
             {
                 return Report(false, refused);
@@ -1133,18 +1117,18 @@ public sealed class VcsController : IDisposable
         }
         if (await RemoteAsync(work, (stopping, asker) => repository.PushAsync(remote, stopping, asker)) is not { } pushed)
         {
-            return Report(false, "Push stopped");
+            return Report(false, VcsWords.PushStopped);
         }
-        return Report(pushed.Succeeded, pushed.Succeeded ? $"Pushed {Branch}" : $"Push failed: {pushed.Message}");
+        return Report(pushed.Succeeded, pushed.Succeeded ? VcsWords.PushedBranch(Words.Verbatim(Branch ?? string.Empty)) : VcsWords.PushFailed(pushed.Said));
     }
 
     /// <summary>Asks which of several remotes to take, given the question's words ("Push feature to") and the remotes; null
     /// once the person gives up. The window's, unset with none to ask in.</summary>
-    public Func<string, IReadOnlyList<string>, Task<string?>>? ChooseRemote { get; set; }
+    public Func<Words, IReadOnlyList<string>, Task<string?>>? ChooseRemote { get; set; }
 
     /// <summary>Where a branch that tracks no remote's branch is pushed: the only remote, or the one the person chooses of
     /// several; else why it is not pushed.</summary>
-    private async Task<(string? Remote, string? Refused)> RemoteForAsync(Git repository, string branch, bool ask)
+    private async Task<(string? Remote, Words? Refused)> RemoteForAsync(Git repository, string branch, bool ask)
     {
         IReadOnlyList<string> remotes = await repository.RemotesAsync();
         if (remotes is [string only])
@@ -1153,13 +1137,13 @@ public sealed class VcsController : IDisposable
         }
         if (remotes.Count == 0)
         {
-            return (null, $"No remote to push {branch} to: the repository has none");
+            return (null, VcsWords.NoRemoteToPush(Words.Verbatim(branch)));
         }
         if (!ask || ChooseRemote is not { } choose)
         {
-            return (null, $"{branch} tracks no remote's branch, and there are {Numbers.Said(remotes.Count)} remotes to push it to ({string.Join(", ", remotes)}): Push… in the window asks which");
+            return (null, VcsWords.SeveralRemotesToPush(Words.Verbatim(branch), remotes.Count, Words.Verbatim(string.Join(", ", remotes))));
         }
-        return await choose($"Push {branch} to", remotes) is { } chosen ? (chosen, null) : (null, $"{branch} was not pushed: no remote was chosen");
+        return await choose(VcsWords.PushBranchTo(Words.Verbatim(branch)), remotes) is { } chosen ? (chosen, null) : (null, VcsWords.NotPushedNoRemote(Words.Verbatim(branch)));
     }
 
     /// <summary>Update Project: the upstream fetched, then its commits brought in as the person's git config says (merged
@@ -1174,13 +1158,13 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
         if (Conflicts.Count > 0)
         {
-            return Report(false, "Unmerged files detected. These conflicts must be resolved before update.");
+            return Report(false, VcsWords.UnmergedBeforeUpdate);
         }
-        if (!Begin(AppActions.UpdateProject, $"Updating {Branch}…", out Working? work, stoppable: true))
+        if (!Begin(AppActions.UpdateProject, VcsWords.UpdatingBranch(Words.Verbatim(Branch ?? string.Empty)), out Working? work, stoppable: true))
         {
             return Report(false, UnderWay(AppActions.UpdateProject));
         }
@@ -1189,20 +1173,20 @@ public sealed class VcsController : IDisposable
         {
             if (await repository.BranchAsync() is not { } branch)
             {
-                return Report(false, "A detached head has no branch to update");
+                return Report(false, VcsWords.DetachedNoUpdate);
             }
             if (await repository.UpstreamAsync() is not { } upstream)
             {
-                return Report(false, Refusals.Untracked(branch).Shown);
+                return Report(false, Refusals.Untracked(Words.Verbatim(branch)));
             }
             // Stop ends the fetch alone: the merge or rebase after it is the tree's own, never left halfway.
             if (await RemoteAsync(work, repository.FetchUpstreamAsync) is not { } fetched)
             {
-                return Report(false, "Update stopped");
+                return Report(false, VcsWords.UpdateStopped);
             }
             if (!fetched.Succeeded)
             {
-                return Report(false, $"Update failed: {fetched.Message}");
+                return Report(false, VcsWords.UpdateFailed(fetched.Said));
             }
             if (await SavedFirstAsync(work) is { } unsaved)
             {
@@ -1211,43 +1195,42 @@ public sealed class VcsController : IDisposable
             UpdatePlan plan = await repository.UpdatePlanAsync(branch);
             (int ahead, int behind) = await repository.DivergenceAsync() ?? (0, 0);
             bool setAside = behind > 0 && await repository.HasTrackedChangesAsync();
-            work?.Say(plan.Rebase && ahead > 0 ? $"Rebasing {branch} onto {upstream}…" : $"Merging {upstream} into {branch}…");
+            work?.Say(plan.Rebase && ahead > 0 ? VcsWords.RebasingOnto(Words.Verbatim(branch), Words.Verbatim(upstream)) : VcsWords.MergingInto(Words.Verbatim(upstream), Words.Verbatim(branch)));
             // Named until Git is read again, so the folder watcher has heard of what it changed.
-            using IDisposable? named = Activity?.Invoke("Update from VCS");
+            using IDisposable? named = Activity?.Invoke(VcsWords.UpdateFromVcs);
             (Signer signer, SigningSetup setup) = await SignerAsync(repository, CommitSigning.AsConfigured);
             GitResult integrated = Unsigned(await repository.IntegrateAsync(plan, signer), setup);
             ReloadOpenFiles();
             await RefreshAsync();
-            if (Conflicted(Merge.Operation is MergeOperation.Rebase ? "Rebase stopped due to conflicts" : "Merged with conflicts") is { } stopped)
+            if (Conflicted(Merge.Operation is MergeOperation.Rebase ? VcsWords.RebaseStoppedConflicts : VcsWords.MergedWithConflicts) is { } stopped)
             {
                 return stopped;
             }
-            return Report(integrated.Succeeded, integrated.Succeeded ? Updated(branch, upstream, plan, ahead, behind, setAside) : $"Update failed: {integrated.Message}");
+            return Report(integrated.Succeeded, integrated.Succeeded ? Updated(branch, upstream, plan, ahead, behind, setAside) : VcsWords.UpdateFailed(integrated.Said));
         }, refused => refused);
     }
 
     /// <summary>What an update did, in its words: the commits brought in, merged or rebased onto where the branch had its
     /// own too (merged, saying why, where git's config says neither), and the uncommitted changes set aside and put back.</summary>
-    private static string Updated(string branch, string upstream, UpdatePlan plan, int ahead, int behind, bool setAside)
+    private static Words Updated(string branch, string upstream, UpdatePlan plan, int ahead, int behind, bool setAside)
     {
-        string commits = Plural.Of(behind, "commit");
-        string how = behind == 0 ? $"already up to date with {upstream}"
-            : ahead == 0 ? $"{commits} from {upstream}"
-            : plan.Rebase ? $"rebased onto {commits} from {upstream}"
-            : plan.Configured ? $"merged {commits} from {upstream}"
-            : $"merged {commits} from {upstream}, as pull.rebase is not set";
-        return $"Updated {branch}: {how}{(setAside ? "; local changes set aside and put back" : string.Empty)}";
+        (Words named, Words from, string aside) = (Words.Verbatim(branch), Words.Verbatim(upstream), setAside ? "true" : "false");
+        return behind == 0 ? VcsWords.UpToDate(named, from)
+            : ahead == 0 ? VcsWords.UpdatedFastForward(named, behind, from, aside)
+            : plan.Rebase ? VcsWords.UpdatedRebased(named, behind, from, aside)
+            : plan.Configured ? VcsWords.UpdatedMerged(named, behind, from, aside)
+            : VcsWords.UpdatedMergedUnset(named, behind, from, aside);
     }
 
     /// <summary>After an operation that can stop for conflicts: when it did, what it came to, told to the status bar
     /// with the files, and the Conflicts dialog asked for; null when it left none.</summary>
-    private VcsOutcome? Conflicted(string what)
+    private VcsOutcome? Conflicted(Words what)
     {
         if (Conflicts.Count == 0)
         {
             return null;
         }
-        VcsOutcome stopped = Report(false, $"{what}: {string.Join(", ", Conflicts.Select(c => git?.Relative(c.Path) ?? c.Name))}");
+        VcsOutcome stopped = Report(false, VcsWords.ConflictedFiles(what, Words.Verbatim(string.Join(", ", Conflicts.Select(c => git?.Relative(c.Path) ?? c.Name)))));
         ConflictsFound?.Invoke(this, EventArgs.Empty);
         return stopped;
     }
@@ -1261,17 +1244,17 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Fetch, "Fetching…", out Working? work, stoppable: true))
+        if (!Begin(AppActions.Fetch, VcsWords.FetchingAll, out Working? work, stoppable: true))
         {
             return Report(false, UnderWay(AppActions.Fetch));
         }
         using Working? held = work;
         GitResult? fetched = await RemoteAsync(work, repository.FetchAsync);
         await RefreshAsync();
-        return fetched is null ? Report(false, "Fetch stopped")
-            : Report(fetched.Succeeded, fetched.Succeeded ? "Fetched" : $"Fetch failed: {fetched.Message}");
+        return fetched is null ? Report(false, VcsWords.FetchStopped)
+            : Report(fetched.Succeeded, fetched.Succeeded ? VcsWords.FetchedAll : VcsWords.FetchFailed(fetched.Said));
     }
 
     /// <summary>One remote's branches fetched, from its menu in the branches panel.</summary>
@@ -1284,23 +1267,23 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Fetch, $"Fetching {remote}…", out Working? work, stoppable: true))
+        if (!Begin(AppActions.Fetch, VcsWords.FetchingRemote(Words.Verbatim(remote)), out Working? work, stoppable: true))
         {
             return Report(false, UnderWay(AppActions.Fetch));
         }
         using Working? held = work;
         GitResult? fetched = await RemoteAsync(work, (stopping, asker) => repository.FetchRemoteAsync(remote, stopping, asker));
         await RefreshAsync();
-        return fetched is null ? Report(false, "Fetch stopped")
-            : Report(fetched.Succeeded, fetched.Succeeded ? $"Fetched {remote}" : $"Fetch failed: {fetched.Message}");
+        return fetched is null ? Report(false, VcsWords.FetchStopped)
+            : Report(fetched.Succeeded, fetched.Succeeded ? VcsWords.FetchedRemote(Words.Verbatim(remote)) : VcsWords.FetchFailed(fetched.Said));
     }
 
     /// <summary>Begins an operation's work in the window, saying its first stage: false when one of its kind is under way
     /// already. Only what goes to a remote is <paramref name="stoppable"/>: Stop ends git there, which leaves the tree
     /// as it was, where ending a change to the tree could leave it halfway.</summary>
-    private bool Begin(string id, string stage, out Working? work, bool stoppable = false)
+    private bool Begin(string id, Words stage, out Working? work, bool stoppable = false)
     {
         work = Work?.Begin(id, stage, stoppable);
         return Work is null || work is not null;
@@ -1387,7 +1370,7 @@ public sealed class VcsController : IDisposable
     /// <summary>A change to the tree that may make commits (a merge, a cherry-pick, a revert, a rebase), run as
     /// <see cref="SwitchAsync"/> runs one, each commit signed as git's config has it, a key's passphrase asked in the window,
     /// and one not signed saying why and how to mend it.</summary>
-    private Task<VcsOutcome> SignedSwitchAsync(Func<Git, Signer, Task<GitResult>> change, string done, string activity, string? conflicted = null) =>
+    private Task<VcsOutcome> SignedSwitchAsync(Func<Git, Signer, Task<GitResult>> change, Words done, Words activity, Words? conflicted = null) =>
         SwitchAsync(async repository =>
         {
             (Signer signer, SigningSetup setup) = await SignerAsync(repository, CommitSigning.AsConfigured);
@@ -1396,7 +1379,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Where a rebase stopped at a step of its list (an edit), in the words the Commit window says it in; null
     /// where none is under way, or it stopped for conflicts.</summary>
-    private string? RebaseStopped() => Merge is { Operation: MergeOperation.Rebase, Stop: not null } ? Merge.UnderWay?.English : null;
+    private Words? RebaseStopped() => Merge is { Operation: MergeOperation.Rebase, Stop: not null } ? Merge.UnderWay : null;
 
     /// <summary>A git that was to sign, its words masked as every secret is, and where it failed for its signing, what the
     /// person is told in place of git's words.</summary>
@@ -1407,7 +1390,7 @@ public sealed class VcsController : IDisposable
         {
             return said;
         }
-        Words? why = said.Unanswered is { } unanswered ? SigningFailure.Unsigned(said.Why ?? unanswered) : SigningFailure.Of(said.Error, setup);
+        Words? why = said.Unanswered is { } unanswered ? SigningFailure.Unsigned(said.Why ?? Words.Verbatim(unanswered)) : SigningFailure.Of(said.Error, setup);
         return why is null ? said : said with { Error = why.English, Unanswered = null, Why = why };
     }
 
@@ -1434,15 +1417,14 @@ public sealed class VcsController : IDisposable
         string? publicKey = choice.Format is SigningFormat.Ssh && choice.Key is { } key ? await BackgroundWork.Run(() => PublicKeyOf(key, repository.Root)) : null;
         if (choice.Format is SigningFormat.Ssh && publicKey is null)
         {
-            return Report(false, choice.Key is null ? "Signing with SSH needs a key: choose one, or type its file" : $"{choice.Key} is no SSH public key, nor beside one (.pub)");
+            return Report(false, choice.Key is null ? VcsWords.SshNeedsKey : VcsWords.NotSshKey(Words.Verbatim(choice.Key)));
         }
         GitResult set = await repository.SetSigningAsync(choice with { PublicKey = publicKey });
         Signatures.Forget();
         SigningChanged?.Invoke(this, EventArgs.Empty);
-        string where = choice.Global ? "for all your repositories" : "for this repository";
         return Report(set.Succeeded, set.Succeeded
-            ? $"Commits {where} are signed with {(await repository.SigningAsync()).KeyShown.English}{(choice.SignEvery ? string.Empty : " where Sign is checked")}"
-            : $"Commit signing was not set up: {set.Message}");
+            ? VcsWords.SigningSetUp(choice.Global ? "true" : "false", (await repository.SigningAsync()).KeyShown, choice.SignEvery ? "true" : "false")
+            : VcsWords.SigningNotSetUp(set.Said));
     }
 
     /// <summary>An SSH key's public half: given whole (key::), its file's first line, or the .pub beside its private half.</summary>
@@ -1513,10 +1495,10 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>What an operation asked for again while it works says.</summary>
-    private string UnderWay(string id) => (Work?.Of(id) is { } under ? ActionWork.Busy(under) : "Already under way").Shown;
+    private Words UnderWay(string id) => Work?.Of(id) is { } under ? ActionWork.Busy(under) : VcsWords.AlreadyUnderWay;
 
     /// <summary>An operation's outcome, told to the status bar in the words it is returned in.</summary>
-    private VcsOutcome Report(bool succeeded, string message)
+    private VcsOutcome Report(bool succeeded, Words message)
     {
         ActionWork.Tell(succeeded, message);
         Message?.Invoke(this, message);
@@ -1548,23 +1530,23 @@ public sealed class VcsController : IDisposable
     public void HoldNextLastMessage(Task until) => lastMessageHeld = until;
 
     public Task<VcsOutcome> CheckoutAsync(string branch) =>
-        SwitchAsync(repository => repository.CheckoutAsync(branch), $"Checked out {branch}", "Git checkout");
+        SwitchAsync(repository => repository.CheckoutAsync(branch), VcsWords.CheckedOut(Words.Verbatim(branch)), VcsWords.GitCheckout);
 
     /// <summary>The Git log's commit actions: each saves first, and the open files follow what it did.</summary>
     public Task<VcsOutcome> CheckoutRevisionAsync(string hash) =>
-        SwitchAsync(repository => repository.CheckoutRevisionAsync(hash), $"Checked out {GitHashes.Short(hash)}", "Git checkout");
+        SwitchAsync(repository => repository.CheckoutRevisionAsync(hash), VcsWords.CheckedOut(Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCheckout);
 
     public Task<VcsOutcome> NewBranchAtAsync(string name, string hash) =>
-        SwitchAsync(repository => repository.NewBranchAtAsync(name, hash), $"Created and checked out {name} at {GitHashes.Short(hash)}", "Git checkout");
+        SwitchAsync(repository => repository.NewBranchAtAsync(name, hash), VcsWords.CreatedCheckedOutAt(Words.Verbatim(name), Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCheckout);
 
     public Task<VcsOutcome> CherryPickAsync(string hash) =>
-        SignedSwitchAsync((repository, signer) => repository.CherryPickAsync(hash, signer), $"Cherry-picked {GitHashes.Short(hash)}", "Git cherry-pick", "Cherry-pick was performed with conflicts");
+        SignedSwitchAsync((repository, signer) => repository.CherryPickAsync(hash, signer), VcsWords.CherryPicked(Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCherryPick, VcsWords.CherryPickConflicts);
 
     public Task<VcsOutcome> RevertAsync(string hash) =>
-        SignedSwitchAsync((repository, signer) => repository.RevertAsync(hash, signer), $"Reverted {GitHashes.Short(hash)}", "Git revert", "Revert was performed with conflicts");
+        SignedSwitchAsync((repository, signer) => repository.RevertAsync(hash, signer), VcsWords.Reverted(Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitRevert, VcsWords.RevertConflicts);
 
     public Task<VcsOutcome> ResetAsync(string hash, ResetMode mode) =>
-        SwitchAsync(repository => repository.ResetAsync(hash, mode), $"Reset {Branch ?? "HEAD"} to {GitHashes.Short(hash)} ({mode.ToString().ToLowerInvariant()})", "Git reset");
+        SwitchAsync(repository => repository.ResetAsync(hash, mode), VcsWords.ResetTo(Words.Verbatim(Branch ?? "HEAD"), Words.Verbatim(GitHashes.Short(hash)), Words.Verbatim(mode.ToString().ToLowerInvariant())), VcsWords.GitReset);
 
     /// <summary>The Git log's branches, as its branches panel lists them, with the remotes; none outside a working tree.</summary>
     public async Task<(IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes)> BranchTreeAsync() =>
@@ -1594,11 +1576,11 @@ public sealed class VcsController : IDisposable
         }
         if (branch.Kind == RefKind.Tag)
         {
-            return SwitchAsync(repository => repository.CheckoutRevisionAsync(branch.Ref.FullName), $"Checked out {branch.Name}", "Git checkout");
+            return SwitchAsync(repository => repository.CheckoutRevisionAsync(branch.Ref.FullName), VcsWords.CheckedOut(Words.Verbatim(branch.Name)), VcsWords.GitCheckout);
         }
         return LocalOf(branch, all) is { } local
             ? CheckoutAsync(local)
-            : SwitchAsync(repository => repository.CheckoutTrackingAsync(branch.Name), $"Checked out new branch {LocalNameOf(branch)} from {branch.Name}", "Git checkout");
+            : SwitchAsync(repository => repository.CheckoutTrackingAsync(branch.Name), VcsWords.CheckedOutNewBranch(Words.Verbatim(LocalNameOf(branch)), Words.Verbatim(branch.Name)), VcsWords.GitCheckout);
     }
 
     /// <summary>The local branch a remote's branch is checked out as: its name past the remote's.</summary>
@@ -1621,7 +1603,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>The uncommitted changes as they stand once what is open is saved and the status read again, which a checkout
     /// would take along; none, and why, where the saves were refused.</summary>
-    public async Task<(IReadOnlyList<FileChange> Changes, string? Unsaved)> ChangesSavedAsync()
+    public async Task<(IReadOnlyList<FileChange> Changes, Words? Unsaved)> ChangesSavedAsync()
     {
         UiThread.Check();
         if (await SavedFirstAsync() is { } unsaved)
@@ -1649,7 +1631,7 @@ public sealed class VcsController : IDisposable
             return (switched, switched.Succeeded ? stash : null);
         }
         VcsOutcome back = await UnstashAsync(stash, pop: true);
-        return (Report(false, back.Succeeded ? $"{switched.Message}. Your changes were unstashed again" : $"{switched.Message}. {back.Message}"), null);
+        return (Report(false, back.Succeeded ? VcsWords.UnstashedAgain(switched.Said) : VcsWords.NotUnstashedAgain(switched.Said, back.Said)), null);
     }
 
     /// <summary>What a stash a checkout made says, beside the branch git names it was made on.</summary>
@@ -1695,7 +1677,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>New Branch from: a branch made where another (or a tag) is, checked out.</summary>
     public Task<VcsOutcome> NewBranchFromAsync(string name, BranchInfo from) =>
-        SwitchAsync(repository => repository.NewBranchAtAsync(name, from.Ref.FullName), $"Checked out new branch {name} from {from.Name}", "Git checkout");
+        SwitchAsync(repository => repository.NewBranchAtAsync(name, from.Ref.FullName), VcsWords.CheckedOutNewBranch(Words.Verbatim(name), Words.Verbatim(from.Name)), VcsWords.GitCheckout);
 
     /// <summary>Merge into Current: another branch merged into the one checked out; one that stops for conflicts opens the
     /// Conflicts dialog. Named to git by git's own short name, which its message and conflict markers say ("Merge branch
@@ -1703,7 +1685,7 @@ public sealed class VcsController : IDisposable
     public Task<VcsOutcome> MergeAsync(BranchInfo branch)
     {
         string into = Branch ?? "HEAD";
-        return SignedSwitchAsync((repository, signer) => repository.MergeAsync(branch.Ref.GitName ?? branch.Ref.FullName, signer), $"Merged {branch.Name} to {into}", "Git merge", $"{branch.Name} Merged with Conflicts");
+        return SignedSwitchAsync((repository, signer) => repository.MergeAsync(branch.Ref.GitName ?? branch.Ref.FullName, signer), VcsWords.MergedTo(Words.Verbatim(branch.Name), Words.Verbatim(into)), VcsWords.GitMerge, VcsWords.MergedWithConflictsNamed(Words.Verbatim(branch.Name)));
     }
 
     /// <summary>Rebase Current onto Selected; one that stops for conflicts opens the Conflicts dialog.</summary>
@@ -1711,9 +1693,9 @@ public sealed class VcsController : IDisposable
     {
         if (Branch is not { } current)
         {
-            return Task.FromResult(Report(false, "Rebase is not possible in the detached HEAD state"));
+            return Task.FromResult(Report(false, VcsWords.RebaseDetached));
         }
-        return SignedSwitchAsync((repository, signer) => repository.RebaseAsync(onto.Ref.FullName, signer: signer), $"Rebased {current} on {onto.Name}", "Git rebase", "Rebase stopped due to conflicts");
+        return SignedSwitchAsync((repository, signer) => repository.RebaseAsync(onto.Ref.FullName, signer: signer), VcsWords.RebasedOn(Words.Verbatim(current), Words.Verbatim(onto.Name)), VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
     /// <summary>Checkout and Rebase onto Current: a local branch checked out and rebased onto the branch that was.</summary>
@@ -1721,16 +1703,16 @@ public sealed class VcsController : IDisposable
     {
         if (Branch is not { } current)
         {
-            return Task.FromResult(Report(false, "Rebase is not possible in the detached HEAD state"));
+            return Task.FromResult(Report(false, VcsWords.RebaseDetached));
         }
-        return SignedSwitchAsync((repository, signer) => repository.RebaseAsync(current, branch.Name, signer), $"Checked out {branch.Name} and rebased it on {current}", "Git rebase", "Rebase stopped due to conflicts");
+        return SignedSwitchAsync((repository, signer) => repository.RebaseAsync(current, branch.Name, signer), VcsWords.CheckedOutAndRebased(Words.Verbatim(branch.Name), Words.Verbatim(current)), VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
     /// <summary>Why Interactively Rebase from Here cannot plan a rebase now: no working tree, or git in the middle of
     /// something; null where it can.</summary>
-    public string? WhyNotInteractiveRebase => git is null ? NoRepository
-        : Merge.UnderWay is { } underWay ? $"{underWay.English}: it is finished or aborted first"
-        : IsBusy ? Busy
+    public Words? WhyNotInteractiveRebase => git is null ? NoRepository
+        : Merge.UnderWay is { } underWay ? VcsWords.FinishOrAbortFirst(underWay)
+        : IsBusy ? VcsWords.GitBusy
         : null;
 
     /// <summary>Interactively Rebase from Here's plan: <paramref name="from"/> and the commits after it up to HEAD, each
@@ -1757,11 +1739,11 @@ public sealed class VcsController : IDisposable
     /// does, at an edit (said as the Commit window says it) or for conflicts (the Conflicts dialog).</summary>
     public async Task<VcsOutcome> InteractiveRebaseAsync(RebasePlan plan)
     {
-        if ((WhyNotInteractiveRebase ?? plan.WhyNot?.English) is { } refused)
+        if ((WhyNotInteractiveRebase ?? plan.WhyNot) is { } refused)
         {
             return Report(false, refused);
         }
-        if (!Begin(AppActions.InteractiveRebase, "Rebasing…", out Working? work))
+        if (!Begin(AppActions.InteractiveRebase, VcsWords.Rebasing, out Working? work))
         {
             return Report(false, UnderWay(AppActions.InteractiveRebase));
         }
@@ -1769,7 +1751,7 @@ public sealed class VcsController : IDisposable
         string branch = Branch ?? "HEAD";
         int made = plan.Outcome().Count;
         return await SignedSwitchAsync((repository, signer) => repository.InteractiveRebaseAsync(plan, Product.Program, signer),
-            $"Rebased {branch} as planned, making {Plural.Of(made, "commit")} of the {Numbers.Said(plan.Commits.Count)}", "Git rebase", "Rebase stopped due to conflicts");
+            VcsWords.RebasedAsPlanned(Words.Verbatim(branch), made, plan.Commits.Count), VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
     /// <summary>Skip Commit, where a rebase stopped for its conflicts: that commit left out and the rest replayed, held as
@@ -1780,23 +1762,23 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, refused);
         }
-        if (!Begin(AppActions.SkipRebase, "Skipping the commit…", out Working? work))
+        if (!Begin(AppActions.SkipRebase, VcsWords.SkippingCommit, out Working? work))
         {
             return Report(false, UnderWay(AppActions.SkipRebase));
         }
         using Working? held = work;
-        return await SignedSwitchAsync((repository, signer) => repository.SkipRebaseAsync(signer), "Rebase successful", "Git rebase", "Rebase stopped due to conflicts");
+        return await SignedSwitchAsync((repository, signer) => repository.SkipRebaseAsync(signer), VcsWords.RebaseSuccessful, VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
     /// <summary>Why Skip Commit cannot leave a commit out now: no rebase under way, or one stopped at a step of its list,
     /// whose commit is made already; null where it stopped for conflicts.</summary>
-    public string? WhyNotSkip => Merge.Operation is not MergeOperation.Rebase ? "No rebase in progress"
-        : Merge.Stop is not null ? $"{Merge.UnderWay?.English}, its commit made: Continue Rebase goes on"
+    public Words? WhyNotSkip => Merge.Operation is not MergeOperation.Rebase ? VcsWords.NoRebaseInProgress
+        : Merge.Stop is not null ? VcsWords.StoppedCommitMade(Merge.UnderWay ?? Words.Verbatim(string.Empty))
         : null;
 
     /// <summary>Rename of a local branch.</summary>
     public Task<VcsOutcome> RenameBranchAsync(BranchInfo branch, string name) =>
-        SwitchAsync(repository => repository.RenameBranchAsync(branch.Name, name), $"Branch {branch.Name} was renamed to {name}", "Git branch");
+        SwitchAsync(repository => repository.RenameBranchAsync(branch.Name, name), VcsWords.BranchRenamed(Words.Verbatim(branch.Name), Words.Verbatim(name)), VcsWords.GitBranch);
 
     /// <summary>Whether a local branch's commits are all in HEAD's history, so deleting it loses none.</summary>
     public async Task<bool> IsMergedAsync(BranchInfo branch) => git is { } repository && await repository.IsMergedAsync(branch.Ref.FullName);
@@ -1808,15 +1790,15 @@ public sealed class VcsController : IDisposable
         switch (branch.Kind)
         {
             case RefKind.Local:
-                return SwitchAsync(repository => repository.DeleteBranchAsync(branch.Name, force), $"Deleted branch {branch.Name}", "Git branch");
+                return SwitchAsync(repository => repository.DeleteBranchAsync(branch.Name, force), VcsWords.DeletedBranch(Words.Verbatim(branch.Name)), VcsWords.GitBranch);
             case RefKind.Tag:
                 return SwitchAsync(repository => repository.DeleteTagAsync(branch.Name),
-                    $"Deleted tag {branch.Name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)", "Git tag");
+                    VcsWords.DeletedTagHere(Words.Verbatim(branch.Name)), VcsWords.GitTag);
             default:
                 string remote = (remotes ?? []).Where(r => branch.Name.StartsWith(r + "/", StringComparison.Ordinal)).MaxBy(r => r.Length)
                     ?? branch.Name[..Math.Max(0, branch.Name.IndexOf('/', StringComparison.Ordinal))];
-                return RemoteSwitchAsync(AppActions.Push, $"Deleting {branch.Name}…", "Delete", (repository, stopping, asker) => repository.DeleteRemoteBranchAsync(remote, branch.Name[(remote.Length + 1)..], stopping, asker),
-                    $"Deleted remote branch {branch.Name}", "Git push");
+                return RemoteSwitchAsync(AppActions.Push, VcsWords.Deleting(Words.Verbatim(branch.Name)), VcsWords.DeleteStopped, (repository, stopping, asker) => repository.DeleteRemoteBranchAsync(remote, branch.Name[(remote.Length + 1)..], stopping, asker),
+                    VcsWords.DeletedRemoteBranch(Words.Verbatim(branch.Name)), VcsWords.GitPush);
         }
     }
 
@@ -1842,9 +1824,10 @@ public sealed class VcsController : IDisposable
         }
         if (plan.PushTo is not null && WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
-        string making = plan.Moving is null ? $"Tagging {plan.Commit.Short} as {plan.Name}…" : $"Moving {plan.Name} to {plan.Commit.Short}…";
+        (Words name, Words commit) = (Words.Verbatim(plan.Name), Words.Verbatim(plan.Commit.Short));
+        Words making = plan.Moving is null ? VcsWords.TaggingAs(commit, name) : VcsWords.MovingTag(name, commit);
         if (!Begin(AppActions.NewTag, making, out Working? work, stoppable: plan.PushTo is not null))
         {
             return Report(false, UnderWay(AppActions.NewTag));
@@ -1864,28 +1847,29 @@ public sealed class VcsController : IDisposable
             }
             if (!made.Succeeded)
             {
-                return Report(false, $"{plan.Name} was not {(plan.Moving is null ? "made" : "moved")}: {made.Message}");
+                return Report(false, plan.Moving is null ? VcsWords.TagNotMade(name, made.Said) : VcsWords.TagNotMoved(name, made.Said));
             }
-            string done = plan.Moving is null
-                ? $"Tagged {plan.Commit.Short} as {plan.Name}{(plan.IsAnnotated ? plan.Sign ? ", annotated and signed" : ", annotated" : string.Empty)}"
-                : $"Moved {plan.Name} from {GitHashes.Short(plan.Moving.Commit)} to {plan.Commit.Short}";
+            Words done = plan.Moving is null
+                ? VcsWords.TagMade(commit, name, plan.IsAnnotated ? plan.Sign ? "signed" : "annotated" : "plain")
+                : VcsWords.TagMoved(name, Words.Verbatim(GitHashes.Short(plan.Moving.Commit)), commit);
             if (plan.PushTo is not { } remote)
             {
                 await RefreshAsync();
-                return Report(true, plan.Moving is null ? $"{done}: it is in this repository alone until pushed" : $"{done} here: a remote that has it keeps it where it was until it is pushed");
+                return Report(true, plan.Moving is null ? VcsWords.TagAlone(done) : VcsWords.TagMovedAlone(done));
             }
-            work?.Say($"Pushing {plan.Name} to {remote}…");
+            work?.Say(VcsWords.PushingTagName(name, Words.Verbatim(remote)));
             GitResult? pushed = await RemoteAsync(work, (stopping, asker) => repository.PushTagAsync(remote, plan.Name, replace: plan.Moving is not null, stopping, asker));
             await RefreshAsync();
-            return pushed is null ? Report(false, $"{done} here, but its push to {remote} was stopped")
-                : !pushed.Succeeded ? Report(false, $"{done} here, but it was not pushed to {remote}: {pushed.Message}")
-                : Report(true, plan.Moving is null ? $"{done} and pushed it to {remote}, where whoever fetches gets it" : $"{done} here and on {remote}: whoever fetched it before keeps it where it was");
+            Words to = Words.Verbatim(remote);
+            return pushed is null ? Report(false, VcsWords.TagPushStopped(done, to))
+                : !pushed.Succeeded ? Report(false, VcsWords.TagPushFailed(done, to, pushed.Said))
+                : Report(true, plan.Moving is null ? VcsWords.TagPushed(done, to) : VcsWords.TagMovedPushed(done, to));
         }, refused => refused);
     }
 
     /// <summary>The remote a tag goes to or is deleted on: the only one, or the one of several the person chooses, asked
     /// as <paramref name="asking"/> ("Push tag v1.0 to"); null where there is none, said as every outcome is.</summary>
-    public async Task<string?> TagRemoteAsync(string tag, string asking)
+    public async Task<string?> TagRemoteAsync(string tag, Words asking)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -1894,18 +1878,18 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return Refused(untrusted.Shown);
+            return Refused(untrusted);
         }
         IReadOnlyList<string> remotes = await repository.RemotesAsync();
         return remotes switch
         {
             [string only] => only,
-            [] => Refused($"The repository has no remote for tag {tag}"),
-            _ when ChooseRemote is { } choose => await choose(asking, remotes) ?? Refused($"No remote was chosen for tag {tag}"),
-            _ => Refused($"There are {Numbers.Said(remotes.Count)} remotes ({string.Join(", ", remotes)}) and none to ask which"),
+            [] => Refused(VcsWords.NoRemoteForTag(Words.Verbatim(tag))),
+            _ when ChooseRemote is { } choose => await choose(asking, remotes) ?? Refused(VcsWords.NoRemoteChosenForTag(Words.Verbatim(tag))),
+            _ => Refused(VcsWords.RemotesNoneToAsk(remotes.Count, Words.Verbatim(string.Join(", ", remotes)))),
         };
 
-        string? Refused(string why)
+        string? Refused(Words why)
         {
             Report(false, why);
             return null;
@@ -1923,9 +1907,10 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return new TagPush(Report(false, untrusted.Shown), false);
+            return new TagPush(Report(false, untrusted), false);
         }
-        if (!Begin(AppActions.Push, $"Pushing tag {tag} to {remote}…", out Working? work, stoppable: true))
+        (Words named, Words to) = (Words.Verbatim(tag), Words.Verbatim(remote));
+        if (!Begin(AppActions.Push, VcsWords.PushingTag(named, to), out Working? work, stoppable: true))
         {
             return new TagPush(Report(false, UnderWay(AppActions.Push)), false);
         }
@@ -1934,16 +1919,15 @@ public sealed class VcsController : IDisposable
         await RefreshAsync();
         if (pushed is null)
         {
-            return new TagPush(Report(false, "Push stopped"), false);
+            return new TagPush(Report(false, VcsWords.PushStopped), false);
         }
         if (!pushed.Succeeded && TagNames.RemoteHasAnother(pushed))
         {
-            return new TagPush(Report(false, $"{remote} has its own tag {tag}, naming another commit: pushing it in place of that one moves it there for whoever fetches"), true);
+            return new TagPush(Report(false, VcsWords.RemoteHasOwnTag(to, named)), true);
         }
         return new TagPush(pushed.Succeeded
-            ? Report(true, replace ? $"Pushed tag {tag} to {remote} in place of its own: whoever fetched the old one keeps it until they fetch tags again with --force"
-                : $"Pushed tag {tag} to {remote}, where whoever fetches gets it")
-            : Report(false, $"Tag {tag} was not pushed to {remote}: {pushed.Message}"), false);
+            ? Report(true, replace ? VcsWords.PushedTagReplacing(named, to) : VcsWords.PushedTag(named, to))
+            : Report(false, VcsWords.TagNotPushed(named, to, pushed.Said)), false);
     }
 
     /// <summary>A tag's Delete on Remote…: the tag deleted on <paramref name="remote"/>, this repository's own kept.</summary>
@@ -1956,18 +1940,19 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Push, $"Deleting tag {tag} on {remote}…", out Working? work, stoppable: true))
+        (Words named, Words on) = (Words.Verbatim(tag), Words.Verbatim(remote));
+        if (!Begin(AppActions.Push, VcsWords.DeletingTagOn(named, on), out Working? work, stoppable: true))
         {
             return Report(false, UnderWay(AppActions.Push));
         }
         using Working? held = work;
         GitResult? deleted = await RemoteAsync(work, (stopping, asker) => repository.DeleteRemoteTagAsync(remote, tag, stopping, asker));
         await RefreshAsync();
-        return deleted is null ? Report(false, "Delete stopped")
-            : deleted.Succeeded ? Report(true, $"Deleted tag {tag} on {remote}: a repository that fetched it keeps its own, this one's too, until it is deleted there")
-            : Report(false, $"Tag {tag} was not deleted on {remote}: {deleted.Message}");
+        return deleted is null ? Report(false, VcsWords.DeleteStopped)
+            : deleted.Succeeded ? Report(true, VcsWords.DeletedTagOn(named, on))
+            : Report(false, VcsWords.TagNotDeletedOn(named, on, deleted.Said));
     }
 
     /// <summary>The repository's working trees, the main one first; none outside a working tree.</summary>
@@ -1975,7 +1960,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Why New Worktree… cannot add one: no working tree, or a folder not trusted, where checking a branch out
     /// would run the repository's filters and hooks.</summary>
-    public string? WhyNotNewWorktree => (git is null ? NoRepository : WhyNotRemote)?.Shown;
+    public Words? WhyNotNewWorktree => git is null ? NoRepository : WhyNotRemote;
 
     /// <summary>New Worktree…'s plan carried out, held as its action's work: a branch checked out in a folder of its own,
     /// made first where it is new; told in words that say what a worktree is.</summary>
@@ -1986,7 +1971,7 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, refused);
         }
-        if (!Begin(AppActions.NewWorktree, $"Checking {plan.Branch} out in {Path.GetFileName(plan.Folder)}…", out Working? work))
+        if (!Begin(AppActions.NewWorktree, VcsWords.CheckingOutIn(Words.Verbatim(plan.Branch), Words.Verbatim(Path.GetFileName(plan.Folder))), out Working? work))
         {
             return Report(false, UnderWay(AppActions.NewWorktree));
         }
@@ -1994,8 +1979,8 @@ public sealed class VcsController : IDisposable
         GitResult added = await git!.AddWorktreeAsync(plan);
         await RefreshAsync();
         return added.Succeeded
-            ? Report(true, $"Checked {plan.Branch} out in the worktree {PathNames.Shown(plan.Folder, null)}: its own files, sharing this repository's commits and branches")
-            : Report(false, $"No worktree was made for {plan.Branch}: {added.Message}");
+            ? Report(true, VcsWords.CheckedOutInWorktree(Words.Verbatim(plan.Branch), Words.Verbatim(PathNames.Shown(plan.Folder, null))))
+            : Report(false, VcsWords.NoWorktreeMade(Words.Verbatim(plan.Branch), added.Said));
     }
 
     /// <summary>How many files a working tree has changed or new; null where git could not say (its folder gone).</summary>
@@ -2020,16 +2005,15 @@ public sealed class VcsController : IDisposable
             }
             catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
             {
-                return Report(false, $"The worktree {worktree.Name} was not removed: its folder could not be moved to the Trash: {refused.Message}");
+                return Report(false, VcsWords.WorktreeNotTrashed(Words.Verbatim(worktree.Name), Words.Verbatim(refused.Message)));
             }
         }
         GitResult forgot = await repository.ForgetWorktreeAsync(worktree.Folder);
         await RefreshAsync();
-        string kept = worktree.BranchName is { } branch ? $"; {branch} and its commits stay" : string.Empty;
-        string trashed = worktree.Gone is not null ? "Forgot the worktree" : went is null ? "Moved to the Trash the folder of the worktree"
-            : $"Moved to the Trash, as {PathNames.Shown(went.At, null)}, the folder of the worktree";
-        return forgot.Succeeded ? Report(true, $"{trashed} {worktree.Name}{kept}")
-            : Report(false, $"{trashed} {worktree.Name}, but git did not forget it: {forgot.Message}");
+        Words gone = VcsWords.WorktreeGone(worktree.Gone is not null ? "forgot" : went is null ? "trashed" : "trashedAt",
+            Words.Verbatim(went is null ? string.Empty : PathNames.Shown(went.At, null)), Words.Verbatim(worktree.Name));
+        return !forgot.Succeeded ? Report(false, VcsWords.WorktreeNotForgotten(gone, forgot.Said))
+            : Report(true, worktree.BranchName is { } branch ? VcsWords.WorktreeGoneBranchStays(gone, Words.Verbatim(branch)) : gone);
     }
 
     /// <summary>Update of a local branch: the one checked out updated as Update Project does, another brought
@@ -2042,10 +2026,10 @@ public sealed class VcsController : IDisposable
         }
         if (branch.UpstreamRemote is not { } remote || branch.UpstreamBranch is not { } tracked)
         {
-            return Task.FromResult(Report(false, Refusals.Untracked(branch.Name).Shown));
+            return Task.FromResult(Report(false, Refusals.Untracked(branch.Name)));
         }
-        return RemoteSwitchAsync(AppActions.UpdateProject, $"Updating {branch.Name}…", "Update", (repository, stopping, asker) => repository.FetchIntoAsync(remote, tracked, branch.Name, stopping, asker),
-            $"Updated {branch.Name}", "Git update");
+        return RemoteSwitchAsync(AppActions.UpdateProject, VcsWords.UpdatingBranch(Words.Verbatim(branch.Name)), VcsWords.UpdateStopped, (repository, stopping, asker) => repository.FetchIntoAsync(remote, tracked, branch.Name, stopping, asker),
+            VcsWords.UpdatedBranch(Words.Verbatim(branch.Name)), VcsWords.GitUpdate);
     }
 
     /// <summary>The remotes with their URLs, in git's order; none outside a working tree.</summary>
@@ -2066,38 +2050,39 @@ public sealed class VcsController : IDisposable
         }
         if (plan.Fetch && WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
-        if (!Begin(AppActions.ManageRemotes, plan.Was is null ? $"Adding the remote {plan.Name}…" : $"Changing the remote {plan.Was}…", out Working? work, stoppable: plan.Fetch))
+        if (!Begin(AppActions.ManageRemotes, plan.Was is null ? VcsWords.AddingRemote(Words.Verbatim(plan.Name)) : VcsWords.ChangingRemote(Words.Verbatim(plan.Was)), out Working? work, stoppable: plan.Fetch))
         {
             return Report(false, UnderWay(AppActions.ManageRemotes));
         }
         using Working? held = work;
         return await OneAtATimeAsync(async () =>
         {
-            string url = UrlShown(plan.Url);
+            Words url = Words.Verbatim(UrlShown(plan.Url));
+            Words named = Words.Verbatim(plan.Name);
             if (plan.Was is null)
             {
                 GitResult added = await repository.AddRemoteAsync(plan.Name, plan.Url);
                 if (!added.Succeeded)
                 {
                     await RefreshAsync();
-                    return Report(false, $"The remote {plan.Name} was not added: {added.Message}");
+                    return Report(false, VcsWords.RemoteNotAdded(named, added.Said));
                 }
-                string done = $"Added the remote {plan.Name}, at {url}";
                 if (!plan.Fetch)
                 {
                     await RefreshAsync();
-                    return Report(true, $"{done}: Fetch brings its branches in");
+                    return Report(true, VcsWords.RemoteAdded(named, url));
                 }
-                work?.Say($"Fetching {plan.Name}…");
+                work?.Say(VcsWords.FetchingRemote(named));
                 GitResult? fetched = await RemoteAsync(work, (stopping, asker) => repository.FetchRemoteAsync(plan.Name, stopping, asker));
                 await RefreshAsync();
-                return fetched is null ? Report(false, $"{done}, but its fetch was stopped")
-                    : fetched.Succeeded ? Report(true, $"{done} and fetched its branches")
-                    : Report(false, $"{done}, but its branches were not fetched: {fetched.Message}");
+                return fetched is null ? Report(false, VcsWords.RemoteAddedFetchStopped(named, url))
+                    : fetched.Succeeded ? Report(true, VcsWords.RemoteAddedFetched(named, url))
+                    : Report(false, VcsWords.RemoteAddedNotFetched(named, url, fetched.Said));
             }
-            List<string> said = [];
+            Words was = Words.Verbatim(plan.Was);
+            bool renaming = false;
             string name = plan.Was;
             if (plan.Name != plan.Was)
             {
@@ -2105,21 +2090,21 @@ public sealed class VcsController : IDisposable
                 if (!renamed.Succeeded)
                 {
                     await RefreshAsync();
-                    return Report(false, $"The remote {plan.Was} was not renamed: {renamed.Message}");
+                    return Report(false, VcsWords.RemoteNotRenamed(was, renamed.Said));
                 }
                 name = plan.Name;
-                said.Add($"Renamed the remote {plan.Was} to {plan.Name}, its branches here and those tracking them following");
+                renaming = true;
             }
             if ((await repository.RemoteUrlsAsync()).FirstOrDefault(r => r.Name == name) is { } stands && stands.Url != plan.Url)
             {
                 GitResult repointed = await repository.SetRemoteUrlAsync(name, plan.Url);
                 await RefreshAsync();
                 return repointed.Succeeded
-                    ? Report(true, string.Join("; ", [.. said, $"{(said.Count == 0 ? $"The remote {name}" : "it")} fetches from and pushes to {url} now"]))
-                    : Report(false, string.Join("; ", [.. said, $"{(said.Count == 0 ? $"The remote {name}" : "its")} URL was not changed: {repointed.Message}"]));
+                    ? Report(true, renaming ? VcsWords.RemoteRenamedRepointed(was, named, url) : VcsWords.RemoteRepointed(Words.Verbatim(name), url))
+                    : Report(false, renaming ? VcsWords.RemoteRenamedUrlUnchanged(was, named, repointed.Said) : VcsWords.RemoteUrlUnchanged(Words.Verbatim(name), repointed.Said));
             }
             await RefreshAsync();
-            return Report(true, said.Count > 0 ? said[0] : $"The remote {name} is as it was");
+            return Report(true, renaming ? VcsWords.RemoteRenamed(was, named) : VcsWords.RemoteAsItWas(Words.Verbatim(name)));
         }, refused => refused);
     }
 
@@ -2136,7 +2121,7 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, NoRepository);
         }
-        if (!Begin(AppActions.ManageRemotes, $"Removing the remote {name}…", out Working? work))
+        if (!Begin(AppActions.ManageRemotes, VcsWords.RemovingRemote(Words.Verbatim(name)), out Working? work))
         {
             return Report(false, UnderWay(AppActions.ManageRemotes));
         }
@@ -2146,8 +2131,8 @@ public sealed class VcsController : IDisposable
             IReadOnlyList<string> tracking = await TrackingAsync(name);
             GitResult removed = await repository.RemoveRemoteAsync(name);
             await RefreshAsync();
-            return removed.Succeeded ? Report(true, VcsWords.RemovedRemote(name, tracking.Count, Plural.Listed(Words.Names(tracking))).Shown)
-                : Report(false, $"The remote {name} was not removed: {removed.Message}");
+            return removed.Succeeded ? Report(true, VcsWords.RemovedRemote(name, tracking.Count, Plural.Listed(Words.Names(tracking))))
+                : Report(false, VcsWords.RemoteNotRemoved(Words.Verbatim(name), removed.Said));
         }, refused => refused);
     }
 
@@ -2168,19 +2153,20 @@ public sealed class VcsController : IDisposable
         }
         if (WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
-        if (!Begin(AppActions.Push, $"{(plan.Force ? "Force pushing" : "Pushing")} {plan.Branch} to {plan.Remote}…", out Working? work, stoppable: true))
+        (Words branch, Words there) = (Words.Verbatim(plan.Branch), Words.Verbatim($"{plan.Remote}/{plan.RemoteBranch}"));
+        if (!Begin(AppActions.Push, plan.Force ? VcsWords.ForcePushingBranchTo(branch, Words.Verbatim(plan.Remote)) : VcsWords.PushingBranchTo(branch, Words.Verbatim(plan.Remote)), out Working? work, stoppable: true))
         {
             return Report(false, UnderWay(AppActions.Push));
         }
         using Working? held = work;
         GitResult? pushed = await RemoteAsync(work, (stopping, asker) => repository.PushToAsync(plan, stopping, asker));
         await RefreshAsync();
-        string there = $"{plan.Remote}/{plan.RemoteBranch}";
-        return pushed is null ? Report(false, plan.Force ? "Force push stopped" : "Push stopped")
-            : !pushed.Succeeded ? Report(false, $"{plan.Branch} was not {(plan.Force ? "force pushed" : "pushed")} to {there}: {pushed.Message}")
-            : Report(true, $"{(plan.Force ? "Force pushed" : "Pushed")} {plan.Branch} to {there}{(plan.Track ? $", which it tracks from now on" : string.Empty)}");
+        string track = plan.Track ? "true" : "false";
+        return pushed is null ? Report(false, plan.Force ? VcsWords.ForcePushStopped : VcsWords.PushStopped)
+            : !pushed.Succeeded ? Report(false, plan.Force ? VcsWords.NotForcePushedTo(branch, there, pushed.Said) : VcsWords.NotPushedTo(branch, there, pushed.Said))
+            : Report(true, plan.Force ? VcsWords.ForcePushedTo(branch, there, track) : VcsWords.PushedTo(branch, there, track));
     }
 
     /// <summary>The files a Show Diff with Working Tree tab lists: those that differ between a branch or tag and the
@@ -2195,17 +2181,17 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Creates a branch from the head and checks it out.</summary>
     public Task<VcsOutcome> NewBranchAsync(string name) =>
-        SwitchAsync(repository => repository.NewBranchAsync(name), $"Created and checked out {name}", "Git checkout");
+        SwitchAsync(repository => repository.NewBranchAsync(name), VcsWords.CreatedCheckedOut(Words.Verbatim(name)), VcsWords.GitCheckout);
 
     /// <summary>Stash Changes: every uncommitted change put away under a message, new files too unless
     /// <paramref name="untracked"/> is false; the open files take the head's text again.</summary>
     public Task<VcsOutcome> StashAsync(string message, bool untracked = true) => WhyNotStash is { } unfiltered
         ? Task.FromResult(Report(false, unfiltered))
-        : SwitchAsync(repository => repository.StashAsync(message.Trim(), untracked), untracked ? "Stashed the changes" : "Stashed the changes, new files left in place", "Git stash");
+        : SwitchAsync(repository => repository.StashAsync(message.Trim(), untracked), untracked ? VcsWords.StashedChanges : VcsWords.StashedChangesNewLeft, VcsWords.GitStash);
 
     /// <summary>Why files cannot take a revision's text here (Get from Branch): in a folder not trusted, one git stores
     /// through a filter; null where each can.</summary>
-    public async Task<string?> WhyNotWrittenOutAsync(IReadOnlyList<string> paths) => git is { } repository ? await repository.WhyNotWrittenOutAsync(paths) : NoRepository;
+    public async Task<Words?> WhyNotWrittenOutAsync(IReadOnlyList<string> paths) => git is { } repository ? await repository.WhyNotWrittenOutAsync(paths) : NoRepository;
 
     /// <summary>The files a stash holds, its new files last; none outside a working tree.</summary>
     public async Task<IReadOnlyList<FileChange>> StashFilesAsync(StashInfo stash) => git is { } repository ? await repository.StashFilesAsync(stash) : [];
@@ -2214,7 +2200,7 @@ public sealed class VcsController : IDisposable
     public async Task<StashInfo?> StashNowAsync(StashInfo stash) => git is { } repository ? await repository.StashNowAsync(stash) : null;
 
     /// <summary>A dropped stash put back at the top of the list (a drop's Undo): null once back, else why not.</summary>
-    public async Task<string?> RestoreStashAsync(StashInfo stash)
+    public async Task<Words?> RestoreStashAsync(StashInfo stash)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -2223,7 +2209,7 @@ public sealed class VcsController : IDisposable
         }
         GitResult stored = await repository.StoreStashAsync(stash.Commit, stash.Message);
         await RefreshAsync();
-        return stored.Succeeded ? null : $"The stash \"{stash.Message}\" could not be put back: {stored.Message}";
+        return stored.Succeeded ? null : VcsWords.StashNotPutBack(Words.Verbatim(stash.Message), stored.Said);
     }
 
     public async Task<IReadOnlyList<StashInfo>> StashesAsync() => git is { } repository ? await repository.StashesAsync() : [];
@@ -2246,11 +2232,11 @@ public sealed class VcsController : IDisposable
         {
             readsBeforeUnstash = readsBegun;
         }
-    }, pop ? $"Unstashed {stash.Message}" : $"Applied {stash.Message}", "Git unstash", "Unstashed with conflicts");
+    }, pop ? VcsWords.Unstashed(Words.Verbatim(stash.Message)) : VcsWords.AppliedStash(Words.Verbatim(stash.Message)), VcsWords.GitUnstash, VcsWords.UnstashedWithConflicts);
 
     /// <summary>Drops a stash, the one of its commit wherever the list now has it.</summary>
     public Task<VcsOutcome> DropStashAsync(StashInfo stash) =>
-        SwitchAsync(repository => repository.DropStashAsync(stash), $"Dropped {stash.Message}", "Git stash");
+        SwitchAsync(repository => repository.DropStashAsync(stash), VcsWords.DroppedStash(Words.Verbatim(stash.Message)), VcsWords.GitStash);
 
     /// <summary>Whether git's index holds changes beyond moves Passenger keeps there, staged by the person or another of
     /// git's tools: a commit then takes what the index holds, the Commit window listing those changes apart. Never while
@@ -2259,10 +2245,10 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Why files cannot be staged or unstaged: none chosen, one in conflict (resolved first), or a folder of no
     /// repository.</summary>
-    public string? WhyNotStage(IReadOnlyList<FileChange> changes) =>
+    public Words? WhyNotStage(IReadOnlyList<FileChange> changes) =>
         git is null ? NoRepository
-        : changes.Count == 0 ? "No changed file is chosen"
-        : changes.FirstOrDefault(c => c.Kind is ChangeKind.Conflicted) is { } conflicted ? $"{conflicted.Name} is in conflict: resolve it first"
+        : changes.Count == 0 ? VcsWords.NoChangedFileChosen
+        : changes.FirstOrDefault(c => c.Kind is ChangeKind.Conflicted) is { } conflicted ? VcsWords.InConflictResolveFirst(Words.Verbatim(conflicted.Name))
         : null;
 
     /// <summary>Stages files whole (<see cref="Git.StageAsync"/>), a rename's old name with it, or unstages them (<see
@@ -2272,23 +2258,23 @@ public sealed class VcsController : IDisposable
         IndexChangeAsync(stage, repository => stage
             ? repository.StageAsync([.. changes.SelectMany(c => c.From is { } from ? new[] { c.Path, from } : [c.Path])])
             : repository.UnstageAsync([.. changes.Where(c => c.From is null).Select(c => c.Path)], [.. changes.Where(c => c.From is not null).Select(c => (c.From!, c.Path))]),
-            Plural.Of(changes.Count, "file"));
+            VcsWords.FilesCount(changes.Count));
 
     /// <summary>Stages some of a file's changes (<see cref="Git.StageChangesAsync"/>), then reads the status again.</summary>
     public Task<VcsOutcome> StageChangesAsync(string path, PartialCommit chosen) =>
-        IndexChangeAsync(stage: true, repository => repository.StageChangesAsync(path, chosen), $"{Said(chosen.Diff, chosen.Hunks)} of {Path.GetFileName(path)}");
+        IndexChangeAsync(stage: true, repository => repository.StageChangesAsync(path, chosen), VcsWords.ChangesOf(Said(chosen.Diff, chosen.Hunks), Words.Verbatim(Path.GetFileName(path))));
 
     /// <summary>Unstages some of a file's changes, by their lines in the last commit (<see cref="Git.UnstageChangesAsync"/>),
     /// then reads the status again.</summary>
     public Task<VcsOutcome> UnstageChangesAsync(FileChange change, FileDiff diff, IReadOnlyList<DiffHunk> changes) =>
-        IndexChangeAsync(stage: false, repository => repository.UnstageChangesAsync(change.Path, change.From, changes), $"{Said(diff, changes)} of {change.Name}");
+        IndexChangeAsync(stage: false, repository => repository.UnstageChangesAsync(change.Path, change.From, changes), VcsWords.ChangesOf(Said(diff, changes), Words.Verbatim(change.Name)));
 
     /// <summary>Changes of a diff as a person names them: "change 2", "2 changes", or "3 lines" where some are parts of one.</summary>
-    public static string Said(FileDiff diff, IReadOnlyList<DiffHunk> changes) =>
-        changes.All(diff.Hunks.Contains) ? changes.Count == 1 ? $"change {diff.Hunks.ToList().IndexOf(changes[0]) + 1}" : Plural.Of(changes.Count, "change")
-        : Plural.Of(changes.Sum(c => Math.Max(c.OldCount, c.NewCount)), "line");
+    public static Words Said(FileDiff diff, IReadOnlyList<DiffHunk> changes) =>
+        changes.All(diff.Hunks.Contains) ? changes.Count == 1 ? VcsWords.ChangeNumber(diff.Hunks.ToList().IndexOf(changes[0]) + 1) : VcsWords.ChangesCount(changes.Count)
+        : VcsWords.LinesCount(changes.Sum(c => Math.Max(c.OldCount, c.NewCount)));
 
-    private async Task<VcsOutcome> IndexChangeAsync(bool stage, Func<Git, Task<GitResult>> change, string what)
+    private async Task<VcsOutcome> IndexChangeAsync(bool stage, Func<Git, Task<GitResult>> change, Words what)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -2304,8 +2290,8 @@ public sealed class VcsController : IDisposable
             }
             GitResult changed = await change(repository);
             await RefreshAsync();
-            return changed.Succeeded ? Report(true, $"{(stage ? "Staged" : "Unstaged")} {what}")
-                : Report(false, $"{what} could not be {(stage ? "staged" : "unstaged")}: {changed.Message}");
+            return changed.Succeeded ? Report(true, stage ? VcsWords.Staged(what) : VcsWords.Unstaged(what))
+                : Report(false, stage ? VcsWords.NotStaged(what, changed.Said) : VcsWords.NotUnstaged(what, changed.Said));
         }, refused => refused);
     }
 
@@ -2323,7 +2309,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Puts git's index's entries back as <paramref name="entries"/> has them, then reads the status again: null
     /// once put, else why not.</summary>
-    public async Task<string?> PutIndexEntriesAsync(IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> entries)
+    public async Task<Words?> PutIndexEntriesAsync(IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> entries)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -2334,9 +2320,9 @@ public sealed class VcsController : IDisposable
         {
             GitResult written = await repository.PutIndexEntriesAsync(entries);
             await RefreshAsync();
-            return new VcsOutcome(written.Succeeded, written.Succeeded ? string.Empty : written.Message);
+            return new VcsOutcome(written.Succeeded, written.Succeeded ? Words.Verbatim(string.Empty) : written.Said);
         }, refused => refused);
-        return put.Succeeded ? null : put.Message;
+        return put.Problem;
     }
 
     /// <summary>A file's text as git's index holds it, read as checking it out would write it, or null where it holds none.</summary>
@@ -2352,7 +2338,7 @@ public sealed class VcsController : IDisposable
         }
         if (changes.Count == 0)
         {
-            return Report(false, "No files are chosen to roll back");
+            return Report(false, VcsWords.NoFilesToRollBack);
         }
         if (WhyNotRollback(changes) is { } unfiltered)
         {
@@ -2364,16 +2350,16 @@ public sealed class VcsController : IDisposable
             {
                 return Report(false, unsaved);
             }
-            using IDisposable? named = Activity?.Invoke("Rollback");
+            using IDisposable? named = Activity?.Invoke(VcsWords.RollbackActivity);
             GitResult rolled = await repository.RollbackAsync(changes);
             List<string> unversioned = [.. changes.Where(c => c.Kind is ChangeKind.Unversioned).Select(c => c.Path)];
-            IReadOnlyList<string> stayed = unversioned.Count == 0 ? []
-                : MoveToTrash is { } trash ? await trash($"Rollback {Plural.Listed([.. changes.Select(c => c.Name)])}", unversioned)
-                : [.. unversioned.Select(p => $"{Path.GetFileName(p)} was left as it is: nothing here moves it to the Trash")];
+            IReadOnlyList<Words> stayed = unversioned.Count == 0 ? []
+                : MoveToTrash is { } trash ? await trash(VcsWords.RollbackNamed(Plural.Listed(Words.Names([.. changes.Select(c => c.Name)]))), unversioned)
+                : [.. unversioned.Select(p => VcsWords.LeftNoTrash(Words.Verbatim(Path.GetFileName(p))))];
             ReloadOpenFiles();
             await RefreshAsync();
-            string[] said = [.. rolled.Succeeded ? [] : new[] { rolled.Message }, .. stayed];
-            return said.Length == 0 ? Report(true, $"Rolled back {Plural.Of(changes.Count, "file")}") : Report(false, string.Join('\n', said));
+            Words[] said = [.. rolled.Succeeded ? [] : new[] { rolled.Said }, .. stayed];
+            return said.Length == 0 ? Report(true, VcsWords.RolledBack(changes.Count)) : Report(false, said.Aggregate(Clauses.Below));
         }, refused => refused);
     }
 
@@ -2384,7 +2370,7 @@ public sealed class VcsController : IDisposable
         UiThread.Check();
         if (IsBusy)
         {
-            return refused(Report(false, Busy));
+            return refused(Report(false, VcsWords.GitBusy));
         }
         IsBusy = true;
         BusyChanged?.Invoke(this, EventArgs.Empty);
@@ -2419,7 +2405,7 @@ public sealed class VcsController : IDisposable
     /// <summary>Runs a change to the working tree and its files, what it changes kept in Local History under the
     /// <paramref name="activity"/>'s name; one that can stop for conflicts (an unstash, a cherry-pick) says so in
     /// <paramref name="conflicted"/>'s words when it did.</summary>
-    private async Task<VcsOutcome> SwitchAsync(Func<Git, Task<GitResult>> change, string done, string activity, string? conflicted = null)
+    private async Task<VcsOutcome> SwitchAsync(Func<Git, Task<GitResult>> change, Words done, Words activity, Words? conflicted = null)
     {
         if (git is not { } repository)
         {
@@ -2448,18 +2434,18 @@ public sealed class VcsController : IDisposable
             {
                 return stopped;
             }
-            return Report(switched.Succeeded, switched.Succeeded ? RebaseStopped() ?? done : switched.Message);
+            return Report(switched.Succeeded, switched.Succeeded ? RebaseStopped() ?? done : switched.Said);
         }, refused => refused);
     }
 
     /// <summary>A change to the tree that goes to a remote (a branch brought forward from its upstream, one deleted there),
     /// run as <see cref="SwitchAsync"/> runs one but held as <paramref name="id"/>'s work, which Stop ends with git and all it
-    /// started, saying "<paramref name="what"/> stopped".</summary>
-    private async Task<VcsOutcome> RemoteSwitchAsync(string id, string stage, string what, Func<Git, CancellationToken, GitAsker?, Task<GitResult>> change, string done, string activity)
+    /// started, saying <paramref name="stopped"/>.</summary>
+    private async Task<VcsOutcome> RemoteSwitchAsync(string id, Words stage, Words stopped, Func<Git, CancellationToken, GitAsker?, Task<GitResult>> change, Words done, Words activity)
     {
         if (WhyNotRemote is { } untrusted)
         {
-            return Report(false, untrusted.Shown);
+            return Report(false, untrusted);
         }
         if (!Begin(id, stage, out Working? work, stoppable: true))
         {
@@ -2467,7 +2453,7 @@ public sealed class VcsController : IDisposable
         }
         using Working? held = work;
         return await SwitchAsync(async repository => await RemoteAsync(work, (stopping, asker) => change(repository, stopping, asker))
-            ?? new GitResult(1, string.Empty, $"{what} stopped"), done, activity);
+            ?? new GitResult(1, string.Empty, stopped.English) { Why = stopped }, done, activity);
     }
 
     /// <summary>Accept Yours or Accept Theirs: conflicted files take that side whole (or go, where it deleted them) and
@@ -2480,7 +2466,7 @@ public sealed class VcsController : IDisposable
         }
         if (conflicts.Count == 0)
         {
-            return Report(false, "No files are chosen to resolve");
+            return Report(false, VcsWords.NoFilesToResolve);
         }
         // Rebasing, yours is the branch being rebased: git's theirs.
         bool theirs = yours == Sides.Swapped;
@@ -2490,12 +2476,12 @@ public sealed class VcsController : IDisposable
             {
                 return Report(false, unsaved);
             }
-            using IDisposable? named = Activity?.Invoke(yours ? "Accept Yours" : "Accept Theirs");
+            using IDisposable? named = Activity?.Invoke(yours ? VcsWords.AcceptYoursActivity : VcsWords.AcceptTheirsActivity);
             GitResult accepted = await repository.AcceptAsync(conflicts, theirs);
             ReloadOpenFiles();
             await RefreshAsync();
-            string names = string.Join(", ", conflicts.Select(c => c.Name));
-            return Report(accepted.Succeeded, accepted.Succeeded ? $"{(yours ? "Accept Yours" : "Accept Theirs")}: {names}" : accepted.Message);
+            Words names = Words.Verbatim(string.Join(", ", conflicts.Select(c => c.Name)));
+            return Report(accepted.Succeeded, accepted.Succeeded ? yours ? VcsWords.AcceptedYours(names) : VcsWords.AcceptedTheirs(names) : accepted.Said);
         }, refused => refused);
     }
 
@@ -2546,7 +2532,7 @@ public sealed class VcsController : IDisposable
         }
         if (Conflicts.FirstOrDefault(c => PathNames.Same(c.Path, path)) is { IsBinary: true } binary)
         {
-            return Report(false, $"{binary.Name} is binary, so no text is written over it: Accept Yours or Accept Theirs keeps that side's file whole");
+            return Report(false, VcsWords.BinaryNotWritten(Words.Verbatim(binary.Name)));
         }
         return await OneAtATimeAsync(async () =>
         {
@@ -2554,7 +2540,7 @@ public sealed class VcsController : IDisposable
             {
                 return Report(false, unsaved);
             }
-            using IDisposable? named = Activity?.Invoke("Resolve Conflict");
+            using IDisposable? named = Activity?.Invoke(VcsWords.ResolveConflictActivity);
             try
             {
                 if (InConflict(path) is { } before)
@@ -2568,17 +2554,17 @@ public sealed class VcsController : IDisposable
             }
             catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
             {
-                return Report(false, refused.Message);
+                return Report(false, Words.Verbatim(refused.Message));
             }
             // Marked resolved only once it holds the result: git stages what the disk has.
-            if (await Editors.EditorArea.LandedAsync([path], waiting => Message?.Invoke(this, waiting)) is [(_, Exception unlanded), ..])
+            if (await Editors.EditorArea.LandedAsync([path], waiting => Message?.Invoke(this, Words.Verbatim(waiting))) is [(_, Exception unlanded), ..])
             {
-                return Report(false, unlanded.Message);
+                return Report(false, Words.Verbatim(unlanded.Message));
             }
             GitResult marked = await repository.MarkResolvedAsync(path);
             ReloadOpenFiles();
             await RefreshAsync();
-            return Report(marked.Succeeded, marked.Succeeded ? $"{Path.GetFileName(path)} resolved" : marked.Message);
+            return Report(marked.Succeeded, marked.Succeeded ? VcsWords.Resolved(Words.Verbatim(Path.GetFileName(path))) : marked.Said);
         }, refused => refused);
     }
 
@@ -2587,9 +2573,9 @@ public sealed class VcsController : IDisposable
     public async Task<VcsOutcome> AbortAsync()
     {
         MergeOperation operation = Merge.Operation;
-        if (operation.Command() is not { } name)
+        if (operation.Command() is null)
         {
-            return Report(false, "Nothing is under way to abort");
+            return Report(false, VcsWords.NothingToAbort);
         }
         string id = operation switch
         {
@@ -2598,12 +2584,12 @@ public sealed class VcsController : IDisposable
             MergeOperation.Revert => AppActions.AbortRevert,
             _ => AppActions.AbortMerge,
         };
-        if (!Begin(id, $"Aborting the {name}…", out Working? work))
+        if (!Begin(id, VcsWords.Aborting(operation.ToString()), out Working? work))
         {
             return Report(false, UnderWay(id));
         }
         using Working? held = work;
-        return await SwitchAsync(repository => repository.AbortAsync(operation), $"Abort {name} succeeded", $"Git abort {name}");
+        return await SwitchAsync(repository => repository.AbortAsync(operation), VcsWords.AbortSucceeded(operation.ToString()), VcsWords.GitAbort(operation.ToString()));
     }
 
     /// <summary>Continue Rebase, once every conflict is resolved, held as its action's work.</summary>
@@ -2611,22 +2597,19 @@ public sealed class VcsController : IDisposable
     {
         if (Merge.Operation is not MergeOperation.Rebase)
         {
-            return Report(false, "No rebase in progress");
+            return Report(false, VcsWords.NoRebaseInProgress);
         }
         if (Conflicts.Count > 0)
         {
-            return Report(false, ContinueRefused);
+            return Report(false, VcsWords.ResolveToContinue);
         }
-        if (!Begin(AppActions.ContinueRebase, "Continuing the rebase…", out Working? work))
+        if (!Begin(AppActions.ContinueRebase, VcsWords.ContinuingRebase, out Working? work))
         {
             return Report(false, UnderWay(AppActions.ContinueRebase));
         }
         using Working? held = work;
-        return await SignedSwitchAsync((repository, signer) => repository.ContinueRebaseAsync(signer), "Rebase successful", "Git rebase", "Rebase stopped due to conflicts");
+        return await SignedSwitchAsync((repository, signer) => repository.ContinueRebaseAsync(signer), VcsWords.RebaseSuccessful, VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
-
-    /// <summary>Why Continue Rebase cannot go on while a conflict is left.</summary>
-    public const string ContinueRefused = "Resolve conflicts in order to continue rebase";
 
     /// <summary>A file's text as the last commit has it, or null when it has none (new, or outside the tree) or it is
     /// binary there (<see cref="HeadAsync"/>).</summary>
@@ -2810,7 +2793,7 @@ public sealed class VcsController : IDisposable
             GitResult moved = await repository.MoveInIndexAsync(batch);
             if (!moved.Succeeded)
             {
-                Message?.Invoke(this, $"Git did not take {(batch.Count == 1 ? $"{Path.GetFileName(batch[0].From)}'s move" : Plural.Of(batch.Count, "move"))}: {moved.Message}");
+                Message?.Invoke(this, batch.Count == 1 ? VcsWords.MoveNotTaken(Words.Verbatim(Path.GetFileName(batch[0].From)), moved.Said) : VcsWords.MovesNotTaken(batch.Count, moved.Said));
             }
         }
         catch (Exception error)
@@ -2989,10 +2972,13 @@ public sealed record TagPush(VcsOutcome Outcome, bool RemoteHasAnother);
 
 /// <summary>What an operation on the working tree came to: whether it worked, and what the person is told of it (git's own
 /// words when it did not), the words the status bar is told as it lands.</summary>
-public sealed record VcsOutcome(bool Succeeded, string Message)
+public sealed record VcsOutcome(bool Succeeded, Words Said)
 {
+    /// <summary>What it came to in English, as an agent's answer and a log say it.</summary>
+    public string Message => Said.English;
+
     /// <summary>Why it did not work, or null when it did.</summary>
-    public string? Problem => Succeeded ? null : Message;
+    public Words? Problem => Succeeded ? null : Said;
 }
 
 /// <summary>A commit's outcome, the commit it made, and the push's outcome when one was asked for after it: a push the

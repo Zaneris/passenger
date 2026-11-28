@@ -61,7 +61,7 @@ public partial class MainWindow
         }
         Words where = SettingsWords.CommitSigningWhere(PathNames.Shown(VcsController.GlobalConfigFile, null));
         Words said = key is null ? SettingsWords.CommitSigningNoKey(where)
-            : SettingsWords.CommitSigningKey(format is SigningFormat.Ssh ? "ssh" : "gpg", Words.Verbatim(key.Shown), where);
+            : SettingsWords.CommitSigningKey(format is SigningFormat.Ssh ? "ssh" : "gpg", key.Shown, where);
         Questions.Ask(Declared.CommitSigning, this, new QuestionMoment { Asked = said, Yes = () => ShowCommitSigningAsync((format, key?.Value)) });
     }
 
