@@ -667,9 +667,9 @@ public sealed partial class PassengerTools
     /// editors and read the projects again); one refused, or that dotnet failed, is an error saying why and what became of
     /// the files it wrote.</summary>
     private IReadOnlyList<string> Changed(PackageOutcome outcome) =>
-        outcome.Refused is { } why ? throw new InvalidOperationException(why)
+        outcome.Refused is { } why ? throw new RefusedException(why)
         : outcome.Done ? [.. outcome.Changed.Select(Relative)]
-        : throw new InvalidOperationException(string.Join('\n', [.. outcome.Said.TakeLast(15), .. outcome.Left is { } left ? [left] : Array.Empty<string>()]));
+        : throw new InvalidOperationException(string.Join('\n', [.. outcome.Said.TakeLast(15).Select(s => s.English), .. outcome.Left is { } left ? [left.English] : Array.Empty<string>()]));
 
     // The profiler
 

@@ -7,12 +7,12 @@ namespace Passenger.App.Packages;
 /// <summary>What a package change came to: whether dotnet did it, the files it changed and left so (the project, its lock
 /// file, its Directory.Packages.props), what dotnet said, and, for one refused, why (another change under way, an
 /// open file that would not save).</summary>
-public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IReadOnlyList<string> Said)
+public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IReadOnlyList<Words> Said)
 {
-    public string? Refused { get; init; }
+    public Words? Refused { get; init; }
 
     /// <summary>The change as Undo names it: "Install Passenger.Sample 1.0.0 in Lib".</summary>
-    public string Name { get; init; } = string.Empty;
+    public Words Name { get; init; } = Words.Verbatim(string.Empty);
 
     /// <summary>The files the change wrote, those of one that failed among them, which it put back where it could.</summary>
     public IReadOnlyList<string> Written { get; init; } = [];
@@ -26,7 +26,7 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
 
     /// <summary>For a change that failed having written files, what became of them: put back as before, those the disk
     /// would not take back left changed, and those saved meanwhile left as saved; else null.</summary>
-    public string? Left
+    public Words? Left
     {
         get
         {
@@ -36,26 +36,29 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
             }
             List<string> unsaved = [.. Changed.Where(c => !Meanwhile.Contains(c, PathNames.Comparer))];
             List<string> back = [.. Written.Where(w => !Meanwhile.Contains(w, PathNames.Comparer))];
-            string? kept = Meanwhile.Count > 0 ? $"{Named(Meanwhile)} saved meanwhile, left as saved" : null;
-            string? rest = unsaved.Count > 0 ? $"{Named(unsaved)} left changed" : back.Count > 0 ? $"{Named(back)} put back as before" : null;
-            return rest is null ? kept : kept is null ? rest : $"{rest}; {kept}";
+            Words? kept = Meanwhile.Count > 0 ? PackagesWords.SavedMeanwhile(Named(Meanwhile)) : null;
+            Words? rest = unsaved.Count > 0 ? PackagesWords.LeftChanged(Named(unsaved)) : back.Count > 0 ? PackagesWords.PutBack(Named(back)) : null;
+            return rest is null ? kept : kept is null ? rest : Clauses.Then(rest, kept);
         }
     }
 
     /// <summary>Why a change was refused or failed, in dotnet's last words (else <paramref name="otherwise"/>), with what
     /// became of the files it wrote; null for one done.</summary>
-    public string? Failure(string otherwise)
+    public Words? Failure(Words otherwise)
     {
         if (Done)
         {
             return null;
         }
-        string why = Refused ?? Said.LastOrDefault(l => l.Trim().Length > 0)?.Trim() ?? otherwise;
-        return Left is { } left ? $"{why.TrimEnd('.')}; {left}" : why;
+        Words why = Refused ?? (Said.LastOrDefault(l => l.English.Trim().Length > 0) is { } last ? Trimmed(last) : otherwise);
+        return Left is { } left ? Clauses.Then(why.TrimmedEnd('.'), left) : why;
     }
 
+    /// <summary>A line said without the white space around it, where it is a program's own.</summary>
+    private static Words Trimmed(Words line) => line.IsVerbatim ? Words.Verbatim(line.Key.Trim()) : line;
+
     /// <summary>Files by their names, "Shop.csproj and packages.lock.json".</summary>
-    public static string Named(IReadOnlyList<string> files) => files.Count == 0 ? "no file" : Plural.Listed([.. files.Select(file => Path.GetFileName(file))]);
+    public static Words Named(IReadOnlyList<string> files) => files.Count == 0 ? PackagesWords.NoFile : Plural.Listed(Words.Names(files.Select(file => Path.GetFileName(file))));
 }
 
 /// <summary>Adds, updates and removes a project's packages through dotnet add and remove package, so the SDK checks the
@@ -74,7 +77,7 @@ public sealed class PackageManager
 
     /// <summary>A line the command printed, for the NuGet window's log; raised on the UI thread in the order heard, each
     /// before the command's run returns.</summary>
-    public event EventHandler<string>? Line;
+    public event EventHandler<Words>? Line;
 
     /// <summary>Adds a package at a version, or moves it to that version when the project has it.</summary>
     public Task<bool> InstallAsync(string project, string id, string version) =>
@@ -127,7 +130,7 @@ public sealed class PackageManager
         {
             return false;
         }
-        Line?.Invoke(this, $"'{option}' is not a package id or version");
+        Line?.Invoke(this, PackagesWords.NotIdOrVersion(Words.Verbatim(option)));
         return true;
     }
 
@@ -140,7 +143,7 @@ public sealed class PackageManager
         // dotnet's restore runs the project's MSBuild and its packages' build targets.
         if (!WorkspaceTrust.Trusts(folder))
         {
-            Line?.Invoke(this, Refusals.Untrusted.Shown);
+            Line?.Invoke(this, Refusals.Untrusted);
             return false;
         }
         for (int attempt = 1; ; attempt++)
@@ -153,12 +156,12 @@ public sealed class PackageManager
             }
             catch (FileNotFoundException missing)
             {
-                Line?.Invoke(this, missing.Message);
+                Line?.Invoke(this, Words.Verbatim(missing.Message));
                 return false;
             }
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
-            Line?.Invoke(this, ChildProcesses.Shown(start));
+            Line?.Invoke(this, Words.Verbatim(ChildProcesses.Shown(start)));
             (bool succeeded, bool fileInUse) = await RunOnceAsync(start);
             if (succeeded || !fileInUse || attempt == Attempts || stopped)
             {
@@ -180,7 +183,7 @@ public sealed class PackageManager
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            Line?.Invoke(this, $"Could not start dotnet: {failed.Message}");
+            Line?.Invoke(this, PackagesWords.CouldNotStartDotnet(Words.Verbatim(failed.Message)));
             return (false, false);
         }
         running = process;
@@ -220,7 +223,7 @@ public sealed class PackageManager
         {
             while (untold.TryDequeue(out string? line))
             {
-                Line?.Invoke(this, line);
+                Line?.Invoke(this, Words.Verbatim(line));
             }
         }
     }

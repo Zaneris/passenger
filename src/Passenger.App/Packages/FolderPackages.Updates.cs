@@ -19,16 +19,22 @@ public sealed record PackageUpdate(string Id, string Version, IReadOnlyList<stri
 
 /// <summary>A run of package updates as it is named: one command of Undo and one Local History set by <see cref="Name"/>,
 /// the words it says while it works, and the action its work is held under, which an agent's ide_action is answered by.</summary>
-public sealed record UpdateRun(string Name, string Stage, string Action)
+public sealed record UpdateRun(Words Name, Words Stage, string Action)
 {
     /// <summary>Update All, every update the Updates tab lists.</summary>
-    public static UpdateRun All { get; } = new("Update All NuGet Packages", "Updating all NuGet packages…", AppActions.NuGetUpdateAll);
+    public static UpdateRun All { get; } = new(PackagesWords.UpdateAll, PackagesWords.UpdatingAll, AppActions.NuGetUpdateAll);
 }
 
-public sealed record PackageUpdateResult(int Updated, IReadOnlyList<string> Skipped, int Remaining, string? Failure)
+public sealed record PackageUpdateResult(int Updated, IReadOnlyList<Words> Skipped, int Remaining, Words? Failure)
 {
-    public string Message => $"Updated {Plural.Of(Updated, "package reference")}" + (Skipped.Count > 0 ? $"; skipped: {string.Join("; ", Skipped)}" : string.Empty)
-        + (Failure is not null ? $"; {Failure}; {Numbers.Said(Remaining)} remaining" : string.Empty);
+    public Words Message
+    {
+        get
+        {
+            Words updated = Skipped.Count > 0 ? PackagesWords.UpdatedSkipped(PackagesWords.Updated(Updated), Skipped.Aggregate(Clauses.Then)) : PackagesWords.Updated(Updated);
+            return Failure is { } failure ? Clauses.Then(Clauses.Then(updated, failure), PackagesWords.Remaining(Remaining)) : updated;
+        }
+    }
 }
 
 public sealed partial class FolderPackages
@@ -53,31 +59,31 @@ public sealed partial class FolderPackages
     {
         if (IsBusy || Commands is null)
         {
-            return new PackageUpdateResult(0, [], updates.Sum(u => u.Projects.Count), $"{Refusals.PackageChangeUnderWay} or command history is unavailable");
+            return new PackageUpdateResult(0, [], updates.Sum(u => u.Projects.Count), PackagesWords.UnderWayOrNoHistory(Refusals.PackageChangeUnderWay));
         }
         IsBusy = true;
         changing = run.Stage;
         using IDisposable held = BackgroundWork.Scope();
-        using Working? working = Work?.Begin(run.Action, changing);
+        using Working? working = Work?.Begin(run.Action, run.Stage);
         using CancellationTokenSource stopping = working is null ? new() : CancellationTokenSource.CreateLinkedTokenSource(working.Stopping);
         bulkStopping = stopping;
         bulkRun = run;
         using CancellationTokenRegistration stop = stopping.Token.Register(manager.Stop);
         int updated = 0;
         int remaining = updates.Sum(u => u.Projects.Count);
-        List<string> skipped = [];
-        string? failure = null;
+        List<Words> skipped = [];
+        Words? failure = null;
         List<string> written = [];
-        ChangeBegun?.Invoke(this, changing);
+        ChangeBegun?.Invoke(this, run.Stage);
         try
         {
             if (SaveFirst is { } save && await save(working, stopping.Token) is { } unsaved)
             {
-                failure = unsaved;
+                failure = Words.Verbatim(unsaved);
             }
             else
             {
-                using CommandHistory.Recording recording = Commands.RecordWrites(run.Name);
+                using CommandHistory.Recording recording = Commands.RecordWrites(run.Name.Shown);
                 bulkRecording = recording;
                 string[] paths = [.. updates.SelectMany(u => u.Projects).Distinct(PathNames.Comparer).OrderBy(p => p, PathNames.Comparer)];
                 foreach (string path in paths)
@@ -87,14 +93,15 @@ public sealed partial class FolderPackages
                     PackageUpdate[] asked = [.. updates.Where(u => u.Projects.Contains(path, PathNames.Comparer))];
                     if (project is null)
                     {
-                        skipped.Add($"{Path.GetFileName(path)}: project no longer exists");
+                        skipped.Add(PackagesWords.ProjectGone(Words.Verbatim(Path.GetFileName(path))));
                         remaining -= asked.Length;
                         continue;
                     }
-                    working?.Say($"Updating NuGet packages in {project.Name}…");
+                    Words named = Words.Verbatim(project.Name);
+                    working?.Say(PackagesWords.UpdatingIn(named));
                     if (SaveFirst is { } saveProject && await saveProject(working, stopping.Token) is { } unsavedProject)
                     {
-                        failure = $"{project.Name}: {unsavedProject}";
+                        failure = PackagesWords.InProject(named, Words.Verbatim(unsavedProject));
                         break;
                     }
                     stopping.Token.ThrowIfCancellationRequested();
@@ -110,13 +117,13 @@ public sealed partial class FolderPackages
                         InstalledVersion[] at = await VersionsInAsync(project, target.Id);
                         if (at.Length == 0 || at.Any(v => v.Version is null) || InstalledVersion.Lowered(target.Version, at).Count > 0)
                         {
-                            skipped.Add($"{project.Name}/{target.Id}: removed, unknown version, or would downgrade a framework");
+                            skipped.Add(PackagesWords.SkippedRemoved(named, Words.Verbatim(target.Id)));
                             remaining--;
                             continue;
                         }
                         if (at.FirstOrDefault(v => !v.Takes(target.Version)) is { } keeping)
                         {
-                            skipped.Add($"{project.Name}/{target.Id}: {target.Version} is outside {keeping.Given}, the version it gives");
+                            skipped.Add(PackagesWords.SkippedOutside(named, Words.Verbatim(target.Id), Words.Verbatim(target.Version), Words.Verbatim(keeping.Given ?? string.Empty)));
                             remaining--;
                             continue;
                         }
@@ -130,14 +137,14 @@ public sealed partial class FolderPackages
                         {
                             if (bulkLastChange is { Done: false } failed)
                             {
-                                failure = stopping.IsCancellationRequested ? $"Stopped in {project.Name}" : $"{project.Name}: {failed.Failure("Update failed")}";
+                                failure = stopping.IsCancellationRequested ? PackagesWords.StoppedIn(named) : PackagesWords.InProject(named, failed.Failure(PackagesWords.UpdateFailed)!);
                                 break;
                             }
                             if (bulkLastChange is { Done: true })
                             {
                                 updated++;
                             }
-                            skipped.Add($"{project.Name}/{target.Id}: handled or declined by its update check");
+                            skipped.Add(PackagesWords.SkippedDeclined(named, Words.Verbatim(target.Id)));
                             remaining--;
                             project = await FreshAsync(project, stopping.Token);
                             continue;
@@ -161,7 +168,7 @@ public sealed partial class FolderPackages
                         }
                         else
                         {
-                            skipped.Add($"{project.Name}/{id}: already handled or no longer eligible");
+                            skipped.Add(PackagesWords.SkippedHandled(named, Words.Verbatim(id)));
                             remaining--;
                         }
                     }
@@ -171,7 +178,7 @@ public sealed partial class FolderPackages
                         written.AddRange(outcome.Written);
                         if (!outcome.Done)
                         {
-                            failure = stopping.IsCancellationRequested ? $"Stopped in {project.Name}" : $"{project.Name}: {outcome.Failure("Update failed")}";
+                            failure = stopping.IsCancellationRequested ? PackagesWords.StoppedIn(named) : PackagesWords.InProject(named, outcome.Failure(PackagesWords.UpdateFailed)!);
                             break;
                         }
                         updated += eligible.Count;
@@ -185,7 +192,7 @@ public sealed partial class FolderPackages
                         InstalledVersion[] at = await VersionsInAsync(project, fix.Id);
                         if (at.Any(v => v.Framework is null || fix.Frameworks!.Count == 0 || fix.Frameworks.Contains(v.Framework, StringComparer.OrdinalIgnoreCase)))
                         {
-                            skipped.Add($"{project.Name}/{fix.Id}: referenced already where the fix would reference it");
+                            skipped.Add(PackagesWords.SkippedReferenced(named, Words.Verbatim(fix.Id)));
                             remaining--;
                             continue;
                         }
@@ -193,7 +200,7 @@ public sealed partial class FolderPackages
                         written.AddRange(outcome.Written);
                         if (!outcome.Done)
                         {
-                            failure = stopping.IsCancellationRequested ? $"Stopped in {project.Name}" : $"{project.Name}: {outcome.Failure("Fix failed")}";
+                            failure = stopping.IsCancellationRequested ? PackagesWords.StoppedIn(named) : PackagesWords.InProject(named, outcome.Failure(PackagesWords.FixFailed)!);
                             break;
                         }
                         fixedAny = true;
@@ -223,17 +230,17 @@ public sealed partial class FolderPackages
                 }
                 if (failure is not null && bulkStale.Count > 0)
                 {
-                    failure += $"; {Plural.Listed([.. bulkStale.Order(PathNames.Comparer).Select(Path.GetFileNameWithoutExtension).OfType<string>()])} not restored since the run moved {Plural.Agreeing(bulkStale.Count, "its", "their")} versions";
+                    failure = Clauses.Then(failure, PackagesWords.NotRestoredSince(Plural.Listed(Words.Names(bulkStale.Order(PathNames.Comparer).Select(Path.GetFileNameWithoutExtension).OfType<string>())), bulkStale.Count));
                 }
             }
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
-            failure = "Stopped";
+            failure = PackagesWords.Stopped;
         }
         catch (ProjectHostFailed failed)
         {
-            failure = $"Could not recheck project references: {failed.Reason}";
+            failure = PackagesWords.CouldNotRecheck(failed.Why);
         }
         finally
         {
@@ -247,7 +254,7 @@ public sealed partial class FolderPackages
             changing = null;
         }
         PackageUpdateResult result = new(updated, skipped, remaining, failure);
-        foreach (string line in skipped)
+        foreach (Words line in skipped)
         {
             Line?.Invoke(this, line);
         }
@@ -257,26 +264,27 @@ public sealed partial class FolderPackages
         return result;
     }
 
-    private string? ChangedBulkFile() => bulkSnapshots.FirstOrDefault(file => !Same(Bytes(file.Key), file.Value)).Key is { } changed
-        ? $"{PathNames.Shown(changed, root())} changed during {bulkRun?.Name}; stopped to preserve that edit" : null;
+    private Words? ChangedBulkFile() => bulkSnapshots.FirstOrDefault(file => !Same(Bytes(file.Key), file.Value)).Key is { } changed
+        ? PackagesWords.ChangedDuring(Words.Verbatim(PathNames.Shown(changed, root())), bulkRun?.Name ?? Words.Verbatim(string.Empty)) : null;
 
     /// <summary>A project whose versions an earlier change of the run moved, restored as one change of the run's, so what
     /// does not restore with them is found now, not by the next build: null once restored, or where none moved, else why
     /// not.</summary>
-    private async Task<string?> RestoredAsync(ProjectModel project, CommandHistory.Recording recording, List<string> written)
+    private async Task<Words?> RestoredAsync(ProjectModel project, CommandHistory.Recording recording, List<string> written)
     {
         if (!bulkStale.Contains(project.Path))
         {
             return null;
         }
-        PackageOutcome outcome = await ChangeAsync($"Restoring {project.Name}…", $"Restore {project.Name}", project, recording, () => manager.RestoreAsync(project.Path));
+        Words named = Words.Verbatim(project.Name);
+        PackageOutcome outcome = await ChangeAsync(PackagesWords.Restoring(named), PackagesWords.Restore(named), project, recording, () => manager.RestoreAsync(project.Path));
         written.AddRange(outcome.Written);
         if (outcome.Done)
         {
             return null;
         }
         bulkStale.Remove(project.Path);
-        return $"{project.Name} does not restore with the versions the run moved: {outcome.Failure("its restore failed")}";
+        return PackagesWords.DoesNotRestore(named, outcome.Failure(PackagesWords.RestoreFailed)!);
     }
 
     /// <summary>Marks the projects a change of the run moved versions of, but the one it restored, to be restored as the run
@@ -312,7 +320,7 @@ public sealed partial class FolderPackages
             answer => latest = answer, cancel), cancel);
         if (latest is not { Complete: true, Problem: null })
         {
-            throw new ProjectHostFailed(latest?.Problem ?? "The project could not be evaluated completely");
+            throw new ProjectHostFailed(latest?.Problem is { } problem ? Words.Verbatim(problem) : PackagesWords.NotEvaluatedWhole);
         }
         return ProjectModel.From(project.Path, latest);
     }

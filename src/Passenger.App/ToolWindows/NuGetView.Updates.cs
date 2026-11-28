@@ -373,7 +373,7 @@ public sealed partial class NuGetView
             PackageUpdateResult result = await folder.UpdateAsync(targets, BeforeInstall, run);
             if (model == folder)
             {
-                Hold(result.Message);
+                Hold(result.Message.Shown);
             }
         }
         finally

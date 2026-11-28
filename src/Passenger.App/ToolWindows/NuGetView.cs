@@ -275,15 +275,15 @@ public sealed partial class NuGetView : DockPanel
         }
     }
 
-    private void OnLine(object? sender, string line)
+    private void OnLine(object? sender, Words line)
     {
         log.IsVisible = true;
-        log.Text = $"{log.Text}{line}\n";
+        log.Text = $"{log.Text}{line.Shown}\n";
         log.CaretIndex = log.Text.Length;
     }
 
     /// <summary>A package change begun, whoever asked for it: said, and the projects' actions disabled until it ends.</summary>
-    private void OnChangeBegun(object? sender, string stage)
+    private void OnChangeBegun(object? sender, Words stage)
     {
         Hold("Working…");
         EnableActions();
@@ -300,10 +300,10 @@ public sealed partial class NuGetView : DockPanel
         }
         if (ended.Refused is { } why)
         {
-            Hold(why);
+            Hold(why.Shown);
             return;
         }
-        Hold(ended.Done ? "Done" : $"The change failed{(ended.Left is { } left ? $", {left}" : string.Empty)}; the log says why");
+        Hold(ended.Done ? "Done" : $"The change failed{(ended.Left is { } left ? $", {left.Shown}" : string.Empty)}; the log says why");
         IdeErrors.Observe(RefreshAsync());
     }
 
@@ -782,7 +782,7 @@ public sealed partial class NuGetView : DockPanel
     {
         if (ended.Refused is { } why)
         {
-            Hold(why);
+            Hold(why.Shown);
         }
         return ended.Done;
     }

@@ -1103,7 +1103,7 @@ public sealed class NuGetTests : IDisposable
         PackageOutcome outcome = Ui.Landed(change, "Lib's install of a package no feed holds");
         Assert.True(!outcome.Done && File.ReadAllText(lib).Contains("<Description>Kept</Description>", StringComparison.Ordinal),
             $"The install of a package no feed holds {(outcome.Done ? "was done" : "failed")}, leaving Lib.csproj as:\n{File.ReadAllText(lib)}\n{nuget.Log}");
-        Assert.True(outcome.Failure("failed")?.EndsWith("Lib.csproj saved meanwhile, left as saved", StringComparison.Ordinal) == true,
+        Assert.True(outcome.Failure("failed")?.English.EndsWith("Lib.csproj saved meanwhile, left as saved", StringComparison.Ordinal) == true,
             $"The failed install said \"{outcome.Failure("failed")}\", not that the project saved meanwhile was left as saved");
         Assert.True(window.EditorArea.Active?.Text.Snapshot.ToString().Contains("<Description>Kept</Description>", StringComparison.Ordinal) == true,
             "The open project no longer shows the edit saved while the change ran");

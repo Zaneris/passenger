@@ -1251,7 +1251,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites($"Add {id} {version} to {project.Name}");
         PackageOutcome outcome = await parts.Install(project, id, version, recording);
         Touched = outcome.Changed;
-        return outcome.Failure($"{id} could not be added to {project.Name}");
+        return outcome.Failure(PackagesWords.NotAdded(Words.Verbatim(id), Words.Verbatim(project.Name)));
     }
 
     /// <summary>A provider behind the startup project's EF Core brought into step, as the feeds' metadata says fits
@@ -1285,7 +1285,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             IReadOnlyList<string> moved = Touched;
             PackageOutcome outcome = await parts.InstallSet(move.Project, move.Packages, recording, null);
             Touched = [.. Touched, .. outcome.Changed];
-            if (outcome.Failure($"{alignment.Title.English} failed in {move.Project.Name}") is { } failed)
+            if (outcome.Failure(PackagesWords.FailedIn(alignment.Title, Words.Verbatim(move.Project.Name))) is { } failed)
             {
                 return moved.Count == 0 ? failed : MigrationsWords.PartlyAligned(failed, PackageOutcome.Named(moved));
             }

@@ -183,10 +183,10 @@ public sealed partial class MigrationsController
         PackageOutcome outcome = await parts.InstallSet(project, packages, within ?? recorded!, [.. set.Alongside.Select(a => (a, version))]);
         IEnumerable<string> central = outcome.Moved?.Where(m => !packages.Any(p => p.Id.Equals(m, StringComparison.OrdinalIgnoreCase))) ?? set.Alongside;
         IReadOnlyList<string> with = [.. packages.Skip(1).Select(p => $"{p.Id} {p.Version}"), .. central.Order(StringComparer.OrdinalIgnoreCase).Select(c => $"{c} {version}")];
-        Words said = !outcome.Done ? (outcome.Refused is { } refused ? Words.Verbatim(refused) : MigrationsWords.MoveFailed(name))
+        Words said = !outcome.Done ? (outcome.Refused ?? MigrationsWords.MoveFailed(name))
             : with.Count == 0 ? MigrationsWords.MoveDone(name) : MigrationsWords.MovedWith(name, Plural.Listed(Words.Names(with)));
         // The NuGet window's own words of what it kept as it was, then what the move left behind.
-        foreach (Words more in new[] { outcome.Done ? null : outcome.Left is { } kept ? Words.Verbatim(kept) : null, outcome.Done ? behind : null,
+        foreach (Words more in new[] { outcome.Done ? null : outcome.Left, outcome.Done ? behind : null,
             outcome.Done ? Lacking(set.Lacking, version) : null }.OfType<Words>())
         {
             said = Clauses.Then(said, more);

@@ -1,0 +1,355 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SavedMeanwhile" xml:space="preserve">
+    <value>{files} saved meanwhile, left as saved</value>
+    <comment>What became of a failed package change's files that were saved while it ran; {files} names them.</comment>
+  </data>
+  <data name="LeftChanged" xml:space="preserve">
+    <value>{files} left changed</value>
+    <comment>What became of a failed package change's files the disk would not take back.</comment>
+  </data>
+  <data name="PutBack" xml:space="preserve">
+    <value>{files} put back as before</value>
+    <comment>What became of a failed package change's files once put back.</comment>
+  </data>
+  <data name="NoFile" xml:space="preserve">
+    <value>no file</value>
+    <comment>A list of a package change's files that names none.</comment>
+  </data>
+  <data name="NewFeed" xml:space="preserve">
+    <value>New feed</value>
+    <comment>The title of the dialog making a NuGet feed, and the name it offers.</comment>
+  </data>
+  <data name="EditingFeed" xml:space="preserve">
+    <value>Editing: {feed}</value>
+    <comment>The title of the dialog changing a NuGet feed; {feed} is its name.</comment>
+  </data>
+  <data name="FeedUrlHint" xml:space="preserve">
+    <value>A feed's index.json, a v2 URL, or a folder</value>
+    <comment>What a NuGet feed's URL field says while it is empty.</comment>
+  </data>
+  <data name="Unchanged" xml:space="preserve">
+    <value>Unchanged</value>
+    <comment>What a NuGet feed's password field says while the password kept stands.</comment>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>Enabled</value>
+    <comment>A NuGet feed's check box: whether restores read it.</comment>
+  </data>
+  <data name="AllowInsecure" xml:space="preserve">
+    <value>Allow insecure connections</value>
+    <comment>A NuGet feed's check box: whether it may be reached over plain HTTP.</comment>
+  </data>
+  <data name="FeedName" xml:space="preserve">
+    <value>Name</value>
+    <comment>A NuGet feed's name field.</comment>
+  </data>
+  <data name="FeedUrl" xml:space="preserve">
+    <value>URL</value>
+    <comment>A NuGet feed's address field.</comment>
+  </data>
+  <data name="FeedUser" xml:space="preserve">
+    <value>User</value>
+    <comment>A NuGet feed's user name field.</comment>
+  </data>
+  <data name="FeedPassword" xml:space="preserve">
+    <value>Password</value>
+    <comment>A NuGet feed's password field.</comment>
+  </data>
+  <data name="CredentialsTo" xml:space="preserve">
+    <value>Credentials will be saved to {file}</value>
+    <comment>Under a NuGet feed's fields on Windows: the nuget.config its credentials are written to.</comment>
+  </data>
+  <data name="CredentialsClear" xml:space="preserve">
+    <value>Credentials will be saved to {file}, the password in clear text: NuGet encrypts passwords only on Windows</value>
+    <comment>Under a NuGet feed's fields off Windows: the nuget.config its credentials are written to, and how.</comment>
+  </data>
+  <data name="FeedNeedsName" xml:space="preserve">
+    <value>A feed needs a name</value>
+    <comment>Why a NuGet feed's dialog does not close: its name is empty.</comment>
+  </data>
+  <data name="FeedNeedsUrl" xml:space="preserve">
+    <value>A feed needs a URL or a folder</value>
+    <comment>Why a NuGet feed's dialog does not close: its address is empty.</comment>
+  </data>
+  <data name="FeedNamedAlready" xml:space="preserve">
+    <value>{file} has a feed named {feed} already</value>
+    <comment>Why a NuGet feed's dialog does not close: its name is another feed's.</comment>
+  </data>
+  <data name="UserNeedsPassword" xml:space="preserve">
+    <value>A user needs a password</value>
+    <comment>Why a NuGet feed's dialog does not close: a user without a password, which NuGet refuses to read.</comment>
+  </data>
+  <data name="VersionUnread" xml:space="preserve">
+    <value>{id}'s version in {file} could not be read</value>
+    <comment>Why Passenger did not move a package's central version: the file's text does not say it.</comment>
+  </data>
+  <data name="VersionWrittenAs" xml:space="preserve">
+    <value>{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</value>
+    <comment>Why Passenger did not move a package's central version: it is written as more than a version or one property.</comment>
+  </data>
+  <data name="CannotTake" xml:space="preserve">
+    <value>{file} can't take {id}: {why}</value>
+    <comment>Why a package's reference was not written into a project file; {why} says why.</comment>
+  </data>
+  <data name="VersionsPlaceUnknown" xml:space="preserve">
+    <value>Where {project} keeps its package versions is not known</value>
+    <comment>Why a package change was refused: where the project's versions are kept could not be read.</comment>
+  </data>
+  <data name="CentralBelow" xml:space="preserve">
+    <value>{id}'s central version {central} is below {version}, and the folder takes no VersionOverride: move the central version</value>
+    <comment>Why a package's fixed version was not referenced: its central version is lower and overrides are off.</comment>
+  </data>
+  <data name="SharedProperty" xml:space="preserve">
+    <value>{moved} and {id} share $({name}), but would move to {movedVersion} and {version}</value>
+    <comment>Why Passenger did not move two packages' versions: one property holds both, asked for different versions.</comment>
+  </data>
+  <data name="PropertyUnset" xml:space="preserve">
+    <value>{id}'s version is $({name}), which no file of the project's sets</value>
+    <comment>Why Passenger did not move a package's version: the property it names is set nowhere.</comment>
+  </data>
+  <data name="PropertyElsewhere" xml:space="preserve">
+    <value>{id}'s version is $({name}), which {file} sets at line {line}, but {why}: move it there</value>
+    <comment>Why Passenger did not move a package's version: the property is set in a file it could not change.</comment>
+  </data>
+  <data name="Installing" xml:space="preserve">
+    <value>Installing {id} {version} in {project}…</value>
+    <comment>A package change's stage: a package put into a project.</comment>
+  </data>
+  <data name="InstallingFor" xml:space="preserve">
+    <value>Installing {id} {version} in {project} for {frameworks}…</value>
+    <comment>A package change's stage: a package put into a project's frameworks named.</comment>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Install {id} {version} in {project}</value>
+    <comment>A package change as Undo names it: a package put into a project.</comment>
+  </data>
+  <data name="InstallFor" xml:space="preserve">
+    <value>Install {id} {version} in {project} for {frameworks}</value>
+    <comment>A package change as Undo names it: a package put into a project's frameworks named.</comment>
+  </data>
+  <data name="Moving" xml:space="preserve">
+    <value>Moving {moves} in {project}…</value>
+    <comment>A package change's stage: packages moved to versions; {moves} names each and its version.</comment>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Move {moves} in {project}</value>
+    <comment>A package change as Undo names it: packages moved to versions.</comment>
+  </data>
+  <data name="MoveTo" xml:space="preserve">
+    <value>{id} to {version}</value>
+    <comment>One package of several moved together, and the version it moves to.</comment>
+  </data>
+  <data name="DoesNotEvaluate" xml:space="preserve">
+    <value>{project} does not evaluate, so where it keeps its package versions is not known</value>
+    <comment>Why a package change was refused: the project does not evaluate.</comment>
+  </data>
+  <data name="VersionsUnread" xml:space="preserve">
+    <value>Where {project} keeps its package versions could not be read: {why}</value>
+    <comment>Why a package change was refused: the project's evaluation failed.</comment>
+  </data>
+  <data name="NotBuiltFor" xml:space="preserve">
+    <value>{project} is not built for {framework}</value>
+    <comment>Why a package's fix was refused: the project does not target the framework named.</comment>
+  </data>
+  <data name="NotBuiltForBuilds" xml:space="preserve">
+    <value>{project} is not built for {framework}: it builds for {frameworks}</value>
+    <comment>Why a package's fix was refused: the project does not target the framework named, but those listed.</comment>
+  </data>
+  <data name="PassengerWrites" xml:space="preserve">
+    <value>Passenger writes {files} where {project}'s evaluation keeps its package versions</value>
+    <comment>The NuGet window's log: the files Passenger writes itself for a package change.</comment>
+  </data>
+  <data name="CouldNotWrite" xml:space="preserve">
+    <value>{file} could not be written: {why}</value>
+    <comment>Why a package change failed: a file it writes could not be written.</comment>
+  </data>
+  <data name="Removing" xml:space="preserve">
+    <value>Removing {id} from {project}…</value>
+    <comment>A package change's stage: a package taken out of a project.</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove {id} from {project}</value>
+    <comment>A package change as Undo names it: a package taken out of a project.</comment>
+  </data>
+  <data name="AlreadyUnderWay" xml:space="preserve">
+    <value>Already under way: {change}</value>
+    <comment>Why a package change was refused: another is under way, by its stage.</comment>
+  </data>
+  <data name="ChangedWhileWaiting" xml:space="preserve">
+    <value>Project package files changed while waiting; refresh before updating</value>
+    <comment>Why a package update stopped: its files changed while it waited.</comment>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>Why a package update ended: it was stopped.</comment>
+  </data>
+  <data name="CouldNotPutBack" xml:space="preserve">
+    <value>{file} could not be put back: {why}</value>
+    <comment>The NuGet window's log: a failed change's file could not be written back.</comment>
+  </data>
+  <data name="FailedPutBack" xml:space="preserve">
+    <value>The change failed: {files} put back as before</value>
+    <comment>The NuGet window's log: a failed change's files written back.</comment>
+  </data>
+  <data name="UpdateAll" xml:space="preserve">
+    <value>Update All NuGet Packages</value>
+    <comment>Update All as Undo names it.</comment>
+  </data>
+  <data name="UpdatingAll" xml:space="preserve">
+    <value>Updating all NuGet packages…</value>
+    <comment>Update All's stage.</comment>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Updated {count, plural, one {# package reference} other {# package references}}</value>
+    <comment>How many package references an update moved.</comment>
+  </data>
+  <data name="UpdatedSkipped" xml:space="preserve">
+    <value>{updated}; skipped: {skipped}</value>
+    <comment>How many package references an update moved, then those it passed over.</comment>
+  </data>
+  <data name="Remaining" xml:space="preserve">
+    <value>{count, plural, other {# remaining}}</value>
+    <comment>How many package references an update that failed left unmoved.</comment>
+  </data>
+  <data name="UnderWayOrNoHistory" xml:space="preserve">
+    <value>{underWay} or command history is unavailable</value>
+    <comment>Why a package update was refused: another change is under way, or Undo cannot record it.</comment>
+  </data>
+  <data name="ProjectGone" xml:space="preserve">
+    <value>{file}: project no longer exists</value>
+    <comment>A package update's project passed over: it is gone.</comment>
+  </data>
+  <data name="UpdatingIn" xml:space="preserve">
+    <value>Updating NuGet packages in {project}…</value>
+    <comment>A package update's stage in each project.</comment>
+  </data>
+  <data name="InProject" xml:space="preserve">
+    <value>{project}: {why}</value>
+    <comment>Why a package update failed in a project.</comment>
+  </data>
+  <data name="SkippedRemoved" xml:space="preserve">
+    <value>{project}/{id}: removed, unknown version, or would downgrade a framework</value>
+    <comment>A package update passed over: the reference is gone, its version unknown, or it would move a framework down.</comment>
+  </data>
+  <data name="SkippedOutside" xml:space="preserve">
+    <value>{project}/{id}: {version} is outside {given}, the version it gives</value>
+    <comment>A package update passed over: the version is outside the range the project gives.</comment>
+  </data>
+  <data name="StoppedIn" xml:space="preserve">
+    <value>Stopped in {project}</value>
+    <comment>Why a package update ended: it was stopped in the project named.</comment>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>Update failed</value>
+    <comment>Why a package update failed, where dotnet said nothing.</comment>
+  </data>
+  <data name="FixFailed" xml:space="preserve">
+    <value>Fix failed</value>
+    <comment>Why a vulnerable package's fix failed, where dotnet said nothing.</comment>
+  </data>
+  <data name="SkippedDeclined" xml:space="preserve">
+    <value>{project}/{id}: handled or declined by its update check</value>
+    <comment>A package update passed over: what checks it before it is made handled or declined it.</comment>
+  </data>
+  <data name="SkippedHandled" xml:space="preserve">
+    <value>{project}/{id}: already handled or no longer eligible</value>
+    <comment>A package update passed over: done already, or no longer offered.</comment>
+  </data>
+  <data name="SkippedReferenced" xml:space="preserve">
+    <value>{project}/{id}: referenced already where the fix would reference it</value>
+    <comment>A vulnerable package's fix passed over: the project references it there already.</comment>
+  </data>
+  <data name="NotRestoredSince" xml:space="preserve">
+    <value>{projects} not restored since the run moved {count, plural, one {its} other {their}} versions</value>
+    <comment>After a package update failed: the projects it moved that are not restored.</comment>
+  </data>
+  <data name="CouldNotRecheck" xml:space="preserve">
+    <value>Could not recheck project references: {why}</value>
+    <comment>Why a package update ended: the projects could not be read again.</comment>
+  </data>
+  <data name="ChangedDuring" xml:space="preserve">
+    <value>{file} changed during {run}; stopped to preserve that edit</value>
+    <comment>Why a package update stopped: the person changed a file it wrote.</comment>
+  </data>
+  <data name="Restoring" xml:space="preserve">
+    <value>Restoring {project}…</value>
+    <comment>A package change's stage: a project restored.</comment>
+  </data>
+  <data name="Restore" xml:space="preserve">
+    <value>Restore {project}</value>
+    <comment>A project's restore as Undo names it.</comment>
+  </data>
+  <data name="DoesNotRestore" xml:space="preserve">
+    <value>{project} does not restore with the versions the run moved: {why}</value>
+    <comment>Why a package update failed: a project it moved does not restore.</comment>
+  </data>
+  <data name="RestoreFailed" xml:space="preserve">
+    <value>its restore failed</value>
+    <comment>Why a project does not restore, where dotnet said nothing.</comment>
+  </data>
+  <data name="NotIdOrVersion" xml:space="preserve">
+    <value>''{option}'' is not a package id or version</value>
+    <comment>The NuGet window's log: a package change refused for an id or version that reads as an option.</comment>
+  </data>
+  <data name="CouldNotStartDotnet" xml:space="preserve">
+    <value>Could not start dotnet: {why}</value>
+    <comment>The NuGet window's log: dotnet could not start.</comment>
+  </data>
+  <data name="ChangeDone" xml:space="preserve">
+    <value>{change}: done</value>
+    <comment>The status bar once a package change is done; {change} is its name, as Undo names it.</comment>
+  </data>
+  <data name="ChangeRefused" xml:space="preserve">
+    <value>{change}: {why}</value>
+    <comment>The status bar once a package change is refused, and why.</comment>
+  </data>
+  <data name="ChangeFailedLog" xml:space="preserve">
+    <value>{change} failed; the NuGet window's log says why</value>
+    <comment>The status bar once a package change failed.</comment>
+  </data>
+  <data name="ChangeFailedLeftLog" xml:space="preserve">
+    <value>{change} failed, {left}; the NuGet window's log says why</value>
+    <comment>The status bar once a package change failed, and what became of the files it wrote.</comment>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>{change} failed</value>
+    <comment>Why a package change failed, where dotnet said nothing.</comment>
+  </data>
+  <data name="FixVersionsUnread" xml:space="preserve">
+    <value>The versions of {id} that may fix it could not be read: {why}</value>
+    <comment>Why a vulnerable package's fix was not made: its feed did not answer.</comment>
+  </data>
+  <data name="NoFixedVersion" xml:space="preserve">
+    <value>No version of {id} without a known vulnerability is offered</value>
+    <comment>Why a vulnerable package's fix was not made: no version without one is offered.</comment>
+  </data>
+  <data name="NotAdded" xml:space="preserve">
+    <value>{id} could not be added to {project}</value>
+    <comment>Why a package was not added to a project, where dotnet said nothing.</comment>
+  </data>
+  <data name="FailedIn" xml:space="preserve">
+    <value>{action} failed in {project}</value>
+    <comment>Why a package move failed in a project, where dotnet said nothing; {action} is the action's title.</comment>
+  </data>
+  <data name="NotTextFile" xml:space="preserve">
+    <value>{file} is not a text file</value>
+    <comment>Why a package change could not read a file: it does not read as text.</comment>
+  </data>
+  <data name="NotEvaluatedWhole" xml:space="preserve">
+    <value>The project could not be evaluated completely</value>
+    <comment>Why a package update could not read a project again: its evaluation did not end whole.</comment>
+  </data>
+</root>

@@ -169,3 +169,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{WinForms/**.cs,MainWindow.FormDesigner.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Packages/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning

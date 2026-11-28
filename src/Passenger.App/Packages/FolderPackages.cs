@@ -32,7 +32,7 @@ public sealed partial class FolderPackages
     private Task<VulnerabilityData>? audit;
 
     /// <summary>The package change under way, as its work says it.</summary>
-    private string? changing;
+    private Words? changing;
 
     private (Task Until, TaskCompletionSource Reached)? holdNext;
 
@@ -53,13 +53,13 @@ public sealed partial class FolderPackages
     }
 
     /// <summary>A line a package change's command printed, for the NuGet window's log.</summary>
-    public event EventHandler<string>? Line;
+    public event EventHandler<Words>? Line;
 
     /// <summary>Raised as the sources read are taken, for whatever shows their feeds.</summary>
     public event EventHandler? SourcesChanged;
 
     /// <summary>Raised as a package change begins, with what it is.</summary>
-    public event EventHandler<string>? ChangeBegun;
+    public event EventHandler<Words>? ChangeBegun;
 
     /// <summary>Raised after every package change begun, done, failed or refused as the open files would not save, with the
     /// files it wrote, before whoever asked for it is answered: the window takes them into its editors and reads the
@@ -335,8 +335,8 @@ public sealed partial class FolderPackages
         {
             return InFrameworksAsync(project, id, version, frameworks, within);
         }
-        string stage = $"Installing {id} {version} in {project.Name}…";
-        string name = $"Install {id} {version} in {project.Name}";
+        Words stage = PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name));
+        Words name = PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name));
         return Kept(project, [id]) is { } kept
             ? WrittenChangeAsync(stage, name, project, within, () => [(id, Written(project, id, version))], kept, [],
                 left => left is [(string leftId, string leftVersion)] && !Unchanged(project, leftId, leftVersion) ? manager.InstallAsync(project.Path, leftId, leftVersion)
@@ -351,8 +351,8 @@ public sealed partial class FolderPackages
     public Task<PackageOutcome> InstallSetAsync(ProjectModel project, IReadOnlyList<(string Id, string Version)> packages, CommandHistory.Recording? within = null,
         IReadOnlyList<(string Id, string Version)>? alongside = null)
     {
-        string stage = $"Moving {Moves(packages)} in {project.Name}…";
-        string name = $"Move {Moves(packages)} in {project.Name}";
+        Words stage = PackagesWords.Moving(Moves(packages), Words.Verbatim(project.Name));
+        Words name = PackagesWords.Move(Moves(packages), Words.Verbatim(project.Name));
         Func<IReadOnlyList<(string Id, string Version)>> written = () => [.. packages.Select(p => (p.Id, Written(project, p.Id, p.Version)))];
         Func<IReadOnlyList<(string Id, string Version)>, Task<bool>> dotnet = left =>
         {
@@ -382,7 +382,7 @@ public sealed partial class FolderPackages
     /// evaluation keeps it, every other character as it was; then <paramref name="dotnet"/> moves those it leaves (none
     /// under central package management: a restore), and a restore follows a put back. <paramref name="kept"/> is the
     /// Directory.Packages.props, empty without central package management.</summary>
-    private async Task<PackageOutcome> WrittenChangeAsync(string stage, string name, ProjectModel project, CommandHistory.Recording? within,
+    private async Task<PackageOutcome> WrittenChangeAsync(Words stage, Words name, ProjectModel project, CommandHistory.Recording? within,
         Func<IReadOnlyList<(string Id, string Version)>> packages, string kept, IReadOnlyList<(string Id, string Version)> alongside,
         Func<IReadOnlyList<(string Id, string Version)>, Task<bool>> dotnet)
     {
@@ -402,27 +402,27 @@ public sealed partial class FolderPackages
     private async Task<CentralWrites> WritesAsync(ProjectModel project, IReadOnlyList<(string Id, string Version)> packages, string kept,
         IReadOnlyList<(string Id, string Version)> alongside)
     {
-        (MSBuildInsight? insight, string? unread) = await InsightAsync(project);
+        (MSBuildInsight? insight, Words? unread) = await InsightAsync(project);
         if (unread is not null || insight is null)
         {
-            return kept.Length > 0 ? CentralWrites.Refusing(unread ?? string.Empty) : CentralWrites.None with { Left = packages };
+            return kept.Length > 0 ? CentralWrites.Refusing(unread ?? Words.Verbatim(string.Empty)) : CentralWrites.None with { Left = packages };
         }
         return await BackgroundWork.Run(() => kept.Length > 0 ? CentralWrites.Of(insight, project.Path, kept, packages, alongside) : CentralWrites.OfReferences(insight, packages));
     }
 
     /// <summary>A project's evaluation as the session evaluates it, read once the open files are saved, or why it could not be.</summary>
-    private async Task<(MSBuildInsight? Insight, string? Unread)> InsightAsync(ProjectModel project)
+    private async Task<(MSBuildInsight? Insight, Words? Unread)> InsightAsync(ProjectModel project)
     {
         IReadOnlyDictionary<string, string> properties = EvaluationProperties?.Invoke(project) ?? ProjectModels.Properties(null, project);
         try
         {
             ProjectHost host = await ProjectHosts.ForAsync(project.Folder, CancellationToken.None);
             MSBuildInsight insight = await BackgroundWork.Run(async () => new MSBuildInsight(await host.InspectAsync(project.Path, properties, new Dictionary<string, string>())));
-            return (insight, insight.Evaluated ? null : $"{project.Name} does not evaluate, so where it keeps its package versions is not known");
+            return (insight, insight.Evaluated ? null : PackagesWords.DoesNotEvaluate(Words.Verbatim(project.Name)));
         }
         catch (ProjectHostFailed failed)
         {
-            return (null, $"Where {project.Name} keeps its package versions could not be read: {failed.Reason}");
+            return (null, PackagesWords.VersionsUnread(Words.Verbatim(project.Name), failed.Why));
         }
     }
 
@@ -433,19 +433,24 @@ public sealed partial class FolderPackages
     /// references as they were.</summary>
     private async Task<PackageOutcome> InFrameworksAsync(ProjectModel project, string id, string version, IReadOnlyList<string> frameworks, CommandHistory.Recording? within)
     {
-        string where = TransitiveFix.Within(frameworks);
-        string name = $"Install {id} {version} in {project.Name}{where}";
+        Words named = Words.Verbatim(project.Name);
+        Words package = Words.Verbatim(id);
+        Words at = Words.Verbatim(version);
+        Words? where = frameworks.Count == 0 ? null : Words.Names(frameworks).Aggregate(Clauses.Beside);
+        Words name = where is null ? PackagesWords.Install(package, at, named) : PackagesWords.InstallFor(package, at, named, where);
         if (frameworks.FirstOrDefault(f => !project.TargetFrameworks.Contains(f, StringComparer.OrdinalIgnoreCase)) is { } unbuilt)
         {
-            string built = project.TargetFrameworks.Count > 0 ? $": it builds for {Plural.Listed([.. project.TargetFrameworks])}" : string.Empty;
-            return new PackageOutcome(false, [], []) { Name = name, Refused = $"{project.Name} is not built for {unbuilt}{built}" };
+            return new PackageOutcome(false, [], []) { Name = name, Refused = project.TargetFrameworks.Count > 0
+                ? PackagesWords.NotBuiltForBuilds(named, Words.Verbatim(unbuilt), Plural.Listed(Words.Names(project.TargetFrameworks)))
+                : PackagesWords.NotBuiltFor(named, Words.Verbatim(unbuilt)) };
         }
         string? props = CentralPackages.PropsOf(project);
         CentralWrites writes = CentralWrites.None;
-        PackageOutcome outcome = await ChangeAsync($"Installing {id} {version} in {project.Name}{where}…", name, project, within, () => manager.RestoreAsync(project.Path),
+        PackageOutcome outcome = await ChangeAsync(where is null ? PackagesWords.Installing(package, at, named) : PackagesWords.InstallingFor(package, at, named, where),
+            name, project, within, () => manager.RestoreAsync(project.Path),
             () => manager.RestoreAsync(project.Path), () => WrittenAsync(project, writes), async () =>
             {
-                (MSBuildInsight? insight, string? unread) = props is null ? (null, null) : await InsightAsync(project);
+                (MSBuildInsight? insight, Words? unread) = props is null ? (null, null) : await InsightAsync(project);
                 writes = unread is not null ? CentralWrites.Refusing(unread)
                     : await BackgroundWork.Run(() => CentralWrites.InFrameworks(insight, project.Path, props, id, version, frameworks));
                 return writes.Texts.Keys;
@@ -459,7 +464,7 @@ public sealed partial class FolderPackages
 
     /// <summary>A change's own texts written (<see cref="CentralWrites"/>), off the window's thread, their saves waited for:
     /// null once written, else why not. The log says what Passenger wrote.</summary>
-    private async Task<string?> WrittenAsync(ProjectModel project, CentralWrites writes)
+    private async Task<Words?> WrittenAsync(ProjectModel project, CentralWrites writes)
     {
         if (writes.Refused is { } refused)
         {
@@ -469,8 +474,8 @@ public sealed partial class FolderPackages
         {
             return null;
         }
-        Line?.Invoke(this, $"Passenger writes {PackageOutcome.Named([.. writes.Texts.Keys])} where {project.Name}'s evaluation keeps its package versions");
-        string? unwritten = await BackgroundWork.Run(() =>
+        Line?.Invoke(this, PackagesWords.PassengerWrites(PackageOutcome.Named([.. writes.Texts.Keys]), Words.Verbatim(project.Name)));
+        string? failed = await BackgroundWork.Run(() =>
         {
             try
             {
@@ -485,18 +490,23 @@ public sealed partial class FolderPackages
                 return error.Message;
             }
         });
-        if (unwritten is null && await EditorArea.LandedAsync(writes.Texts.Keys, null) is [(string path, Exception unlanded), ..])
+        if (failed is not null)
         {
-            unwritten = $"{Path.GetFileName(path)} could not be written: {unlanded.Message}";
+            return Words.Verbatim(failed);
         }
-        return unwritten;
+        return await EditorArea.LandedAsync(writes.Texts.Keys, null) is [(string path, Exception unlanded), ..]
+            ? PackagesWords.CouldNotWrite(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(unlanded.Message))
+            : null;
     }
 
     /// <summary>Takes a package out of a project.</summary>
     public Task<PackageOutcome> RemoveAsync(ProjectModel project, string id, CommandHistory.Recording? within = null) =>
-        ChangeAsync($"Removing {id} from {project.Name}…", $"Remove {id} from {project.Name}", project, within, () => manager.RemoveAsync(project.Path, id));
+        ChangeAsync(PackagesWords.Removing(Words.Verbatim(id), Words.Verbatim(project.Name)), PackagesWords.Remove(Words.Verbatim(id), Words.Verbatim(project.Name)), project, within,
+            () => manager.RemoveAsync(project.Path, id));
 
-    private static string Moves(IReadOnlyList<(string Id, string Version)> packages) => string.Join(", ", packages.Select(p => $"{p.Id} to {p.Version}"));
+    /// <summary>Packages moved together, each with the version it moves to.</summary>
+    private static Words Moves(IReadOnlyList<(string Id, string Version)> packages) =>
+        packages.Select(p => PackagesWords.MoveTo(Words.Verbatim(p.Id), Words.Verbatim(p.Version))).Aggregate(Clauses.Beside);
 
     /// <summary>Tells of nuget.config files the Sources tab wrote (<see cref="ConfigsWritten"/>), before their sources are
     /// read again.</summary>
@@ -523,20 +533,20 @@ public sealed partial class FolderPackages
     /// and those <paramref name="reaching"/> finds once saved) recorded <paramref name="within"/> the caller's command, else
     /// as its own named <paramref name="name"/>, its <paramref name="own"/> writes (null, else why not) made before its command.
     /// One that fails puts back what it wrote but a file saved meanwhile, then, unless stopped, runs <paramref name="again"/>.</summary>
-    private async Task<PackageOutcome> ChangeAsync(string stage, string name, ProjectModel project, CommandHistory.Recording? within, Func<Task<bool>> change,
-        Func<Task<bool>>? again = null, Func<Task<string?>>? own = null, Func<Task<IEnumerable<string>>>? reaching = null)
+    private async Task<PackageOutcome> ChangeAsync(Words stage, Words name, ProjectModel project, CommandHistory.Recording? within, Func<Task<bool>> change,
+        Func<Task<bool>>? again = null, Func<Task<Words?>>? own = null, Func<Task<IEnumerable<string>>>? reaching = null)
     {
         if (IsBusy && (within is null || !ReferenceEquals(within, bulkRecording)))
         {
-            return new PackageOutcome(false, [], []) { Name = name, Refused = (Work?.Of(Changing) is { } under ? ActionWork.Busy(under) : $"Already under way: {changing}").Shown };
+            return new PackageOutcome(false, [], []) { Name = name, Refused = Work?.Of(Changing) is { } under ? ActionWork.Busy(under) : PackagesWords.AlreadyUnderWay(changing ?? Words.Verbatim(string.Empty)) };
         }
         IsBusy = true;
         changing = stage;
         ChangeBegun?.Invoke(this, stage);
         using IDisposable held = BackgroundWork.Scope();
         using Working? working = bulkRecording is null ? Work?.Begin(Changing, stage, stoppable: false) : null;
-        List<string> said = [];
-        EventHandler<string> heard = (_, line) => said.Add(line);
+        List<Words> said = [];
+        EventHandler<Words> heard = (_, line) => said.Add(line);
         manager.Line += heard;
         IReadOnlyList<string> files = PackageFiles(project);
         CommandHistory.Recording? recorded = null;
@@ -545,7 +555,7 @@ public sealed partial class FolderPackages
             PackageOutcome outcome;
             try
             {
-                string? heldChange = null;
+                Words? heldChange = null;
                 if (bulkRecording is not null && holdNext is { } hold)
                 {
                     holdNext = null;
@@ -554,12 +564,12 @@ public sealed partial class FolderPackages
                     await hold.Until;
                     if (Unlike(files, heldFiles).Length > 0)
                     {
-                        heldChange = "Project package files changed while waiting; refresh before updating";
+                        heldChange = PackagesWords.ChangedWhileWaiting;
                     }
                 }
                 if (bulkRecording is null && SaveFirst is { } save && await save(working, CancellationToken.None) is { } unsaved)
                 {
-                    outcome = new PackageOutcome(false, [], []) { Name = name, Refused = unsaved };
+                    outcome = new PackageOutcome(false, [], []) { Name = name, Refused = Words.Verbatim(unsaved) };
                 }
                 else
                 {
@@ -579,16 +589,16 @@ public sealed partial class FolderPackages
                             saved[file] = true;
                         }
                     };
-                    CommandHistory.Recording? recording = within ?? (recorded = Commands?.RecordWrites(name));
+                    CommandHistory.Recording? recording = within ?? (recorded = Commands?.RecordWrites(name.Shown));
                     foreach (string file in files)
                     {
                         recording?.Watch(file);
                     }
                     // One set of Local History, named as the command, over the change's own files: a save meanwhile is the person's.
-                    using LocalHistory.Activity? history = Naming(recording?.Name ?? name, files, recording);
+                    using LocalHistory.Activity? history = Naming(recording?.Name ?? name.Shown, files, recording);
                     using IDisposable? owned = history?.Own();
                     // Its own writes before a save is heard as the person's.
-                    string? unwritten = heldChange ?? (bulkStopping?.IsCancellationRequested == true ? "Stopped"
+                    Words? unwritten = heldChange ?? (bulkStopping?.IsCancellationRequested == true ? PackagesWords.Stopped
                         : bulkRecording is not null && ChangedBulkFile() is { } changed ? changed : own is null ? null : await own());
                     FileText.Wrote += saving;
                     if (bulkRecording is null && holdNext is { } afterSave)
@@ -622,7 +632,7 @@ public sealed partial class FolderPackages
                     IReadOnlyList<string> meanwhile = done ? [] : [.. wrote.Except(back).Select(i => files[i])];
                     if (meanwhile.Count > 0)
                     {
-                        Line?.Invoke(this, $"{PackageOutcome.Named(meanwhile)} saved meanwhile, left as saved");
+                        Line?.Invoke(this, PackagesWords.SavedMeanwhile(PackageOutcome.Named(meanwhile)));
                     }
                     outcome = new(done, done ? written : [.. Unlike(files, before).Select(i => files[i])], said) { Name = name, Written = written, Meanwhile = meanwhile };
                     if (bulkRecording is not null && done)
@@ -701,7 +711,7 @@ public sealed partial class FolderPackages
     /// thread, its saves waited for: whether all landed, the log told which, or why one did not.</summary>
     private async Task<bool> PutBackAsync(IReadOnlyList<(string Path, byte[]? Bytes)> back)
     {
-        string? refused = await BackgroundWork.Run(() =>
+        Words? refused = await BackgroundWork.Run(() =>
         {
             foreach ((string path, byte[]? bytes) in back)
             {
@@ -718,16 +728,16 @@ public sealed partial class FolderPackages
                 }
                 catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
                 {
-                    return $"{Path.GetFileName(path)} could not be put back: {failed.Message}";
+                    return PackagesWords.CouldNotPutBack(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(failed.Message));
                 }
             }
             return null;
         });
         if (refused is null && await EditorArea.LandedAsync(back.Select(b => b.Path), null) is [(string path, Exception unlanded), ..])
         {
-            refused = $"{Path.GetFileName(path)} could not be put back: {unlanded.Message}";
+            refused = PackagesWords.CouldNotPutBack(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(unlanded.Message));
         }
-        Line?.Invoke(this, refused ?? $"The change failed: {PackageOutcome.Named(back.Select(b => b.Path).ToList())} put back as before");
+        Line?.Invoke(this, refused ?? PackagesWords.FailedPutBack(PackageOutcome.Named(back.Select(b => b.Path).ToList())));
         return refused is null;
     }
 
