@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddedLines" xml:space="preserve">
+    <value>Added lines</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines added since the file's last commit.</comment>
+  </data>
+  <data name="DeletedLines" xml:space="preserve">
+    <value>Deleted lines</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines deleted since the file's last commit.</comment>
+  </data>
+  <data name="ModifiedLines" xml:space="preserve">
+    <value>Modified lines</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines changed since the file's last commit.</comment>
+  </data>
+  <data name="Conflict" xml:space="preserve">
+    <value>Conflict</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines Git has in conflict.</comment>
+  </data>
+  <data name="Bookmark" xml:space="preserve">
+    <value>Bookmark</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a bookmarked line.</comment>
+  </data>
+  <data name="SearchResult" xml:space="preserve">
+    <value>Search result</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a match of the find bar's search.</comment>
+  </data>
+  <data name="SameWord" xml:space="preserve">
+    <value>Same word</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): another place of the word at the caret, found by its text.</comment>
+  </data>
+  <data name="WriteUsage" xml:space="preserve">
+    <value>Write usage</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a place the symbol at the caret is written.</comment>
+  </data>
+  <data name="ReadUsage" xml:space="preserve">
+    <value>Read usage</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a place the symbol at the caret is read.</comment>
+  </data>
+  <data name="Caret" xml:space="preserve">
+    <value>Caret</value>
+    <comment>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): the caret's line.</comment>
+  </data>
+</root>

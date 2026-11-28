@@ -102,7 +102,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Workspace/GodotGames.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.Editor/{Vim*.cs,CodeEditor.Vim.cs}]
+[src/Passenger.Editor/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.Dap/**.cs]

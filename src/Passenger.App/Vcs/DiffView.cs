@@ -88,8 +88,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
             }, AppActions.RollbackLines, band => HeldAt(band.Index), AppActions.Stage) { Width = 36 };
 
         Grid sides = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,*") };
-        Left.ReadOnlyWhy = Refusals.ReadOnly(named.Left).Shown;
-        Right.ReadOnlyWhy = (editable ? null : Refusals.ReadOnly(named.Right))?.Shown;
+        Left.ReadOnlyWhy = Refusals.ReadOnly(named.Left);
+        Right.ReadOnlyWhy = editable ? null : Refusals.ReadOnly(named.Right);
         sides.Children.Add(DiffLines.Title(named.Left, 0));
         sides.Children.Add(DiffLines.Title(named.Right, 2));
         Grid.SetRow(Left, 1);

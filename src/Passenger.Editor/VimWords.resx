@@ -116,4 +116,16 @@
     <value>Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</value>
     <comment>Why a Vim pattern can't be searched for: a \@ lookaround.</comment>
   </data>
+  <data name="RowLineNumbers" xml:space="preserve">
+    <value>Show line numbers</value>
+    <comment>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</comment>
+  </data>
+  <data name="RowSoftWrap" xml:space="preserve">
+    <value>Soft-wrap these files</value>
+    <comment>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</comment>
+  </data>
+  <data name="RowWhitespaces" xml:space="preserve">
+    <value>Show whitespaces</value>
+    <comment>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</comment>
+  </data>
 </root>

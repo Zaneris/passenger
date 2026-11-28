@@ -29,7 +29,7 @@ public interface IVimView
 
     /// <summary>Why the text refuses every change (a file shown read-only), in the host's words, empty where it has none;
     /// null where the text takes changes.</summary>
-    string? Refuses { get; }
+    Words? Refuses { get; }
 
     /// <summary>Whether the file keeps a final line break, as Vim's 'eol' says: then the text's final line break ends it,
     /// the empty line after it no line; else a final line break begins an empty last line, which a caret stands on.</summary>
@@ -66,7 +66,7 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     public int LineLength { get; init; }
 
-    public string? Refuses { get; init; }
+    public Words? Refuses { get; init; }
 
     public bool KeepsFinalLineBreak { get; init; } = true;
 

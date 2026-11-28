@@ -514,7 +514,7 @@ public sealed partial class CodeEditor
 
         public int LineLength => editor.LineLength;
 
-        public string? Refuses => editor.IsReadOnly ? editor.ReadOnlyWhy ?? string.Empty : null;
+        public Words? Refuses => editor.IsReadOnly ? editor.ReadOnlyWhy ?? Words.Verbatim(string.Empty) : null;
 
         /// <summary>As the file was last read or saved.</summary>
         public bool KeepsFinalLineBreak => Vim.KeepsFinalLineBreak(editor.document.Saved);

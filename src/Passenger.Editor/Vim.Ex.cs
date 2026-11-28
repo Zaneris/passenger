@@ -846,11 +846,11 @@ public sealed partial class Vim
 
     /// <summary>The row of Settings' Editor page a Vim option is in Passenger, by the option's name or short name; null for
     /// one Passenger has no row for.</summary>
-    private static string? SettingOf(string name) => name switch
+    private static Words? SettingOf(string name) => name switch
     {
-        "nu" or "number" => "Show line numbers",
-        "wrap" => "Soft-wrap these files",
-        "list" => "Show whitespaces",
+        "nu" or "number" => VimWords.RowLineNumbers,
+        "wrap" => VimWords.RowSoftWrap,
+        "list" => VimWords.RowWhitespaces,
         _ => null,
     };
 
