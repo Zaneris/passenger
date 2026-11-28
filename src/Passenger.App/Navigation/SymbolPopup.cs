@@ -136,7 +136,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         }
         catch (LanguageServerFailed failed)
         {
-            Say(Words.Verbatim(failed.Message));
+            Say(failed.Said);
             IsSettled = true;
         }
         finally

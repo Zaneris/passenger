@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NotStarted" xml:space="preserve">
+    <value>the C# language server has not started</value>
+    <comment>Why Passenger's extension inside the C# language server is not in use, as a clause; the server has not started yet.</comment>
+  </data>
+  <data name="ExtensionNotActivated" xml:space="preserve">
+    <value>the C# language server did not activate Passenger's extension: {why}</value>
+    <comment>Why Passenger's extension inside the C# language server is not in use, as a clause; {why} the server's failure.</comment>
+  </data>
+  <data name="ExtensionMissing" xml:space="preserve">
+    <value>Passenger's extension to the C# language server is missing from the app's folder</value>
+    <comment>Why Passenger's extension inside the C# language server is not in use, as a clause; its assembly is missing.</comment>
+  </data>
+  <data name="ExtensionUnloaded" xml:space="preserve">
+    <value>the C# language server could not load Passenger's extension: {why}</value>
+    <comment>Why Passenger's extension inside the C# language server is not in use, as a clause; {why} what the server threw.</comment>
+  </data>
+  <data name="HandlersMissing" xml:space="preserve">
+    <value>the C# language server did not take Passenger's {handlers}</value>
+    <comment>Why Passenger's extension inside the C# language server is not in use, as a clause; {handlers} the extension's handlers it did not take, by name, apart by commas.</comment>
+  </data>
+  <data name="NothingListens" xml:space="preserve">
+    <value>nothing listens on port {port}</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it started but listens on no port; {port} the port's number.</comment>
+  </data>
+  <data name="EndedBeforeListening" xml:space="preserve">
+    <value>it ended ({ended}) before it listened on port {port}</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it ended as it started; {ended} how ("exit code 1"), {port} the port's number.</comment>
+  </data>
+  <data name="PortTaken" xml:space="preserve">
+    <value>port {port} was taken by {holder} before it listened there</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); another program took its port; {port} the port's number, {holder} that program.</comment>
+  </data>
+  <data name="DidNotListen" xml:space="preserve">
+    <value>it did not listen on port {port} in {limit}</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it did not start in time; {port} the port's number, {limit} how long it was given ("30 s").</comment>
+  </data>
+  <data name="ServerCancelled" xml:space="preserve">
+    <value>the language server cancelled it</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server cancelled the request itself, as the code changed.</comment>
+  </data>
+  <data name="StoppedResponding" xml:space="preserve">
+    <value>the language server stopped responding, so it was ended</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server hung and Passenger ended it.</comment>
+  </data>
+  <data name="StoppedBeforeAnswering" xml:space="preserve">
+    <value>the language server stopped before it answered</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server ended while the request waited.</comment>
+  </data>
+  <data name="ServerRefused" xml:space="preserve">
+    <value>the language server refused it: {why}</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); {why} the server's words.</comment>
+  </data>
+  <data name="InNoProject" xml:space="preserve">
+    <value>the file is in no project the C# language server has loaded</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the file belongs to no loaded project.</comment>
+  </data>
+  <data name="ExtensionFailed" xml:space="preserve">
+    <value>Passenger's extension to the C# language server failed: {why}</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); {why} what the extension threw.</comment>
+  </data>
+  <data name="ExtensionNoAnswer" xml:space="preserve">
+    <value>the C# language server gave no answer from Passenger's extension</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the extension's handler gave nothing.</comment>
+  </data>
+  <data name="ExtensionAnsweredNothing" xml:space="preserve">
+    <value>Passenger's extension answered with nothing</value>
+    <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the extension's answer was empty.</comment>
+  </data>
+</root>

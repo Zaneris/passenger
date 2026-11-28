@@ -226,7 +226,7 @@ public partial class MainWindow
     /// <summary>The server running now, asked for as each level of a hierarchy opens: the window may have been shown by
     /// one since started again.</summary>
     private RoslynSession Running() =>
-        session.CSharp?.Session ?? throw new LanguageServerFailed(Refusals.CSharpNotRunning.Shown);
+        session.CSharp?.Session ?? throw new LanguageServerFailed(Refusals.CSharpNotRunning);
 
     private Words Said(Words why)
     {

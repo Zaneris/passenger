@@ -403,7 +403,7 @@ public sealed class Navigator
         CSharpService? csharp = Session.CSharp;
         if (csharp?.Session is not { IsLoaded: true } server)
         {
-            throw new Lsp.LanguageServerFailed((csharp is null ? Refusals.NoCSharp : NavigationWords.ServerNotReady(csharp.State)).Shown);
+            throw new Lsp.LanguageServerFailed(csharp is null ? Refusals.NoCSharp : NavigationWords.ServerNotReady(csharp.State));
         }
         IReadOnlyList<Lsp.SymbolInformation> found = await server.SymbolsAsync(query.Trim(), cancel);
         string? root = Session.Folder;
@@ -502,7 +502,7 @@ public sealed class Navigator
         SymbolPopup popup = new(NavigationWords.FileStructure(active.Name), NavigationWords.OutlineFilter, async (query, cancel) =>
         {
             // Where the outline comes from now: a server started again while the popup is open has a new document.
-            FileOutline source = Session.OutlineOf(active) ?? throw new Lsp.LanguageServerFailed(Refusals.NoOutline(active.Name).Shown);
+            FileOutline source = Session.OutlineOf(active) ?? throw new Lsp.LanguageServerFailed(Refusals.NoOutline(active.Name));
             outline ??= await source.ReadAsync(active.Path, null, cancel);
             IReadOnlyList<SymbolRow> rows = outline.Rows;
             string filter = query.Trim();

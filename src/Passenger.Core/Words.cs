@@ -82,6 +82,12 @@ public sealed class Words : IEquatable<Words>
     /// without the "…" that says it asks more, as the popup it opens is titled.</summary>
     public Words TrimmedEnd(char ending) => IsVerbatim ? new(name.TrimEnd(ending)) : new(new SaidTrimmed(this, ending));
 
+    /// <summary>These words with their first letter in upper case as each language writes it: a clause said as a sentence
+    /// of its own (a failure's reason as its message).</summary>
+    public Words Capitalized() => IsVerbatim ? new(Upper(name, CultureInfo.InvariantCulture)) : new(new SaidCapitalized(this));
+
+    private static string Upper(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToUpper(culture), text[1..]);
+
     /// <summary>The words in <paramref name="language"/>, the pseudo-locale's accented but not yet lengthened and bracketed.</summary>
     private string Unpadded(UiLanguage language)
     {
@@ -103,6 +109,11 @@ public sealed class Words : IEquatable<Words>
     private sealed record SaidTrimmed(Words Trimmed, char Ending) : ISaid
     {
         public string In(UiLanguage language) => Trimmed.Unpadded(language).TrimEnd(Ending);
+    }
+
+    private sealed record SaidCapitalized(Words Clause) : ISaid
+    {
+        public string In(UiLanguage language) => Upper(Clause.Unpadded(language), language.Formats);
     }
 
     public override string ToString() => Shown;

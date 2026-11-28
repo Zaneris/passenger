@@ -96,6 +96,8 @@ public class WordsTests
             ("verbatim words in French", ((Words)"Api.csproj").In(canada), "Api.csproj"),
             ("words without their dots, in English", TestWords.AsksMore.TrimmedEnd('…').English, "Rename"),
             ("words without their dots, in French", TestWords.AsksMore.TrimmedEnd('…').In(canada), "Renommer"),
+            ("a clause as a sentence, verbatim", ((Words)"it ended").Capitalized().English, "It ended"),
+            ("a clause as a sentence, in French", TestWords.NotAProject("api").Capitalized().In(canada), "Api n'est pas un projet"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
 
