@@ -14,9 +14,9 @@ namespace Passenger.Tests;
 /// for this system; with the archive <see cref="TemplatesVariable"/> names, Install Templates… installs those the
 /// preset takes from it, through the dialog, into a Godot user folder of the test's own (deleted after), and Export
 /// writes the game where the preset says, Godot's output in the Run window; a C# game's export publishes its .NET
-/// project for the preset's runtime, the runtime pack from a feed of the test's own, never nuget.org, and one Godot
-/// would carry none of the C# of is refused first. Godot runs headless; without a Godot 4's .NET build, or without the
-/// archive, each step skips saying why. Godot runs, so alone.</summary>
+/// project for the preset's runtimes, their packs from a feed of the test's own, never nuget.org, and one Godot would
+/// carry none of the C# of is refused first. Godot runs headless; without a Godot 4's .NET build, or without the archive,
+/// each step skips saying why. Godot runs, so alone.</summary>
 [Collection(Alone.Name)]
 [AboutMacOS]
 public sealed class GodotExportTests
@@ -95,8 +95,8 @@ public sealed class GodotExportTests
     }
 
     /// <summary>A C# game, its project on the SDK's own framework, exports through the dialog once its templates are
-    /// installed: Godot publishes it self-contained for the preset's runtime, its runtime pack from a feed of the test's own
-    /// that holds the pack the test project downloaded, and the game's assembly is among what the export writes.</summary>
+    /// installed: Godot publishes it self-contained for each runtime of the preset, their packs from a feed of the test's own
+    /// that holds those the test project downloaded, and the game's assembly is among what the export writes.</summary>
     private void A_csharp_games_export_publishes_its_project_with_the_runtime_pack_from_a_local_feed()
     {
         Assert.SkipWhen(Godot is not { WhyNot: null, Version: not null, Packages: not null },
@@ -223,10 +223,10 @@ public sealed class GodotExportTests
             $"\t\t{{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}}.{c}|Any CPU.ActiveCfg = {c}|Any CPU\n\t\t{{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}}.{c}|Any CPU.Build.0 = {c}|Any CPU\n"))
         + "\tEndGlobalSection\nEndGlobal\n";
 
-    /// <summary>A Godot 4 C# game on the SDK's own framework, with one export preset for this system and this machine's
-    /// architecture alone, its solution as Godot's editor makes it, whose nuget.config names the Godot's own packages and a
-    /// feed of the test's holding the runtime pack the test project downloaded, and no other; with user folders of its
-    /// own.</summary>
+    /// <summary>A Godot 4 C# game on the SDK's own framework, with one export preset for this system (universal on macOS, as
+    /// Godot's templates hold a Mac's game, else this machine's architecture alone), its solution as Godot's editor makes it,
+    /// whose nuget.config names the Godot's own packages and a feed of the test's holding the runtime packs the test project
+    /// downloaded for the preset, and no other; with user folders of its own.</summary>
     private static (string Folder, IReadOnlyDictionary<string, string> Homes) CSharpGame()
     {
         string folder = TestFolders.Create("godot-export-cs-");
@@ -238,11 +238,15 @@ public sealed class GodotExportTests
         string project = Path.Combine(folder, "Spinner.csproj");
         File.WriteAllText(project, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(project), "<TargetFramework>[^<]*</TargetFramework>",
             $"<TargetFramework>net{version.Split('.')[0]}.0</TargetFramework>"));
-        string pack = AvaloniaApp.Metadata("RuntimePack");
-        string downloaded = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), pack.ToLowerInvariant(), version.ToLowerInvariant(), $"{pack.ToLowerInvariant()}.{version.ToLowerInvariant()}.nupkg");
-        Assert.True(File.Exists(downloaded), $"{pack} {version} is not in the package cache at {downloaded}: restore the tests first");
         string feed = Directory.CreateDirectory(Path.Combine(folder, "..", Path.GetFileName(folder) + "-feed")).FullName;
-        File.Copy(downloaded, Path.Combine(feed, Path.GetFileName(downloaded)), overwrite: true);
+        // A Mac's universal export publishes for both of its processors.
+        string[] packs = OperatingSystem.IsMacOS() ? ["Microsoft.NETCore.App.Runtime.osx-arm64", "Microsoft.NETCore.App.Runtime.osx-x64"] : [AvaloniaApp.Metadata("RuntimePack")];
+        foreach (string pack in packs)
+        {
+            string downloaded = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), pack.ToLowerInvariant(), version.ToLowerInvariant(), $"{pack.ToLowerInvariant()}.{version.ToLowerInvariant()}.nupkg");
+            Assert.True(File.Exists(downloaded), $"{pack} {version} is not in the package cache at {downloaded}: restore the tests first");
+            File.Copy(downloaded, Path.Combine(feed, Path.GetFileName(downloaded)), overwrite: true);
+        }
         File.WriteAllText(Path.Combine(folder, "nuget.config"), $"""
             <?xml version="1.0" encoding="utf-8"?>
             <configuration>
@@ -253,7 +257,7 @@ public sealed class GodotExportTests
               </packageSources>
             </configuration>
             """);
-        string options = OperatingSystem.IsMacOS() ? $"binary_format/architecture=\"{Arch}\"\napplication/bundle_identifier=\"net.passenger-ide.spinner\"\ncodesign/codesign=0\nnotarization/notarization=0\n"
+        string options = OperatingSystem.IsMacOS() ? "binary_format/architecture=\"universal\"\napplication/bundle_identifier=\"net.passenger-ide.spinner\"\ncodesign/codesign=0\nnotarization/notarization=0\n"
             : OperatingSystem.IsWindows() ? $"binary_format/architecture=\"{Arch}\"\napplication/modify_resources=false\ncodesign/enable=false\n"
             : $"binary_format/architecture=\"{Arch}\"\n";
         string platform = OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows Desktop" : "Linux";
