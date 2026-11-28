@@ -146,7 +146,7 @@ public sealed class RemoteDialog : IdeWindow
         IReadOnlyList<string> others = [.. start.Others.Where(o => o != start.Editing?.Name)];
         if ((Remotes.WhyNot(RemoteName, others) ?? Remotes.WhyNotUrl(Url)) is { } refused)
         {
-            return refused;
+            return refused.Shown;
         }
         return start.Editing is { } editing && editing.Name == RemoteName && editing.Url == Url ? "Change its name or its URL first" : null;
     }

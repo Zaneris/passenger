@@ -60,7 +60,7 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     public string? HeldBack { get; init; }
 
     /// <summary>The versions too new to be chosen for the person (<see cref="FeedVersions.TooNew"/>), each with why.</summary>
-    public IReadOnlyDictionary<string, string> TooNew { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, Words> TooNew { get; init; } = new Dictionary<string, Words>();
 
     /// <summary>By project, what fixes a vulnerable version it gets only through others, the Updates tab's: a reference at
     /// the fixed version in the frameworks that get one.</summary>
@@ -540,8 +540,8 @@ public sealed partial class NuGetView : DockPanel
                     : new FeedSearch(await feed.SearchAsync(Query.Trim(), prerelease.IsChecked == true, cancel.Token), [], 0);
                 found = [.. answer.Packages.Select(h => Brought(new PackageRow(h.Id, h.Version, h.Description, h.Authors, h.Downloads,
                     installed.TryGetValue(h.Id, out Dictionary<string, IReadOnlyList<InstalledVersion>>? have) ? have : new Dictionary<string, IReadOnlyList<InstalledVersion>>())
-                { Feeds = h.Feeds, HeldBack = h.HeldBack }, transitive))];
-                Tell(Said(answer, feed), answer.Failed.Count > 0 ? string.Join("\n", answer.Failed.Select(f => $"{f.Feed}: {f.Problem}")) : null);
+                { Feeds = h.Feeds, HeldBack = h.HeldBack?.English }, transitive))];
+                Tell(Said(answer, feed), answer.Failed.Count > 0 ? string.Join("\n", answer.Failed.Select(f => $"{f.Feed}: {f.Problem.English}")) : null);
             }
             if (cancel.IsCancellationRequested)
             {
@@ -729,7 +729,7 @@ public sealed partial class NuGetView : DockPanel
         if (answer.Failed.Count > 0)
         {
             string names = string.Join(", ", answer.Failed.Select(f => f.Feed));
-            said.Add($"Unable to fetch packages: {names} {Plural.Agreeing(answer.Failed.Count, "is", "are")} invalid{(answer.Failed.Count == 1 ? $" ({answer.Failed[0].Problem})" : string.Empty)}");
+            said.Add($"Unable to fetch packages: {names} {Plural.Agreeing(answer.Failed.Count, "is", "are")} invalid{(answer.Failed.Count == 1 ? $" ({answer.Failed[0].Problem.English})" : string.Empty)}");
         }
         else if (answer.Packages.Count == 0)
         {
@@ -844,7 +844,7 @@ public sealed partial class NuGetView : DockPanel
             picked = null;
         }
         IReadOnlyList<string> found;
-        IReadOnlyDictionary<string, string> tooNew = row.TooNew;
+        IReadOnlyDictionary<string, Words> tooNew = row.TooNew;
         using IDisposable held = BackgroundWork.Scope();
         try
         {
@@ -1116,7 +1116,7 @@ public sealed partial class NuGetView : DockPanel
         warning.Bind(PathIcon.DataProperty, warning.GetResourceObservable(IconKeys.Problems));
         warning.Bind(PathIcon.ForegroundProperty, warning.GetResourceObservable(TokenKeys.Warning));
         StackPanel said = new() { Spacing = Gaps.Tight };
-        said.Children.Add(new TextBlock { Text = $"{Plural.Listed(versions)} {Plural.Agreeing(versions.Count, "is", "are")} deprecated: {deprecation.Why}.", TextWrapping = TextWrapping.Wrap });
+        said.Children.Add(new TextBlock { Text = $"{Plural.Listed(versions)} {Plural.Agreeing(versions.Count, "is", "are")} deprecated: {deprecation.Why.English}.", TextWrapping = TextWrapping.Wrap });
         if (deprecation.Message.Length > 0)
         {
             said.Children.Add(new TextBlock { Text = deprecation.Message, TextWrapping = TextWrapping.Wrap });
@@ -1134,7 +1134,7 @@ public sealed partial class NuGetView : DockPanel
             };
             if (deprecation.AlternativeVersions is { } range)
             {
-                instead.Children.Add(new TextBlock { Text = range, VerticalAlignment = VerticalAlignment.Center });
+                instead.Children.Add(new TextBlock { Text = range.Shown, VerticalAlignment = VerticalAlignment.Center });
             }
             said.Children.Add(instead);
         }
@@ -1335,7 +1335,7 @@ public sealed partial class NuGetView : DockPanel
 
     /// <summary>What a deprecated version's tag tells on hover: why, what to use instead, and its owner's own words.</summary>
     private static string DeprecationTip(string version, Deprecation deprecation) =>
-        $"{version} is deprecated: {deprecation.Why}" + (deprecation.Instead is { } instead ? $"\nUse {instead} instead" : string.Empty)
+        $"{version} is deprecated: {deprecation.Why.English}" + (deprecation.Instead is { } instead ? $"\nUse {instead.English} instead" : string.Empty)
             + (deprecation.Message.Length > 0 ? $"\n{deprecation.Message}" : string.Empty);
 
     /// <summary>What brings a package in, each once, in order.</summary>

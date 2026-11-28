@@ -73,22 +73,22 @@ public sealed partial record GitQuestion(GitQuestionKind Kind, string Prompt, st
 
     /// <summary>Where it asks for, as a person names it: a URL's host and port, a key's file name (a GPG key's id and user),
     /// ssh's host.</summary>
-    public string Place => Kind switch
+    public Words Place => Kind switch
     {
-        GitQuestionKind.Passphrase when IsGpg => About ?? "the key",
-        GitQuestionKind.Passphrase => Path.GetFileName(About ?? string.Empty),
-        _ when About is { } about && about.IndexOf("://", StringComparison.Ordinal) is int scheme and >= 0 => HostOf(about[(scheme + 3)..]),
-        _ => About ?? "the remote",
+        GitQuestionKind.Passphrase when IsGpg => About is { } key ? Words.Verbatim(key) : GitWords.PlaceKey,
+        GitQuestionKind.Passphrase => Words.Verbatim(Path.GetFileName(About ?? string.Empty)),
+        _ when About is { } about && about.IndexOf("://", StringComparison.Ordinal) is int scheme and >= 0 => Words.Verbatim(HostOf(about[(scheme + 3)..])),
+        _ => About is { } remote ? Words.Verbatim(remote) : GitWords.PlaceRemote,
     };
 
     /// <summary>What it asks for, as a sentence names it ("the login to github.com").</summary>
-    public string Asks => Kind switch
+    public Words Asks => Kind switch
     {
-        GitQuestionKind.User => $"the login to {Place}",
-        GitQuestionKind.Password => User is { } user ? $"the password of {user} at {Place}" : $"the password for {Place}",
-        GitQuestionKind.Passphrase => $"the passphrase of key {Place}",
-        GitQuestionKind.YesNo => $"whether to trust {Place}",
-        _ => $"an answer to \"{Prompt.Trim()}\"",
+        GitQuestionKind.User => GitWords.AsksLogin(Place),
+        GitQuestionKind.Password => User is { } user ? GitWords.AsksPasswordOf(Words.Verbatim(user), Place) : GitWords.AsksPasswordFor(Place),
+        GitQuestionKind.Passphrase => GitWords.AsksPassphrase(Place),
+        GitQuestionKind.YesNo => GitWords.AsksTrust(Place),
+        _ => GitWords.AsksAnswer(Words.Verbatim(Prompt.Trim())),
     };
 
     /// <summary>Whether its answer is a secret, typed unseen and masked wherever it would be shown.</summary>
@@ -142,9 +142,9 @@ public sealed partial record GitQuestion(GitQuestionKind Kind, string Prompt, st
 
 /// <summary>An answer to a question git asked: what git is given, and with a user name the password for the same place,
 /// given as git asks for it next; or why there is none (<see cref="Refused"/>), which the operation's failure says.</summary>
-public sealed record GitAnswer(string? Text, string? Password = null, string? Refused = null)
+public sealed record GitAnswer(string? Text, string? Password = null, Words? Refused = null)
 {
-    public static GitAnswer No(string why) => new(null, null, why);
+    public static GitAnswer No(Words why) => new(null, null, why);
 }
 
 /// <summary>Who answers what git asks while it reaches a remote, and how git reaches them: <see cref="Helper"/>, the
@@ -380,7 +380,7 @@ internal sealed class Prompting : IAsyncDisposable
     /// <summary>The password git asks for next, by the URL it will name, once a login's user is given.</summary>
     private (string Url, string Password)? next;
 
-    private volatile string? refused;
+    private volatile Words? refused;
 
     private Prompting(GitAsker asker, Socket listener, string path, Func<IDisposable> apart, CancellationToken cancel)
     {
@@ -431,7 +431,7 @@ internal sealed class Prompting : IAsyncDisposable
     };
 
     /// <summary>Why the first question left unanswered was, in the asker's words; null while each was answered.</summary>
-    public string? Refused => refused;
+    public Words? Refused => refused;
 
     /// <summary>The operation's git, started, whose end its <see cref="GitAsker.Questions"/> wait for as they end.</summary>
     public void Runs(Process git) => asker.Questions?.Runs(git);
@@ -540,7 +540,7 @@ internal sealed class Prompting : IAsyncDisposable
             catch (OperationCanceledException) when (ending.IsCancellationRequested)
             {
                 UnawaitedWork.Dismiss(asked);
-                answer = GitAnswer.No($"{question.Asks} was not given before git ended");
+                answer = GitAnswer.No(GitWords.NotGivenBeforeEnd(question.Asks));
             }
             finally
             {
@@ -558,7 +558,7 @@ internal sealed class Prompting : IAsyncDisposable
         }
         if (answer.Text is null)
         {
-            refused ??= answer.Refused ?? $"{question.Asks} was not given";
+            refused ??= answer.Refused ?? GitWords.NotGiven(question.Asks);
         }
         else if (answer.Password is { } password && question.WithUser(answer.Text) is { } url)
         {
@@ -585,7 +585,7 @@ internal sealed class Prompting : IAsyncDisposable
     }
 
     /// <summary>What a question refused as its folder closes says.</summary>
-    private static string NotGiven(GitQuestion question) => $"{question.Asks} was not given: its folder was closed first";
+    private static Words NotGiven(GitQuestion question) => GitWords.NotGivenFolderClosed(question.Asks);
 }
 
 /// <summary>The background work an operation holds while git runs (<see cref="BackgroundWork.Scope"/>), let go while a

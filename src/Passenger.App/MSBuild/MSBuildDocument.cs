@@ -209,7 +209,7 @@ public sealed class MSBuildDocument : IDisposable
 
     /// <summary>The words on a deprecated package version: why, and the package its owner names to use instead.</summary>
     private static string Deprecated(string id, string version, Deprecation deprecation) =>
-        $"Package '{id}' {version} is deprecated: {deprecation.Why}" + (deprecation.Instead is { } instead ? $"; use {instead} instead" : string.Empty);
+        $"Package '{id}' {version} is deprecated: {deprecation.Why.English}" + (deprecation.Instead is { } instead ? $"; use {instead.English} instead" : string.Empty);
 
     /// <summary>Where Go to Declaration may go from the name at an offset; each file gone into is evaluated through this
     /// file's project.</summary>

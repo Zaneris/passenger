@@ -63,11 +63,11 @@ public sealed partial class PassengerTools
         IReadOnlyList<FileChange> changes = vcs.Changes;
         IReadOnlyList<string> untracked = changes.Any(c => c.Kind == ChangeKind.Unversioned) ? await repository.UntrackedFoldersAsync() : [];
         ConflictSides sides = vcs.Sides;
-        VcsConflicts? conflicts = vcs.Conflicts.Count == 0 ? null : new VcsConflicts(sides.Description, sides.Yours, sides.Theirs,
+        VcsConflicts? conflicts = vcs.Conflicts.Count == 0 ? null : new VcsConflicts(sides.Description.English, sides.Yours, sides.Theirs,
             [.. vcs.Conflicts.Select(c => new VcsConflict(Relative(c.Path), sides.YoursHas(c) ? "modified" : "deleted", sides.TheirsHas(c) ? "modified" : "deleted"))]);
         (IReadOnlyList<ListedChange> listed, string? more) = AgentAnswers.Listed(AgentAnswers.Gathered(changes, untracked, scope), AgentAnswers.MostFiles,
             "change", "vcs_status with a folder's path lists its own");
-        return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay)
+        return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay?.English)
         {
             More = more,
             Upstream = vcs.Upstream,
@@ -77,7 +77,7 @@ public sealed partial class PassengerTools
 
         VcsChange Listed(ListedChange c) => c.Files is { } files
             ? new VcsChange(Relative(c.Change.Path) + Path.DirectorySeparatorChar, "unversioned", null) { Files = files }
-            : new VcsChange(Relative(c.Change.Path), c.Change.Kind.ToString().ToLowerInvariant(), c.Change.From is { } from ? Relative(from) : null, c.Change.Uncommittable)
+            : new VcsChange(Relative(c.Change.Path), c.Change.Kind.ToString().ToLowerInvariant(), c.Change.From is { } from ? Relative(from) : null, c.Change.Uncommittable?.English)
             {
                 Staged = c.Change.HoldsStaged ? c.Change.Staged.ToString().ToLowerInvariant() : null,
             };
@@ -188,14 +188,14 @@ public sealed partial class PassengerTools
         passed = [.. passed.Distinct()];
         Dictionary<string, PartialCommit> partial = new(PathNames.Comparer);
         Dictionary<FileChange, PartialCommit> parts = [];
-        List<string> left = [.. passed.Select(c => $"{Relative(c.Path)} ({c.Uncommittable})")];
+        List<string> left = [.. passed.Select(c => $"{Relative(c.Path)} ({c.Uncommittable?.English})")];
         foreach ((string given, string ranges) in lines ?? [])
         {
             string full = Resolve(given);
             FileChange change = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, full)) ?? throw new ArgumentException($"{Relative(full)} has no changes to commit");
             if (change.Uncommittable is { } uncommittable)
             {
-                throw new ArgumentException(uncommittable);
+                throw new ArgumentException(uncommittable.English);
             }
             if (!chosen.Contains(change))
             {
@@ -379,7 +379,7 @@ public sealed partial class PassengerTools
                 commit.Refs,
                 changes is null ? null : [.. listed.Select(c => new VcsChange(Relative(c.Path), c.Kind.ToString().ToLowerInvariant(), c.From is { } from ? Relative(from) : null))])
             {
-                Signature = signatures.GetValueOrDefault(commit.Hash)?.Said,
+                Signature = signatures.GetValueOrDefault(commit.Hash)?.Said.English,
                 More = more,
             };
         }
@@ -565,8 +565,8 @@ public sealed partial class PassengerTools
             + (advisories.Count > 1 ? $" (and {Plural.Of(advisories.Count - 1, "more advisory", "more advisories")})" : string.Empty);
 
     /// <summary>A deprecated version's word, as the package tools say it: why, what to use instead and its owner's words.</summary>
-    private static string Deprecated(Deprecation deprecation) => deprecation.Why
-        + (deprecation.Instead is { } instead ? $"; use {instead} instead" : string.Empty)
+    private static string Deprecated(Deprecation deprecation) => deprecation.Why.English
+        + (deprecation.Instead is { } instead ? $"; use {instead.English} instead" : string.Empty)
         + (deprecation.Message.Length > 0 ? $"; {deprecation.Message}" : string.Empty);
 
     /// <summary>The feeds that could not say whether a version is vulnerable or deprecated; null where all said.</summary>
@@ -613,7 +613,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<string>? offered = found?.Chosen;
         string at = version ?? offered?.FirstOrDefault()
             ?? (found?.Versions.FirstOrDefault() is { } young
-                ? throw new ArgumentException($"{id} {young} {found.TooNew[young]}, and so is every version of it: name the version to take it")
+                ? throw new ArgumentException($"{id} {young} {found.TooNew[young].English}, and so is every version of it: name the version to take it")
                 : throw new ArgumentException($"{feeds.Name} has no package {id}"));
         AgentCall.Say(null);
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);

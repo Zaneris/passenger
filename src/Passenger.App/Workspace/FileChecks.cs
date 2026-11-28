@@ -124,7 +124,7 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
             {
                 if (written is { Valued: true, Mark: '\0' } && GitAttributeNames.Problem(text[written.Start..written.End], text[written.ValueStart..written.ValueEnd], declared) is { } why)
                 {
-                    marks.Add(new Marker(TextRange.FromBounds(written.ValueStart, written.ValueEnd), MarkerKind.Warning, why));
+                    marks.Add(new Marker(TextRange.FromBounds(written.ValueStart, written.ValueEnd), MarkerKind.Warning, why.English) { Worded = why });
                 }
             }
         }

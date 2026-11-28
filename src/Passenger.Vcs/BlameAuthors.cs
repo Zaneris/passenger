@@ -1,18 +1,22 @@
+using Passenger.Core;
+
 namespace Passenger.Vcs;
 
 /// <summary>Who changed a stretch of a file: the author of most of its lines, how many others changed any, and the newest
-/// commit among them. <see cref="Latest"/> is a line's own when none was committed, which <see cref="IsCommitted"/> says.</summary>
+/// commit among them. <see cref="Latest"/> is a line's own and <see cref="Top"/> empty when none was committed, which
+/// <see cref="IsCommitted"/> says.</summary>
 public sealed record StretchAuthors(string Top, int Others, BlameLine Latest, bool IsCommitted)
 {
-    /// <summary>The top author, with a plus and how many others where there are some ("Jane Doe +1").</summary>
-    public string Label => Others > 0 ? $"{Top} +{Others}" : Top;
+    /// <summary>The top author, with a plus and how many others where there are some ("Jane Doe +1"); where none of the
+    /// lines is committed, that they are not.</summary>
+    public Words Label => !IsCommitted ? BlameAuthors.NotCommitted : Others > 0 ? GitWords.AuthorAndOthers(Words.Verbatim(Top), Others) : Words.Verbatim(Top);
 }
 
 /// <summary>The authors of a stretch of a file from Git blame.</summary>
 public static class BlameAuthors
 {
     /// <summary>What a stretch none of whose lines is committed says.</summary>
-    public const string NotCommitted = "Not committed yet";
+    public static Words NotCommitted => GitWords.NotCommittedYet;
 
     /// <summary>The authors of the lines from <paramref name="first"/> to <paramref name="last"/> (from zero, both included, cut
     /// to the blame's lines); none for a stretch the blame does not reach. A line not committed yet counts for no author;
@@ -47,7 +51,7 @@ public static class BlameAuthors
         }
         if (latest is null)
         {
-            return new StretchAuthors(NotCommitted, 0, blame[first], IsCommitted: false);
+            return new StretchAuthors(string.Empty, 0, blame[first], IsCommitted: false);
         }
         string top = order[0];
         foreach (string author in order)

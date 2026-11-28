@@ -454,7 +454,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             files.Files.Add(change);
         }
         string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", commit.Refs)}" : string.Empty;
-        string signed = signature is null ? string.Empty : $"\n{signature.Said}";
+        string signed = signature is null ? string.Empty : $"\n{signature.Said.Shown}";
         details.Text = $"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>\n{commit.Time.ToLocalTime():f}{signed}";
     }
 
@@ -548,7 +548,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 SignatureState.Unverified => (IconKeys.SignatureUnverified, TokenKeys.Vcs_Signature_Unverified),
                 _ => (null, null),
             };
-            ToolTip.SetTip(mark, signature?.Said);
+            ToolTip.SetTip(mark, signature?.Said.Shown);
         }
 
         static TextBlock Muted()

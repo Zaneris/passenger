@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using NuGet.Configuration;
+using Passenger.Core;
 using Passenger.Text;
 using XmlText = Passenger.Workspace.XmlText;
 
@@ -35,7 +36,7 @@ public static class NuGetConfigEditor
     /// <summary>Changes a feed the file names, under its old name; a new name follows it into the file's other sections.</summary>
     public static void Update(string path, string name, FeedEdit feed) => Change(path, text =>
     {
-        XElement element = Child(text, Sources, name) ?? throw new InvalidOperationException($"{Path.GetFileName(path)} names no feed {name}");
+        XElement element = Child(text, Sources, name) ?? throw new ConfigUnchanged(NuGetWords.ConfigNamesNoFeed(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(name)));
         text.Replace(element, FeedElement(feed, element));
         if (!feed.Name.Equals(name, StringComparison.Ordinal))
         {
@@ -160,9 +161,15 @@ public static class NuGetConfigEditor
     /// (<see cref="FileText.SaveNew"/>).</summary>
     private static void Change(string path, Action<XmlText> change)
     {
-        FileText? file = File.Exists(path) ? FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file") : null;
+        FileText? file = File.Exists(path) ? FileText.Load(path) ?? throw new ConfigUnchanged(NuGetWords.ConfigNotText(Words.Verbatim(Path.GetFileName(path)))) : null;
         XmlText text = new(file is { Text.Length: > 0 } read ? read.Text : "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n</configuration>\n");
         change(text);
         _ = file is null ? FileText.SaveNew(path, text.Text) : FileText.SaveOver(path, file, text.Text);
     }
+}
+
+/// <summary>Why a nuget.config was left as it is, in Passenger's own words: its message their English.</summary>
+public sealed class ConfigUnchanged(Words why) : InvalidOperationException(why.English), IWordedFailure
+{
+    public Words Why => why;
 }

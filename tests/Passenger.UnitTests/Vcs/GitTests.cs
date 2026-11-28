@@ -40,9 +40,9 @@ public class GitTests
         Assert.True(read == "Ada, -, Grace, Ada, -", $"The blame carried through the edits reads \"{read}\", not \"Ada, -, Grace, Ada, -\"");
 
         StretchAuthors? whole = BlameAuthors.Of(now, 0, 4);
-        Assert.True(whole is { Label: "Ada +1", IsCommitted: true } && whole.Latest == grace,
+        Assert.True(whole is { IsCommitted: true } && whole.Label.English == "Ada +1" && whole.Latest == grace,
             $"Lines 1 to 5's authors are {whole?.Label} with {whole?.Latest.Summary} newest, not Ada +1 with Second");
-        Assert.True(BlameAuthors.Of(now, 1, 1) is { Label: BlameAuthors.NotCommitted, IsCommitted: false }, "A stretch of no commit names an author");
+        Assert.True(BlameAuthors.Of(now, 1, 1) is { IsCommitted: false } none && none.Label == BlameAuthors.NotCommitted, "A stretch of no commit names an author");
         Assert.Null(BlameAuthors.Of(now, 7, 9));
     }
 
@@ -123,7 +123,7 @@ public class GitTests
         Assert.Equal("feature", Worktrees.Read(listed)[2].BranchName);
         string main = Path.Combine(Path.GetTempPath(), "shop");
         Assert.Equal(Path.Combine(Path.GetTempPath(), "shop-feature-login"), Worktrees.Beside(main, "feature/login"));
-        Assert.Equal("A branch cannot be named HEAD", RefNames.WhyNot("HEAD", "branch"));
+        Assert.Equal("A branch cannot be named HEAD", RefNames.WhyNot("HEAD", "branch")?.English);
         Assert.Null(RefNames.WhyNot("HEAD", "tag"));
     }
 
@@ -142,9 +142,9 @@ public class GitTests
             ], Remotes.Read(["origin", "up.stream", "bare"], config));
         Assert.Null(Remotes.WhyNot("backup", ["origin"]));
         Assert.Null(Remotes.WhyNot("team/backup", ["origin"]));
-        Assert.Equal("There is a remote named origin already", Remotes.WhyNot("origin", ["origin"]));
-        Assert.Equal("A remote's name cannot hold a space", Remotes.WhyNot("my remote", []));
-        Assert.Equal("A remote's name cannot begin with a dash", Remotes.WhyNot("-x", []));
+        Assert.Equal("There is a remote named origin already", Remotes.WhyNot("origin", ["origin"])?.English);
+        Assert.Equal("A remote's name cannot hold a space", Remotes.WhyNot("my remote", [])?.English);
+        Assert.Equal("A remote's name cannot begin with a dash", Remotes.WhyNot("-x", [])?.English);
         Assert.NotNull(Remotes.WhyNotUrl(string.Empty));
         Assert.NotNull(Remotes.WhyNotUrl(" https://example.invalid/shop.git"));
         Assert.Null(Remotes.WhyNotUrl("git@example.invalid:team/shop.git"));

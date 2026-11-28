@@ -369,7 +369,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 signTurned = true;
             }
         };
-        Button setUp = new() { Classes = { StyleClasses.Link }, Content = SigningFailure.SetUp, VerticalAlignment = VerticalAlignment.Center };
+        Button setUp = new() { Classes = { StyleClasses.Link }, Content = SigningFailure.SetUp.Shown, VerticalAlignment = VerticalAlignment.Center };
         setUp.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.CommitSigning);
         WrapPanel choices = new() { ItemSpacing = Gaps.Group, Children = { amend, signOff, sign, setUp } };
         Button history = ToolButtons.Of(AppActions.CommitMessageHistory, IconKeys.History, "Commit Message History", action => ActionRequested?.Invoke(this, action));
@@ -651,7 +651,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             signOff.IsChecked = vcs.SignOff;
             sign.IsEnabled = setup.CanSign && vcs.Repository is not null;
-            signWith.Text = setup.CanSign ? $"Sign with {setup.KeyShown}" : setup.IsSetUp ? "Sign: no key is set to sign with" : "Sign: not set up";
+            signWith.Text = setup.CanSign ? $"Sign with {setup.KeyShown.English}" : setup.IsSetUp ? "Sign: no key is set to sign with" : "Sign: not set up";
             if (!signTurned || !sign.IsEnabled)
             {
                 sign.IsChecked = setup.CanSign && setup.Signs;
@@ -950,7 +950,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             ? (movesMessage.Text is { } typed && typed.Trim().Length > 0 ? typed : movesWritten) : null;
         CommitResult made = staging ? await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, staged: true)
             : await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, partial: partial, movesFirst: first);
-        bool notSigned = !made.Commit.Succeeded && made.Commit.Message.StartsWith(SigningFailure.Unsigned, StringComparison.Ordinal);
+        bool notSigned = !made.Commit.Succeeded && SigningFailure.Begins(made.Commit.Message);
         unsigned.Text = notSigned ? made.Commit.Message : null;
         unsigned.IsVisible = notSigned;
         if (!made.Commit.Succeeded)
@@ -1147,7 +1147,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         // Nothing of the form can be used before there is a repository, and the window is its empty state's.
         form.IsVisible = vcs.Repository is not null;
         underWay.IsVisible = vcs.Merge.UnderWay is not null;
-        underWayText.Text = vcs.Merge.UnderWay;
+        underWayText.Text = vcs.Merge.UnderWay?.Shown;
         continueRebase.IsVisible = vcs.Merge.Operation is MergeOperation.Rebase;
         // Only where it stopped for conflicts: at an edit its commit is made already.
         skipCommit.IsVisible = vcs.WhyNotSkip is null;
@@ -1495,9 +1495,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private static void ShowFile(ChangedFileRow line, FileChange change, Git? repository, bool underFolders = false)
     {
         // A change with nothing to commit here says why in its folder's place.
-        line.Show(change, repository, change.Uncommittable ?? (underFolders ? string.Empty : null));
+        line.Show(change, repository, change.Uncommittable?.Shown ?? (underFolders ? string.Empty : null));
         ToolTip.SetTip(line.Line, change.From is { } from ? $"{change.Kind}: {from} -> {change.Path}"
-            : change.Uncommittable is { } why ? $"{change.Kind}: {change.Path}\n{why}"
+            : change.Uncommittable is { } why ? $"{change.Kind}: {change.Path}\n{why.Shown}"
             : $"{change.Kind}: {change.Path}");
     }
 }

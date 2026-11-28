@@ -395,7 +395,7 @@ internal sealed class Signposts
             }
             if (blame is not null && BlameAuthors.Of(blame, declaration.FirstLine, declaration.LastLine) is { } authors)
             {
-                words.Add(new RowAboveWord(authors.Label, new SignpostWord(SignpostKind.Authors, declaration.Name, declaration.NameOffset, known.Version, authors.Latest)));
+                words.Add(new RowAboveWord(authors.Label.Shown, new SignpostWord(SignpostKind.Authors, declaration.Name, declaration.NameOffset, known.Version, authors.Latest)));
             }
             said |= words.Count > 0;
             rows.Add(declaration.LineCode, words);

@@ -109,10 +109,10 @@ public sealed class GitQuestionDialog : IdeWindow
 
     private static string Titled(GitQuestion question) => question.Kind switch
     {
-        GitQuestionKind.User => $"Sign in to {question.Place}",
-        GitQuestionKind.Password => $"Password for {(question.User is { } user ? $"{user} at " : string.Empty)}{question.Place}",
-        GitQuestionKind.Passphrase => $"Passphrase for {question.Place}",
-        GitQuestionKind.YesNo => $"Trust {question.Place}?",
+        GitQuestionKind.User => $"Sign in to {question.Place.English}",
+        GitQuestionKind.Password => $"Password for {(question.User is { } user ? $"{user} at " : string.Empty)}{question.Place.English}",
+        GitQuestionKind.Passphrase => $"Passphrase for {question.Place.English}",
+        GitQuestionKind.YesNo => $"Trust {question.Place.English}?",
         _ => "Git asks",
     };
 

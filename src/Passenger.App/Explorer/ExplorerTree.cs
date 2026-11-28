@@ -988,7 +988,7 @@ public sealed class ExplorerTree
         return new ExplorerNode(NodeKind.Package, id, null, depth, false, brings.Count == 0 ? null : node =>
             [.. Brings(project, framework, id, through).Select(d => PackageNode(project, framework, d.Id,
                 d.Differs ? ExplorerWords.AskedVersion(Words.Verbatim(d.Version), Words.Verbatim(d.AskedBriefly)) : Words.Verbatim(d.Version), node.Depth + 1, [.. through, id],
-                d.Differs ? ExplorerWords.AsksForResolved(Words.Verbatim(id), Words.Verbatim(d.AskedSaid), Words.Verbatim(d.Version)) : ExplorerWords.AsksFor(Words.Verbatim(id), Words.Verbatim(d.AskedSaid))))], detail)
+                d.Differs ? ExplorerWords.AsksForResolved(Words.Verbatim(id), d.AskedSaid, Words.Verbatim(d.Version)) : ExplorerWords.AsksFor(Words.Verbatim(id), d.AskedSaid)))], detail)
         {
             Owner = project,
             Nested = brings.Count == 0 ? null : string.Join('/', brings.Select(d => d.Id)),

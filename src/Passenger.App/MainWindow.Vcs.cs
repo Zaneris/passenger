@@ -234,7 +234,7 @@ public partial class MainWindow
     {
         VcsController vcs = session.Vcs;
         BranchName.Text = vcs.Repository is null ? "Version control" : BranchWords;
-        ToolTip.SetTip(BranchButton, vcs.Repository is null ? vcs.Refused ?? "Version control" : $"Git branch: {BranchName.Text}");
+        ToolTip.SetTip(BranchButton, vcs.Repository is null ? vcs.Refused?.Shown ?? "Version control" : $"Git branch: {BranchName.Text}");
         // Every repository's files take their colours, each file's from the innermost holding it.
         Dictionary<string, ChangeKind> changed = new(PathNames.Comparer);
         foreach (VcsController each in (VcsController[])[vcs, .. session.Others])
@@ -320,7 +320,7 @@ public partial class MainWindow
             if (session.Vcs.Refused is { } refused)
             {
                 // Git's reason names what lets it in, or installs it; a new repository in the folder would not.
-                status.Text = refused;
+                status.Text = refused.Shown;
                 menu.Items.Add(ToolWindows.ListMenus.Notice(session.Vcs.GitMissing ? "Git is not installed" : "Git refuses this folder's repository"));
             }
             else if (Folder is not null)
@@ -492,14 +492,14 @@ public partial class MainWindow
         UiThread.Check();
         if (call is not null && (AgentsOwn || AgentsUnattended))
         {
-            IdeErrors.Write($"Git: {call.Agent}'s {call.Tool} needed {question.Asks}, with nobody at the window to give it");
-            return GitAnswer.No($"git asked for {question.Asks}, and nobody is at {(AgentsOwn ? "this IDE" : "the window")} to give it: "
+            IdeErrors.Write($"Git: {call.Agent}'s {call.Tool} needed {question.Asks.English}, with nobody at the window to give it");
+            return GitAnswer.No($"git asked for {question.Asks.English}, and nobody is at {(AgentsOwn ? "this IDE" : "the window")} to give it: "
                 + (question.Signs ? "an agent holding the key (ssh-add, gpg-agent) lets git sign without asking"
                     : "a credential helper (git config credential.helper), or an ssh agent holding the key, lets git reach the remote without asking"));
         }
         GitQuestionDialog dialog = new(question, call?.Agent);
         GitQuestion = dialog;
-        IdeErrors.Write($"Git: asks the person for {question.Asks}{(call is null ? string.Empty : $" for {call.Agent}'s {call.Tool}")}");
+        IdeErrors.Write($"Git: asks the person for {question.Asks.English}{(call is null ? string.Empty : $" for {call.Agent}'s {call.Tool}")}");
         try
         {
             GitAnswer? answer;
@@ -518,7 +518,7 @@ public partial class MainWindow
             }
             else
             {
-                call.Waits($"Waiting for the person at {Mcp.AgentConnection.Where(this)} to give {question.Asks} (at most {Mcp.AgentConnection.Limit(this)})");
+                call.Waits($"Waiting for the person at {Mcp.AgentConnection.Where(this)} to give {question.Asks.English} (at most {Mcp.AgentConnection.Limit(this)})");
                 Mcp.Admission said = await AskForAgentAsync(dialog, () => dialog.Answered switch
                 {
                     true => Mcp.Admission.Allowed,
@@ -531,17 +531,17 @@ public partial class MainWindow
                 unanswered = said switch
                 {
                     Mcp.Admission.Allowed => null,
-                    Mcp.Admission.NotAllowed => $"the person at {Mcp.AgentConnection.Where(this)} did not give {question.Asks}",
-                    Mcp.Admission.FolderChanged => $"{question.Asks} was not given: the window left the folder before the person answered",
-                    _ => $"nobody at {Mcp.AgentConnection.Where(this)} gave {question.Asks} within {Mcp.AgentConnection.Limit(this)}",
+                    Mcp.Admission.NotAllowed => $"the person at {Mcp.AgentConnection.Where(this)} did not give {question.Asks.English}",
+                    Mcp.Admission.FolderChanged => $"{question.Asks.English} was not given: the window left the folder before the person answered",
+                    _ => $"nobody at {Mcp.AgentConnection.Where(this)} gave {question.Asks.English} within {Mcp.AgentConnection.Limit(this)}",
                 };
             }
             if (answer is { Text: not null })
             {
-                IdeErrors.Write($"Git: {question.Asks} given");
+                IdeErrors.Write($"Git: {question.Asks.English} given");
                 return answer;
             }
-            string why = unanswered ?? (stop.IsCancellationRequested ? $"{question.Asks} was not given: the operation was stopped" : $"{question.Asks} was cancelled");
+            string why = unanswered ?? (stop.IsCancellationRequested ? $"{question.Asks.English} was not given: the operation was stopped" : $"{question.Asks.English} was cancelled");
             IdeErrors.Write($"Git: {why}");
             return GitAnswer.No(why);
         }
@@ -631,7 +631,7 @@ public partial class MainWindow
         ModeChange? mode = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Mode;
         if (await vcs.BinaryChangeAsync(path) is { } binary)
         {
-            status.Text = mode is null ? binary.Said(Path.GetFileName(path)) : $"{binary.Said(Path.GetFileName(path))}; {mode.Said}";
+            status.Text = (mode is null ? binary.Said(Path.GetFileName(path)) : Clauses.Then(binary.Said(Path.GetFileName(path)), mode.Said)).Shown;
             return null;
         }
         OpenDocument? open = Editors.Find(path) is { HoldsText: true } held ? held : null;
@@ -648,7 +648,7 @@ public partial class MainWindow
             diff = await BackgroundWork.Run(() => FileDiff.Compare(head ?? string.Empty, text));
         }
         diff = diff.StoringBreaksAlike(await breaksAlike);
-        string[] besides = [.. new[] { (await encoding)?.Shown, mode?.Said }.OfType<string>()];
+        string[] besides = [.. new[] { (await encoding)?.Shown, mode?.Said.Shown }.OfType<string>()];
         return LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : string.Join("; ", besides), again: () => ShowDiffAsync(path), noFile: noFile);
     }
 
@@ -1227,10 +1227,10 @@ public partial class MainWindow
             {
                 return;
             }
-            (plan, string? why) = await session.Vcs.RebasePlanAsync(from);
+            (plan, Words? why) = await session.Vcs.RebasePlanAsync(from);
             if (plan is null)
             {
-                status.Text = why;
+                status.Text = why?.Shown;
                 reading.Tell(false, why ?? "No commits to rebase");
                 return;
             }

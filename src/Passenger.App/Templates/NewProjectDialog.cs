@@ -102,7 +102,7 @@ public sealed class NewProjectDialog : IdeWindow
     private string? inRepository;
 
     /// <summary>Why git cannot run here, once asked; null while it can.</summary>
-    private string? gitMissing;
+    private Words? gitMissing;
 
     /// <summary>Set while the dialog checks or clears the repository's box itself, so it is not taken for the person's.</summary>
     private bool repositorySetting;
@@ -1962,7 +1962,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// greyed while it is off. Greyed whole while Create or an install runs.</summary>
     private void ShowRepository()
     {
-        string? why = inRepository is { } top ? $"The solution goes into the Git repository at {top}: no second one is made in it" : gitMissing;
+        Words? why = inRepository is { } top ? $"The solution goes into the Git repository at {top}: no second one is made in it" : gitMissing;
         repositorySetting = true;
         createRepository.IsChecked = repositoryWanted && why is null;
         repositorySetting = false;
@@ -1970,7 +1970,7 @@ public sealed class NewProjectDialog : IdeWindow
         bool busy = creating is not null || installing is not null;
         createRepository.IsEnabled &= !busy;
         repositoryList.IsEnabled = createRepository.IsChecked == true && !busy;
-        repositoryNote.Text = why;
+        repositoryNote.Text = why?.Shown;
         repositoryNote.IsVisible = why is not null;
     }
 
