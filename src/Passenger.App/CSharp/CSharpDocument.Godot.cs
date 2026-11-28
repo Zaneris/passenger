@@ -64,6 +64,7 @@ public sealed partial class CSharpDocument
             Severity = f.Error ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
             Source = GodotDiagnosticSource,
             Message = f.Message,
+            Worded = f.Said,
             Data = f.Offer is { Any: true } offer ? DataOf(offer) : null,
         })];
     }

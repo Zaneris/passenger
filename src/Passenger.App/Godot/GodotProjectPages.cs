@@ -12,7 +12,7 @@ public sealed record GodotPageAutoload(string Name, int Line, string? Res, strin
 
 /// <summary>A layer project.godot names as its page shows it: its kind in words ("2D physics"), its number, its name, its
 /// line (from zero) and its kind as project.godot writes it (<see cref="GodotDefinitions.LayerKinds"/>).</summary>
-public sealed record GodotPageLayer(string Kind, int Number, string Name, int Line, string Written);
+public sealed record GodotPageLayer(Words Kind, int Number, string Name, int Line, string Written);
 
 /// <summary>A scene of a Godot project its page offers for the main scene: its res:// path and the uid its header gives.</summary>
 public sealed record GodotPageScene(string Res, string? Uid);
@@ -20,10 +20,10 @@ public sealed record GodotPageScene(string Res, string? Uid);
 /// <summary>A change of project.godot its page asks for (<see cref="GodotPageEdits"/>): the question's title, its words and
 /// its answer's, the title of its command of Undo, what is said where the person leaves it, where it changes nothing and
 /// once written, and the change of the file's text, null where it changes nothing.</summary>
-public sealed record GodotPageEdit(string Asked, string Question, string Yes, string Command, string Left, string Unchanged, string Done, Func<string, string?> Change)
+public sealed record GodotPageEdit(Words Asked, Words Question, Words Yes, Words Command, Words Left, Words Unchanged, Words Done, Func<string, string?> Change)
 {
     /// <summary>Why the page makes no such change, said before anything is asked; null where it asks.</summary>
-    public string? Refused { get; init; }
+    public Words? Refused { get; init; }
 }
 
 /// <summary>An input action of project.godot as its page shows it: its name, its line (from zero) and its events in words.</summary>
@@ -40,7 +40,7 @@ public sealed record GodotPagePreset(GodotPreset Preset, IReadOnlyList<string> M
 public sealed record GodotPageFacts(
     string Folder,
     string? Name,
-    string Godot,
+    Words Godot,
     bool GodotRuns,
     (string Res, int Line, string? File)? MainScene,
     IReadOnlyList<GodotPageAutoload> Autoloads,
@@ -48,7 +48,7 @@ public sealed record GodotPageFacts(
     IReadOnlyList<GodotPagePreset> Presets,
     string? Templates,
     IReadOnlyList<GodotPlugin> Plugins,
-    string HandOff,
+    Words HandOff,
     bool HandedOff,
     IReadOnlyList<GodotPageLayer> Layers,
     IReadOnlyList<GodotPageScene> Scenes);
@@ -77,13 +77,13 @@ public sealed class GodotProjectPages
     public required Action<string, string> Export { get; init; }
 
     /// <summary>A window's action's title as its registry gives it, by its id.</summary>
-    public required Func<string, string> TitleOf { get; init; }
+    public required Func<string, Words> TitleOf { get; init; }
 
     /// <summary>A plugin enabled or disabled in its project's project.godot, asked first; null once written, else why not.</summary>
-    public required Func<string, GodotPlugin, bool, Task<string?>> SetPlugin { get; init; }
+    public required Func<string, GodotPlugin, bool, Task<Words?>> SetPlugin { get; init; }
 
     /// <summary>A change of a project's project.godot, by the project's folder, asked first; null once written, else why not.</summary>
-    public required Func<string, GodotPageEdit, Task<string?>> Edit { get; init; }
+    public required Func<string, GodotPageEdit, Task<Words?>> Edit { get; init; }
 
     /// <summary>Whether a file written on disk changes what a page shows beside its project.godot: the export presets, or a
     /// plugin's plugin.cfg.</summary>

@@ -415,7 +415,7 @@ internal sealed partial class GDScriptAssist
         {
             foreach ((string path, GodotTreeNode target) in GodotScenes.PathsFrom(node))
             {
-                found.TryAdd(path, $"{GodotChecks.Shown(target)} · {Path.GetFileName(scene)}");
+                found.TryAdd(path, $"{GodotChecks.Shown(target).English} · {Path.GetFileName(scene)}");
             }
         }
         return [.. found.Select(f => (f.Key, f.Value))];

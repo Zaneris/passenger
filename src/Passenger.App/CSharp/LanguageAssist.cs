@@ -314,8 +314,12 @@ internal enum PreviewKind
 }
 
 /// <summary>A file a path in the code names, as its card previews it: the file, the name the code gives it, what it is,
-/// its words (the name, what it is, a scene's top nodes), and a scene's top nodes, its root's first, as its words name each.</summary>
-internal sealed record FilePreview(string File, string Named, PreviewKind Kind, string Words, IReadOnlyList<string> Nodes);
+/// its words (the name, what it is, a scene's top nodes), and a scene's top nodes, its root's first, as its words name each,
+/// with how many more it holds.</summary>
+internal sealed record FilePreview(string File, string Named, PreviewKind Kind, Words Words, IReadOnlyList<Words> Nodes)
+{
+    public int More { get; init; }
+}
 
 /// <summary>Where Go to Declaration goes, the window's and an agent's alike: its places as a language server names them,
 /// each with the words its choice shows (<see cref="Names"/>, none for one shown by its line of code); else a page that

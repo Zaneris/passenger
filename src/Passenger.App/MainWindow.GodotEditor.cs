@@ -1,7 +1,9 @@
 using Avalonia.Controls;
+using Passenger.App.Godot;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.App;
@@ -62,9 +64,7 @@ public partial class MainWindow
         string listed = string.Join(Environment.NewLine, values.Select(v => $"{v.Key} = {GodotEditorSettings.Written(v.Value)}"));
         Questions.Ask(Declared.GodotScriptEditor, this, new QuestionMoment
         {
-            Asked = $"Godot {found.Version}'s editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on "
-                + $"their project. Write Settings writes these into {PathNames.Shown(written, null)}, keeping the rest; Godot's editor takes them as "
-                + $"it next starts. {actions?[AppActions.GodotScriptEditor]?.Title} in the Tools menu does it later.",
+            Asked = GodotWording.ScriptEditorOffered(found.Version ?? string.Empty, PathNames.Shown(written, null), actions?[AppActions.GodotScriptEditor]?.Title ?? Words.Verbatim(AppActions.GodotScriptEditor)),
             Detail = Copyable(listed),
             Yes = () => MakeGodotScriptEditorAsync(asked: true),
         });
@@ -96,7 +96,7 @@ public partial class MainWindow
     private async Task MakeGodotScriptEditorAsync(bool asked = false)
     {
         UiThread.Check();
-        if (this.work.Begin(AppActions.GodotScriptEditor, "Finding Godot and its editor settings", stoppable: false) is not { } work)
+        if (this.work.Begin(AppActions.GodotScriptEditor, GodotWording.FindingEditorSettings, stoppable: false) is not { } work)
         {
             return;
         }
@@ -110,24 +110,23 @@ public partial class MainWindow
             GodotSetUp found = await BackgroundWork.Run(() => GodotSetUp.Of(GodotLaunch.Found(setting), scripts, folders));
             if (found.Problem is { } problem)
             {
-                Told(work, false, $"Passenger cannot be Godot's script editor: {problem}");
+                Told(work, false, GodotWording.NotScriptEditor(problem));
                 return;
             }
             if (found.Values is { } now && values.All(v => now.TryGetValue(v.Key, out object? had) && Equals(had, v.Value)))
             {
-                Told(work, true, $"Godot {found.Version}'s editor already opens its scripts in this Passenger, as {PathNames.Shown(found.Written!, null)} says");
+                Told(work, true, GodotWording.ScriptEditorAlready(found.Version ?? string.Empty, PathNames.Shown(found.Written!, null)));
                 return;
             }
             string listed = string.Join(Environment.NewLine, values.Select(v => $"{v.Key} = {GodotEditorSettings.Written(v.Value)}"));
             if (found.Unreadable is { } unreadable)
             {
-                await SetByHandAsync(work, $"Godot's editor settings cannot be read ({unreadable})", values);
+                await SetByHandAsync(work, GodotWording.SettingsUnread(unreadable), values);
                 return;
             }
             if (asked && GodotAtHand() is { } project && await session.GodotIde.IsOpenAsync(project))
             {
-                Told(work, false, $"Godot's editor is open on {PathNames.Shown(project, Folder)}, and writes its own settings as it quits: close it, then "
-                    + $"{actions?[AppActions.GodotScriptEditor]?.Title} in the Tools menu writes them");
+                Told(work, false, GodotWording.EditorOpenOn(PathNames.Shown(project, Folder), actions?[AppActions.GodotScriptEditor]?.Title ?? Words.Verbatim(AppActions.GodotScriptEditor)));
                 return;
             }
             if (asked)
@@ -135,20 +134,18 @@ public partial class MainWindow
                 await WriteGodotScriptEditorAsync(work, found, values, addon: false);
                 return;
             }
-            work.Say("Asking to write Godot's editor settings");
+            work.Say(GodotWording.AskingToWriteSettings);
             CheckBox addon = new()
             {
-                Content = $"Also install Passenger's addon in this project ({GodotAddon.FolderName} under addons, enabled in {GodotProject.FileName}): "
-                    + "Godot's Play then builds here, and this Passenger debugs what it plays",
+                [ShownWords.ContentProperty] = GodotWording.AlsoInstallAddon(GodotAddon.FolderName, GodotProject.FileName),
                 IsChecked = false,
             };
             StackPanel detail = new() { Spacing = Gaps.Normal, Children = { Copyable(listed), addon } };
-            if (!await ConfirmAsync("Make Passenger Godot's Script Editor?",
-                $"Godot {found.Version}'s editor will open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. "
-                + $"Passenger writes these into {PathNames.Shown(found.Written!, null)}, keeping the rest; Godot's editor takes them as it next starts.",
-                "Write Settings", detail))
+            if (!await ConfirmAsync(GodotWording.MakeScriptEditorAsked,
+                GodotWording.MakeScriptEditorQuestion(found.Version ?? string.Empty, PathNames.Shown(found.Written!, null)),
+                GodotWording.WriteSettings, detail))
             {
-                Told(work, false, "Godot's editor settings were left as they were");
+                Told(work, false, GodotWording.SettingsLeft);
                 return;
             }
             await WriteGodotScriptEditorAsync(work, found, values, addon.IsChecked == true);
@@ -162,22 +159,21 @@ public partial class MainWindow
         string? failed = await BackgroundWork.Run(() => found.Write(values));
         if (failed is not null)
         {
-            await SetByHandAsync(work, $"{PathNames.Shown(found.Written!, null)} could not be written ({failed})", values);
+            await SetByHandAsync(work, GodotWording.SettingsUnwritten(PathNames.Shown(found.Written!, null), failed), values);
             return;
         }
         string[] changed = [.. values.Where(v => found.Values?.TryGetValue(v.Key, out object? had) != true || !Equals(had, v.Value)).Select(v => v.Key)];
-        string said = $"Godot {found.Version}'s editor now opens its scripts in Passenger: {Plural.Listed(changed)} set in {PathNames.Shown(found.Written!, null)}; "
-            + "restart Godot's editor if it is open, which takes them as it starts";
+        Words said = GodotWording.ScriptEditorSet(found.Version ?? string.Empty, Plural.Listed(Words.Names(changed)), PathNames.Shown(found.Written!, null));
         if (addon && await InstallGodotAddonAsync(work, ask: false) is { } notInstalled)
         {
-            Told(work, false, $"{said}; {notInstalled}");
+            Told(work, false, Clauses.Then(said, notInstalled));
             return;
         }
-        Told(work, true, addon ? $"{said}; Passenger's addon is installed in this project" : said);
+        Told(work, true, addon ? Clauses.Then(said, GodotWording.AddonInstalledHere) : said);
     }
 
     /// <summary>Where the file cannot be had: the values shown to set in Godot's own Editor Settings, copied on the person's word.</summary>
-    private async Task SetByHandAsync(Working work, string why, IReadOnlyList<KeyValuePair<string, object>> values)
+    private async Task SetByHandAsync(Working work, Words why, IReadOnlyList<KeyValuePair<string, object>> values)
     {
         string paste = string.Join(Environment.NewLine, values.Select(v => $"{v.Key}: {v.Value switch
         {
@@ -185,14 +181,13 @@ public partial class MainWindow
             GodotEditorSettings.Custom => "Custom",
             object other => GodotEditorSettings.Written(other),
         }}"));
-        work.Say("Showing the values to set in Godot");
-        bool copy = await ConfirmAsync("Set Godot's Script Editor by Hand",
-            $"{why}. In Godot's editor, open Editor, Editor Settings, turn on Advanced Settings, and set these:", "Copy Values", Copyable(paste));
+        work.Say(GodotWording.ShowingValues);
+        bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why), GodotWording.CopyValues, Copyable(paste));
         if (copy && Clipboard is { } clipboard)
         {
             await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, paste);
         }
-        Told(work, false, $"Passenger cannot write Godot's editor settings: {why}; set them in Godot's Editor Settings{(copy ? ", the values copied" : string.Empty)}");
+        Told(work, false, GodotWording.SetByHand(why, copy ? "true" : "false"));
     }
 
     private void Told(Working work, bool succeeded, Words said)
@@ -215,7 +210,7 @@ public partial class MainWindow
     /// <summary>A Godot's editor settings as found off the window's thread, in the user folders the window's Godots keep:
     /// its version, the file it reads and the one it writes, the script editors' values the file read gives; or why there
     /// is none to write.</summary>
-    private sealed record GodotSetUp(string? Version, string? Read, string? Written, IReadOnlyDictionary<string, object>? Values, string? Unreadable, string? Problem)
+    private sealed record GodotSetUp(string? Version, string? Read, string? Written, IReadOnlyDictionary<string, object>? Values, string? Unreadable, Words? Problem)
     {
         public static GodotSetUp Of(GodotFound? found, bool scripts, IReadOnlyDictionary<string, string>? folders)
         {
@@ -225,18 +220,18 @@ public partial class MainWindow
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {
-                return new(null, null, null, null, null, why.English);
+                return new(null, null, null, null, null, why);
             }
             string[] numbers = (found.Version ?? string.Empty).Split('.');
             if (numbers.Length < 2 || !int.TryParse(numbers[0], System.Globalization.CultureInfo.InvariantCulture, out int major)
                 || !int.TryParse(numbers[1], System.Globalization.CultureInfo.InvariantCulture, out int minor))
             {
-                return new(null, null, null, null, null, $"the version of the Godot at {found.Executable} is unknown, which names its editor settings file");
+                return new(null, null, null, null, null, GodotWording.VersionUnknown(found.Executable));
             }
             if (GodotEditorSettings.Folder(found.Executable, OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(), name => Godot.GodotUserFolders.Variable(folders, name),
                 File.Exists) is not { } folder)
             {
-                return new(found.Version, null, null, null, null, "no folder for Godot's editor settings is known: HOME (APPDATA on Windows) is not set");
+                return new(found.Version, null, null, null, null, GodotWording.NoSettingsFolder);
             }
             (string? read, string written) = GodotEditorSettings.Files(folder, major, minor, File.Exists);
             try

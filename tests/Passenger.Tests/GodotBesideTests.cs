@@ -100,7 +100,7 @@ public sealed class GodotBesideTests : IClassFixture<GodotBesideTests.Game>
         return document.SceneMarks.FirstOrDefault(m => m.Line == line);
     }
 
-    private static string Leads(SceneMark? mark) => mark is null ? "no mark" : string.Join("; ", mark.Leads.Select(l => l.Words));
+    private static string Leads(SceneMark? mark) => mark is null ? "no mark" : string.Join("; ", mark.Leads.Select(l => l.Words.English));
 
     /// <summary>A class mark lists its scenes, a handler's names its connection and a node path's shows its
     /// node.</summary>
@@ -124,10 +124,10 @@ public sealed class GodotBesideTests : IClassFixture<GodotBesideTests.Game>
         {
             Ui.WaitFor(() => MarkOn(window, "partial class Main")?.Leads.Count == 2,
                 () => $"the class's mark to list main.tscn and level.tscn: {Leads(MarkOn(window, "partial class Main"))}", TimeSpan.FromMinutes(1));
-            Assert.Equal(["level.tscn: Level/Game", "main.tscn: Main"], MarkOn(window, "partial class Main")!.Leads.Select(l => l.Words));
+            Assert.Equal(["level.tscn: Level/Game", "main.tscn: Main"], MarkOn(window, "partial class Main")!.Leads.Select(l => l.Words.English));
             Ui.WaitFor(() => MarkOn(window, "void OnStartPressed")?.Leads.Count == 1,
                 () => $"the handler's mark to name its connection: {Leads(MarkOn(window, "void OnStartPressed"))}");
-            Assert.Equal("main.tscn: Hud/Start's pressed → OnStartPressed", MarkOn(window, "void OnStartPressed")!.Leads[0].Words);
+            Assert.Equal("main.tscn: Hud/Start's pressed → OnStartPressed", MarkOn(window, "void OnStartPressed")!.Leads[0].Words.English);
 
             OpenDocument code = window.EditorArea.Active!;
             int after = code.Text.Snapshot.ToString().IndexOf("\"Hud/Score\"", StringComparison.Ordinal) + "\"Hud/Score\"".Length;

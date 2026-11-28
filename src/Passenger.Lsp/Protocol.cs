@@ -571,6 +571,12 @@ public sealed class Diagnostic
 
     public string? Source { get; init; }
     public string Message { get; init; } = string.Empty;
+
+    /// <summary>The words of a diagnostic Passenger makes, in each reader's language beside <see cref="Message"/>, their
+    /// English; none for a server's own, whose message is said as it wrote it.</summary>
+    [JsonIgnore]
+    public Words? Worded { get; init; }
+
     public List<DiagnosticTag>? Tags { get; init; }
 
     /// <summary>What the server keeps with it, raw, as it is given back to the server with a request for its fixes.</summary>

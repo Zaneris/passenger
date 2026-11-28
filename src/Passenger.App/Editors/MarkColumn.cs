@@ -5,6 +5,7 @@ using Passenger.App.Debugging;
 using Passenger.App.Testing;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Editors;
@@ -18,7 +19,7 @@ public readonly record struct RunMark(int Line);
 public sealed record SceneMark(int Line, IReadOnlyList<SceneLead> Leads);
 
 /// <summary>Where a scene mark leads: its words, the scene's file, and the line (from zero) to go to.</summary>
-public sealed record SceneLead(string Words, string File, int Line);
+public sealed record SceneLead(Words Words, string File, int Line);
 
 /// <summary>A colour a line (from zero) writes or names, shown as a swatch right of the line numbers; a click on it opens
 /// its picker. <see cref="Data"/> is what the language knows it by.</summary>

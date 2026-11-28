@@ -1,4 +1,5 @@
 using Passenger.App.Editors;
+using Passenger.Core;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
@@ -30,7 +31,7 @@ internal static class GodotBeside
             {
                 if (seen.Add(scene) && WrittenIn(scenes, scene, node) is { } written)
                 {
-                    leads.Add(new SceneLead($"{Path.GetFileName(scene)}: {(node.Parent is null ? node.Name : $"{node.Root.Name}/{node.Path}")}", written.File, written.Line));
+                    leads.Add(new SceneLead(Words.Verbatim($"{Path.GetFileName(scene)}: {(node.Parent is null ? node.Name : $"{node.Root.Name}/{node.Path}")}"), written.File, written.Line));
                 }
             }
             if (leads.Count > 0)
@@ -65,7 +66,7 @@ internal static class GodotBeside
                         known = marks.Count - 1;
                     }
                     GodotConnection connection = connected.Connection;
-                    marks[known].Leads.Add(new SceneLead($"{Path.GetFileName(scene)}: {connection.From}'s {connection.Signal} → {connection.Method}", file, connection.Section.Line));
+                    marks[known].Leads.Add(new SceneLead(GodotWording.ConnectionLead(Path.GetFileName(scene), connection.From, connection.Signal, connection.Method), file, connection.Section.Line));
                 }
             }
         }
@@ -83,7 +84,7 @@ internal static class GodotBeside
             List<string> shown = [];
             foreach ((_, GodotTreeNode node) in found.Classes[call.Class].Scripts.SelectMany(scenes.RunsOf))
             {
-                if (GodotScenes.Resolve(node, call.Path).Found is { } target && GodotChecks.Shown(target) is var words && !shown.Contains(words))
+                if (GodotScenes.Resolve(node, call.Path).Found is { } target && GodotChecks.Shown(target).Shown is var words && !shown.Contains(words))
                 {
                     shown.Add(words);
                 }

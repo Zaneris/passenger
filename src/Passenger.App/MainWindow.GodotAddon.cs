@@ -43,7 +43,7 @@ public partial class MainWindow
     private async Task InstallGodotAddonAsync()
     {
         UiThread.Check();
-        if (work.Begin(AppActions.GodotAddon, "Reading the project's addons", stoppable: false) is not { } working)
+        if (work.Begin(AppActions.GodotAddon, GodotWording.ReadingAddons, stoppable: false) is not { } working)
         {
             return;
         }
@@ -55,16 +55,16 @@ public partial class MainWindow
 
     /// <summary>The install's plan, asked about where <paramref name="ask"/> (else agreed to already, beside the script
     /// editor's settings), then written as one command of Undo. Null once installed, else why not.</summary>
-    private async Task<string?> InstallGodotAddonAsync(Working working, bool ask)
+    private async Task<Words?> InstallGodotAddonAsync(Working working, bool ask)
     {
         if (GodotAtHand() is not { } folder)
         {
-            return Said(working, false, Refusals.NoGodotProject.Shown);
+            return Said(working, false, Refusals.NoGodotProject);
         }
         string file = Path.Combine(folder, GodotProject.FileName);
         if (SaveBeforeWriting([file]) is { } unsaved)
         {
-            return Said(working, false, $"{GodotProject.FileName} could not be saved: {unsaved}");
+            return Said(working, false, GodotWording.NotSaved(GodotProject.FileName, unsaved));
         }
         GodotAddonInstall? plan = await BackgroundWork.Run<GodotAddonInstall?>(() =>
         {
@@ -78,31 +78,32 @@ public partial class MainWindow
         });
         if (plan is null)
         {
-            return Said(working, false, $"{PathNames.Shown(file, Folder)} could not be read");
+            return Said(working, false, GodotWording.NotRead(PathNames.Shown(file, Folder)));
         }
         string shown = PathNames.Shown(plan.Folder, Folder);
         if (plan.Newer is { } newer)
         {
-            return Said(working, true, $"{shown} holds a newer Passenger's addon (version {newer}), left as it is");
+            return Said(working, true, GodotWording.NewerAddon(shown, newer.ToString()));
         }
         if (plan.Done)
         {
-            return Said(working, true, $"Passenger's addon is installed in {shown} and enabled in {GodotProject.FileName}");
+            return Said(working, true, GodotWording.AddonInstalled(shown, GodotProject.FileName));
         }
-        string listed = string.Join(Environment.NewLine, [
-            .. plan.Files.Select(f => $"{PathNames.Shown(f.Path, Folder)} ({(f.Made ? "new" : "updated")})"),
-            .. plan.Project is null ? [] : new[] { $"{PathNames.Shown(file, Folder)} (the addon enabled)" }]);
+        string updated = plan.Updated ? "true" : "false";
         if (ask)
         {
-            working.Say("Asking to install Passenger's addon");
-            if (!await ConfirmAsync("Install Passenger's Godot Addon?", $"{AddonDoes(folder)} Passenger writes these; Godot's editor takes the addon as it next opens the project.",
-                plan.Updated ? "Update Addon" : "Install Addon", Copyable(listed)))
+            working.Say(GodotWording.AskingToInstallAddon);
+            string listed = string.Join(Environment.NewLine, [
+                .. plan.Files.Select(f => (f.Made ? GodotWording.NewFile(PathNames.Shown(f.Path, Folder)) : GodotWording.UpdatedFile(PathNames.Shown(f.Path, Folder))).Shown),
+                .. plan.Project is null ? [] : new[] { GodotWording.AddonEnabledIn(PathNames.Shown(file, Folder)).Shown }]);
+            if (!await ConfirmAsync(GodotWording.InstallAddonAsked, GodotWording.InstallAddonQuestion(AddonDoes(folder)),
+                GodotWording.InstallAddonYes(updated), Copyable(listed)))
             {
-                return Said(working, false, "Passenger's addon was not installed");
+                return Said(working, false, GodotWording.AddonNotInstalled);
             }
         }
         List<string> paths = [.. plan.Files.Select(f => f.Path), .. plan.Project is null ? [] : new[] { file }];
-        string? refused = await ChangeFileAsync(plan.Updated ? "Update Passenger's Godot Addon" : "Install Passenger's Godot Addon", paths, () =>
+        string? refused = await ChangeFileAsync(GodotWording.InstallAddonCommand(updated), paths, () =>
         {
             // project.godot as it is once the gate is passed, with what Godot's editor or the person saved while asked.
             FileText? settings = plan.Project is null ? null : FileText.Load(file);
@@ -129,14 +130,13 @@ public partial class MainWindow
         });
         if (refused is not null)
         {
-            return Said(working, false, $"Passenger's addon could not be written: {refused}");
+            return Said(working, false, GodotWording.AddonUnwritten(refused));
         }
         Editors.GodotPages?.Refresh();
-        return Said(working, true, $"Passenger's addon is {(plan.Updated ? "updated" : "installed")} in {shown} and enabled in {GodotProject.FileName}: "
-            + "once Godot's editor opens the project again, its Play builds here and this Passenger debugs what it plays");
+        return Said(working, true, GodotWording.AddonWritten(updated, shown, GodotProject.FileName));
 
         // Asked beside the script editor's settings, the words are that action's to tell.
-        string? Said(Working work, bool succeeded, string said)
+        Words? Said(Working work, bool succeeded, Words said)
         {
             if (ask)
             {
@@ -147,10 +147,7 @@ public partial class MainWindow
     }
 
     /// <summary>What the addon gives, said before it is written.</summary>
-    private string AddonDoes(string folder) =>
-        $"With Passenger's addon in {Path.GetFileName(folder)}, Godot's Play builds the game's C# in this window, its errors in Problems; each game Play starts "
-        + "shows in the Live Visual Tree, its errors pinned to their lines, and this Passenger's debugger attaches to it, so a breakpoint set here stops it; "
-        + "Stop here lets the game go on. With Passenger closed, Godot plays as it always did.";
+    private static Words AddonDoes(string folder) => GodotWording.AddonDoes(Path.GetFileName(folder));
 
     /// <summary>Listens for Godot's editors on each of the open folder's Godot projects where a person's window keeps it.</summary>
     private void ListenForGodotEditors()
@@ -177,9 +174,9 @@ public partial class MainWindow
                 {
                     SelectOnConnect(editor);
                 }
-                status.Text = link.Editors.Count > 0
-                    ? $"Godot's editor on {Plural.Listed([.. link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer)])} is connected: its Play builds here, and this Passenger shows what it plays"
-                    : "Godot's editor let go of this window";
+                status.Text = (link.Editors.Count > 0
+                    ? GodotWording.EditorConnected(Plural.Listed(Words.Names(link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer))))
+                    : GodotWording.EditorLetGo).Shown;
             }
         };
         link.Handle("build", (peer, _) => session == next ? GodotPlayBuildAsync(peer) : throw new GodotEditorRefused(Refusals.SolutionClosed.Shown));
@@ -264,7 +261,7 @@ public partial class MainWindow
         if (GodotGameProject(peer.Project) is not { } project)
         {
             // A game of GDScript alone runs no .NET to hold.
-            return new JsonObject { ["built"] = true, ["said"] = $"{name} has no C# project to build", ["variables"] = new JsonObject() };
+            return new JsonObject { ["built"] = true, ["said"] = GodotWording.NoCSharpToBuild(name).Shown, ["variables"] = new JsonObject() };
         }
         BuiltEdits? edits = null;
         BuildOutcome built;
@@ -274,11 +271,11 @@ public partial class MainWindow
         {
             // A configuration Passenger played that builds nothing first: the game runs as it was last built.
             edits = session.Debug.Kept();
-            built = new BuildOutcome(BuildStatus.Succeeded, $"{project.Name} was not built: its configuration builds nothing first");
+            built = new BuildOutcome(BuildStatus.Succeeded, GodotWording.NotBuiltNothingFirst(project.Name));
         }
         else
         {
-            using Working? working = work.Begin(AppActions.GodotAddon, $"Building {project.Name} for Godot's Play");
+            using Working? working = work.Begin(AppActions.GodotAddon, GodotWording.BuildingForPlay(project.Name));
             BuildStep step = new(project.Path, session.Frameworks.Of(project));
             void Reading()
             {
@@ -286,14 +283,14 @@ public partial class MainWindow
                 edits = session.Debug.Kept();
             }
             built = working is null ? await buildRun.BuildForAsync(step, CancellationToken.None, Reading) : await buildRun.BuildForAsync(step, working, Reading);
-            working?.Tell(built.Succeeded, built.Succeeded ? $"{project.Name} is built for Godot's Play" : built.Message);
+            working?.Tell(built.Succeeded, built.Succeeded ? GodotWording.BuiltForPlay(project.Name) : built.Message);
         }
         peer.Kept?.Dispose();
         peer.Kept = null;
         if (!built.Succeeded)
         {
             edits?.Dispose();
-            status.Text = $"Godot's Play stopped: {built.Message.Shown}";
+            status.Text = GodotWording.PlayStopped(built.Message).Shown;
             return new JsonObject { ["built"] = false, ["said"] = built.Message.Shown };
         }
         JsonObject variables = [];
@@ -349,17 +346,17 @@ public partial class MainWindow
     private async Task TakeHeldGameAsync(ProjectSession into, GodotEditorPeer peer, int id, GodotGame game, int process)
     {
         UiThread.Check();
-        string? undebugged = null;
+        Words? undebugged = null;
         try
         {
             if (await BackgroundWork.Run(() => HeldStart.DebuggerOffAsync(process)) is { } off)
             {
-                undebugged = off.Shown;
+                undebugged = off;
             }
             else if (await into.Debug.AttachAsync(process, game.Name, hotReload: true, edits: peer.Kept is { } kept ? into.Debug.Copied(kept) : null,
                 startedElsewhere: $"{game.Name} is played by Godot's editor, whose Output shows what it prints; Stop here lets it go on in Godot") is { } refused)
             {
-                undebugged = refused.Shown;
+                undebugged = refused;
             }
             else
             {
@@ -368,18 +365,18 @@ public partial class MainWindow
             }
             if (undebugged is not null)
             {
-                game.Undebugged = undebugged;
+                game.Undebugged = undebugged.English;
                 // Held at its start, it would wait for good for a debugger that is not coming.
                 await HeldStart.LetGoAsync(process);
                 if (session == into)
                 {
-                    status.Text = $"{game.Name} runs undebugged: {undebugged}";
+                    status.Text = GodotWording.RunsUndebugged(game.Name, undebugged).Shown;
                 }
             }
         }
         finally
         {
-            await peer.TellAsync("released", new JsonObject { ["session"] = id, ["said"] = undebugged is null ? string.Empty : $"{game.Name} runs undebugged: {undebugged}" });
+            await peer.TellAsync("released", new JsonObject { ["session"] = id, ["said"] = undebugged is null ? string.Empty : GodotWording.RunsUndebugged(game.Name, undebugged).Shown });
         }
     }
 }

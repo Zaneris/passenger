@@ -261,7 +261,8 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
                 AddText(preview.Named);
                 if (preview.Nodes.Count > 0)
                 {
-                    AddCode(string.Join('\n', preview.Nodes.Select((n, i) => i == 0 ? n : $"  {n}")));
+                    AddCode(string.Join('\n', preview.Nodes.Select((n, i) => i == 0 ? n.Shown : $"  {n.Shown}"))
+                        + (preview.More > 0 ? $"\n  {Godot.GodotWording.AndMoreNodes(preview.More).Shown}" : string.Empty));
                 }
                 break;
         }

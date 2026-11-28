@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Microsoft.CodeAnalysis.CSharp;
+using Passenger.App.Godot;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -49,43 +50,42 @@ public partial class MainWindow
     private async Task WriteGodotTemplatesAsync()
     {
         UiThread.Check();
-        if (work.Begin(AppActions.GodotScriptTemplates, "Reading the project's style", stoppable: false) is not { } working)
+        if (work.Begin(AppActions.GodotScriptTemplates, GodotWording.ReadingStyle, stoppable: false) is not { } working)
         {
             return;
         }
         using (working)
         {
-            (bool done, string said) = await WriteGodotTemplatesAsync(working);
+            (bool done, Words said) = await WriteGodotTemplatesAsync(working);
             Told(working, done, said);
         }
     }
 
-    private async Task<(bool Done, string Said)> WriteGodotTemplatesAsync(Working working)
+    private async Task<(bool Done, Words Said)> WriteGodotTemplatesAsync(Working working)
     {
         if (await GodotTemplateStyleAsync() is not ({ } folder, { } style) || GodotCSharpProject() is not { } project)
         {
-            return (false, Refusals.NoGodotProject.Shown);
+            return (false, Refusals.NoGodotProject);
         }
         List<CheckBox> boxes = [.. GodotScriptTemplates.Bases.Select(b => new CheckBox { Content = b, IsChecked = true })];
         StackPanel checks = new() { Spacing = Gaps.Tight };
         checks.Children.AddRange(boxes);
-        string shape = style.Namespace is not { } space ? "in no namespace" : style.FileScoped ? $"in the file-scoped namespace {space}" : $"in the namespace {space}";
-        working.Say("Asking which base classes to write templates for");
-        if (!await ConfirmAsync("Write C# Script Templates for Godot?",
-            $"Godot's Attach Script dialog will offer \"{GodotScriptTemplates.Name}\" for each base class checked: a partial class {shape}, indented and braced as the "
-            + $"project's .editorconfig says, written into {GodotScriptTemplates.Folder} in the project, which {Path.GetFileName(project.Path)} then leaves out of its build. "
-            + "Pick it once there, and Godot keeps it for that base class.",
-            "Write Templates", checks))
+        string shape = style.Namespace is null ? "none" : style.FileScoped ? "file" : "block";
+        string space = style.Namespace ?? string.Empty;
+        working.Say(GodotWording.AskingBaseClasses);
+        if (!await ConfirmAsync(GodotWording.WriteTemplatesAsked,
+            GodotWording.WriteTemplatesQuestion(GodotScriptTemplates.Name, shape, space, GodotScriptTemplates.Folder, Path.GetFileName(project.Path)),
+            GodotWording.WriteTemplates, checks))
         {
-            return (false, "The C# script templates were left as they were");
+            return (false, GodotWording.TemplatesLeft);
         }
         List<string> bases = [.. boxes.Where(b => b.IsChecked == true).Select(b => (string)b.Content!)];
         if (bases.Count == 0)
         {
-            return (false, "No base class was checked, so no C# script template was written");
+            return (false, GodotWording.NoBaseChecked);
         }
         List<(string Path, string Text)> files = [.. bases.Select(b => (GodotScriptTemplates.PathOf(folder, b), GodotScriptTemplates.Text(b, style)))];
-        string? refused = await ChangeFileAsync("Write C# Script Templates for Godot", [.. files.Select(f => f.Path), project.Path], () =>
+        string? refused = await ChangeFileAsync(GodotWording.WriteTemplatesCommand, [.. files.Select(f => f.Path), project.Path], () =>
         {
             foreach ((string path, string text) in files)
             {
@@ -97,11 +97,11 @@ public partial class MainWindow
         });
         if (refused is not null)
         {
-            return (false, $"The C# script templates could not be written: {refused}");
+            return (false, GodotWording.TemplatesUnwritten(refused));
         }
         godotTemplatesStyle = Stamp(style);
         KeepWorkspace();
-        return (true, $"Godot's Attach Script dialog offers {GodotScriptTemplates.Name} for {Plural.Listed(bases)}, {shape}: pick it there once, and Godot keeps it");
+        return (true, GodotWording.TemplatesWritten(GodotScriptTemplates.Name, Plural.Listed(Words.Names(bases)), shape, space));
     }
 
     /// <summary>Where Passenger's templates in the Godot project no longer fit the project's style, and that style was not
@@ -121,8 +121,7 @@ public partial class MainWindow
         }
         godotTemplatesStyle = Stamp(style);
         KeepWorkspace();
-        status.Say("Passenger's C# script templates for Godot no longer fit the project's style", null,
-            new StatusPlace("write them again", () => Request(AppActions.GodotScriptTemplates)));
+        status.Say(GodotWording.TemplatesUnfit.Shown, null, new StatusPlace(GodotWording.WriteThemAgain, () => Request(AppActions.GodotScriptTemplates)));
     }
 
     /// <summary>Whether the game's project is being given back its leaving out of the templates. A UI-thread field.</summary>
@@ -149,11 +148,9 @@ public partial class MainWindow
                 return;
             }
             string name = Path.GetFileName(project.Path);
-            string? refused = await ChangeFileAsync("Leave C# Script Templates Out of the Build", [project.Path],
+            string? refused = await ChangeFileAsync(GodotWording.LeaveTemplatesOutCommand, [project.Path],
                 () => ProjectEdits.RemoveCompiled(project.Path, templates));
-            status.Say(refused is null
-                ? $"{name} was written again without leaving Passenger's C# script templates for Godot out of its build, so they are left out again"
-                : $"{name} builds Passenger's C# script templates for Godot as its own code, and they could not be left out again: {refused}", refused is null ? null : ProblemSeverity.Warning);
+            status.Say((refused is null ? GodotWording.TemplatesLeftOutAgain(name) : GodotWording.TemplatesBuilt(name, refused)).Shown, refused is null ? null : ProblemSeverity.Warning);
         }
         finally
         {

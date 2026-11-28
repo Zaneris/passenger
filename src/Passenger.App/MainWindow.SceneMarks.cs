@@ -36,6 +36,6 @@ public partial class MainWindow
     private IReadOnlyList<string>? GutterWordsOf(OpenDocument document, int line)
     {
         IReadOnlyList<string>? debug = session.Debug.GutterWords(document.Path, line);
-        return document.SceneMarks.FirstOrDefault(m => m.Line == line) is { } mark ? [.. debug ?? [], .. mark.Leads.Select(l => l.Words)] : debug;
+        return document.SceneMarks.FirstOrDefault(m => m.Line == line) is { } mark ? [.. debug ?? [], .. mark.Leads.Select(l => l.Words.Shown)] : debug;
     }
 }

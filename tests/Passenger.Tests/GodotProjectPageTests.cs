@@ -142,8 +142,8 @@ public sealed class GodotProjectPageTests
             "the page to show the preset added to export_presets.cfg on disk", TimeSpan.FromSeconds(30));
 
         page = Shown(window);
-        Assert.Equal(2, page.Body.GetVisualDescendants().OfType<Button>().Count(b => b.Content as string is GodotPageViewer.MakeGlobalWords or GodotPageViewer.MakeNodeWords));
-        Ui.ClickButton(page.Body, GodotPageViewer.MakeNodeWords);
+        Assert.Equal(2, page.Body.GetVisualDescendants().OfType<Button>().Count(b => b.Content as string is { } words && (words == GodotPageViewer.MakeGlobalWords.English || words == GodotPageViewer.MakeNodeWords.English)));
+        Ui.ClickButton(page.Body, GodotPageViewer.MakeNodeWords.English);
         Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before Score is made a node");
         Ui.ClickButton(DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single()), "Make Node");
         Ui.WaitFor(() => File.ReadAllText(project).Contains("Score=\"res://score.gd\"", StringComparison.Ordinal),
@@ -153,27 +153,27 @@ public sealed class GodotProjectPageTests
         Ui.WaitFor(() => Open().Contains("Score=\"*res://score.gd\"", StringComparison.Ordinal), () => $"Undo to make Score a global again ({window.Status}): {Open()}");
 
         Choose(window, GodotPageViewer.MainSceneName, item => item is GodotPageScene { Res: "res://music.tscn" });
-        Ui.ClickButton(Shown(window).Body, GodotPageViewer.MakeMainWords);
+        Ui.ClickButton(Shown(window).Body, GodotPageViewer.MakeMainWords.English);
         Agree(window, "Make Main Scene");
         Written(window, project, "run/main_scene=\"res://music.tscn\"\nconfig/features", "the main scene made music.tscn in its place");
 
         Ui.Click(Named<TextBox>(window, GodotPageViewer.NewActionName));
         window.KeyTextInput("dash");
-        Ui.ClickButton(Shown(window).Body, GodotPageViewer.AddActionWords);
+        Ui.ClickButton(Shown(window).Body, GodotPageViewer.AddActionWords.English);
         Agree(window, "Add Action");
         Written(window, project, "}\ndash={\n\"deadzone\": 0.2,\n\"events\": []\n}\n\n[layer_names]", "the action dash added last to the input map");
         Choose(window, GodotPageViewer.EventActionName, item => item is GodotPageAction { Name: "dash" });
         Choose(window, GodotPageViewer.NewEventName, item => item as string == "Left Mouse Button");
-        Ui.ClickButton(Shown(window).Body, GodotPageViewer.AddEventWords);
+        Ui.ClickButton(Shown(window).Body, GodotPageViewer.AddEventWords.English);
         Agree(window, "Add Event");
         Written(window, project, "dash={\n\"deadzone\": 0.2,\n\"events\": [Object(InputEventMouseButton,", "dash given the left mouse button");
         Ui.WaitFor(() => Shown(window).File!.Facts!.Actions.Single(a => a.Name == "dash").Events.SequenceEqual(["Left Mouse Button"]), "the page to show dash's button");
 
-        Ui.Click(LinkBeside(Shown(window), "Joypad Bottom Action", GodotPageViewer.RemoveEventWords));
+        Ui.Click(LinkBeside(Shown(window), "Joypad Bottom Action", GodotPageViewer.RemoveEventWords.English));
         Agree(window, "Remove Event");
         Ui.WaitFor(() => !File.ReadAllText(project).Contains("InputEventJoypadButton", StringComparison.Ordinal), () => $"jump's joypad button taken out ({window.Status}): {File.ReadAllText(project)}");
         Assert.Contains("\"physical_keycode\":32", File.ReadAllText(project), StringComparison.Ordinal);
-        Ui.Click(LinkBeside(Shown(window), "dash", GodotPageViewer.RemoveActionWords));
+        Ui.Click(LinkBeside(Shown(window), "dash", GodotPageViewer.RemoveActionWords.English));
         Agree(window, "Remove Action");
         Ui.WaitFor(() => !File.ReadAllText(project).Contains("dash=", StringComparison.Ordinal), () => $"dash taken out of the input map ({window.Status}): {File.ReadAllText(project)}");
 
@@ -181,10 +181,10 @@ public sealed class GodotProjectPageTests
         Choose(window, GodotPageViewer.LayerNumberName, item => item as string == "2");
         Ui.Click(Named<TextBox>(window, GodotPageViewer.LayerNameName));
         window.KeyTextInput("Hit");
-        Ui.ClickButton(Shown(window).Body, GodotPageViewer.NameLayerWords);
+        Ui.ClickButton(Shown(window).Body, GodotPageViewer.NameLayerWords.English);
         Agree(window, "Name Layer");
         Written(window, project, "2d_physics/layer_1=\"World\"\n3d_physics/layer_2=\"Hit\"\n", "3D physics layer 2 named Hit after 2D physics layer 1");
-        Ui.Click(LinkBeside(Shown(window), "World", GodotPageViewer.ClearLayerWords));
+        Ui.Click(LinkBeside(Shown(window), "World", GodotPageViewer.ClearLayerWords.English));
         Agree(window, "Clear Name");
         Written(window, project, "[layer_names]\n\n3d_physics/layer_2=\"Hit\"\n", "2D physics layer 1's name taken out");
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
@@ -258,7 +258,7 @@ public sealed class GodotProjectPageTests
             Written(window, project, "enabled=PackedStringArray(\"res://addons/level_tools/plugin.cfg\")", "the plugin enabled");
             Ui.Click(Named<TextBox>(window, GodotPageViewer.NewActionName));
             window.KeyTextInput("dash");
-            Ui.ClickButton(Shown(window).Body, GodotPageViewer.AddActionWords);
+            Ui.ClickButton(Shown(window).Body, GodotPageViewer.AddActionWords.English);
             Written(window, project, "dash={", "the action dash added");
 
             string text = File.ReadAllText(project);
