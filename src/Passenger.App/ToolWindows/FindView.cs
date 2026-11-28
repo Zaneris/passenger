@@ -404,6 +404,43 @@ public sealed class FindView : DockPanel
 
     private static IEnumerable<Usage> Leaves(FindRow row) => row.Usage is { } usage ? [usage] : row.Children.SelectMany(Leaves);
 
+    /// <summary>Next or Previous Occurrence: the usage after the row chosen (before it, going back) in the order the rows
+    /// list them, wrapping, the first (the last) where none is chosen; its groups opened and its row chosen. With which of
+    /// how many it is; null where the search shown lists none.</summary>
+    public (Usage Usage, int Number, int Count)? Step(bool forward)
+    {
+        List<(FindRow Row, FindRow[] Above)> order = [];
+        foreach (FindRow root in current is { } search ? ShownGroups(search) : [])
+        {
+            Walk(root, [], order);
+        }
+        List<FindRow> usages = [.. order.Where(o => o.Row.Usage is not null).Select(o => o.Row)];
+        int from = Selected is { } chosen ? order.FindIndex(o => o.Row == chosen) : -1;
+        for (int step = 1; step <= order.Count && usages.Count > 0; step++)
+        {
+            int at = from < 0 ? (forward ? step - 1 : order.Count - step) : (((from + (forward ? step : -step)) % order.Count) + order.Count) % order.Count;
+            if (order[at] is { Row.Usage: { } usage } found)
+            {
+                foreach (FindRow group in found.Above)
+                {
+                    Expand(group);
+                }
+                list.SelectedItem = found.Row;
+                return (usage, usages.IndexOf(found.Row) + 1, usages.Count);
+            }
+        }
+        return null;
+
+        static void Walk(FindRow row, FindRow[] above, List<(FindRow, FindRow[])> order)
+        {
+            order.Add((row, above));
+            foreach (FindRow child in row.Children)
+            {
+                Walk(child, [.. above, row], order);
+            }
+        }
+    }
+
     /// <summary>What the search shown went without, as it says above its usages; null when it went without nothing.</summary>
     public string? Without => current?.Without;
 

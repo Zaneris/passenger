@@ -401,10 +401,10 @@ public sealed class ProblemsModel
         return order != 0 ? order : a.Position.CompareTo(b.Position);
     };
 
-    /// <summary>A solution's problem chosen and scrolled to while the Solution tab shows, as a step to it goes there.</summary>
-    public void ChooseInSolution(Problem problem)
+    /// <summary>A problem chosen and scrolled to where the tab shown lists it, as a step to it goes there.</summary>
+    public void ChooseRow(Problem problem)
     {
-        if (Shown == ProblemsTab.Solution && rows.FirstOrDefault(r => r.Problem == problem) is { } row)
+        if (rows.FirstOrDefault(r => r.Problem == problem) is { } row)
         {
             chosen = row;
             ChosenRowChanged?.Invoke(this, true);

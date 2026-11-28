@@ -174,6 +174,7 @@ internal static class RiderKeymaps
         ([AppActions.ExtendSelection], ["EditorSelectWord"]), ([AppActions.ShrinkSelection], ["EditorUnSelectWord"]),
         ([AppActions.CallHierarchy], ["CallHierarchy"]), ([AppActions.TypeHierarchy], ["TypeHierarchy"]),
         ([AppActions.NextErrorInSolution], ["ReSharperGotoNextErrorInSolution"]), ([AppActions.PreviousErrorInSolution], ["ReSharperGotoPrevErrorInSolution"]),
+        ([AppActions.NextOccurrence], ["NextOccurence"]), ([AppActions.PreviousOccurrence], ["PreviousOccurence"]),
         ([AppActions.InspectThis], ["InspectThis"]), ([AppActions.RunInspectionByName], ["RunInspection"]),
         ([AppActions.ShowExecutionPoint], ["ShowExecutionPoint"]),
         ([AppActions.AttachToProcess], ["XDebugger.AttachToProcess"]),

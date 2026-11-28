@@ -44,8 +44,8 @@ public partial class MainWindow
         }
         IReadOnlyList<Problem> errors = problems.SolutionErrorsListed;
         NavigateTo(path, error.Position);
-        problems.ChooseInSolution(error);
-        Say($"{error.Message} ({Numbers.Said(errors.ToList().IndexOf(error) + 1)} of {Plural.Of(errors.Count, "error")} in the solution)");
+        problems.ChooseRow(error);
+        Say(WindowWords.SolutionErrorStepped(error.Worded ?? Words.Verbatim(error.Message), Numbers.Words(errors.ToList().IndexOf(error) + 1), errors.Count));
     }
 
     /// <summary>Why Next or Previous Error in Solution has nothing to step through: no C#, the analysis off, or no error listed.</summary>

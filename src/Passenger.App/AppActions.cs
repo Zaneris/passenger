@@ -584,6 +584,12 @@ public static class AppActions
     public const string NextErrorInSolution = "app.code.nextErrorInSolution";
     public const string PreviousErrorInSolution = "app.code.previousErrorInSolution";
 
+    // Rider's NextOccurence and PreviousOccurence: the Find window's usages or matches stepped through from any window, in
+    // the order its rows list them. Ctrl+Alt+Down and Up (Cmd+Alt on the Mac), with F8 and Shift+F8 in Visual Studio's;
+    // none in VS Code's.
+    public const string NextOccurrence = "app.find.nextOccurrence";
+    public const string PreviousOccurrence = "app.find.previousOccurrence";
+
     // Rider's InspectThis: what the caret's symbol's value comes from and goes to, its callers and callees, its base and
     // derived types, offered at the caret and shown in the Hierarchy window.
     public const string InspectThis = "app.hierarchy.inspectThis";
@@ -1436,6 +1442,8 @@ public static class AppActions
                 .Bind(PreviousError, "alt PAGE_UP")
                 .Bind(NextErrorInSolution, "alt shift PAGE_DOWN")
                 .Bind(PreviousErrorInSolution, "alt shift PAGE_UP")
+                .Bind(NextOccurrence, "meta alt DOWN")
+                .Bind(PreviousOccurrence, "meta alt UP")
                 .Bind(InspectThis, "meta alt shift A")
                 .Bind(RunInspectionByName, "meta alt shift I")
                 .Bind(OpenInNewWindow, "shift F4")
@@ -1590,6 +1598,8 @@ public static class AppActions
             .Bind(PreviousError, "alt PAGE_UP")
             .Bind(NextErrorInSolution, "alt shift PAGE_DOWN")
             .Bind(PreviousErrorInSolution, "alt shift PAGE_UP")
+            .Bind(NextOccurrence, "control alt DOWN", "F8")
+            .Bind(PreviousOccurrence, "control alt UP", "shift F8")
             .Bind(InspectThis, "control alt shift A")
             .Bind(RunInspectionByName, "control alt shift I")
             .Bind(OpenInNewWindow, "shift F4")
@@ -1924,6 +1934,8 @@ public static class AppActions
                 .Bind(CopyPath, "meta shift C")
                 .Bind(NextErrorInSolution, "alt F2")
                 .Bind(PreviousErrorInSolution, "alt shift F2")
+                .Bind(NextOccurrence, "meta alt DOWN")
+                .Bind(PreviousOccurrence, "meta alt UP")
                 .Bind(Build, "meta F9")
                 .Bind(RunProgram, "control R")
                 .Bind(Debug, "control D")
@@ -2060,6 +2072,8 @@ public static class AppActions
             .Bind(CopyPath, "control shift C")
             .Bind(NextErrorInSolution, "alt F2")
             .Bind(PreviousErrorInSolution, "alt shift F2")
+            .Bind(NextOccurrence, "control alt DOWN")
+            .Bind(PreviousOccurrence, "control alt UP")
             .Bind(Build, "control F9")
             .Bind(RunProgram, "shift F10")
             .Bind(Debug, "shift F9")

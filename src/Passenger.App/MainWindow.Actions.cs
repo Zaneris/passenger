@@ -275,8 +275,8 @@ public partial class MainWindow
         Add(A.ShrinkSelection, ActionTitles.ShrinkSelection, ActionGroups.Editor, _ => ShrinkSelection(), Refusals.NeedsFile, ("Edit", 2, 2));
         Add(A.MethodUp, ActionTitles.MethodUp, ActionGroups.Editor, _ => MoveToMember(down: false), WhyNoCSharpStructure, words: ["Previous Method", "Previous Member"]);
         Add(A.MethodDown, ActionTitles.MethodDown, ActionGroups.Editor, _ => MoveToMember(down: true), WhyNoCSharpStructure, words: ["Next Method", "Next Member"]);
-        Add(A.NextUsage, ActionTitles.NextUsage, ActionGroups.Navigate, _ => MoveToUsage(next: true), Refusals.NeedsFile, words: ["Next Highlighted Usage", "Next Occurrence"]);
-        Add(A.PreviousUsage, ActionTitles.PreviousUsage, ActionGroups.Navigate, _ => MoveToUsage(next: false), Refusals.NeedsFile, words: ["Previous Highlighted Usage", "Previous Occurrence"]);
+        Add(A.NextUsage, ActionTitles.NextUsage, ActionGroups.Navigate, _ => MoveToUsage(next: true), Refusals.NeedsFile, words: ["Next Highlighted Usage"]);
+        Add(A.PreviousUsage, ActionTitles.PreviousUsage, ActionGroups.Navigate, _ => MoveToUsage(next: false), Refusals.NeedsFile, words: ["Previous Highlighted Usage"]);
         Add(A.GoToContainingDeclaration, ActionTitles.GoToContainingDeclaration, ActionGroups.Navigate, _ => ToContainingDeclaration(select: false), WhyNoCSharpStructure);
         Add(A.SelectContainingDeclaration, ActionTitles.SelectContainingDeclaration, ActionGroups.Editor, _ => ToContainingDeclaration(select: true), WhyNoCSharpStructure);
         Add(A.CodeBlockStart, ActionTitles.CodeBlockStart, ActionGroups.Editor, _ => ToCodeBlock(end: false, extend: false), Refusals.NeedsFile);

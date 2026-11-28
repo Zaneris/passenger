@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.CSharp;
+using Passenger.App.Run;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -55,6 +56,10 @@ public partial class MainWindow
             }
         };
         Editors.Closed += (_, document) => find?.Detach(document.Path);
+        Add(AppActions.NextOccurrence, ActionTitles.NextOccurrence, ActionGroups.Navigate, _ => StepOccurrence(forward: true), _ => WhyNotStepOccurrence(),
+            ("Navigate", 3, 8), words: ["Next Usage in Find Results", "Next Match in Find Results"]);
+        Add(AppActions.PreviousOccurrence, ActionTitles.PreviousOccurrence, ActionGroups.Navigate, _ => StepOccurrence(forward: false), _ => WhyNotStepOccurrence(),
+            ("Navigate", 3, 9), words: ["Previous Usage in Find Results", "Previous Match in Find Results"]);
         // A file moved, here or with a folder another program moved, is where its usages are from then on.
         Editors.Moved += (_, move) => find?.Move(move.From, move.To);
         Editors.Followed += (_, move) => find?.Move(move.From, move.To);
@@ -70,6 +75,48 @@ public partial class MainWindow
             }
         };
     }
+
+    /// <summary>The results Next and Previous Occurrence step through and Vim's :cdo and :cfdo run in, in their order: the
+    /// Find window's usages or matches, else the problems Problems lists in a file (the solution's where it lists them,
+    /// else the file's shown), each with its place; <c>Problems</c> null where the Find window's are the results.</summary>
+    private (IReadOnlyList<Usage> Places, IReadOnlyList<Problem>? Problems) Results()
+    {
+        if (find?.Places is { Count: > 0 } found)
+        {
+            return (found, null);
+        }
+        Problem[] problems = [.. (Bottom.Problems.SolutionProblems ?? Bottom.Problems.FileProblems).Where(p => p.Path is not null)];
+        return ([.. problems.Select(p => new Usage(p.Path!, p.Position.Line, p.Position.Column, 0, string.Empty, UsageKind.Other, string.Empty))], problems);
+    }
+
+    /// <summary>Next or Previous Occurrence, from any window, over the results (<see cref="Results"/>): the Find window's
+    /// usage or match after the one chosen there (before it, going back), else Problems' problem after the one chosen there,
+    /// wrapping, chosen there and gone to, the status bar saying it and which of how many it is (<see cref="FindView.Step"/>).</summary>
+    private void StepOccurrence(bool forward)
+    {
+        if (Results().Problems is not { } problems)
+        {
+            if (find?.Step(forward) is ({ } usage, int number, int count))
+            {
+                NavigateTo(usage.Path, new TextPosition(usage.Line, usage.Column));
+                Say(WindowWords.OccurrenceStepped(Words.Verbatim(usage.LineText.Trim()), Numbers.Words(number), count));
+            }
+            return;
+        }
+        if (problems.Count == 0)
+        {
+            return;
+        }
+        int from = Bottom.Problems.Selected is { } chosen ? problems.ToList().IndexOf(chosen) : -1;
+        int at = from < 0 ? (forward ? 0 : problems.Count - 1) : (from + (forward ? 1 : problems.Count - 1)) % problems.Count;
+        Problem problem = problems[at];
+        NavigateTo(problem.Path!, problem.Position);
+        Bottom.Problems.ChooseRow(problem);
+        Say(WindowWords.OccurrenceStepped(problem.Worded ?? Words.Verbatim(problem.Message), Numbers.Words(at + 1), problems.Count));
+    }
+
+    /// <summary>Why Next or Previous Occurrence has nothing to step through: neither the Find window nor Problems lists a place.</summary>
+    private Words? WhyNotStepOccurrence() => Results().Places.Count > 0 ? null : Refusals.NoOccurrences;
 
     /// <summary>Bumped by each search shown, so one that lands after a later one is dropped.</summary>
     private int usageSearches;
