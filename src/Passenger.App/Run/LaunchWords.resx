@@ -976,4 +976,12 @@
     <value>Passenger debugs them in a Chromium browser when Debug starts the app itself</value>
     <comment>Why no browser debugs an app's WebAssembly code where Debug did not start the app (it attached to it).</comment>
   </data>
+  <data name="CouldNotStartProgram" xml:space="preserve">
+    <value>Could not start {program}: {why}</value>
+    <comment>A program a run, a build or a console could not start, by its file's name, with the system's message.</comment>
+  </data>
+  <data name="ProgramFolderGone" xml:space="preserve">
+    <value>Could not start {program}: the folder {folder} is gone</value>
+    <comment>A program that could not start because the folder it was to work in is gone.</comment>
+  </data>
 </root>

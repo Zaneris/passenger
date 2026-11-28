@@ -960,7 +960,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         app.ProfileClaimed = true;
         string service = name ?? Path.GetFileNameWithoutExtension(path);
         TimeSpan limit = Waits.Of(ProfileLimit);
-        string past = $"{service} did not start under the profiler within {Durations.Said(limit)} of its AppHost asking for it";
+        Words past = AspireWords.NotProfiledWithin(service, Durations.Words(limit));
         app.ProfileDue = (Stopwatch.GetTimestamp(), limit, past);
         app.ProfileAsked.TrySetResult(service);
         Task due = Task.Delay(limit, app.Lifetime.Token);
@@ -1593,11 +1593,11 @@ public sealed class AspireAppRun : ServiceRun
 
     /// <summary>When DCP asked for the service Profile records (a Stopwatch timestamp), its time limit, and the words of a
     /// start past it; null until asked.</summary>
-    internal (long Asked, TimeSpan Limit, string Past)? ProfileDue { get; set; }
+    internal (long Asked, TimeSpan Limit, Words Past)? ProfileDue { get; set; }
 
     /// <summary>The words of the profile's time limit where a start ending now (landed or failed) is past it by the clock,
     /// else null.</summary>
-    internal string? PastProfileLimit() =>
+    internal Words? PastProfileLimit() =>
         ProfileDue is { } due && Stopwatch.GetElapsedTime(due.Asked) >= due.Limit ? due.Past : null;
 
     internal (string AppHost, string Name)? ProfileTarget { get; init; }

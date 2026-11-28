@@ -142,7 +142,7 @@ public sealed class ContainerLogPane : DockPanel
             }
             catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
             {
-                Console.Append($"{container.Name}: {ProcessRunner.WhyNotStarted(followed, error)}\n", error: true);
+                Console.Append($"{container.Name}: {ProcessRunner.WhyNotStarted(followed, error).English}\n", error: true);
                 continue;
             }
             said.Add(ContainerEngine.Words(words));
@@ -244,7 +244,7 @@ public sealed class ContainerLogPane : DockPanel
         Dictionary<string, string> environment = start.Environment.Where(v => v.Value is not null).ToDictionary(v => v.Key, v => v.Value!);
         if (runner.Start(start.FileName, words, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), environment) is { } problem)
         {
-            Console.Append($"{problem}\n", error: true);
+            Console.Append($"{problem.English}\n", error: true);
             return;
         }
         streaming = ContainerEngine.Words(words);

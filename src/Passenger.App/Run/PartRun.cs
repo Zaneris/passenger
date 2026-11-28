@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.App.Run;
@@ -115,12 +116,12 @@ public sealed class PartRun : INamedRun, IDisposable
 
     /// <summary>Starts its program in its console, which says what is started below what the last start wrote; null once it
     /// runs, else why not.</summary>
-    public async Task<string?> StartAsync(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment)
+    public async Task<Words?> StartAsync(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment)
     {
         exitCode = null;
         Set(PartState.Starting);
         Console.SetRunning(true);
-        string? refused = await Runner.StartAsync(start, environment);
+        Words? refused = await Runner.StartAsync(start, environment);
         if (refused is not null)
         {
             Set(PartState.Ended);

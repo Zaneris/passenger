@@ -191,7 +191,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     public bool WasStopped { get; private set; }
 
     /// <summary>Why the last run's process could not start once its wait was over; null for one that started.</summary>
-    public string? Unstarted { get; private set; }
+    public Words? Unstarted { get; private set; }
 
     /// <summary>The process last started (dotnet run, dotnet watch, a build), for a test to see it gone.</summary>
     public int? ProcessId => process?.Id;
@@ -203,7 +203,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     /// <summary>Starts the .NET command line; why it could not, or null once it runs. Given a wait, it runs from now as its
     /// callers see it (<see cref="IsRunning"/>, <see cref="Stop"/>, <see cref="Ended"/>) and its process starts once the
     /// wait is over; stopped meanwhile, or unable to start then (<see cref="Unstarted"/>), it ends with exit code -1.</summary>
-    public string? StartDotnet(IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null,
+    public Words? StartDotnet(IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null,
         Func<CancellationToken, Task>? after = null)
     {
         ProcessStartInfo start;
@@ -214,7 +214,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         catch (FileNotFoundException missing)
         {
             console.Append($"{missing.Message}\n", error: true);
-            return missing.Message;
+            return RefusedException.Of(missing);
         }
         KeepNodesEnd(start);
         return Start(start, environment, after);
@@ -222,7 +222,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
 
     /// <summary><see cref="StartDotnet"/> with no wait, its fork off the window's thread as <see cref="StartAsync(ProcessStartInfo,
     /// IReadOnlyDictionary{string, string}?)"/>'s is, its start <paramref name="placed"/> where given (a desktop of its own).</summary>
-    public Task<string?> StartDotnetAsync(IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null,
+    public Task<Words?> StartDotnetAsync(IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null,
         Func<ProcessStartInfo, ProcessStartInfo>? placed = null)
     {
         ProcessStartInfo start;
@@ -235,7 +235,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         catch (FileNotFoundException missing)
         {
             console.Append($"{missing.Message}\n", error: true);
-            return Task.FromResult<string?>(missing.Message);
+            return Task.FromResult<Words?>(RefusedException.Of(missing));
         }
         return StartAsync(start, environment);
     }
@@ -253,10 +253,10 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     }
 
     /// <summary>Starts a program; why it could not (a working folder gone, a missing program), or null once it runs.</summary>
-    public string? Start(string file, IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null) =>
+    public Words? Start(string file, IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null) =>
         Start(ChildProcesses.Command(file, arguments, folder), environment);
 
-    public string? Start(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment = null, Func<CancellationToken, Task>? after = null)
+    public Words? Start(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment = null, Func<CancellationToken, Task>? after = null)
     {
         Prepare(start, environment);
         if (after is null)
@@ -272,11 +272,11 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     /// does, its fork off the window's thread, which costs a large process tens of milliseconds (#233): it runs from now as
     /// its callers see it (<see cref="IsRunning"/>, <see cref="Stop"/>, <see cref="Ended"/>), its id known once the task is
     /// done; why it could not start, or null.</summary>
-    public Task<string?> StartAsync(string file, IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null) =>
+    public Task<Words?> StartAsync(string file, IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null) =>
         StartAsync(ChildProcesses.Command(file, arguments, folder), environment);
 
     /// <inheritdoc cref="StartAsync(string, IReadOnlyList{string}, string, IReadOnlyDictionary{string, string}?)"/>
-    public async Task<string?> StartAsync(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment = null)
+    public async Task<Words?> StartAsync(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment = null)
     {
         Prepare(start, environment);
         running = true;
@@ -347,7 +347,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         }
     }
 
-    private string? Launch(ProcessStartInfo start, TaskCompletionSource<int>? waited)
+    private Words? Launch(ProcessStartInfo start, TaskCompletionSource<int>? waited)
     {
         console.Append($"{ChildProcesses.Shown(start)}\n");
         Process started;
@@ -365,7 +365,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
 
     /// <summary><see cref="Launch"/> with the fork off the window's thread, held as background work, so what waits for the
     /// window to be quiet finds the program started; one stopped meanwhile is ended as it comes.</summary>
-    private async Task<string?> LaunchAsync(ProcessStartInfo start, TaskCompletionSource<int> waited)
+    private async Task<Words?> LaunchAsync(ProcessStartInfo start, TaskCompletionSource<int> waited)
     {
         console.Append($"{ChildProcesses.Shown(start)}\n");
         Process started;
@@ -393,18 +393,18 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     }
 
     /// <summary>Why a program could not start, said in the console.</summary>
-    private string Refused(ProcessStartInfo start, Exception error)
+    private Words Refused(ProcessStartInfo start, Exception error)
     {
-        string problem = WhyNotStarted(start, error);
-        console.Append($"{problem}\n", error: true);
+        Words problem = WhyNotStarted(start, error);
+        console.Append($"{problem.English}\n", error: true);
         return problem;
     }
 
     /// <summary>Why a program could not start, from what its start threw: its working folder gone, or the error's words.</summary>
-    public static string WhyNotStarted(ProcessStartInfo start, Exception error)
+    public static Words WhyNotStarted(ProcessStartInfo start, Exception error)
     {
         string file = Path.GetFileName(start.FileName);
-        return Directory.Exists(start.WorkingDirectory) ? $"Could not start {file}: {error.Message}" : $"Could not start {file}: the folder {start.WorkingDirectory} is gone";
+        return Directory.Exists(start.WorkingDirectory) ? LaunchWords.CouldNotStartProgram(file, error.Message) : LaunchWords.ProgramFolderGone(file, start.WorkingDirectory);
     }
 
     /// <summary>A program started in this console: its output read into it, its input the console's, its end landed.</summary>

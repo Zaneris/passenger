@@ -228,4 +228,8 @@
     <value>its Start, Debug Service or Run Service without Debugger starts it</value>
     <comment>What starts a service an AppHost's run left unstarted, after Refusals' NotStarted.</comment>
   </data>
+  <data name="NotProfiledWithin" xml:space="preserve">
+    <value>{service} did not start under the profiler within {within} of its AppHost asking for it</value>
+    <comment>An AppHost's service the profiler waited for that did not start in time; {within} is the wait (2 minutes).</comment>
+  </data>
 </root>

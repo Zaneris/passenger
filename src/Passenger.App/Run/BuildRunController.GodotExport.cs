@@ -170,7 +170,7 @@ public sealed partial class BuildRunController
                 {
                     environment[name] = value;
                 }
-                (string? notStarted, int code) = await GodotScripts.PuttingBackAsync(request.Folder, async () =>
+                (Words? notStarted, int code) = await GodotScripts.PuttingBackAsync(request.Folder, async () =>
                 {
                     if (await session.Runner.StartAsync(plan.Program, plan.Arguments, request.Folder, GodotExecutables.EnvironmentOf(plan.Arguments, environment)) is { } unstarted)
                     {
@@ -179,7 +179,7 @@ public sealed partial class BuildRunController
                     RunningChanged?.Invoke(this, EventArgs.Empty);
                     using (work.Stopping.Register(session.Runner.Stop))
                     {
-                        return ((string?)null, await session.Runner.Ended);
+                        return ((Words?)null, await session.Runner.Ended);
                     }
                 });
                 return Said(notStarted is null ? Exported(request, plan, code, session.Runner.WasStopped || work.IsStopped) : new BuildOutcome(BuildStatus.NotStarted, notStarted));
