@@ -9,8 +9,18 @@ using Passenger.Core;
 
 namespace Passenger.App.Godot;
 
-/// <summary>A request of Passenger's addon refused, in the words the addon is answered with.</summary>
-internal sealed class GodotEditorRefused(string words) : Exception(words);
+/// <summary>A request of Passenger's addon refused, or one of Godot's editor refused by it, in the words the addon is answered
+/// with (the person's language, as Godot's editor shows them) and the window says.</summary>
+internal sealed class GodotEditorRefused(Words why) : Exception(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>A request of Godot's editor it gave no answer to in time, or went before it answered.</summary>
+internal sealed class GodotEditorUnanswered(Words why) : TimeoutException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>The window's door for Passenger's addon in Godot's editor (<c>Godot/Addon/passenger.gd</c>): a listener on
 /// loopback, named while it listens by a file in Passenger's state only the person reads (<see cref="Listings"/>), with
@@ -215,7 +225,7 @@ internal sealed class GodotEditorLink : IAsyncDisposable
         }
         IdeErrors.Observe(AnswerAsync(peer, asked, () => requests.TryGetValue(method, out Func<GodotEditorPeer, JsonElement, Task<JsonObject>>? handle)
             ? UiThread.InvokeAsync(() => handle(peer, parameters))
-            : throw new GodotEditorRefused($"Passenger takes no {method} from Godot's editor")));
+            : throw new GodotEditorRefused(GodotWording.TakesNoRequest(method))));
     }
 
     /// <summary>A request answered with what its handler returns, or the words it was refused in.</summary>
@@ -228,7 +238,7 @@ internal sealed class GodotEditorLink : IAsyncDisposable
         }
         catch (GodotEditorRefused refused)
         {
-            answer = new JsonObject { ["id"] = id, ["error"] = refused.Message };
+            answer = new JsonObject { ["id"] = id, ["error"] = refused.Why.Shown };
         }
         await peer.SendAsync(answer);
     }
@@ -240,7 +250,8 @@ internal sealed class GodotEditorLink : IAsyncDisposable
         string? folder = JsonMembers.Text(hello, "folder");
         if (folder is null || Projects.FirstOrDefault(p => PathNames.Same(PathNames.Canonical(folder), p)) is not { } project)
         {
-            throw new GodotEditorRefused($"this Passenger window is open on {(Projects.Count == 0 ? "no Godot project" : Plural.Listed([.. Projects.Select(p => PathNames.Shown(p, null))]))}");
+            throw new GodotEditorRefused(Projects.Count == 0 ? GodotWording.WindowOpenOnNone
+                : GodotWording.WindowOpenOn(Plural.Listed(Words.Names(Projects.Select(p => PathNames.Shown(p, null))))));
         }
         peer.Project = project;
         peer.Editor = JsonMembers.Number(hello, "editor") ?? 0;
@@ -251,7 +262,7 @@ internal sealed class GodotEditorLink : IAsyncDisposable
         return new JsonObject
         {
             ["passenger"] = Product.Version,
-            ["said"] = "Play builds this project's C# in Passenger, and Passenger's debugger attaches to each game Play starts",
+            ["said"] = GodotWording.PlayBuildsHere.Shown,
         };
     }
 
@@ -406,8 +417,8 @@ internal sealed class GodotEditorPeer : IDisposable
     public async Task<JsonElement> RequestAsync(string method, JsonObject parameters, TimeSpan limit, CancellationToken cancel = default)
     {
         JsonElement got = await ExchangeAsync(method, parameters, limit, cancel)
-            ?? throw new TimeoutException($"Godot's editor went, or gave no answer within {Durations.Said(limit)}");
-        return JsonMembers.Object(got, "result") ?? throw new GodotEditorRefused(JsonMembers.Text(got, "error") ?? "Godot's editor refused, saying nothing of why");
+            ?? throw new GodotEditorUnanswered(GodotWording.EditorUnanswered(Durations.Words(limit)));
+        return JsonMembers.Object(got, "result") ?? throw new GodotEditorRefused(JsonMembers.Text(got, "error") is { } error ? Words.Verbatim(error) : GodotWording.EditorRefusedUnsaid);
     }
 
     /// <summary>A request's answer whole, or null where the editor went or did not answer within the limit.</summary>

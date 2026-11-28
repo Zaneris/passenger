@@ -1676,4 +1676,216 @@
     <value>{game} sent a scene tree Passenger could not read</value>
     <comment>Why a running Godot game's tree could not be shown: Passenger could not read it.</comment>
   </data>
+  <data name="NoGameDebugged" xml:space="preserve">
+    <value>No Godot game is being debugged: Debug one, its tab chosen in the Debug window</value>
+    <comment>Why Mute Game Audio is greyed: no Godot game is being debugged.</comment>
+  </data>
+  <data name="MutingGame" xml:space="preserve">
+    <value>Muting {game}…</value>
+    <comment>Mute Game Audio's stage while it mutes a debugged Godot game; {game} is the game's name.</comment>
+  </data>
+  <data name="UnmutingGame" xml:space="preserve">
+    <value>Unmuting {game}…</value>
+    <comment>Mute Game Audio's stage while it lets a debugged Godot game's audio play again; {game} is the game's name.</comment>
+  </data>
+  <data name="AudioMuted" xml:space="preserve">
+    <value>{game}'s audio is muted</value>
+    <comment>What Mute Game Audio came to for an agent's call; {game} is the game's name.</comment>
+  </data>
+  <data name="AudioMutedKept" xml:space="preserve">
+    <value>{game}'s audio is muted, as each debugging of a game in this folder starts from now</value>
+    <comment>What Mute Game Audio came to, the choice kept for the folder; {game} is the game's name.</comment>
+  </data>
+  <data name="AudioPlays" xml:space="preserve">
+    <value>{game}'s audio plays</value>
+    <comment>What Unmute Game Audio came to for an agent's call; {game} is the game's name.</comment>
+  </data>
+  <data name="AudioPlaysKept" xml:space="preserve">
+    <value>{game}'s audio plays, as each debugging of a game in this folder does from now</value>
+    <comment>What Unmute Game Audio came to, the choice kept for the folder; {game} is the game's name.</comment>
+  </data>
+  <data name="StoppedInDebuggerShown" xml:space="preserve">
+    <value>{game} is stopped in the debugger, as it last showed here, and comes back on Continue.</value>
+    <comment>The Game window's banner over the last picture of a game stopped at a breakpoint; {game} is the game's name.</comment>
+  </data>
+  <data name="HelperNotPlaced" xml:space="preserve">
+    <value>{game} was setting up the nodes under its root (running a node's _ready, or a call through them) as Passenger's helper came in, and Godot adds no node to a parent then: the helper comes in on a later call, once the game runs on</value>
+    <comment>Why a running Godot game could not be looked at yet: Passenger's helper node was refused; _ready is Godot's method name, {game} the game's name.</comment>
+  </data>
+  <data name="TakesNoRequest" xml:space="preserve">
+    <value>Passenger takes no {method} from Godot's editor</value>
+    <comment>Passenger's answer to a request of Godot's editor it does not know, shown in Godot's editor; {method} is the request's name.</comment>
+  </data>
+  <data name="WindowOpenOn" xml:space="preserve">
+    <value>this Passenger window is open on {projects}</value>
+    <comment>Passenger's answer to Godot's editor connecting for another project, shown in Godot's editor; {projects} is a list of folders.</comment>
+  </data>
+  <data name="WindowOpenOnNone" xml:space="preserve">
+    <value>this Passenger window is open on no Godot project</value>
+    <comment>Passenger's answer to Godot's editor connecting while no Godot project is open, shown in Godot's editor.</comment>
+  </data>
+  <data name="PlayBuildsHere" xml:space="preserve">
+    <value>Play builds this project's C# in Passenger, and Passenger's debugger attaches to each game Play starts</value>
+    <comment>Printed in Godot's editor once Passenger's addon connected.</comment>
+  </data>
+  <data name="EditorUnanswered" xml:space="preserve">
+    <value>Godot's editor went, or gave no answer within {limit}</value>
+    <comment>Why Godot's editor did not do what Passenger asked; {limit} is a while (30 seconds).</comment>
+  </data>
+  <data name="EditorRefusedUnsaid" xml:space="preserve">
+    <value>Godot's editor refused, saying nothing of why</value>
+    <comment>Why Godot's editor did not do what Passenger asked, where it gave no reason.</comment>
+  </data>
+  <data name="IdeNotOpen" xml:space="preserve">
+    <value>is not open on the project</value>
+    <comment>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …).</comment>
+  </data>
+  <data name="IdeClosedUnanswered" xml:space="preserve">
+    <value>closed before it answered</value>
+    <comment>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …).</comment>
+  </data>
+  <data name="IdeAnswered" xml:space="preserve">
+    <value>answered {status}</value>
+    <comment>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …); {status} is the status it answered, as Godot names it.</comment>
+  </data>
+  <data name="IdeUnanswered" xml:space="preserve">
+    <value>did not answer within {limit}</value>
+    <comment>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …); {limit} is a while.</comment>
+  </data>
+  <data name="NoNodeRead" xml:space="preserve">
+    <value>no node</value>
+    <comment>A running game's value naming a node path that leads to no node, after an arrow (Target → no node).</comment>
+  </data>
+  <data name="NodesRunClass" xml:space="preserve">
+    <value>{count, plural, one {# node} other {# nodes}} run {class}: choose one in the Live Visual Tree</value>
+    <comment>A hint beside a GDScript class running in several nodes of a game; {class} is the class's name.</comment>
+  </data>
+  <data name="ChosenOfNodes" xml:space="preserve">
+    <value>{node}, chosen of {count, plural, one {# node} other {# nodes}}</value>
+    <comment>A hint beside a GDScript class running in several nodes: the one whose values show; {node} is its name.</comment>
+  </data>
+  <data name="ReadOnceASecond" xml:space="preserve">
+    <value>Read from {game} once a second while it runs</value>
+    <comment>A value's card in a GDScript file while its game runs; {game} is the game's name.</comment>
+  </data>
+  <data name="ReadOnceASecondTwice" xml:space="preserve">
+    <value>Read from {game} once a second: its last minute shows once it has been read twice</value>
+    <comment>A value's card in a GDScript file while its game runs, its chart not yet drawn; {game} is the game's name.</comment>
+  </data>
+  <data name="RangeOf" xml:space="preserve">
+    <value>{low} to {high}</value>
+    <comment>A value's lowest and highest readings in its card; {low} and {high} are numbers.</comment>
+  </data>
+  <data name="OverLastSeconds" xml:space="preserve">
+    <value>over the last {seconds, plural, one {# second} other {# seconds}}, read once a second</value>
+    <comment>How long a value's chart spans, ending its card's sentence.</comment>
+  </data>
+  <data name="FromRangeOver" xml:space="preserve">
+    <value>From {range} {over}</value>
+    <comment>A value's card: its lowest and highest readings ({range}, as 1.5 to 3) and how long they span ({over}).</comment>
+  </data>
+  <data name="PartRange" xml:space="preserve">
+    <value>{part} {range}</value>
+    <comment>A value's card: one of its parts (x, y) and its lowest and highest readings ({range}).</comment>
+  </data>
+  <data name="EachPartsRange" xml:space="preserve">
+    <value>Each part's lowest and highest {over}</value>
+    <comment>A value's card under its parts' chart; {over} is how long they span.</comment>
+  </data>
+  <data name="NoPng" xml:space="preserve">
+    <value>which is no PNG</value>
+    <comment>Why a game's picture was not read, after its file's path.</comment>
+  </data>
+  <data name="NotInTemporary" xml:space="preserve">
+    <value>which is not in the temporary folder Godot was given, {folder}</value>
+    <comment>Why a game's picture was not read, after its file's path; {folder} is the folder.</comment>
+  </data>
+  <data name="IsLink" xml:space="preserve">
+    <value>which is a link</value>
+    <comment>Why a game's picture was not read, after its file's path.</comment>
+  </data>
+  <data name="PictureNotThere" xml:space="preserve">
+    <value>which is not there</value>
+    <comment>Why a game's picture was not read, after its file's path.</comment>
+  </data>
+  <data name="PinCounted" xml:space="preserve">
+    <value>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run</value>
+    <comment>A pinned Godot error's popup: how often it was raised (or warned) where; {place} is a file and line (main.gd:7).</comment>
+  </data>
+  <data name="PinCountedEarlier" xml:space="preserve">
+    <value>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run, the {earlier, plural, one {# earlier one} other {# earlier ones}} counted alone</value>
+    <comment>A pinned Godot error's popup: how often it was raised (or warned) where, and how many before it were counted apart; {place} is a file and line.</comment>
+  </data>
+  <data name="ClearPin" xml:space="preserve">
+    <value>Clear Pin</value>
+    <comment>A pinned Godot error's popup: its button taking the pin away.</comment>
+  </data>
+  <data name="ClearAllPins" xml:space="preserve">
+    <value>Clear All Pins</value>
+    <comment>A pinned Godot error's popup: its button taking every pin away.</comment>
+  </data>
+  <data name="NoStackSent" xml:space="preserve">
+    <value>Godot sent no stack with it</value>
+    <comment>A pinned Godot error's popup, where the error came without its frames.</comment>
+  </data>
+  <data name="GoToPlace" xml:space="preserve">
+    <value>Go to {place}</value>
+    <comment>A frame's link's tip in a pinned Godot error's popup; {place} is a file's path and line.</comment>
+  </data>
+  <data name="ConnectionHolds" xml:space="preserve">
+    <value>a connection from {local} to {remote}</value>
+    <comment>What holds the port Godot's editor was to listen on; {local} and {remote} are addresses with ports.</comment>
+  </data>
+  <data name="ScriptPart" xml:space="preserve">
+    <value>script</value>
+    <comment>A Godot scene's outline: what a row under a node is (its script).</comment>
+  </data>
+  <data name="InstancePart" xml:space="preserve">
+    <value>instance</value>
+    <comment>A Godot scene's outline: what a row under a node is (the scene it instances).</comment>
+  </data>
+  <data name="PlaceholderInstancePart" xml:space="preserve">
+    <value>placeholder instance</value>
+    <comment>A Godot scene's outline: what a row under a node is (the scene it instances as a placeholder).</comment>
+  </data>
+  <data name="UniformInRange" xml:space="preserve">
+    <value>{type}, in {from} to {to}</value>
+    <comment>What Godot makes of a shader's uniform, in a card; {type} is its type (float), {from} and {to} the range.</comment>
+  </data>
+  <data name="UniformInRangeStep" xml:space="preserve">
+    <value>{type}, in {from} to {to}, step {step}</value>
+    <comment>What Godot makes of a shader's uniform, in a card; {type} is its type, {from} and {to} the range, {step} its step.</comment>
+  </data>
+  <data name="UniformOneOf" xml:space="preserve">
+    <value>{type}, one of {values}</value>
+    <comment>What Godot makes of a shader's uniform, in a card; {values} are the names it takes.</comment>
+  </data>
+  <data name="UniformWithoutAlpha" xml:space="preserve">
+    <value>{type}, without alpha</value>
+    <comment>What Godot makes of a shader's colour uniform without alpha, in a card.</comment>
+  </data>
+  <data name="UniformOfResource" xml:space="preserve">
+    <value>{resource} ({type})</value>
+    <comment>What Godot makes of a shader's uniform of a resource type, in a card; {resource} is the type named, {type} the value's.</comment>
+  </data>
+  <data name="NoGodotProjectAbove" xml:space="preserve">
+    <value>it is in no Godot project (no {file} above it), whose editor answers for GDScript</value>
+    <comment>Why a GDScript file has no language server; {file} is project.godot.</comment>
+  </data>
+  <data name="NoGodotProjectLabel" xml:space="preserve">
+    <value>no Godot project</value>
+    <comment>The status bar's few words where a GDScript file has no language server for want of a Godot project.</comment>
+  </data>
+  <data name="NoGodotToAnswer" xml:space="preserve">
+    <value>no Godot was found to answer for it: install Godot, then choose its executable in {place}, set {variable} to it, or put it on the PATH</value>
+    <comment>Why a GDScript file has no language server; {place} is a place in Settings, {variable} an environment variable's name.</comment>
+  </data>
+  <data name="NoGodotLabel" xml:space="preserve">
+    <value>no Godot</value>
+    <comment>The status bar's few words where a GDScript file has no language server for want of Godot.</comment>
+  </data>
+  <data name="NotImported" xml:space="preserve">
+    <value>Godot could not import {project} as its editor does: it ended with {ended}</value>
+    <comment>Why a Godot game or its tests cannot run: Godot's import of its assets failed; {ended} is how Godot ended (exit code 1: …).</comment>
+  </data>
 </root>

@@ -49,7 +49,7 @@ public partial class MainWindow
         godotValues = new Godot.GodotLiveValues(Editors, liveTree) { On = settings.GodotLiveValues };
         overlays = new OverlaysCommands(new OverlaysParts(Bottom, actions!, text => status.Text = text.Shown));
         overlays.Bind(session);
-        gameAudio = new Godot.GameAudioCommands(new Godot.GameAudioParts(Bottom.Debug.GameAudio, actions!, text => status.Text = text, () => AgentsOwn));
+        gameAudio = new Godot.GameAudioCommands(new Godot.GameAudioParts(Bottom.Debug.GameAudio, actions!, text => status.Text = text.Shown, () => AgentsOwn));
         gameAudio.Bind(session);
     }
 

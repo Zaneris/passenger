@@ -601,7 +601,7 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>A port's number as its words name it, as written in every language.</summary>
     private static Words Port(int port) => Words.Verbatim(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-    private static async Task<TcpClient> ConnectAsync(int port, Process? process, TimeSpan limit, Func<int, string?>? taken, CancellationToken cancel)
+    private static async Task<TcpClient> ConnectAsync(int port, Process? process, TimeSpan limit, Func<int, Words?>? taken, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
         for (int tries = 1; ; tries++)

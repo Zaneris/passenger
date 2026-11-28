@@ -313,7 +313,7 @@ public sealed partial class GamePane : Border, IOwnKeys
         Avalonia.Media.Imaging.Bitmap? was = stoppedPicture.Source as Avalonia.Media.Imaging.Bitmap;
         stoppedPicture.Source = last is null ? null : Bitmap(last);
         was?.Dispose();
-        stoppedBanner.Say($"{name} is stopped in the debugger, as it last showed here, and comes back on Continue.");
+        stoppedBanner.Say(GodotWording.StoppedInDebuggerShown(name));
         stoppedView.IsVisible = true;
     }
 

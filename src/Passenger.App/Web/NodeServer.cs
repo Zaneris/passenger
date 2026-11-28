@@ -132,7 +132,7 @@ internal sealed class NodeServer
                 }
                 catch (Godot.GodotScripts.Unavailable unavailable)
                 {
-                    Fail(unavailable.Message, unavailable.Label);
+                    Fail(unavailable.Why.Shown, unavailable.Label.Shown);
                     return null;
                 }
                 catch (Godot.GodotScripts.Unstarted)

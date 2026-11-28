@@ -8,7 +8,7 @@ namespace Passenger.App.Godot;
 
 /// <summary>What a window lends a game's audio: its Debug window's toolbar toggle, its actions, the status bar, and whether it
 /// is an agent's own.</summary>
-public sealed record GameAudioParts(ToggleButton Toggle, ActionRegistry Actions, Action<string> Say, Func<bool> AgentsOwn);
+public sealed record GameAudioParts(ToggleButton Toggle, ActionRegistry Actions, Action<Words> Say, Func<bool> AgentsOwn);
 
 /// <summary>The audio of the Godot game a Debug tab debugs, muted and let play again from the Debug window's toolbar (the
 /// toggle there while the chosen tab's program is a game, pressed while it is muted) or Mute Game Audio, through Godot's own
@@ -29,7 +29,7 @@ public sealed class GameAudioCommands
         {
             if (parts.Actions.Run(AppActions.MuteGameAudio) is { } why)
             {
-                parts.Say(why.Shown);
+                parts.Say(why);
             }
             Show();
         };
@@ -37,7 +37,7 @@ public sealed class GameAudioCommands
         {
             TitleIn = _ => Game() is { AudioMuted: true } ? ActionTitles.UnmuteGameAudio : ActionTitles.MuteGameAudio,
             IsChecked = _ => Game() is { AudioMuted: true },
-            WhyNot = _ => Game() is null ? "No Godot game is being debugged: Debug one, its tab chosen in the Debug window" : null,
+            WhyNot = _ => Game() is null ? GodotWording.NoGameDebugged : null,
         });
     }
 
@@ -115,15 +115,15 @@ public sealed class GameAudioCommands
             return;
         }
         bool muted = !game.AudioMuted;
-        using Working? work = parts.Actions.Work.Begin(AppActions.MuteGameAudio, muted ? $"Muting {game.Name}…" : $"Unmuting {game.Name}…", stoppable: false);
+        using Working? work = parts.Actions.Work.Begin(AppActions.MuteGameAudio, muted ? GodotWording.MutingGame(game.Name) : GodotWording.UnmutingGame(game.Name), stoppable: false);
         try
         {
             await game.MuteAudioAsync(muted);
         }
         catch (LiveAppException failed)
         {
-            work?.Tell(false, $"Mute Game Audio: {failed.Message}");
-            parts.Say($"Mute Game Audio: {failed.Message}");
+            work?.Tell(false, LiveTreeWords.Titled(ActionTitles.MuteGameAudio, failed.Why));
+            parts.Say(LiveTreeWords.Titled(ActionTitles.MuteGameAudio, failed.Why));
             return;
         }
         bool kept = !byAgent && Mcp.AgentCall.Current is null && current.State is not null;
@@ -131,8 +131,8 @@ public sealed class GameAudioCommands
         {
             current.State!.Godot.Set(current.State.Godot.Value with { AudioMuted = muted });
         }
-        string said = muted ? $"{game.Name}'s audio is muted{(kept ? ", as each debugging of a game in this folder starts from now" : string.Empty)}"
-            : $"{game.Name}'s audio plays{(kept ? ", as each debugging of a game in this folder does from now" : string.Empty)}";
+        Words said = muted ? kept ? GodotWording.AudioMutedKept(game.Name) : GodotWording.AudioMuted(game.Name)
+            : kept ? GodotWording.AudioPlaysKept(game.Name) : GodotWording.AudioPlays(game.Name);
         work?.Tell(true, said);
         parts.Say(said);
         Show();

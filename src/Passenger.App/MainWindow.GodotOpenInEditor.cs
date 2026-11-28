@@ -81,7 +81,7 @@ public partial class MainWindow
             catch (Exception refused) when (refused is GodotEditorRefused or TimeoutException)
             {
                 editor.SelectionAsked = null;
-                return (false, GodotWording.EditorDidNotShow(name, place, Words.Verbatim(refused.Message)));
+                return (false, GodotWording.EditorDidNotShow(name, place, RefusedException.Of(refused)));
             }
             return (true, why is null ? GodotWording.EditorShows(name, place) : GodotWording.EditorShowsSaying(name, place, why));
         }

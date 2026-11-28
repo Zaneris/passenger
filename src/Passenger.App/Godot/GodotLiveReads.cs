@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.App.Godot;
@@ -61,14 +62,14 @@ public static class GodotLiveWords
     /// <summary>The longest hint; a longer one is cut.</summary>
     public const int Longest = 60;
 
-    /// <summary>A member's hint: <c>speed: 312.5</c>.</summary>
-    public static string Hint(string member, GodotMemberValue read) => Cut($"{member}: {Of(read)}");
+    /// <summary>A member's hint: <c>speed: 312.5</c>, in the person's language.</summary>
+    public static string Hint(string member, GodotMemberValue read) => Cut($"{member}: {Of(read, UiLanguage.InForce)}");
 
-    /// <summary>What a value read says.</summary>
-    public static string Of(GodotMemberValue read) => read switch
+    /// <summary>What a value read says, a path to no node said in <paramref name="language"/>.</summary>
+    public static string Of(GodotMemberValue read, UiLanguage language) => read switch
     {
         { Words: { } words } => words,
-        { IsPath: true } => $"{Brief(read.Value)} → {(read.Node is { Length: > 0 } node ? node : "no node")}",
+        { IsPath: true } => $"{Brief(read.Value)} → {(read.Node is { Length: > 0 } node ? node : GodotWording.NoNodeRead.In(language))}",
         _ => Brief(read.Value),
     };
 

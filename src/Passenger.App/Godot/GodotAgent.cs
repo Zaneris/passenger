@@ -1,4 +1,5 @@
 using Avalonia.Input;
+using Passenger.Core;
 
 namespace Passenger.App.Godot;
 
@@ -61,8 +62,7 @@ public static partial class GodotAgent
         && error.Said.Contains(GodotWords.BusyParent, StringComparison.Ordinal);
 
     /// <summary>What a call on the helper says once Godot refused the helper's node.</summary>
-    public static string NotPlaced(string game) => $"{game} was setting up the nodes under its root (running a node's _ready, or a call through them) as "
-        + "Passenger's helper came in, and Godot adds no node to a parent then: the helper comes in on a later call, once the game runs on";
+    public static Words NotPlaced(string game) => GodotWording.HelperNotPlaced(game);
 
     /// <summary>Whether a script's file, as Godot names it, is the helper's.</summary>
     public static bool IsScript(string file) => file.EndsWith(FileName, StringComparison.Ordinal);

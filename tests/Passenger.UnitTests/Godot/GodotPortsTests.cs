@@ -21,7 +21,7 @@ public sealed class GodotPortsTests
             (new IPEndPoint(IPAddress.Loopback, 50100), new IPEndPoint(IPAddress.Loopback, 52341)),
             (new IPEndPoint(IPAddress.Parse("192.168.1.5"), 52341), new IPEndPoint(IPAddress.Parse("140.82.112.3"), 443)),
         ];
-        Assert.Equal("a connection from 192.168.1.5:52341 to 140.82.112.3:443", GodotPorts.Holding(connections, 52341));
+        Assert.Equal("a connection from 192.168.1.5:52341 to 140.82.112.3:443", GodotPorts.Holding(connections, 52341)?.English);
     }
 
     private void A_connection_to_the_port_or_on_other_ports_holds_nothing()

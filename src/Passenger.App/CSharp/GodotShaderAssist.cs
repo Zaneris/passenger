@@ -301,7 +301,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
                     GodotShaderUniform? uniform = scene is null ? shader.Shaders?.UniformOf(document, declaration.Name)
                         : shader.Res is { } res ? shader.Shaders?.ShaderChecker.UniformOf(res, declaration.Name) : null;
                     card.AddText(uniform is { } read
-                        ? $"A uniform of {where}, which Godot reads as {read.Described}" : $"A uniform of {where}");
+                        ? $"A uniform of {where}, which Godot reads as {read.Described.English}" : $"A uniform of {where}");
                 }
                 else if (name.Include is { } include)
                 {

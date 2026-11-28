@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Passenger.Core;
 
 namespace Passenger.Lsp;
 
@@ -21,7 +22,7 @@ public sealed record ServerStart(ProcessStartInfo? Process, string Folder, strin
 
     /// <summary>What holds <see cref="Port"/> so the program started to serve there cannot listen on it, said as a clause,
     /// else null: asked now and then while it runs and has yet to listen.</summary>
-    public Func<int, string?>? Taken { get; init; }
+    public Func<int, Words?>? Taken { get; init; }
 
     /// <summary>Whether the server is told the folder's path as well as its URI (LSP's <c>rootPath</c>), which Godot's reads
     /// to know it is the project open in it.</summary>

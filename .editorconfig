@@ -209,3 +209,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Godot/GodotScriptAdapter.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Godot/GameAudioCommands,Godot/GameFit,Godot/GameLayer,Godot/GamePane,Godot/GamePane.Layer,Godot/GameWindows,Godot/GDScriptOutline,Godot/GodotAddonFiles,Godot/GodotAgent,Godot/GodotAgent.Script,Godot/GodotConsoleFold,Godot/GodotCSharpMembers,Godot/GodotDocs,Godot/GodotEditorLink,Godot/GodotEditorWire,Godot/GodotEngineApis,Godot/GodotErrorPins,Godot/GodotHints,Godot/GodotIdeLink,Godot/GodotIdeRetry,Godot/GodotInputCodec,Godot/GodotLiveReads,Godot/GodotLiveValues,Godot/GodotMembers,Godot/GodotOffer,Godot/GodotPictures,Godot/GodotPinPopup,Godot/GodotPorts,Godot/GodotProblems,Godot/GodotRelay,Godot/GodotResources,Godot/GodotResources.Files,Godot/GodotSceneIndex,Godot/GodotSceneOutline,Godot/GodotScripts,Godot/GodotScriptTypes,Godot/GodotServerWords,Godot/GodotShaderChecker,Godot/GodotShaderMarks,Godot/GodotState,Godot/GodotText,Godot/GodotTuning,Godot/GodotUserFolders,Godot/GodotValues,Godot/VirtualDisplays}.cs]
+dotnet_diagnostic.PSG0012.severity = warning

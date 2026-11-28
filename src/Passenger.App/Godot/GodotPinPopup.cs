@@ -26,22 +26,23 @@ public sealed class GodotPinPopup : UserControl
         Pin = pin;
         Width = PopupFrame.Medium;
         TextBlock title = new() { Classes = { StyleClasses.PaneTitle }, Text = pin.Last.Said, TextWrapping = TextWrapping.Wrap };
-        string earlier = pin.Earlier > 0 ? $", the {Plural.Of(pin.Earlier, "earlier one")} counted alone" : string.Empty;
+        string place = $"{Path.GetFileName(pin.Path)}:{pin.Line + 1}";
+        string kind = pin.Warnings ? "warned" : "raised";
         TextBlock counted = new()
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
             TextWrapping = TextWrapping.Wrap,
-            Text = $"{(pin.Warnings ? "Warned" : "Raised")} {Plural.Of(pin.Count, "time")} at {Path.GetFileName(pin.Path)}:{pin.Line + 1} in the last run{earlier}",
+            [ShownWords.TextProperty] = pin.Earlier > 0 ? GodotWording.PinCountedEarlier(kind, pin.Count, place, pin.Earlier) : GodotWording.PinCounted(kind, pin.Count, place),
         };
         list = new ListBox { Classes = { StyleClasses.Tree }, Height = ListRow.Height * 6, ItemsSource = pin.Occurrences.Reverse().ToList() };
         ReusedRows.Use(list, Row);
         stack = new StackPanel();
         list.SelectionChanged += (_, _) => ShowStack(list.SelectedItem as GodotOccurrence);
-        Button clear = new() { Content = "Clear Pin" };
+        Button clear = new() { [ShownWords.ContentProperty] = GodotWording.ClearPin };
         clear.Click += (_, _) => Cleared?.Invoke(this, false);
-        Button all = new() { Content = "Clear All Pins" };
+        Button all = new() { [ShownWords.ContentProperty] = GodotWording.ClearAllPins };
         all.Click += (_, _) => Cleared?.Invoke(this, true);
-        Button close = new() { Content = "Close", Classes = { StyleClasses.Primary }, IsDefault = true };
+        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, Classes = { StyleClasses.Primary }, IsDefault = true };
         close.Click += (_, _) => Done?.Invoke(this, EventArgs.Empty);
         StackPanel answers = DialogFooter.Listed(clear, all, close);
         answers.HorizontalAlignment = HorizontalAlignment.Right;
@@ -103,7 +104,7 @@ public sealed class GodotPinPopup : UserControl
         }
         if (occurrence.Frames.Count == 0)
         {
-            stack.Children.Add(new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Text = "Godot sent no stack with it" });
+            stack.Children.Add(new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = GodotWording.NoStackSent });
             return;
         }
         for (int i = 0; i < occurrence.Frames.Count; i++)
@@ -116,7 +117,7 @@ public sealed class GodotPinPopup : UserControl
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Content = new TextBlock { Classes = { StyleClasses.Code }, TextTrimming = TextTrimming.CharacterEllipsis, Text = $"#{i} {frame.Function}  {Path.GetFileName(frame.File)}:{frame.Line}" },
             };
-            ToolTip.SetTip(link, $"Go to {path}:{frame.Line}");
+            link[ShownWords.TipProperty] = GodotWording.GoToPlace($"{path}:{frame.Line}");
             link.Click += (_, _) => FrameChosen?.Invoke(this, (path, frame.Line));
             stack.Children.Add(link);
         }

@@ -31,11 +31,11 @@ public static class GodotPorts
     /// <summary>What holds the port so Godot cannot listen on it, said, else null. On Windows Godot listens without
     /// SO_REUSEADDR (its NetSocketWinSock sets no reuse), so a connection's end on the port, an outgoing one's too, fails its
     /// listen; elsewhere it sets SO_REUSEADDR, so only another listener can, which a connect reaches as it would Godot's.</summary>
-    public static string? HeldBy(int port) => OperatingSystem.IsWindows()
+    public static Words? HeldBy(int port) => OperatingSystem.IsWindows()
         ? Holding(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections().Select(c => (c.LocalEndPoint, c.RemoteEndPoint)), port)
         : null;
 
     /// <summary>The first connection whose local end is on the port, said, else null.</summary>
-    public static string? Holding(IEnumerable<(IPEndPoint Local, IPEndPoint Remote)> connections, int port) =>
-        connections.FirstOrDefault(connection => connection.Local.Port == port) is ({ } local, { } remote) ? $"a connection from {local} to {remote}" : null;
+    public static Words? Holding(IEnumerable<(IPEndPoint Local, IPEndPoint Remote)> connections, int port) =>
+        connections.FirstOrDefault(connection => connection.Local.Port == port) is ({ } local, { } remote) ? GodotWording.ConnectionHolds(local.ToString(), remote.ToString()) : null;
 }

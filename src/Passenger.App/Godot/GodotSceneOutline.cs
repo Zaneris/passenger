@@ -74,11 +74,11 @@ internal static class GodotSceneOutline
             {
                 GodotEntry? attached = here is null ? null : node.Written.Where(w => w.Scene == res).Select(w => w.Node.Section.Property("script"))
                     .LastOrDefault(p => p?.Value is { Call: "ExtResource", Text: { } id } && file.External(id)?.Path == script);
-                under.Add(FilePart(script, "script", attached?.Value.TextStart ?? (here is { } at ? at.Node.Section.Start : -1)));
+                under.Add(FilePart(script, GodotWording.ScriptPart.Shown, attached?.Value.TextStart ?? (here is { } at ? at.Node.Section.Start : -1)));
             }
             if (node.Instance is { } instanced && here is { } instancing && node.Declared.Scene == res)
             {
-                under.Add(FilePart(instanced, node.Placeholder ? "placeholder instance" : "instance", instancing.Node.Section.Start));
+                under.Add(FilePart(instanced, (node.Placeholder ? GodotWording.PlaceholderInstancePart : GodotWording.InstancePart).Shown, instancing.Node.Section.Start));
             }
             under.AddRange(sent.TryGetValue(node, out List<GodotChecks.Connected>? connections) ? connections.Select(ConnectionPart) : []);
             under.AddRange(children);

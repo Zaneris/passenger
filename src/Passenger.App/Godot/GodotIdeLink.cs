@@ -165,22 +165,22 @@ internal sealed class GodotIdeLink : IAsyncDisposable
 
     /// <summary>Asks the editor open on a project to do what a request says (play, stop): null once it answered as asked, else
     /// why not, in words that follow "Godot's editor".</summary>
-    public async Task<string?> RequestAsync(string project, string id, string body)
+    public async Task<Words?> RequestAsync(string project, string id, string body)
     {
         if (await BackgroundWork.Run(() => EditorAsync(project)) is not { } client)
         {
-            return "is not open on the project";
+            return GodotWording.IdeNotOpen;
         }
         using CancellationTokenSource within = new(Patience);
         try
         {
             GodotIdeMessage? answer = await client.AskAsync(id, body, within.Token);
             return answer is { Request: false, Status: GodotIdeMessaging.Ok } ? null
-                : answer is null ? "closed before it answered" : $"answered {answer.Status}";
+                : answer is null ? GodotWording.IdeClosedUnanswered : GodotWording.IdeAnswered(answer.Status);
         }
         catch (OperationCanceledException)
         {
-            return $"did not answer within {Durations.Said(Patience)}";
+            return GodotWording.IdeUnanswered(Durations.Words(Patience));
         }
     }
 

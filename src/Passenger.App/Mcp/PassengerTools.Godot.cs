@@ -199,7 +199,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<GodotScriptRead> answers = await game.ScriptValuesAsync(
             [.. read.Select(r => new GodotScriptAsk(r.Script, (ulong)r.Node.Element.Id, [.. r.Members.Members.Select(m => m.Name)]))]);
         return new AppScriptMembers(game.Name, [.. read.Select((r, i) => new AppNodeMembers(AppQuery.Short(r.Node.Element), Relative(ScriptFile(game, r.Script) ?? r.Script), r.Members.Class,
-            [.. r.Members.Members.Where(m => answers[i].Values.ContainsKey(m.Name)).Select(m => new AppMemberValue(m.Name, m.Line + 1, GodotLiveWords.Of(answers[i].Values[m.Name])))]))]);
+            [.. r.Members.Members.Where(m => answers[i].Values.ContainsKey(m.Name)).Select(m => new AppMemberValue(m.Name, m.Line + 1, GodotLiveWords.Of(answers[i].Values[m.Name], UiLanguage.English)))]))]);
     }
 
     /// <summary>The members a script's code declares, from its file as the editor has it (open, its parse; else as on disk,

@@ -77,7 +77,7 @@ public static class GodotTestRuns
             {
                 if (await GodotScripts.ImportIfNeededAsync(godot, start.Arguments, asked.Folder, environment, cancel) is { } unimported)
                 {
-                    return Refused($"{asked.Framework}'s tests cannot run: {unimported}", Stopwatch.GetElapsedTime(began), log);
+                    return Refused($"{asked.Framework}'s tests cannot run: {unimported.English}", Stopwatch.GetElapsedTime(began), log);
                 }
                 ended = await RunGodotAsync(godot, asked, written, debugger, environment, start, cancel);
             }

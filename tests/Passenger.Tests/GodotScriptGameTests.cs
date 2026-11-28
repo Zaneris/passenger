@@ -347,7 +347,7 @@ public sealed class GodotScriptGameTests : IClassFixture<GodotScriptGameTests.Ga
             Task<List<object?>> refused = running.AskAsync("count");
             Ui.PumpUntil(() => refused.IsCompleted, "the helper's count while the root sets its children up", TimeSpan.FromMinutes(1));
             string ended = Run(window).Contains("grown ", StringComparison.Ordinal) ? "once the root's call had ended" : "while the root's call went on";
-            Assert.True(refused.Exception?.InnerException?.Message == Passenger.App.Godot.GodotAgent.NotPlaced(running.Name),
+            Assert.True(refused.Exception?.InnerException?.Message == Passenger.App.Godot.GodotAgent.NotPlaced(running.Name).English,
                 $"The helper's count asked as the root set its children up came {ended} to "
                 + $"{(refused.IsCompletedSuccessfully ? $"[{string.Join(", ", refused.Result)}]" : refused.Exception?.InnerException?.Message)}");
             Assert.True(raised.Count == 0, $"Godot's refusal of the helper's node was said as the game's error: {string.Join("; ", raised.Select(e => e.Said))}");

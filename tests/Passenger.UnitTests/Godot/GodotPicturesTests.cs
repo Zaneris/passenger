@@ -49,11 +49,11 @@ public sealed class GodotPicturesTests : IDisposable
         File.WriteAllBytes(Path.Join(below, "scr.png"), [1]);
         string key = Written("id_ed25519");
 
-        Assert.Contains("no PNG", GodotPictures.WhyNot(key, temporary), StringComparison.Ordinal);
-        Assert.Contains("not in the temporary folder", GodotPictures.WhyNot(Path.Join(below, "scr.png"), temporary), StringComparison.Ordinal);
-        Assert.Contains("not in the temporary folder", GodotPictures.WhyNot(Path.Join(below, "..", "..", "scr.png"), temporary), StringComparison.Ordinal);
-        Assert.Contains("not there", GodotPictures.WhyNot(Path.Join(temporary, "gone.png"), temporary), StringComparison.Ordinal);
-        Assert.Contains("no PNG", GodotPictures.WhyNot("scr.png", temporary), StringComparison.Ordinal);
+        Assert.Contains("no PNG", GodotPictures.WhyNot(key, temporary)?.English, StringComparison.Ordinal);
+        Assert.Contains("not in the temporary folder", GodotPictures.WhyNot(Path.Join(below, "scr.png"), temporary)?.English, StringComparison.Ordinal);
+        Assert.Contains("not in the temporary folder", GodotPictures.WhyNot(Path.Join(below, "..", "..", "scr.png"), temporary)?.English, StringComparison.Ordinal);
+        Assert.Contains("not there", GodotPictures.WhyNot(Path.Join(temporary, "gone.png"), temporary)?.English, StringComparison.Ordinal);
+        Assert.Contains("no PNG", GodotPictures.WhyNot("scr.png", temporary)?.English, StringComparison.Ordinal);
     }
 
     private void A_link_named_as_a_png_in_the_folder_is_left_alone()
@@ -68,7 +68,7 @@ public sealed class GodotPicturesTests : IDisposable
         {
             Assert.Skip($"Windows lets this user make no symlink: {refused.Message}");
         }
-        Assert.Contains("a link", GodotPictures.WhyNot(link, temporary), StringComparison.Ordinal);
+        Assert.Contains("a link", GodotPictures.WhyNot(link, temporary)?.English, StringComparison.Ordinal);
     }
 
     private string Written(string name)

@@ -362,13 +362,13 @@ public sealed class GodotLiveValues
             if (answer.Count > 1 && seen.Count > 0)
             {
                 int line = script.ClassLine >= first && script.ClassLine <= last ? script.ClassLine : seen[0].Line;
-                hints.Add((new LineAnnotation(line, $"{Plural.Of(answer.Count, "node")} run {script.Class}: choose one in the Live Visual Tree", LineAnnotationLook.Muted), string.Empty, default));
+                hints.Add((new LineAnnotation(line, GodotWording.NodesRunClass(answer.Count, script.Class).Shown, LineAnnotationLook.Muted), string.Empty, default));
             }
             return new Showing(first, last, 0, string.Empty, hints);
         }
         if (answer.Count > 1)
         {
-            hints.Add((new LineAnnotation(script.ClassLine, $"{answer.NodeName}, chosen of {Numbers.Said(answer.Count)} nodes", LineAnnotationLook.Muted), string.Empty, default));
+            hints.Add((new LineAnnotation(script.ClassLine, GodotWording.ChosenOfNodes(answer.NodeName, answer.Count).Shown, LineAnnotationLook.Muted), string.Empty, default));
         }
         foreach (GodotScriptMember member in seen)
         {
@@ -391,13 +391,13 @@ public sealed class GodotLiveValues
             return false;
         }
         (_, string member, GodotMemberValue read) = shown.Hints[at];
-        card.AddCode($"{shown.NodeName}.{member} = {GodotLiveWords.Of(read)}");
+        card.AddCode(Words.Verbatim($"{shown.NodeName}.{member} = {GodotLiveWords.Of(read, UiLanguage.InForce)}"));
         IReadOnlyList<(long At, double[] Parts)> readings = history.Of(shown.Node, member, Milliseconds());
         if (readings.Count < 2)
         {
             card.AddText(GodotLiveWords.Parts(read.Words is null && !read.IsPath ? read.Value : null) is null
-                ? $"Read from {game?.Name} once a second while it runs"
-                : $"Read from {game?.Name} once a second: its last minute shows once it has been read twice");
+                ? GodotWording.ReadOnceASecond(game?.Name ?? string.Empty)
+                : GodotWording.ReadOnceASecondTwice(game?.Name ?? string.Empty));
             return true;
         }
         IReadOnlyList<string> names = GodotLiveWords.PartNames(read.Value);
@@ -409,11 +409,11 @@ public sealed class GodotLiveValues
             line.Add(values);
         }
         card.AddChart(new Border { Classes = { StyleClasses.Framed }, Child = line, HorizontalAlignment = HorizontalAlignment.Left });
-        string Range(int part) => $"{GodotLiveWords.Number(readings.Min(r => r.Parts[part]))} to {GodotLiveWords.Number(readings.Max(r => r.Parts[part]))}";
-        string over = $"over the last {Plural.Of(Math.Max(1, (readings[^1].At - readings[0].At + 500) / 1000), "second")}, read once a second";
+        Words Range(int part) => GodotWording.RangeOf(GodotLiveWords.Number(readings.Min(r => r.Parts[part])), GodotLiveWords.Number(readings.Max(r => r.Parts[part])));
+        Words over = GodotWording.OverLastSeconds(Math.Max(1, (readings[^1].At - readings[0].At + 500) / 1000));
         if (parts == 1)
         {
-            card.AddText($"From {Range(0)} {over}");
+            card.AddText(GodotWording.FromRangeOver(Range(0), over));
             return true;
         }
         // Each part's line named beside its colour with its lowest and highest, as many to a row as fit, its words wrapping alone.
@@ -422,11 +422,11 @@ public sealed class GodotLiveValues
         {
             Border swatch = new() { Width = 9, Height = 9, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, [DockPanel.DockProperty] = Dock.Left };
             swatch.Bind(Border.BackgroundProperty, swatch.GetResourceObservable(brushes[i]));
-            TextBlock words = MutedText.CaptionWrapped($"{(i < names.Count ? names[i] : $"{i}")} {Range(i)}");
+            TextBlock words = MutedText.CaptionWrapped(GodotWording.PartRange(i < names.Count ? Words.Verbatim(names[i]) : Numbers.Words(i), Range(i)));
             legend.Children.Add(new DockPanel { Children = { swatch, words } });
         }
         card.AddChart(legend);
-        card.AddText($"Each part's lowest and highest {over}");
+        card.AddText(GodotWording.EachPartsRange(over));
         return true;
     }
 

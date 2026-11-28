@@ -14,7 +14,7 @@ internal sealed record GodotShaderUniform(string Name, GodotType Type, long Hint
     private const long Flags = 6;
 
     /// <summary>What Godot makes of it, in words: <c>float, in 0.0 to 10.0, step 0.001</c>.</summary>
-    public string Described
+    public Words Described
     {
         get
         {
@@ -22,11 +22,12 @@ internal sealed record GodotShaderUniform(string Name, GodotType Type, long Hint
             string[] parts = HintString.Split(',');
             return Hint switch
             {
-                GodotHints.Range when parts.Length >= 2 => $"{type}, in {parts[0]} to {parts[1]}{(parts.Length > 2 ? $", step {Step(parts[2])}" : string.Empty)}",
-                GodotHints.Enum => $"{type}, one of {string.Join(", ", parts)}",
-                GodotHints.ResourceType => $"{HintString} ({type})",
-                GodotHints.ColorNoAlpha => $"{type}, without alpha",
-                _ => type,
+                GodotHints.Range when parts.Length > 2 => GodotWording.UniformInRangeStep(type, parts[0], parts[1], Step(parts[2])),
+                GodotHints.Range when parts.Length == 2 => GodotWording.UniformInRange(type, parts[0], parts[1]),
+                GodotHints.Enum => GodotWording.UniformOneOf(type, string.Join(", ", parts)),
+                GodotHints.ResourceType => GodotWording.UniformOfResource(HintString, type),
+                GodotHints.ColorNoAlpha => GodotWording.UniformWithoutAlpha(type),
+                _ => Words.Verbatim(type),
             };
         }
     }

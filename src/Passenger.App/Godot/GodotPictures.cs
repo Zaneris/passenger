@@ -24,23 +24,23 @@ public static class GodotPictures
 
     /// <summary>Why the file a picture's answer names is not the game's to read and delete, or null where it is: a .png
     /// directly in <paramref name="temporary"/>, no link, there now.</summary>
-    public static string? WhyNot(string path, string temporary)
+    public static Words? WhyNot(string path, string temporary)
     {
         if (!Path.IsPathFullyQualified(path) || !Path.GetExtension(path).Equals(".png", StringComparison.OrdinalIgnoreCase))
         {
-            return "which is no PNG";
+            return GodotWording.NoPng;
         }
         string full = Path.GetFullPath(path);
         if (Path.GetDirectoryName(full) is not { } folder
             || !PathNames.Same(PathNames.Canonical(folder), Path.TrimEndingDirectorySeparator(PathNames.Canonical(temporary))))
         {
-            return $"which is not in the temporary folder Godot was given, {temporary}";
+            return GodotWording.NotInTemporary(temporary);
         }
         FileInfo file = new(full);
         if (FileLinks.Is(file))
         {
-            return "which is a link";
+            return GodotWording.IsLink;
         }
-        return file.Exists ? null : "which is not there";
+        return file.Exists ? null : GodotWording.PictureNotThere;
     }
 }

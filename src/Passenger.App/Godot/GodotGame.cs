@@ -1070,7 +1070,7 @@ public sealed class GodotGame : ILiveTreeSource, ILiveTreeValues, IGodotValues, 
             (int width, int height, string path) = await Answer(asked.Task, sent, GodotWording.WithItsPicture);
             if (GodotPictures.WhyNot(path, temporary) is { } refused)
             {
-                throw new LiveAppException(GodotWording.PictureNotRead(Name, path, Words.Verbatim(refused)));
+                throw new LiveAppException(GodotWording.PictureNotRead(Name, path, refused));
             }
             try
             {
