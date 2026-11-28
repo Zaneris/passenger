@@ -561,6 +561,11 @@ public static class Declared
             SettingsWords.GreyCodeAheadWords,
             SettingsWords.GreyCodeAheadNote));
 
+    public static readonly ToggleSetting JustMyCode = new(s => s.JustMyCode, (s, v) => s with { JustMyCode = v },
+        new(D.DebuggerPage, SettingsWords.JustMyCodeLabel,
+            SettingsWords.JustMyCodeWords,
+            SettingsWords.JustMyCodeNote));
+
     public static readonly ToggleSetting AskBeforeRerun = new(s => s.AskBeforeRerun, (s, v) => s with { AskBeforeRerun = v },
         new(D.RunPage, SettingsWords.AskBeforeRerunLabel,
             SettingsWords.AskBeforeRerunWords,

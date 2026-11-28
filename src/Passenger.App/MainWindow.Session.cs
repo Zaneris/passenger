@@ -586,6 +586,32 @@ public partial class MainWindow
                 Request(action);
             }
         };
+        debugger.JustMyCodeAsked += (_, on) =>
+        {
+            if (session == next && next.Debug == debugger)
+            {
+                ApplySettings(settings with { JustMyCode = on });
+            }
+        };
+        // The status bar's spinner says what the debugger is busy with to show a stop, while it lasts.
+        Working? engineWork = null;
+        debugger.EngineWorkChanged += (_, _) =>
+        {
+            if (session == next && next.Debug == debugger && debugger.EngineWork is { } busy)
+            {
+                if (engineWork is { HasEnded: false })
+                {
+                    engineWork.Say(Debugging.DebuggingWords.DebuggerBusy(busy));
+                }
+                else
+                {
+                    engineWork = work.Begin(Debugging.DebugController.EngineWorking, Debugging.DebuggingWords.DebuggerBusy(busy), stoppable: false);
+                }
+                return;
+            }
+            engineWork?.Dispose();
+            engineWork = null;
+        };
         debugger.Message += (_, message) =>
         {
             if (session == next && next.Debug == debugger)

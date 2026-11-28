@@ -26,6 +26,9 @@ public sealed class DebugAdapter
     private bool runsInTerminal;
     private bool memoryReferences;
 
+    /// <summary>Whether the client shows the debugger's long work, so it is told of it (<see cref="ProgressStartEvent"/>).</summary>
+    private bool reportsProgress;
+
     /// <summary>The client runs on another machine (this adapter inside a container): the processes it tells of are local
     /// to the adapter but not to the client, which must never take their ids for its own machine's.</summary>
     public bool Remote { get; init; }
@@ -132,6 +135,9 @@ public sealed class DebugAdapter
             }
             return new ResolveStackFrameResponse(ToProtocol(await Read(() => debugger.ResolveStackFrame(arguments.StackFrameId))));
         });
+        connection.Handle<SourceArguments, SourceResponse>(DapCommands.Source, async arguments =>
+            new SourceResponse(await Read(() => debugger.DocumentText(arguments.SourceReference)), "text/x-csharp"));
+        connection.Handle<JustMyCodeArguments>(DapCommands.JustMyCode, arguments => Locked(() => debugger.SetJustMyCode(arguments.On)));
         connection.Handle<ScopesArguments, ScopesResponse>(DapCommands.Scopes, async arguments =>
         {
             List<ScopeInfo> scopes = await Read(() => debugger.GetScopes(arguments.FrameId));
@@ -343,6 +349,20 @@ public sealed class DebugAdapter
         debugger.OnBreakpointMessage += (id, message) => connection.SendEvent(DapEvents.Breakpoint, new BreakpointEvent { Reason = EventReasons.Changed, Breakpoint = new DapBreakpoint { Id = id, Verified = true, MessageWords = message } });
         debugger.OnBreakpointRemoved += id => connection.SendEvent(DapEvents.Breakpoint, new BreakpointEvent { Reason = EventReasons.Removed, Breakpoint = new DapBreakpoint { Id = id } });
         debugger.OnSnapshot += snapshot => connection.SendEvent(DapEvents.Snapshot, ToProtocol(snapshot));
+        debugger.OnProgressStart += (id, title) =>
+        {
+            if (reportsProgress)
+            {
+                connection.SendEvent(DapEvents.ProgressStart, new ProgressStartEvent { ProgressId = id, TitleWords = title, Cancellable = false });
+            }
+        };
+        debugger.OnProgressEnd += id =>
+        {
+            if (reportsProgress)
+            {
+                connection.SendEvent(DapEvents.ProgressEnd, new ProgressEndEvent(id));
+            }
+        };
         // Told only when known: a process attached to on macOS or Linux tells its exit code to its parent alone.
         debugger.OnExited += exitCode =>
         {
@@ -370,6 +390,7 @@ public sealed class DebugAdapter
         columnsStartAt1 = arguments.ColumnsStartAt1 ?? true;
         runsInTerminal = arguments.SupportsRunInTerminalRequest ?? false;
         memoryReferences = arguments.SupportsMemoryReferences == true;
+        reportsProgress = arguments.SupportsProgressReporting == true;
         return Task.FromResult(new DapCapabilities
         {
             SupportsConfigurationDoneRequest = true,
@@ -783,7 +804,14 @@ public sealed class DebugAdapter
         EndLine = frame.EndLine is int endLine ? LineOut(endLine) : null,
         Column = ColumnOut(frame.Column),
         EndColumn = frame.EndColumn is int endColumn ? ColumnOut(endColumn) : null,
-        Source = frame.Source is not null ? new DapSource { Path = frame.Source, Name = Path.GetFileName(frame.Source), SourceReference = 0 } : null,
+        Source = frame.Source is not null ? new DapSource
+        {
+            Path = frame.Source,
+            Name = Path.GetFileName(frame.Source),
+            SourceReference = frame.Library?.Reference ?? 0,
+            SourceLink = frame.Library?.SourceLink,
+            Checksums = frame.Library?.Checksum is { } sum ? [new DapChecksum(sum.Algorithm, sum.Hash)] : null,
+        } : null,
         PresentationHint = frame.IsUserCode ? null : FrameHints.Subtle,
         IsResolved = frame.IsResolved,
         DecompiledSourceInfo = frame.DecompiledSourceInfo is { } decompiled

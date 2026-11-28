@@ -1538,6 +1538,7 @@ public sealed class OpenDocument : Observable
         : Database.DatabaseDdl.IsCopy(Path) ? "A database object's definition, as its database gives it, read-only"
         : Path.Contains("SourceLink", StringComparison.OrdinalIgnoreCase) || Path.Contains("Embedded", StringComparison.OrdinalIgnoreCase)
         ? "Source from the library's Source Link or PDB, read-only"
+        : PathNames.IsUnder(Path, PathNames.Canonical(Xaml.LibrarySources.Folder)) ? "Decompiled code, made from the assembly, read-only"
         : "Decompiled code: the language server made this from the assembly, so it is read-only";
     /// <summary>The editable text, or an empty placeholder for an asset that must never be serialized over its file.</summary>
     public TextDocument Text { get; }

@@ -126,6 +126,28 @@ public sealed class SourceLink : ILibraryFiles
         return pdb;
     }
 
+    /// <summary>A file at the address a Source Link maps it to, downloaded over HTTPS alone and written whole into
+    /// <paramref name="local"/>; null once written, else why not, <paramref name="file"/> naming it.</summary>
+    public static async Task<Words?> DownloadAsync(string url, string local, string file, CancellationToken cancel)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? address) || address.Scheme != Uri.UriSchemeHttps)
+        {
+            return XamlWords.NotHttps(Words.Verbatim(file), Words.Verbatim(url));
+        }
+        try
+        {
+            using HttpRequestMessage request = OutboundHttp.Request(HttpMethod.Get, address);
+            byte[] bytes = await DownloadAsync(request, cancel);
+            await BackgroundWork.Run(() => LibrarySources.WriteWhole(local, bytes));
+            return null;
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException
+            or TaskCanceledException && !cancel.IsCancellationRequested)
+        {
+            return XamlWords.NotDownloaded(Words.Verbatim(file), Words.Verbatim(error.Message));
+        }
+    }
+
     /// <summary>A request's answer whole; an <see cref="HttpRequestException"/> for one that does not succeed.</summary>
     private static async Task<byte[]> DownloadAsync(HttpRequestMessage request, CancellationToken cancel)
     {

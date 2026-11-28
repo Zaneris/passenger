@@ -211,9 +211,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("forced steps and run to cursor pass breakpoints by and step into what just my code passes", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("forced steps and run to cursor pass breakpoints by and step into what just my code passes and just my code off steps into a library", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
-            t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes();
+            t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -1670,12 +1670,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>The forced moves, on their keys: Force Step Over steps over a call past the breakpoint in it, Force Run to
     /// Cursor runs past it on the loop's later turns to the caret's line, and Force Step Into steps into a method Just My Code
-    /// passes by as the debugger's code; Remove All Breakpoints takes them all away, and Exception Settings opens the
-    /// Breakpoints window on the exceptions'.</summary>
-    private void Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes()
+    /// passes by as the debugger's code; Just My Code turned off as the program runs, Step Into a library's call stops in its
+    /// code, decompiled and shown read-only, the decompile said while it lasts; Remove All Breakpoints takes them all away,
+    /// and Exception Settings opens the Breakpoints window on the exceptions'.</summary>
+    private void Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += Calc.Twice(i);\n}\ntotal = Calc.Hidden(total);\n"
-            + "Console.WriteLine($\"total {total}\");\n\nstatic class Calc\n{\n    public static int Twice(int value)\n    {\n        return value * 2;\n    }\n\n"
+            + "Console.Write(\"total \"); Console.WriteLine(total);\n\nstatic class Calc\n{\n    public static int Twice(int value)\n    {\n        return value * 2;\n    }\n\n"
             + "    [System.Diagnostics.DebuggerNonUserCode]\n    public static int Hidden(int value)\n    {\n        return value + 1;\n    }\n}\n");
         MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -1705,6 +1706,47 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 5 }, "Force Step Into's stop");
         Assert.True(Shown(window) is >= 16 and <= 18, $"Force Step Into stopped at line {Shown(window) + 1}, where it steps into Hidden, which Just My Code passes by");
 
+        editor.GoTo(new TextPosition(6, 0));
+        Ui.Run(window, AppActions.RunToCursor);
+        WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 6 }, "Run to Cursor's stop at Console.Write");
+        // Decompiled afresh, so the step waits for it, whatever an earlier run of the suite left.
+        string decompiled = Path.Combine(DebugSession.SymbolCache, "System.Console");
+        if (Directory.Exists(decompiled))
+        {
+            Directory.Delete(decompiled, recursive: true);
+        }
+        List<string> said = [];
+        EventHandler<WorkChange> heard = (_, change) =>
+        {
+            if (!change.Ended)
+            {
+                said.Add(change.Work.Stage.English);
+            }
+        };
+        window.Actions.Work.Changed += heard;
+        try
+        {
+            Ui.Click(JustMyCodeToggle(window));
+            Assert.False(window.Debugger.JustMyCode || JustMyCodeToggle(window).IsChecked == true, "Just My Code pressed in the Debug window left it on");
+            Ui.Run(window, AppActions.StepInto);
+            WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 7 }, "Step Into's stop in Console.Write once System.Console is decompiled");
+            Passenger.App.Workspace.OpenDocument? library = window.EditorArea.Active;
+            Assert.True(library is { Name: "Console.cs", IsDecompiled: true, Text.IsReadOnly: true }
+                && window.EditorArea.CodeEditor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint),
+                $"Step Into Console.Write with Just My Code off showed {library?.Path ?? "no file"}{(library?.Text.IsReadOnly == true ? ", read-only" : "")}, "
+                + "where it stops in System.Console's code, decompiled and read-only, at its execution point");
+            Assert.True(said.Contains("Decompiling System.Console…"), $"The status bar said {string.Join(", ", said)} while the step waited for System.Console's decompile");
+        }
+        finally
+        {
+            window.Actions.Work.Changed -= heard;
+            if (!window.Debugger.JustMyCode)
+            {
+                Ui.Click(JustMyCodeToggle(window));
+            }
+        }
+        Assert.True(window.Debugger.JustMyCode && JustMyCodeToggle(window).IsChecked == true, "Just My Code pressed again was left off");
+
         Ui.Run(window, AppActions.RemoveAllBreakpoints);
         Assert.DoesNotContain(editor.LineMarks, mark => mark.Kind == LineMarkKind.Breakpoint);
         Ui.Run(window, AppActions.Resume);
@@ -1718,6 +1760,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
 
         static int? Shown(MainWindow window) => window.EditorArea.CodeEditor.LineMarks.Where(m => m.Kind == LineMarkKind.ExecutionPoint).Select(m => (int?)m.Line).FirstOrDefault();
+
+        static Avalonia.Controls.Primitives.ToggleButton JustMyCodeToggle(MainWindow window) => window.DebugWindow.GetVisualDescendants()
+            .OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Just My Code");
     }
 
     /// <summary>Run to Cursor stops at its line whatever breakpoint stands there, one whose condition is false and a

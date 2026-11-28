@@ -29,6 +29,9 @@ public sealed class DebugSession : IAsyncDisposable
 
     /// <summary>The adapter's latest events and standard error, which a wait that fails quotes.</summary>
     private readonly Queue<string> heard = new();
+
+    /// <summary>The debugger's long work it told of, each begun as its title and ended as "ended", in order.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> progress = new();
     private readonly string engineLog;
     private readonly bool ownLog;
 
@@ -81,6 +84,14 @@ public sealed class DebugSession : IAsyncDisposable
             {
                 initialized.TrySetResult();
             }
+            else if (name == DapEvents.ProgressStart && body.ValueKind == JsonValueKind.Object && body.Deserialize<ProgressStartEvent>(DapConnection.Options) is { } begun)
+            {
+                progress.Enqueue(begun.Title);
+            }
+            else if (name == DapEvents.ProgressEnd)
+            {
+                progress.Enqueue(ProgressEnded);
+            }
             else if (name == DapEvents.Process && body.ValueKind == JsonValueKind.Object && body.TryGetProperty("systemProcessId", out JsonElement id) && id.TryGetInt32(out int process))
             {
                 launched.TrySetResult(process);
@@ -94,6 +105,12 @@ public sealed class DebugSession : IAsyncDisposable
     }
 
     public DapConnection Connection { get; }
+
+    /// <summary>What <see cref="Progress"/> holds for the end of the debugger's long work.</summary>
+    public const string ProgressEnded = "ended";
+
+    /// <summary>The debugger's long work it told of so far, each begun as its title, each end as <see cref="ProgressEnded"/>.</summary>
+    public IReadOnlyList<string> Progress => [.. progress];
 
     /// <summary>The process the adapter started, as its process event names it.</summary>
     public Task<int> LaunchedProcess => launched.Task;
@@ -486,6 +503,7 @@ public sealed class DebugSession : IAsyncDisposable
         SupportsMemoryReferences = true,
         SupportsVariablePaging = true,
         SupportsRunInTerminalRequest = true,
+        SupportsProgressReporting = true,
     };
 
 

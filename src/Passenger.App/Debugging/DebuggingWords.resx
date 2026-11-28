@@ -588,6 +588,30 @@
     <value>{name}: paused on a binding error the debugger could not describe</value>
     <comment>The status bar: a debugged app paused on a XAML binding error the debugger could not read.</comment>
   </data>
+  <data name="WaitsForDebugger" xml:space="preserve">
+    <value>{name} waits at its stop: {work}…</value>
+    <comment>The status bar and an agent's state: a debugged program held at a stop while the debugger works to show it; {work} what the debugger does (Decompiling System.Private.CoreLib).</comment>
+  </data>
+  <data name="DebuggerBusy" xml:space="preserve">
+    <value>{work}…</value>
+    <comment>The status bar beside its spinner while the debugger works to show a stop; {work} what it does (Decompiling System.Private.CoreLib).</comment>
+  </data>
+  <data name="DebuggerBusyBanner" xml:space="preserve">
+    <value>{work}… The program waits where it stopped, shown once this is done.</value>
+    <comment>The Debug window's banner while the debugger works to show a stop; {work} what it does (Decompiling System.Private.CoreLib).</comment>
+  </data>
+  <data name="DownloadingLibraryFile" xml:space="preserve">
+    <value>Downloading {file} through its library's Source Link</value>
+    <comment>The status bar beside its spinner: a library's source file a frame is in, downloaded from where the library's Source Link points; {file} its name.</comment>
+  </data>
+  <data name="LibraryFileUnshown" xml:space="preserve">
+    <value>{file} cannot be shown: {why}</value>
+    <comment>The status bar: a library's source file a frame is in could not be had; {why} why, as said.</comment>
+  </data>
+  <data name="FrameUnresolved" xml:space="preserve">
+    <value>{frame} has no source to show: {why}</value>
+    <comment>The status bar: a frame chosen in a library could not be given its decompiled source; {frame} the frame's method, {why} why, as the debugger said it.</comment>
+  </data>
   <data name="Running" xml:space="preserve">
     <value>{name}: running</value>
     <comment>The status bar: a debugged program running.</comment>

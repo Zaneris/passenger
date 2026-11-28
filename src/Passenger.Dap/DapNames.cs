@@ -4,7 +4,7 @@ namespace Passenger.Dap;
 /// for both ends, so a name one end misspells is a build error rather than a request the other never answers. Passenger's
 /// own extend the protocol: <see cref="ResolveStackFrame"/>, <see cref="HotReloadState"/>, <see cref="ApplyChanges"/>,
 /// <see cref="HotReloadRelease"/>, <see cref="Input"/>, <see cref="MarkObject"/>, <see cref="UnmarkObject"/>, <see cref="Record"/>,
-/// <see cref="Timeline"/>, <see cref="Moment"/> and <see cref="Ahead"/>.</summary>
+/// <see cref="Timeline"/>, <see cref="Moment"/>, <see cref="Ahead"/> and <see cref="JustMyCode"/>.</summary>
 [IdentifierHome]
 public static class DapCommands
 {
@@ -37,6 +37,9 @@ public static class DapCommands
     public const string Terminate = "terminate";
     public const string ExceptionInfo = "exceptionInfo";
 
+    /// <summary>A document's text the debugger holds (<see cref="SourceArguments"/>).</summary>
+    public const string Source = "source";
+
     /// <summary>The adapter's request of the client: start the program in its terminal.</summary>
     public const string RunInTerminal = "runInTerminal";
 
@@ -64,6 +67,9 @@ public static class DapCommands
     /// <summary>Passenger's own: the program's calls recorded from now on, or no longer (<see cref="RecordArguments"/>).</summary>
     public const string Record = "record";
 
+    /// <summary>Passenger's own: Just My Code turned on or off for the session from now on (<see cref="JustMyCodeArguments"/>).</summary>
+    public const string JustMyCode = "justMyCode";
+
     /// <summary>Passenger's own: the recording's moments on a thread (<see cref="TimelineResponse"/>).</summary>
     public const string Timeline = "timeline";
 
@@ -88,6 +94,12 @@ public static class DapEvents
     public const string Process = "process";
     public const string Output = "output";
     public const string Continued = "continued";
+
+    /// <summary>Long work of the debugger's begins (<see cref="ProgressStartEvent"/>).</summary>
+    public const string ProgressStart = "progressStart";
+
+    /// <summary>Long work of the debugger's ends (<see cref="ProgressEndEvent"/>).</summary>
+    public const string ProgressEnd = "progressEnd";
 
     /// <summary>Passenger's own: a snapshot point's capture (<see cref="SnapshotEvent"/>).</summary>
     public const string Snapshot = "snapshot";

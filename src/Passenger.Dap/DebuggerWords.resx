@@ -68,6 +68,14 @@
     <value>Its method is marked [DebuggerStepThrough], [DebuggerNonUserCode] or [DebuggerHidden], which Just My Code passes over: turn Just My Code off to stop there</value>
     <comment>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</comment>
   </data>
+  <data name="Decompiling" xml:space="preserve">
+    <value>Decompiling {assembly}</value>
+    <comment>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code; {assembly} its name as written (System.Private.CoreLib).</comment>
+  </data>
+  <data name="NoSourceHeld" xml:space="preserve">
+    <value>The debugger holds no text of this document: its module was unloaded or its symbols carry none</value>
+    <comment>Why a library document's text was not given: the reference the debugger gave no longer names text it holds.</comment>
+  </data>
   <data name="CouldNotBind" xml:space="preserve">
     <value>The debugger could not bind it: {why}</value>
     <comment>Why a breakpoint will not be hit: binding it failed; {why} the runtime's reason.</comment>

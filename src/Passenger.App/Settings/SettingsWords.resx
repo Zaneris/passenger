@@ -600,6 +600,14 @@
     <value>At a stop, the code ahead in its method that the values it stands with say won't run is faded (an if's other branch, a switch's other sections, a loop that won't turn, what an early return skips), and the values its locals will take are shown after the lines ahead. Nothing of the program runs for it: a condition only a call could answer leaves the rest as it is. On at first.</value>
     <comment>Settings row note: GreyCodeAhead.</comment>
   </data>
+  <data name="JustMyCodeLabel" xml:space="preserve">
+    <value>Just My Code</value>
+    <comment>Settings row label: JustMyCode, the feature's name.</comment>
+  </data>
+  <data name="JustMyCodeNote" xml:space="preserve">
+    <value>Steps and stops keep to your own code, passing over libraries and .NET's own. Off, Step Into goes into a library's code and a stop there shows it: its source where its symbols carry it or its Source Link points to it, else decompiled, which for a large assembly takes a while the first time. The Debug window's Just My Code turns it on and off while a program runs. On at first.</value>
+    <comment>Settings row note: JustMyCode.</comment>
+  </data>
   <data name="AskBeforeRerunLabel" xml:space="preserve">
     <value>Ask before stopping a running configuration to start it again</value>
     <comment>Settings row label: AskBeforeRerun.</comment>
@@ -1287,6 +1295,10 @@
   <data name="GreyCodeAheadWords" xml:space="preserve">
     <value>debugger stop branch branches ahead predict prediction dead unreachable grey gray fade faded if else switch condition values ahead inline</value>
     <comment>Settings' search: the words that find the row “Grey the code a stop won't run”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="JustMyCodeWords" xml:space="preserve">
+    <value>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</value>
+    <comment>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="AskBeforeRerunWords" xml:space="preserve">
     <value>run debug profile again rerun restart running already stop confirm ask prompt question one copy instance accidental</value>

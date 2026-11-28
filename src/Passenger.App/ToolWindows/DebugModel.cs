@@ -339,6 +339,16 @@ public sealed class DebugModel
     /// <summary>Whether Mute Breakpoints shows pressed.</summary>
     public bool ShowsMuted { get; private set; }
 
+    /// <summary>Whether Just My Code shows pressed: steps and stops keep to the user's own code.</summary>
+    public bool ShowsJustMyCode { get; private set; } = true;
+
+    /// <summary>What the Debug window says over the frames and values while the debugger works to show a stop; null while it
+    /// says nothing.</summary>
+    public Words? EngineWork { get; private set; }
+
+    /// <summary><see cref="EngineWork"/> changed.</summary>
+    internal event EventHandler? EngineWorkChanged;
+
     /// <summary>A console for another session's program, set up as the first is: its links, the folders they are looked
     /// for in, and its buffer.</summary>
     public OutputView NewConsole()
@@ -419,6 +429,20 @@ public sealed class DebugModel
     {
         ShowsMuted = muted;
         ToolsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Shows Just My Code on or off.</summary>
+    public void ShowJustMyCode(bool on)
+    {
+        ShowsJustMyCode = on;
+        ToolsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Says over the frames and values what the debugger is busy with to show a stop, or nothing.</summary>
+    public void ShowEngineWork(Words? said)
+    {
+        EngineWork = said;
+        EngineWorkChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Shows Record Calls on or off.</summary>

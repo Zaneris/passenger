@@ -44,6 +44,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
     private readonly TextBlock timelineSaid;
     private readonly DockPanel timelinePane;
     private readonly ToggleButton record;
+    private readonly ToggleButton justMyCode;
     private bool showingFrames;
 
     public DebugView(DebugModel model)
@@ -165,7 +166,11 @@ public sealed class DebugView : DockPanel, IOwnKeys
         placeholder.ActionRequested += (_, action) => model.Request(action);
         // Over the frames and values, what the chosen program's console offers: a terminal, for one stopped needing it.
         offerLink = offer.Link(null, () => model.Console.TakeOffer());
-        debugger = new DockPanel { Children = { offer, new Panel { Children = { split, placeholder } } } };
+        // Over them too, while the debugger works to show a stop (a library decompiled).
+        Banner busy = Banner.Wrapping();
+        busy.Say(model.EngineWork);
+        model.EngineWorkChanged += (_, _) => busy.Say(model.EngineWork);
+        debugger = new DockPanel { Children = { offer, busy, new Panel { Children = { split, placeholder } } } };
 
         // The folder's snapshots, the newest first: Enter or a double click shows one as a past stop.
         snapshots = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = model.Snapshots };
@@ -254,6 +259,15 @@ public sealed class DebugView : DockPanel, IOwnKeys
             record.IsChecked = model.ShowsRecording;
         };
 
+        // Pressed while steps and stops keep to the user's own code, the setting's.
+        justMyCode = ToolButtons.Toggle(IconKeys.Filter, "Just My Code");
+        ActionTips.Set(justMyCode, AppActions.JustMyCode, "Just My Code");
+        justMyCode.Click += (_, _) =>
+        {
+            model.Request(AppActions.JustMyCode);
+            justMyCode.IsChecked = model.ShowsJustMyCode;
+        };
+
         ToolFlow top = new()
         {
             Margin = new Thickness(Gaps.Small, Gaps.Hair),
@@ -265,6 +279,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
                 Tool(AppActions.StepInto, IconKeys.StepInto, "Step Into"),
                 Tool(AppActions.SmartStepInto, IconKeys.SmartStepInto, "Smart Step Into"),
                 Tool(AppActions.StepOut, IconKeys.StepOut, "Step Out"),
+                justMyCode,
                 record,
                 Tool(AppActions.StepBack, IconKeys.StepBack, "Step Back"),
                 Tool(AppActions.StepForward, IconKeys.StepForward, "Step Forward"),
@@ -480,6 +495,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         tools[AppActions.ApplyHotReloadChanges].IsEnabled = model.HotReloadShown.CanApply;
         mute.IsChecked = model.ShowsMuted;
         record.IsChecked = model.ShowsRecording;
+        justMyCode.IsChecked = model.ShowsJustMyCode;
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
         placeholder.IsVisible = state == DebugState.Ended && model.Frames.Count == 0 && model.ShownSnapshot is null;
     }

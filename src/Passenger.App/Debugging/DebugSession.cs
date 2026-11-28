@@ -499,7 +499,7 @@ public sealed class DebugSession
     /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine.</summary>
     public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<string> log, Action<OutputEvent> output,
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null, Func<string, int, string?, int?, int?>? columns = null, bool hotReload = false,
-        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null)
+        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true)
     {
         return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host), plan.Built ?? plan.Program, DapCommands.Launch, new LaunchArguments
         {
@@ -508,7 +508,7 @@ public sealed class DebugSession
             Cwd = place?.ToProgram(plan.WorkingDirectory) ?? plan.WorkingDirectory,
             Env = runInTerminal is null ? ToolWindows.ConsoleSink.TellColours(plan.Environment) : plan.Environment,
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
-            JustMyCode = true,
+            JustMyCode = justMyCode,
             StopAtEntry = false,
             HotReload = hotReload,
             Presentations = Godot.GodotValues.Presentations,
@@ -525,12 +525,12 @@ public sealed class DebugSession
     /// is not on this machine, and with <paramref name="place"/> the adapter runs where it is (a container's).</summary>
     public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<string> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
-        bool quiet = false, string? x86Host = null) =>
+        bool quiet = false, string? x86Host = null, bool justMyCode = true) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
             place is null ? $"process {processId}" : $"process {processId} in {place.Where}", DapCommands.Attach,
             new AttachArguments
             {
-                ProcessId = processId, JustMyCode = true, HotReload = hotReload ? true : null, Presentations = Godot.GodotValues.Presentations, Carried = Carried,
+                ProcessId = processId, JustMyCode = justMyCode, HotReload = hotReload ? true : null, Presentations = Godot.GodotValues.Presentations, Carried = Carried,
                 Own = own,
             },
             breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet);
@@ -541,11 +541,12 @@ public sealed class DebugSession
     /// handed the session as it begins.</summary>
     public static Task<DebugSession> AttachThroughRelayAsync(string program, Run.Devices.RelaySession relay, BreakpointStore breakpoints, IReadOnlyList<string> own,
         BuiltLines lines, Action<string> log,
-        Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool quiet = false) =>
+        Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool quiet = false,
+        bool justMyCode = true) =>
         StartAsync(OwnAdapter(null, elsewhere: true, x86: false, x86Host: null), program, DapCommands.Attach,
             new AttachArguments
             {
-                Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token, JustMyCode = true, HotReload = hotReload ? true : null,
+                Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token, JustMyCode = justMyCode, HotReload = hotReload ? true : null,
                 Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own,
             },
             breakpoints, lines, log, output, null, columns, starting, elsewhere: true, place: null, quiet);
@@ -592,6 +593,7 @@ public sealed class DebugSession
         // A Stop meanwhile finds the tab still opening, which its session closes.
         AdapterEnd adapter = await start();
         DebugSession session = new(adapter, breakpoints, lines, log, output, columns, elsewhere, place, quiet, engine) { Program = program, Attached = request == DapCommands.Attach };
+        session.JustMyCode = session.justMyCodeSent = arguments is LaunchArguments { JustMyCode: false } or AttachArguments { JustMyCode: false } ? false : true;
         IdeLog.Write(IdeLog.Debugger, $"[{session.connection.Name}] {request} {program}");
         if (runInTerminal is not null)
         {
@@ -618,6 +620,7 @@ public sealed class DebugSession
                 SupportsVariableType = true,
                 SupportsMemoryReferences = engine == DebugEngine.Managed,
                 SupportsRunInTerminalRequest = runInTerminal is not null,
+                SupportsProgressReporting = true,
             });
             session.DataBreakpointsUnavailable = capabilities.SupportsDataBreakpoints == true ? null
                 : capabilities.DataBreakpointsUnavailable?.Said ?? DebuggingWords.NoDataBreakpoints;
@@ -1090,10 +1093,15 @@ public sealed class DebugSession
     /// build was given it (another letter case, an 8.3 name, a container's path the session's map names back), and its
     /// stops would otherwise miss the open file. Named off the caller's thread: a stop asks the disk twice for each frame
     /// with a source, a hundred and more of them in an app's stack. A source a PDB names on a share or a device has no
-    /// path, so neither this nor anything shown from the frame asks for it.</summary>
+    /// path, so nothing shown from the frame asks for it; a library's is named by its file kept (<see cref="LibraryCode"/>).</summary>
     public async Task<IReadOnlyList<DapStackFrame>> StackTraceAsync(int threadId)
     {
-        List<DapStackFrame> frames = [.. (await connection.RequestAsync<StackTraceResponse>(DapCommands.StackTrace, new StackTraceArguments(threadId)).ConfigureAwait(false)).StackFrames.Select(Named)];
+        IReadOnlyList<DapStackFrame> read = (await connection.RequestAsync<StackTraceResponse>(DapCommands.StackTrace, new StackTraceArguments(threadId)).ConfigureAwait(false)).StackFrames;
+        List<DapStackFrame> frames = new(read.Count);
+        foreach (DapStackFrame frame in read)
+        {
+            frames.Add(await NamedOrKeptAsync(frame).ConfigureAwait(false));
+        }
         // A frame in the code MAUI's source generator wrote of a page is shown at the page's XAML.
         if (MauiXaml is { } generated && (await generated.Code) is var code
             && frames.Select((f, i) => (Frame: f, At: i)).Where(f => f.Frame.Source?.Path is { } document && code.OfDocument(document) is not null).ToList() is { Count: > 0 } placed)
@@ -1135,6 +1143,20 @@ public sealed class DebugSession
     /// <summary>How the debugger names the inspector's call a WPF XAML breakpoint stops in, as its frame's name holds it.</summary>
     private static readonly string XamlCall = Inspector.Wire.Loaded[(Inspector.Wire.Loaded.LastIndexOf('.', Inspector.Wire.Loaded.LastIndexOf('.') - 1) + 1)..];
 
+    /// <summary>A frame named as <see cref="Named"/> names it, but a library's document on no disk read here, named by its file
+    /// kept, written first from the text the debugger holds where it holds that.</summary>
+    private async Task<DapStackFrame> NamedOrKeptAsync(DapStackFrame frame)
+    {
+        DapStackFrame named = Named(frame);
+        if (frame.Source is not { Path: not null } source || source is not ({ SourceReference: > 0 } or { SourceLink: not null })
+            || (!ReferenceEquals(named, frame) && named.Source?.Path is not null))
+        {
+            return named;
+        }
+        string? kept = LibraryCode.Kept(source) ?? await LibraryCode.FromDebuggerAsync(this, source).ConfigureAwait(false);
+        return kept is null ? named : frame with { Source = source with { Path = kept, Name = Path.GetFileName(kept) } };
+    }
+
     /// <summary>A frame with its source named as the IDE names its files (<see cref="StackTraceAsync"/>); asks the disk.</summary>
     private DapStackFrame Named(DapStackFrame f) =>
         f.Source is not { Path: { } named } source ? f
@@ -1166,6 +1188,52 @@ public sealed class DebugSession
             await connection.RequestAsync(DapCommands.Record, new RecordArguments(on));
         }
     }
+
+    /// <summary>Whether steps and stops keep to the user's code (Just My Code): given as the debugger starts, told at once as
+    /// it changes while the program runs or is paused, and once it runs where it changed as it started. Passenger's .NET
+    /// debugger's alone.</summary>
+    public bool JustMyCode { get; private set; } = true;
+
+    /// <summary>What the debugger was last told of Just My Code.</summary>
+    private bool justMyCodeSent = true;
+
+    /// <summary>Keeps to the user's code from now on, or no longer; told at once once the program runs.</summary>
+    public Task JustMyCodeAsync(bool on)
+    {
+        UiThread.Check();
+        JustMyCode = on;
+        return Engine == DebugEngine.Managed && State is DebugState.Running or DebugState.Paused && disconnected is null ? SendJustMyCodeAsync() : Task.CompletedTask;
+    }
+
+    private async Task SendJustMyCodeAsync()
+    {
+        bool on = JustMyCode;
+        if (justMyCodeSent != on)
+        {
+            justMyCodeSent = on;
+            await connection.RequestAsync(DapCommands.JustMyCode, new JustMyCodeArguments(on));
+        }
+    }
+
+    /// <summary>The debugger's long work under way (an assembly decompiled for a stop's source), the latest begun first, by
+    /// the id it began with.</summary>
+    private readonly List<(string Id, Words Title)> progress = [];
+
+    /// <summary>What the debugger is busy with that holds what was asked (a stop waiting for a decompile), the latest begun;
+    /// null with nothing under way.</summary>
+    public Words? Progress => progress.Count > 0 ? progress[^1].Title : null;
+
+    /// <summary>The debugger's long work began or ended (<see cref="Progress"/>).</summary>
+    public event EventHandler? ProgressChanged;
+
+    /// <summary>A document's text the debugger holds, by the reference a frame's source gave.</summary>
+    public async Task<string> DocumentTextAsync(int reference) =>
+        (await connection.RequestAsync<SourceResponse>(DapCommands.Source, new SourceArguments(reference)).ConfigureAwait(false)).Content;
+
+    /// <summary>A frame its debugger gave no source given its assembly's decompiled one, which may take a while.</summary>
+    public async Task<DapStackFrame> ResolveStackFrameAsync(int frameId) =>
+        await NamedOrKeptAsync((await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frameId)).ConfigureAwait(false)).StackFrame)
+            .ConfigureAwait(false);
 
     /// <summary>The recording's moments on a thread, oldest first, with what it keeps at most and let go.</summary>
     public Task<TimelineResponse> TimelineAsync(int? threadId) =>
@@ -1493,6 +1561,10 @@ public sealed class DebugSession
         if (Open() && Engine == DebugEngine.Managed)
         {
             await SendRecordAsync();
+        }
+        if (Open() && Engine == DebugEngine.Managed)
+        {
+            await SendJustMyCodeAsync();
         }
 
         bool Open() => disconnected is null && State != DebugState.Ended;
@@ -1977,6 +2049,18 @@ public sealed class DebugSession
                 }
                 ModulesChanged?.Invoke(this, EventArgs.Empty);
                 break;
+            case DapEvents.ProgressStart:
+                ProgressStartEvent begun = body.Read<ProgressStartEvent>();
+                progress.Add((begun.ProgressId, begun.TitleWords?.Said ?? Words.Verbatim(begun.Title)));
+                ProgressChanged?.Invoke(this, EventArgs.Empty);
+                break;
+            case DapEvents.ProgressEnd:
+                string ended = body.Read<ProgressEndEvent>().ProgressId;
+                if (progress.RemoveAll(p => p.Id == ended) > 0)
+                {
+                    ProgressChanged?.Invoke(this, EventArgs.Empty);
+                }
+                break;
             case DapEvents.Continued when State == DebugState.Paused:
                 // Gone on from its stop by itself (a Godot game's script, whose debugger did not let it go).
                 setGoing = heard;
@@ -2056,6 +2140,11 @@ public sealed class DebugSession
         }
         ExitCode = exitCode ?? ExitCode ?? (Terminal?.Ended is { IsCompletedSuccessfully: true } inTerminal ? inTerminal.Result : null);
         IdeLog.Write(IdeLog.Debugger, $"[{connection.Name}] Ended debugging {Program}{(ExitCode is { } code ? $": {ExitCodes.Said(code)}" : string.Empty)}{(Failure is { } failed ? $": {failed.English}" : string.Empty)}");
+        if (progress.Count > 0)
+        {
+            progress.Clear();
+            ProgressChanged?.Invoke(this, EventArgs.Empty);
+        }
         breakpoints.Changed -= OnBreakpointsChanged;
         breakpoints.ExceptionsChanged -= OnExceptionsChanged;
         breakpoints.DataChanged -= OnDataChanged;
