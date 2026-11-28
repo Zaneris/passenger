@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NothingDebugged" xml:space="preserve">
+    <value>Nothing is being debugged</value>
+    <comment>Why a debugger action can't act: no program is being debugged. Said alike by the debugger's answer and the window's refusal.</comment>
+  </data>
+  <data name="NotAMember" xml:space="preserve">
+    <value>A data breakpoint watches a field or property of an object, or an element of an array, and this is neither</value>
+    <comment>Why a data breakpoint can't be set on a value: it is a local, a watch or a result, not a member of another.</comment>
+  </data>
+</root>
