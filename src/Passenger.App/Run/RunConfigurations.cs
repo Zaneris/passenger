@@ -119,7 +119,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>Why a configuration cannot launch here among the projects loaded now, as the toolbar's menu greys it; null
     /// when it can.</summary>
-    public string? WhyNotHere(RunConfiguration configuration) => configuration.WhyNotHere(projects);
+    public Words? WhyNotHere(RunConfiguration configuration) => configuration.WhyNotHere(projects);
 
     /// <summary>Makes the list from the launch files as they stand, each parsed again only once its stamp moved; <paramref
     /// name="asKept"/>, as last read instead (<see cref="ConfigureAsKept"/>).</summary>
@@ -261,22 +261,22 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     /// <summary>The configuration a run of several parts starts one of its .NET projects as: its launch profile's (the
     /// person's changes to it put over it), or for none named the first of the project's own that runs here, as dotnet run
     /// takes its first; null with why where there is none.</summary>
-    public (RunConfiguration? Configuration, string? WhyNot) ProjectOf(RunPart start)
+    public (RunConfiguration? Configuration, Words? WhyNot) ProjectOf(RunPart start)
     {
         string name = Path.GetFileNameWithoutExtension(start.Project);
         if (projects.FirstOrDefault(p => p.Exists && PathNames.Same(p.Path, start.Project)) is not { } project)
         {
-            return (null, $"{name} is not loaded");
+            return (null, LaunchWords.PartProjectNotLoaded(name));
         }
         List<RunConfiguration> made = [.. All.Where(c => c is { Generated: true, Kind: RunKind.Project, GodotEditor: false } && PathNames.Same(c.Project, project.Path))];
         if (start.LaunchProfile.Length == 0)
         {
             return made.FirstOrDefault(c => c.Unsupported is null) is { } first ? (first, null)
-                : (null, LaunchProfile.Runs(project) ? $"none of {name}'s launch profiles runs here" : $"{name} is no executable project");
+                : (null, LaunchProfile.Runs(project) ? LaunchWords.NoProfileRunsHere(name) : LaunchWords.NotExecutableProject(name));
         }
         if (made.FirstOrDefault(c => c.LaunchProfile == start.LaunchProfile) is { } named)
         {
-            return named.Unsupported is { } unsupported ? (null, $"its launch profile {start.LaunchProfile} cannot run here: {unsupported}") : (named, null);
+            return named.Unsupported is { } unsupported ? (null, LaunchWords.ProfileCannotRunHere(start.LaunchProfile, unsupported)) : (named, null);
         }
         LaunchProfile? profile = LaunchProfile.Read(project).FirstOrDefault(p => p.Name == start.LaunchProfile);
         if (profile is { Unsupported: null, RunsInContainer: false })
@@ -285,9 +285,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
             return (RunConfiguration.From(project, profile) with { Name = RunConfiguration.NameOf(project, profile.Name), Generated = true }, null);
         }
         return profile is not null
-            ? (null, profile.RunsInContainer ? $"its launch profile {start.LaunchProfile} runs a container, which a configuration of its own runs"
-                : $"its launch profile {start.LaunchProfile} cannot run here: {profile.Unsupported}")
-            : (null, $"{name}'s {LaunchProfile.SettingsName(project.Path)} has no launch profile named {start.LaunchProfile}");
+            ? (null, profile.RunsInContainer ? LaunchWords.ProfileRunsContainer(start.LaunchProfile) : LaunchWords.ProfileCannotRunHere(start.LaunchProfile, profile.Unsupported!))
+            : (null, LaunchWords.NoProfileNamed(name, LaunchProfile.SettingsName(project.Path), start.LaunchProfile));
     }
 
     /// <summary>A generated configuration with the person's changes to it put over what its source makes.</summary>

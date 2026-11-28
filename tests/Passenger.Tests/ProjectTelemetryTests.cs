@@ -328,7 +328,7 @@ public sealed class ProjectTelemetryTests : McpRig
         RunConfigurationsDialog dialog = DialogButtonsTests.Check(window.ShowRunConfigurations());
         Assert.True(dialog.Choose(Name));
         Assert.True(dialog.TelemetryBox.IsEffectivelyVisible, "A project's page offers no choice to collect logs and traces");
-        Assert.Equal(RunConfigurationsDialog.TelemetryTip(containers: false), ToolTip.GetTip(dialog.TelemetryBox));
+        Assert.Equal(RunConfigurationsDialog.TelemetryTip(containers: false).English, ToolTip.GetTip(dialog.TelemetryBox));
         Ui.Click(dialog.TelemetryBox);
         Ui.Click(dialog.OkButton);
         Assert.True(window.Configurations.Single(c => c.Name == Name).Telemetry, "Edit Configurations' choice to collect logs and traces was not kept");

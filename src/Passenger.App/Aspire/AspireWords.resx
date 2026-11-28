@@ -376,4 +376,12 @@
     <value>its code adds nothing to deploy to (AddDockerComposeEnvironment, an Azure environment or AddKubernetesEnvironment adds one)</value>
     <comment>Why an AppHost offers no deploy step.</comment>
   </data>
+  <data name="SingleFileNeedsAppHostCs" xml:space="preserve">
+    <value>Aspire CLI {version} requires apphost.cs for a single-file AppHost</value>
+    <comment>Why a single-file AppHost's configuration cannot run here; apphost.cs is the file name, kept as written.</comment>
+  </data>
+  <data name="SingleFileHasSibling" xml:space="preserve">
+    <value>Aspire CLI {version} requires apphost.cs to have no sibling .csproj project</value>
+    <comment>Why a single-file AppHost's configuration cannot run here: a project file lies beside it.</comment>
+  </data>
 </root>

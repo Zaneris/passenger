@@ -62,16 +62,16 @@ public static class AspireAppHosts
             : new Dictionary<string, string>(StringComparer.Ordinal);
     }
 
-    internal static string? SingleFileWhyNot(string path, IEnumerable<string> projectPaths)
+    internal static Words? SingleFileWhyNot(string path, IEnumerable<string> projectPaths)
     {
         if (!Path.GetFileName(path).Equals("apphost.cs", StringComparison.OrdinalIgnoreCase))
         {
-            return $"Aspire CLI {AspireClient.SupportedVersion} requires apphost.cs for a single-file AppHost";
+            return AspireWords.SingleFileNeedsAppHostCs(AspireClient.SupportedVersion);
         }
         string? folder = Path.GetDirectoryName(path);
         return projectPaths.Any(project => Path.GetExtension(project).Equals(".csproj", StringComparison.OrdinalIgnoreCase)
             && Path.GetDirectoryName(project) is { } projectFolder && folder is not null && PathNames.Same(folder, projectFolder))
-            ? $"Aspire CLI {AspireClient.SupportedVersion} requires apphost.cs to have no sibling .csproj project" : null;
+            ? AspireWords.SingleFileHasSibling(AspireClient.SupportedVersion) : null;
     }
 
     /// <summary>Whether a C# file is a single-file AppHost, as its head says (<see cref="Passenger.Host.AspireHosts.IsHead"/>);

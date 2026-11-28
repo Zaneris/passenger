@@ -208,10 +208,10 @@ public partial class MainWindow
     /// the login shell has it); what fails is said in the status bar.</summary>
     private async Task BrowseInAsync(Uri address, PageBrowser browser)
     {
-        (System.Diagnostics.ProcessStartInfo? start, bool bundle, string? whyNot) = await BackgroundWork.Run(() => PageBrowsers.Opening(browser, address));
+        (System.Diagnostics.ProcessStartInfo? start, bool bundle, Words? whyNot) = await BackgroundWork.Run(() => PageBrowsers.Opening(browser, address));
         if (start is null)
         {
-            status.Text = PageBrowsers.NotOpened(address, whyNot!);
+            status.Text = PageBrowsers.NotOpened(address, whyNot!).Shown;
             return;
         }
         browsersStarted.Add(ChildProcesses.Display(start));
@@ -227,7 +227,7 @@ public partial class MainWindow
                 ChildResult opened = await ChildProcesses.RunAsync(start, limit: TimeSpan.FromSeconds(30));
                 if (!opened.Succeeded)
                 {
-                    status.Text = PageBrowsers.NotOpened(address, $"{browser.Where} names {browser.Line}, which did not open it: {opened.Said}");
+                    status.Text = PageBrowsers.NotOpened(address, LaunchWords.BrowserDidNotOpen(browser.Where, browser.Line, opened.Worded)).Shown;
                 }
                 return;
             }
@@ -235,7 +235,7 @@ public partial class MainWindow
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            status.Text = PageBrowsers.NotOpened(address, $"{browser.Where} names {browser.Line}, which did not start: {failed.Message}");
+            status.Text = PageBrowsers.NotOpened(address, LaunchWords.BrowserDidNotStart(browser.Where, browser.Line, failed.Message)).Shown;
         }
     }
 

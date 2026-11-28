@@ -956,8 +956,8 @@ public sealed class SettingsTests : IDisposable
             Assert.Equal(godot, Editor<TextBox>(dialog, Declared.GodotExecutable.Row!.Label.English).PlaceholderText);
             dialog.Page = SettingsDialog.RunPage;
             Ui.Settle();
-            TextBox browser = Editor<TextBox>(dialog, PageBrowsers.Row);
-            Assert.True(browser.Text == line && browser.PlaceholderText == PageBrowsers.SystemDefault,
+            TextBox browser = Editor<TextBox>(dialog, PageBrowsers.Row.English);
+            Assert.True(browser.Text == line && browser.PlaceholderText == PageBrowsers.SystemDefault.English,
                 $"Settings › Run's Browser shows \"{browser.Text}\" over \"{browser.PlaceholderText}\", where the browser kept for debugging is {line}");
             browser.Text = $"{line} --incognito";
             Ui.Settle();

@@ -456,9 +456,12 @@
 
   <!-- Where a launch profile's browser opens, read from its URLs alone, the Node.js versions a package.json's engines
        range takes, read from its text alone, a game's copies' names and arguments, and whether a project's inputs changed
-       since a build began, read from a temporary folder, compiled in since their project is the app's. -->
+       since a build began, read from a temporary folder, compiled in since their project is the app's, with the words a
+       launch profile Passenger does not run is refused in. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Run/LaunchProfile.cs" Link="App/LaunchProfile.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Run/LaunchWords.resx" WordsNamespace="Passenger.App.Run" />
+    <EmbeddedResource Include="../../src/Passenger.App/Run/LaunchWords.resx" LogicalName="Passenger.App.Run.LaunchWords.resources" WordsNamespace="Passenger.App.Run" />
     <Compile Include="../../src/Passenger.App/Run/GameCopies.Names.cs" Link="App/GameCopies.Names.cs" />
     <Compile Include="../../src/Passenger.App/Web/NpmRange.cs" Link="App/NpmRange.cs" />
     <Compile Include="../../src/Passenger.App/Godot/GodotServerWords.cs" Link="App/GodotServerWords.cs" />

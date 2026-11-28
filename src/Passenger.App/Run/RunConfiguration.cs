@@ -249,7 +249,7 @@ public sealed record RunConfiguration
 
     /// <summary>Where a generated container configuration came from, in words (a .dcproj, a compose file, a Dockerfile).</summary>
     [JsonIgnore]
-    public string? Origin { get; init; }
+    public Words? Origin { get; init; }
 
     /// <summary>For a generated one, the package its program draws for a terminal with (<see cref="DrawingPackage"/>), which
     /// runs it in the terminal unless the person says otherwise; null for one that draws none.</summary>
@@ -258,7 +258,7 @@ public sealed record RunConfiguration
 
     /// <summary>Why it cannot launch here (a launch profile of a kind Passenger does not run), or null.</summary>
     [JsonIgnore]
-    public string? Unsupported { get; init; }
+    public Words? Unsupported { get; init; }
 
     /// <summary>Whether it runs a Godot project's game or editor on Godot among these projects (<see cref="GodotLaunch"/>):
     /// one of a project Godot.NET.Sdk builds that names no program of its own, or names Godot as a launch profile does
@@ -292,9 +292,9 @@ public sealed record RunConfiguration
 
     /// <summary>Why it cannot launch here among these projects: its launch profile's kind, or, when it runs its project's
     /// own program, a project that runs only on Windows (WPF, Windows Forms) elsewhere; null when it can.</summary>
-    public string? WhyNotHere(IEnumerable<ProjectModel> projects) => Unsupported
+    public Words? WhyNotHere(IEnumerable<ProjectModel> projects) => Unsupported
         ?? (IsMultiple ? WhyNotStarted(projects) : null)
-        ?? (IsScript && Script.Length == 0 ? "it names no script of its package.json to run" : null)
+        ?? (IsScript && Script.Length == 0 ? LaunchWords.NamesNoScript : null)
         ?? (!IsContainer && Aspire && Path.GetExtension(Project).Equals(".cs", StringComparison.OrdinalIgnoreCase)
             ? AspireAppHosts.SingleFileWhyNot(Project, projects.Select(project => project.Path)) : null)
         ?? (!IsContainer && Program.Length == 0 && projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) is { } project ? project.RunsOnlyOnWindows(Framework) : null);
@@ -302,16 +302,16 @@ public sealed record RunConfiguration
     /// <summary>Why a run of several parts cannot start here among these projects: it starts none, or a part it starts cannot
     /// be read, or is a .NET project that is not loaded, runs only on Windows, is an AppHost, or takes an action Passenger
     /// does not know; null when it can.</summary>
-    private string? WhyNotStarted(IEnumerable<ProjectModel> projects)
+    private Words? WhyNotStarted(IEnumerable<ProjectModel> projects)
     {
         List<RunPart> starting = [.. Starts.Where(s => s.Action != ProjectLaunchAction.None)];
         if (starting.Count == 0)
         {
-            return "it starts no part: each is set to None";
+            return LaunchWords.StartsNoPart;
         }
         if (starting.Count(s => s.Kind == RunPartKind.Compose) > 1)
         {
-            return "it starts two Compose parts, where the folder runs one Compose application at a time: name their files in one part";
+            return LaunchWords.TwoComposeParts;
         }
         List<ProjectModel> loaded = [.. projects];
         foreach (RunPart start in starting)
@@ -319,31 +319,31 @@ public sealed record RunConfiguration
             string name = RunsFile.NameOf(start);
             if (start.Unread is { } unread)
             {
-                return $"{name}: {unread}";
+                return LaunchWords.PartSays(name, unread);
             }
             if (start.Action is null)
             {
-                return $"its action for {name} is one Passenger does not know";
+                return LaunchWords.UnknownPartAction(name);
             }
             if (start.Kind == RunPartKind.Command && start.Command.Trim().Length == 0)
             {
-                return $"{name} names no command to run";
+                return LaunchWords.PartNamesNoCommand(name);
             }
             if (start.Kind == RunPartKind.Compose && start.ComposeFiles.Count == 0)
             {
-                return $"{name} names no compose file";
+                return LaunchWords.PartNamesNoComposeFile(name);
             }
             if (start.Kind == RunPartKind.Script && start.Script.Length == 0)
             {
-                return $"{name} names no script of its package.json to run";
+                return LaunchWords.PartNamesNoScript(name);
             }
             if (start.Ready == ReadyWhen.Line && start.ReadyText.Length == 0)
             {
-                return $"{name} waits for a line of its output but says no pattern for it";
+                return LaunchWords.PartLineNoPattern(name);
             }
             if (start.Ready == ReadyWhen.Listening && start.ReadyText.Length == 0 && start.Kind != RunPartKind.Project)
             {
-                return $"{name} waits for something to listen but names no address";
+                return LaunchWords.PartListenNoAddress(name);
             }
             if (start.Kind != RunPartKind.Project)
             {
@@ -351,15 +351,15 @@ public sealed record RunConfiguration
             }
             if (loaded.FirstOrDefault(p => p.Exists && Core.PathNames.Same(p.Path, start.Project)) is not { } project)
             {
-                return $"{Path.GetFileNameWithoutExtension(start.Project)} is not loaded";
+                return LaunchWords.PartProjectNotLoaded(Path.GetFileNameWithoutExtension(start.Project));
             }
             if (project.IsAspireHost)
             {
-                return $"{project.Name} is an AppHost, which starts its resources itself: run its own configuration";
+                return LaunchWords.PartIsAppHost(project.Name);
             }
             if (project.RunsOnlyOnWindows(string.Empty) is { } windows)
             {
-                return $"{project.Name}: {windows}";
+                return LaunchWords.PartSays(project.Name, windows);
             }
         }
         return null;
@@ -472,7 +472,7 @@ public sealed record RunConfiguration
         Project = package.Manifest,
         Script = script,
         BuildBeforeLaunch = false,
-        Origin = $"Generated from the script {script} in {package.Name}'s package.json, run with {NodeProjects.ProgramOf(package.Manager)}",
+        Origin = LaunchWords.FromScript(script, package.Name, NodeProjects.ProgramOf(package.Manager)),
     };
 
     /// <summary>It with a launch profile's values where it gives none of its own, as it runs on the platform the profile is

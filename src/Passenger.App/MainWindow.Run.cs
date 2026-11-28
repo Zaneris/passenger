@@ -123,29 +123,29 @@ public partial class MainWindow
     /// has a place for written into the project's launchSettings.json (saved first if open, taken in after), the rest still
     /// kept with the folder; one command Undo takes back whole, the file and the changes kept here as they were. The
     /// configuration as it then stands once the file has landed, or why not.</summary>
-    public async Task<(RunConfiguration? Configuration, string? Problem)> WriteToLaunchProfileAsync(string name)
+    public async Task<(RunConfiguration? Configuration, Words? Problem)> WriteToLaunchProfileAsync(string name)
     {
         RunConfigurations configurations = session.Configurations;
         if (configurations.All.FirstOrDefault(c => c.Generated && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)) is not { Source: { } source } edited)
         {
-            return (null, $"{name} has no change to write to its launch profile");
+            return (null, LaunchWords.NoChangeToWrite(name));
         }
         if (Projects.FirstOrDefault(p => PathNames.Same(p.Path, edited.Project)) is not { } project
             || LaunchProfile.Read(project).FirstOrDefault(p => p.Name == edited.LaunchProfile) is not { } profile)
         {
-            return (null, $"The launch profile {edited.LaunchProfile} is no longer in its project's {LaunchProfile.SettingsName(edited.Project)}");
+            return (null, LaunchWords.ProfileGone(edited.LaunchProfile, LaunchProfile.SettingsName(edited.Project)));
         }
         IReadOnlyList<LaunchSettingsEdits.Change> changes = LaunchSettingsEdits.For(project, profile, source, edited);
         if (changes.Count == 0)
         {
-            return (null, $"{LaunchProfile.SettingsName(project.Path)} has no place for {name}'s changes: they stay kept with the folder");
+            return (null, LaunchWords.NoPlaceForNamesChanges(LaunchProfile.SettingsName(project.Path), name));
         }
         string path = LaunchProfile.SettingsPath(project);
         JsonObject? before = configurations.EditOf(name);
         using CommandHistory.Recording made = Editors.Commands.Record(LaunchWords.WriteToProfileCommand(name));
         if (await ChangeFileAsync([path], () => LaunchSettingsEdits.Write(path, profile.Name, changes), made) is { } problem)
         {
-            return (null, $"{Path.GetFileName(path)} could not be changed: {await made.TakenBackAsync(problem)}");
+            return (null, LaunchWords.FileNotChanged(Path.GetFileName(path), await made.TakenBackAsync(problem)));
         }
         RunConfiguration? now = configurations.Rebase(name, edited);
         JsonObject? after = configurations.EditOf(name);
@@ -164,12 +164,12 @@ public partial class MainWindow
     /// any other in the folder's <see cref="RunsFile"/> where shared, else with the person's own configurations; each file saved
     /// first if open, written as text where each run stands, and taken in after, as one command Undo takes back whole. The
     /// runs as read again once the files have landed, or why not.</summary>
-    public async Task<(IReadOnlyList<RunConfiguration>? Profiles, string? Problem)> WriteLaunchProfilesAsync(IReadOnlyList<RunConfiguration> profiles)
+    public async Task<(IReadOnlyList<RunConfiguration>? Profiles, Words? Problem)> WriteLaunchProfilesAsync(IReadOnlyList<RunConfiguration> profiles)
     {
         RunConfigurations configurations = session.Configurations;
         if (Folder is not { } top)
         {
-            return (null, Refusals.NoFolder.Shown);
+            return (null, Refusals.NoFolder);
         }
         string? solution = configurations.Solution;
         IReadOnlyList<RunConfiguration> before = configurations.Several;
@@ -209,7 +209,7 @@ public partial class MainWindow
                 (string? text, string? problem) = Written(each);
                 if (problem is not null)
                 {
-                    return (null, problem);
+                    return (null, Words.Verbatim(problem));
                 }
                 if (text is not null)
                 {
@@ -219,7 +219,7 @@ public partial class MainWindow
         }
         catch (IOException unread)
         {
-            return (null, unread.Message);
+            return (null, Words.Verbatim(unread.Message));
         }
         IReadOnlyList<RunConfiguration> ownBefore = [.. configurations.Own.Where(c => c.IsMultiple)];
         bool ownChanging = own.Count > 0 || ownBefore.Count > 0;
@@ -254,7 +254,7 @@ public partial class MainWindow
             }, made);
             if (refused is not null)
             {
-                return (null, $"The runs could not be written: {await made!.TakenBackAsync(refused)}");
+                return (null, LaunchWords.RunsNotWritten(await made!.TakenBackAsync(refused)));
             }
         }
         if (ownChanging)
@@ -276,57 +276,55 @@ public partial class MainWindow
 
     /// <summary>Why Save as Launch Profile cannot save the configuration it would (the one chosen in Edit Configurations
     /// while it is open, else the toolbar's), among those listed there; null when it can.</summary>
-    private string? WhyNotShare() => RunConfigurationsDialog is { } dialog
+    private Words? WhyNotShare() => RunConfigurationsDialog is { } dialog
         ? WhyNotShare(dialog.Chosen, dialog.Rows)
         : WhyNotShare(Configuration, Configurations);
 
     /// <summary>Why a configuration cannot be saved as a launch profile: none is chosen, it is generated, it runs containers,
     /// its project is not loaded, or its name, less its project's, is a profile's already or would make the name of another
     /// listed; null when it can.</summary>
-    private string? WhyNotShare(RunConfiguration? shared, IReadOnlyList<RunConfiguration> listed)
+    private Words? WhyNotShare(RunConfiguration? shared, IReadOnlyList<RunConfiguration> listed)
     {
         if (Folder is null)
         {
-            return Refusals.NoFolder.Shown;
+            return Refusals.NoFolder;
         }
         if (shared is null)
         {
-            return "No run configuration is chosen";
+            return LaunchWords.NoRunConfigurationChosen;
         }
         if (shared.Generated)
         {
-            return shared.LaunchProfile.Length > 0 && !shared.IsContainer
-                ? $"{shared.Name} is generated from its launch profile already: Write to Launch Profile writes its changes there"
-                : $"{shared.Name} is generated, not one of the folder's own: a copy of it is";
+            return shared.LaunchProfile.Length > 0 && !shared.IsContainer ? LaunchWords.GeneratedFromProfileAlready(shared.Name) : LaunchWords.GeneratedNotOwn(shared.Name);
         }
         if (shared.IsContainer)
         {
-            return $"{shared.Name} runs containers: a launch profile saved here runs a project on this machine";
+            return LaunchWords.ShareRunsContainers(shared.Name);
         }
         if (shared.IsMultiple)
         {
-            return $"{shared.Name} is a launch profile of the solution's already, kept beside it where Visual Studio reads it too";
+            return LaunchWords.SolutionProfileAlready(shared.Name);
         }
         if (shared.IsScript)
         {
-            return $"{shared.Name} runs a package.json script: a launch profile saved here runs a .NET project";
+            return LaunchWords.ShareRunsScript(shared.Name);
         }
         if (Projects.FirstOrDefault(p => p.Exists && PathNames.Same(p.Path, shared.Project) && LaunchProfile.Runs(p)) is not { } project)
         {
-            return shared.Project.Length == 0 ? $"{shared.Name} has no project to run" : $"{shared.Name}'s project, {Path.GetFileNameWithoutExtension(shared.Project)}, is not loaded";
+            return shared.Project.Length == 0 ? LaunchWords.NoProjectToRun(shared.Name) : LaunchWords.ProjectOfNotLoaded(shared.Name, Path.GetFileNameWithoutExtension(shared.Project));
         }
         string profile = LaunchSettingsEdits.ProfileName(project, shared);
         if (profile.Length == 0)
         {
-            return Refusals.ConfigurationUnnamed.Shown;
+            return Refusals.ConfigurationUnnamed;
         }
         if (LaunchProfile.Read(project).FirstOrDefault(p => string.Equals(p.Name, profile, StringComparison.OrdinalIgnoreCase)) is { } taken)
         {
-            return $"{project.Name}'s {LaunchProfile.SettingsName(project.Path)} has a profile named {taken.Name} already";
+            return LaunchWords.ProfileNamedAlready(project.Name, LaunchProfile.SettingsName(project.Path), taken.Name);
         }
         string generated = RunConfiguration.NameOf(project, profile);
         return listed.FirstOrDefault(c => !ReferenceEquals(c, shared) && string.Equals(c.Name, generated, StringComparison.OrdinalIgnoreCase)) is { } named
-            ? $"Saved as the profile {profile}, it would be {generated}, as {named.Name} is named already"
+            ? LaunchWords.WouldBeNamed(profile, generated, named.Name)
             : null;
     }
 
@@ -338,8 +336,8 @@ public partial class MainWindow
         {
             if (Configuration is { } chosen)
             {
-                (RunConfiguration? shared, string said) = await SaveAsLaunchProfileAsync(chosen.Name);
-                status.Text = shared is null ? said : said + KeptOf(shared);
+                (RunConfiguration? shared, Words said) = await SaveAsLaunchProfileAsync(chosen.Name);
+                status.Text = (shared is null ? said : KeptOf(said, shared)).Shown;
             }
             return;
         }
@@ -347,16 +345,16 @@ public partial class MainWindow
         {
             return;
         }
-        (RunConfiguration? now, string done) = await SaveAsLaunchProfileAsync(listed.Name);
+        (RunConfiguration? now, Words done) = await SaveAsLaunchProfileAsync(listed.Name);
         RunConfigurations configurations = session.Configurations;
         dialog.Took([.. configurations.All.Where(c => c.Generated)], configurations.Own, now, done);
     }
 
-    /// <summary>What a configuration saved as a launch profile keeps with the folder, by the store's names of its fields,
-    /// as the status bar and an agent are told it; empty for nothing.</summary>
-    private static string KeptOf(RunConfiguration shared) => shared.Source is { } source && ConfigurationEdit.Changed(source, shared) is { Count: > 0 } left
-        ? $"; kept here, as launchSettings.json has no place for it: {string.Join(", ", left)}"
-        : string.Empty;
+    /// <summary>What Save as Launch Profile did, with what the configuration saved keeps with the folder, by the store's
+    /// names of its fields, as the status bar and an agent are told it.</summary>
+    private static Words KeptOf(Words said, RunConfiguration shared) => shared.Source is { } source && ConfigurationEdit.Changed(source, shared) is { Count: > 0 } left
+        ? LaunchWords.SavedKeepingFields(said, Words.Verbatim(string.Join(", ", left)))
+        : said;
 
     /// <summary>An agent's Save as Launch Profile (ide_action) of one of the folder's own configurations by name, else the
     /// one chosen: what was done, or why not as an <see cref="InvalidOperationException"/>.</summary>
@@ -369,8 +367,8 @@ public partial class MainWindow
         {
             throw new InvalidOperationException($"{AppActions.SaveAsLaunchProfile} did not run: {why}");
         }
-        (RunConfiguration? shared, string said) = await SaveAsLaunchProfileAsync(name ?? Configuration!.Name);
-        return shared is null ? throw new InvalidOperationException($"{AppActions.SaveAsLaunchProfile} did not run: {said}") : said + KeptOf(shared);
+        (RunConfiguration? shared, Words said) = await SaveAsLaunchProfileAsync(name ?? Configuration!.Name);
+        return shared is null ? throw new InvalidOperationException($"{AppActions.SaveAsLaunchProfile} did not run: {said.English}") : KeptOf(said, shared).English;
     }
 
     /// <summary>Save as Launch Profile: one of the folder's own configurations, by name, written as a new profile of its
@@ -378,14 +376,14 @@ public partial class MainWindow
     /// none), and from then on the configuration that profile generates, what the profile has no place for kept with the
     /// folder as its change; one command Undo takes back whole. The configuration as it then stands, with what was done,
     /// or null with why not, once the file has landed.</summary>
-    public async Task<(RunConfiguration? Configuration, string Said)> SaveAsLaunchProfileAsync(string name)
+    public async Task<(RunConfiguration? Configuration, Words Said)> SaveAsLaunchProfileAsync(string name)
     {
         RunConfigurations configurations = session.Configurations;
         if (configurations.Own.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } mine)
         {
             return (null, configurations.All.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)) is { } other
-                ? WhyNotShare(other, configurations.All) ?? $"{other.Name} is not one of the folder's own"
-                : $"No run configuration is named {name}");
+                ? WhyNotShare(other, configurations.All) ?? LaunchWords.NotFolderOwn(other.Name)
+                : LaunchWords.NoConfigurationNamed(name));
         }
         if (WhyNotShare(mine, configurations.All) is { } why)
         {
@@ -403,7 +401,7 @@ public partial class MainWindow
         using CommandHistory.Recording made = Editors.Commands.Record(LaunchWords.SaveAsProfileCommand(mine.Name));
         if (await ChangeFileAsync([path], () => LaunchSettingsEdits.Add(path, profile, LaunchSettingsEdits.ProfileOf(mine)), made) is { } problem)
         {
-            return (null, $"{Path.GetFileName(path)} could not be changed: {await made.TakenBackAsync(problem)}");
+            return (null, LaunchWords.FileNotChanged(Path.GetFileName(path), await made.TakenBackAsync(problem)));
         }
         if (madeFolder)
         {
@@ -426,7 +424,7 @@ public partial class MainWindow
         }
         if (configurations.Share(mine.Name, project.Path, profile) is not { } now)
         {
-            return (null, $"The launch profile {profile} was written, but makes no run configuration");
+            return (null, LaunchWords.ProfileMakesNone(profile));
         }
         JsonObject? after = configurations.EditOf(now.Name);
         made.Also(new CommandHistory.Part($"the run configuration {mine.Name}",
@@ -445,8 +443,7 @@ public partial class MainWindow
                 configurations.Unshare(mine, at, now.Name, before, chosen);
                 return Task.FromResult<string?>(null);
             }));
-        return (now, $"Saved as the launch profile {profile} in {project.Name}'s {LaunchProfile.SettingsShown(project.Path)}{(madeFile ? ", made for it" : string.Empty)}: "
-            + $"it is now {now.Name}, generated from that profile");
+        return (now, LaunchWords.SavedAsProfile(profile, project.Name, LaunchProfile.SettingsShown(project.Path), madeFile ? "true" : "false", now.Name));
     }
 
     /// <summary>How Edit Configurations reads a Compose configuration's services: Compose's model through the window's engine,
@@ -640,7 +637,7 @@ public partial class MainWindow
 
     /// <summary>Why a configuration cannot launch here (a launch profile Passenger does not run, a WPF app off Windows), as
     /// the toolbar's menu greys it; null when it can.</summary>
-    public string? WhyNotHere(RunConfiguration configuration) => session.Configurations.WhyNotHere(configuration);
+    public Words? WhyNotHere(RunConfiguration configuration) => session.Configurations.WhyNotHere(configuration);
 
     /// <summary>A configuration's name as the toolbar and Edit Configurations show it: "(running)" after it while a run of it
     /// is up.</summary>
@@ -662,7 +659,7 @@ public partial class MainWindow
     private void ShowChosenConfiguration(RunConfigurations configurations)
     {
         RunConfiguration? chosen = configurations.Chosen;
-        string? why = chosen is null ? null : configurations.WhyNotHere(chosen);
+        Words? why = chosen is null ? null : configurations.WhyNotHere(chosen);
         ShownWords.Set(RunConfigName, TextBlock.TextProperty, chosen is null ? LaunchWords.NoConfigurations : Words.Verbatim(Shown(chosen)));
         RunConfigName.Classes.Set(StyleClasses.Muted, why is not null);
         ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is null ? LaunchWords.RunConfigurationTip : LaunchWords.CannotRunHere(chosen!.Name, why));
@@ -710,7 +707,7 @@ public partial class MainWindow
         MenuItem Choice(RunConfiguration each)
         {
             string name = each.Name;
-            string? why = WhyNotHere(each);
+            Words? why = WhyNotHere(each);
             MenuItem item = MenuChoice.Of(why is null ? Shown(each) : Greyed(name, why), session.Configurations.Chosen?.Name == name, () => SelectConfiguration(name));
             if (why is not null)
             {
@@ -719,14 +716,14 @@ public partial class MainWindow
             return item;
         }
 
-        static StackPanel Greyed(string name, string why) => new()
+        static StackPanel Greyed(string name, Words why) => new()
         {
             Orientation = Avalonia.Layout.Orientation.Horizontal,
             Spacing = Gaps.Normal,
             Children =
             {
                 new TextBlock { Text = name, Classes = { StyleClasses.Muted } },
-                new TextBlock { Text = why, Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
+                new TextBlock { [ShownWords.TextProperty] = why, Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
             },
         };
     }

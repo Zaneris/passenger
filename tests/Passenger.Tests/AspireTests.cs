@@ -349,7 +349,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             Ui.Press(dialog, "ESCAPE");
 
             RunConfiguration discovered = window.Configurations.Single(configuration => PathNames.Same(configuration.Project, single));
-            Assert.Contains("requires apphost.cs", window.WhyNotHere(discovered), StringComparison.Ordinal);
+            Assert.Contains("requires apphost.cs", window.WhyNotHere(discovered)?.English, StringComparison.Ordinal);
             Assert.True(window.SelectConfiguration(discovered.Name));
             Assert.Contains("requires apphost.cs", Ui.Await(window.RunAsync(), "the noncanonical single-file refusal")?.English, StringComparison.Ordinal);
             Assert.Empty(window.AspireRuntime.Apps);

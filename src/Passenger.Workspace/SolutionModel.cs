@@ -488,14 +488,14 @@ public sealed record ProjectModel(
 
     /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows"), for the
     /// framework given or its first; null when it can.</summary>
-    public string? RunsOnlyOnWindows(string? framework = null)
+    public Words? RunsOnlyOnWindows(string? framework = null)
     {
         string? running = framework is { Length: > 0 } ? framework : TargetFrameworks.FirstOrDefault();
         foreach ((string name, string desktop) in WindowsOnly)
         {
             if (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase))
             {
-                return $"{desktop} {(desktop.Contains(" and ", StringComparison.Ordinal) ? "run" : "runs")} only on Windows";
+                return ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", "Windows Forms" => "forms", _ => "both" });
             }
         }
         return null;

@@ -1180,7 +1180,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             RunConfigurationsDialog dialog = window.ShowRunConfigurations();
             Assert.Equal("Hello: Serve", dialog.Chosen?.Name);
             Assert.True(dialog.BrowserLineBox.IsEffectivelyVisible, "Edit Configurations shows no Browser for a web app's configuration");
-            Assert.Equal($"\"{settingsBrowser}\" --incognito --lang=fr, from {PageBrowsers.SettingPlace}", dialog.BrowserLineBox.PlaceholderText);
+            Assert.Equal($"\"{settingsBrowser}\" --incognito --lang=fr, from {PageBrowsers.SettingPlace.English}", dialog.BrowserLineBox.PlaceholderText);
             Type(dialog.BrowserLineBox, $"\"{ownBrowser}\" --new-window");
             Assert.Contains("Browser", dialog.Marked);
             Ui.Click(dialog.OkButton);
@@ -1427,7 +1427,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             Assert.Equal(["Hello", "Tool: quiet", "Both", "Old"], Names(window));
             RunConfigurationsDialog dialog = window.ShowRunConfigurations();
             Assert.True(dialog.Choose("Both"));
-            Assert.Equal(RunConfigurationsDialog.SeveralParts, dialog.KindText.Text);
+            Assert.Equal(RunConfigurationsDialog.SeveralParts.English, dialog.KindText.Text);
             Assert.True(dialog.SharedBox.IsChecked == true && dialog.SharedBox.IsEffectivelyVisible, "A profile of the team's file is not shown as shared");
             Assert.Equal([("Hello", 0, 0), ("Tool", 1, 0)], dialog.StartsTable.Rows.Select(r => (Path.GetFileNameWithoutExtension(r.Project), r.Action.SelectedIndex, r.Profile.SelectedIndex)));
 
@@ -1435,7 +1435,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             dialog.StartsTable.Rows[1].Profile.SelectedIndex = 1;
             Type(dialog.NameBox, "Tool alone");
             Ui.Click(dialog.AddButton);
-            Ui.Click(Assert.IsType<ContextMenu>(dialog.AddMenu).Items.OfType<MenuItem>().Single(i => (string?)i.Header == RunConfigurationsDialog.SeveralParts));
+            Ui.Click(Assert.IsType<ContextMenu>(dialog.AddMenu).Items.OfType<MenuItem>().Single(i => (string?)i.Header == RunConfigurationsDialog.SeveralParts.English));
             Type(dialog.NameBox, "Mine");
             Assert.Equal([0, 0], dialog.StartsTable.Rows.Select(r => r.Profile.SelectedIndex));
             Assert.True(dialog.StartsTable.Rows.All(r => r.Action.SelectedIndex == (int)Passenger.Workspace.ProjectLaunchAction.None), "A new profile starts a project nobody chose");
@@ -1576,7 +1576,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     {
         Ui.Click(dialog.AddButton);
         ContextMenu kinds = Assert.IsType<ContextMenu>(dialog.AddMenu);
-        Assert.Equal([".NET Project", RunConfigurationsDialog.SeveralParts, "Docker Compose", "Dockerfile", "SDK Container"], kinds.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
+        Assert.Equal([".NET Project", RunConfigurationsDialog.SeveralParts.English, "Docker Compose", "Dockerfile", "SDK Container"], kinds.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
         Ui.Click(kinds.Items.OfType<MenuItem>().First());
     }
 

@@ -248,4 +248,32 @@
     <value>Setting {name} aside: copying it to another disk…</value>
     <comment>Setting a folder aside where it is on another disk than the Trash.</comment>
   </data>
+  <data name="ForComposeFile" xml:space="preserve">
+    <value>Generated for {file}</value>
+    <comment>Edit Configurations: where a Compose configuration comes from, in its note: its compose file.</comment>
+  </data>
+  <data name="ForComposeFiles" xml:space="preserve">
+    <value>Generated for {file} with {others}</value>
+    <comment>Edit Configurations: where a Compose configuration comes from, in its note: its compose file and the files laid over it.</comment>
+  </data>
+  <data name="ForDockerfile" xml:space="preserve">
+    <value>Generated for {project}'s {dockerfile}</value>
+    <comment>Edit Configurations: where a Dockerfile configuration comes from, in its note.</comment>
+  </data>
+  <data name="ForSdkContainer" xml:space="preserve">
+    <value>Generated for {project}, whose project has the .NET SDK make its container</value>
+    <comment>Edit Configurations: where an SDK container configuration comes from, in its note.</comment>
+  </data>
+  <data name="ForComposeProject" xml:space="preserve">
+    <value>Generated for the Docker Compose project {project}</value>
+    <comment>Edit Configurations: where a Docker Compose project's (.dcproj) configuration comes from, in its note.</comment>
+  </data>
+  <data name="FromComposeProfile" xml:space="preserve">
+    <value>Generated from the launch profile {profile} of the Docker Compose project {project}</value>
+    <comment>Edit Configurations: where a Docker Compose project's launch profile's configuration comes from, in its note.</comment>
+  </data>
+  <data name="WindowsContainer" xml:space="preserve">
+    <value>{project}'s Dockerfile builds a Windows container (its DockerDefaultTargetOS), and Passenger runs Linux containers</value>
+    <comment>Why a Dockerfile configuration cannot run here, after its name and "cannot run here:"; DockerDefaultTargetOS is an MSBuild property, kept as written.</comment>
+  </data>
 </root>

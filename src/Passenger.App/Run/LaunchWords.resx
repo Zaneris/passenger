@@ -1752,4 +1752,780 @@
     <value>Save {name} as a Launch Profile</value>
     <comment>The name Undo and Local History give Save as Launch Profile of a run configuration.</comment>
   </data>
+  <data name="NamesNoScript" xml:space="preserve">
+    <value>it names no script of its package.json to run</value>
+    <comment>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</comment>
+  </data>
+  <data name="StartsNoPart" xml:space="preserve">
+    <value>it starts no part: each is set to None</value>
+    <comment>Why a run of several parts cannot start here, after its name and "cannot run here:"; None is the action a part is set to, as its table says it.</comment>
+  </data>
+  <data name="TwoComposeParts" xml:space="preserve">
+    <value>it starts two Compose parts, where the folder runs one Compose application at a time: name their files in one part</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="PartSays" xml:space="preserve">
+    <value>{part}: {why}</value>
+    <comment>Why a run of several parts cannot start here: a part, and why it cannot start (its line in the folder's file does not read, its project runs only on Windows).</comment>
+  </data>
+  <data name="UnknownPartAction" xml:space="preserve">
+    <value>its action for {part} is one Passenger does not know</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="PartNamesNoCommand" xml:space="preserve">
+    <value>{part} names no command to run</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="PartNamesNoComposeFile" xml:space="preserve">
+    <value>{part} names no compose file</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="PartNamesNoScript" xml:space="preserve">
+    <value>{part} names no script of its package.json to run</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="PartLineNoPattern" xml:space="preserve">
+    <value>{part} waits for a line of its output but says no pattern for it</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="PartListenNoAddress" xml:space="preserve">
+    <value>{part} waits for something to listen but names no address</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="PartProjectNotLoaded" xml:space="preserve">
+    <value>{project} is not loaded</value>
+    <comment>Why a run of several parts cannot start here: a part's project is not loaded.</comment>
+  </data>
+  <data name="PartIsAppHost" xml:space="preserve">
+    <value>{project} is an AppHost, which starts its resources itself: run its own configuration</value>
+    <comment>Why a run of several parts cannot start here.</comment>
+  </data>
+  <data name="FromScript" xml:space="preserve">
+    <value>Generated from the script {script} in {package}'s package.json, run with {program}</value>
+    <comment>Edit Configurations: where a package.json script's configuration comes from, in its note; the program is its package manager (npm, pnpm, …).</comment>
+  </data>
+  <data name="NoCommandName" xml:space="preserve">
+    <value>its profile names no commandName</value>
+    <comment>Why a launch profile cannot run here, after "cannot run here:"; commandName is launchSettings.json's key, kept as written.</comment>
+  </data>
+  <data name="IisExpressProfile" xml:space="preserve">
+    <value>an IIS Express profile runs under IIS Express on Windows, which Passenger does not start</value>
+    <comment>Why a launch profile cannot run here.</comment>
+  </data>
+  <data name="IisProfile" xml:space="preserve">
+    <value>an IIS profile runs under IIS on Windows, which Passenger does not drive</value>
+    <comment>Why a launch profile cannot run here.</comment>
+  </data>
+  <data name="MsixProfile" xml:space="preserve">
+    <value>an MSIX package profile runs a Windows app package, which runs only on Windows</value>
+    <comment>Why a launch profile cannot run here.</comment>
+  </data>
+  <data name="RoslynComponentProfile" xml:space="preserve">
+    <value>a Roslyn component profile runs the compiler over another project, which Passenger does not</value>
+    <comment>Why a launch profile cannot run here.</comment>
+  </data>
+  <data name="ComposeProfile" xml:space="preserve">
+    <value>a Docker Compose profile belongs to a Docker Compose project (.dcproj), whose configurations run it</value>
+    <comment>Why a launch profile cannot run here.</comment>
+  </data>
+  <data name="Wsl2Profile" xml:space="preserve">
+    <value>a WSL 2 profile runs in Linux under Windows, which Passenger does not start</value>
+    <comment>Why a launch profile cannot run here.</comment>
+  </data>
+  <data name="UnknownProfileCommand" xml:space="preserve">
+    <value>Passenger does not know the {command} command</value>
+    <comment>Why a launch profile cannot run here: its commandName, as written.</comment>
+  </data>
+  <data name="NoProfileRunsHere" xml:space="preserve">
+    <value>none of {project}'s launch profiles runs here</value>
+    <comment>Why a run of several parts cannot start a .NET project's part that names no launch profile.</comment>
+  </data>
+  <data name="NotExecutableProject" xml:space="preserve">
+    <value>{project} is no executable project</value>
+    <comment>Why a run of several parts cannot start a .NET project's part.</comment>
+  </data>
+  <data name="ProfileCannotRunHere" xml:space="preserve">
+    <value>its launch profile {profile} cannot run here: {why}</value>
+    <comment>Why a run of several parts cannot start a .NET project's part.</comment>
+  </data>
+  <data name="ProfileRunsContainer" xml:space="preserve">
+    <value>its launch profile {profile} runs a container, which a configuration of its own runs</value>
+    <comment>Why a run of several parts cannot start a .NET project's part.</comment>
+  </data>
+  <data name="NoProfileNamed" xml:space="preserve">
+    <value>{project}'s {file} has no launch profile named {profile}</value>
+    <comment>Why a run of several parts cannot start a .NET project's part; the file is its launchSettings.json.</comment>
+  </data>
+  <data name="ConfigurationsTitle" xml:space="preserve">
+    <value>Run/Debug Configurations</value>
+    <comment>Edit Configurations' dialog's title.</comment>
+  </data>
+  <data name="AddConfiguration" xml:space="preserve">
+    <value>Add New Configuration</value>
+    <comment>Edit Configurations: the tip of the button over the list that adds a configuration of a kind chosen from its menu.</comment>
+  </data>
+  <data name="CopyConfiguration" xml:space="preserve">
+    <value>Copy Configuration</value>
+    <comment>Edit Configurations: the tip of the button that copies the chosen configuration as one of the folder's own.</comment>
+  </data>
+  <data name="RemoveConfiguration" xml:space="preserve">
+    <value>Remove Configuration</value>
+    <comment>Edit Configurations: the tip of the button that removes the chosen configuration of the folder's own.</comment>
+  </data>
+  <data name="NoConfigurationChosen" xml:space="preserve">
+    <value>No configuration is chosen</value>
+    <comment>Edit Configurations: what the form's side says while no configuration is chosen in the list.</comment>
+  </data>
+  <data name="BuildConfigurationTip" xml:space="preserve">
+    <value>What its run builds, evaluates and starts as, in place of the build configuration the folder builds as</value>
+    <comment>Edit Configurations: the tip of the Build configuration drop-down.</comment>
+  </data>
+  <data name="CopiesTip" xml:space="preserve">
+    <value>How many copies of the game a launch starts side by side (a server and its clients), each a run of its own with its own console: debugged in a Debug tab of its own, or run in a tab of the Terminal window; Stop ends them together</value>
+    <comment>Edit Configurations: the tip of a Godot game's Copies box.</comment>
+  </data>
+  <data name="CopyArgumentsPlaceholder" xml:space="preserve">
+    <value>A line each, from the first copy: its own arguments after the configuration's (-- server, then -- client)</value>
+    <comment>Edit Configurations: what the box of each copy's arguments says while empty. -- server and -- client are arguments, kept as written.</comment>
+  </data>
+  <data name="BuildFirst" xml:space="preserve">
+    <value>Build the project first</value>
+    <comment>Edit Configurations: the check box of the Before launch row.</comment>
+  </data>
+  <data name="UseExternalConsole" xml:space="preserve">
+    <value>Use external console</value>
+    <comment>Edit Configurations: the check box that runs the program in a tab of the Terminal window.</comment>
+  </data>
+  <data name="ConsoleTip" xml:space="preserve">
+    <value>Runs and debugs the program in a tab of the Terminal window, a real terminal it reads keys from and draws on, rather than in the Run and Debug windows' consoles</value>
+    <comment>Edit Configurations: the tip of Use external console.</comment>
+  </data>
+  <data name="AfterLaunch" xml:space="preserve">
+    <value>After launch</value>
+    <comment>Edit Configurations: the check box of the Open browser row (Open browser after launch).</comment>
+  </data>
+  <data name="AfterLaunchTip" xml:space="preserve">
+    <value>Opens the URL in the browser once the program listens there</value>
+    <comment>Edit Configurations: the tip of Open browser's After launch.</comment>
+  </data>
+  <data name="BrowserLineTip" xml:space="preserve">
+    <value>The browser the URL opens in, a program with any arguments to give it before the address, in place of {place}; Debug drives it to debug a Blazor app's WebAssembly components, which only a Chromium browser does</value>
+    <comment>Edit Configurations: the tip of the Browser box; the place is where Settings names the browser (Settings › … › Browser).</comment>
+  </data>
+  <data name="BrowserPlaceholder" xml:space="preserve">
+    <value>{browser}, from {place}</value>
+    <comment>Edit Configurations: what the Browser box says while empty: the browser Settings names (or the system's default) and where Settings names it.</comment>
+  </data>
+  <data name="EnvFilesPlaceholder" xml:space="preserve">
+    <value>The .env beside the first file</value>
+    <comment>Edit Configurations: what a Compose configuration's Env files box says while empty.</comment>
+  </data>
+  <data name="ProfilesPlaceholder" xml:space="preserve">
+    <value>None</value>
+    <comment>Edit Configurations: what a Compose configuration's Profiles box says while empty: no Compose profile.</comment>
+  </data>
+  <data name="FirstDotnetService" xml:space="preserve">
+    <value>The first .NET service</value>
+    <comment>Edit Configurations: what a Compose configuration's Launched service box says while empty.</comment>
+  </data>
+  <data name="ModeTip" xml:space="preserve">
+    <value>Fast runs each .NET service in its image's runtime stage with Passenger's build mounted in, so a code change needs no image rebuild; the other builds every image as Compose says</value>
+    <comment>Edit Configurations: the tip of a container configuration's Mode drop-down.</comment>
+  </data>
+  <data name="FastMode" xml:space="preserve">
+    <value>Fast, from Passenger's build</value>
+    <comment>Edit Configurations: the Mode choice that runs each .NET service in its image's runtime stage with Passenger's build.</comment>
+  </data>
+  <data name="ImagesMode" xml:space="preserve">
+    <value>Build images, as deployed</value>
+    <comment>Edit Configurations: the Mode choice that builds every image as Compose says.</comment>
+  </data>
+  <data name="KeepBackingServices" xml:space="preserve">
+    <value>Keep backing services running after Stop</value>
+    <comment>Edit Configurations: a Compose configuration's check box.</comment>
+  </data>
+  <data name="CollectTelemetry" xml:space="preserve">
+    <value>Collect logs and traces with Aspire's dashboard</value>
+    <comment>Edit Configurations: the check box that runs Aspire's dashboard beside a run; an agent is pointed to it by these words.</comment>
+  </data>
+  <data name="ShareWithTeam" xml:space="preserve">
+    <value>Share with the team</value>
+    <comment>Edit Configurations: a run of several parts' check box that keeps it in the file the team shares.</comment>
+  </data>
+  <data name="DockerfilePlaceholder" xml:space="preserve">
+    <value>The project's own, beside it</value>
+    <comment>Edit Configurations: what a Dockerfile configuration's Dockerfile box says while empty.</comment>
+  </data>
+  <data name="ContextPlaceholder" xml:space="preserve">
+    <value>The project's DockerfileContext, else the solution's folder</value>
+    <comment>Edit Configurations: what a Dockerfile configuration's Context box says while empty. DockerfileContext is an MSBuild property, kept as written.</comment>
+  </data>
+  <data name="AddPart" xml:space="preserve">
+    <value>Add Part</value>
+    <comment>Edit Configurations: the button under a run of several parts' table that adds a part chosen from its menu.</comment>
+  </data>
+  <data name="ProjectLabel" xml:space="preserve">
+    <value>Project</value>
+    <comment>Edit Configurations: a row's label.</comment>
+  </data>
+  <data name="LinkedAppsLabel" xml:space="preserve">
+    <value>Linked Aspire apps</value>
+    <comment>Edit Configurations: a row's label: other AppHosts that start and stop with this one.</comment>
+  </data>
+  <data name="AspireResourcesLabel" xml:space="preserve">
+    <value>Aspire resources</value>
+    <comment>Edit Configurations: a row's label: an AppHost's .NET resources and what Run does with each.</comment>
+  </data>
+  <data name="StartsLabel" xml:space="preserve">
+    <value>Starts</value>
+    <comment>Edit Configurations: a Godot project's row's label: what it starts (its game, or Godot's editor).</comment>
+  </data>
+  <data name="SceneLabel" xml:space="preserve">
+    <value>Scene</value>
+    <comment>Edit Configurations: a Godot project's row's label: the scene its game starts in.</comment>
+  </data>
+  <data name="CopiesLabel" xml:space="preserve">
+    <value>Copies</value>
+    <comment>Edit Configurations: a Godot project's row's label: how many copies of the game start.</comment>
+  </data>
+  <data name="CopyArgumentsLabel" xml:space="preserve">
+    <value>Each copy's arguments</value>
+    <comment>Edit Configurations: a Godot project's row's label.</comment>
+  </data>
+  <data name="OpenBrowserLabel" xml:space="preserve">
+    <value>Open browser</value>
+    <comment>Edit Configurations: a row's label, its box After launch.</comment>
+  </data>
+  <data name="UrlLabel" xml:space="preserve">
+    <value>URL</value>
+    <comment>Edit Configurations: a row's label: the address the browser opens.</comment>
+  </data>
+  <data name="BuildConfigurationLabel" xml:space="preserve">
+    <value>Build configuration</value>
+    <comment>Edit Configurations: a row's label (Debug, Release, …).</comment>
+  </data>
+  <data name="ExePathLabel" xml:space="preserve">
+    <value>Exe path</value>
+    <comment>Edit Configurations: a row's label: the program a configuration runs in place of its project's own.</comment>
+  </data>
+  <data name="ScriptLabel" xml:space="preserve">
+    <value>Script</value>
+    <comment>Edit Configurations: a package.json script configuration's row's label.</comment>
+  </data>
+  <data name="ProgramArgumentsLabel" xml:space="preserve">
+    <value>Program arguments</value>
+    <comment>Edit Configurations: a row's label.</comment>
+  </data>
+  <data name="WorkingDirectoryLabel" xml:space="preserve">
+    <value>Working directory</value>
+    <comment>Edit Configurations: a row's label.</comment>
+  </data>
+  <data name="EnvFilesLabel" xml:space="preserve">
+    <value>Env files</value>
+    <comment>Edit Configurations: a Compose configuration's row's label: its .env files.</comment>
+  </data>
+  <data name="ProfilesLabel" xml:space="preserve">
+    <value>Profiles</value>
+    <comment>Edit Configurations: a Compose configuration's row's label: the Compose profiles it brings up.</comment>
+  </data>
+  <data name="DockerfileLabel" xml:space="preserve">
+    <value>Dockerfile</value>
+    <comment>Edit Configurations: a Dockerfile configuration's row's label.</comment>
+  </data>
+  <data name="ContextLabel" xml:space="preserve">
+    <value>Context</value>
+    <comment>Edit Configurations: a Dockerfile configuration's row's label: its build context.</comment>
+  </data>
+  <data name="BuildArgumentsLabel" xml:space="preserve">
+    <value>Build arguments</value>
+    <comment>Edit Configurations: a Dockerfile configuration's row's label.</comment>
+  </data>
+  <data name="RunArgumentsLabel" xml:space="preserve">
+    <value>Run arguments</value>
+    <comment>Edit Configurations: a container configuration's row's label: docker run's arguments.</comment>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>Mode</value>
+    <comment>Edit Configurations: a container configuration's row's label: Fast or Build images.</comment>
+  </data>
+  <data name="LaunchedServiceLabel" xml:space="preserve">
+    <value>Launched service</value>
+    <comment>Edit Configurations: a Compose configuration's row's label: the service whose page opens.</comment>
+  </data>
+  <data name="BeforeLaunchLabel" xml:space="preserve">
+    <value>Before launch</value>
+    <comment>Edit Configurations: a row's label, its box Build the project first.</comment>
+  </data>
+  <data name="PartsLabel" xml:space="preserve">
+    <value>Parts</value>
+    <comment>Edit Configurations: a run of several parts' row's label: its table of parts.</comment>
+  </data>
+  <data name="KindLabel" xml:space="preserve">
+    <value>Kind</value>
+    <comment>Edit Configurations: a row's label: the configuration's kind (.NET Project, Docker Compose, …).</comment>
+  </data>
+  <data name="WriteToProfileButton" xml:space="preserve">
+    <value>Write to Launch Profile</value>
+    <comment>Edit Configurations: the button that writes a generated configuration's changes into its launch profile.</comment>
+  </data>
+  <data name="ResetTo" xml:space="preserve">
+    <value>Reset to {source, select, launchProfile {Launch Profile} composeProject {Docker Compose Project} composeFile {Compose File} dockerfile {Dockerfile} packageJson {Package.json} other {Project}}</value>
+    <comment>Edit Configurations: the button that puts a generated configuration back as what it is made from gives it. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
+  </data>
+  <data name="ReadingAppHostResources" xml:space="preserve">
+    <value>Reading the AppHost's resources…</value>
+    <comment>Edit Configurations: what an Aspire configuration's resources table says while its AppHost's code is read.</comment>
+  </data>
+  <data name="OpenAppHostSolution" xml:space="preserve">
+    <value>Open the AppHost's solution to read its resources</value>
+    <comment>Edit Configurations: what an Aspire configuration's resources table says where no solution is open to read them from.</comment>
+  </data>
+  <data name="GodotStartGame" xml:space="preserve">
+    <value>The game</value>
+    <comment>Edit Configurations: a Godot project's Starts choice.</comment>
+  </data>
+  <data name="GodotStartEditor" xml:space="preserve">
+    <value>Godot's editor on the project</value>
+    <comment>Edit Configurations: a Godot project's Starts choice.</comment>
+  </data>
+  <data name="GodotStartInEditor" xml:space="preserve">
+    <value>The game, in Godot's editor</value>
+    <comment>Edit Configurations: a Godot project's Starts choice: the game played by Godot's editor.</comment>
+  </data>
+  <data name="GodotStartInPane" xml:space="preserve">
+    <value>The game, in Passenger's Game window</value>
+    <comment>Edit Configurations: a Godot project's Starts choice.</comment>
+  </data>
+  <data name="MainSceneStart" xml:space="preserve">
+    <value>Its main scene</value>
+    <comment>Edit Configurations: a Godot project's Scene choice.</comment>
+  </data>
+  <data name="OpenSceneStart" xml:space="preserve">
+    <value>The scene open in the editor</value>
+    <comment>Edit Configurations: a Godot project's Scene choice: the scene open in Passenger's editor as the game starts.</comment>
+  </data>
+  <data name="OwnProgramPlaceholder" xml:space="preserve">
+    <value>The project's own program</value>
+    <comment>Edit Configurations: what the Exe path box says while empty.</comment>
+  </data>
+  <data name="OwnArgumentsPlaceholder" xml:space="preserve">
+    <value>The project's RunArguments, if it has any</value>
+    <comment>Edit Configurations: what the Program arguments box says while empty. RunArguments is an MSBuild property, kept as written.</comment>
+  </data>
+  <data name="ScriptConfigurationArgumentsPlaceholder" xml:space="preserve">
+    <value>Given to the script after its own command</value>
+    <comment>Edit Configurations: what a package.json script configuration's Program arguments box says while empty.</comment>
+  </data>
+  <data name="OwnWorkingDirectoryPlaceholder" xml:space="preserve">
+    <value>The project's RunWorkingDirectory, else its output folder</value>
+    <comment>Edit Configurations: what the Working directory box says while empty. RunWorkingDirectory is an MSBuild property, kept as written.</comment>
+  </data>
+  <data name="GodotArgumentsPlaceholder" xml:space="preserve">
+    <value>Godot's own after --path: a scene to start in (res://level.tscn), --debug-collisions</value>
+    <comment>Edit Configurations: what a Godot project's Program arguments box says while empty; --path, res://level.tscn and --debug-collisions are kept as written.</comment>
+  </data>
+  <data name="GodotWorkingDirectoryPlaceholder" xml:space="preserve">
+    <value>The Godot project's folder</value>
+    <comment>Edit Configurations: what a Godot project's Working directory box says while empty.</comment>
+  </data>
+  <data name="GodotNotFoundProgram" xml:space="preserve">
+    <value>Godot, which is not found: {why}</value>
+    <comment>Edit Configurations: what a Godot project's Exe path box says while empty where no Godot is found, and why.</comment>
+  </data>
+  <data name="GodotCannotRunIt" xml:space="preserve">
+    <value>{program}, which cannot run it: {why}</value>
+    <comment>Edit Configurations: what a Godot project's Exe path box says while empty where the Godot found cannot run the project, and why.</comment>
+  </data>
+  <data name="GodotProgramFound" xml:space="preserve">
+    <value>{godot}{sharp, select, true {, a .NET build} other {}}: {program}</value>
+    <comment>Edit Configurations: what a Godot project's Exe path box says while empty: the Godot found (with its version), whether it is a .NET build, and its path.</comment>
+  </data>
+  <data name="ServicesOnceEngineAnswers" xml:space="preserve">
+    <value>Its services are listed once a container engine answers</value>
+    <comment>Edit Configurations: what a Compose configuration's services table says while no container engine is there to read them.</comment>
+  </data>
+  <data name="ReadingServicesFromCompose" xml:space="preserve">
+    <value>Reading its services from Compose…</value>
+    <comment>Edit Configurations: what a Compose configuration's services table says while Compose reads its files.</comment>
+  </data>
+  <data name="ComposeCouldNotRead" xml:space="preserve">
+    <value>Compose could not read its files: {why}</value>
+    <comment>Edit Configurations: what a Compose configuration's services table says where Compose could not read its files, with Compose's words.</comment>
+  </data>
+  <data name="TelemetryContainersTip" xml:space="preserve">
+    <value>Runs Aspire's dashboard ({image}, pulled the first time) beside the services and tells each .NET service to send it its OpenTelemetry, unless its own files name where; the Containers window's Telemetry tab and an agent's telemetry read it</value>
+    <comment>Edit Configurations: the tip of Collect logs and traces for a container configuration; the image is the dashboard's.</comment>
+  </data>
+  <data name="TelemetryProjectTip" xml:space="preserve">
+    <value>For this project's run (Run, Debug, Hot Reload and Profile alike): runs Aspire's dashboard ({image}, pulled the first time) in a container while the program runs, and tells the program to send it its OpenTelemetry, unless its launch profile or environment names where; the Containers window's Telemetry tab and an agent's telemetry read it. An Aspire AppHost's run has a dashboard of its own</value>
+    <comment>Edit Configurations: the tip of Collect logs and traces for a project's configuration; the image is the dashboard's.</comment>
+  </data>
+  <data name="WriteToProfileTip" xml:space="preserve">
+    <value>Applies the changes here, then writes those its launch profile has a place for into the project's Properties/launchSettings.json (a file-based program's .run.json), as one step Undo takes back; the rest stay kept with the folder</value>
+    <comment>Edit Configurations: the tip of Write to Launch Profile.</comment>
+  </data>
+  <data name="SaveAsProfileTip" xml:space="preserve">
+    <value>Applies the changes here, then saves this configuration as a new profile of its project's Properties/launchSettings.json (a file-based program's .run.json), which the repository shares and it is then generated from; what a profile has no place for stays kept with the folder. One step Undo takes back</value>
+    <comment>Edit Configurations: the tip of Save as Launch Profile.</comment>
+  </data>
+  <data name="DotnetProjectKind" xml:space="preserve">
+    <value>.NET Project</value>
+    <comment>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu.</comment>
+  </data>
+  <data name="ComposeKind" xml:space="preserve">
+    <value>Docker Compose</value>
+    <comment>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu.</comment>
+  </data>
+  <data name="DockerfileKind" xml:space="preserve">
+    <value>Dockerfile</value>
+    <comment>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu.</comment>
+  </data>
+  <data name="SdkContainerKind" xml:space="preserve">
+    <value>SDK Container</value>
+    <comment>Edit Configurations: a configuration's kind, a .NET SDK container, in its Kind row and Add New Configuration's menu.</comment>
+  </data>
+  <data name="ScriptKind" xml:space="preserve">
+    <value>package.json Script</value>
+    <comment>Edit Configurations: a configuration's kind, in its Kind row.</comment>
+  </data>
+  <data name="SeveralPartsKind" xml:space="preserve">
+    <value>Several Parts</value>
+    <comment>Edit Configurations: a run of several parts together, as its Kind row and Add New Configuration's menu name it.</comment>
+  </data>
+  <data name="GodotProjectKind" xml:space="preserve">
+    <value>Godot Project</value>
+    <comment>Edit Configurations: a Godot project's configuration's kind.</comment>
+  </data>
+  <data name="ScriptGameKind" xml:space="preserve">
+    <value>Godot Project (GDScript)</value>
+    <comment>Edit Configurations: the kind of a configuration of a Godot project of GDScript alone.</comment>
+  </data>
+  <data name="SharedBesideSolutionTip" xml:space="preserve">
+    <value>Kept in {shared} beside the solution, which the team shares, rather than in {own}, which is yours alone</value>
+    <comment>Edit Configurations: the tip of a run of several parts' Share with the team; the two are Visual Studio's files beside the solution.</comment>
+  </data>
+  <data name="SharedAtTopTip" xml:space="preserve">
+    <value>Kept in {file} at the folder's top, which the team shares, rather than with your own configurations</value>
+    <comment>Edit Configurations: the tip of a run of several parts' Share with the team.</comment>
+  </data>
+  <data name="KeptWithYours" xml:space="preserve">
+    <value>Kept with your own configurations</value>
+    <comment>Edit Configurations: where a run of several parts is kept, the start of its note.</comment>
+  </data>
+  <data name="KeptBesideSolution" xml:space="preserve">
+    <value>Kept in {file} beside the solution, where Visual Studio reads it too</value>
+    <comment>Edit Configurations: where a run of several parts is kept, the start of its note.</comment>
+  </data>
+  <data name="WrittenBesideSolution" xml:space="preserve">
+    <value>Written to {file} beside the solution once applied, where Visual Studio reads it too</value>
+    <comment>Edit Configurations: where a run of several parts will be kept, the start of its note.</comment>
+  </data>
+  <data name="KeptAtTop" xml:space="preserve">
+    <value>Kept in {file} at the folder's top</value>
+    <comment>Edit Configurations: where a run of several parts is kept, the start of its note.</comment>
+  </data>
+  <data name="WrittenAtTop" xml:space="preserve">
+    <value>Written to {file} at the folder's top once applied</value>
+    <comment>Edit Configurations: where a run of several parts will be kept, the start of its note.</comment>
+  </data>
+  <data name="HoldsProjectsAlone" xml:space="preserve">
+    <value>{kept}: {file} holds .NET projects alone, each with nothing but its action and launch profile</value>
+    <comment>Edit Configurations: where a run of several parts is kept, and why not in the solution's file (Visual Studio's .slnLaunch).</comment>
+  </data>
+  <data name="SeveralPartsNote" xml:space="preserve">
+    <value>{kept}. Run runs each part set to start; Debug debugs the .NET projects set to Start and runs the rest. Each starts in order once the one before it is ready, a .NET project as its own configuration does, in the launch profile chosen.</value>
+    <comment>Edit Configurations: a run of several parts' note, after where it is kept. Start is the action a part is set to, as its table says it.</comment>
+  </data>
+  <data name="CannotStartHere" xml:space="preserve">
+    <value>{note} It cannot start here: {why}.</value>
+    <comment>Edit Configurations: a run of several parts' note with why it cannot start here.</comment>
+  </data>
+  <data name="ProfilesNotWritten" xml:space="preserve">
+    <value>The launch profiles could not be written</value>
+    <comment>Edit Configurations: the problem under the form where the runs of several parts could not be written.</comment>
+  </data>
+  <data name="NotWrittenToProfile" xml:space="preserve">
+    <value>{name} could not be written to its launch profile</value>
+    <comment>Edit Configurations: the problem under the form where Write to Launch Profile failed.</comment>
+  </data>
+  <data name="WrittenToProfileFields" xml:space="preserve">
+    <value>Written to its launch profile in {file}: {fields}.</value>
+    <comment>Edit Configurations: what Write to Launch Profile did, the rows written listed.</comment>
+  </data>
+  <data name="ProfileWrittenIn" xml:space="preserve">
+    <value>Its launch profile in {file} was written.</value>
+    <comment>Edit Configurations: what Write to Launch Profile did.</comment>
+  </data>
+  <data name="KeptHereToo" xml:space="preserve">
+    <value>{said} Kept here, as {file} has no place for it: {fields}.</value>
+    <comment>Edit Configurations: what Write or Save as Launch Profile did, and the rows of what stays kept with the folder.</comment>
+  </data>
+  <data name="TwoNamed" xml:space="preserve">
+    <value>Two configurations are named {name}</value>
+    <comment>Edit Configurations: why Apply or OK is refused.</comment>
+  </data>
+  <data name="NoComposeFileToRun" xml:space="preserve">
+    <value>{name} has no compose file to run</value>
+    <comment>Edit Configurations: why Apply or OK is refused.</comment>
+  </data>
+  <data name="NoProjectToRun" xml:space="preserve">
+    <value>{name} has no project to run</value>
+    <comment>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</comment>
+  </data>
+  <data name="LinksUnavailableAppHost" xml:space="preserve">
+    <value>{name} links an AppHost that is not available in this solution</value>
+    <comment>Edit Configurations: why Apply or OK is refused.</comment>
+  </data>
+  <data name="PackageScript" xml:space="preserve">
+    <value>{package}: {script}</value>
+    <comment>Edit Configurations: Add Part's menu item of a package's script, by the package's and the script's names.</comment>
+  </data>
+  <data name="ScriptPartMenu" xml:space="preserve">
+    <value>package.json Script</value>
+    <comment>Edit Configurations: Add Part's menu of each package's scripts.</comment>
+  </data>
+  <data name="InstallPartMenu" xml:space="preserve">
+    <value>Install a Package's Dependencies</value>
+    <comment>Edit Configurations: Add Part's menu of each package whose dependencies a part installs.</comment>
+  </data>
+  <data name="CommandPartMenu" xml:space="preserve">
+    <value>Command</value>
+    <comment>Edit Configurations: Add Part's item that adds a part running a command.</comment>
+  </data>
+  <data name="ComposePartMenu" xml:space="preserve">
+    <value>Compose Services</value>
+    <comment>Edit Configurations: Add Part's menu of each set of compose files whose services a part brings up.</comment>
+  </data>
+  <data name="NoPackageJson" xml:space="preserve">
+    <value>The folder has no package.json</value>
+    <comment>Edit Configurations: why Add Part's package.json items are greyed.</comment>
+  </data>
+  <data name="NoComposeInFolder" xml:space="preserve">
+    <value>The folder has no compose file</value>
+    <comment>Edit Configurations: why Add Part's Compose Services is greyed.</comment>
+  </data>
+  <data name="UnnamedConfiguration" xml:space="preserve">
+    <value>Unnamed</value>
+    <comment>Edit Configurations: the name Add New Configuration gives a configuration, the person's to change (a number follows where it is taken).</comment>
+  </data>
+  <data name="FolderBuild" xml:space="preserve">
+    <value>The folder's ({build})</value>
+    <comment>Edit Configurations: the Build configuration drop-down's first choice: the build configuration the folder builds as.</comment>
+  </data>
+  <data name="FolderBuildUnsaid" xml:space="preserve">
+    <value>The folder's</value>
+    <comment>Edit Configurations: the Build configuration drop-down's first choice where the folder's is not known.</comment>
+  </data>
+  <data name="BuildNotOffered" xml:space="preserve">
+    <value>{build} (not offered)</value>
+    <comment>Edit Configurations: a build configuration the configuration names that the folder no longer offers.</comment>
+  </data>
+  <data name="NoOtherAppHosts" xml:space="preserve">
+    <value>No other AppHosts in this solution</value>
+    <comment>Edit Configurations: what Linked Aspire apps says with no AppHost to link.</comment>
+  </data>
+  <data name="DefaultFramework" xml:space="preserve">
+    <value>Default ({framework})</value>
+    <comment>Edit Configurations: the Target framework drop-down's first choice: the project's first framework.</comment>
+  </data>
+  <data name="FrameworkDefault" xml:space="preserve">
+    <value>Default</value>
+    <comment>Edit Configurations: the Target framework drop-down's first choice for a project of no framework known.</comment>
+  </data>
+  <data name="LaunchProfileNone" xml:space="preserve">
+    <value>None</value>
+    <comment>Edit Configurations: the Launch profile drop-down's first choice: no launch profile.</comment>
+  </data>
+  <data name="ScriptIn" xml:space="preserve">
+    <value>{script}, in {folder}</value>
+    <comment>Edit Configurations: a package.json script configuration's Script row: the script and its package's folder.</comment>
+  </data>
+  <data name="FromLaunchProfile" xml:space="preserve">
+    <value>Generated from the launch profile {profile} in {project}'s {file}</value>
+    <comment>Edit Configurations: where a generated configuration comes from, in its note.</comment>
+  </data>
+  <data name="ForGodotEditor" xml:space="preserve">
+    <value>Generated for Godot's editor on the Godot project {project}</value>
+    <comment>Edit Configurations: where a generated configuration comes from, in its note.</comment>
+  </data>
+  <data name="ForGodotGame" xml:space="preserve">
+    <value>Generated for the Godot project {project}'s game</value>
+    <comment>Edit Configurations: where a generated configuration comes from, in its note.</comment>
+  </data>
+  <data name="OfScriptsAlone" xml:space="preserve">
+    <value>{origin}, of GDScript alone, which Godot runs as it is, nothing built first</value>
+    <comment>Edit Configurations: where a generated configuration of a Godot project of GDScript alone comes from, in its note.</comment>
+  </data>
+  <data name="ForExecutable" xml:space="preserve">
+    <value>Generated for the executable project {project}</value>
+    <comment>Edit Configurations: where a generated configuration comes from, in its note.</comment>
+  </data>
+  <data name="KeptOverSource" xml:space="preserve">
+    <value>{origin}: a field changed here is kept with the folder over its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, the rest follow it.</value>
+    <comment>Edit Configurations: a generated configuration's note: where it comes from and how a change to it is kept. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
+  </data>
+  <data name="HotReloadSentence" xml:space="preserve">
+    <value>Hot Reload: {reloads}.</value>
+    <comment>Edit Configurations: a Godot editor configuration's note: what Hot Reload does there.</comment>
+  </data>
+  <data name="RunsInTerminal" xml:space="preserve">
+    <value>It runs in the terminal: {project} draws with {package}, whose colours, live output and prompts need one.</value>
+    <comment>Edit Configurations: a generated configuration's note: why its program runs in the Terminal window, the package it draws with named.</comment>
+  </data>
+  <data name="CannotRunHereSentence" xml:space="preserve">
+    <value>It cannot run here: {why}.</value>
+    <comment>Edit Configurations: a configuration's note: why it cannot run on this machine.</comment>
+  </data>
+  <data name="Sentences" xml:space="preserve">
+    <value>{first} {then}</value>
+    <comment>Two sentences one after the other: a configuration's note.</comment>
+  </data>
+  <data name="SourceLink" xml:space="preserve">
+    <value>Its link to its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, which a copy can change</value>
+    <comment>Edit Configurations: why a generated configuration's name, project and launch profile are greyed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
+  </data>
+  <data name="ChangedFromSourceTip" xml:space="preserve">
+    <value>Changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</value>
+    <comment>Edit Configurations: the tip of a row's label marked as changed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
+  </data>
+  <data name="ChangedFromSource" xml:space="preserve">
+    <value>Changed here from its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}: {fields}.</value>
+    <comment>Edit Configurations: what a generated configuration has changed, the rows listed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
+  </data>
+  <data name="NoPlaceForChanges" xml:space="preserve">
+    <value>{file} has no place for these changes, which stay kept with the folder</value>
+    <comment>Edit Configurations: why Write to Launch Profile is greyed.</comment>
+  </data>
+  <data name="RunningRow" xml:space="preserve">
+    <value>{name} (running)</value>
+    <comment>Edit Configurations: a configuration's row while a run of it is up.</comment>
+  </data>
+  <data name="AppsRunningRow" xml:space="preserve">
+    <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
+    <comment>Edit Configurations: an AppHost's configuration's row while several of the AppHosts it starts run.</comment>
+  </data>
+  <data name="ChangedRowTip" xml:space="preserve">
+    <value>{name} is changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</value>
+    <comment>Edit Configurations: the tip of a generated configuration's row marked as changed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</comment>
+  </data>
+  <data name="KeptYours" xml:space="preserve">
+    <value>yours</value>
+    <comment>Edit Configurations: beside a run of several parts in the list: kept with the person's own configurations.</comment>
+  </data>
+  <data name="FromComposeFile" xml:space="preserve">
+    <value>compose file</value>
+    <comment>Edit Configurations: beside a generated configuration in the list: made from a compose file.</comment>
+  </data>
+  <data name="FromSdkContainer" xml:space="preserve">
+    <value>SDK container</value>
+    <comment>Edit Configurations: beside a generated configuration in the list: made as a .NET SDK container.</comment>
+  </data>
+  <data name="FromProject" xml:space="preserve">
+    <value>project</value>
+    <comment>Edit Configurations: beside a generated configuration in the list: made from its project.</comment>
+  </data>
+  <data name="NoChangeToWrite" xml:space="preserve">
+    <value>{name} has no change to write to its launch profile</value>
+    <comment>Why Write to Launch Profile wrote nothing.</comment>
+  </data>
+  <data name="ProfileGone" xml:space="preserve">
+    <value>The launch profile {profile} is no longer in its project's {file}</value>
+    <comment>Why Write to Launch Profile wrote nothing; the file is its launchSettings.json.</comment>
+  </data>
+  <data name="NoPlaceForNamesChanges" xml:space="preserve">
+    <value>{file} has no place for {name}'s changes: they stay kept with the folder</value>
+    <comment>Why Write to Launch Profile wrote nothing.</comment>
+  </data>
+  <data name="FileNotChanged" xml:space="preserve">
+    <value>{file} could not be changed: {why}</value>
+    <comment>Why Write or Save as Launch Profile wrote nothing, with what stopped the change.</comment>
+  </data>
+  <data name="RunsNotWritten" xml:space="preserve">
+    <value>The runs could not be written: {why}</value>
+    <comment>Edit Configurations: why the runs of several parts were not written, with what stopped the change.</comment>
+  </data>
+  <data name="NoRunConfigurationChosen" xml:space="preserve">
+    <value>No run configuration is chosen</value>
+    <comment>Why Save as Launch Profile cannot run.</comment>
+  </data>
+  <data name="GeneratedFromProfileAlready" xml:space="preserve">
+    <value>{name} is generated from its launch profile already: Write to Launch Profile writes its changes there</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="GeneratedNotOwn" xml:space="preserve">
+    <value>{name} is generated, not one of the folder's own: a copy of it is</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="ShareRunsContainers" xml:space="preserve">
+    <value>{name} runs containers: a launch profile saved here runs a project on this machine</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="SolutionProfileAlready" xml:space="preserve">
+    <value>{name} is a launch profile of the solution's already, kept beside it where Visual Studio reads it too</value>
+    <comment>Why Save as Launch Profile cannot save a run of several parts.</comment>
+  </data>
+  <data name="ShareRunsScript" xml:space="preserve">
+    <value>{name} runs a package.json script: a launch profile saved here runs a .NET project</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="ProjectOfNotLoaded" xml:space="preserve">
+    <value>{name}'s project, {project}, is not loaded</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="ProfileNamedAlready" xml:space="preserve">
+    <value>{project}'s {file} has a profile named {profile} already</value>
+    <comment>Why Save as Launch Profile cannot save a configuration; the file is its launchSettings.json.</comment>
+  </data>
+  <data name="WouldBeNamed" xml:space="preserve">
+    <value>Saved as the profile {profile}, it would be {generated}, as {other} is named already</value>
+    <comment>Why Save as Launch Profile cannot save a configuration: the configuration its profile would make has another's name.</comment>
+  </data>
+  <data name="NotFolderOwn" xml:space="preserve">
+    <value>{name} is not one of the folder's own</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="NoConfigurationNamed" xml:space="preserve">
+    <value>No run configuration is named {name}</value>
+    <comment>Why Save as Launch Profile cannot save a configuration an agent named.</comment>
+  </data>
+  <data name="ProfileMakesNone" xml:space="preserve">
+    <value>The launch profile {profile} was written, but makes no run configuration</value>
+    <comment>What Save as Launch Profile came to where the profile written makes no configuration.</comment>
+  </data>
+  <data name="SavedAsProfile" xml:space="preserve">
+    <value>Saved as the launch profile {profile} in {project}'s {file}{made, select, true {, made for it} other {}}: it is now {name}, generated from that profile</value>
+    <comment>What Save as Launch Profile did; made says whether the file was made for it.</comment>
+  </data>
+  <data name="SavedKeepingFields" xml:space="preserve">
+    <value>{said}; kept here, as launchSettings.json has no place for it: {fields}</value>
+    <comment>What Save as Launch Profile did, and the fields (by their names in the file) it keeps with the folder.</comment>
+  </data>
+  <data name="SystemDefaultBrowser" xml:space="preserve">
+    <value>The system's default browser</value>
+    <comment>What a Browser row left empty says, in Settings and Edit Configurations: the system's own browser opens the page.</comment>
+  </data>
+  <data name="ConfigurationPlace" xml:space="preserve">
+    <value>Run › Edit Configurations › {configuration} › {row}</value>
+    <comment>Where a run configuration names its own browser, as a message sends a person there: the Run menu's Edit Configurations, the configuration, its Browser row.</comment>
+  </data>
+  <data name="BrowserNamesNoProgram" xml:space="preserve">
+    <value>{where} names no program to start</value>
+    <comment>Why a page could not open in the browser a setting or a run configuration names; where is that place (Settings | … | Browser).</comment>
+  </data>
+  <data name="BrowserNotThere" xml:space="preserve">
+    <value>{where} names {line}, and there is no program there</value>
+    <comment>Why a page could not open in the browser a setting or a run configuration names, as its line is written.</comment>
+  </data>
+  <data name="NotOpenedInBrowser" xml:space="preserve">
+    <value>Unable to open {page} in the browser: {why}</value>
+    <comment>The status bar where a page could not open in the browser, with why.</comment>
+  </data>
+  <data name="BrowserDidNotOpen" xml:space="preserve">
+    <value>{where} names {line}, which did not open it: {said}</value>
+    <comment>Why a page could not open in the browser (an app bundle) a setting or a run configuration names, with what the system said.</comment>
+  </data>
+  <data name="BrowserDidNotStart" xml:space="preserve">
+    <value>{where} names {line}, which did not start: {why}</value>
+    <comment>Why a page could not open in the browser a setting or a run configuration names, with the system's words.</comment>
+  </data>
 </root>

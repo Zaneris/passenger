@@ -840,7 +840,7 @@ public sealed class ExplorerTree
     /// what Passenger still does with it here.</summary>
     private Words? TipOf(ProjectModel project) => SharedProjects.Is(project.Path) ? SharedTip(project)
         : noSdk ?? (project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
-            ? ExplorerWords.WindowsOnlyTip(Words.Verbatim(why), Words.Verbatim(project.Name))
+            ? ExplorerWords.WindowsOnlyTip(why, Words.Verbatim(project.Name))
             : null);
 
     /// <summary>What hovering a shared project's row says: whose code its files are, as the projects shown import its items.</summary>

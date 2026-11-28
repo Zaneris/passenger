@@ -6,7 +6,7 @@ namespace Passenger.App.Run;
 
 /// <summary>A browser a person names for a run's page, as a command line (<see cref="Line"/>), and where they named it, in
 /// words that begin a sentence (<see cref="Where"/>).</summary>
-public sealed record PageBrowser(string Line, string Where);
+public sealed record PageBrowser(string Line, Words Where);
 
 /// <summary>The browser a run's page opens in, and Debug drives to debug a Blazor app's WebAssembly half: the one its run
 /// configuration names (<see cref="RunConfiguration.Browser"/>), else Settings' (<see cref="AppSettings.Browser"/>), else
@@ -15,16 +15,16 @@ public sealed record PageBrowser(string Line, string Where);
 public static class PageBrowsers
 {
     /// <summary>The row naming it, in Settings and in a run configuration.</summary>
-    public const string Row = "Browser";
+    public static Words Row => SettingsWords.BrowserLabel;
 
     /// <summary>Where Settings names it, in words.</summary>
-    public static string SettingPlace => SettingsDialog.PlaceOfRow(SettingsDialog.RunPage, Row);
+    public static Words SettingPlace => SettingsDialog.PlaceOf(SettingsDialog.RunPage, Row);
 
     /// <summary>Where a run configuration names its own, in words.</summary>
-    public static string ConfigurationPlace(string configuration) => $"Run › Edit Configurations › {configuration} › {Row}";
+    public static Words ConfigurationPlace(string configuration) => LaunchWords.ConfigurationPlace(configuration, Row);
 
     /// <summary>What a browser row left empty says: the system's own opens the page.</summary>
-    public const string SystemDefault = "The system's default browser";
+    public static Words SystemDefault => LaunchWords.SystemDefaultBrowser;
 
     /// <summary>The browser of the run of <paramref name="configuration"/>: the line it names (<paramref name="own"/>), else
     /// Settings' (<paramref name="setting"/>); null for the system's default.</summary>
@@ -65,21 +65,21 @@ public static class PageBrowsers
 
     /// <summary>What opens <paramref name="page"/> in the browser, and whether it is the system's open of an app bundle,
     /// which ends once the app has the page; or why nothing can, its words after "Unable to open … in the browser: ".</summary>
-    public static (ProcessStartInfo? Start, bool Bundle, string? WhyNot) Opening(PageBrowser browser, Uri page)
+    public static (ProcessStartInfo? Start, bool Bundle, Words? WhyNot) Opening(PageBrowser browser, Uri page)
     {
         if (Named(browser.Line) is not ({ } program, { } arguments))
         {
-            return (null, false, $"{browser.Where} names no program to start");
+            return (null, false, LaunchWords.BrowserNamesNoProgram(browser.Where));
         }
         bool bundle = IsBundle(program);
         if (!bundle && !File.Exists(program))
         {
-            return (null, false, $"{browser.Where} names {browser.Line}, and there is no program there");
+            return (null, false, LaunchWords.BrowserNotThere(browser.Where, browser.Line));
         }
         (string started, IReadOnlyList<string> given) = BrowserPrograms.Opening(program, arguments, page, bundle);
         return (ChildProcesses.Command(started, given), bundle, null);
     }
 
     /// <summary>What is said when a page could not open in the browser.</summary>
-    public static string NotOpened(Uri page, string why) => $"Unable to open {page} in the browser: {why}";
+    public static Words NotOpened(Uri page, Words why) => LaunchWords.NotOpenedInBrowser(page.ToString(), why);
 }
