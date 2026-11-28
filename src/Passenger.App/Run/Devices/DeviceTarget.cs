@@ -41,10 +41,12 @@ public sealed record DeviceTarget(TargetPlatform Platform, string Id, string Nam
 
     public string Key => Avd ?? Id;
 
-    /// <summary>The target as the chooser names it: its name, and what it is where its name does not say.</summary>
-    public string Shown => Kind switch
+    /// <summary>The target as the chooser names it: its name, and what it is where its name does not say; this machine by
+    /// its platform (<see cref="DeviceTargets.HereSaid"/>).</summary>
+    public Words Said => Kind switch
     {
-        TargetKind.Emulator or TargetKind.Simulator when !Running => $"{Name} (not running)",
+        TargetKind.ThisMachine => DeviceTargets.HereSaid(Platform),
+        TargetKind.Emulator or TargetKind.Simulator when !Running => DeviceWords.NotRunning(Name),
         _ => Name,
     };
 }
@@ -62,6 +64,10 @@ public sealed record KeptTarget
     public TargetKind Kind { get; init; }
 
     public static KeptTarget Of(DeviceTarget target) => new() { Platform = target.Platform, Key = target.Key, Name = target.Name, Kind = target.Kind };
+
+    /// <summary>The target as a person reads its name: this machine by its platform (<see cref="DeviceTargets.HereSaid"/>),
+    /// whatever language its kept name was written in, any other by its name.</summary>
+    public Words Said => Kind == TargetKind.ThisMachine ? DeviceTargets.HereSaid(Platform) : Name;
 }
 
 /// <summary>Reads what a platform's workload lists, and tells a project's platforms from its target frameworks.</summary>
@@ -150,9 +156,13 @@ public static partial class DeviceTargets
             ? description[..^state.Length] : description;
 
     /// <summary>This machine as the target of a platform whose apps run here (a Windows app's head on Windows, a Mac
-    /// Catalyst one on a Mac), which the chooser lists beside the devices.</summary>
+    /// Catalyst one on a Mac), which the chooser lists beside the devices: its name the English an agent chooses it by, a
+    /// person reading it as <see cref="HereSaid"/> says it.</summary>
     public static DeviceTarget Here(TargetPlatform platform) =>
-        new(platform, platform.ToString().ToLowerInvariant(), $"{Named(platform)} (this machine)", TargetKind.ThisMachine, Running: true);
+        new(platform, platform.ToString().ToLowerInvariant(), HereSaid(platform).English, TargetKind.ThisMachine, Running: true);
+
+    /// <summary>This machine as a person reads it among a platform's targets.</summary>
+    public static Words HereSaid(TargetPlatform platform) => platform == TargetPlatform.Desktop ? DeviceWords.DesktopHere : DeviceWords.ThisMachine(Named(platform));
 
     /// <summary>Where a project runs with no target chosen and none of this machine's platform: its desktop head
     /// (<see cref="DesktopHead"/>) on this machine, as a MAUI app's Avalonia head on Linux; null where it has none.</summary>
@@ -251,9 +261,8 @@ public static partial class DeviceTargets
     }
 
     /// <summary>What a listing says of a project's chosen target that it no longer has; null where it has it, or none was chosen.</summary>
-    public static string? Gone(KeptTarget? choice, IReadOnlyList<DeviceTarget> targets, string project) =>
-        choice is not null && Find(choice, targets) is null
-            ? $"{choice.Name}, where {project} was chosen to run, is not connected now: choose another where it runs" : null;
+    public static Words? Gone(KeptTarget? choice, IReadOnlyList<DeviceTarget> targets, string project) =>
+        choice is not null && Find(choice, targets) is null ? DeviceWords.TargetGone(choice.Said, project) : null;
 
     /// <summary>The SDK package of the platform a failed Android listing or build says the SDK lacks (XA5207, naming the
     /// android.jar it looked for in the platform's folder), as sdkmanager names it (<c>platforms;android-37.0</c>); null

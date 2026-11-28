@@ -42,7 +42,7 @@ public class SimulatorTargetsTests
     {
         IReadOnlyList<DeviceTarget> targets = DeviceTargets.Parse(TargetPlatform.Ios, new MSBuildAnswer(new ChildResult(0, Listed, string.Empty)));
 
-        Assert.Equal(["iPad (A16) - iOS 27.2 (not running)", "iPhone 17 - iOS 27.2", "Someone's iPhone - iOS 27.0"], targets.Select(t => t.Shown));
+        Assert.Equal(["iPad (A16) - iOS 27.2 (not running)", "iPhone 17 - iOS 27.2", "Someone's iPhone - iOS 27.0"], targets.Select(t => t.Said.English));
         Assert.Equal(["03DEA474-B2A5-4EFF-9D2D-0DD5B669FB9A", "B7339FFC-A65B-4992-9FF7-440A256F2635", "00008140-00052C491441801C"], targets.Select(t => t.Key));
         Assert.Equal([false, true, true], targets.Select(t => t.Running));
         Assert.Equal([TargetKind.Simulator, TargetKind.Simulator, TargetKind.Device], targets.Select(t => t.Kind));

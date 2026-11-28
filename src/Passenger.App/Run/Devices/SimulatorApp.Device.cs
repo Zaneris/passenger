@@ -21,18 +21,18 @@ public sealed partial record SimulatorApp : IDeviceApp
     /// <summary>What the app loads of Passenger's (the inspector's files; the relay and the update handlers' hook where
     /// <paramref name="relayed"/>) copied into <see cref="Carried"/>, the relay's variables and a free port of this Mac for it
     /// what the start gives it (<see cref="RelaySession.Given"/>), the app's assemblies read from its built bundle.</summary>
-    public async Task<(DevicePut? Put, RelaySession? Relay, string? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
+    public async Task<(DevicePut? Put, RelaySession? Relay, Words? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
         CancellationToken cancel)
     {
         string? relay = relayed ? Relay() : null;
         if (relayed && relay is null)
         {
-            return (null, null, $"This Passenger carries no debug relay for {RuntimeIdentifier} ({CarriedFiles.Relay(RuntimeIdentifier, RelayFile)})");
+            return (null, null, DeviceWords.NoRelayCarried(RuntimeIdentifier, CarriedFiles.Relay(RuntimeIdentifier, RelayFile)));
         }
         int? port = relayed ? FreePort() : null;
         if (relayed && port is null)
         {
-            return (null, null, "No port of this Mac could be had for the debug relay");
+            return (null, null, DeviceWords.NoRelayPort);
         }
         string[] files = [.. inspector?.Files ?? [], .. relay is null ? [] : (string[])[relay], .. relayed && File.Exists(UpdateHandlerHook.HookPath) ? (string[])[UpdateHandlerHook.HookPath] : []];
         DevicePut put = new(string.Empty, null, relayed, files.Length > 0, []);
@@ -40,7 +40,7 @@ public sealed partial record SimulatorApp : IDeviceApp
         if (files.Length > 0 && CarriedIn.Copy(Carried, files) is { } uncarried)
         {
             await EndAsync(put, stop: false);
-            return (null, null, $"What {Package} loads of Passenger's could not be put in its data container ({Carried}): {uncarried}");
+            return (null, null, DeviceWords.NotCarriedInData(Package, Carried, uncarried));
         }
         // The inspector listens on its loopback port in the app, which Passenger reaches as it is.
         inspector?.Reach(int.Parse(inspector.Socket, System.Globalization.CultureInfo.InvariantCulture));

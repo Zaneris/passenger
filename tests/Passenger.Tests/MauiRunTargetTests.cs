@@ -56,7 +56,7 @@ public sealed class MauiRunTargetTests
                 Assert.Null(unchosen.Device);
                 Assert.Equal("net11.0-windows10.0.19041.0", unchosen.Framework);
                 Assert.Equal("Windows Machine", unchosen.Environment.GetValueOrDefault(LaunchProfile.NameVariable));
-                Assert.Equal(DeviceTargets.Here(TargetPlatform.Windows).Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
+                Assert.Equal(DeviceTargets.Here(TargetPlatform.Windows).Said.Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
             }
             else if (OperatingSystem.IsMacOS())
             {
@@ -70,7 +70,7 @@ public sealed class MauiRunTargetTests
                 Assert.Equal("net11.0-maccatalyst", mac.MacCatalyst?.Framework);
                 Assert.False(mac.Environment.ContainsKey(LaunchProfile.NameVariable),
                     $"The Mac Catalyst head's run took the launch profile {mac.Environment.GetValueOrDefault(LaunchProfile.NameVariable)}, the template's Windows one");
-                Assert.Equal(DeviceTargets.Here(TargetPlatform.MacCatalyst).Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
+                Assert.Equal(DeviceTargets.Here(TargetPlatform.MacCatalyst).Said.Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
             }
             else
             {
@@ -98,7 +98,7 @@ public sealed class MauiRunTargetTests
             }
             Ui.Click(window.FindControl<Button>("RunTargetButton")!);
             Ui.WaitFor(() => window.OpenContextMenu is not null, "the menu of where the app runs", Slow);
-            Ui.Choose(window.OpenContextMenu, DeviceTargets.Here(TargetPlatform.Windows).Shown);
+            Ui.Choose(window.OpenContextMenu, DeviceTargets.Here(TargetPlatform.Windows).Said.Shown);
             LaunchPlan windows = Plan(window);
             Assert.Equal("MauiApp1", windows.Name);
             Assert.Null(windows.Device);
@@ -138,7 +138,7 @@ public sealed class MauiRunTargetTests
             Assert.Null(here.MacCatalyst);
             Assert.Equal("net11.0", here.Framework);
             Assert.Equal(DesktopPrograms.Avalonia, here.DesktopProject);
-            Assert.Equal(desktop.Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
+            Assert.Equal(desktop.Said.Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
 
             window.ChooseRunTarget(app, new DeviceTarget(TargetPlatform.Android, "emulator-5554", "Pixel 9", TargetKind.Emulator, true) { Avd = "Pixel_9" });
             Ui.Settle();
@@ -149,7 +149,7 @@ public sealed class MauiRunTargetTests
             LaunchPlan again = Plan(window);
             Assert.Null(again.Device);
             Assert.Equal("net11.0", again.Framework);
-            Assert.Equal(desktop.Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
+            Assert.Equal(desktop.Said.Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
         }
         finally
         {

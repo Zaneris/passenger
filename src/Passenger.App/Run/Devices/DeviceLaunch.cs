@@ -25,7 +25,7 @@ public interface IDeviceApp
     /// <summary>What a start puts in the app beside its build (<see cref="DeviceLaunches.PutInAsync"/> on Android): the relay
     /// where <paramref name="relayed"/>, the inspector and the update handlers' hook where given; what went in, the relay's
     /// session, else why not. Whatever fails partway, or is stopped, is taken out again.</summary>
-    Task<(DevicePut? Put, RelaySession? Relay, string? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
+    Task<(DevicePut? Put, RelaySession? Relay, Words? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
         CancellationToken cancel);
 
     /// <summary>The app ended there (unless <paramref name="stop"/> is false) and what a start put in taken out. Never throws.</summary>
@@ -85,7 +85,7 @@ public sealed class DeviceInspector(string socket, string token, IReadOnlyList<s
     /// <summary>The inspector reached at the Unix socket of a path.</summary>
     public void Reach(string path) => reached.TrySetResult(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
 
-    public void Unreached(string why) => reached.TrySetException(new IOException(why));
+    public void Unreached(Words why) => reached.TrySetException(new InspectorUnreachedException(why));
 
     /// <summary>The variables the app's environment takes for the inspector in <paramref name="folder"/>: its startup hook
     /// first among those the build's environment names (<paramref name="built"/>), its socket and token, and the rest the
@@ -97,6 +97,13 @@ public sealed class DeviceInspector(string socket, string token, IReadOnlyList<s
         return [new(RuntimeVariables.StartupHooks, others is { Length: > 0 } ? $"{hook}:{others}" : hook),
             new(Passenger.Inspector.Wire.SocketVariable, $"{Passenger.Inspector.Wire.Listens}{Socket}"), new(Passenger.Inspector.Wire.TokenVariable, Token), .. more];
     }
+}
+
+/// <summary>Why Passenger's inspector in an app on a device was not reached (<see cref="DeviceInspector.Reached"/>), in each
+/// reader's language.</summary>
+public sealed class InspectorUnreachedException(Words why) : IOException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
 }
 
 /// <summary>An Android launch's steps around its build: the target found again (an emulator started where its AVD is
@@ -111,7 +118,7 @@ public static class DeviceLaunches
     /// writing its log (<see cref="AndroidApp.Run"/>), or on an iOS simulator simctl's launch (<see cref="SimulatorReadyAsync"/>);
     /// why not, in words for the person. <paramref name="listed"/> is told the targets found on the way, an emulator or a
     /// simulator it started among them as running, and <paramref name="startedSimulator"/> each simulator it booted (its simctl and UDID).</summary>
-    public static async Task<(LaunchPlan? Plan, string? Problem)> ReadyAsync(LaunchPlan plan, IReadOnlyDictionary<string, string> globals, bool unseen, Action<string> say,
+    public static async Task<(LaunchPlan? Plan, Words? Problem)> ReadyAsync(LaunchPlan plan, IReadOnlyDictionary<string, string> globals, bool unseen, Action<Words> say,
         Action<IReadOnlyList<DeviceTarget>> listed, CancellationToken cancel, Action<string, string>? startedSimulator = null)
     {
         if (plan.Device is not { } device || plan.Project is not { } project)
@@ -124,11 +131,11 @@ public static class DeviceLaunches
         }
         if (device.Target.Platform != TargetPlatform.Android)
         {
-            return (null, Refusals.NotYetOn(device.Target.Name).Shown);
+            return (null, Refusals.NotYetOn(device.Target.Said));
         }
         string name = Path.GetFileNameWithoutExtension(project);
-        say($"Looking for {device.Target.Name}…");
-        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, string? unlisted) = await AndroidDevices.ListAsync(project, device.Framework, globals, cancel);
+        say(DeviceWords.LookingFor(device.Target.Said));
+        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, Words? unlisted) = await AndroidDevices.ListAsync(project, device.Framework, globals, cancel);
         if (tools is null)
         {
             return (null, unlisted);
@@ -140,7 +147,7 @@ public static class DeviceLaunches
         string serial = target.Id;
         if (!target.Running)
         {
-            (string? booted, string? unbooted) = await AndroidDevices.BootAsync(tools, target.Avd ?? target.Id, unseen, say, cancel);
+            (string? booted, Words? unbooted) = await AndroidDevices.BootAsync(tools, target.Avd ?? target.Id, unseen, say, cancel);
             if (booted is null)
             {
                 return (null, unbooted);
@@ -149,11 +156,11 @@ public static class DeviceLaunches
             targets = [.. targets.Select(t => t == target ? t with { Id = booted, Running = true } : t)];
         }
         listed(targets);
-        say($"Installing {name} on {target.Name}…");
-        (AndroidApp? app, string? uninstalled) = await AndroidDevices.DeployAsync(project, device.Framework, serial, tools.Adb, globals, cancel);
+        say(DeviceWords.Installing(name, target.Said));
+        (AndroidApp? app, Words? uninstalled) = await AndroidDevices.DeployAsync(project, device.Framework, serial, tools.Adb, globals, cancel);
         if (app is null)
         {
-            return (null, $"{name} could not be installed on {target.Name}: {uninstalled}");
+            return (null, DeviceWords.NotInstalled(name, target.Said, uninstalled!));
         }
         // Run to its end however the start is stopped, so the app is never left between the build's environment and none.
         if (await AndroidDevices.AdbAsync(tools.Adb, app.TakeOutLeft(), CancellationToken.None) is { Succeeded: false } unleft)
@@ -176,12 +183,12 @@ public static class DeviceLaunches
     /// in the background (<see cref="AppleSimulators.ShowAsync"/>), the Run window's notes saying why where it did not; the
     /// plan's program then simctl launching the app afresh with its output on simctl's own (<see cref="SimulatorApp.Launch"/>);
     /// why not, in words for the person. A simulator booted here is told to <paramref name="booted"/>, whose folder shuts it down.</summary>
-    private static async Task<(LaunchPlan? Plan, string? Problem)> SimulatorReadyAsync(LaunchPlan plan, DeviceLaunch device, string project,
-        IReadOnlyDictionary<string, string> globals, bool unseen, Action<string> say, Action<IReadOnlyList<DeviceTarget>> listed, Action<string, string>? booted, CancellationToken cancel)
+    private static async Task<(LaunchPlan? Plan, Words? Problem)> SimulatorReadyAsync(LaunchPlan plan, DeviceLaunch device, string project,
+        IReadOnlyDictionary<string, string> globals, bool unseen, Action<Words> say, Action<IReadOnlyList<DeviceTarget>> listed, Action<string, string>? booted, CancellationToken cancel)
     {
         string name = Path.GetFileNameWithoutExtension(project);
-        say($"Looking for {device.Target.Name}…");
-        (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, string? unlisted) = await AppleSimulators.ListAsync(project, device.Framework, globals, cancel);
+        say(DeviceWords.LookingFor(device.Target.Said));
+        (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, Words? unlisted) = await AppleSimulators.ListAsync(project, device.Framework, globals, cancel);
         if (tools is null)
         {
             return (null, unlisted);
@@ -191,10 +198,10 @@ public static class DeviceLaunches
             return (null, DeviceTargets.Gone(device.Target, targets, name));
         }
         // Before any boot: MSBuild asked as the simulator's system starts takes many times as long, minutes on a loaded machine.
-        (SimulatorBuild? built, string? unread) = await AppleSimulators.ReadBuildAsync(project, device.Framework, globals, cancel);
+        (SimulatorBuild? built, Words? unread) = await AppleSimulators.ReadBuildAsync(project, device.Framework, globals, cancel);
         if (built is null)
         {
-            return (null, $"{name} could not be installed on {target.Name}: {unread}");
+            return (null, DeviceWords.NotInstalled(name, target.Said, unread!));
         }
         if (!target.Running)
         {
@@ -207,13 +214,13 @@ public static class DeviceLaunches
             targets = [.. targets.Select(t => t == target ? t with { Running = true } : t)];
         }
         listed(targets);
-        say($"Installing {name} on {target.Name}…");
-        (SimulatorApp? app, string? uninstalled) = await AppleSimulators.InstallAsync(built, target.Id, tools, cancel);
+        say(DeviceWords.Installing(name, target.Said));
+        (SimulatorApp? app, Words? uninstalled) = await AppleSimulators.InstallAsync(built, target.Id, tools, cancel);
         if (app is null)
         {
-            return (null, $"{name} could not be installed on {target.Name}: {uninstalled}");
+            return (null, DeviceWords.NotInstalled(name, target.Said, uninstalled!));
         }
-        string? unshown = await AppleSimulators.ShowAsync(tools, target, unseen, cancel);
+        Words? unshown = await AppleSimulators.ShowAsync(tools, target, unseen, cancel);
         IReadOnlyList<string> launch = app.Launch(plan.OwnArguments);
         return (plan with
         {
@@ -256,7 +263,7 @@ public static class DeviceLaunches
     /// app's own shell; the build's environment with their variables; a port forwarded to the relay's and the inspector's
     /// socket, the hook's reversed to Passenger; and, for the relay, the app marked as debugged. Whatever fails partway, or
     /// is stopped once the files are in, is taken out again.</summary>
-    internal static async Task<(DevicePut? Put, RelaySession? Relay, string? Problem)> PutInAsync(AndroidApp app, bool relayed, DeviceInspector? inspector,
+    internal static async Task<(DevicePut? Put, RelaySession? Relay, Words? Problem)> PutInAsync(AndroidApp app, bool relayed, DeviceInspector? inspector,
         UpdateHandlerHook.DeviceReach? handlers, CancellationToken cancel)
     {
         ChildResult abiRead = await AndroidDevices.AdbAsync(app.Adb, app.On("shell", "getprop", "ro.product.cpu.abi"), cancel);
@@ -266,18 +273,18 @@ public static class DeviceLaunches
         {
             if (AndroidApp.RelayRuntime(abi) is not { } runtime)
             {
-                return (null, null, $"Passenger's debugger does not reach an app on an {(abi.Length > 0 ? abi : "unknown")} device: it debugs arm64-v8a and x86_64 ones");
+                return (null, null, abi.Length > 0 ? DeviceWords.AbiUnreached(abi) : DeviceWords.UnknownAbiUnreached);
             }
             relay = CarriedFiles.Relay(runtime, AndroidApp.RelayFile);
             if (!File.Exists(relay))
             {
-                return (null, null, $"This Passenger carries no debug relay for {runtime} ({relay})");
+                return (null, null, DeviceWords.NoRelayCarried(runtime, relay));
             }
         }
         string built = app.BuiltEnvironment(abi);
         if (!File.Exists(built))
         {
-            return (null, null, $"{app.Package} is not a Debug build Passenger can {(relayed ? "debug" : "inspect")}: its build left no environment for {abi} ({built})");
+            return (null, null, DeviceWords.NotDebugBuild(Putting(relayed), app.Package, abi, built));
         }
         string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         string socket = DeviceSockets.Named("debug");
@@ -314,7 +321,7 @@ public static class DeviceLaunches
             {
                 if (await AndroidDevices.AdbAsync(app.Adb, app.On("push", local, remote), cancel) is { Succeeded: false } unpushed)
                 {
-                    return (null, null, $"Passenger's {(relayed ? "debug relay" : "inspector")} could not be copied to the device: {ChildResult.FirstLineOf(unpushed.Error + unpushed.Output)}");
+                    return (null, null, DeviceWords.NotCopied(Putting(relayed), ChildResult.FirstLineOf(unpushed.Error + unpushed.Output)));
                 }
             }
         }
@@ -331,7 +338,7 @@ public static class DeviceLaunches
         {
             // What went in before the step that failed comes out again, the build's environment put back.
             await EndAsync(app, placed, stop: false);
-            return (null, null, $"Passenger's {(relayed ? "debug relay" : "inspector")} could not be put in {app.Package}: {why}");
+            return (null, null, DeviceWords.NotPutIn(Putting(relayed), app.Package, why));
         }
         RelaySession? session = null;
         try
@@ -342,7 +349,7 @@ public static class DeviceLaunches
                 if (await ForwardAsync(app, socket) is not { } port)
                 {
                     await EndAsync(app, placed, stop: false);
-                    return (null, null, "adb could not forward a port to the debug relay");
+                    return (null, null, DeviceWords.NoRelayForward);
                 }
                 placed = placed with { Ports = [.. placed.Ports, port] };
                 session = new RelaySession($"127.0.0.1:{port}", port, token, app.Deployed(abi), abi, linked);
@@ -362,7 +369,7 @@ public static class DeviceLaunches
                 }
                 else
                 {
-                    inspector.Unreached("adb could not forward a port to Passenger's inspector in the app");
+                    inspector.Unreached(DeviceWords.NoInspectorForward);
                 }
             }
             if (handlers is not null)
@@ -384,7 +391,7 @@ public static class DeviceLaunches
         catch (OperationCanceledException)
         {
             // Stopped partway: what the device holds of the start comes out again, as where a step fails.
-            inspector?.Unreached("The start was stopped before Passenger's inspector was reached in the app");
+            inspector?.Unreached(DeviceWords.StoppedBeforeInspector);
             await EndAsync(app, placed, stop: false);
             throw;
         }
@@ -393,16 +400,19 @@ public static class DeviceLaunches
     /// <summary>Why the app's shell could not put in what a start staged (<see cref="AndroidApp.PutIn"/>), in the words of the
     /// step that failed; null where it put it all in. Its exit status and its errors say so, or, where the device's adb
     /// has no shell protocol and so mixes the errors into the output and always exits 0, the output names a step's failure.</summary>
-    private static string? Unput(ChildResult put)
+    private static Words? Unput(ChildResult put)
     {
         // adb's own notices of starting its server come on its errors too.
         string? said = Lines(put.Error).FirstOrDefault(l => !l.StartsWith("* daemon", StringComparison.Ordinal));
         string? failed = Lines(put.Output).FirstOrDefault(l => l.Contains("run-as:", StringComparison.Ordinal) || l.StartsWith("cp:", StringComparison.Ordinal)
             || l.StartsWith("mkdir:", StringComparison.Ordinal) || l.StartsWith("rm:", StringComparison.Ordinal) || l.Contains(": cd:", StringComparison.Ordinal));
-        return said ?? failed ?? (put.Succeeded ? null : ExitCodes.Said(put.ExitCode));
+        return said ?? failed ?? (put.Succeeded ? null : ExitCodes.Words(put.ExitCode));
 
         static string[] Lines(string words) => words.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
+
+    /// <summary>What a put is of, as <see cref="DeviceWords"/>' selects name it: the relay, else the inspector.</summary>
+    private static string Putting(bool relayed) => relayed ? "relay" : "inspector";
 
     /// <summary>A local port adb forwards to an abstract socket in the app, which the log names beside the socket, so a
     /// forward left behind is known by its start; null where it could not, adb's words in the log. Run to its end however

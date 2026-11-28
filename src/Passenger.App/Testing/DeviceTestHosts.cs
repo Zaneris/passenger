@@ -23,12 +23,12 @@ public sealed class DeviceTestHosts(Func<ProjectModel, KeptTarget?> targets, Fun
     private Dictionary<string, (KeptTarget? Target, IReadOnlyDictionary<string, string> Globals)> given = new(PathNames.Comparer);
 
     /// <summary>Each assembly's app made ready this run, by its path.</summary>
-    private Dictionary<string, Task<(DeviceTestApp? App, string? Problem)>> ready = new(StringComparer.Ordinal);
+    private Dictionary<string, Task<(DeviceTestApp? App, Words? Problem)>> ready = new(StringComparer.Ordinal);
 
-    private Action<string> say = _ => { };
+    private Action<Words> say = _ => { };
 
     /// <summary>A run of these test projects begins, each stage of an app's readying told to <paramref name="stage"/>.</summary>
-    public void Begin(IEnumerable<ProjectModel> projects, Action<string> stage)
+    public void Begin(IEnumerable<ProjectModel> projects, Action<Words> stage)
     {
         UiThread.Check();
         Dictionary<string, (KeptTarget?, IReadOnlyDictionary<string, string>)> now = new(PathNames.Comparer);
@@ -46,14 +46,14 @@ public sealed class DeviceTestHosts(Func<ProjectModel, KeptTarget?> targets, Fun
 
     /// <summary>The assembly's app made ready where its project runs, once this run however many hosts it starts; else why
     /// not, in words for the person.</summary>
-    public Task<(DeviceTestApp? App, string? Problem)> ReadyAsync(TestAssembly assembly, CancellationToken cancel)
+    public Task<(DeviceTestApp? App, Words? Problem)> ReadyAsync(TestAssembly assembly, CancellationToken cancel)
     {
         lock (gate)
         {
-            if (!ready.TryGetValue(assembly.Path, out Task<(DeviceTestApp?, string?)>? made))
+            if (!ready.TryGetValue(assembly.Path, out Task<(DeviceTestApp?, Words?)>? made))
             {
                 (KeptTarget? Target, IReadOnlyDictionary<string, string> Globals) its = given.GetValueOrDefault(assembly.Project.Path, (null, new Dictionary<string, string>()));
-                Action<string> stage = say;
+                Action<Words> stage = say;
                 ready[assembly.Path] = made = BackgroundWork.Run(() => ReadyCoreAsync(assembly, its.Target, its.Globals, stage, cancel), cancel);
             }
             return made;
@@ -64,8 +64,8 @@ public sealed class DeviceTestHosts(Func<ProjectModel, KeptTarget?> targets, Fun
     /// and Passenger's ends wait until it has ended there; null once the folder has ended, which starts nothing more.</summary>
     public Task<DeviceStart?> StartsOnDeviceAsync(string name, IDeviceApp app) => starts?.Invoke(name, app) ?? Task.FromResult<DeviceStart?>(null);
 
-    private async Task<(DeviceTestApp? App, string? Problem)> ReadyCoreAsync(TestAssembly assembly, KeptTarget? target, IReadOnlyDictionary<string, string> properties,
-        Action<string> stage, CancellationToken cancel)
+    private async Task<(DeviceTestApp? App, Words? Problem)> ReadyCoreAsync(TestAssembly assembly, KeptTarget? target, IReadOnlyDictionary<string, string> properties,
+        Action<Words> stage, CancellationToken cancel)
     {
         ProjectModel project = assembly.Project;
         TargetPlatform platform = DeviceTargets.PlatformOf(assembly.Framework) ?? TargetPlatform.Desktop;
@@ -74,22 +74,22 @@ public sealed class DeviceTestHosts(Func<ProjectModel, KeptTarget?> targets, Fun
         {
             if (!OperatingSystem.IsMacOS())
             {
-                return (null, LaunchWords.CannotRunHere(project.Name, Refusals.MacCatalystOnMacAlone).Shown);
+                return (null, LaunchWords.CannotRunHere(project.Name, Refusals.MacCatalystOnMacAlone));
             }
-            (LaunchPlan? opened, string? unopened) = await MacCatalystApps.ReadyAsync(plan with { MacCatalyst = new MacCatalystLaunch(assembly.Framework) }, properties, cancel);
+            (LaunchPlan? opened, Words? unopened) = await MacCatalystApps.ReadyAsync(plan with { MacCatalyst = new MacCatalystLaunch(assembly.Framework) }, properties, cancel);
             return opened?.MacCatalyst?.App is not null ? (new DeviceTestApp(opened, unseen), null) : (null, unopened);
         }
         if (target is not { Kind: not TargetKind.ThisMachine } chosen || chosen.Platform != platform)
         {
-            return (null, Refusals.NoRunTarget(project.Name).Shown);
+            return (null, Refusals.NoRunTarget(project.Name));
         }
-        (LaunchPlan? installed, string? uninstalled) = await DeviceLaunches.ReadyAsync(plan with { Device = new DeviceLaunch(chosen, assembly.Framework) }, properties, unseen,
+        (LaunchPlan? installed, Words? uninstalled) = await DeviceLaunches.ReadyAsync(plan with { Device = new DeviceLaunch(chosen, assembly.Framework) }, properties, unseen,
             stage, found => listed(project, platform, found), cancel, booted);
         return installed?.Device?.App switch
         {
             SimulatorApp or AndroidApp { Instrumentation.Length: > 0 } => (new DeviceTestApp(installed, unseen), null),
-            AndroidApp => (null, Refusals.NoInstrumentation(project.Name).Shown),
-            _ => (null, (uninstalled ?? Refusals.NotYetOn(chosen.Name)).Shown),
+            AndroidApp => (null, Refusals.NoInstrumentation(project.Name)),
+            _ => (null, uninstalled ?? Refusals.NotYetOn(chosen.Said)),
         };
     }
 }

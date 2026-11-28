@@ -1,4 +1,5 @@
 using Passenger.App.Debugging;
+using Passenger.Core;
 
 namespace Passenger.App.Run.Devices;
 
@@ -9,11 +10,11 @@ internal static class CarriedIn
 {
     /// <summary>The folder made where it is not, each folder made for it the user's alone, as macOS makes a container's own
     /// (a start may come before the app's first, and so before macOS has made its container); why not, or null.</summary>
-    public static string? Make(string folder)
+    public static Words? Make(string folder)
     {
         if (OperatingSystem.IsWindows())
         {
-            return "only a Mac runs an app whose files are carried in";
+            return DeviceWords.CarriedOnMacAlone;
         }
         try
         {
@@ -36,7 +37,7 @@ internal static class CarriedIn
     }
 
     /// <summary>The files copied into <paramref name="folder"/> by their names, the folder made where it is not; why not, or null.</summary>
-    public static string? Copy(string folder, IReadOnlyList<string> files)
+    public static Words? Copy(string folder, IReadOnlyList<string> files)
     {
         if (Make(folder) is { } unmade)
         {

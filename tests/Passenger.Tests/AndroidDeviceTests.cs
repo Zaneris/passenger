@@ -311,11 +311,11 @@ public sealed class AndroidDeviceTests
         DeviceStart inspected = new("AndroidApp", app);
         try
         {
-            (RelaySession? relay, string? unrelayed) = Ui.Await(debugged.PutRelayAsync(null, null, CancellationToken.None), "the relay's put into an app run-as does not know", Slow);
-            Assert.True(relay is null && unrelayed is not null && unrelayed.Contains($"run-as: unknown package: {Unknown}", StringComparison.Ordinal),
-                $"A Debug start whose relay could not go in was not refused in run-as's words, so it would wait for a relay that is not there: {unrelayed ?? "nothing said"}");
+            (RelaySession? relay, Words? unrelayed) = Ui.Await(debugged.PutRelayAsync(null, null, CancellationToken.None), "the relay's put into an app run-as does not know", Slow);
+            Assert.True(relay is null && unrelayed is not null && unrelayed.English.Contains($"run-as: unknown package: {Unknown}", StringComparison.Ordinal),
+                $"A Debug start whose relay could not go in was not refused in run-as's words, so it would wait for a relay that is not there: {unrelayed?.English ?? "nothing said"}");
             DeviceInspector inspector = new("passenger-inspector-test", "token", [inspectorFile], []);
-            string? uninspected = Ui.Await(inspected.PutInspectorAsync(inspector, CancellationToken.None), "the inspector's put into an app run-as does not know", Slow);
+            string? uninspected = Ui.Await(inspected.PutInspectorAsync(inspector, CancellationToken.None), "the inspector's put into an app run-as does not know", Slow)?.English;
             Assert.True(uninspected is not null && uninspected.Contains($"run-as: unknown package: {Unknown}", StringComparison.Ordinal),
                 $"A Run whose inspector could not go in did not say so in run-as's words: {uninspected ?? "nothing said"}");
             string staged = Adb(tools, serial, "shell", $"ls /data/local/tmp | grep -F passenger-{Unknown}-; true").Trim();
@@ -654,11 +654,11 @@ public sealed class AndroidDeviceTests
     /// workload lists it with, or a skip saying why there is none.</summary>
     private static (DeviceTarget Target, AndroidTools Tools) Listed(string project)
     {
-        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, string? problem) = Ui.Await(Waiting.Apart(() =>
+        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, Words? problem) = Ui.Await(Waiting.Apart(() =>
             AndroidDevices.ListAsync(project, "net11.0-android", new Dictionary<string, string>(), CancellationToken.None)), "the Android workload's devices", Slow);
         if (tools is null)
         {
-            Assert.Skip($"There is nothing to run on: {problem}");
+            Assert.Skip($"There is nothing to run on: {problem?.English}");
         }
         if (tools.Lacks is { } lacks)
         {

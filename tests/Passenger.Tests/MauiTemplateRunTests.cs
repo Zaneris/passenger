@@ -92,11 +92,11 @@ public sealed class MauiTemplateRunTests
                 $"The menu offers nothing of Android, neither a device or emulator nor what Android lacks here: {string.Join(" | ", offered)}");
             if (OperatingSystem.IsMacOS())
             {
-                Assert.Contains(DeviceTargets.Here(TargetPlatform.MacCatalyst).Shown, offered);
+                Assert.Contains(DeviceTargets.Here(TargetPlatform.MacCatalyst).Said.Shown, offered);
             }
             if (OperatingSystem.IsWindows())
             {
-                Assert.Contains(DeviceTargets.Here(TargetPlatform.Windows).Shown, offered);
+                Assert.Contains(DeviceTargets.Here(TargetPlatform.Windows).Said.Shown, offered);
             }
             menu.Close();
         }

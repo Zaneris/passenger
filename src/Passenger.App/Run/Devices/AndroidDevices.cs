@@ -27,12 +27,12 @@ public static class AndroidDevices
     /// first with no framework given: one given to a restore reaches the projects the app references, restoring them for
     /// the app's platform alone (a shared library of net11.0 as net11.0-android), which its install's build then finds
     /// without its own framework.</summary>
-    public static async Task<(IReadOnlyList<DeviceTarget> Targets, AndroidTools? Tools, string? Problem)> ListAsync(string project, string framework,
+    public static async Task<(IReadOnlyList<DeviceTarget> Targets, AndroidTools? Tools, Words? Problem)> ListAsync(string project, string framework,
         IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
     {
         if (await AndroidHosts.UnbuiltAsync(Path.GetDirectoryName(project)!) is { } host)
         {
-            return ([], null, Refusals.AndroidBuiltElsewhere(host).Shown);
+            return ([], null, Refusals.AndroidBuiltElsewhere(host));
         }
         MSBuildAnswer listed = await MSBuildQuestions.AskAsync(project, null, globals, new MSBuildQuestion([MSBuildNames.Restore]), cancel);
         if (listed.Succeeded)
@@ -90,16 +90,16 @@ public static class AndroidDevices
     }
 
     /// <summary>The targets and the SDK's tools a listing answered, or why it listed none, in words for the person.</summary>
-    private static (IReadOnlyList<DeviceTarget> Targets, AndroidTools? Tools, string? Problem) Listed(MSBuildAnswer listed)
+    private static (IReadOnlyList<DeviceTarget> Targets, AndroidTools? Tools, Words? Problem) Listed(MSBuildAnswer listed)
     {
         if (!listed.Succeeded)
         {
             return ([], null, (DeviceTargets.AndroidPlatformLacked(listed.Said.Output + "\n" + listed.Said.Error) is { } package
-                ? Refusals.NoAndroidPlatform(package) : Refusals.NoAndroid(ProblemOf(listed.Said))).Shown);
+                ? Refusals.NoAndroidPlatform(package) : Refusals.NoAndroid(ProblemOf(listed.Said))));
         }
         if (!listed.Answered)
         {
-            return ([], null, $"The Android workload's list of devices could not be read: {listed.Said.FirstLine}");
+            return ([], null, DeviceWords.AndroidListUnread(listed.Said.FirstLine));
         }
         string? sdk = listed.Property(MSBuildNames.AndroidSdkDirectory);
         string? lacks = PlatformLacked(sdk, listed.Property(MSBuildNames.TargetPlatformVersion));
@@ -129,7 +129,7 @@ public static class AndroidDevices
     private static string Tool(string folder, string name) => Path.Combine(folder, OperatingSystem.IsWindows() ? name + ".exe" : name);
 
     /// <summary>What a failed MSBuild says first: its first error, else its first line.</summary>
-    internal static string ProblemOf(ChildResult failed)
+    internal static Words ProblemOf(ChildResult failed)
     {
         string words = failed.Output + "\n" + failed.Error;
         string? error = words.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Contains(": error ", StringComparison.Ordinal));
@@ -140,12 +140,12 @@ public static class AndroidDevices
             int place = message.LastIndexOf(" [", StringComparison.Ordinal);
             return place > 0 ? message[..place] : message;
         }
-        return ChildResult.FirstLineOf(words) is { Length: > 0 } first ? first : $"MSBuild ended with {ExitCodes.Said(failed.ExitCode)}";
+        return ChildResult.FirstLineOf(words) is { Length: > 0 } first ? first : DeviceWords.MSBuildEnded(ExitCodes.Words(failed.ExitCode));
     }
 
     /// <summary>Starts an emulator of an AVD and waits until its system has booted: with no window where nobody sees the
     /// Passenger starting it. Its serial once booted, else why not.</summary>
-    public static async Task<(string? Serial, string? Problem)> BootAsync(AndroidTools tools, string avd, bool unseen, Action<string> say, CancellationToken cancel)
+    public static async Task<(string? Serial, Words? Problem)> BootAsync(AndroidTools tools, string avd, bool unseen, Action<Words> say, CancellationToken cancel)
     {
         List<string> arguments = ["-avd", avd];
         if (unseen)
@@ -160,7 +160,7 @@ public static class AndroidDevices
         List<string> heard = [];
         Task hearing = ChildProcesses.Hear(emulator, line => Heard(heard, line), line => Heard(heard, line));
         IdeErrors.Observe(hearing);
-        say($"Starting the emulator {avd}…");
+        say(DeviceWords.StartingEmulator(avd));
         Stopwatch waited = Stopwatch.StartNew();
         string? serial = null;
         while (waited.Elapsed < BootLimit)
@@ -170,7 +170,7 @@ public static class AndroidDevices
             {
                 lock (heard)
                 {
-                    return (null, $"The emulator {avd} ended as it started{(heard.Count > 0 ? ": " + heard[^1] : string.Empty)}");
+                    return (null, heard.Count > 0 ? DeviceWords.EmulatorEndedSaying(avd, heard[^1]) : DeviceWords.EmulatorEnded(avd));
                 }
             }
             serial ??= await SerialOfAsync(tools, avd, cancel);
@@ -180,7 +180,7 @@ public static class AndroidDevices
             }
             await Task.Delay(TimeSpan.FromSeconds(1), cancel);
         }
-        return (null, $"The emulator {avd} did not finish starting in {Durations.Said(BootLimit)}");
+        return (null, DeviceWords.EmulatorSlow(avd, Durations.Words(BootLimit)));
 
         static void Heard(List<string> heard, string line)
         {
@@ -218,7 +218,7 @@ public static class AndroidDevices
     /// <summary>Installs the built app on a device (<c>DeployToDevice</c>, no build of its own) and reads how it starts
     /// there, run by the workload's adb that the device's listing found (<see cref="AndroidTools.Adb"/>). The app's start,
     /// or why not.</summary>
-    public static async Task<(AndroidApp? App, string? Problem)> DeployAsync(string project, string framework, string serial, string adb,
+    public static async Task<(AndroidApp? App, Words? Problem)> DeployAsync(string project, string framework, string serial, string adb,
         IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
     {
         await ServeAsync(adb, cancel);
@@ -234,6 +234,6 @@ public static class AndroidDevices
         }
         return deployed.Answered
             ? AndroidApp.Read(deployed, serial, adb, Path.GetDirectoryName(project)!)
-            : (null, $"MSBuild did not say how the app starts: {deployed.Said.FirstLine}");
+            : (null, DeviceWords.NoStartSaid(deployed.Said.FirstLine));
     }
 }

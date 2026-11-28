@@ -19,7 +19,7 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>Why the last listing of the project's targets found none, where it could not list them.</summary>
-    private string? targetsUnlisted;
+    private Words? targetsUnlisted;
 
     private void AddRunTargets()
     {
@@ -71,12 +71,12 @@ public partial class MainWindow
         }
         KeptTarget? chosen = session.Targets.InForce(project);
         DeviceTarget? found = session.Targets.Found(project);
-        string? gone = session.Targets.WasListed(project) ? DeviceTargets.Gone(chosen, session.Targets.Listed(project), project.Name) : null;
-        ShownWords.Set(RunTargetName, TextBlock.TextProperty, (found?.Shown ?? chosen?.Name) is { } named ? Words.Verbatim(named) : LaunchWords.ChooseDevice);
+        Words? gone = session.Targets.WasListed(project) ? DeviceTargets.Gone(chosen, session.Targets.Listed(project), project.Name) : null;
+        ShownWords.Set(RunTargetName, TextBlock.TextProperty, found?.Said ?? chosen?.Said ?? LaunchWords.ChooseDevice);
         string? tied = chosen is not null && session.Configurations.Chosen is { LaunchProfile.Length: 0 }
             ? DeviceTargets.ProfileFor(Run.LaunchProfile.Read(project), chosen.Platform)?.Name : null;
         ShownWords.Set(RunTargetButton, ToolTip.TipProperty, gone ?? (chosen is null ? Refusals.NoRunTarget(project.Name)
-            : tied is null ? LaunchWords.RunsOnTarget(project.Name, chosen.Name) : LaunchWords.RunsOnTargetWith(project.Name, chosen.Name, tied)));
+            : tied is null ? LaunchWords.RunsOnTarget(project.Name, chosen.Said) : LaunchWords.RunsOnTargetWith(project.Name, chosen.Said, tied)));
     }
 
     private void OnRunTargetClicked(object? sender, RoutedEventArgs e) => Request(A.ChooseRunTarget);
@@ -120,23 +120,23 @@ public partial class MainWindow
         {
             found.Add(DeviceTargets.Here(TargetPlatform.Desktop));
         }
-        List<string> problems = [];
+        List<Words> problems = [];
         Dictionary<string, string> globals = ProjectModels.Properties(listing.Workspace, project);
         if (DeviceTargets.FrameworkFor(project.TargetFrameworks, TargetPlatform.Android) is { } android)
         {
-            (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, string? unlisted) =
+            (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, Words? unlisted) =
                 await BackgroundWork.Run(() => AndroidDevices.ListAsync(project.Path, android, globals, CancellationToken.None));
             found.AddRange(targets);
             if ((tools is null ? unlisted : tools.Lacks is { } lacks ? Refusals.NoAndroidPlatform(lacks)
                 : targets.Count == 0 ? Refusals.NoAndroidTarget(tools.AvdManager) : null) is { } problem)
             {
-                problems.Add(problem.Shown);
+                problems.Add(problem);
             }
         }
         // iOS's simulators run only on a Mac: elsewhere an iOS head is passed over unsaid, as its build is.
         if (OperatingSystem.IsMacOS() && DeviceTargets.FrameworkFor(project.TargetFrameworks, TargetPlatform.Ios) is { } ios)
         {
-            (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, string? unlisted) =
+            (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, Words? unlisted) =
                 await BackgroundWork.Run(() => AppleSimulators.ListAsync(project.Path, ios, globals, CancellationToken.None));
             found.AddRange(targets);
             if (tools is null && unlisted is not null)
@@ -146,7 +146,7 @@ public partial class MainWindow
         }
         if (session == listing && !listing.IsEnded)
         {
-            targetsUnlisted = problems.Count > 0 ? string.Join("; ", problems) : null;
+            targetsUnlisted = problems.Count > 0 ? problems.Aggregate(Clauses.Then) : null;
             listing.Targets.List(project, found);
         }
     }
@@ -158,7 +158,7 @@ public partial class MainWindow
         KeptTarget? chosen = session.Targets.InForce(project);
         foreach (DeviceTarget target in session.Targets.Listed(project))
         {
-            menu.Items.Add(MenuChoice.Of(target.Shown, chosen?.Platform == target.Platform && chosen.Key == target.Key, () => ChooseRunTarget(project, target)));
+            menu.Items.Add(MenuChoice.Of(target.Said, chosen?.Platform == target.Platform && chosen.Key == target.Key, () => ChooseRunTarget(project, target)));
         }
         if (targetsUnlisted is { } unlisted)
         {
@@ -196,7 +196,7 @@ public partial class MainWindow
             session.Frameworks.Choose(project, framework);
         }
         Say(target.Running || target.Kind is not (TargetKind.Emulator or TargetKind.Simulator)
-            ? LaunchWords.RunsOnTarget(project.Name, target.Name) : LaunchWords.RunsOnStartedTarget(project.Name, target.Name));
+            ? LaunchWords.RunsOnTarget(project.Name, target.Said) : LaunchWords.RunsOnStartedTarget(project.Name, target.Said));
     }
 
     /// <summary>Choose Where It Runs for an agent, which no menu reaches: the project's targets listed again, of the chosen
@@ -224,8 +224,8 @@ public partial class MainWindow
         await ListRunTargetsAsync(project);
         IReadOnlyList<DeviceTarget> listed = session.Targets.Listed(project);
         // What a platform lacks is said after what is listed, as the menu says it with them.
-        string offered = (listed.Count == 0 ? targetsUnlisted ?? Refusals.NoTargets
-            : Plural.Listed([.. listed.Select(t => t.Shown)]) + (targetsUnlisted is { } lacking ? $"; {lacking}" : string.Empty)).Shown;
+        Words targets = Plural.Listed([.. listed.Select(t => t.Said)]);
+        string offered = (listed.Count == 0 ? targetsUnlisted ?? Refusals.NoTargets : targetsUnlisted is { } lacking ? Clauses.Then(targets, lacking) : targets).English;
         if (input is not { Length: > 0 } wanted)
         {
             return $"{project.Name} runs on {session.Targets.InForce(project)?.Name ?? "nothing chosen yet"}; it can run on {offered}";
@@ -234,6 +234,6 @@ public partial class MainWindow
             || t.Avd is { } avd && avd.Equals(wanted, StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"{project.Name} cannot run on {wanted}: it can run on {offered}");
         ChooseRunTarget(project, target);
-        return $"{project.Name} runs on {target.Name}{(targetsUnlisted is { } unlisted ? $"; {unlisted}" : string.Empty)}";
+        return $"{project.Name} runs on {target.Name}{(targetsUnlisted is { } unlisted ? $"; {unlisted.English}" : string.Empty)}";
     }
 }

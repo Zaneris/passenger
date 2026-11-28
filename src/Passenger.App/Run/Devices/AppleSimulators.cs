@@ -63,12 +63,12 @@ public static class AppleSimulators
     /// <summary>The project's iOS targets and the Xcode its workload builds with, or why none could be listed (no Mac, no
     /// workload, no Xcode) in words for the person. The project is restored first with no framework given, as Android's
     /// listing is.</summary>
-    public static async Task<(IReadOnlyList<DeviceTarget> Targets, AppleTools? Tools, string? Problem)> ListAsync(string project, string framework,
+    public static async Task<(IReadOnlyList<DeviceTarget> Targets, AppleTools? Tools, Words? Problem)> ListAsync(string project, string framework,
         IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
     {
         if (!OperatingSystem.IsMacOS())
         {
-            return ([], null, Refusals.IosOnMacAlone.Shown);
+            return ([], null, Refusals.IosOnMacAlone);
         }
         MSBuildAnswer listed = await MSBuildQuestions.AskAsync(project, null, globals, new MSBuildQuestion([MSBuildNames.Restore]), cancel);
         if (listed.Succeeded)
@@ -81,15 +81,15 @@ public static class AppleSimulators
         }
         if (!listed.Succeeded)
         {
-            return ([], null, Refusals.NoIos(AndroidDevices.ProblemOf(listed.Said)).Shown);
+            return ([], null, Refusals.NoIos(AndroidDevices.ProblemOf(listed.Said)));
         }
         if (!listed.Answered)
         {
-            return ([], null, $"The iOS workload's list of simulators could not be read: {listed.Said.FirstLine}");
+            return ([], null, DeviceWords.IosListUnread(listed.Said.FirstLine));
         }
         if (listed.Property(MSBuildNames.SdkDevPath) is not { Length: > 0 } developer || !File.Exists(new AppleTools(developer).Simctl))
         {
-            return ([], null, Refusals.NoIos(LaunchWords.NoXcodeSimctl).Shown);
+            return ([], null, Refusals.NoIos(LaunchWords.NoXcodeSimctl));
         }
         return (DeviceTargets.Parse(TargetPlatform.Ios, listed), new AppleTools(PathNames.Canonical(developer)), null);
     }
@@ -97,9 +97,9 @@ public static class AppleSimulators
     /// <summary>Boots a shut-down simulator and waits until its system has started, opening no window of it (its window is
     /// <see cref="ShowAsync"/>'s). Null once booted, else why not. Another boot of it landing between the look that found it shut
     /// down and this one's request, which simctl then refuses, is waited for as this one would have been.</summary>
-    public static async Task<string?> BootAsync(AppleTools tools, DeviceTarget simulator, Action<string> say, CancellationToken cancel)
+    public static async Task<Words?> BootAsync(AppleTools tools, DeviceTarget simulator, Action<Words> say, CancellationToken cancel)
     {
-        say($"Starting the simulator {simulator.Name}…");
+        say(DeviceWords.StartingSimulator(simulator.Name));
         Deadline limit = Deadline.In(BootLimit);
         try
         {
@@ -111,16 +111,16 @@ public static class AppleSimulators
             }
             if (await StateAsync(tools.Simctl, simulator.Id, cancel) is not (BootingState or BootedState))
             {
-                return $"The simulator {simulator.Name} did not start: {booted.Said}";
+                return DeviceWords.SimulatorNotStarted(simulator.Name, booted.Worded);
             }
             IdeLog.Write(IdeLog.Ide, $"The simulator {simulator.Id} was booted by another as a start booted it: its boot is waited for ({booted.Said})");
             // Without -b, bootstatus waits for the boot under way, or says at once that it has ended.
             ChildResult waited = await ChildProcesses.RunAsync(ChildProcesses.Command(tools.Simctl, ["bootstatus", simulator.Id]), limit: limit.Left, cancel: cancel);
-            return waited.Succeeded ? null : $"The simulator {simulator.Name} did not start: {waited.Said}";
+            return waited.Succeeded ? null : DeviceWords.SimulatorNotStarted(simulator.Name, waited.Worded);
         }
         catch (TimeoutException)
         {
-            return $"The simulator {simulator.Name} did not finish starting in {Durations.Said(BootLimit)}";
+            return DeviceWords.SimulatorSlow(simulator.Name, Durations.Words(BootLimit));
         }
     }
 
@@ -141,7 +141,7 @@ public static class AppleSimulators
 
     /// <summary>The app the project's build made for a simulator, its bundle and identifier as its workload reads them
     /// (<c>_ReadAppManifest</c>, no build of its own): the app, or why not.</summary>
-    public static async Task<(SimulatorBuild? Built, string? Problem)> ReadBuildAsync(string project, string framework, IReadOnlyDictionary<string, string> globals,
+    public static async Task<(SimulatorBuild? Built, Words? Problem)> ReadBuildAsync(string project, string framework, IReadOnlyDictionary<string, string> globals,
         CancellationToken cancel)
     {
         MSBuildAnswer read = await MSBuildQuestions.AskAsync(project, framework, globals, new MSBuildQuestion([MSBuildNames.ReadAppManifest])
@@ -156,12 +156,12 @@ public static class AppleSimulators
         string relative = read.Property(MSBuildNames.AppBundlePath) ?? string.Empty;
         if (identifier.Length == 0 || relative.Length == 0)
         {
-            return (null, $"The iOS workload did not say which app it built: {read.Said.FirstLine}");
+            return (null, DeviceWords.NoAppBuiltSaid(read.Said.FirstLine));
         }
         string bundle = Path.TrimEndingDirectorySeparator(Path.GetFullPath(relative.Replace('\\', '/'), Path.GetDirectoryName(project)!));
         if (!Directory.Exists(bundle))
         {
-            return (null, $"{Path.GetFileName(bundle)} is not built ({bundle})");
+            return (null, DeviceWords.NotBuilt(Path.GetFileName(bundle), bundle));
         }
         return (new SimulatorBuild(identifier, PathNames.Canonical(bundle), read.Property(MSBuildNames.RuntimeIdentifier) ?? string.Empty), null);
     }
@@ -169,12 +169,12 @@ public static class AppleSimulators
     /// <summary>Installs the built app on a booted simulator: the app, or why not. The install is waited for as long as it
     /// goes, as an Android device's is, the start's Stop ending it: the first of a boot starts the simulator's install
     /// services, which takes seconds on an idle Mac and minutes on a loaded one.</summary>
-    public static async Task<(SimulatorApp? App, string? Problem)> InstallAsync(SimulatorBuild built, string udid, AppleTools tools, CancellationToken cancel)
+    public static async Task<(SimulatorApp? App, Words? Problem)> InstallAsync(SimulatorBuild built, string udid, AppleTools tools, CancellationToken cancel)
     {
         ChildResult installed = await ChildProcesses.RunAsync(ChildProcesses.Command(tools.Simctl, ["install", udid, built.Bundle]), cancel: cancel);
         if (!installed.Succeeded)
         {
-            return (null, installed.Said);
+            return (null, installed.Worded);
         }
         try
         {
@@ -184,11 +184,11 @@ public static class AppleSimulators
                 {
                     Carried = Path.Combine(container, "tmp", "passenger"),
                 }, null)
-                : (null, $"simctl did not say where its data container is: {data.Said}");
+                : (null, DeviceWords.NoDataContainer(data.Worded));
         }
         catch (TimeoutException)
         {
-            return (null, $"simctl did not say where its data container is in {Durations.Said(SimctlLimit)}");
+            return (null, DeviceWords.NoDataContainerIn(Durations.Words(SimctlLimit)));
         }
     }
 
@@ -203,7 +203,7 @@ public static class AppleSimulators
 
     /// <summary>Opens a booted simulator's window in the background where someone sees this Passenger (<see cref="WindowOpening"/>):
     /// null once opened, or where nothing is to open; else why not, in words for the Run console, as a run goes on without it.</summary>
-    public static async Task<string?> ShowAsync(AppleTools tools, DeviceTarget simulator, bool unseen, CancellationToken cancel)
+    public static async Task<Words?> ShowAsync(AppleTools tools, DeviceTarget simulator, bool unseen, CancellationToken cancel)
     {
         if (WindowOpening(unseen, Directory.Exists(tools.SimulatorApp) ? tools.SimulatorApp : null, simulator.Id) is not { } opening)
         {
@@ -212,11 +212,11 @@ public static class AppleSimulators
         try
         {
             ChildResult opened = await ChildProcesses.RunAsync(ChildProcesses.Command(Open, opening), limit: OpenLimit, cancel: cancel);
-            return opened.Succeeded ? null : $"The window of the simulator {simulator.Name} did not open: {opened.Said}";
+            return opened.Succeeded ? null : DeviceWords.WindowNotOpened(simulator.Name, opened.Worded);
         }
         catch (TimeoutException)
         {
-            return $"The window of the simulator {simulator.Name} did not open in {Durations.Said(OpenLimit)}";
+            return DeviceWords.WindowNotOpenedIn(simulator.Name, Durations.Words(OpenLimit));
         }
     }
 

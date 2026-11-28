@@ -45,7 +45,7 @@ public sealed class MauiCatalystTests : McpRig
         try
         {
             Chosen(window);
-            Assert.Equal(DeviceTargets.Here(TargetPlatform.MacCatalyst).Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
+            Assert.Equal(DeviceTargets.Here(TargetPlatform.MacCatalyst).Said.Shown, window.FindControl<TextBlock>("RunTargetName")!.Text);
             Ui.Launched(window, window.RunAsync(), "the Mac Catalyst head's build and its opening with Hot Reload", Slow);
             Ui.WaitFor(() => window.Session.RunApp is { State: LiveAppState.Connected } && window.Debugger.Running.Count == 1,
                 () => $"the app's inspector to connect and the debugger to attach for Hot Reload; the inspector is {window.Session.RunApp?.State.ToString() ?? "not made"} "
@@ -287,7 +287,7 @@ public sealed class MauiCatalystTests : McpRig
                 () => $"the stop at the breakpoint in MainPage's constructor with its locals; the debugger is {window.Debugger.Session?.State.ToString() ?? "not debugging"}: "
                     + $"{Ui.Said(window)}\n{Console(window)}", Slow);
             Assert.Contains("Content = (null)", Shown(window, "this"), StringComparison.Ordinal);
-            Assert.True(Console(window).Contains(MacCatalystApp.Trimmed(MauiApp.Name), StringComparison.Ordinal),
+            Assert.True(Console(window).Contains(MacCatalystApp.Trimmed(MauiApp.Name).English, StringComparison.Ordinal),
                 $"The Debug console did not say the trimmed app takes no inspector or update handlers' hook:\n{Console(window)}");
             MacCatalystApp opened = window.Debugger.Tabs.Select(t => t.Plan?.MacCatalyst?.App).LastOrDefault(a => a is not null)
                 ?? throw new Xunit.Sdk.XunitException("The session's plan opens no Mac Catalyst app");

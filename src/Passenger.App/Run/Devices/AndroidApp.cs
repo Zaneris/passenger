@@ -38,7 +38,7 @@ public sealed partial record AndroidApp(string Serial, string Adb, string Packag
     /// <summary>The app's start as MSBuild answered <see cref="Properties"/> after <c>ComputeRunArguments</c>, run on the
     /// device by <paramref name="adb"/>: its launcher activity, else the instrumentation the workload starts in its place;
     /// why not where it has neither.</summary>
-    public static (AndroidApp? App, string? Problem) Read(MSBuildAnswer said, string serial, string adb, string projectFolder)
+    public static (AndroidApp? App, Words? Problem) Read(MSBuildAnswer said, string serial, string adb, string projectFolder)
     {
         string package = said.Property(MSBuildNames.AndroidPackage) ?? string.Empty;
         string activity = said.Property(MSBuildNames.AndroidLaunchActivity) ?? string.Empty;
@@ -46,11 +46,11 @@ public sealed partial record AndroidApp(string Serial, string Adb, string Packag
         string intermediate = said.Property(MSBuildNames.IntermediateOutputPath) ?? string.Empty;
         if (package.Length == 0)
         {
-            return (null, "The Android workload did not say which package it installed");
+            return (null, DeviceWords.NoPackageSaid);
         }
         if (activity.Length == 0 && instrumentation.Length == 0)
         {
-            return (null, $"{package} has no launcher activity to start");
+            return (null, DeviceWords.NoLauncherActivity(package));
         }
         string folder = Path.DirectorySeparatorChar == '\\' ? intermediate : intermediate.Replace('\\', '/');
         return (new AndroidApp(serial, adb, package, activity, PathNames.Canonical(Path.Combine(projectFolder, folder))) { Instrumentation = instrumentation }, null);
