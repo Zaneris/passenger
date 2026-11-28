@@ -1827,6 +1827,14 @@
     <value>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</value>
     <comment>An agent's act in Godot's editor whose addon is older than one that takes it.</comment>
   </data>
+  <data name="GodotSolutionNamesNone" xml:space="preserve">
+    <value>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: make one there that names it (dotnet new sln, then dotnet sln add {project})</value>
+    <comment>A Godot game's C# export, from Godot 4.6, where no solution in the folder Godot looks in (project.godot's dotnet/project/solution_directory) names the game's C# project: Godot's export would build and carry none of its C#.</comment>
+  </data>
+  <data name="GodotSolutionNotIn" xml:space="preserve">
+    <value>Godot {version} carries a game's C# in an export only where {folder} holds {name}.sln, and it does not: make it there, naming {project} (dotnet new sln --format sln --name {name}, then dotnet sln add {project})</value>
+    <comment>A Godot game's C# export, before Godot 4.6, where the folder Godot looks in (project.godot's dotnet/project/solution_directory) holds no solution of the game's C# name: Godot's export would build and carry none of its C#.</comment>
+  </data>
   <data name="DotnetFormatFailedSaying" xml:space="preserve">
     <value>dotnet format failed (exit code {exit}): {said}</value>
     <comment>dotnet format, Settings' C# formatter, ended with an exit code other than 0, saying why.</comment>

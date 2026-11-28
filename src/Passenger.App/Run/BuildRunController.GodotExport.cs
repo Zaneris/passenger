@@ -52,11 +52,26 @@ public sealed record GodotExportPlan(string Program, IReadOnlyList<string> Argum
             arguments.Add(GodotExecutables.Headless);
         }
         arguments.AddRange(["--path", request.Folder, request.Debug ? "--export-debug" : "--export-release", preset.Name, output]);
+        GodotEditorDotnet.Given builds = BuildsOf(found, request.Folder, scripts, folders);
         return (new GodotExportPlan(found.Executable, arguments, output, GodotExports.Missing(preset, request.Debug, templates, File.Exists, request.Folder), templates, version)
         {
-            Builds = BuildsOf(found, request.Folder, scripts, folders),
+            Builds = builds,
+            Unbuilt = UnbuiltOf(found, request.Folder, scripts, builds),
         }, null);
     }
+
+    /// <summary>Why the export would build and carry none of a C# game's C#: the want of the solution Godot takes it from, or
+    /// its editor's (<see cref="Builds"/>); null where it would, and for a game of GDScript alone.</summary>
+    public Words? Unbuilt { get; init; }
+
+    /// <summary>Why Godot's export of the project in <paramref name="folder"/> would build and carry none of its C#: no
+    /// solution Godot takes the game's C# from (<see cref="GodotProject.SolutionTaken"/>), the game's own to put right, else
+    /// its editor's builds failing, as <paramref name="builds"/> says them (<see cref="BuildsOf"/>); null for one of GDScript
+    /// alone (<paramref name="scripts"/>). Reads the disk.</summary>
+    public static Words? UnbuiltOf(GodotFound found, string folder, bool scripts, GodotEditorDotnet.Given builds) =>
+        scripts ? null
+        : GodotProject.Read(folder) is { } game && game.SolutionTaken(GodotExecutables.FindsSolutionByProject(found.Version)) is null ? Refusals.GodotSolutionMissing(game, found.Version)
+        : builds.WhyNot;
 
     /// <summary>What the Godot found's editor needs for its build of the project in <paramref name="folder"/>, which a C# game's
     /// export publishes through, the Godot user folders given over its environment; nothing for one of GDScript alone
@@ -73,7 +88,7 @@ public sealed record GodotExportPlan(string Program, IReadOnlyList<string> Argum
 public sealed partial class BuildRunController
 {
     /// <summary>Exports a preset as Publish of a Godot project does; says how it ended once it has, an export never said to
-    /// have succeeded unless Godot ended well and the game is there.</summary>
+    /// have succeeded unless Godot ended well, carrying the game's C#, and the game is there.</summary>
     public async Task<BuildOutcome> ExportGodotAsync(GodotExportRequest request, CancellationToken cancel = default)
     {
         UiThread.Check();
@@ -105,7 +120,7 @@ public sealed partial class BuildRunController
             {
                 return Refused(why!);
             }
-            if (plan.Builds.WhyNot is { } unbuilt)
+            if (plan.Unbuilt is { } unbuilt)
             {
                 return Refused(BuildWords.CannotExport(request.Preset, unbuilt));
             }
@@ -178,23 +193,30 @@ public sealed partial class BuildRunController
         BuildOutcome Refused(Words why) => Said(new BuildOutcome(BuildStatus.Refused, why));
     }
 
-    /// <summary>How an export ended: the game there once Godot ended well, else what Godot said first of its failure.</summary>
+    /// <summary>How an export ended: the game there once Godot ended well with the game's C# in it, else what Godot said first
+    /// of its failure.</summary>
     private BuildOutcome Exported(GodotExportRequest request, GodotExportPlan plan, int code, bool stopped)
     {
         if (stopped)
         {
             return new BuildOutcome(BuildStatus.Stopped, BuildWords.ExportOfStopped(request.Preset));
         }
-        if (code == 0 && (File.Exists(plan.Output) || Directory.Exists(plan.Output)))
+        string[] said = [.. session.Runner.Shown().ToString().Split('\n').Select(l => l.Trim())];
+        string? unbuilt = said.FirstOrDefault(l => l.StartsWith(CSharpUnexported, StringComparison.Ordinal));
+        if (code == 0 && unbuilt is null && (File.Exists(plan.Output) || Directory.Exists(plan.Output)))
         {
             string landed = PathNames.Canonical(plan.Output);
             parts.Views.Run.Append($"Exported {request.Preset} to {landed}\n");
             return new BuildOutcome(BuildStatus.Succeeded, BuildWords.Exported(request.Preset, PathNames.Shown(landed, session.Folder))) { Published = Path.GetDirectoryName(landed) };
         }
-        string? first = session.Runner.Shown().ToString().Split('\n').Select(l => l.Trim()).FirstOrDefault(l => GodotConsoleFold.IsHeader(l) && !l.Contains("no default was given", StringComparison.Ordinal));
-        Words ended = code == 0 ? BuildWords.GodotWroteNothing(PathNames.Shown(plan.Output, session.Folder)) : ExitCodes.Words(code);
+        string? first = unbuilt ?? said.FirstOrDefault(l => GodotConsoleFold.IsHeader(l) && !l.Contains("no default was given", StringComparison.Ordinal));
+        Words ended = code != 0 ? ExitCodes.Words(code) : unbuilt is not null ? BuildWords.GodotLeftOutCSharp : BuildWords.GodotWroteNothing(PathNames.Shown(plan.Output, session.Folder));
         return new BuildOutcome(BuildStatus.Failed, first is null ? BuildWords.ExportFailed(request.Preset, ended) : BuildWords.ExportFailedSaying(request.Preset, ended, first));
     }
+
+    /// <summary>How Godot's export begins its error for any failure of the game's C# (no solution, a build that failed), after
+    /// which it writes the game without it and ends well.</summary>
+    private const string CSharpUnexported = "ERROR: Export .NET Project:";
 
     /// <summary>Godot's word of a stage of its work ("[  25% ] export | Making PKG"), its share done and its words.</summary>
     [GeneratedRegex(@"^\[\s*(?<done>\d+)% \]\s+\S+\s+\|\s+(?<words>.+)$")]

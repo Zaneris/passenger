@@ -14,9 +14,9 @@ namespace Passenger.Tests;
 /// for this system; with the archive <see cref="TemplatesVariable"/> names, Install Templates… installs those the
 /// preset takes from it, through the dialog, into a Godot user folder of the test's own (deleted after), and Export
 /// writes the game where the preset says, Godot's output in the Run window; a C# game's export publishes its .NET
-/// project for the preset's runtime, the runtime pack from a feed of the test's own, never nuget.org. Godot runs
-/// headless; without a Godot 4 (a .NET build for C#), or without the archive, each test skips saying why. Godot runs,
-/// so alone.</summary>
+/// project for the preset's runtime, the runtime pack from a feed of the test's own, never nuget.org, and one Godot
+/// would carry none of the C# of is refused first. Godot runs headless; without a Godot 4's .NET build, or without the
+/// archive, each step skips saying why. Godot runs, so alone.</summary>
 [Collection(Alone.Name)]
 [AboutMacOS]
 public sealed class GodotExportTests
@@ -42,10 +42,13 @@ public sealed class GodotExportTests
     internal static string DebugTemplate => OperatingSystem.IsMacOS() ? "macos.zip" : OperatingSystem.IsWindows() ? $"windows_debug_{Arch}.exe" : $"linux_debug.{Arch}";
 
     /// <summary>Export installs the templates its preset takes from an archive, writes the game where the preset says
-    /// and publishes a C# game, refusing what Godot's editor would build none of.</summary>
+    /// and publishes a C# game, refusing one whose export would build or carry none of its C#.</summary>
     [AvaloniaFact]
     public void A_games_export_takes_its_templates_and_publishes_as_godot_would()
     {
+        Flow.Step(nameof(A_csharp_games_export_with_no_solution_godot_takes_its_csharp_from_is_refused_in_the_dialog_as_it_opens),
+            A_csharp_games_export_with_no_solution_godot_takes_its_csharp_from_is_refused_in_the_dialog_as_it_opens);
+        OpenWindows.CloseAll();
         Flow.Step(nameof(Templates_installed_from_an_archive_through_the_dialog_let_Export_write_the_game_where_the_preset_says),
             Templates_installed_from_an_archive_through_the_dialog_let_Export_write_the_game_where_the_preset_says);
         OpenWindows.CloseAll();
@@ -162,6 +165,43 @@ public sealed class GodotExportTests
 
             BuildOutcome refused = Ui.Await(window.Builds.ExportGodotAsync(new GodotExportRequest(PathNames.Canonical(folder), Preset)), "the export refused");
             Assert.True(refused.Status == BuildStatus.Refused && refused.Message.English == dialog.Problem, $"An export Godot would build none of ended {refused.Status}: {refused.Message}");
+        }
+        finally
+        {
+            window.Close();
+            Directory.Delete(Path.Combine(folder, "..", Path.GetFileName(folder) + "-home"), recursive: true);
+        }
+    }
+
+    /// <summary>A C# game with no solution Godot takes its C# from (none in its folder), which Godot would export without
+    /// the game's C# and end well: the Export dialog says why and what to do as it opens and greys Export, with no template
+    /// installed, in the words an export asked for anyway is refused with, whatever .NET Godot's editor builds with; with the
+    /// solution Godot's editor makes beside it, the dialog asks only for the templates where that editor builds here.</summary>
+    private void A_csharp_games_export_with_no_solution_godot_takes_its_csharp_from_is_refused_in_the_dialog_as_it_opens()
+    {
+        Assert.SkipWhen(Godot is not { WhyNot: null, Version: not null, Packages: not null },
+            Godot is null ? "No Godot was found (GODOT, the PATH, Applications): install Godot 4's .NET build to run this test" : $"The Godot found cannot export C#: {Godot.WhyNot}");
+        (string folder, IReadOnlyDictionary<string, string> homes) = CSharpGame();
+        File.Delete(Path.Combine(folder, "Spinner.sln"));
+        string game = PathNames.Canonical(folder);
+        MainWindow window = Open(folder, homes);
+        try
+        {
+            Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
+            GodotExportDialog dialog = Asked(window);
+            Words why = GodotExecutables.FindsSolutionByProject(Godot!.Version) ? Refusals.GodotSolutionNamesNone(PathNames.Shown(game, null), "Spinner.csproj")
+                : Refusals.GodotSolutionNotIn(Godot.Version!, PathNames.Shown(game, null), "Spinner", "Spinner.csproj");
+            Assert.Equal(BuildWords.CannotExport(Preset, why).English, dialog.Problem);
+            Assert.False(dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Export").IsEnabled, "Export is enabled for an export Godot would carry no C# in");
+            dialog.Close();
+
+            BuildOutcome refused = Ui.Await(window.Builds.ExportGodotAsync(new GodotExportRequest(game, Preset)), "the export refused");
+            Assert.True(refused.Status == BuildStatus.Refused && refused.Message.English == dialog.Problem, $"An export Godot would carry no C# in ended {refused.Status}: {refused.Message}");
+
+            File.WriteAllText(Path.Combine(folder, "Spinner.sln"), Solution);
+            Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
+            Assert.Equal(GodotExportPlan.BuildsOf(Godot, game, scripts: false, homes).WhyNot is { } unbuilt ? BuildWords.CannotExport(Preset, unbuilt).English
+                : $"Install the templates {Preset} takes first", Asked(window).Problem);
         }
         finally
         {

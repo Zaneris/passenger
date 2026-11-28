@@ -260,6 +260,10 @@
     <value>Godot ended without writing {path}</value>
     <comment>How a Godot export failed: Godot ended well but wrote no game.</comment>
   </data>
+  <data name="GodotLeftOutCSharp" xml:space="preserve">
+    <value>Godot ended well, but wrote the game without its C#</value>
+    <comment>How a Godot export failed: Godot ended well, but its build of the game's C# failed, so the game it wrote lacks it.</comment>
+  </data>
   <data name="ExportFailed" xml:space="preserve">
     <value>Export of {preset} failed ({ended})</value>
     <comment>A Godot export that failed, and how Godot ended ({ended}, as "exit code 1").</comment>
