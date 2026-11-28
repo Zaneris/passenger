@@ -343,12 +343,13 @@ public static partial class Refusals
     public static Words GodotAddonOlder(string project, int version) => GodotAddonOlderAt(project, version.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>A C# game's export Godot would build and carry none of the C# of, for want of the solution Godot takes it from
-    /// (<see cref="GodotProject.SolutionTaken"/>): one naming its project, or before Godot 4.6 one of the game's C# name.</summary>
+    /// (<see cref="GodotProject.SolutionTaken"/>): one naming its project, or before Godot 4.6 one of the game's C# name, which
+    /// Make Godot's Solution makes.</summary>
     public static Words GodotSolutionMissing(GodotProject game, string? version)
     {
         string folder = PathNames.Shown(game.SolutionFolder, null);
-        string project = PathNames.Route(game.CSharpProject, game.SolutionFolder);
-        return GodotExecutables.FindsSolutionByProject(version) ? GodotSolutionNamesNone(folder, project) : GodotSolutionNotIn(version ?? string.Empty, folder, game.CSharpName, project);
+        return GodotExecutables.FindsSolutionByProject(version) ? GodotSolutionNamesNone(folder, PathNames.Route(game.CSharpProject, game.SolutionFolder))
+            : GodotSolutionNotIn(version ?? string.Empty, folder, game.CSharpName);
     }
 
     /// <summary>dotnet format, which Settings' C# formatter chose, ended with an exit code other than 0, saying why.</summary>

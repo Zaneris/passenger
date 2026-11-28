@@ -1836,11 +1836,11 @@
     <comment>An agent's act in Godot's editor whose addon is older than one that takes it.</comment>
   </data>
   <data name="GodotSolutionNamesNone" xml:space="preserve">
-    <value>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: make one there that names it (dotnet new sln, then dotnet sln add {project})</value>
+    <value>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</value>
     <comment>A Godot game's C# export, from Godot 4.6, where no solution in the folder Godot looks in (project.godot's dotnet/project/solution_directory) names the game's C# project: Godot's export would build and carry none of its C#.</comment>
   </data>
   <data name="GodotSolutionNotIn" xml:space="preserve">
-    <value>Godot {version} carries a game's C# in an export only where {folder} holds {name}.sln, and it does not: make it there, naming {project} (dotnet new sln --format sln --name {name}, then dotnet sln add {project})</value>
+    <value>Godot {version} carries a game's C# in an export only where {folder} holds {name}.sln, and it does not: Make Godot's Solution makes it</value>
     <comment>A Godot game's C# export, before Godot 4.6, where the folder Godot looks in (project.godot's dotnet/project/solution_directory) holds no solution of the game's C# name: Godot's export would build and carry none of its C#.</comment>
   </data>
   <data name="DotnetFormatFailedSaying" xml:space="preserve">

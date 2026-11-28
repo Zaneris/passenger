@@ -284,6 +284,10 @@
     <value>Install Godot Export Templates…</value>
     <comment>The title of the action app.godot.installTemplates, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="GodotSolution" xml:space="preserve">
+    <value>Make Godot's Solution</value>
+    <comment>The title of the action app.godot.solution, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="TrustFolder" xml:space="preserve">
     <value>Trust Folder</value>
     <comment>The title of the action app.trustFolder, as the menus, Find Action and its tips show it.</comment>

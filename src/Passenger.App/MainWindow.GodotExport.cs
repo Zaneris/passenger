@@ -2,14 +2,16 @@ using Avalonia.Platform.Storage;
 using Passenger.App.Godot;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App;
 
 /// <summary>Publish of a Godot project: its export presets in the Export dialog (<see cref="GodotExportDialog"/>), the one
-/// chosen exported by Godot headless in the Run window (<see cref="BuildRunController.ExportGodotAsync"/>), and the export
+/// chosen exported by Godot headless in the Run window (<see cref="BuildRunController.ExportGodotAsync"/>), the export
 /// templates of the Godot found installed from a .tpz the person picks, into the user folders the window's Godots keep,
-/// only those the project's presets take, once asked; nothing is downloaded.</summary>
+/// only those the project's presets take, once asked, nothing downloaded; and a C# game's own solution made where Godot's
+/// exports would take its C# from none.</summary>
 public partial class MainWindow
 {
     /// <summary>The Export dialog of a Godot project open over the window, or null.</summary>
@@ -24,6 +26,56 @@ public partial class MainWindow
             Words = ["Export Templates", ".tpz", "Godot"],
             Works = AppActions.InstallGodotTemplates,
         });
+        actions.Add(new IdeAction(AppActions.GodotSolution, ActionTitles.GodotSolution, ActionGroups.Godot, c => IdeErrors.Observe(MakeGodotSolutionAsync(GodotProjectOf(c)!)))
+        {
+            WhyNot = c => Folder is null ? Refusals.NoFolder : GodotProjectOf(c) is null ? Refusals.NoGodotProject : null,
+            Words = ["Solution", ".sln", "Export", "C#", "Godot"],
+            Works = AppActions.GodotSolution,
+        });
+    }
+
+    /// <summary>Make Godot's Solution: a C# game's own solution, as Godot's editor writes one (<see cref="GodotGames.Solution"/>),
+    /// where the Godot found would export its C# from none (<see cref="GodotProject.SolutionTaken"/>), one command of Undo;
+    /// says what it came to, a solution Godot takes left as it is.</summary>
+    private async Task MakeGodotSolutionAsync(string folder)
+    {
+        UiThread.Check();
+        if (this.work.Begin(AppActions.GodotSolution, "Reading the solutions Godot looks in", stoppable: false) is not { } work)
+        {
+            status.Text = ActionWork.Busy(this.work.Of(AppActions.GodotSolution)!).Shown;
+            return;
+        }
+        using (work)
+        {
+            string? version = (await ExportGodotAsync(folder)).Version;
+            (GodotProject? game, bool csharp, string? taken) = await BackgroundWork.Run(() =>
+            {
+                GodotProject? read = GodotProject.Read(folder);
+                bool built = read is not null && File.Exists(read.CSharpProject);
+                return (read, built, built ? read!.SolutionTaken(GodotExecutables.FindsSolutionByProject(version)) : null);
+            });
+            if (game is null)
+            {
+                Told(work, false, $"{PathNames.Shown(Path.Combine(folder, GodotProject.FileName), Folder)} could not be read");
+                return;
+            }
+            if (!csharp)
+            {
+                Told(work, false, $"{PathNames.Shown(folder, Folder)} has no C# for Godot to export: Godot builds a game's C# from {PathNames.Shown(game.CSharpProject, Folder)}, which is not there");
+                return;
+            }
+            if (taken is not null)
+            {
+                Told(work, true, $"Godot exports {game.CSharpName}'s C# from {PathNames.Shown(taken, Folder)} already");
+                return;
+            }
+            string solution = Path.Combine(game.SolutionFolder, game.CSharpName + ".sln");
+            string text = GodotGames.Solution(game.CSharpName, PathNames.Route(game.CSharpProject, game.SolutionFolder), Guid.NewGuid());
+            string? refused = await ChangeFileAsync(ActionTitles.GodotSolution.Shown, [solution],
+                () => FileText.SaveNewOnly(solution, text) is null ? "another program made it meanwhile" : null);
+            Told(work, refused is null, refused is null ? $"Made {PathNames.Shown(solution, Folder)}, which Godot's exports of {game.CSharpName} take its C# from"
+                : $"{PathNames.Shown(solution, Folder)} could not be made: {refused}");
+        }
     }
 
     /// <summary>The Godot project Publish exports: the project chosen where it builds a game, else, nothing chosen and no

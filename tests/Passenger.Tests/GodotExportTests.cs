@@ -175,8 +175,9 @@ public sealed class GodotExportTests
 
     /// <summary>A C# game with no solution Godot takes its C# from (none in its folder), which Godot would export without
     /// the game's C# and end well: the Export dialog says why and what to do as it opens and greys Export, with no template
-    /// installed, in the words an export asked for anyway is refused with, whatever .NET Godot's editor builds with; with the
-    /// solution Godot's editor makes beside it, the dialog asks only for the templates where that editor builds here.</summary>
+    /// installed, in the words an export asked for anyway is refused with, whatever .NET Godot's editor builds with; once
+    /// Make Godot's Solution has made the game's own beside it, which it then leaves as it is, the dialog asks only for the
+    /// templates where that editor builds here.</summary>
     private void A_csharp_games_export_with_no_solution_godot_takes_its_csharp_from_is_refused_in_the_dialog_as_it_opens()
     {
         Assert.SkipWhen(Godot is not { WhyNot: null, Version: not null, Packages: not null },
@@ -190,7 +191,7 @@ public sealed class GodotExportTests
             Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
             GodotExportDialog dialog = Asked(window);
             Words why = GodotExecutables.FindsSolutionByProject(Godot!.Version) ? Refusals.GodotSolutionNamesNone(PathNames.Shown(game, null), "Spinner.csproj")
-                : Refusals.GodotSolutionNotIn(Godot.Version!, PathNames.Shown(game, null), "Spinner", "Spinner.csproj");
+                : Refusals.GodotSolutionNotIn(Godot.Version!, PathNames.Shown(game, null), "Spinner");
             Assert.Equal(BuildWords.CannotExport(Preset, why).English, dialog.Problem);
             Assert.False(dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Export").IsEnabled, "Export is enabled for an export Godot would carry no C# in");
             dialog.Close();
@@ -198,7 +199,12 @@ public sealed class GodotExportTests
             BuildOutcome refused = Ui.Await(window.Builds.ExportGodotAsync(new GodotExportRequest(game, Preset)), "the export refused");
             Assert.True(refused.Status == BuildStatus.Refused && refused.Message.English == dialog.Problem, $"An export Godot would carry no C# in ended {refused.Status}: {refused.Message}");
 
-            File.WriteAllText(Path.Combine(folder, "Spinner.sln"), Solution);
+            Assert.Null(window.Actions.Run(AppActions.GodotSolution)?.Shown);
+            Ui.WaitFor(() => window.Status == "Made Spinner.sln, which Godot's exports of Spinner take its C# from", () => $"Make Godot's Solution to make Spinner.sln ({window.Status})");
+            Assert.True(PathNames.Same(Path.Combine(game, "Spinner.sln"), GodotProject.Read(game)?.SolutionTaken(GodotExecutables.FindsSolutionByProject(Godot.Version)) ?? string.Empty),
+                $"Godot {Godot.Version} takes the game's C# from no solution Make Godot's Solution made: {string.Join(", ", Directory.EnumerateFiles(game).Select(Path.GetFileName))}");
+            Assert.Null(window.Actions.Run(AppActions.GodotSolution)?.Shown);
+            Ui.WaitFor(() => window.Status == "Godot exports Spinner's C# from Spinner.sln already", () => $"Make Godot's Solution to leave Spinner.sln as it is ({window.Status})");
             Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
             Assert.Equal(GodotExportPlan.BuildsOf(Godot, game, scripts: false, homes).WhyNot is { } unbuilt ? BuildWords.CannotExport(Preset, unbuilt).English
                 : $"Install the templates {Preset} takes first", Asked(window).Problem);
@@ -213,18 +219,8 @@ public sealed class GodotExportTests
     /// <summary>The file the C# game's preset exports it to, from the project's folder.</summary>
     private static string CSharpOutput => OperatingSystem.IsMacOS() ? "build/Spinner.zip" : OperatingSystem.IsWindows() ? "build/Spinner.exe" : $"build/Spinner.{Arch}";
 
-    /// <summary>The C# game's solution, as Godot's editor makes one beside a new C# script: Godot's export builds and carries
-    /// a game's C# only where a solution in the project's solution directory names its project.</summary>
-    private static readonly string Solution = "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 2012\n"
-        + "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Spinner\", \"Spinner.csproj\", \"{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}\"\nEndProject\n"
-        + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\t\tExportDebug|Any CPU = ExportDebug|Any CPU\n"
-        + "\t\tExportRelease|Any CPU = ExportRelease|Any CPU\n\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
-        + string.Concat(((string[])["Debug", "ExportDebug", "ExportRelease"]).Select(c =>
-            $"\t\t{{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}}.{c}|Any CPU.ActiveCfg = {c}|Any CPU\n\t\t{{5C3A3F7E-7D1B-4F7C-9E3B-2A6D8C4E1F09}}.{c}|Any CPU.Build.0 = {c}|Any CPU\n"))
-        + "\tEndGlobalSection\nEndGlobal\n";
-
     /// <summary>A Godot 4 C# game on the SDK's own framework, with one export preset for this system (universal on macOS, as
-    /// Godot's templates hold a Mac's game, else this machine's architecture alone), its solution as Godot's editor makes it,
+    /// Godot's templates hold a Mac's game, else this machine's architecture alone), its own solution as New Project makes it,
     /// whose nuget.config names the Godot's own packages and a feed of the test's holding the runtime packs the test project
     /// downloaded for the preset, and no other; with user folders of its own.</summary>
     private static (string Folder, IReadOnlyDictionary<string, string> Homes) CSharpGame()
@@ -233,7 +229,7 @@ public sealed class GodotExportTests
         GodotTests.Game.Make(folder, Godot!.Version!, Godot.Packages!, "using Godot;\n\npublic partial class Main : Node\n{\n}\n",
             "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://Main.cs\" id=\"1\"]\n\n[node name=\"Main\" type=\"Node\"]\nscript = ExtResource(\"1\")\n");
         File.AppendAllText(Path.Combine(folder, GodotProject.FileName), "\n[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n");
-        File.WriteAllText(Path.Combine(folder, "Spinner.sln"), Solution);
+        File.WriteAllText(Path.Combine(folder, "Spinner.sln"), GodotGames.Solution("Spinner", "Spinner.csproj", Guid.NewGuid()));
         string version = AvaloniaApp.Metadata("RuntimePackVersion");
         string project = Path.Combine(folder, "Spinner.csproj");
         File.WriteAllText(project, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(project), "<TargetFramework>[^<]*</TargetFramework>",
