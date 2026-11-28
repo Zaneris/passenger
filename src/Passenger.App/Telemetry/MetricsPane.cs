@@ -215,7 +215,7 @@ public sealed class MetricsPane : DockPanel
                             if (follow == follows)
                             {
                                 waited = true;
-                                Say(wait.Saying(name, "reading its metrics"));
+                                Say(wait.Saying(name, ProfilerWords.ReadingMetrics));
                             }
                         }, asked.Token);
                     if (follow != follows)
