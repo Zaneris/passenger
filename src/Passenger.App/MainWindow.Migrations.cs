@@ -161,8 +161,7 @@ public partial class MainWindow
         {
             return new EfDone(false, unfound!);
         }
-        // In English, as DB Deck keeps a found connection's own settings by where it was found.
-        if (Passenger.App.Database.DatabaseDiscovery.Source(connection.Name, connection.Used.English, connection.Value, connection.Folder, connection.Packages) is not { } wanted)
+        if (Passenger.App.Database.DatabaseDiscovery.Source(connection.Name, connection.Used, connection.Value, connection.Folder, connection.Packages) is not { } wanted)
         {
             Refuse(Refusals.NoDatabaseOf(connection.Name));
             return new EfDone(false, Refusals.NoDatabaseOf(connection.Name));

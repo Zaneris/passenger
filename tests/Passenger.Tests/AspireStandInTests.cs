@@ -839,13 +839,13 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 },
             };
             window.ShowToolWindow(ToolWindowIds.Database);
-            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
             backend.PushResource(Database("Running"));
             Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true),
                 () => $"the AppHost's database among the connections: {string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.Found}"))} ({window.Database.Said})");
             Passenger.App.Database.DatabaseSource found = Assert.Single(window.Database.Sources, s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true);
             Assert.Equal((Passenger.App.Database.DatabaseKind.Postgres, "shopdb", "shopdb"), (found.Kind, found.Name, found.Database));
-            Assert.DoesNotContain(Secret, window.Database.Said, StringComparison.Ordinal);
+            Assert.DoesNotContain(Secret, window.Database.Said.English, StringComparison.Ordinal);
             Assert.Equal(Passenger.App.Containers.ContainerSecrets.Masked, Passenger.App.Containers.ContainerSecrets.InSaid(Secret));
             backend.PushResource(Database("Running", "orders"));
             Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true && s.Database == "orders"),

@@ -15,7 +15,7 @@ public partial class MainWindow
 
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, text => status.Text = text);
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said.Shown);
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened);
@@ -152,10 +152,10 @@ public partial class MainWindow
         });
         Transaction(AppActions.DatabaseCommit, ActionTitles.DatabaseCommit, commit: true, 2);
         Transaction(AppActions.DatabaseRollback, ActionTitles.DatabaseRollback, commit: false, 3);
-        Table(AppActions.DatabaseSubmit, ActionTitles.DatabaseSubmit, table => IdeErrors.Observe(table.SubmitAsync()), table => table.WhyNotSubmit?.Shown, 0);
-        Table(AppActions.DatabaseRevert, ActionTitles.DatabaseRevert, table => table.Revert(), table => table.WhyNotRevert?.Shown, 1);
-        Table(AppActions.DatabaseAddRow, ActionTitles.DatabaseAddRow, table => table.AddRow(), table => table.WhyNotAddRow?.Shown, 2, noun => ActionTitles.DatabaseAddNamedRow(noun));
-        Table(AppActions.DatabaseDeleteRows, ActionTitles.DatabaseDeleteRows, table => table.DeleteRows(), table => table.WhyNotDeleteRows?.Shown, 3, noun => ActionTitles.DatabaseDeleteNamedRows(noun));
+        Table(AppActions.DatabaseSubmit, ActionTitles.DatabaseSubmit, table => IdeErrors.Observe(table.SubmitAsync()), table => table.WhyNotSubmit, 0);
+        Table(AppActions.DatabaseRevert, ActionTitles.DatabaseRevert, table => table.Revert(), table => table.WhyNotRevert, 1);
+        Table(AppActions.DatabaseAddRow, ActionTitles.DatabaseAddRow, table => table.AddRow(), table => table.WhyNotAddRow, 2, noun => ActionTitles.DatabaseAddNamedRow(noun));
+        Table(AppActions.DatabaseDeleteRows, ActionTitles.DatabaseDeleteRows, table => table.DeleteRows(), table => table.WhyNotDeleteRows, 3, noun => ActionTitles.DatabaseDeleteNamedRows(noun));
         actions!.Add(new IdeAction(AppActions.DatabaseExpire, ActionTitles.DatabaseExpire, ActionGroups.Database, _ => IdeErrors.Observe(ExpireKeyAsync()))
         {
             WhyNot = _ => controller.Busy ? Refusals.DatabaseBusy : ChosenKey() is not { } chosen ? Refusals.NoRedisKey
@@ -226,7 +226,7 @@ public partial class MainWindow
         }
 
         // A collection's tab names its rows as the documents (DynamoDB's items) they are.
-        void Table(string id, Words title, Action<DatabaseTableTab> run, Func<DatabaseTableTab, string?> why, int at, Func<string, Words>? named = null)
+        void Table(string id, Words title, Action<DatabaseTableTab> run, Func<DatabaseTableTab, Words?> why, int at, Func<string, Words>? named = null)
         {
             actions!.Add(new IdeAction(id, title, ActionGroups.Database, _ =>
             {
@@ -275,7 +275,7 @@ public partial class MainWindow
                 ? Refusals.NoSchemaReads(DatabaseKinds.Title(chosen.Source.Kind))
             : WhyNotOpened(chosen.Source) ?? PersonsOwn();
 
-        string? PersonsOwn() => (AgentsOwn || Mcp.AgentCall.Current is not null ? Refusals.AsksThePerson : null)?.Shown;
+        Words? PersonsOwn() => AgentsOwn || Mcp.AgentCall.Current is not null ? Refusals.AsksThePerson : null;
     }
 
     /// <summary>The action of a table's data whose keys (<see cref="AppActions.KeysIn"/>) a key the keymap read as
@@ -312,7 +312,7 @@ public partial class MainWindow
             return;
         }
         if (ChosenConnection() is not { } source || CloudSignIns.ProfileOf(source) is not { } profile || database is not { } controller
-            || actions!.Work.Begin(AppActions.DatabaseSignIn, $"Signing in to AWS profile {profile}…") is not { } work)
+            || actions!.Work.Begin(AppActions.DatabaseSignIn, DatabaseWords.SigningInToAws(profile)) is not { } work)
         {
             return;
         }
@@ -320,9 +320,9 @@ public partial class MainWindow
         {
             try
             {
-                await AwsSso.SignInAsync(profile, Browse, code => UiThread.Post(() => work.Say($"Approve the sign-in in your browser: it shows the code {code}")),
+                await AwsSso.SignInAsync(profile, Browse, code => UiThread.Post(() => work.Say(DatabaseWords.ApproveAwsSignIn(code))),
                     work.Stopping);
-                work.Tell(true, $"Signed in to AWS profile {profile}");
+                work.Tell(true, DatabaseWords.SignedInToAws(profile));
             }
             catch (Exception failed) when (failed is InvalidOperationException or IOException or Amazon.Runtime.AmazonServiceException or Amazon.Runtime.AmazonClientException)
             {
@@ -331,7 +331,7 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) when (work.IsStopped)
             {
-                work.Tell(false, $"Stopped signing in to AWS profile {profile}");
+                work.Tell(false, DatabaseWords.StoppedAwsSignIn(profile));
                 return;
             }
         }
@@ -342,7 +342,7 @@ public partial class MainWindow
     /// device's code said where that page cannot answer this machine; then the connections read again.</summary>
     private async Task SignInToEntraAsync()
     {
-        if (database is not { } controller || actions!.Work.Begin(AppActions.DatabaseSignIn, "Signing in to Microsoft Entra ID…") is not { } work)
+        if (database is not { } controller || actions!.Work.Begin(AppActions.DatabaseSignIn, DatabaseWords.SigningInToEntra) is not { } work)
         {
             return;
         }
@@ -351,8 +351,8 @@ public partial class MainWindow
             try
             {
                 string account = await AzureSignIn.SignInAsync(page => UiThread.Post(() => Browse(page)),
-                    code => UiThread.Post(() => work.Say($"Sign in on the page your browser opened: enter the code {code}")), work.Stopping);
-                work.Tell(true, $"Signed in to Microsoft Entra ID as {account}");
+                    code => UiThread.Post(() => work.Say(DatabaseWords.EnterEntraCode(code))), work.Stopping);
+                work.Tell(true, DatabaseWords.SignedInToEntra(account));
             }
             catch (IOException failed)
             {
@@ -361,7 +361,7 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) when (work.IsStopped)
             {
-                work.Tell(false, "Stopped signing in to Microsoft Entra ID");
+                work.Tell(false, DatabaseWords.StoppedEntraSignIn);
                 return;
             }
         }
@@ -387,12 +387,12 @@ public partial class MainWindow
             return;
         }
         (DatabaseSource source, string key) = chosen;
-        if (await controller.ReadAsync(source, $"Reading {key}'s time to live…", async cancel => (object)(await RedisClient.LifeAsync(source, key, cancel) ?? TimeSpan.Zero))
+        if (await controller.ReadAsync(source, DatabaseWords.ReadingTimeToLive(key), async cancel => (object)(await RedisClient.LifeAsync(source, key, cancel) ?? TimeSpan.Zero))
             is not TimeSpan now)
         {
             return;
         }
-        string? asked = await AskNameAsync($"Time to Live of {key} (seconds; none keeps it)",
+        string? asked = await AskNameAsync(DatabaseWords.TimeToLiveOf(key).Shown,
             now > TimeSpan.Zero ? ((long)Math.Ceiling(now.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty,
             text => (text.Trim().Length == 0 || long.TryParse(text.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long seconds)
                 && seconds > 0 ? null : Refusals.NoTimeToLive)?.Shown);
@@ -406,11 +406,11 @@ public partial class MainWindow
         {
             return;
         }
-        if (await controller.ReadAsync(source, $"Setting {key}'s time to live…", async cancel => (object)await RedisClient.ExpireAsync(source, key, life, cancel)) is bool done)
+        if (await controller.ReadAsync(source, DatabaseWords.SettingTimeToLive(key), async cancel => (object)await RedisClient.ExpireAsync(source, key, life, cancel)) is bool done)
         {
             if (done)
             {
-                controller.Tell($"{key}: {RedisClient.LifeSaid(life)}.");
+                controller.Tell(DatabaseWords.KeyLife(key, RedisClient.LifeSaid(life)));
                 // The key's own tab reads it again, its header saying its time to live as it now stands.
                 foreach (DatabaseTableTab tab in Editors.TabDocuments.Select(d => d.DatabaseTable).OfType<DatabaseTableTab>()
                     .Where(t => t.Connection == source.Id && t.Database == source.Database && t.Table.Name == key).ToList())
@@ -420,7 +420,7 @@ public partial class MainWindow
             }
             else
             {
-                controller.Refuse(Refusals.KeyGone(key).Shown);
+                controller.Refuse(Refusals.KeyGone(key));
             }
             if (databaseExplorer is { } explorer)
             {
@@ -465,7 +465,7 @@ public partial class MainWindow
             return;
         }
         Avalonia.Controls.TextBox name = new() { Name = "DatabaseRenameName", Text = source.Name };
-        ConfirmDialog dialog = new("Rename Database Connection", "A name for this connection:", "Rename", detail: FormRows.Of("Name", name));
+        ConfirmDialog dialog = new(DatabaseWords.RenameConnectionTitle, DatabaseWords.RenameConnectionAsked, DatabaseWords.Rename, detail: FormRows.Of(DatabaseWords.ConnectionName, name));
         if (await dialog.ShowDialog<bool>(this) && name.Text?.Trim() is { Length: > 0 } title && database!.Find(source.Id) is not null)
         {
             database.Replace(source, source with { Name = title });
@@ -478,8 +478,8 @@ public partial class MainWindow
         {
             return;
         }
-        string more = source.Found is null ? "Its password is taken out of the system's credential store." : "It is found again as the folder's settings name it.";
-        if (await new ConfirmDialog("Remove Database Connection", $"Remove {source.Name}? {more}", "Remove").ShowDialog<bool>(this))
+        Words asked = source.Found is null ? DatabaseWords.RemoveMadeAsked(source.Name) : DatabaseWords.RemoveFoundAsked(source.Name);
+        if (await new ConfirmDialog(DatabaseWords.RemoveConnectionTitle, asked, DatabaseWords.Remove).ShowDialog<bool>(this))
         {
             database!.Remove(source);
         }
@@ -517,7 +517,7 @@ public partial class MainWindow
         // A column's definition is its table's.
         DatabaseObjectRef target = chosen.Kind == DatabaseObjectKind.Column ? chosen with { Kind = DatabaseObjectKind.Table, Name = chosen.Table, Table = string.Empty } : chosen;
         DatabaseSource within = node.Source.In(node.Database);
-        if (await controller.ReadAsync(node.Source, $"Reading {target}'s definition…", cancel => DatabaseDdl.ReadAsync(within, target, cancel)) is not { } text)
+        if (await controller.ReadAsync(node.Source, DatabaseWords.ReadingDefinition(target.ToString()), cancel => DatabaseDdl.ReadAsync(within, target, cancel)) is not { } text)
         {
             return;
         }
@@ -544,7 +544,13 @@ public partial class MainWindow
         }
         DatabaseSource source = node.Source;
         DatabaseSource within = source.In(node.Database);
-        if (await controller.ReadAsync(source, $"Writing {script.ToString().ToLowerInvariant()} script of {target}…",
+        Words writing = script switch
+        {
+            DdlScript.Create => DatabaseWords.WritingCreateScript(target.ToString()),
+            DdlScript.Alter => DatabaseWords.WritingAlterScript(target.ToString()),
+            _ => DatabaseWords.WritingDropScript(target.ToString()),
+        };
+        if (await controller.ReadAsync(source, writing,
             cancel => DatabaseDdl.ScriptAsync(within, target, script, cancel)) is not { } text)
         {
             return;
@@ -601,7 +607,7 @@ public partial class MainWindow
         (string within, string schema) = SchemaOf(node);
         DatabaseSource source = node.Source;
         string named = schema.Length > 0 ? schema : within;
-        Func<Task<SchemaShape?>> read = () => controller.ReadAsync(source, $"Reading {named}'s tables…", cancel => SchemaReads.ReadAsync(source.In(within), schema, cancel));
+        Func<Task<SchemaShape?>> read = () => controller.ReadAsync(source, DatabaseWords.ReadingTables(named), cancel => SchemaReads.ReadAsync(source.In(within), schema, cancel));
         if (Editors.TabDocuments.FirstOrDefault(d => d.DatabaseTab is SchemaDiagramTab diagram && diagram.Matches(source, within, source.Kind == DatabaseKind.Sqlite ? string.Empty : schema))
             is { DatabaseTab: SchemaDiagramTab open })
         {
@@ -690,19 +696,19 @@ public partial class MainWindow
         string[] changing = [.. runs.Where(r => SqlText.EffectOf(r, source.Kind) >= SqlEffect.ChangesData)];
         if (changing.Length > 0 && source.Mark == DatabaseMark.ReadOnly)
         {
-            console.Ran(console.Results, Refusals.ReadOnlyConnection(source.Name).Shown);
+            console.Ran(console.Results, Refusals.ReadOnlyConnection(source.Name));
             Refuse(Refusals.ReadOnlyConnection(source.Name));
             return;
         }
         if (changing.Length > 0 && source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.RunOnProduction,
             DatabaseWords.RunOnProductionAsked(source.Name, changing.Length, string.Join("\n\n", changing.Select(Shortened))), DatabaseWords.Run))
         {
-            console.Ran(console.Results, "Not run.");
+            console.Ran(console.Results, DatabaseWords.NotRun);
             return;
         }
         if (await ValuesAsync(console, runs, source.Kind) is not { } values)
         {
-            console.Ran(console.Results, "Not run.");
+            console.Ran(console.Results, DatabaseWords.NotRun);
             return;
         }
         await controller.RunAsync(console, source, runs, values.Count == 0 ? null : values);
@@ -768,9 +774,9 @@ public partial class MainWindow
 
     /// <summary>Why a file may not run against a connection: MongoDB's shell runs on MongoDB alone, Redis's commands on Redis
     /// alone, and SQL on every other.</summary>
-    private static string? WhyNotConsoleOf(string path, DatabaseSource source) =>
-        (Languages.Language.ForPath(path) == SqlConsole.LanguageOf(source.Kind) ? null
-            : Refusals.ConsoleOfAnother(Languages.Language.ForPath(path).Name, DatabaseKinds.Title(source.Kind)))?.Shown;
+    private static Words? WhyNotConsoleOf(string path, DatabaseSource source) =>
+        Languages.Language.ForPath(path) == SqlConsole.LanguageOf(source.Kind) ? null
+            : Refusals.ConsoleOfAnother(Languages.Language.ForPath(path).Name, DatabaseKinds.Title(source.Kind));
 
     /// <summary>The SQL file shown as a console and its connection, asking which connection where it has none yet; null
     /// where none is chosen or it may not be opened, said.</summary>
@@ -790,8 +796,8 @@ public partial class MainWindow
                 return null;
             }
             // Each choice is told apart by where its connection was found, and found again by its place, never its words.
-            string[] labels = [.. DatabaseController.NamesApart(sources).Select((name, at) => Containers.ContainerSecrets.InSaid($"{name} · {DatabaseKinds.Title(sources[at].Kind)}"))];
-            string? name = await ChooseAsync("Run Statement", $"Which database does {file.Name} run against?", labels, null);
+            Words[] labels = [.. DatabaseController.NamesApart(sources).Select((name, at) => DatabaseWords.ConnectionChoice(name, DatabaseKinds.Title(sources[at].Kind)))];
+            Words? name = await new ChoiceDialog(DatabaseWords.RunStatement, DatabaseWords.WhichConnectionAsked(file.Name), labels, null).ShowDialog<Words?>(this);
             if (name is null || Array.IndexOf(labels, name) is not (>= 0 and int at) || controller.Bind(file.Path, sources[at]) is not { } picked)
             {
                 return null;
@@ -827,7 +833,7 @@ public partial class MainWindow
             boxes.Add((name, box));
             rows.Children.Add(FormRows.Of(name, box));
         }
-        ConfirmDialog dialog = new("Run with Parameters", global::Passenger.App.Database.DatabaseWords.ParametersAsked(statements, asked.Count).Shown, "Run", detail: rows);
+        ConfirmDialog dialog = new(DatabaseWords.RunWithParameters, DatabaseWords.ParametersAsked(statements, asked.Count), DatabaseWords.Run, detail: rows);
         // The first value is typed as the question opens, as a question asking one is.
         dialog.Opened += (_, _) =>
         {
@@ -868,14 +874,14 @@ public partial class MainWindow
         return chosen is null ? null : new ExportFrom(chosen, null, null);
     }
 
-    private string? WhyNotExport(ActionContext context) => ExportOf(context) switch
+    private Words? WhyNotExport(ActionContext context) => ExportOf(context) switch
     {
-        null => Refusals.NothingToExport.Shown,
-        { Table: { } table } => (!DatabaseKinds.SpeaksSql(table.Source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(table.Source.Kind))
-            : table.Exported() is null ? Refusals.DatabaseBusy : null)?.Shown,
-        { Node: { } node } => (!DatabaseKinds.SpeaksSql(node.Source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(node.Source.Kind))
-            : WhyNotOpened(node.Source) ?? (database?.Busy == true ? Refusals.DatabaseBusy : null))?.Shown,
-        { Console.Console.Connection: { } id } => (database?.Find(id) is { } source ? WhyNotOpened(source) : Refusals.NoDatabaseConnection)?.Shown,
+        null => Refusals.NothingToExport,
+        { Table: { } table } => !DatabaseKinds.SpeaksSql(table.Source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(table.Source.Kind))
+            : table.Exported() is null ? Refusals.DatabaseBusy : null,
+        { Node: { } node } => !DatabaseKinds.SpeaksSql(node.Source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(node.Source.Kind))
+            : WhyNotOpened(node.Source) ?? (database?.Busy == true ? Refusals.DatabaseBusy : null),
+        { Console.Console.Connection: { } id } => database?.Find(id) is { } source ? WhyNotOpened(source) : Refusals.NoDatabaseConnection,
         _ => null,
     };
 
@@ -892,7 +898,7 @@ public partial class MainWindow
         if (from.Node is { Table: { } table } node)
         {
             DatabaseSource within = node.Source.In(node.Database);
-            if (await controller.ReadAsync(node.Source, $"Reading {table}…", cancel => DatabaseClient.SchemaAsync(within, table, cancel)) is not { } schema)
+            if (await controller.ReadAsync(node.Source, DatabaseWords.ReadingWhat(table.ToString()), cancel => DatabaseClient.SchemaAsync(within, table, cancel)) is not { } schema)
             {
                 return;
             }
@@ -935,7 +941,7 @@ public partial class MainWindow
         }
 
         // A result read whole is written as held; one cut short is run again where its statement only reads.
-        ExportSource Exported(SqlConsole console, DatabaseSource connection, SqlResult run, DatabaseRows rows, string title)
+        ExportSource Exported(SqlConsole console, DatabaseSource connection, SqlResult run, DatabaseRows rows, Words title)
         {
             bool again = rows.More && SqlText.EffectOf(run.Statement, connection.Kind) == SqlEffect.Reads;
             bool asks = SqlParameters.Of([run.Statement], connection.Kind)[0].Count > 0;
@@ -981,7 +987,7 @@ public partial class MainWindow
             return;
         }
         DatabaseSource within = to.Source.In(to.Database);
-        if (await controller.ReadAsync(to.Source, $"Reading {to.Database}'s tables…", cancel => DatabaseClient.TablesAsync(within, cancel)) is not { } tables)
+        if (await controller.ReadAsync(to.Source, DatabaseWords.ReadingTables(to.Database), cancel => DatabaseClient.TablesAsync(within, cancel)) is not { } tables)
         {
             return;
         }
@@ -1015,26 +1021,26 @@ public partial class MainWindow
 
     /// <summary>Why a file the person named may not be written now: its folder gone, it open with changes not saved, it
     /// read-only, or held by what the window's writes wait for (<see cref="Editors.EditorArea.ClearAsync"/>); null where it may.</summary>
-    private async Task<string?> WhyNotWrittenAsync(string path)
+    private async Task<Words?> WhyNotWrittenAsync(string path)
     {
         string name = Path.GetFileName(path);
         string within = Path.GetDirectoryName(path) ?? path;
         if (!await BackgroundWork.Run(() => Directory.Exists(within)))
         {
-            return Refusals.NoFolderThere(PathNames.Shown(within, Folder)).Shown;
+            return Refusals.NoFolderThere(PathNames.Shown(within, Folder));
         }
         string canonical = PathNames.Canonical(path);
         if (Editors.Find(canonical) is { IsModified: true })
         {
-            return Refusals.UnsavedThere(name).Shown;
+            return Refusals.UnsavedThere(name);
         }
         if (Workspace.ReadOnlyFiles.Holds(canonical))
         {
-            return Workspace.ReadOnlyFiles.Refused(canonical, name)?.Shown;
+            return Workspace.ReadOnlyFiles.Refused(canonical, name);
         }
         if (await BackgroundWork.Run(() => FileText.IsReadOnly(canonical)))
         {
-            return Refusals.ReadOnly(name).Shown;
+            return Refusals.ReadOnly(name);
         }
         return await Editors.ClearAsync([canonical]);
     }

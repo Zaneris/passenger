@@ -5,6 +5,7 @@ using MySqlConnector;
 using Npgsql;
 using Passenger.App.Containers;
 using Passenger.App.Tables;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -15,8 +16,11 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     public Guid Id { get; init; } = Guid.NewGuid();
     internal string ConnectionString { get; init; } = string.Empty;
 
-    /// <summary>Where it was found ("found in Shop"), or null for a connection made by hand.</summary>
-    public string? Found { get; init; }
+    /// <summary>Where it was found (found in Shop), or null for a connection made by hand.</summary>
+    public Words? FoundWhere { get; init; }
+
+    /// <summary>Where it was found in English, as what is kept of it is keyed (<see cref="FoundKey"/>); null for one made by hand.</summary>
+    public string? Found => FoundWhere?.English;
 
     /// <summary>Whether its secret parts are kept in the system's credential store under <see cref="Account"/>, its
     /// connection string holding the rest; a found connection's string is whole.</summary>

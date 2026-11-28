@@ -47,7 +47,7 @@ public sealed class MigrationsPostgresTests
         {
             // DB Deck, shown before the run, finds the run's database as it comes up, with no Refresh.
             window.ShowToolWindow(ToolWindowIds.Database);
-            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
             Assert.DoesNotContain(window.Database.Sources, s => s.Found?.Contains("running service", StringComparison.Ordinal) == true);
             RunConfiguration compose = window.Configurations.First(c => c.Kind == RunKind.Compose);
             Assert.True(window.SelectConfiguration(compose.Name));
@@ -88,7 +88,7 @@ public sealed class MigrationsPostgresTests
                 DatabaseTests.Open(window, row);
             }
             Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == Passenger.App.Database.DatabaseNodeKind.Column && r.Title == "Id"
-                && r.Detail.Contains("primary key", StringComparison.Ordinal));
+                && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
             // The run's other database, which no project uses, is listed too, by its service and as its image's variables make it.
             Passenger.App.Database.DatabaseSource reports = Assert.Single(window.Database.Sources, s => s.Found?.EndsWith("running service reports", StringComparison.Ordinal) == true);
             Assert.Equal(("reports", Passenger.App.Database.DatabaseKind.Postgres, "reports"), (reports.Name, reports.Kind, reports.Database));
@@ -100,8 +100,8 @@ public sealed class MigrationsPostgresTests
             DatabaseTests.Open(window, cache.Name);
             Assert.True(window.DatabaseExplorer.Rows.Any(r => r.Kind == Passenger.App.Database.DatabaseNodeKind.Database && r.Title == "db0"),
                 $"The run's Redis did not open: {window.Database.Said}");
-            Assert.DoesNotContain(CachePassword, window.Database.Said, StringComparison.Ordinal);
-            Assert.DoesNotContain(Password, window.Database.Said, StringComparison.Ordinal);
+            Assert.DoesNotContain(CachePassword, window.Database.Said.English, StringComparison.Ordinal);
+            Assert.DoesNotContain(Password, window.Database.Said.English, StringComparison.Ordinal);
 
             // The connection string goes to dotnet ef through the environment, never a command line any process can read.
             string[] commands;

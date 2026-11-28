@@ -73,7 +73,7 @@ internal static class RedisClient
             foreach ((RedisType type, string title) in Types)
             {
                 DatabaseObject[] members = [.. keys.Select((key, at) => (key, at)).Where(k => types[k.at] == type)
-                    .Select(k => new DatabaseObject(title, k.key.ToString(), DatabaseObjectKind.Table, LifeSaid(lives[k.at])))
+                    .Select(k => new DatabaseObject(title, k.key.ToString(), DatabaseObjectKind.Table, LifeSaid(lives[k.at]).English))
                     .OrderBy(o => o.Name, StringComparer.Ordinal)];
                 groups.Add((title, members));
             }
@@ -105,7 +105,7 @@ internal static class RedisClient
             _ => throw new InvalidOperationException($"{table.Name} is no key of {source.Database}: read the database again"),
         };
         cancel.ThrowIfCancellationRequested();
-        return new DatabaseSchema(table, columns, [$"{TypeName(type)} · {LifeSaid(life)}"], []) { RowsFixed = type == RedisType.String };
+        return new DatabaseSchema(table, columns, [$"{TypeName(type)} · {LifeSaid(life).English}"], []) { RowsFixed = type == RedisType.String };
     });
 
     /// <summary>A page of a key's value as rows, read whole (to <see cref="MostElements"/>) then filtered by a column, sorted
@@ -170,7 +170,7 @@ internal static class RedisClient
             Offset = offset,
             Types = [.. schema.Columns.Select(c => c.Type)],
             OrderedBy = sort is { } ordered && Array.IndexOf(columns, ordered.Column) is >= 0 and int at ? (at, ordered.Descending) : null,
-            About = $"{TypeName(type)} · {LifeSaid(life)}" + (length > MostElements ? $" · {DatabaseClient.ReadOf(MostElements, length, "elements")}" : string.Empty),
+            About = $"{TypeName(type)} · {LifeSaid(life).English}" + (length > MostElements ? $" · {DatabaseClient.ReadOf(MostElements, length, "elements")}" : string.Empty),
         };
     });
 
@@ -354,7 +354,7 @@ internal static class RedisClient
     });
 
     /// <summary>A key's time to live as the explorer says it.</summary>
-    public static string LifeSaid(TimeSpan? life) => life is { } left ? $"expires in {Passenger.Core.Durations.Said(left)}" : "no expiry";
+    public static Words LifeSaid(TimeSpan? life) => life is { } left ? DatabaseWords.ExpiresIn(Durations.Words(left)) : DatabaseWords.NoExpiry;
 
     private static string TypeName(RedisType type) => type switch
     {

@@ -9,7 +9,7 @@ namespace Passenger.App.Database;
 /// <summary>A window's database connections, those found in the open folder and those made by hand (kept for the folder,
 /// their secrets in the system's credential store), and the reads the explorer asks of them, one at a time, each holding
 /// a <see cref="Working"/>. Nothing connects until the person asks: finding connections reads only the folder's files.</summary>
-public sealed class DatabaseController(ActionWork work, Action<string> say)
+public sealed class DatabaseController(ActionWork work, Action<Words> say)
 {
     /// <summary>The service the system's credential store keeps each connection's secret parts under, by its id.</summary>
     public const string CredentialService = "Passenger database connection";
@@ -51,16 +51,16 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     /// <summary>Every connection: those made by hand, then those found.</summary>
     public IReadOnlyList<DatabaseSource> Sources => [.. made, .. found];
 
-    public string Said { get; private set; } = "Refresh to find this folder's database connections. Nothing connects until you open one.";
+    public Words Said { get; private set; } = DatabaseWords.RefreshToFind;
     public bool Busy => running is not null;
     public bool Discovered { get; private set; }
 
     /// <summary>Each connection's name told apart from the others': its own where none of them shares it, else with where it
     /// was found (or made by hand), else numbered in turn, so a choice of one by its name finds it alone.</summary>
-    public static IReadOnlyList<string> NamesApart(IReadOnlyList<DatabaseSource> sources)
+    public static IReadOnlyList<Words> NamesApart(IReadOnlyList<DatabaseSource> sources)
     {
-        string[] names = [.. sources.Select(s => sources.Count(o => o.Name == s.Name) > 1 ? $"{s.Name} ({s.Found ?? "made by hand"})" : s.Name)];
-        return [.. names.Select((name, at) => names.Count(n => n == name) > 1 ? $"{name} {(names.Take(at + 1).Count(n => n == name)).ToString(System.Globalization.CultureInfo.InvariantCulture)}" : name)];
+        Words[] names = [.. sources.Select(s => sources.Count(o => o.Name == s.Name) > 1 ? DatabaseWords.NameFoundWhere(s.Name, s.FoundWhere ?? DatabaseWords.MadeByHand) : Words.Verbatim(s.Name))];
+        return [.. names.Select((name, at) => names.Count(n => n == name) > 1 ? DatabaseWords.NameNumbered(name, names.Take(at + 1).Count(n => n == name)) : name)];
     }
 
     /// <summary>Whether a connection has been opened this session, its explorer read.</summary>
@@ -168,7 +168,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
                 catch (Exception failed) when (failed is DbException or IOException or InvalidOperationException or OperationCanceledException or TimeoutException
                     or System.Net.Sockets.SocketException)
                 {
-                    IdeErrors.Write($"Database: {source.Name}'s tables were not read for completion: {ContainerSecrets.InSaid(failed.Message, known: [source.ConnectionString])}");
+                    IdeErrors.Write($"Database: {source.Name}'s tables were not read for completion: {ContainerSecrets.InSaid(RefusedException.Of(failed).English, known: [source.ConnectionString])}");
                     return null;
                 }
             });
@@ -205,7 +205,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         }
         if (console.InTransaction && console.Connection != source.Id)
         {
-            Refuse(Refusals.TransactionOpen.Shown);
+            Refuse(Refusals.TransactionOpen);
             console.Raise();
             return null;
         }
@@ -245,7 +245,8 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         {
             string statement = result.Statement.Length > DatabaseState.LongestRun ? result.Statement[..DatabaseState.LongestRun] : result.Statement;
             history.RemoveAll(r => r.Statement == statement);
-            history.Insert(0, new SqlRan(statement, DateTime.UtcNow, SqlConsole.Outcome(result), result.Error is not null));
+            Words outcome = SqlConsole.Outcome(result);
+            history.Insert(0, new SqlRan(statement, DateTime.UtcNow, outcome.English, result.Error is not null, outcome.Keep()));
         }
         Dictionary<string, List<SqlRan>> all = new(State.History) { [source.HistoryKey] = history };
         SetState((State with { History = all }).Clamped());
@@ -262,13 +263,13 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
             // Manual commit's transaction is the console's own: its COMMIT and ROLLBACK end it, and its BEGIN has nothing to open.
             if (transaction == SqlTransaction.Begin || !console.InTransaction)
             {
-                console.Ran(console.Results, (console.InTransaction ? "A transaction is open already." : Refusals.NoTransaction).Shown);
+                console.Ran(console.Results, console.InTransaction ? DatabaseWords.TransactionOpenAlready : Refusals.NoTransaction);
                 return true;
             }
             await EndTransactionAsync(console, transaction == SqlTransaction.Commit);
             return true;
         }
-        if (console.Running || work.Begin(AppActions.DatabaseRun, $"Running on {source.Name}…") is not { } started)
+        if (console.Running || work.Begin(AppActions.DatabaseRun, DatabaseWords.RunningOn(source.Name)) is not { } started)
         {
             return false;
         }
@@ -278,7 +279,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         catalogs.Remove(source.Id);
         List<SqlResult> results = [];
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
-        string said;
+        Words said;
         try
         {
             Action<SqlResult> told = result =>
@@ -305,21 +306,21 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
             said = SqlConsole.Summary(results, System.Diagnostics.Stopwatch.GetElapsedTime(began));
             if (console.Session is { InTransaction: true } open)
             {
-                said += $" · transaction open: {Plural.Of(open.Statements, "statement")}, {Plural.Of(open.Changed, "row")} changed";
+                said = DatabaseWords.TransactionOpenSaid(said, open.Statements, open.Changed);
             }
             connected.Add(source.Id);
             working.Tell(results is not [.., { Error: not null }], said);
         }
         catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
         {
-            said = "Stopped.";
+            said = DatabaseWords.Stopped;
             working.Tell(false, said);
         }
         catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or ArgumentException
             or InvalidOperationException or FormatException or TimeoutException or System.Net.Sockets.SocketException)
         {
-            said = ContainerSecrets.InSaid(error.Message, known: [source.ConnectionString]);
-            IdeErrors.Write($"Database console failed: {said}");
+            said = Failure(error, source);
+            IdeErrors.Write($"Database console failed: {said.English}");
             working.Tell(false, said);
         }
         List<SqlResult> ran;
@@ -339,7 +340,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     public async Task<bool> ExplainAsync(SqlConsole console, DatabaseSource source, string statement, IReadOnlyDictionary<string, string>? values)
     {
         UiThread.Check();
-        if (console.Running || work.Begin(AppActions.DatabaseExplain, $"Explaining on {source.Name}…") is not { } started)
+        if (console.Running || work.Begin(AppActions.DatabaseExplain, DatabaseWords.ExplainingOn(source.Name)) is not { } started)
         {
             return false;
         }
@@ -347,25 +348,26 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         console.Run(working);
         PlanStep? plan = null;
-        string said;
+        Words said;
         try
         {
             plan = await BackgroundWork.Run(() => DatabaseClient.ExplainAsync(source, statement, values, stop.Token), stop.Token);
             connected.Add(source.Id);
             PlanStep? costliest = SqlPlans.Costliest(plan);
-            said = $"Plan of {Plural.Of(SqlPlans.Each(plan).Count() - 1, "step")}" + (costliest is null ? ", its costs not given" : $", the costliest {costliest.Operation}");
+            int steps = SqlPlans.Each(plan).Count() - 1;
+            said = costliest is null ? DatabaseWords.PlanNoCosts(steps) : DatabaseWords.PlanCostliest(steps, costliest.Operation);
             working.Tell(true, said);
         }
         catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
         {
-            said = "Stopped.";
+            said = DatabaseWords.Stopped;
             working.Tell(false, said);
         }
         catch (Exception error) when (error is DbException or IOException or InvalidOperationException or FormatException or TimeoutException or JsonException
             or System.Xml.XmlException or System.Net.Sockets.SocketException or KeyNotFoundException)
         {
-            said = ContainerSecrets.InSaid(error.Message, known: [source.ConnectionString]);
-            IdeErrors.Write($"Database explain failed: {said}");
+            said = Failure(error, source);
+            IdeErrors.Write($"Database explain failed: {said.English}");
             working.Tell(false, said);
         }
         console.Explained(statement, plan, said);
@@ -390,12 +392,12 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     /// <summary>Writes rows to a file as <paramref name="choice"/> says, read from the server as they come, under a
     /// <see cref="Working"/> that says how many it has written and that Stop ends, the file left as it was then; what it
     /// came to is said. Null once written, else why not.</summary>
-    public async Task<string?> ExportAsync(ExportSource source, ExportChoice choice)
+    public async Task<Words?> ExportAsync(ExportSource source, ExportChoice choice)
     {
         UiThread.Check();
-        if (work.Begin(AppActions.DatabaseExport, $"Exporting {source.Title}…") is not { } started)
+        if (work.Begin(AppActions.DatabaseExport, DatabaseWords.Exporting(source.Title)) is not { } started)
         {
-            return ActionWork.Busy(work.Of(AppActions.DatabaseExport)!).Shown;
+            return ActionWork.Busy(work.Of(AppActions.DatabaseExport)!);
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
@@ -411,7 +413,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
                 return held.Until;
             });
         }
-        string said;
+        Words said;
         bool done = false;
         try
         {
@@ -419,7 +421,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
             {
                 if (!ended)
                 {
-                    working.Say($"Exporting {source.Title}: {Plural.Of(written, "row")} written…");
+                    working.Say(DatabaseWords.ExportingWritten(source.Title, written));
                 }
             }), stop.Token, hold), stop.Token);
             if (source.Held is null)
@@ -427,18 +429,18 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
                 connected.Add(source.Connection.Id);
             }
             long size = await BackgroundWork.Run(() => new FileInfo(choice.Path).Length);
-            said = $"Exported {Plural.Of(rows, "row")} of {source.Title} to {file} ({Sizes.Said(size)})";
+            said = DatabaseWords.Exported(rows, source.Title, file, Sizes.Words(size));
             done = true;
         }
         catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
         {
-            said = $"Export stopped: {file} is as it was";
+            said = DatabaseWords.ExportStopped(file);
         }
         catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or InvalidOperationException or FormatException
             or InvalidCastException or NotSupportedException or TimeoutException or System.Net.Sockets.SocketException)
         {
-            said = $"{file} was not written: {ContainerSecrets.InSaid(error.Message, known: [source.Connection.ConnectionString])}";
-            IdeErrors.Write($"Database export failed: {said}");
+            said = DatabaseWords.ExportFailed(file, Failure(error, source.Connection));
+            IdeErrors.Write($"Database export failed: {said.English}");
         }
         ended = true;
         working.Tell(done, said);
@@ -455,18 +457,18 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     /// <summary>Writes a file's rows into a table as <paramref name="choice"/> maps them, in one transaction, under a
     /// <see cref="Working"/> that says how many it has written and that Stop ends, nothing written then; what it came to is
     /// said, a row refused by its number. Null once written, else why not.</summary>
-    public async Task<string?> ImportAsync(DatabaseSource source, ImportChoice choice)
+    public async Task<Words?> ImportAsync(DatabaseSource source, ImportChoice choice)
     {
         UiThread.Check();
         string file = Path.GetFileName(choice.File.Path);
-        if (work.Begin(AppActions.DatabaseImport, $"Importing {file} into {choice.Table}…") is not { } started)
+        if (work.Begin(AppActions.DatabaseImport, DatabaseWords.Importing(file, choice.Table.ToString())) is not { } started)
         {
-            return ActionWork.Busy(work.Of(AppActions.DatabaseImport)!).Shown;
+            return ActionWork.Busy(work.Of(AppActions.DatabaseImport)!);
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         bool ended = false;
-        string said;
+        Words said;
         bool done = false;
         try
         {
@@ -474,25 +476,25 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
             {
                 if (!ended)
                 {
-                    working.Say($"Importing {file} into {choice.Table}: {Plural.Of(written, "row")} written…");
+                    working.Say(DatabaseWords.ImportingWritten(file, choice.Table.ToString(), written));
                 }
             }), stop.Token), stop.Token);
-            said = $"Imported {Plural.Of(rows, "row")} of {file} into {(choice.Made ? "the new table " : string.Empty)}{choice.Table}";
+            said = (choice.Made ? (Func<double, Words, Words, Words>)DatabaseWords.ImportedNew : DatabaseWords.Imported)(rows, file, choice.Table.ToString());
             done = true;
         }
         catch (ImportRefused refused)
         {
-            said = Refusals.RowRefused(refused.Row, file, ContainerSecrets.InSaid(refused.Message, known: [source.ConnectionString])).Shown;
+            said = Refusals.RowRefused(refused.Row, file, Failure(refused, source));
         }
         catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
         {
-            said = $"Import stopped: nothing of {file} was written";
+            said = DatabaseWords.ImportStopped(file);
         }
         catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or InvalidOperationException or FormatException
             or JsonException or TimeoutException or System.Net.Sockets.SocketException)
         {
-            said = $"{file} was not imported: {ContainerSecrets.InSaid(error.Message, known: [source.ConnectionString])}";
-            IdeErrors.Write($"Database import failed: {said}");
+            said = DatabaseWords.ImportFailed(file, Failure(error, source));
+            IdeErrors.Write($"Database import failed: {said.English}");
         }
         ended = true;
         connected.Add(source.Id);
@@ -555,7 +557,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
 
     /// <summary>Has a console run in manual commit, its statements in a transaction until Commit or Rollback, or commit
     /// each as it runs; refused while its transaction is open.</summary>
-    public string? SetManual(SqlConsole console, bool manual)
+    public Words? SetManual(SqlConsole console, bool manual)
     {
         UiThread.Check();
         if (console.Manual == manual)
@@ -565,12 +567,12 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         if (console.InTransaction || console.Running)
         {
             console.Raise();
-            return (console.Running ? Refusals.SqlRunning : Refusals.TransactionOpen).Shown;
+            return console.Running ? Refusals.SqlRunning : Refusals.TransactionOpen;
         }
         if (manual && console.Connection is { } id && Find(id) is { } source && !DatabaseKinds.HasTransactions(source.Kind))
         {
             console.Raise();
-            return Refusals.NoTransactions(DatabaseKinds.Title(source.Kind)).Shown;
+            return Refusals.NoTransactions(DatabaseKinds.Title(source.Kind));
         }
         console.Manual = manual;
         if (!manual)
@@ -592,28 +594,28 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         {
             return true;
         }
-        if (console.Running || work.Begin(action, commit ? "Committing…" : "Rolling back…") is not { } started)
+        if (console.Running || work.Begin(action, commit ? DatabaseWords.Committing : DatabaseWords.RollingBack) is not { } started)
         {
             return false;
         }
         using Working working = started;
         console.Run(working);
-        string said;
+        Words said;
         bool ended = false;
         try
         {
             int statements = session.Statements;
             int changed = session.Changed;
             await BackgroundWork.Run(() => session.EndAsync(commit, lifetime.Token), lifetime.Token);
-            said = $"{(commit ? "Committed" : "Rolled back")}: {Plural.Of(statements, "statement")}, {Plural.Of(changed, "row")} changed.";
+            said = (commit ? (Func<double, double, Words>)DatabaseWords.Committed : DatabaseWords.RolledBack)(statements, changed);
             working.Tell(true, said);
             ended = true;
         }
         catch (Exception error) when (error is DbException or InvalidOperationException or IOException or OperationCanceledException or TimeoutException
             or System.Net.Sockets.SocketException)
         {
-            said = ContainerSecrets.InSaid(error.Message, known: [session.Source.ConnectionString]);
-            IdeErrors.Write($"Database {(commit ? "commit" : "rollback")} failed: {said}");
+            said = Failure(error, session.Source);
+            IdeErrors.Write($"Database {(commit ? "commit" : "rollback")} failed: {said.English}");
             working.Tell(false, said);
             LetGo(console);
         }
@@ -638,7 +640,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     public void Add(DatabaseSource source)
     {
         UiThread.Check();
-        (DatabaseSource kept, bool lasting) = Kept(source with { Found = null }, keepsOld: false);
+        (DatabaseSource kept, bool lasting) = Kept(source with { FoundWhere = null }, keepsOld: false);
         made.Add(kept);
         Keep();
         TellWhereSecretsLast(kept, lasting);
@@ -651,8 +653,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     {
         if (!lasting)
         {
-            Tell($"{source.Name}'s secrets are kept for this session alone: {(SystemCredentials.Kept ? "the system's credential store refused them"
-                : "this system has no credential store Passenger reaches")}, so give them again after Passenger restarts");
+            Tell((SystemCredentials.Kept ? (Func<Words, Words>)DatabaseWords.SecretsRefused : DatabaseWords.SecretsNoStore)(source.Name));
         }
     }
 
@@ -675,7 +676,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
             Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
-        (DatabaseSource changed, bool lasting) = Kept(replacement with { Id = original.Id, Found = null }, keepsOld: original.SecretKept);
+        (DatabaseSource changed, bool lasting) = Kept(replacement with { Id = original.Id, FoundWhere = null }, keepsOld: original.SecretKept);
         int at = made.FindIndex(s => s.Id == original.Id);
         if (at >= 0)
         {
@@ -778,8 +779,13 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>What a failure says to the person: its words where it carries them (a refusal), else the database's or the
+    /// system's own message, the connection's secrets masked.</summary>
+    internal static Words Failure(Exception error, DatabaseSource? source) => error is IWordedFailure worded ? worded.Why
+        : Words.Verbatim(ContainerSecrets.InSaid(error.Message, known: source is null ? [] : [source.ConnectionString]));
+
     /// <summary>Says what an action the person asked came to.</summary>
-    public void Tell(string said)
+    public void Tell(Words said)
     {
         UiThread.Check();
         Said = said;
@@ -788,7 +794,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     }
 
     /// <summary>Says why what the person asked was refused.</summary>
-    public void Refuse(string why)
+    public void Refuse(Words why)
     {
         UiThread.Check();
         Said = why;
@@ -803,7 +809,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     }
 
     /// <summary>Finds the folder's connections again, in its settings, run environments and running services, opening none.</summary>
-    public Task RefreshAsync() => RunAsync(AppActions.DatabaseRefresh, "Finding database connections…", async cancel =>
+    public Task RefreshAsync() => RunAsync(AppActions.DatabaseRefresh, DatabaseWords.FindingConnections, async cancel =>
     {
         if (session is null)
         {
@@ -818,8 +824,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         connected.RemoveWhere(id => Find(id) is null);
         catalogs.Clear();
         Discovered = true;
-        Said = Sources.Count == 0 ? "No database connections found in this folder's settings or runs. Add one with New Connection…"
-            : $"{Plural.Of(Sources.Count, "connection")}. Open one to read its databases.";
+        Said = Sources.Count == 0 ? DatabaseWords.NoConnectionsFound : DatabaseWords.ConnectionsFound(Sources.Count);
         return true;
     }) ?? Task.CompletedTask;
 
@@ -867,7 +872,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
 
     /// <summary>Reads what the explorer shows under a connection, a database or a table, opening the connection as the person
     /// asked; null where it failed or was stopped, said in <see cref="Said"/>.</summary>
-    public async Task<T?> ReadAsync<T>(DatabaseSource source, string stage, Func<CancellationToken, Task<T>> read)
+    public async Task<T?> ReadAsync<T>(DatabaseSource source, Words stage, Func<CancellationToken, Task<T>> read)
         where T : class
     {
         T? result = null;
@@ -876,7 +881,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
             result = await BackgroundWork.Run(() => read(cancel), cancel);
             cancel.ThrowIfCancellationRequested();
             connected.Add(source.Id);
-            Said = $"{source.Name}: read.";
+            Said = DatabaseWords.ConnectionRead(source.Name);
             return true;
         }, source) ?? Task.CompletedTask);
         return result;
@@ -910,7 +915,7 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
     public async Task<IReadOnlyList<SchemaDifference>?> CompareAsync(DatabaseSource source, string sourceSchema, DatabaseSource target, string targetSchema)
     {
         IReadOnlyList<SchemaDifference>? found = null;
-        await (RunAsync(AppActions.DatabaseCompare, $"Comparing {source.Name} with {target.Name}…", async cancel =>
+        await (RunAsync(AppActions.DatabaseCompare, DatabaseWords.Comparing(source.Name, target.Name), async cancel =>
         {
             SchemaShape from = await BackgroundWork.Run(() => SchemaReads.ReadAsync(source, sourceSchema, cancel), cancel);
             SchemaShape to = await BackgroundWork.Run(() => SchemaReads.ReadAsync(target, targetSchema, cancel), cancel);
@@ -918,18 +923,18 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
             connected.Add(source.Id);
             connected.Add(target.Id);
             found = SchemaCompare.Differences(from, to);
-            Said = found.Count == 0 ? $"{Named(target, targetSchema)} holds the same tables, keys, indexes and views as {Named(source, sourceSchema)}."
-                : $"{Plural.Of(found.Count, "difference")} from {Named(source, sourceSchema)}: {target.Name}'s console holds the script that makes {Named(target, targetSchema)} the same.";
+            Said = found.Count == 0 ? DatabaseWords.SchemasSame(Named(target, targetSchema), Named(source, sourceSchema))
+                : DatabaseWords.SchemaDifferences(found.Count, Named(source, sourceSchema), target.Name, Named(target, targetSchema));
             return true;
         }, source) ?? Task.CompletedTask);
         return found;
 
-        static string Named(DatabaseSource connection, string schema) =>
-            ContainerSecrets.InSaid(schema.Length > 0 && schema != connection.Database ? $"{connection.Database} · {schema} of {connection.Name}" : $"{connection.Database} of {connection.Name}");
+        static Words Named(DatabaseSource connection, string schema) => schema.Length > 0 && schema != connection.Database
+            ? DatabaseWords.SchemaNamedOf(ContainerSecrets.InSaid(connection.Database), schema, connection.Name) : DatabaseWords.SchemaOf(ContainerSecrets.InSaid(connection.Database), connection.Name);
     }
 
     /// <summary>Runs one read at a time under a <see cref="Working"/>, saying what it came to; null where another runs.</summary>
-    private Task? RunAsync(string action, string stage, Func<CancellationToken, Task<bool>> run, DatabaseSource? source = null)
+    private Task? RunAsync(string action, Words stage, Func<CancellationToken, Task<bool>> run, DatabaseSource? source = null)
     {
         UiThread.Check();
         if (Busy || work.Begin(action, stage) is not { } started)
@@ -960,19 +965,19 @@ public sealed class DatabaseController(ActionWork work, Action<string> say)
         }
         catch (OperationCanceledException)
         {
-            Said = "Database operation stopped.";
+            Said = DatabaseWords.OperationStopped;
             working.Tell(false, Said);
         }
         catch (DbException) when (stop.IsCancellationRequested)
         {
-            Said = "Database operation stopped.";
+            Said = DatabaseWords.OperationStopped;
             working.Tell(false, Said);
         }
         catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or JsonException or ArgumentException
             or InvalidOperationException or FormatException or OverflowException or TimeoutException or System.Net.Sockets.SocketException)
         {
-            Said = ContainerSecrets.InSaid(error.Message, known: source is null ? [] : [source.ConnectionString]);
-            IdeErrors.Write($"Database operation failed: {Said}");
+            Said = Failure(error, source);
+            IdeErrors.Write($"Database operation failed: {Said.English}");
             working.Tell(false, Said);
         }
         finally

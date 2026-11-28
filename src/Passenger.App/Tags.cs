@@ -36,6 +36,15 @@ public static class Tags
         return tag;
     }
 
+    /// <summary>A tag of words said in the person's language, said again as the language changes, as <see cref="Of"/> makes
+    /// one.</summary>
+    public static Border Said(Passenger.Core.Words words, string? colour = null, string? ground = null)
+    {
+        Border tag = Of(null, colour, ground);
+        ShownWords.Set(WordsOf(tag), TextBlock.TextProperty, words);
+        return tag;
+    }
+
     /// <summary>An HTTP method's tag: its name in the code font, bold at the badge's step and centred, every method's tag one
     /// least width so the paths after them line up; its colour set by the row (<see cref="WordsOf"/>).</summary>
     public static Border Method(string method)

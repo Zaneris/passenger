@@ -7,6 +7,7 @@ using Passenger.App.Containers;
 using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
@@ -27,7 +28,7 @@ public sealed class SqlConsole(string path)
     /// <summary>What the last run's statements came to, in turn.</summary>
     public IReadOnlyList<SqlResult> Results { get; internal set; } = [];
 
-    public string Said { get; internal set; } = "Run a statement, or the statements chosen, to see what they return here.";
+    public Words Said { get; internal set; } = DatabaseWords.ConsoleIdle;
 
     public bool Running => running is not null;
 
@@ -76,7 +77,7 @@ public sealed class SqlConsole(string path)
         Raise();
     }
 
-    internal void Ran(IReadOnlyList<SqlResult> results, string said)
+    internal void Ran(IReadOnlyList<SqlResult> results, Words said)
     {
         running = null;
         Results = results;
@@ -85,7 +86,7 @@ public sealed class SqlConsole(string path)
     }
 
     /// <summary>A statement's plan explained, or why not, which its Plan tab shows.</summary>
-    internal void Explained(string statement, PlanStep? plan, string said)
+    internal void Explained(string statement, PlanStep? plan, Words said)
     {
         running = null;
         Planned = statement;
@@ -99,16 +100,16 @@ public sealed class SqlConsole(string path)
     internal void Raise() => Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>What one statement came to: its result sets' rows, the rows it changed, or why it failed.</summary>
-    public static string Outcome(SqlResult result) => result.Error is { } error ? $"failed: {error}"
-        : result.Sets.Count > 0 ? string.Join(", ", result.Sets.Select(s => s.More ? $"first {RowLimit.ToString(CultureInfo.InvariantCulture)} rows" : Plural.Of(s.RowCount, "row")))
-        : result.Affected >= 0 ? $"{Plural.Of(result.Affected, "row")} changed" : "done";
+    public static Words Outcome(SqlResult result) => result.Error is { } error ? DatabaseWords.StatementFailed(ContainerSecrets.InSaid(error))
+        : result.Sets.Count > 0 ? result.Sets.Select(s => s.More ? DatabaseWords.FirstRows(RowLimit) : DatabaseWords.RowsCount(s.RowCount)).Aggregate(Clauses.Beside)
+        : result.Affected >= 0 ? DatabaseWords.RowsChangedCount(result.Affected) : DatabaseWords.StatementDone;
 
     /// <summary>What a run's results say in a line: each statement's rows or changes, or the failure that ended it.</summary>
-    public static string Summary(IReadOnlyList<SqlResult> results, TimeSpan took) => results switch
+    public static Words Summary(IReadOnlyList<SqlResult> results, TimeSpan took) => results switch
     {
-        [] => "Nothing ran.",
-        [.., { Error: { } error }] => $"Failed after {Plural.Of(results.Count - 1, "statement")}: {error}",
-        _ => $"{Plural.Of(results.Count, "statement")} in {Durations.Said(took)}: " + string.Join("; ", results.Select(Outcome)),
+        [] => DatabaseWords.NothingRan,
+        [.., { Error: { } error }] => DatabaseWords.FailedAfter(results.Count - 1, ContainerSecrets.InSaid(error)),
+        _ => DatabaseWords.RanIn(results.Count, Durations.Words(took), results.Select(Outcome).Aggregate(Clauses.Then)),
     };
 }
 
@@ -132,18 +133,20 @@ public sealed class PlanRow(PlanStep step, int depth, bool costliest) : Observab
 /// again, the plan a tree of steps with their cost and rows, the costliest alone marked.</summary>
 public sealed class SqlConsoleView : DockPanel
 {
-    /// <summary>The commits a console runs in, as its bar offers them.</summary>
-    public static readonly string[] Commits = ["Auto-commit", "Manual commit"];
-
     private readonly ToolDropDown connections = new() { Name = "ConsoleConnection" };
-    private readonly ToolDropDown commits = new() { Name = "ConsoleCommit", ItemsSource = Commits, SelectedIndex = 0 };
-    private readonly Border transaction = Tags.Of("transaction open", TokenKeys.Warning);
+    private readonly ToolDropDown commits = new()
+    {
+        Name = "ConsoleCommit",
+        ItemsSource = new[] { DatabaseWords.AutoCommit, DatabaseWords.ManualCommit }.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c }).ToArray(),
+        SelectedIndex = 0,
+    };
+    private readonly Border transaction = Tags.Said(DatabaseWords.TransactionOpenTag, TokenKeys.Warning);
     private readonly Button commit;
     private readonly Button rollback;
     private readonly Banner marked = new() { Name = "ConsoleMark" };
     private readonly TextBlock said = MutedText.Of(string.Empty);
     private readonly ToolTabs.Strip<int> tabs = new() { Name = "ConsoleTabs" };
-    private readonly TextBox filter = SearchBox.Of("Filter rows", "Filter rows");
+    private readonly TextBox filter = SearchBox.Of(DatabaseWords.FilterRows, DatabaseWords.FilterRows);
     private readonly Button export;
     private readonly CellGrid grid = new() { Name = "ConsoleResults" };
     private readonly DocumentTree document = new() { Name = "ConsoleDocument" };
@@ -151,7 +154,7 @@ public sealed class SqlConsoleView : DockPanel
     private readonly SelectableWords output = new() { Name = "ConsoleOutput", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Normal) };
     private readonly ScrollViewer outputPlace;
     private readonly ListBox history = new() { Name = "ConsoleHistory" };
-    private readonly EmptyState noHistory = new() { Text = "Nothing has run on this connection yet." };
+    private readonly EmptyState noHistory = new(DatabaseWords.NoHistory);
     private readonly Panel historyPlace;
     private readonly TreeList plan = new() { Name = "ConsolePlan", Classes = { StyleClasses.Tree } };
     private readonly TreeRows<PlanRow> planRows = [];
@@ -211,18 +214,18 @@ public sealed class SqlConsoleView : DockPanel
             }
         };
         transaction.Name = "ConsoleTransaction";
-        commit = ToolButtons.Of(AppActions.DatabaseCommit, IconKeys.Commit, "Commit", request);
-        rollback = ToolButtons.Of(AppActions.DatabaseRollback, IconKeys.Rollback, "Roll Back", request);
+        commit = ToolButtons.Of(AppActions.DatabaseCommit, IconKeys.Commit, ActionTitles.DatabaseCommit, request);
+        rollback = ToolButtons.Of(AppActions.DatabaseRollback, IconKeys.Rollback, ActionTitles.DatabaseRollback, request);
         Border bar = ToolBars.OverEditor(new ToolFlow
         {
             Margin = new Thickness(Gaps.Normal, Gaps.Hair),
             Spacing = Gaps.Small,
             Children =
             {
-                ToolButtons.Of(AppActions.DatabaseRun, IconKeys.Run, "Run Statement", request),
-                ToolButtons.Of(AppActions.DatabaseRunStop, IconKeys.Stop, "Stop Statement", request),
-                ToolButtons.Of(AppActions.DatabaseExplain, IconKeys.DatabasePlan, "Explain Plan", request),
-                ToolButtons.Of(AppActions.DatabaseHistory, IconKeys.History, "Query History", request),
+                ToolButtons.Of(AppActions.DatabaseRun, IconKeys.Run, ActionTitles.DatabaseRun, request),
+                ToolButtons.Of(AppActions.DatabaseRunStop, IconKeys.Stop, ActionTitles.DatabaseRunStop, request),
+                ToolButtons.Of(AppActions.DatabaseExplain, IconKeys.DatabasePlan, ActionTitles.DatabaseExplain, request),
+                ToolButtons.Of(AppActions.DatabaseHistory, IconKeys.History, ActionTitles.DatabaseHistory, request),
                 connections,
                 commits,
                 commit,
@@ -237,7 +240,7 @@ public sealed class SqlConsoleView : DockPanel
         TypedText.Hear(filter, ShowTab);
         grid.SortRequested += (_, wanted) => grid.Table = wanted is { } by && grid.Table is { } table
             ? TableSort.By(table.Unsorted, by.Column, by.Descending) : grid.Table?.Unsorted;
-        export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, "Export Data…", request);
+        export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
         export.Name = "ConsoleExport";
         Border strip = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, 0), Spacing = Gaps.Small, Children = { tabs, filter, export } });
         Children.Add(bar);
@@ -295,7 +298,7 @@ public sealed class SqlConsoleView : DockPanel
         detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         detail.VerticalAlignment = VerticalAlignment.Center;
         detail.TextTrimming = TextTrimming.CharacterEllipsis;
-        Border costliest = Tags.Of("costliest", TokenKeys.Warning);
+        Border costliest = Tags.Said(DatabaseWords.CostliestTag, TokenKeys.Warning);
         costliest.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         TextBlock figures = MutedText.Of(string.Empty);
         figures.Margin = new Thickness(Gaps.Wide, 0, 0, 0);
@@ -321,11 +324,12 @@ public sealed class SqlConsoleView : DockPanel
             operation.Classes.Set(StyleClasses.Strong, row.Costliest);
             costliest.IsVisible = row.Costliest;
             detail.Text = ContainerSecrets.InSaid(row.Step.Detail);
-            figures.Text = string.Join(" · ", new[]
+            Words[] said = [.. new[]
             {
-                row.Step.Cost is { } cost ? $"cost {cost.ToString("0.##", CultureInfo.InvariantCulture)}" + (row.Step.Own is { } own && row.Step.Steps.Count > 0 ? $" ({own.ToString("0.##", CultureInfo.InvariantCulture)} alone)" : string.Empty) : null,
-                row.Step.Rows is { } rows ? Plural.Of((long)Math.Round(rows), "row") : null,
-            }.OfType<string>());
+                row.Step.Cost is { } cost ? row.Step.Own is { } own && row.Step.Steps.Count > 0 ? DatabaseWords.PlanCostAlone(Math.Round(cost, 2), Math.Round(own, 2)) : DatabaseWords.PlanCost(Math.Round(cost, 2)) : null,
+                row.Step.Rows is { } rows ? DatabaseWords.RowsCount(Math.Round(rows)) : null,
+            }.OfType<Words>()];
+            ShownWords.Set(figures, TextBlock.TextProperty, said.Length == 0 ? Words.Verbatim(string.Empty) : said.Aggregate(DatabaseWords.Apart));
         });
     }
 
@@ -355,7 +359,7 @@ public sealed class SqlConsoleView : DockPanel
         {
             string first = row.Statement.Trim().Split('\n')[0].Trim();
             statement.Text = ContainerSecrets.InSaid(first + (row.Statement.Trim().Contains('\n', StringComparison.Ordinal) ? " …" : string.Empty));
-            outcome.Text = ContainerSecrets.InSaid($"{row.At.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)} · {row.Outcome}");
+            ShownWords.Set(outcome, TextBlock.TextProperty, DatabaseWords.RanAt(row.At.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), row.Said is { } kept ? Words.Of(kept, typeof(SqlConsole).Assembly) : Words.Verbatim(ContainerSecrets.InSaid(row.Outcome))));
         });
     }
 
@@ -374,13 +378,13 @@ public sealed class SqlConsoleView : DockPanel
     public CellGrid Grid => grid;
 
     /// <summary>The result set whose tab is chosen, with the statement's run that read it and its tab's title; null on another tab.</summary>
-    public (SqlResult Result, DatabaseRows Rows, string Title)? ChosenResult
+    public (SqlResult Result, DatabaseRows Rows, Words Title)? ChosenResult
     {
         get
         {
             (SqlResult Result, DatabaseRows Rows)[] sets = [.. (shown?.Results ?? []).SelectMany(r => r.Sets.Select(s => (r, s)))];
             int chosen = tabs.Choice;
-            return chosen > 0 && chosen <= sets.Length ? (sets[chosen - 1].Result, sets[chosen - 1].Rows, $"Result {chosen.ToString(CultureInfo.InvariantCulture)}") : null;
+            return chosen > 0 && chosen <= sets.Length ? (sets[chosen - 1].Result, sets[chosen - 1].Rows, DatabaseWords.ResultTab(chosen)) : null;
         }
     }
 
@@ -424,29 +428,29 @@ public sealed class SqlConsoleView : DockPanel
             commits.SelectedIndex = manual ? 1 : 0;
             commit.IsVisible = manual;
             rollback.IsVisible = manual;
-            string? ended = (shown?.Running == true ? Refusals.SqlRunning : shown?.InTransaction != true ? Refusals.NoTransaction : null)?.Shown;
+            Words? ended = shown?.Running == true ? Refusals.SqlRunning : shown?.InTransaction != true ? Refusals.NoTransaction : null;
             ToolButtons.Grey(commit, ended, ActionTips.Of(commit));
             ToolButtons.Grey(rollback, ended, ActionTips.Of(rollback));
             transaction.IsVisible = shown?.InTransaction == true;
-            marked.Say((source?.Mark switch
+            marked.Say(source?.Mark switch
             {
-                DatabaseMark.Production => $"{ContainerSecrets.InSaid(source.Name)} is marked production: a statement that changes data or schema asks before it runs",
+                DatabaseMark.Production => DatabaseWords.ConsoleProduction(ContainerSecrets.InSaid(source.Name)),
                 DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(ContainerSecrets.InSaid(source.Name)),
                 _ => null,
-            })?.Shown);
-            said.Text = ContainerSecrets.InSaid(shown?.Running == true ? "Running…" : shown?.Said ?? string.Empty);
+            });
+            ShownWords.Set(said, TextBlock.TextProperty, shown?.Running == true ? DatabaseWords.Running : shown?.Said ?? Words.Verbatim(string.Empty));
             int before = tabs.Choice;
             tabs.Clear();
             IReadOnlyList<DatabaseRows> sets = [.. (shown?.Results ?? []).SelectMany(r => r.Sets)];
             for (int i = 0; i < sets.Count; i++)
             {
-                tabs.Add(i + 1, $"Result {(i + 1).ToString(CultureInfo.InvariantCulture)}", name: $"ConsoleResult{(i + 1).ToString(CultureInfo.InvariantCulture)}");
+                tabs.Add(i + 1, DatabaseWords.ResultTab(i + 1), name: $"ConsoleResult{(i + 1).ToString(CultureInfo.InvariantCulture)}");
             }
-            tabs.Add(OutputTab, "Output", name: "ConsoleOutputTab");
-            tabs.Add(HistoryTab, "History", name: "ConsoleHistoryTab");
+            tabs.Add(OutputTab, DatabaseWords.OutputTab, name: "ConsoleOutputTab");
+            tabs.Add(HistoryTab, DatabaseWords.HistoryTab, name: "ConsoleHistoryTab");
             if (shown?.Plan is not null)
             {
-                tabs.Add(PlanTab, "Plan", name: "ConsolePlanTab");
+                tabs.Add(PlanTab, DatabaseWords.PlanTab, name: "ConsolePlanTab");
             }
             bool planned = shown?.Plan is not null && !ReferenceEquals(shown.Plan, planShown);
             if (planned)
@@ -456,7 +460,7 @@ public sealed class SqlConsoleView : DockPanel
             }
             tabs.Choice = planned ? PlanTab : keepTab && tabs.Keys.Contains(before) ? before
                 : sets.Count > 0 && shown?.Results is not [.., { Error: not null }] ? 1 : OutputTab;
-            output.Text = Output();
+            ShownWords.Set(output, TextBlock.TextProperty, Output());
         }
         finally
         {
@@ -475,7 +479,7 @@ public sealed class SqlConsoleView : DockPanel
         plan.IsVisible = chosen == PlanTab;
         filter.IsVisible = chosen > 0 || chosen == HistoryTab;
         export.IsVisible = chosen > 0;
-        filter.PlaceholderText = chosen == HistoryTab ? "Filter history" : "Filter rows";
+        ShownWords.Set(filter, TextBox.PlaceholderTextProperty, chosen == HistoryTab ? DatabaseWords.FilterHistory : DatabaseWords.FilterRows);
         if (chosen == HistoryTab)
         {
             string sought = filter.Text?.Trim() ?? string.Empty;
@@ -485,7 +489,7 @@ public sealed class SqlConsoleView : DockPanel
             {
                 history.ItemsSource = listed;
             }
-            noHistory.Text = all.Count == 0 ? "Nothing has run on this connection yet." : "No statement run here holds these words.";
+            noHistory.Say(all.Count == 0 ? DatabaseWords.NoHistory : DatabaseWords.NoHistoryMatch);
             noHistory.IsVisible = listed.Length == 0;
         }
         DatabaseRows? set = chosen > 0 && chosen <= sets.Count ? sets[chosen - 1] : null;
@@ -498,6 +502,7 @@ public sealed class SqlConsoleView : DockPanel
     }
 
     /// <summary>Each statement run, with what it came to and how long it took.</summary>
-    private string Output() => shown is null ? string.Empty : ContainerSecrets.InSaid(string.Join("\n\n", shown.Results.Select(r =>
-        $"{r.Statement}\n-- {SqlConsole.Outcome(r)}" + (r.Error is null ? $" in {Durations.Said(r.Took)}" : string.Empty))));
+    private Words Output() => shown is not { Results.Count: > 0 } console ? Words.Verbatim(string.Empty) : console.Results.Select(r => r.Error is null
+        ? DatabaseWords.OutputRan(ContainerSecrets.InSaid(r.Statement), SqlConsole.Outcome(r), Durations.Words(r.Took)) : DatabaseWords.OutputFailed(ContainerSecrets.InSaid(r.Statement), SqlConsole.Outcome(r)))
+        .Aggregate(DatabaseWords.Paragraphs);
 }

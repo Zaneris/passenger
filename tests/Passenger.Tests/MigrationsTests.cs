@@ -113,7 +113,7 @@ public sealed class MigrationsTests
             DatabaseTests.Open(window, "Tables");
             Assert.Contains(window.DatabaseExplorer.Rows, r => r.Title == "Products");
             Assert.True(window.Perform(AppActions.DatabaseRefresh), $"Refresh Database Connections did not run: {window.Status}");
-            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
             Assert.Contains(window.Database.Sources, s => s.Id == used.Id);
 
             // A model change no migration covers, which the build after it says in Problems at the context.

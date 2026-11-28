@@ -29,7 +29,7 @@ public sealed partial class PassengerTools
         await window.DatabasesFoundAsync().WaitAsync(cancel);
         // Connections of one name are each listed, and found, by a name told apart from the others'.
         IReadOnlyList<DatabaseSource> sources = controller.Sources;
-        string[] names = [.. DatabaseController.NamesApart(sources)];
+        string[] names = [.. DatabaseController.NamesApart(sources).Select(n => n.English)];
         if (connection is null)
         {
             return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), DatabaseKinds.Title(s.Kind), Masked(s.Database),

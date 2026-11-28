@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Passenger.App.Containers;
 using Passenger.App.State;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -77,8 +78,9 @@ public sealed record FoundSetting(string Over, SshTunnel? Tunnel, CloudSignIn? S
 /// <summary>Where the person left a table's box in a diagram, in the diagram's units.</summary>
 public sealed record DiagramSpot(double X, double Y);
 
-/// <summary>A statement or batch run on a connection, when, and what it came to.</summary>
-public sealed record SqlRan(string Statement, DateTime At, string Outcome, bool Failed = false);
+/// <summary>A statement or batch run on a connection, when, and what it came to: in English, and kept as words to say in
+/// the language in force (none in a history kept before).</summary>
+public sealed record SqlRan(string Statement, DateTime At, string Outcome, bool Failed = false, KeptWords? Said = null);
 
 /// <summary>A connection made by hand, its connection string with every secret part taken out, its mark, its tunnel and its
 /// cloud sign-in.</summary>

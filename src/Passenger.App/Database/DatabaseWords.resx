@@ -340,4 +340,636 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Writes the first {rows, plural, one {# row} other {# rows}} {title} holds to a file: its statement changes data, so it is not run again.</value>
     <comment>Export Data's words of a console's result cut short whose statement changes data.</comment>
   </data>
+  <data name="RefreshToFind" xml:space="preserve">
+    <value>Refresh to find this folder's database connections. Nothing connects until you open one.</value>
+    <comment>Under DB Deck's tree before its connections are first found.</comment>
+  </data>
+  <data name="MadeByHand" xml:space="preserve">
+    <value>made by hand</value>
+    <comment>After a connection's name where two share it, in a choice of connections: one the person made rather than one the folder's files name.</comment>
+  </data>
+  <data name="NameFoundWhere" xml:space="preserve">
+    <value>{name} ({where})</value>
+    <comment>A connection's name where two share it, in a choice of connections: {where} is where it was found (found in Shop), or made by hand.</comment>
+  </data>
+  <data name="TransactionOpenAlready" xml:space="preserve">
+    <value>A transaction is open already.</value>
+    <comment>BEGIN run in a console in manual commit whose transaction is open.</comment>
+  </data>
+  <data name="RunningOn" xml:space="preserve">
+    <value>Running on {connection}…</value>
+    <comment>The stage while a console's statements run on a connection.</comment>
+  </data>
+  <data name="TransactionOpenSaid" xml:space="preserve">
+    <value>{said} · transaction open: {statements, plural, one {# statement} other {# statements}}, {rows, plural, one {# row} other {# rows}} changed</value>
+    <comment>What a console's run came to, then the transaction it holds open in manual commit: how many statements it holds and rows they changed.</comment>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Stopped.</value>
+    <comment>What a console's run or plan came to once Stop ended it.</comment>
+  </data>
+  <data name="ExplainingOn" xml:space="preserve">
+    <value>Explaining on {connection}…</value>
+    <comment>The stage while a console's statement's plan is read from a connection.</comment>
+  </data>
+  <data name="PlanNoCosts" xml:space="preserve">
+    <value>Plan of {steps, plural, one {# step} other {# steps}}, its costs not given</value>
+    <comment>What Explain Plan came to where the database gives no costs.</comment>
+  </data>
+  <data name="PlanCostliest" xml:space="preserve">
+    <value>Plan of {steps, plural, one {# step} other {# steps}}, the costliest {operation}</value>
+    <comment>What Explain Plan came to: its steps and the costliest one's operation (Seq Scan, as the database names it).</comment>
+  </data>
+  <data name="Exporting" xml:space="preserve">
+    <value>Exporting {title}…</value>
+    <comment>The stage while Export Data writes a table's or result's rows.</comment>
+  </data>
+  <data name="ExportingWritten" xml:space="preserve">
+    <value>Exporting {title}: {rows, plural, one {# row} other {# rows}} written…</value>
+    <comment>The stage while Export Data writes, with the rows written so far.</comment>
+  </data>
+  <data name="Exported" xml:space="preserve">
+    <value>Exported {rows, plural, one {# row} other {# rows}} of {title} to {file} ({size})</value>
+    <comment>What Export Data came to; {size} is the file's size (12 KB).</comment>
+  </data>
+  <data name="ExportStopped" xml:space="preserve">
+    <value>Export stopped: {file} is as it was</value>
+    <comment>Export Data stopped: the file is left as it was.</comment>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>{file} was not written: {failure}</value>
+    <comment>Export Data failed; {failure} is the database's or the system's own words.</comment>
+  </data>
+  <data name="Importing" xml:space="preserve">
+    <value>Importing {file} into {table}…</value>
+    <comment>The stage while Import Data writes a file's rows into a table.</comment>
+  </data>
+  <data name="ImportingWritten" xml:space="preserve">
+    <value>Importing {file} into {table}: {rows, plural, one {# row} other {# rows}} written…</value>
+    <comment>The stage while Import Data writes, with the rows written so far.</comment>
+  </data>
+  <data name="Imported" xml:space="preserve">
+    <value>Imported {rows, plural, one {# row} other {# rows}} of {file} into {table}</value>
+    <comment>What Import Data came to.</comment>
+  </data>
+  <data name="ImportedNew" xml:space="preserve">
+    <value>Imported {rows, plural, one {# row} other {# rows}} of {file} into the new table {table}</value>
+    <comment>What Import Data came to, into a table it made.</comment>
+  </data>
+  <data name="ImportStopped" xml:space="preserve">
+    <value>Import stopped: nothing of {file} was written</value>
+    <comment>Import Data stopped: its transaction wrote nothing.</comment>
+  </data>
+  <data name="ImportFailed" xml:space="preserve">
+    <value>{file} was not imported: {failure}</value>
+    <comment>Import Data failed; {failure} is the database's or the system's own words.</comment>
+  </data>
+  <data name="Committing" xml:space="preserve">
+    <value>Committing…</value>
+    <comment>The stage while a console's open transaction commits.</comment>
+  </data>
+  <data name="RollingBack" xml:space="preserve">
+    <value>Rolling back…</value>
+    <comment>The stage while a console's open transaction rolls back.</comment>
+  </data>
+  <data name="Committed" xml:space="preserve">
+    <value>Committed: {statements, plural, one {# statement} other {# statements}}, {rows, plural, one {# row} other {# rows}} changed.</value>
+    <comment>A console's transaction committed: the statements it held and the rows they changed.</comment>
+  </data>
+  <data name="RolledBack" xml:space="preserve">
+    <value>Rolled back: {statements, plural, one {# statement} other {# statements}}, {rows, plural, one {# row} other {# rows}} changed.</value>
+    <comment>A console's transaction rolled back: the statements it held and the rows they had changed.</comment>
+  </data>
+  <data name="SecretsRefused" xml:space="preserve">
+    <value>{connection}'s secrets are kept for this session alone: the system's credential store refused them, so give them again after Passenger restarts</value>
+    <comment>A connection's password kept only until Passenger ends, as the system's credential store refused it.</comment>
+  </data>
+  <data name="SecretsNoStore" xml:space="preserve">
+    <value>{connection}'s secrets are kept for this session alone: this system has no credential store Passenger reaches, so give them again after Passenger restarts</value>
+    <comment>A connection's password kept only until Passenger ends, as the system has no credential store Passenger reaches.</comment>
+  </data>
+  <data name="FindingConnections" xml:space="preserve">
+    <value>Finding database connections…</value>
+    <comment>The stage while DB Deck finds the folder's connections.</comment>
+  </data>
+  <data name="NoConnectionsFound" xml:space="preserve">
+    <value>No database connections found in this folder's settings or runs. Add one with New Connection…</value>
+    <comment>Under DB Deck's tree once none were found. New Connection… is the toolbar's button, New Database Connection….</comment>
+  </data>
+  <data name="ConnectionsFound" xml:space="preserve">
+    <value>{count, plural, one {# connection} other {# connections}}. Open one to read its databases.</value>
+    <comment>Under DB Deck's tree once the folder's connections were found.</comment>
+  </data>
+  <data name="ConnectionRead" xml:space="preserve">
+    <value>{connection}: read.</value>
+    <comment>Under DB Deck's tree once what was asked of a connection was read.</comment>
+  </data>
+  <data name="Comparing" xml:space="preserve">
+    <value>Comparing {source} with {target}…</value>
+    <comment>The stage while Compare Schemas reads both schemas.</comment>
+  </data>
+  <data name="SchemasSame" xml:space="preserve">
+    <value>{target} holds the same tables, keys, indexes and views as {source}.</value>
+    <comment>What Compare Schemas came to where the schemas hold the same; each is a database (and schema) of a connection.</comment>
+  </data>
+  <data name="SchemaDifferences" xml:space="preserve">
+    <value>{count, plural, one {# difference} other {# differences}} from {source}: {connection}'s console holds the script that makes {target} the same.</value>
+    <comment>What Compare Schemas came to: the target connection's console holds the script.</comment>
+  </data>
+  <data name="SchemaOf" xml:space="preserve">
+    <value>{database} of {connection}</value>
+    <comment>A schema compared, named by its database and connection.</comment>
+  </data>
+  <data name="SchemaNamedOf" xml:space="preserve">
+    <value>{database} · {schema} of {connection}</value>
+    <comment>A schema compared, named by its database, schema and connection.</comment>
+  </data>
+  <data name="OperationStopped" xml:space="preserve">
+    <value>Database operation stopped.</value>
+    <comment>Under DB Deck's tree once Stop ended a read.</comment>
+  </data>
+  <data name="NameNumbered" xml:space="preserve">
+    <value>{name} {number, number, integer}</value>
+    <comment>A connection's name numbered in turn where two share it and where they were found, in a choice of connections.</comment>
+  </data>
+  <data name="FoundIn" xml:space="preserve">
+    <value>found in {from}</value>
+    <comment>Where a connection was found: a run configuration's or project's settings ({from} is its name). Kept as written in English as what Passenger keeps of the connection is keyed.</comment>
+  </data>
+  <data name="FoundInRunningService" xml:space="preserve">
+    <value>found in {project} · running service</value>
+    <comment>Where a connection was found: the environment a running service of the project gives.</comment>
+  </data>
+  <data name="FoundInComposeService" xml:space="preserve">
+    <value>found in {compose} · running service {service}</value>
+    <comment>Where a connection was found: a service of a running compose project.</comment>
+  </data>
+  <data name="FoundInAspireResource" xml:space="preserve">
+    <value>found in {app} · running resource {resource}</value>
+    <comment>Where a connection was found: a resource of a running Aspire AppHost.</comment>
+  </data>
+  <data name="FoundInFolder" xml:space="preserve">
+    <value>found in the folder</value>
+    <comment>Where a connection was found: a DuckDB file in the open folder.</comment>
+  </data>
+  <data name="FoundInFolderFiles" xml:space="preserve">
+    <value>found in the folder's Parquet and CSV files</value>
+    <comment>Where a connection was found: a DuckDB in memory over the folder's Parquet and CSV files.</comment>
+  </data>
+  <data name="UsedByRequests" xml:space="preserve">
+    <value>used by {app}'s requests</value>
+    <comment>Where a connection was found: the SQLite file a running app's requests used, from the Requests window. Kept as written in English as what Passenger keeps of the connection is keyed.</comment>
+  </data>
+  <data name="SigningInToAws" xml:space="preserve">
+    <value>Signing in to AWS profile {profile}…</value>
+    <comment>The stage while Sign In signs an AWS profile in through IAM Identity Center.</comment>
+  </data>
+  <data name="ApproveAwsSignIn" xml:space="preserve">
+    <value>Approve the sign-in in your browser: it shows the code {code}</value>
+    <comment>The stage while the person approves an AWS sign-in on the page their browser opened.</comment>
+  </data>
+  <data name="SignedInToAws" xml:space="preserve">
+    <value>Signed in to AWS profile {profile}</value>
+    <comment>What Sign In came to for an AWS profile.</comment>
+  </data>
+  <data name="StoppedAwsSignIn" xml:space="preserve">
+    <value>Stopped signing in to AWS profile {profile}</value>
+    <comment>Sign In for an AWS profile stopped.</comment>
+  </data>
+  <data name="SigningInToEntra" xml:space="preserve">
+    <value>Signing in to Microsoft Entra ID…</value>
+    <comment>The stage while Sign In signs an account in to Microsoft Entra ID.</comment>
+  </data>
+  <data name="EnterEntraCode" xml:space="preserve">
+    <value>Sign in on the page your browser opened: enter the code {code}</value>
+    <comment>The stage while the person signs in to Microsoft Entra ID with a device's code.</comment>
+  </data>
+  <data name="SignedInToEntra" xml:space="preserve">
+    <value>Signed in to Microsoft Entra ID as {account}</value>
+    <comment>What Sign In came to for Microsoft Entra ID.</comment>
+  </data>
+  <data name="StoppedEntraSignIn" xml:space="preserve">
+    <value>Stopped signing in to Microsoft Entra ID</value>
+    <comment>Sign In for Microsoft Entra ID stopped.</comment>
+  </data>
+  <data name="ReadingTimeToLive" xml:space="preserve">
+    <value>Reading {key}'s time to live…</value>
+    <comment>The stage while Set Time to Live reads a Redis key's time to live.</comment>
+  </data>
+  <data name="TimeToLiveOf" xml:space="preserve">
+    <value>Time to Live of {key} (seconds; none keeps it)</value>
+    <comment>The box Set Time to Live asks a Redis key's seconds in.</comment>
+  </data>
+  <data name="SettingTimeToLive" xml:space="preserve">
+    <value>Setting {key}'s time to live…</value>
+    <comment>The stage while Set Time to Live sets a Redis key's time to live.</comment>
+  </data>
+  <data name="KeyLife" xml:space="preserve">
+    <value>{key}: {life}.</value>
+    <comment>What Set Time to Live came to: the key and its time to live now (expires in 2 minutes, no expiry).</comment>
+  </data>
+  <data name="ExpiresIn" xml:space="preserve">
+    <value>expires in {while}</value>
+    <comment>A Redis key's time to live.</comment>
+  </data>
+  <data name="NoExpiry" xml:space="preserve">
+    <value>no expiry</value>
+    <comment>A Redis key kept for good.</comment>
+  </data>
+  <data name="RenameConnectionTitle" xml:space="preserve">
+    <value>Rename Database Connection</value>
+    <comment>The title of the question renaming a connection.</comment>
+  </data>
+  <data name="RenameConnectionAsked" xml:space="preserve">
+    <value>A name for this connection:</value>
+    <comment>The question renaming a connection.</comment>
+  </data>
+  <data name="ConnectionName" xml:space="preserve">
+    <value>Name</value>
+    <comment>The label of a connection's name, renaming it.</comment>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+    <comment>The answer that renames a connection.</comment>
+  </data>
+  <data name="RemoveConnectionTitle" xml:space="preserve">
+    <value>Remove Database Connection</value>
+    <comment>The title of the question removing a connection.</comment>
+  </data>
+  <data name="RemoveMadeAsked" xml:space="preserve">
+    <value>Remove {connection}? Its password is taken out of the system's credential store.</value>
+    <comment>The question removing a connection the person made.</comment>
+  </data>
+  <data name="RemoveFoundAsked" xml:space="preserve">
+    <value>Remove {connection}? It is found again as the folder's settings name it.</value>
+    <comment>The question removing a connection the folder's settings name.</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>The answer that removes a connection.</comment>
+  </data>
+  <data name="ReadingDefinition" xml:space="preserve">
+    <value>Reading {target}'s definition…</value>
+    <comment>The stage while Show DDL reads an object's definition.</comment>
+  </data>
+  <data name="WritingCreateScript" xml:space="preserve">
+    <value>Writing create script of {target}…</value>
+    <comment>The stage while a CREATE script of an object is made.</comment>
+  </data>
+  <data name="WritingAlterScript" xml:space="preserve">
+    <value>Writing alter script of {target}…</value>
+    <comment>The stage while an ALTER script of an object is made.</comment>
+  </data>
+  <data name="WritingDropScript" xml:space="preserve">
+    <value>Writing drop script of {target}…</value>
+    <comment>The stage while a DROP script of an object is made.</comment>
+  </data>
+  <data name="ReadingTables" xml:space="preserve">
+    <value>Reading {what}'s tables…</value>
+    <comment>The stage while a schema's or database's tables are read.</comment>
+  </data>
+  <data name="ConnectionChoice" xml:space="preserve">
+    <value>{name} · {kind}</value>
+    <comment>A connection in the choice of which database a SQL file runs against: its name and its kind (PostgreSQL).</comment>
+  </data>
+  <data name="RunStatement" xml:space="preserve">
+    <value>Run Statement</value>
+    <comment>The title of the question of which connection a SQL file runs against.</comment>
+  </data>
+  <data name="RunWithParameters" xml:space="preserve">
+    <value>Run with Parameters</value>
+    <comment>The title of the question of a statement's parameters' values.</comment>
+  </data>
+  <data name="ConsoleIdle" xml:space="preserve">
+    <value>Run a statement, or the statements chosen, to see what they return here.</value>
+    <comment>On a query console's bar before anything ran.</comment>
+  </data>
+  <data name="StatementFailed" xml:space="preserve">
+    <value>failed: {error}</value>
+    <comment>What one statement of a console's run came to: {error} is the database's own words.</comment>
+  </data>
+  <data name="FirstRows" xml:space="preserve">
+    <value>first {count, number, integer} rows</value>
+    <comment>What a result set holds where it was read only to its first rows, the most a console reads.</comment>
+  </data>
+  <data name="RowsCount" xml:space="preserve">
+    <value>{rows, plural, one {# row} other {# rows}}</value>
+    <comment>How many rows a result set holds, or a plan's step returns.</comment>
+  </data>
+  <data name="RowsChangedCount" xml:space="preserve">
+    <value>{rows, plural, one {# row} other {# rows}} changed</value>
+    <comment>What one statement of a console's run came to: the rows it changed.</comment>
+  </data>
+  <data name="StatementDone" xml:space="preserve">
+    <value>done</value>
+    <comment>What one statement of a console's run came to that returned and changed nothing.</comment>
+  </data>
+  <data name="NothingRan" xml:space="preserve">
+    <value>Nothing ran.</value>
+    <comment>What a console's run came to with no statement in it.</comment>
+  </data>
+  <data name="FailedAfter" xml:space="preserve">
+    <value>Failed after {statements, plural, one {# statement} other {# statements}}: {error}</value>
+    <comment>What a console's run came to where a statement failed after others ran; {error} is the database's own words.</comment>
+  </data>
+  <data name="RanIn" xml:space="preserve">
+    <value>{statements, plural, one {# statement} other {# statements}} in {while}: {outcomes}</value>
+    <comment>What a console's run came to: how many statements, how long, and each one's outcome (2 rows; 1 row changed).</comment>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>Running…</value>
+    <comment>On a query console's bar while its statements run.</comment>
+  </data>
+  <data name="TransactionOpenTag" xml:space="preserve">
+    <value>transaction open</value>
+    <comment>A tag on a query console's bar while its manual commit's transaction is open.</comment>
+  </data>
+  <data name="FilterRows" xml:space="preserve">
+    <value>Filter rows</value>
+    <comment>A query console's filter box over a result set, its placeholder and name.</comment>
+  </data>
+  <data name="FilterHistory" xml:space="preserve">
+    <value>Filter history</value>
+    <comment>A query console's filter box over its history, its placeholder.</comment>
+  </data>
+  <data name="NoHistory" xml:space="preserve">
+    <value>Nothing has run on this connection yet.</value>
+    <comment>A query console's history tab with no statement run.</comment>
+  </data>
+  <data name="NoHistoryMatch" xml:space="preserve">
+    <value>No statement run here holds these words.</value>
+    <comment>A query console's history tab where the filter's words match no statement.</comment>
+  </data>
+  <data name="CostliestTag" xml:space="preserve">
+    <value>costliest</value>
+    <comment>A tag on the step of a plan that costs the most alone.</comment>
+  </data>
+  <data name="PlanCost" xml:space="preserve">
+    <value>cost {cost, number}</value>
+    <comment>A plan step's cost, as the database gives it.</comment>
+  </data>
+  <data name="PlanCostAlone" xml:space="preserve">
+    <value>cost {cost, number} ({own, number} alone)</value>
+    <comment>A plan step's cost with the steps under it, and its own alone.</comment>
+  </data>
+  <data name="ResultTab" xml:space="preserve">
+    <value>Result {number, number, integer}</value>
+    <comment>A query console's tab of a result set, numbered in turn.</comment>
+  </data>
+  <data name="OutputTab" xml:space="preserve">
+    <value>Output</value>
+    <comment>A query console's tab of what each statement came to.</comment>
+  </data>
+  <data name="HistoryTab" xml:space="preserve">
+    <value>History</value>
+    <comment>A query console's tab of what ran on its connection.</comment>
+  </data>
+  <data name="PlanTab" xml:space="preserve">
+    <value>Plan</value>
+    <comment>A query console's tab of the plan Explain Plan read.</comment>
+  </data>
+  <data name="ConsoleProduction" xml:space="preserve">
+    <value>{connection} is marked production: a statement that changes data or schema asks before it runs</value>
+    <comment>A query console's banner on a connection marked production.</comment>
+  </data>
+  <data name="OutputRan" xml:space="preserve">
+    <value>{statement}
+-- {outcome} in {while}</value>
+    <comment>One statement's place in a console's output: the statement, then as a SQL comment what it came to and how long it took.</comment>
+  </data>
+  <data name="OutputFailed" xml:space="preserve">
+    <value>{statement}
+-- {outcome}</value>
+    <comment>One statement's place in a console's output: the statement, then as a SQL comment why it failed.</comment>
+  </data>
+  <data name="AutoCommit" xml:space="preserve">
+    <value>Auto-commit</value>
+    <comment>A query console's commit choice: each statement commits as it runs.</comment>
+  </data>
+  <data name="ManualCommit" xml:space="preserve">
+    <value>Manual commit</value>
+    <comment>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</comment>
+  </data>
+  <data name="NotRun" xml:space="preserve">
+    <value>Not run.</value>
+    <comment>On a query console's bar where the person did not agree to run, or gave no parameters.</comment>
+  </data>
+  <data name="WhichConnectionAsked" xml:space="preserve">
+    <value>Which database does {file} run against?</value>
+    <comment>Run Statement in a SQL file with no connection chosen for it: the question listing the connections.</comment>
+  </data>
+  <data name="Apart" xml:space="preserve">
+    <value>{first} · {then}</value>
+    <comment>Two figures of one row set apart, as a plan step's cost beside its rows.</comment>
+  </data>
+  <data name="Paragraphs" xml:space="preserve">
+    <value>{first}
+
+{then}</value>
+    <comment>Two parts of a console's output, each statement's apart by an empty line.</comment>
+  </data>
+  <data name="RanAt" xml:space="preserve">
+    <value>{when} · {outcome}</value>
+    <comment>A history row: when its statement ran (the system's short date and time), then what it came to.</comment>
+  </data>
+  <data name="FilterObjects" xml:space="preserve">
+    <value>Filter database objects</value>
+    <comment>DB Deck's filter box over its tree, its name to a screen reader.</comment>
+  </data>
+  <data name="Opening" xml:space="preserve">
+    <value>Opening {connection}…</value>
+    <comment>The stage while DB Deck opens a connection and reads its databases.</comment>
+  </data>
+  <data name="ReadingWhat" xml:space="preserve">
+    <value>Reading {what}…</value>
+    <comment>The stage while DB Deck reads a table's columns or a database's tables; {what} names it.</comment>
+  </data>
+  <data name="DefaultDatabase" xml:space="preserve">
+    <value>default</value>
+    <comment>After a database's name in DB Deck's tree: the one its connection opens.</comment>
+  </data>
+  <data name="NoDatabases" xml:space="preserve">
+    <value>No databases</value>
+    <comment>A note of DB Deck's tree: a connection's server holds no database.</comment>
+  </data>
+  <data name="NoSchemas" xml:space="preserve">
+    <value>No schemas</value>
+    <comment>A note of DB Deck's tree: a database holds no schema.</comment>
+  </data>
+  <data name="NoKeys" xml:space="preserve">
+    <value>No keys</value>
+    <comment>A note of DB Deck's tree: a Redis database holds no key, or a table no keys.</comment>
+  </data>
+  <data name="AttributesGroup" xml:space="preserve">
+    <value>Attributes</value>
+    <comment>A group of DB Deck's tree: a DynamoDB table's attributes.</comment>
+  </data>
+  <data name="FieldsGroup" xml:space="preserve">
+    <value>Fields</value>
+    <comment>A group of DB Deck's tree: a collection's documents' fields.</comment>
+  </data>
+  <data name="ColumnsGroup" xml:space="preserve">
+    <value>Columns</value>
+    <comment>A group of DB Deck's tree: a table's columns.</comment>
+  </data>
+  <data name="KeysGroup" xml:space="preserve">
+    <value>Keys</value>
+    <comment>A group of DB Deck's tree: a table's primary and foreign keys.</comment>
+  </data>
+  <data name="IndexesGroup" xml:space="preserve">
+    <value>Indexes</value>
+    <comment>A group of DB Deck's tree: a table's indexes.</comment>
+  </data>
+  <data name="TriggersGroup" xml:space="preserve">
+    <value>Triggers</value>
+    <comment>A group of DB Deck's tree: a table's triggers.</comment>
+  </data>
+  <data name="TablesGroup" xml:space="preserve">
+    <value>Tables</value>
+    <comment>A group of DB Deck's tree: a schema's tables.</comment>
+  </data>
+  <data name="CollectionsGroup" xml:space="preserve">
+    <value>Collections</value>
+    <comment>A group of DB Deck's tree: a MongoDB database's collections.</comment>
+  </data>
+  <data name="ContainersGroup" xml:space="preserve">
+    <value>Containers</value>
+    <comment>A group of DB Deck's tree: a Cosmos DB database's containers.</comment>
+  </data>
+  <data name="ViewsGroup" xml:space="preserve">
+    <value>Views</value>
+    <comment>A group of DB Deck's tree: a schema's views.</comment>
+  </data>
+  <data name="RoutinesGroup" xml:space="preserve">
+    <value>Routines</value>
+    <comment>A group of DB Deck's tree: a schema's functions and procedures.</comment>
+  </data>
+  <data name="FilesGroup" xml:space="preserve">
+    <value>Files</value>
+    <comment>A group of DB Deck's tree: the folder's Parquet and CSV files a DuckDB reads.</comment>
+  </data>
+  <data name="NoAttributes" xml:space="preserve">
+    <value>No attributes</value>
+    <comment>A note of DB Deck's tree where a group holds none: attributes.</comment>
+  </data>
+  <data name="NoFields" xml:space="preserve">
+    <value>No fields</value>
+    <comment>A note of DB Deck's tree where a group holds none: fields.</comment>
+  </data>
+  <data name="NoColumns" xml:space="preserve">
+    <value>No columns</value>
+    <comment>A note of DB Deck's tree where a group holds none: columns.</comment>
+  </data>
+  <data name="NoIndexes" xml:space="preserve">
+    <value>No indexes</value>
+    <comment>A note of DB Deck's tree where a group holds none: indexes.</comment>
+  </data>
+  <data name="NoTriggers" xml:space="preserve">
+    <value>No triggers</value>
+    <comment>A note of DB Deck's tree where a group holds none: triggers.</comment>
+  </data>
+  <data name="NoTables" xml:space="preserve">
+    <value>No tables</value>
+    <comment>A note of DB Deck's tree where a group holds none: tables.</comment>
+  </data>
+  <data name="NoCollections" xml:space="preserve">
+    <value>No collections</value>
+    <comment>A note of DB Deck's tree where a group holds none: collections.</comment>
+  </data>
+  <data name="NoContainers" xml:space="preserve">
+    <value>No containers</value>
+    <comment>A note of DB Deck's tree where a group holds none: containers.</comment>
+  </data>
+  <data name="NoViews" xml:space="preserve">
+    <value>No views</value>
+    <comment>A note of DB Deck's tree where a group holds none: views.</comment>
+  </data>
+  <data name="NoRoutines" xml:space="preserve">
+    <value>No routines</value>
+    <comment>A note of DB Deck's tree where a group holds none: routines.</comment>
+  </data>
+  <data name="NoFiles" xml:space="preserve">
+    <value>No files</value>
+    <comment>A note of DB Deck's tree where a group holds none: files.</comment>
+  </data>
+  <data name="ColumnDetail" xml:space="preserve">
+    <value>{type}{nullable, select, no { not null} other {}}{primary, select, yes {, primary key} other {}}{generated, select, yes {, generated} other {}}</value>
+    <comment>After a column's name in DB Deck's tree: its type ({type}, the database's own), whether it may hold NULL (SQL's word), whether it is a primary key and generated.</comment>
+  </data>
+  <data name="OpenValue" xml:space="preserve">
+    <value>Open Value</value>
+    <comment>DB Deck's menu on a Redis key: opens its value among the editors.</comment>
+  </data>
+  <data name="OpenItems" xml:space="preserve">
+    <value>Open Items</value>
+    <comment>DB Deck's menu on a DynamoDB table: opens its items among the editors.</comment>
+  </data>
+  <data name="OpenDocuments" xml:space="preserve">
+    <value>Open Documents</value>
+    <comment>DB Deck's menu on a collection: opens its documents among the editors.</comment>
+  </data>
+  <data name="SqlScripts" xml:space="preserve">
+    <value>SQL Scripts</value>
+    <comment>DB Deck's submenu of scripts made from an object's definition.</comment>
+  </data>
+  <data name="CreateScript" xml:space="preserve">
+    <value>Create</value>
+    <comment>DB Deck's SQL Scripts submenu: a CREATE script of the object.</comment>
+  </data>
+  <data name="AlterScript" xml:space="preserve">
+    <value>Alter</value>
+    <comment>DB Deck's SQL Scripts submenu: an ALTER script of the object.</comment>
+  </data>
+  <data name="DropScript" xml:space="preserve">
+    <value>Drop</value>
+    <comment>DB Deck's SQL Scripts submenu: a DROP script of the object.</comment>
+  </data>
+  <data name="ReadOnlyMark" xml:space="preserve">
+    <value>Read-Only</value>
+    <comment>DB Deck's menu on a connection: marks it read-only.</comment>
+  </data>
+  <data name="ProductionMark" xml:space="preserve">
+    <value>Production</value>
+    <comment>DB Deck's menu on a connection: marks it production, asking before a change.</comment>
+  </data>
+  <data name="EditConnection" xml:space="preserve">
+    <value>Edit Connection…</value>
+    <comment>DB Deck's menu on a connection: its settings.</comment>
+  </data>
+  <data name="RenameConnection" xml:space="preserve">
+    <value>Rename Connection…</value>
+    <comment>DB Deck's menu on a connection: a name for it.</comment>
+  </data>
+  <data name="RemoveConnection" xml:space="preserve">
+    <value>Remove Connection</value>
+    <comment>DB Deck's menu on a connection: forgets it.</comment>
+  </data>
+  <data name="CopyName" xml:space="preserve">
+    <value>Copy Name</value>
+    <comment>DB Deck's menu on a row: copies its name.</comment>
+  </data>
+  <data name="ThroughTunnel" xml:space="preserve">
+    <value>{where} · through {host}</value>
+    <comment>After a connection's name in DB Deck's tree: where it was found, then the SSH host it is reached through.</comment>
+  </data>
+  <data name="ProductionTag" xml:space="preserve">
+    <value>production</value>
+    <comment>A tag after a connection marked production in DB Deck's tree.</comment>
+  </data>
+  <data name="ReadOnlyTag" xml:space="preserve">
+    <value>read-only</value>
+    <comment>A tag after a connection marked read-only in DB Deck's tree.</comment>
+  </data>
+  <data name="NoConnectionsYet" xml:space="preserve">
+    <value>No database connections. New Connection… adds one.</value>
+    <comment>DB Deck's tree with no connection. New Connection… is its toolbar's New Database Connection….</comment>
+  </data>
+  <data name="FindingFolderConnections" xml:space="preserve">
+    <value>Finding this folder's database connections…</value>
+    <comment>DB Deck's tree while it finds the folder's connections.</comment>
+  </data>
+  <data name="KeysUnlisted" xml:space="preserve">
+    <value>Only the first {count, number, integer} keys are listed: SCAN in a console reads the rest</value>
+    <comment>A note of DB Deck's tree under a Redis database with more keys than it lists; SCAN is Redis's own command.</comment>
+  </data>
 </root>

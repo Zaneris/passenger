@@ -455,7 +455,7 @@ public partial class MainWindow
             await DatabasesFoundAsync();
             DatabaseSource? reaching = Database.Reaching(kind, place, told.Name, folder);
             if (reaching is null && DatabaseKinds.IsFile(kind)
-                && DatabaseDiscovery.Source(Path.GetFileNameWithoutExtension(place), $"used by {chosen.Request.From}'s requests", $"Data Source={place}", folder ?? Path.GetDirectoryName(place)!,
+                && DatabaseDiscovery.Source(Path.GetFileNameWithoutExtension(place), DatabaseWords.UsedByRequests(chosen.Request.From), $"Data Source={place}", folder ?? Path.GetDirectoryName(place)!,
                     kind == DatabaseKind.DuckDb ? ["DuckDB.NET.Data"] : []) is { } file)
             {
                 reaching = (await ShowDatabaseOfAsync(file, lasting: true)).Used;

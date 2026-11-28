@@ -36,7 +36,7 @@ internal static class DatabaseDiscovery
                 {
                     Take(values, key, value);
                 }
-                Add(values, run?.Name ?? project.Name);
+                Add(values, DatabaseWords.FoundIn(run?.Name ?? project.Name));
             }
             if (live is not null)
             {
@@ -45,14 +45,14 @@ internal static class DatabaseDiscovery
                 {
                     Take(values, key, value);
                 }
-                Add(values, $"{project.Name} · running service");
+                Add(values, DatabaseWords.FoundInRunningService(project.Name));
             }
 
-            void Add(Dictionary<string, string> values, string from)
+            void Add(Dictionary<string, string> values, Words from)
             {
                 foreach ((string name, string value) in values)
                 {
-                    if (Source(name, $"found in {from}", value, project.Folder, project.Packages.Select(p => p.Name)) is { } source
+                    if (Source(name, from, value, project.Folder, project.Packages.Select(p => p.Name)) is { } source
                         && !found.Any(s => s.Kind == source.Kind && s.ConnectionString == source.ConnectionString))
                     {
                         found.Add(source);
@@ -65,7 +65,7 @@ internal static class DatabaseDiscovery
         {
             foreach ((string service, string value, string[] packages, _) in await EfDatabases.OfServicesAsync(composed, cancel))
             {
-                Running(service, $"found in {composed.Name} · running service {service}", value, packages);
+                Running(service, DatabaseWords.FoundInComposeService(composed.Name, service), value, packages);
             }
         }
         foreach (Aspire.AspireAppRun app in session.Aspire.Apps.Where(a => !a.Stopping))
@@ -75,13 +75,13 @@ internal static class DatabaseDiscovery
                 // A resource's connection string says its kind, but for Redis's own, which its image says.
                 if (app.Interactions?.ConnectionStrings.GetValueOrDefault(resource) is { } value)
                 {
-                    Running(shown, $"found in {app.Name} · running resource {shown}", value, RedisImage(image) ? ["StackExchange.Redis"] : []);
+                    Running(shown, DatabaseWords.FoundInAspireResource(app.Name, shown), value, RedisImage(image) ? ["StackExchange.Redis"] : []);
                 }
             }
         }
 
         // A running database a service's connection string names already is listed once, as that service names it.
-        void Running(string name, string from, string value, string[] packages)
+        void Running(string name, Words from, string value, string[] packages)
         {
             DatabaseSource? source;
             try
@@ -103,11 +103,11 @@ internal static class DatabaseDiscovery
         if (session.Folder is { } open)
         {
             (IReadOnlyList<string> databases, bool files) = await BackgroundWork.Run(() => DuckDbFiles.In(open), cancel);
-            found.AddRange(databases.Select(d => new DatabaseSource(Path.GetFileName(d), DatabaseKind.DuckDb, open) { ConnectionString = $"Data Source={d}", Found = "found in the folder" })
+            found.AddRange(databases.Select(d => new DatabaseSource(Path.GetFileName(d), DatabaseKind.DuckDb, open) { ConnectionString = $"Data Source={d}", FoundWhere = DatabaseWords.FoundInFolder })
                 .Where(d => !found.Any(s => s.Kind == d.Kind && s.ConnectionString == d.ConnectionString)));
             if (files && !found.Any(s => s.Kind == DatabaseKind.DuckDb))
             {
-                found.Add(new DatabaseSource(DuckDbFiles.Schema, DatabaseKind.DuckDb, open) { ConnectionString = "Data Source=:memory:", Found = "found in the folder's Parquet and CSV files" });
+                found.Add(new DatabaseSource(DuckDbFiles.Schema, DatabaseKind.DuckDb, open) { ConnectionString = "Data Source=:memory:", FoundWhere = DatabaseWords.FoundInFolderFiles });
             }
         }
         cancel.ThrowIfCancellationRequested();
@@ -236,7 +236,7 @@ internal static class DatabaseDiscovery
 
     /// <summary>A connection string as a connection of its kind, its secrets marked, a SQLite file's path made whole from
     /// <paramref name="folder"/>; null for one that names no database Passenger opens.</summary>
-    internal static DatabaseSource? Source(string name, string found, string value, string folder, IEnumerable<string> packages)
+    internal static DatabaseSource? Source(string name, Words found, string value, string folder, IEnumerable<string> packages)
     {
         // MongoDB's connection string is a URI, its password marked as each secret is; Cosmos DB's names its account's endpoint.
         if (value.Trim() is var uri && (uri.StartsWith("mongodb://", StringComparison.OrdinalIgnoreCase) || uri.StartsWith("mongodb+srv://", StringComparison.OrdinalIgnoreCase)))
@@ -246,22 +246,22 @@ internal static class DatabaseDiscovery
             {
                 ContainerSecrets.Mark(Uri.UnescapeDataString(password));
             }
-            return new DatabaseSource(name, DatabaseKind.MongoDb, folder) { ConnectionString = DatabaseKinds.With(string.Empty, "Uri", uri), Found = found };
+            return new DatabaseSource(name, DatabaseKind.MongoDb, folder) { ConnectionString = DatabaseKinds.With(string.Empty, "Uri", uri), FoundWhere = found };
         }
         if (Redis(value, packages) is { } redis)
         {
-            return new DatabaseSource(name, DatabaseKind.Redis, folder) { ConnectionString = redis, Found = found };
+            return new DatabaseSource(name, DatabaseKind.Redis, folder) { ConnectionString = redis, FoundWhere = found };
         }
         // DynamoDB's own endpoint (DynamoDB Local's) where the project reads DynamoDB.
         if (value.Contains("ServiceURL=", StringComparison.OrdinalIgnoreCase) && packages.Any(p => p.Contains("DynamoDB", StringComparison.OrdinalIgnoreCase)))
         {
             MarkSecrets(value);
-            return new DatabaseSource(name, DatabaseKind.DynamoDb, folder) { ConnectionString = value, Found = found };
+            return new DatabaseSource(name, DatabaseKind.DynamoDb, folder) { ConnectionString = value, FoundWhere = found };
         }
         if (value.Contains("AccountEndpoint=", StringComparison.OrdinalIgnoreCase))
         {
             MarkSecrets(value);
-            return new DatabaseSource(name, DatabaseKind.CosmosDb, folder) { ConnectionString = value, Found = found };
+            return new DatabaseSource(name, DatabaseKind.CosmosDb, folder) { ConnectionString = value, FoundWhere = found };
         }
         if (string.IsNullOrWhiteSpace(value) || !value.Contains('=') || value.Contains("://", StringComparison.Ordinal))
         {
@@ -303,6 +303,6 @@ internal static class DatabaseDiscovery
         {
             value = DatabaseKinds.With(value, "Data Source", PathNames.Canonical(Path.GetFullPath(file, folder)));
         }
-        return kind is { } provider ? new DatabaseSource(name, provider, folder) { ConnectionString = value, Found = found } : null;
+        return kind is { } provider ? new DatabaseSource(name, provider, folder) { ConnectionString = value, FoundWhere = found } : null;
     }
 }

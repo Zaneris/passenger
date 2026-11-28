@@ -234,7 +234,7 @@ public sealed class DatabaseServersTests
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
                 DatabaseSource source = window.Database.Sources.Single(s => s.Name == "Shop");
                 Assert.Equal(kind, source.Kind);
                 string schema = kind switch { DatabaseKind.Postgres => "public", DatabaseKind.SqlServer => "dbo", _ => string.Empty };
@@ -242,7 +242,7 @@ public sealed class DatabaseServersTests
                 {
                     DatabaseTests.Open(window, row);
                 }
-                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.Contains("primary key", StringComparison.Ordinal));
+                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
                 DatabaseTests.Open(window, "Views");
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.View && r.Title == "cheap");
 
@@ -252,10 +252,10 @@ public sealed class DatabaseServersTests
                 window.KeyTextInput("SELECT name FROM products ORDER BY id;");
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
-                Ui.WaitFor(() => !console.Running && console.Results.Count == 1, () => console.Said, TimeSpan.FromMinutes(1));
-                Assert.True(console.Results[0].Error is null, console.Said);
+                Ui.WaitFor(() => !console.Running && console.Results.Count == 1, () => console.Said.English, TimeSpan.FromMinutes(1));
+                Assert.True(console.Results[0].Error is null, console.Said.English);
                 Assert.Equal(["tea", "coffee", "milk"], Enumerable.Range(0, 3).Select(r => console.Results[0].Sets[0].Cell(r, 0)));
-                Assert.DoesNotContain(Password, console.Said, StringComparison.Ordinal);
+                Assert.DoesNotContain(Password, console.Said.English, StringComparison.Ordinal);
 
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 editor.Select(new TextRange(0, editor.Document.Snapshot.Length));
@@ -277,8 +277,8 @@ public sealed class DatabaseServersTests
                 ConfirmDialog asked = window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
                 asked.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "SqlParameter0").Text = "2";
                 Ui.ClickButton(asked, "Run");
-                Ui.WaitFor(() => !console.Running && console.Results is [{ Statement: var ran }] && ran.Contains(parameter, StringComparison.Ordinal), () => console.Said, TimeSpan.FromMinutes(1));
-                Assert.True(console.Results[0].Error is null, console.Said);
+                Ui.WaitFor(() => !console.Running && console.Results is [{ Statement: var ran }] && ran.Contains(parameter, StringComparison.Ordinal), () => console.Said.English, TimeSpan.FromMinutes(1));
+                Assert.True(console.Results[0].Error is null, console.Said.English);
                 Assert.Equal("coffee", console.Results[0].Sets[0].Cell(0, 0));
                 Assert.Equal($"SELECT name FROM products WHERE id = {parameter}", window.Database.HistoryOf(source)[0].Statement);
 
@@ -287,7 +287,7 @@ public sealed class DatabaseServersTests
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Trigger && r.Title == "stamp");
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products"));
                 Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
                 string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
                 Assert.Contains("CREATE TABLE", ddl, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains("price", ddl, StringComparison.Ordinal);
@@ -302,11 +302,11 @@ public sealed class DatabaseServersTests
                 Replace(window, "UPDATE products SET name = 'planned' WHERE id = 2");
                 Ui.WaitFor(() => sql.Markers.Count == 0, () => string.Join("; ", sql.Markers.Select(m => m.Message)));
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
-                Ui.WaitFor(() => !console.Running && console.Plan is not null && console.Planned.StartsWith("UPDATE", StringComparison.Ordinal), () => console.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => !console.Running && console.Plan is not null && console.Planned.StartsWith("UPDATE", StringComparison.Ordinal), () => console.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Equal("coffee", Names(kind, connection)[1]);
                 Replace(window, "SELECT p.name FROM products p WHERE p.price > 1 ORDER BY p.name");
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
-                Ui.WaitFor(() => !console.Running && console.Planned.StartsWith("SELECT", StringComparison.Ordinal), () => console.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => !console.Running && console.Planned.StartsWith("SELECT", StringComparison.Ordinal), () => console.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Contains(window.EditorArea.ActiveGroup.Console!.PlanShown, r => r.Costliest);
 
                 // A cell written, a row deleted and one added wait as changes until Submit writes them as one.
@@ -334,13 +334,13 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
                 window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 1;
                 Run(window, "UPDATE products SET name = 'oolong' WHERE id = 1");
-                Assert.True(console.InTransaction, console.Said);
+                Assert.True(console.InTransaction, console.Said.English);
                 Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
-                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said);
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
                 Assert.Equal(["green tea", "coffee", "water"], Names(kind, connection));
                 Run(window, "UPDATE products SET name = 'oolong' WHERE id = 1");
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
-                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said);
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
                 Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
                 window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 0;
 
@@ -374,8 +374,8 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(EditorActions.Paste), "Paste did not run in the console");
                 Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("INSERT INTO", StringComparison.Ordinal), () => editor.Document.Snapshot.ToString());
                 Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
-                Ui.WaitFor(() => !console.Running && console.Results.Count > 0, () => console.Said, TimeSpan.FromMinutes(1));
-                Assert.True(console.Results.All(r => r.Error is null), console.Said);
+                Ui.WaitFor(() => !console.Running && console.Results.Count > 0, () => console.Said.English, TimeSpan.FromMinutes(1));
+                Assert.True(console.Results.All(r => r.Error is null), console.Said.English);
                 Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
 
                 // A CSV imports into a new table typed from its rows; a row its column's type refuses writes none of the next file.
@@ -384,7 +384,7 @@ public sealed class DatabaseServersTests
                 File.WriteAllText(Path.Combine(folder, "bad.csv"), "code,qty,price,made\nC3,7,1,2024-01-01\nD4,8,1234.5,2024-01-01\nE5,many,1,2024-01-01\n");
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.First(r => r.Kind == DatabaseNodeKind.Group && r.Title == "Tables"));
                 Ui.ChooseFromMenu(tree, "Import Data…");
-                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseImportDialog>().Any(d => d.IsVisible), () => window.Database.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseImportDialog>().Any(d => d.IsVisible), () => window.Database.Said.English, TimeSpan.FromMinutes(1));
                 DatabaseImportDialog import = window.OwnedWindows.OfType<DatabaseImportDialog>().Single(d => d.IsVisible);
                 import.File = Path.Combine(folder, "items.csv");
                 Ui.WaitFor(() => !import.IsReading && import.Columns.Count == 4, () => import.Problem);
@@ -394,7 +394,7 @@ public sealed class DatabaseServersTests
                 Assert.Equal("15", Said(kind, connection, "SELECT SUM(qty) FROM items"));
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "items"));
                 Ui.ChooseFromMenu(tree, "Import Data…");
-                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseImportDialog>().Any(d => d.IsVisible), () => window.Database.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseImportDialog>().Any(d => d.IsVisible), () => window.Database.Said.English, TimeSpan.FromMinutes(1));
                 import = window.OwnedWindows.OfType<DatabaseImportDialog>().Single(d => d.IsVisible);
                 import.File = Path.Combine(folder, "bad.csv");
                 Ui.WaitFor(() => !import.IsReading && import.Columns.Count == 4 && import.Columns.All(c => c.Into is not null), () => import.Problem);
@@ -410,11 +410,11 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
                 Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the production question");
                 Ui.ClickButton(window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible), "Run");
-                Ui.WaitFor(() => !console.Running && console.Results is [{ Statement: var ran }] && ran.StartsWith("UPDATE", StringComparison.Ordinal), () => console.Said);
+                Ui.WaitFor(() => !console.Running && console.Results is [{ Statement: var ran }] && ran.StartsWith("UPDATE", StringComparison.Ordinal), () => console.Said.English);
                 Assert.Equal(["sencha", "coffee", "water"], Names(kind, connection));
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
                 Run(window, "SELECT name FROM products WHERE id = 2");
-                Assert.True(console.Results is [{ Error: null }], console.Said);
+                Assert.True(console.Results is [{ Error: null }], console.Said.English);
                 Assert.Equal("coffee", console.Results[0].Sets[0].Cell(0, 0));
 
                 // A connection made by hand reaches "db" through the bastion, its host key trusted once, its SSL verified.
@@ -449,7 +449,7 @@ public sealed class DatabaseServersTests
                 ConfirmDialog trust = dialog.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
                 Assert.Contains("SHA256:", string.Join(" ", trust.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
                 Ui.ClickButton(trust, "Trust");
-                Ui.WaitFor(() => !dialog.IsVisible && window.Database.Sources.Any(s => s.Name == "Direct"), () => window.Database.Said);
+                Ui.WaitFor(() => !dialog.IsVisible && window.Database.Sources.Any(s => s.Name == "Direct"), () => window.Database.Said.English);
                 DatabaseSource direct = window.Database.Sources.Single(s => s.Name == "Direct");
                 Assert.StartsWith("SHA256:", Assert.Single(direct.Tunnel!.HostKeys).Fingerprint, StringComparison.Ordinal);
                 Assert.Equal(SshPassword, SystemCredentials.Read(DatabaseController.CredentialService, direct.TunnelAccount));
@@ -464,10 +464,10 @@ public sealed class DatabaseServersTests
                     _ => "SELECT CASE WHEN encrypt_option = 'TRUE' THEN 'encrypted' ELSE 'plain' END FROM sys.dm_exec_connections WHERE session_id = @@SPID",
                 });
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.WaitFor(() => !through.Running && through.Results.Count == 1, () => through.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => !through.Running && through.Results.Count == 1, () => through.Said.English, TimeSpan.FromMinutes(1));
                 Assert.True(through.Results[0].Error is null, $"{through.Said}, running {through.Results[0].Statement}");
                 Assert.Equal("encrypted", through.Results[0].Sets[0].Cell(0, 0));
-                Assert.DoesNotContain(SshPassword, through.Said, StringComparison.Ordinal);
+                Assert.DoesNotContain(SshPassword, through.Said.English, StringComparison.Ordinal);
 
                 // Disconnected, an agent's read opens the tunnel again itself, the key's passphrase or the password from the system's store.
                 window.Database.Disconnect(direct);
@@ -517,7 +517,7 @@ public sealed class DatabaseServersTests
                     _ => "SELECT CASE WHEN encrypt_option = 'TRUE' THEN 'encrypted' ELSE 'plain' END + ' as ' + SUSER_NAME() FROM sys.dm_exec_connections WHERE session_id = @@SPID",
                 });
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.WaitFor(() => !jumped.Running && jumped.Results.Count == 1, () => jumped.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => !jumped.Running && jumped.Results.Count == 1, () => jumped.Said.English, TimeSpan.FromMinutes(1));
                 Assert.True(jumped.Results[0].Error is null, $"{jumped.Said}, running {jumped.Results[0].Statement}");
                 Assert.Equal(kind == DatabaseKind.SqlServer ? "encrypted as sa" : "encrypted as certified", jumped.Results[0].Sets[0].Cell(0, 0));
 
@@ -546,7 +546,7 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } opened && opened != jumped && opened != through && opened != console, "a console of the proxied connection");
                 SqlConsole proxied = window.EditorArea.ActiveGroup.Console!.Console!;
                 Run(window, "SELECT name FROM products WHERE id = 2");
-                Assert.True(proxied.Results is [{ Error: null }], proxied.Said);
+                Assert.True(proxied.Results is [{ Error: null }], proxied.Said.English);
                 Assert.Equal("coffee", proxied.Results[0].Sets[0].Cell(0, 0));
                 window.EditorArea.Activate(window.EditorArea.TabDocuments.Single(d => d.Name == "Behind.sql"));
 
@@ -563,7 +563,7 @@ public sealed class DatabaseServersTests
                 Ui.PumpUntil(() => jumped.Running && Said(kind, connection, running) == "1", $"{sleeping} running on the server", TimeSpan.FromSeconds(30));
                 Assert.True(window.Perform(AppActions.DatabaseRunStop), "Stop Statement did not run");
                 Ui.PumpUntil(() => !jumped.Running && Said(kind, connection, running) == "0", $"{sleeping} stopped on the server", TimeSpan.FromSeconds(20));
-                Assert.Equal("Stopped.", jumped.Said);
+                Assert.Equal("Stopped.", jumped.Said.English);
 
                 // The diagram draws tables and foreign keys, zooms, keeps a box where it was dragged, opens a table, and reads again.
                 Execute(kind, connection, "CREATE TABLE orders (id int PRIMARY KEY, product_id int, qty int NOT NULL, FOREIGN KEY (product_id) REFERENCES products(id))");
@@ -591,11 +591,11 @@ public sealed class DatabaseServersTests
                 diagram.Shown.Chosen = "orders";
                 diagram.Shown.Focus();
                 Ui.Press(window, "ENTER");
-                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Table.Name: "orders" }, () => window.Database.Said);
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Table.Name: "orders" }, () => window.Database.Said.English);
                 window.EditorArea.Activate(diagram.Document);
                 Execute(kind, connection, "CREATE TABLE shipments (id int PRIMARY KEY, order_id int, FOREIGN KEY (order_id) REFERENCES orders(id))");
                 Ui.Click(window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DatabaseDiagramReadAgain"));
-                Ui.WaitFor(() => diagram.Shown.Panel.Boxes.Any(b => b.Table.Name == "shipments"), () => window.Database.Said);
+                Ui.WaitFor(() => diagram.Shown.Panel.Boxes.Any(b => b.Table.Name == "shipments"), () => window.Database.Said.English);
                 Assert.Contains(diagram.Shown.Panel.Lines, l => l.From == "shipments" && l.To == "orders");
 
                 // A second schema compared with it takes the script that makes it the same, objects, keys and defaults too, and is.
@@ -634,7 +634,7 @@ public sealed class DatabaseServersTests
                 SchemaCompareDialog compare = CompareWith(window, kinds.FindIndex(s => s.Name == "Target"));
                 Ui.ClickButton(compare, "Compare");
                 Ui.WaitFor(() => !window.Database.Busy && window.EditorArea.Active?.Name == "Target.sql" && window.EditorArea.CodeEditor.Document.Snapshot.ToString().Contains("-- Makes", StringComparison.Ordinal),
-                    () => window.Database.Said, TimeSpan.FromMinutes(1));
+                    () => window.Database.Said.English, TimeSpan.FromMinutes(1));
                 string script = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
                 foreach (string made in (string[])["orders", "items", "price", "legacy", "cheap", "note", .. image == MySqlImage ? [] : (string[])["invoice_numbers"], "add_one",
                     "stamp", "PRIMARY KEY", "flag"])
@@ -666,12 +666,12 @@ public sealed class DatabaseServersTests
                 Ui.Press(window, "BACKSPACE");
                 writing.Select(new TextRange(0, writing.Document.Snapshot.Length));
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run the script");
-                Ui.WaitFor(() => !applying.Running && applying.Results.Count > 0, () => applying.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => !applying.Running && applying.Results.Count > 0, () => applying.Said.English, TimeSpan.FromMinutes(1));
                 Assert.True(applying.Results.All(r => r.Error is null), $"{applying.Said} running {applying.Results.LastOrDefault()?.Statement}");
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
                 compare = CompareWith(window, kinds.FindIndex(s => s.Name == "Target"));
                 Ui.ClickButton(compare, "Compare");
-                Ui.WaitFor(() => !window.Database.Busy && window.Database.Said.Contains("holds the same", StringComparison.Ordinal), () => window.Database.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => !window.Database.Busy && window.Database.Said.English.Contains("holds the same", StringComparison.Ordinal), () => window.Database.Said.English, TimeSpan.FromMinutes(1));
 
                 // A name goes bare in the session's own schema alone, however many tables another holds (MySQL's catalog is one database's).
                 if (kind != DatabaseKind.MySql)
@@ -731,7 +731,7 @@ public sealed class DatabaseServersTests
     {
         window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
         Assert.True(window.Perform(AppActions.DatabaseDiagram), "Show Schema Diagram did not run");
-        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said);
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said.English);
         return (SchemaDiagramTab)window.EditorArea.Active!.DatabaseTab!;
     }
 
@@ -948,13 +948,13 @@ public sealed class DatabaseServersTests
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.ClickHouse, window.Database.Sources.Single(s => s.Name == "Shop").Kind);
                 foreach (string row in (string[])["Shop", "shop", "Tables", "products", "Columns"])
                 {
                     DatabaseTests.Open(window, row);
                 }
-                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.Contains("primary key", StringComparison.Ordinal));
+                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
                 DatabaseTests.Open(window, "Keys");
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Key && r.Title == "ORDER BY · id");
 
@@ -964,7 +964,7 @@ public sealed class DatabaseServersTests
                 Assert.Equal(Refusals.NoRowEdits("ClickHouse").Shown, window.EditorArea.Active!.DatabaseTable!.WhyNotEdited?.Shown);
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products"));
                 Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
                 Assert.Contains("ENGINE = MergeTree", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
 
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
@@ -973,14 +973,14 @@ public sealed class DatabaseServersTests
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
                 Replace(window, "SELECT name, price FROM products WHERE id < 3 ORDER BY id");
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.WaitFor(() => !console.Running && console.Results.Count == 1, () => console.Said, TimeSpan.FromMinutes(1));
-                Assert.True(console.Results[0].Error is null, console.Said);
+                Ui.WaitFor(() => !console.Running && console.Results.Count == 1, () => console.Said.English, TimeSpan.FromMinutes(1));
+                Assert.True(console.Results[0].Error is null, console.Said.English);
                 Assert.Equal(["tea", "coffee"], Enumerable.Range(0, 2).Select(r => console.Results[0].Sets[0].Cell(r, 0)));
-                Assert.DoesNotContain(Password, console.Said, StringComparison.Ordinal);
+                Assert.DoesNotContain(Password, console.Said.English, StringComparison.Ordinal);
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
-                Ui.WaitFor(() => !console.Running && console.Plan is not null, () => console.Said, TimeSpan.FromMinutes(1));
+                Ui.WaitFor(() => !console.Running && console.Plan is not null, () => console.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Contains(SqlPlans.Each(console.Plan!), step => step.Operation.Contains("ReadFromMergeTree", StringComparison.Ordinal));
-                Assert.Equal(Refusals.NoTransactions("ClickHouse").Shown, window.Database.SetManual(console, true));
+                Assert.Equal(Refusals.NoTransactions("ClickHouse").English, window.Database.SetManual(console, true)?.English);
 
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 Replace(window, "SELECT  FROM products p");
@@ -1035,14 +1035,14 @@ public sealed class DatabaseServersTests
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.MongoDb, window.Database.Sources.Single(s => s.Name == "Shop").Kind);
                 foreach (string row in (string[])["Shop", "shop", "Collections", "orders", "Fields"])
                 {
                     DatabaseTests.Open(window, row);
                 }
-                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "_id" && r.Detail.Contains("primary key", StringComparison.Ordinal));
-                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "qty" && r.Detail.StartsWith("int", StringComparison.Ordinal));
+                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "_id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
+                Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "qty" && r.Detail.English.StartsWith("int", StringComparison.Ordinal));
                 DatabaseTests.Open(window, "Indexes");
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Index && r.Title.StartsWith("_id_", StringComparison.Ordinal));
 
@@ -1140,12 +1140,12 @@ public sealed class DatabaseServersTests
                 Assert.EndsWith(".mongodb", window.EditorArea.Active!.Path, StringComparison.Ordinal);
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
                 Run(window, "db.orders.find({ qty: { $gt: 1 } }).sort({ qty: -1 })");
-                Assert.True(console.Results is [{ Error: null }], console.Said);
+                Assert.True(console.Results is [{ Error: null }], console.Said.English);
                 DatabaseRows found = console.Results[0].Sets[0];
                 Assert.Equal(["tea", "coffee"], Enumerable.Range(0, found.RowCount).Select(r => found.Cell(r, Array.IndexOf(found.Columns, "name"))));
                 Ui.WaitFor(() => Tab<DocumentTree>(window, "ConsoleDocument").Rows.Any(r => r.Name == "name" && r.Value == "tea"), "the first document's tree beside the console's rows");
                 Run(window, "db.orders.aggregate([{ $group: { _id: null, total: { $sum: \"$qty\" } } }])");
-                Assert.True(console.Results is [{ Error: null, Sets: [{ RowCount: 1 } total] }] && total.Cell(0, Array.IndexOf(total.Columns, "total")) == "13", console.Said);
+                Assert.True(console.Results is [{ Error: null, Sets: [{ RowCount: 1 } total] }] && total.Cell(0, Array.IndexOf(total.Columns, "total")) == "13", console.Said.English);
 
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 Replace(window, "db");
@@ -1164,7 +1164,7 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
                 Replace(window, "db.orders.deleteMany({})");
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.WaitFor(() => console.Said == Refusals.ReadOnlyConnection("Shop").Shown, () => console.Said);
+                Ui.WaitFor(() => console.Said.English == Refusals.ReadOnlyConnection("Shop").Shown, () => console.Said.English);
                 Assert.Equal(3, orders.CountDocuments(MongoDB.Driver.FilterDefinition<MongoDB.Bson.BsonDocument>.Empty));
                 Passenger.App.Mcp.PassengerTools tools = new(window);
                 object counted = Ui.Await(tools.Database(connection: "Shop", sql: "db.orders.countDocuments({})"), "an agent's count of the orders", TimeSpan.FromMinutes(1));
@@ -1172,7 +1172,7 @@ public sealed class DatabaseServersTests
                 Task<object> inserting = tools.Database(connection: "Shop", sql: "db.orders.insertOne({ name: 'x' })");
                 Ui.WaitFor(() => inserting.IsCompleted, "an agent's insert to be refused");
                 Assert.True(inserting.Exception?.InnerException?.Message.Contains("changes data", StringComparison.Ordinal) == true, $"An agent's insert answered: {inserting.Status}");
-                Assert.DoesNotContain(Password, console.Said + window.Database.Said, StringComparison.Ordinal);
+                Assert.DoesNotContain(Password, console.Said.English + window.Database.Said.English, StringComparison.Ordinal);
 
                 // Made by hand, its password inside its URI kept apart, the connection signs in by it where an agent reads through it.
                 MadeByHand(window, DatabaseKind.MongoDb, "Hand", uri);
@@ -1241,7 +1241,7 @@ public sealed class DatabaseServersTests
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.CosmosDb, window.Database.Sources.Single(s => s.Name == "Shop").Kind);
                 foreach (string row in (string[])["Shop", "shop", "Containers", "orders", "Keys"])
                 {
@@ -1330,7 +1330,7 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console with its results under it");
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
                 Run(window, "SELECT o.name, o.qty FROM orders o WHERE o.qty > 1");
-                Assert.True(console.Results is [{ Error: null }], console.Said);
+                Assert.True(console.Results is [{ Error: null }], console.Said.English);
                 DatabaseRows found = console.Results[0].Sets[0];
                 Assert.Equal(["coffee", "tea"], Enumerable.Range(0, found.RowCount).Select(r => found.Cell(r, Array.IndexOf(found.Columns, "name"))).Order());
                 CodeEditor editor = window.EditorArea.CodeEditor;
@@ -1422,7 +1422,7 @@ public sealed class DatabaseServersTests
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Cache"), () => window.Database.Said);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Cache"), () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.Redis, window.Database.Sources.Single(s => s.Name == "Cache").Kind);
                 DatabaseTests.Open(window, "Cache");
                 DatabaseTests.Open(window, "db0");
@@ -1433,8 +1433,8 @@ public sealed class DatabaseServersTests
                     DatabaseTests.Open(window, group);
                 }
                 DatabaseNode Key(string key) => window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == key);
-                Assert.StartsWith("expires in", Key("greeting").Detail, StringComparison.Ordinal);
-                Assert.Equal("no expiry", Key("user:1").Detail);
+                Assert.StartsWith("expires in", Key("greeting").Detail.English, StringComparison.Ordinal);
+                Assert.Equal("no expiry", Key("user:1").Detail.English);
 
                 // Each type's value opened, its changes submitted in one transaction.
                 DatabaseTableTab Open(string key, int rows)
@@ -1542,7 +1542,7 @@ public sealed class DatabaseServersTests
                 life.Text = "600";
                 Task given = life.SubmitAsync();
                 Ui.Landed(() => given.IsCompleted, "the time to live given");
-                Ui.WaitFor(() => keys.KeyTimeToLive("tags") is { TotalSeconds: > 500 }, () => window.Database.Said);
+                Ui.WaitFor(() => keys.KeyTimeToLive("tags") is { TotalSeconds: > 500 }, () => window.Database.Said.English);
                 Ui.WaitFor(() => set.Header?.StartsWith("set · expires in", StringComparison.Ordinal) == true, () => $"the set's tab's header says {set.Header}");
 
                 // A console of Redis's commands, its replies as rows and completion of its commands and keys.
@@ -1552,9 +1552,9 @@ public sealed class DatabaseServersTests
                 Assert.EndsWith(".redis", window.EditorArea.Active!.Path, StringComparison.Ordinal);
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
                 Run(window, "HGETALL user:1");
-                Assert.True(console.Results is [{ Error: null, Sets: [{ RowCount: 2 } pairs] }] && pairs.Columns is ["name", "value"], console.Said);
+                Assert.True(console.Results is [{ Error: null, Sets: [{ RowCount: 2 } pairs] }] && pairs.Columns is ["name", "value"], console.Said.English);
                 Run(window, "ZRANGE scores 0 -1 WITHSCORES");
-                Assert.True(console.Results is [{ Error: null, Sets: [{ RowCount: 2 } scored] }] && scored.Cell(0, 0) == "ada" && scored.Cell(1, 1) == "7", console.Said);
+                Assert.True(console.Results is [{ Error: null, Sets: [{ RowCount: 2 } scored] }] && scored.Cell(0, 0) == "ada" && scored.Cell(1, 1) == "7", console.Said.English);
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 editor.Select(new TextRange(0, editor.Document.Snapshot.Length));
                 window.KeyTextInput("H");
@@ -1569,11 +1569,11 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
                 Replace(window, "DEL tags");
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.WaitFor(() => console.Said == Refusals.ReadOnlyConnection("Cache").Shown, () => console.Said);
+                Ui.WaitFor(() => console.Said.English == Refusals.ReadOnlyConnection("Cache").Shown, () => console.Said.English);
                 Assert.True(keys.KeyExists("tags"), "A read-only connection's DEL deleted the key");
                 object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Cache", sql: "GET greeting"), "an agent's read of a string", TimeSpan.FromMinutes(1));
                 Assert.Equal("hi", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(read)).Sets[0].Rows[0][0]);
-                Assert.DoesNotContain(Password, console.Said + window.Database.Said, StringComparison.Ordinal);
+                Assert.DoesNotContain(Password, console.Said.English + window.Database.Said.English, StringComparison.Ordinal);
 
                 // A database of more keys than are listed says so under them.
                 DatabaseTests.Open(window, "db1");
@@ -1654,7 +1654,7 @@ public sealed class DatabaseServersTests
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Orders"), () => window.Database.Said);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Orders"), () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.DynamoDb, window.Database.Sources.Single(s => s.Name == "Orders").Kind);
                 foreach (string row in (string[])["Orders", "us-east-1", "Tables", "orders", "Keys"])
                 {
@@ -1772,7 +1772,7 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console with its results under it");
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
                 Run(window, "SELECT * FROM \"orders\" WHERE qty > 1");
-                Assert.True(console.Results is [{ Error: null }], console.Said);
+                Assert.True(console.Results is [{ Error: null }], console.Said.English);
                 DatabaseRows found = console.Results[0].Sets[0];
                 Assert.Equal(["coffee", "tea"], Enumerable.Range(0, found.RowCount).Select(r => found.Cell(r, Array.IndexOf(found.Columns, "name"))).Order());
                 CodeEditor editor = window.EditorArea.CodeEditor;
@@ -1785,7 +1785,7 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
                 Replace(window, "UPDATE \"orders\" SET qty = 0 WHERE id = '1'");
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.WaitFor(() => console.Said == Refusals.ReadOnlyConnection("Orders").Shown, () => console.Said);
+                Ui.WaitFor(() => console.Said.English == Refusals.ReadOnlyConnection("Orders").Shown, () => console.Said.English);
                 Assert.Equal("7", Order("1")!["qty"].N);
                 object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Orders", sql: "SELECT name FROM \"orders\" WHERE id = '1'"),
                     "an agent's read of an item", TimeSpan.FromMinutes(1));
@@ -1824,7 +1824,7 @@ public sealed class DatabaseServersTests
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Orders"), () => window.Database.Said);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Orders"), () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.Cassandra, window.Database.Sources.Single(s => s.Name == "Orders").Kind);
                 foreach (string row in (string[])["Orders", "shop", "Tables", "orders", "Keys"])
                 {
@@ -1864,7 +1864,7 @@ public sealed class DatabaseServersTests
                 Assert.Equal(Passenger.Languages.Language.Cql, window.EditorArea.Active!.Language);
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
                 Run(window, "SELECT name, qty FROM orders WHERE customer = 'ann'");
-                Assert.True(console.Results is [{ Error: null }], console.Said);
+                Assert.True(console.Results is [{ Error: null }], console.Said.English);
                 DatabaseRows found = console.Results[0].Sets[0];
                 Assert.Equal(["coffee", "tea"], Enumerable.Range(0, found.RowCount).Select(r => found.Cell(r, 0)));
                 CodeEditor editor = window.EditorArea.CodeEditor;
@@ -1877,7 +1877,7 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
                 Replace(window, "UPDATE orders SET qty = 0 WHERE customer = 'ann' AND at = 1");
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.WaitFor(() => console.Said == Refusals.ReadOnlyConnection("Orders").Shown, () => console.Said);
+                Ui.WaitFor(() => console.Said.English == Refusals.ReadOnlyConnection("Orders").Shown, () => console.Said.English);
                 object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Orders", sql: "SELECT qty FROM orders WHERE customer = 'ann' AND at = 1"),
                     "an agent's read of a row", TimeSpan.FromMinutes(1));
                 Assert.Equal("2", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(read)).Sets[0].Rows[0][0]);
@@ -1939,7 +1939,7 @@ public sealed class DatabaseServersTests
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Count(s => s.Name is "Iam" or "Secret" or "Warehouse") == 3,
-                    () => window.Database.Said);
+                    () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.Redshift, window.Database.Sources.Single(s => s.Name == "Warehouse").Kind);
                 // Each found connection given its sign-in in its settings, which keep it for the folder.
                 void SignIn(string connection, int way, string profile, string? secret = null, string? cluster = null)
@@ -1960,7 +1960,7 @@ public sealed class DatabaseServersTests
                     Ui.WaitFor(() => !dialog.IsVisible, () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the settings kept");
                 }
                 SignIn("Iam", 1, "process");
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 foreach (string row in (string[])["Iam", "postgres", "public", "Tables"])
                 {
                     // Save and Connect opened the connection itself where it could.
@@ -1975,7 +1975,7 @@ public sealed class DatabaseServersTests
                 Assert.Contains("X-Amz-Credential=AKIDSTANDINPROCESS%2F", rds.Tokens.First().Token, StringComparison.Ordinal);
 
                 SignIn("Secret", 2, "sso", "shop/reader");
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 DatabaseNode secretRow = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Secret");
                 if (!secretRow.IsExpanded)
                 {
@@ -1983,13 +1983,13 @@ public sealed class DatabaseServersTests
                     Ui.Await(window.DatabaseExplorer.ToggleAsync(secretRow), "the secret's connection to be refused");
                 }
                 Assert.False(secretRow.IsExpanded, "A profile with no IAM Identity Center sign-in opened its connection");
-                Assert.Equal(Refusals.AwsSignInNeeded("sso").Shown, window.Database.Said);
+                Assert.Equal(Refusals.AwsSignInNeeded("sso").Shown, window.Database.Said.English);
                 window.DatabaseExplorer.Choose(secretRow);
                 Assert.True(window.Perform(AppActions.DatabaseSignIn), "Sign In did not run");
                 Ui.WaitFor(() => window.Actions.Work.Of(AppActions.DatabaseSignIn) is null && SystemCredentials.Read(AwsSso.CredentialService, "shop") is not null,
                     () => $"the device sign-in approved ({window.Actions.Work.Of(AppActions.DatabaseSignIn)?.Stage.Shown ?? window.Status})", TimeSpan.FromMinutes(1));
                 Assert.Contains(new Uri(aws.Verification), window.Browsed);
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 Assert.True(window.Database.Sources.Single(s => s.Name == "Secret").SignIn is { Kind: CloudSignInKind.AwsSecret },
                     $"The found connection's sign-in was not kept through the refresh after Sign In: {string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.SignIn}"))}");
                 foreach (string row in (string[])["Secret", "postgres", "public", "Tables"])
@@ -2012,7 +2012,7 @@ public sealed class DatabaseServersTests
                 // Redshift on PostgreSQL's wire, its system views in catalog_history: signed in by IAM as its cluster's user.
                 aws.Clusters["shop-warehouse"] = ("IAM:reader", "from-redshift");
                 SignIn("Warehouse", 1, "process", cluster: "shop-warehouse");
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 foreach (string row in (string[])["Warehouse", "postgres", "public", "Tables", "orders", "Keys"])
                 {
                     if (window.DatabaseExplorer.Rows.Any(r => r.Title == row && r.Expands && !r.IsExpanded && r.Source.Name == "Warehouse"))
@@ -2032,11 +2032,11 @@ public sealed class DatabaseServersTests
                     "a console of the Redshift connection");
                 SqlConsole warehouse = window.EditorArea.ActiveGroup.Console!.Console!;
                 Run(window, "SELECT current_user, name FROM orders ORDER BY placed");
-                Assert.True(warehouse.Results is [{ Error: null }], warehouse.Said);
+                Assert.True(warehouse.Results is [{ Error: null }], warehouse.Said.English);
                 Assert.Equal("IAM:reader", warehouse.Results[0].Sets[0].Cell(0, 0));
                 Assert.Equal(["coffee", "tea"], Enumerable.Range(0, warehouse.Results[0].Sets[0].RowCount).Select(r => warehouse.Results[0].Sets[0].Cell(r, 1)));
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
-                Ui.WaitFor(() => warehouse.Plan is not null || warehouse.Said.StartsWith("Explain", StringComparison.Ordinal) && !warehouse.Running, () => warehouse.Said);
+                Ui.WaitFor(() => warehouse.Plan is not null || warehouse.Said.English.StartsWith("Explain", StringComparison.Ordinal) && !warehouse.Running, () => warehouse.Said.English);
                 Assert.True(warehouse.Plan is { Operation: "Sort", Steps: [{ Operation: "Seq Scan on orders" }] }, $"Redshift's plan read as {warehouse.Plan}: {warehouse.Said}");
             }
             finally
@@ -2111,7 +2111,7 @@ public sealed class DatabaseServersTests
                 Ui.ClickButton(first, "Connect");
                 Ui.WaitFor(() => !first.IsVisible && window.Database.Sources.Any(s => s.Name == "Shop on PostgreSQL"),
                     () => $"the connection kept ({Field<TextBlock>(first, "DatabaseConnectionError").Text}, the dialog shown: {first.IsVisible}); the log ends:\n{string.Join('\n', Ui.IdeLog().Split('\n').TakeLast(15))}");
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 DatabaseNode postgresRow = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop on PostgreSQL");
                 if (!postgresRow.IsExpanded)
                 {
@@ -2119,7 +2119,7 @@ public sealed class DatabaseServersTests
                     Ui.Await(window.DatabaseExplorer.ToggleAsync(postgresRow), "the connection to be refused");
                 }
                 Assert.False(postgresRow.IsExpanded, "A connection by Entra ID opened with no account signed in");
-                Assert.Equal(Refusals.AzureSignInNeeded(null).Shown, window.Database.Said);
+                Assert.Equal(Refusals.AzureSignInNeeded(null).Shown, window.Database.Said.English);
                 window.DatabaseExplorer.Choose(postgresRow);
                 List<(bool Succeeded, string Said)> told = [];
                 window.Actions.Work.Told += (_, outcome) => told.Add((outcome.Succeeded, outcome.Said.Shown));
@@ -2128,7 +2128,7 @@ public sealed class DatabaseServersTests
                     () => $"the sign-in told; Entra heard:\n{string.Join('\n', entra.Heard)}\nand the log says:\n{string.Join('\n', Ui.IdeLog().Split('\n').Where(l => l.Contains("Entra", StringComparison.Ordinal)))}",
                     TimeSpan.FromMinutes(1));
                 Assert.Contains((true, $"Signed in to Microsoft Entra ID as {StandInEntra.AccountOf("ann")}"), told);
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 foreach (string row in (string[])["Shop on PostgreSQL", "postgres", "public", "Tables"])
                 {
                     if (window.DatabaseExplorer.Rows.Any(r => r.Title == row && r.Expands && !r.IsExpanded))
@@ -2157,7 +2157,7 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => !second.IsVisible && window.Database.Sources.Any(s => s.Name == "Shop on MySQL"), () => Field<TextBlock>(second, "DatabaseConnectionError").Text ?? "the connection kept");
                 Assert.Equal(new CloudSignIn(CloudSignInKind.AzureEntra, string.Empty, string.Empty) { Account = StandInEntra.AccountOf("bob"), Tenant = StandInEntra.Tenant },
                     window.Database.Sources.Single(s => s.Name == "Shop on MySQL").SignIn);
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 object answered = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Shop on MySQL", sql: "SELECT CURRENT_USER(), count(*) FROM orders"),
                     "an agent's read as bob", TimeSpan.FromMinutes(1));
                 Passenger.App.Mcp.DatabaseQueryResult answer = Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(answered));
@@ -2376,7 +2376,7 @@ public sealed class DatabaseServersTests
         Replace(window, statement);
         SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
         Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-        Ui.WaitFor(() => !console.Running, () => console.Said, TimeSpan.FromMinutes(1));
+        Ui.WaitFor(() => !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
     }
 
     /// <summary>A query's one value as text, read on a connection of the test's own.</summary>

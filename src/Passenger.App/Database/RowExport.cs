@@ -17,7 +17,7 @@ public enum ExportFormat
 /// <summary>What an export writes: a query's rows read from its connection as they come (a table's, as its tab filters and
 /// sorts them, or a console's statement run again, its parameters given the <see cref="Values"/> asked), or the rows a
 /// result holds already (<see cref="Held"/>); <see cref="Title"/> names them, <see cref="Into"/> is where inserts of them go.</summary>
-public sealed record ExportSource(DatabaseSource Connection, string Title, InsertTarget Into)
+public sealed record ExportSource(DatabaseSource Connection, Words Title, InsertTarget Into)
 {
     public string Sql { get; init; } = string.Empty;
     public IReadOnlyList<(string Name, object? Value)> Parameters { get; init; } = [];
