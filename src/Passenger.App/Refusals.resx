@@ -220,8 +220,8 @@
     <comment>Next or Previous Usage where the editor highlights no usage of the symbol at the caret.</comment>
   </data>
   <data name="NoOccurrences" xml:space="preserve">
-    <value>The Find window shows no usages or matches</value>
-    <comment>Next or Previous Occurrence where the Find window shows no search, or the search shown has nothing listed.</comment>
+    <value>Neither the Find window nor Problems lists a place to go to</value>
+    <comment>Next or Previous Occurrence where the Find window shows no search or one that found nothing, and Problems lists no problem in a file.</comment>
   </data>
   <data name="NothingImplements" xml:space="preserve">
     <value>Nothing at the caret has an implementation or a declaration to show</value>

@@ -90,4 +90,12 @@
     <value>Godot export templates</value>
     <comment>The kind of file the system's dialog offers when it picks a Godot export templates archive (.tpz).</comment>
   </data>
+  <data name="OccurrenceStepped" xml:space="preserve">
+    <value>{said} ({place} of {count, plural, one {# occurrence} other {# occurrences}})</value>
+    <comment>The status bar as Next or Previous Occurrence goes to a result: {said} the usage's or match's line, or the problem's message; {place} which it is, counted from one; {count} how many there are.</comment>
+  </data>
+  <data name="SolutionErrorStepped" xml:space="preserve">
+    <value>{said} ({place} of {count, plural, one {# error} other {# errors}} in the solution)</value>
+    <comment>The status bar as Next or Previous Error in Solution goes to an error: {said} its message; {place} which it is, counted from one; {count} how many errors the solution has.</comment>
+  </data>
 </root>

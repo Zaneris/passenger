@@ -234,8 +234,8 @@ public partial class MainWindow
     }
 
     /// <summary>Where a command line's run stops, in turn: the open files (:bufdo), the splits (:windo), the tabs' files in
-    /// their order (:argdo), the Find window's places, else those Problems lists (:cdo, and their files' first for :cfdo),
-    /// or the file shown alone.</summary>
+    /// their order (:argdo), the results Next Occurrence steps through (:cdo, and their files' first for :cfdo,
+    /// <see cref="Results"/>), or the file shown alone.</summary>
     private IReadOnlyList<VimStop> VimStops(VimRequestKind kind)
     {
         switch (kind)
@@ -247,9 +247,7 @@ public partial class MainWindow
             case VimRequestKind.EachTab:
                 return [.. Editors.Groups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.HoldsText).Distinct().Select(d => new VimStop(d))];
             case VimRequestKind.EachPlace or VimRequestKind.EachPlaceFile:
-                IReadOnlyList<ToolWindows.Usage> places = find?.Places is { Count: > 0 } found ? found
-                    : [.. (Bottom.Problems.SolutionProblems ?? Bottom.Problems.FileProblems).Where(p => p.Path is not null)
-                        .Select(p => new ToolWindows.Usage(p.Path!, p.Position.Line, p.Position.Column, 0, string.Empty, Passenger.Languages.CSharp.UsageKind.Other, string.Empty))];
+                IReadOnlyList<ToolWindows.Usage> places = Results().Places;
                 return [.. (kind == VimRequestKind.EachPlace ? places : places.DistinctBy(p => p.Path, PathNames.Comparer)).Select(p => new VimStop(Place: p))];
             default:
                 return [new VimStop()];
