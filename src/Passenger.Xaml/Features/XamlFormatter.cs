@@ -1,3 +1,4 @@
+using Passenger.Core;
 using System.Text;
 using Passenger.Text;
 using Passenger.Xaml.Syntax;
@@ -6,7 +7,7 @@ namespace Passenger.Xaml.Features;
 
 /// <summary>What Reformat Code makes of a XAML file: the edits that lay it out (each a change of whitespace, but for the
 /// attribute order and an empty element's end tag when those options ask), or why it was left as it is.</summary>
-public sealed record XamlFormatted(IReadOnlyList<TextEdit> Edits, string? Problem = null);
+public sealed record XamlFormatted(IReadOnlyList<TextEdit> Edits, Words? Problem = null);
 
 /// <summary>Reformat Code on XAML: every element's line indented from its parent's, a start tag's attributes laid out as
 /// Attributes format and Attributes indenting say (wrapped at the right margin), line breaks inside an element with
@@ -17,7 +18,7 @@ public sealed record XamlFormatted(IReadOnlyList<TextEdit> Edits, string? Proble
 public static class XamlFormatter
 {
     /// <summary>Why a file nested past what Passenger reads, or past the stack its thread has left, is not laid out.</summary>
-    public const string TooDeep = "the XAML is nested too deeply for Passenger to read whole";
+    public static Words TooDeep => XamlDiagnosticWords.FormatTooDeep;
 
     public static XamlFormatted Format(string text, XamlFormatSettings settings, IndentOptions indent, string eol, TextRange? within = null)
     {
@@ -30,14 +31,14 @@ public static class XamlFormatter
         {
             XmlProblem first = tree.Problems.OrderBy(p => p.Range.Start).First();
             int line = 1 + text.AsSpan(0, Math.Min(first.Range.Start, text.Length)).Count('\n');
-            return new XamlFormatted([], $"the XAML is not well-formed: {first.Message} on line {line}");
+            return new XamlFormatted([], XamlDiagnosticWords.FormatNotWellFormed(first.Message, line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         Writer writer = new(text, settings, indent, eol);
         // A measure that ran short may have been taken while the layout went on, so either is refused.
         bool laid = writer.Document(tree);
         if (!laid || writer.ShortOfStack)
         {
-            return new XamlFormatted([], writer.ShortOfStack ? TooDeep : "the XAML holds markup Reformat Code does not read");
+            return new XamlFormatted([], writer.ShortOfStack ? TooDeep : XamlDiagnosticWords.FormatUnread);
         }
         IEnumerable<TextEdit> edits = writer.Edits.OrderBy(e => e.Start);
         if (within is { } range)

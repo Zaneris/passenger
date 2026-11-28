@@ -1207,7 +1207,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         using ChangeTracker asked = new(document.Text);
         XamlFormatted formatted = await FormatXamlAsync(document, XamlFormat, within);
         return formatted.Problem is { } problem
-            ? CodeActions.Reformatted.Refused(what, problem)
+            ? CodeActions.Reformatted.Refused(what, problem.English)
             : CodeActions.Reformatted.Apply(context.Editors, document, asked, formatted.Edits, what);
     }
 

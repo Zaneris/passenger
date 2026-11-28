@@ -29,7 +29,7 @@ public static class ThemeVariants
                 }
                 List<string> defined = [.. inGroup.Where(r => r.Key == definition.Key).Select(r => r.Variant).OfType<string>().Distinct()];
                 yield return new XamlDiagnostic(definition.KeyRange, XamlSeverity.Warning,
-                    $"'{definition.Key}' is defined for {Plural.Listed(defined)} but not for {Plural.Listed(missing)}")
+                    XamlDiagnosticWords.DefinedForNot(definition.Key, Plural.Listed(Words.Names(defined)), Plural.Listed(Words.Names(missing))))
                 {
                     Fixes = [.. missing.Select(v => Fix(file.Path, definition.Key, v))],
                 };
@@ -45,7 +45,7 @@ public static class ThemeVariants
         {
             return null;
         }
-        return new XamlDiagnostic(range, XamlSeverity.Warning, $"'{key}' is not defined for {Plural.Listed([.. missing.Select(m => m.Missing).Distinct()])}")
+        return new XamlDiagnostic(range, XamlSeverity.Warning, XamlDiagnosticWords.NotDefinedFor(key, Plural.Listed(Words.Names(missing.Select(m => m.Missing).Distinct()))))
         {
             Fixes = [.. missing.Select(m => Fix(m.Defined.Path, key, m.Missing))],
         };

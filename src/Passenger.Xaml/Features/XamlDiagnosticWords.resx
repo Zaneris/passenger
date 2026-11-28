@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PrefixNotDeclared" xml:space="preserve">
+    <value>Namespace prefix ''{prefix}'' is not declared</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; {prefix} the undeclared prefix.</comment>
+  </data>
+  <data name="CannotResolveSymbol" xml:space="preserve">
+    <value>Cannot resolve symbol ''{name}''</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a type or name nothing resolves; {name} the name.</comment>
+  </data>
+  <data name="NameTaken" xml:space="preserve">
+    <value>''{name}'' names another element already, on line {line}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an x:Name given twice; {name} the name, {line} the line of the first.</comment>
+  </data>
+  <data name="CannotResolveProperty" xml:space="preserve">
+    <value>Cannot resolve property ''{property}'' on {type}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; {property} the property's name, {type} the type it was looked for on.</comment>
+  </data>
+  <data name="CannotResolveElement" xml:space="preserve">
+    <value>Cannot resolve element ''{name}''</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a setter's or trigger's TargetName or SourceName naming no element; {name} that name.</comment>
+  </data>
+  <data name="PathNotFound" xml:space="preserve">
+    <value>''{path}'' is not found</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a file a value names is not there; {path} the path.</comment>
+  </data>
+  <data name="NamespaceEmpty" xml:space="preserve">
+    <value>Namespace ''{clr}'' holds no types</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an xmlns naming a CLR namespace with no types; {clr} the namespace.</comment>
+  </data>
+  <data name="CannotResolveDirective" xml:space="preserve">
+    <value>Cannot resolve directive ''{name}''</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an x: directive XAML has not; {name} the directive.</comment>
+  </data>
+  <data name="ClassOnRoot" xml:space="preserve">
+    <value>x:Class is only allowed on the root element</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; x:Class on a nested element; x:Class is a name.</comment>
+  </data>
+  <data name="CannotResolveClass" xml:space="preserve">
+    <value>Cannot resolve class ''{name}''</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; x:Class naming no class; {name} the class's name.</comment>
+  </data>
+  <data name="NotTrueOrFalse" xml:space="preserve">
+    <value>''{value}'' is not True or False</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a boolean property given another value; {value} the value; True and False as XAML writes them.</comment>
+  </data>
+  <data name="LoadNeedsName" xml:space="preserve">
+    <value>x:Load needs the element's x:Name, by which it is made later</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Load on an element with no x:Name; x:Load and x:Name are names.</comment>
+  </data>
+  <data name="NotPhase" xml:space="preserve">
+    <value>''{value}'' is not a phase, a whole number from 0</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase given another value; {value} the value.</comment>
+  </data>
+  <data name="PhaseInTemplate" xml:space="preserve">
+    <value>x:Phase is read only in a data template</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase outside a data template; x:Phase is a name.</comment>
+  </data>
+  <data name="NotOneOf" xml:space="preserve">
+    <value>''{value}'' is not one of {choices}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a value among set choices given another; {value} the value, {choices} the choices as an either-or list.</comment>
+  </data>
+  <data name="NotLazy" xml:space="preserve">
+    <value>''{value}'' is not Lazy</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:DeferLoadStrategy given another value than Lazy; {value} the value; Lazy as written.</comment>
+  </data>
+  <data name="CannotResolveMethod" xml:space="preserve">
+    <value>Cannot resolve method ''{name}'' in {type}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an event handler the code-behind lacks; {name} the method, {type} the class.</comment>
+  </data>
+  <data name="NotColour" xml:space="preserve">
+    <value>''{value}'' is not a colour</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a colour property given another value; {value} the value.</comment>
+  </data>
+  <data name="NotEnumValue" xml:space="preserve">
+    <value>''{value}'' is not a value of {type}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an enum property given another value; {value} the value, {type} the enum.</comment>
+  </data>
+  <data name="CannotResolveExtension" xml:space="preserve">
+    <value>Cannot resolve markup extension ''{name}''</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a {…} markup extension nothing resolves; {name} its name.</comment>
+  </data>
+  <data name="CannotResolveMember" xml:space="preserve">
+    <value>Cannot resolve member ''{name}'' of {type}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an x:Static member the type lacks; {name} the member, {type} the type.</comment>
+  </data>
+  <data name="ResourceNotFound" xml:space="preserve">
+    <value>Resource ''{key}'' is not found</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a StaticResource or DynamicResource key no scope defines; {key} the key.</comment>
+  </data>
+  <data name="NoDataType" xml:space="preserve">
+    <value>No x:DataType gives this compiled binding the type it binds to</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a compiled binding with no x:DataType to start from; x:DataType is a name.</comment>
+  </data>
+  <data name="CannotResolveInDataContext" xml:space="preserve">
+    <value>Cannot resolve property ''{property}'' in data context of type {type}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a binding's path step its data context's type lacks; {property} the step, {type} the type.</comment>
+  </data>
+  <data name="TakesNoText" xml:space="preserve">
+    <value>A {element} element takes no {property} as text</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an element given text it does not take; {element} the element's type, {property} the property.</comment>
+  </data>
+  <data name="DefinedForNot" xml:space="preserve">
+    <value>''{key}'' is defined for {defined} but not for {missing}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a resource a theme dictionary defines for some theme variants only; {key} the key, {defined} and {missing} the variants as lists ("Light and Dark").</comment>
+  </data>
+  <data name="NotDefinedFor" xml:space="preserve">
+    <value>''{key}'' is not defined for {missing}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a resource some theme variants lack; {key} the key, {missing} the variants as a list.</comment>
+  </data>
+  <data name="BindTemplateType" xml:space="preserve">
+    <value>x:Bind in a data template needs the template's x:DataType</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Bind in a template with no x:DataType; x:Bind and x:DataType are names.</comment>
+  </data>
+  <data name="BindClass" xml:space="preserve">
+    <value>x:Bind needs the file's x:Class, whose code it is compiled into</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Bind in a file with no x:Class; x:Bind and x:Class are names.</comment>
+  </data>
+  <data name="NotTranslatedYet" xml:space="preserve">
+    <value>''{key}'' is not translated to {language} yet ({file})</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lists untranslated; {key} the key, {language} the language, {file} the .resx.</comment>
+  </data>
+  <data name="NoTranslation" xml:space="preserve">
+    <value>''{key}'' has no {language} translation ({file})</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lacks; {key} the key, {language} the language, {file} the .resx.</comment>
+  </data>
+  <data name="FormatTooDeep" xml:space="preserve">
+    <value>the XAML is nested too deeply for Passenger to read whole</value>
+    <comment>Why Reformat Code left a XAML file as it is, as a clause; it is nested too deeply.</comment>
+  </data>
+  <data name="FormatNotWellFormed" xml:space="preserve">
+    <value>the XAML is not well-formed: {problem} on line {line}</value>
+    <comment>Why Reformat Code left a XAML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</comment>
+  </data>
+  <data name="FormatUnread" xml:space="preserve">
+    <value>the XAML holds markup Reformat Code does not read</value>
+    <comment>Why Reformat Code left a XAML file as it is, as a clause; it holds markup the formatter does not read; Reformat Code is an action's name.</comment>
+  </data>
+</root>

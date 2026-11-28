@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
@@ -23,6 +24,10 @@ public readonly record struct Marker(TextRange Range, MarkerKind Kind, string Me
 
     /// <summary>The name its checker gives what it found, which its message begins with (<see cref="Coded"/>); null for none.</summary>
     public string? Code { get; init; }
+
+    /// <summary>What it says in each reader's language, where Passenger's own check said it (a XAML file's, a feature's);
+    /// <see cref="Message"/> is then its English. Null for a checker's own words, which read as written.</summary>
+    public Words? Worded { get; init; }
 
     /// <summary>What it says without its code.</summary>
     public string Said => Code is { } code && Message.StartsWith(code, StringComparison.Ordinal) && Message.AsSpan(code.Length).StartsWith(": ")

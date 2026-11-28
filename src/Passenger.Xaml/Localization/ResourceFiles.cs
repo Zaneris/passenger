@@ -1,3 +1,4 @@
+using Passenger.Xaml.Features;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -109,7 +110,7 @@ public sealed record ResourceSet(string BasePath, IReadOnlyList<ResourceFile> Fi
 public sealed record ResourceGap(string Key, string BasePath, ResourceFile File, string Culture, bool Untranslated)
 {
     /// <summary>The words of a warning of it.</summary>
-    public string Message => Untranslated ? $"'{Key}' is not translated to {File.Language} yet ({File.Name})" : $"'{Key}' has no {File.Language} translation ({File.Name})";
+    public Words Message => Untranslated ? XamlDiagnosticWords.NotTranslatedYet(Key, File.Language, File.Name) : XamlDiagnosticWords.NoTranslation(Key, File.Language, File.Name);
 }
 
 /// <summary>A resource's files found and read: where a resource's files are by its base path (<see cref="Of"/>) or by the

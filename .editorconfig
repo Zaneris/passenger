@@ -111,6 +111,9 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Lsp/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
+[src/Passenger.Xaml/{Syntax/XmlTree.cs,Features/XamlDiagnostics.cs,Features/CompiledBindings.cs,Features/ThemeVariants.cs,Features/XBind.cs,Features/XamlFormatter.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
 [src/Passenger.Dap/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 

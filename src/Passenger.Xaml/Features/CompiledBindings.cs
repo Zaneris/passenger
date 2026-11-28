@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Metadata;
@@ -13,7 +14,7 @@ namespace Passenger.Xaml.Features;
 /// resolved as the app runs. A <c>&lt;CompiledBinding&gt;</c> element's path given as text is refused too (AVLN3000).</summary>
 public static class CompiledBindings
 {
-    public const string NoDataType = "No x:DataType gives this compiled binding the type it binds to";
+    public static Words NoDataType => XamlDiagnosticWords.NoDataType;
 
     private const string CompiledBindingExtension = "Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindingExtension";
 
@@ -162,7 +163,7 @@ public static class CompiledBindings
             return null;
         }
         XmlElement binding = element.IsPropertyElement ? element.Parent! : element;
-        return new XamlDiagnostic(range, XamlSeverity.Error, $"A {made.Name} element takes no {property.Name} as text")
+        return new XamlDiagnostic(range, XamlSeverity.Error, XamlDiagnosticWords.TakesNoText(made.Name, property.Name))
         {
             Fixes = binding.LocalName == "CompiledBinding" && file.CompilesBindingsAt(binding) ? [Rename(file, TagNames(binding), "Binding", "Compiled as {CompiledBinding} is")] : [],
         };

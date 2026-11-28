@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CdataNotClosed" xml:space="preserve">
+    <value>CDATA section is not closed</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt;![CDATA[ section never closed; CDATA is XML's name.</comment>
+  </data>
+  <data name="ElementNotClosed" xml:space="preserve">
+    <value>Element ''{name}'' is not closed</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the element's name.</comment>
+  </data>
+  <data name="TextOutsideRoot" xml:space="preserve">
+    <value>Text is outside the root element</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; text after or before the file's one root element.</comment>
+  </data>
+  <data name="CommentNotClosed" xml:space="preserve">
+    <value>Comment is not closed</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt;!-- comment never closed.</comment>
+  </data>
+  <data name="NameMissing" xml:space="preserve">
+    <value>An element's name is missing</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt; with no name after it.</comment>
+  </data>
+  <data name="OneRoot" xml:space="preserve">
+    <value>A XAML file has one root element</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; a second element at the top level.</comment>
+  </data>
+  <data name="StartTagNotClosed" xml:space="preserve">
+    <value>The start tag of ''{name}'' is not closed</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the element's name.</comment>
+  </data>
+  <data name="Unexpected" xml:space="preserve">
+    <value>Unexpected ''{character}'' in the tag of ''{name}''</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; {character} the character, {name} the element's name.</comment>
+  </data>
+  <data name="NoClosingQuote" xml:space="preserve">
+    <value>The value of ''{name}'' has no closing quote</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the attribute's name.</comment>
+  </data>
+  <data name="NotInQuotes" xml:space="preserve">
+    <value>The value of ''{name}'' must be in quotes</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the attribute's name.</comment>
+  </data>
+  <data name="NoValue" xml:space="preserve">
+    <value>''{name}'' has no value</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; an attribute with no ="…"; {name} its name.</comment>
+  </data>
+  <data name="SetTwice" xml:space="preserve">
+    <value>''{name}'' is set twice</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; an attribute given twice on one element; {name} its name.</comment>
+  </data>
+  <data name="EndTagUnmatched" xml:space="preserve">
+    <value>End tag ''{name}'' has no start tag</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the end tag's name.</comment>
+  </data>
+  <data name="EndTagNameMissing" xml:space="preserve">
+    <value>An end tag's name is missing</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt;/ with no name after it.</comment>
+  </data>
+  <data name="EndTagNotClosed" xml:space="preserve">
+    <value>The end tag of ''{name}'' is not closed</value>
+    <comment>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the element's name.</comment>
+  </data>
+  <data name="TooDeep" xml:space="preserve">
+    <value>Passenger read no deeper than this, so the rest of the file is unread and unmarked.</value>
+    <comment>A note in a XAML file nested too deeply, where reading stopped.</comment>
+  </data>
+  <data name="CheckedInPart" xml:space="preserve">
+    <value>Passenger ran out of room to read a file nested this deeply, so only its markup is marked.</value>
+    <comment>A note in a XAML file nested so deeply that only its markup was checked.</comment>
+  </data>
+</root>

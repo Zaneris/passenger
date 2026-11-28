@@ -208,10 +208,10 @@ public sealed class WinUIXamlTests
     {
         XamlFile secret = Read(Page.Replace("<DataTemplate x:DataType=\"local:Item\">", "<DataTemplate x:DataType=\"local:Shop\">", StringComparison.Ordinal)
             .Replace("{x:Bind Title}", "{x:Bind Secret}", StringComparison.Ordinal));
-        Assert.Equal("Cannot resolve property 'Secret' on Shop", Assert.Single(XamlDiagnostics.Of(secret)).Message);
+        Assert.Equal("Cannot resolve property 'Secret' on Shop", Assert.Single(XamlDiagnostics.Of(secret)).Message.English);
         XamlFile untyped = Read(Page.Replace(" x:DataType=\"local:Item\"", string.Empty, StringComparison.Ordinal));
         XamlDiagnostic refused = Assert.Single(XamlDiagnostics.Of(untyped));
-        Assert.Contains("x:DataType", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("x:DataType", refused.Message.English, StringComparison.Ordinal);
         Assert.Equal("x:Bind", untyped.Text[refused.Range.Start..refused.Range.End]);
     }
 

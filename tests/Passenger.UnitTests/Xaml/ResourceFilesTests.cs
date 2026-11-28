@@ -109,7 +109,7 @@ public class ResourceFilesTests
         Assert.Equal(["de: Strings.de.resx, missing"], set.Lacking("Bye").Select(Said));
         Assert.Equal(["de: Strings.de.resx, missing", "fr: Strings.fr.xlf, untranslated"], set.Lacking("Raw").Select(Said));
         Assert.Equal(["neutral: none (Strings.resx)", "de: none (Strings.de.resx)", "fr: Au revoir (needs review)"], set.Languages("Bye"));
-        Assert.Equal("'Raw' is not translated to French yet (Strings.fr.xlf)", set.Lacking("Raw").Last().Message);
+        Assert.Equal("'Raw' is not translated to French yet (Strings.fr.xlf)", set.Lacking("Raw").Last().Message.English);
     }
 
     private void A_key_written_into_a_resx_follows_its_last_entrys_layout_without_its_comment_and_is_refused_once_there()
