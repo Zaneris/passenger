@@ -104,8 +104,11 @@ public sealed record GodotDictionary(IReadOnlyList<KeyValuePair<object?, object?
         : $"{{ {string.Join(", ", Entries.Select(e => $"{GodotVariant.Shown(e.Key, quoted: true)}: {GodotVariant.Shown(e.Value, quoted: true)}"))} }}";
 }
 
-/// <summary>Why bytes are no Variant Godot wrote.</summary>
-public sealed class GodotVariantException(string message) : Exception(message);
+/// <summary>Why bytes are no Variant Godot wrote, or a value is none Godot reads.</summary>
+public sealed class GodotVariantException(Words why) : Exception(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>Godot's binary Variant encoding (its marshalls), read and written: a header of four bytes (the type in its low
 /// byte, flags above: 64-bit numbers, an object sent as its id, a typed container's element type) and then the value, little
@@ -132,7 +135,7 @@ public static class GodotVariant
     {
         int at = 0;
         object? value = Read(bytes, ref at, 0);
-        return at == bytes.Length ? value : throw new GodotVariantException($"{Numbers.Said(bytes.Length - at)} bytes follow the value");
+        return at == bytes.Length ? value : throw new GodotVariantException(GodotWording.VariantBytesFollow(bytes.Length - at));
     }
 
     /// <summary>The value at <paramref name="at"/>, which is moved past it.</summary>
@@ -140,7 +143,7 @@ public static class GodotVariant
     {
         if (depth > Deepest || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
-            throw new GodotVariantException("The value is nested too deep");
+            throw new GodotVariantException(GodotWording.VariantTooDeep);
         }
         uint header = UInt(bytes, ref at);
         bool wide = (header & Wide) != 0;
@@ -203,7 +206,7 @@ public static class GodotVariant
             case GodotType.PackedVector2Array or GodotType.PackedVector3Array or GodotType.PackedVector4Array or GodotType.PackedColorArray:
                 return PackedMath(bytes, ref at, type, wide);
             default:
-                throw new GodotVariantException($"Type {(int)type} is no Variant type");
+                throw new GodotVariantException(GodotWording.VariantNoType((int)type));
         }
     }
 
@@ -220,7 +223,7 @@ public static class GodotVariant
     {
         if (depth > Deepest || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
-            throw new GodotVariantException("The value is nested too deep");
+            throw new GodotVariantException(GodotWording.VariantTooDeep);
         }
         switch (value)
         {
@@ -357,7 +360,7 @@ public static class GodotVariant
                 }
                 break;
             default:
-                throw new GodotVariantException($"A {value.GetType().Name} has no Variant to write");
+                throw new GodotVariantException(GodotWording.VariantNotWritten(value.GetType().Name));
         }
     }
 
@@ -371,7 +374,7 @@ public static class GodotVariant
         {
             if (item.Type != each)
             {
-                throw new GodotVariantException($"A packed array of {each} cannot hold a {item.Type}");
+                throw new GodotVariantException(GodotWording.PackedCannotHold(each.ToString(), item.Type.ToString()));
             }
             foreach (double value in item.Values)
             {
@@ -598,7 +601,7 @@ public static class GodotVariant
         }
         if (names < 0 || subnames < 0 || (long)(names + subnames) * 4 > bytes.Length - at)
         {
-            throw new GodotVariantException("A node path names more parts than its bytes hold");
+            throw new GodotVariantException(GodotWording.PathPartsPastBytes);
         }
         List<string> parts = [];
         for (int i = 0; i < names + subnames; i++)
@@ -656,7 +659,7 @@ public static class GodotVariant
         int count = (int)(UInt(bytes, ref at) & 0x7FFFFFFF);
         if ((long)count * 8 > bytes.Length - at)
         {
-            throw new GodotVariantException("A dictionary counts more entries than its bytes hold");
+            throw new GodotVariantException(GodotWording.EntriesPastBytes);
         }
         List<KeyValuePair<object?, object?>> entries = [];
         for (int i = 0; i < count; i++)
@@ -672,7 +675,7 @@ public static class GodotVariant
         int count = (int)(UInt(bytes, ref at) & 0x7FFFFFFF);
         if ((long)count * 4 > bytes.Length - at)
         {
-            throw new GodotVariantException("An array counts more items than its bytes hold");
+            throw new GodotVariantException(GodotWording.ItemsPastBytes);
         }
         List<object?> items = new(count);
         for (int i = 0; i < count; i++)
@@ -734,7 +737,7 @@ public static class GodotVariant
     private static int Length(ReadOnlySpan<byte> bytes, ref int at, int size)
     {
         int count = (int)UInt(bytes, ref at);
-        return count < 0 || (long)count * size > bytes.Length - at ? throw new GodotVariantException("A count is more than the bytes hold") : count;
+        return count < 0 || (long)count * size > bytes.Length - at ? throw new GodotVariantException(GodotWording.CountPastBytes) : count;
     }
 
     private static string Text(ReadOnlySpan<byte> bytes, ref int at)
@@ -744,7 +747,7 @@ public static class GodotVariant
         at += length + Pad(length);
         if (at > bytes.Length)
         {
-            throw new GodotVariantException("A string's padding runs past the bytes");
+            throw new GodotVariantException(GodotWording.PaddingPastBytes);
         }
         return text;
     }
@@ -755,7 +758,7 @@ public static class GodotVariant
     {
         if (at + 4 > bytes.Length)
         {
-            throw new GodotVariantException("The value runs past the bytes");
+            throw new GodotVariantException(GodotWording.ValuePastBytes);
         }
         uint read = BinaryPrimitives.ReadUInt32LittleEndian(bytes[at..]);
         at += 4;
@@ -766,7 +769,7 @@ public static class GodotVariant
     {
         if (at + 8 > bytes.Length)
         {
-            throw new GodotVariantException("The value runs past the bytes");
+            throw new GodotVariantException(GodotWording.ValuePastBytes);
         }
         long read = BinaryPrimitives.ReadInt64LittleEndian(bytes[at..]);
         at += 8;

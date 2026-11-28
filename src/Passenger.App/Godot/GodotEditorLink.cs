@@ -16,6 +16,12 @@ internal sealed class GodotEditorRefused(Words why) : Exception(why.English), IW
     public Words Why { get; } = why;
 }
 
+/// <summary>A connection of Godot's editor that broke the addon's protocol, which Passenger ends.</summary>
+internal sealed class GodotEditorBroke(Words why) : IOException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
 /// <summary>A request of Godot's editor it gave no answer to in time, or went before it answered.</summary>
 internal sealed class GodotEditorUnanswered(Words why) : TimeoutException(why.English), IWordedFailure
 {
@@ -200,7 +206,7 @@ internal sealed class GodotEditorLink : IAsyncDisposable
         JsonElement parameters = (JsonMembers.Object(message, "params") ?? default).Clone();
         if (!peer.Welcomed && method != "hello")
         {
-            throw new IOException($"Godot's editor asked {method} before hello");
+            throw new GodotEditorBroke(GodotWording.AskedBeforeHello(method));
         }
         if (id is not int asked)
         {
@@ -219,7 +225,7 @@ internal sealed class GodotEditorLink : IAsyncDisposable
             await AnswerAsync(peer, asked, () => UiThread.InvokeAsync(() => Hello(peer, parameters)));
             if (!peer.Welcomed)
             {
-                throw new IOException("Godot's editor named another project");
+                throw new GodotEditorBroke(GodotWording.NamedAnotherProject);
             }
             return;
         }

@@ -9,7 +9,7 @@ public static class GodotAddonFiles
     private static readonly Lazy<IReadOnlyList<(string Name, string Text)>> Read = new(() => [.. ((string[])["plugin.cfg", Passenger.Workspace.GodotAddon.Script, "scenes.gd"]).Select(name =>
     {
         using Stream stream = typeof(GodotAddonFiles).Assembly.GetManifestResourceStream($"Godot/Addon/{name}")
-            ?? throw new InvalidOperationException($"Passenger carries no Godot/Addon/{name}");
+            ?? throw new System.Diagnostics.UnreachableException($"Passenger carries no Godot/Addon/{name}");
         using StreamReader reader = new(stream);
         return (name, reader.ReadToEnd());
     })]);

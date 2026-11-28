@@ -1888,4 +1888,60 @@
     <value>Godot could not import {project} as its editor does: it ended with {ended}</value>
     <comment>Why a Godot game or its tests cannot run: Godot's import of its assets failed; {ended} is how Godot ended (exit code 1: …).</comment>
   </data>
+  <data name="VariantBytesFollow" xml:space="preserve">
+    <value>{count, plural, other {# bytes follow}} the value</value>
+    <comment>Why a message of a Godot game could not be read: bytes are left after its value.</comment>
+  </data>
+  <data name="VariantTooDeep" xml:space="preserve">
+    <value>The value is nested too deep</value>
+    <comment>Why a message of a Godot game could not be read, or a value not written.</comment>
+  </data>
+  <data name="VariantNoType" xml:space="preserve">
+    <value>Type {type, number} is no Variant type</value>
+    <comment>Why a message of a Godot game could not be read; {type} is the type's number.</comment>
+  </data>
+  <data name="VariantNotWritten" xml:space="preserve">
+    <value>A {type} has no Variant to write</value>
+    <comment>Why a value could not be sent to a Godot game; {type} is the .NET type's name.</comment>
+  </data>
+  <data name="PackedCannotHold" xml:space="preserve">
+    <value>A packed array of {each} cannot hold a {type}</value>
+    <comment>Why a value could not be sent to a Godot game; {each} and {type} are Godot's type names (Vector2).</comment>
+  </data>
+  <data name="PathPartsPastBytes" xml:space="preserve">
+    <value>A node path names more parts than its bytes hold</value>
+    <comment>Why a message of a Godot game could not be read.</comment>
+  </data>
+  <data name="EntriesPastBytes" xml:space="preserve">
+    <value>A dictionary counts more entries than its bytes hold</value>
+    <comment>Why a message of a Godot game could not be read.</comment>
+  </data>
+  <data name="ItemsPastBytes" xml:space="preserve">
+    <value>An array counts more items than its bytes hold</value>
+    <comment>Why a message of a Godot game could not be read.</comment>
+  </data>
+  <data name="CountPastBytes" xml:space="preserve">
+    <value>A count is more than the bytes hold</value>
+    <comment>Why a message of a Godot game could not be read.</comment>
+  </data>
+  <data name="PaddingPastBytes" xml:space="preserve">
+    <value>A string's padding runs past the bytes</value>
+    <comment>Why a message of a Godot game could not be read.</comment>
+  </data>
+  <data name="ValuePastBytes" xml:space="preserve">
+    <value>The value runs past the bytes</value>
+    <comment>Why a message of a Godot game could not be read.</comment>
+  </data>
+  <data name="NoMessageArray" xml:space="preserve">
+    <value>A message is no array of its name, thread and data</value>
+    <comment>Why a message of a Godot game could not be read.</comment>
+  </data>
+  <data name="AskedBeforeHello" xml:space="preserve">
+    <value>Godot's editor asked {method} before hello</value>
+    <comment>Why Passenger ended its connection with Godot's editor; {method} is the request's name, hello the first request's.</comment>
+  </data>
+  <data name="NamedAnotherProject" xml:space="preserve">
+    <value>Godot's editor named another project</value>
+    <comment>Why Passenger ended its connection with Godot's editor.</comment>
+  </data>
 </root>

@@ -18,7 +18,7 @@ public sealed record GodotMessage(string Name, long Thread, IReadOnlyList<object
     /// <summary>The message a frame's bytes (after its length) hold.</summary>
     public static GodotMessage Read(ReadOnlySpan<byte> frame) => GodotVariant.Read(frame) is List<object?> and [string name, long thread, List<object?> data]
         ? new GodotMessage(name, thread, data)
-        : throw new GodotVariantException("A message is no array of its name, thread and data");
+        : throw new GodotVariantException(GodotWording.NoMessageArray);
 
     /// <summary>A message for the game's main thread as it goes over the connection, its length first.</summary>
     public static byte[] Frame(string name, params object?[] data) => Frame(name, MainThread, data);
