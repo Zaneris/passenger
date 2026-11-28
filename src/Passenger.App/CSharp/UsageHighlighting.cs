@@ -59,7 +59,7 @@ public sealed class UsageHighlighting
     }
 
     /// <summary>What the status bar says of the uses Highlight Usages in File found.</summary>
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     public void AddActions(ActionRegistry actions) =>
         actions.Add(new IdeAction(AppActions.HighlightUsages, ActionTitles.HighlightUsages, ActionGroups.Code, context => IdeErrors.Observe(HighlightInFile()))
@@ -165,7 +165,7 @@ public sealed class UsageHighlighting
         }
         if (service() is { } csharp && csharp.For(document)?.Lsp is null)
         {
-            Message?.Invoke(this, csharp.Unready("Highlight Usages in File", document));
+            Message?.Invoke(this, csharp.Unready(ActionTitles.HighlightUsages.Shown, document));
             return;
         }
         watch.Stop();
@@ -179,15 +179,15 @@ public sealed class UsageHighlighting
             if (uses.Count == 0)
             {
                 editor.SetUsageHighlights([]);
-                Message?.Invoke(this, "No usages found");
+                Message?.Invoke(this, AssistWords.NoUsagesFound);
                 return;
             }
             editor.SetUsageHighlights(uses, keep: true);
             string name = editor.Document.Snapshot.GetText(uses.First(u => Covers(u.Range, point)).Range);
             // Each named by the keys the keymap in force gives it, or by its name while nothing runs it.
-            string again = ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? $"press {keys} again" : "run Highlight Usages in File again";
             string escape = ActionTips.Keys(EditorActions.Escape) ?? "Escape";
-            Message?.Invoke(this, $"{Core.Plural.Of(uses.Count, "usage")} of {name} found ({again} to remove the highlighting, {escape} to remove all highlighting)");
+            Message?.Invoke(this, ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? AssistWords.UsagesFoundPress(uses.Count, name, keys, escape)
+                : AssistWords.UsagesFoundRun(uses.Count, name, ActionTitles.HighlightUsages, escape));
         }
     }
 

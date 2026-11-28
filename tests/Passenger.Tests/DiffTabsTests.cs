@@ -356,7 +356,7 @@ public sealed class DiffTabsTests : IDisposable
         copy.Right.GoTo(new TextPosition(2, 2));
         Ui.Press(window, Ui.Shortcut(AppActions.RollbackLines));
         Ui.WaitFor(() => File.ReadAllText(file.Path) == Original && copy.Hunks.Count == 0, () => $"the closed Shop.cs rolled back on disk and in its copy, where the disk has\n{File.ReadAllText(file.Path)}");
-        Assert.Equal("Roll back change 1 of Shop.cs to HEAD", window.EditorArea.Commands.ToUndo(null)?.Name);
+        Assert.Equal("Roll back change 1 of Shop.cs to HEAD", window.EditorArea.Commands.ToUndo(null)?.Name.English);
 
         // The copy's Undo takes the write back, and the copy follows the file.
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));

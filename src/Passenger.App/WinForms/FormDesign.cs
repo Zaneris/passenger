@@ -251,7 +251,7 @@ public sealed class FormDesign : IDisposable
     /// <summary>An edit made on the surface and written into the designer file as one command of global Undo, named
     /// <paramref name="name"/>, through <paramref name="write"/> (null once written, else why not); what to choose after it, or
     /// why it was not made: the designer not running, an edit under way, the file changed while the designer worked.</summary>
-    public async Task<DesignEdited> EditAsync(DesignEdit edit, string name, Func<string, IReadOnlyList<XamlFileChange>, Task<string?>> write)
+    public async Task<DesignEdited> EditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
     {
         UiThread.Check();
         if (disposed || resting || host is null)
@@ -280,7 +280,7 @@ public sealed class FormDesign : IDisposable
     }
 
     /// <summary>An edit's answer written into the designer file, where the file is still as the edit read it.</summary>
-    private async Task<DesignEdited> WrittenAsync(FormDesignRequest request, FormDesignReply? reply, string name, Func<string, IReadOnlyList<XamlFileChange>, Task<string?>> write)
+    private async Task<DesignEdited> WrittenAsync(FormDesignRequest request, FormDesignReply? reply, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
     {
         (TextSnapshot Text, DesignerSource Source)? read = null;
         lock (sent)
@@ -330,7 +330,7 @@ public sealed class FormDesign : IDisposable
         {
             return handler is null ? new DesignEdited(Refusals.DesignChangesNothing, null) : new DesignEdited(null, chosen, handler);
         }
-        return new DesignEdited(await write(name, changes) is { } refused ? Words.Verbatim(refused) : null, chosen, handler);
+        return new DesignEdited(await write(name, changes), chosen, handler);
     }
 
     /// <summary>A .resx's text with the elements an edit wrote put in and those it took out taken away.</summary>

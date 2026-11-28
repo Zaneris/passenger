@@ -156,4 +156,24 @@
     <value>{name} = (empty)</value>
     <comment>An MSBuild file's hover card: a property or metadata whose value is empty.</comment>
   </data>
+  <data name="KnownVulnerability" xml:space="preserve">
+    <value>Package ''{id}'' {version} has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</value>
+    <comment>NuGet's audit warning on a package reference (NU1901 to NU1904): {id} and {version} are the package's, {severity} its gravest advisory's severity as NuGet names it (Low, Moderate, High, Critical), {address} the advisory's page.</comment>
+  </data>
+  <data name="KnownVulnerabilityBroughtIn" xml:space="preserve">
+    <value>Package ''{id}'' {version}, which {by} brings in, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</value>
+    <comment>NuGet's audit warning on the reference that brings a vulnerable package in: {id} and {version} are the package's, {by} the package or project referenced, {severity} the gravest advisory's severity as NuGet names it, {address} its page.</comment>
+  </data>
+  <data name="KnownVulnerabilityBroughtInFor" xml:space="preserve">
+    <value>Package ''{id}'' {version}, which {by} brings in for {frameworks}, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</value>
+    <comment>NuGet's audit warning on the reference that brings a vulnerable package in for some frameworks: {id} and {version} are the package's, {by} the package or project referenced, {frameworks} the target frameworks listed, {severity} the gravest advisory's severity as NuGet names it, {address} its page.</comment>
+  </data>
+  <data name="DeprecatedBecause" xml:space="preserve">
+    <value>Package ''{id}'' {version} is deprecated: {why}</value>
+    <comment>A deprecated package version's mark and card: {id} and {version} are the package's, {why} the reasons its owner gives (legacy, critical bugs).</comment>
+  </data>
+  <data name="DeprecatedUseInstead" xml:space="preserve">
+    <value>Package ''{id}'' {version} is deprecated: {why}; use {instead} instead</value>
+    <comment>A deprecated package version's mark and card: {id} and {version} are the package's, {why} the reasons its owner gives, {instead} the package (and versions) its owner names to use instead.</comment>
+  </data>
 </root>

@@ -590,7 +590,7 @@ public partial class MainWindow
             return;
         }
         // Named as they are now: after the command's moves for an undo, before them for a redo.
-        string question = UndoQuestion.Of(command.Name, redo, [.. command.Texts.Select(t => t.Document?.Path ?? (redo ? t.Path : command.Moved(t.Path)))],
+        string question = UndoQuestion.Of(command.Name.Shown, redo, [.. command.Texts.Select(t => t.Document?.Path ?? (redo ? t.Path : command.Moved(t.Path)))],
             [.. command.Moves.Select(m => redo ? (m.From, m.To) : (m.To, m.From))],
             [.. (redo ? command.Created.Select(c => c.Path) : command.Deleted.Select(d => d.Path))],
             [.. (redo ? command.Deleted.Select(d => d.Path) : command.Created.Select(c => c.Path))], [.. command.Parts.Select(p => p.Name)],

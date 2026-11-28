@@ -192,12 +192,12 @@ public sealed class StagingTests : IDisposable
             Ui.WaitFor(() => Under(window.CommitView, CommitView.StagedGroup).Contains("Lines.txt", StringComparison.Ordinal),
                 () => $"Lines.txt listed as staged once two of its lines were, where Staged lists [{Under(window.CommitView, CommitView.StagedGroup)}]");
             Assert.Equal("one\nTWO\nTHREE\nfour\n", TestGit.Run(folder, "show", ":Lines.txt"));
-            Assert.Equal("Stage 2 lines of Lines.txt", window.EditorArea.Commands.ToUndo(null)?.Name);
+            Assert.Equal("Stage 2 lines of Lines.txt", window.EditorArea.Commands.ToUndo(null)?.Name.English);
             Assert.False(view.HeldAt(0) == true, "The change is held whole by the index once two of its three lines were staged");
 
             view.Right.Select(TextRange.FromBounds(text.GetLineStart(1), text.GetLineStart(1) + 2));
             Assert.True(window.Perform(AppActions.Unstage), window.Status);
-            Ui.WaitFor(() => window.EditorArea.Commands.ToUndo(null)?.Name == "Unstage 1 line of Lines.txt", () => $"TWO to be unstaged, where the window says {window.Status}");
+            Ui.WaitFor(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == "Unstage 1 line of Lines.txt", () => $"TWO to be unstaged, where the window says {window.Status}");
             Assert.Equal("one\ntwo\nTHREE\nfour\n", TestGit.Run(folder, "show", ":Lines.txt"));
             Assert.Equal("ONE\nTWO\nTHREE\nfour\n", File.ReadAllText(lines));
         }

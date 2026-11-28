@@ -117,7 +117,7 @@ public partial class MainWindow
         // What the editors show is on disk before the merge reads and writes it.
         if (await Editors.SaveAllLandedAsync(null, CancellationToken.None) is { } unsaved)
         {
-            status.Text = unsaved;
+            status.Text = unsaved.Shown;
             return false;
         }
         if (await session.Vcs.MergeTextsAsync(path) is not { } texts)

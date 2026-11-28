@@ -85,7 +85,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
 
     AutomationControlType CSharp.IHeardPopup.Role => AutomationControlType.Group;
 
-    string CSharp.IHeardPopup.Called => XamlWords.Colour.Shown;
+    Passenger.Core.Words CSharp.IHeardPopup.Called => XamlWords.Colour;
 
     /// <summary>The colour chosen, or null when the picker was left.</summary>
     public event EventHandler<Argb?>? Chosen;

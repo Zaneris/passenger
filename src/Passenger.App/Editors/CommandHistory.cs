@@ -47,12 +47,12 @@ public sealed class CommandHistory
     /// not open it is told it writes or makes (<see cref="Recording.Watch"/>, or with their texts <see cref="Recording.Wrote"/>)
     /// and the files it moves (<see cref="Recording.Move"/>). Kept as a command of its own when it changed more than one
     /// file or one not open, moved one or made one.</summary>
-    public Recording Record(string name) => new(this, editors, name, ownWrites: false);
+    public Recording Record(Words name) => new(this, editors, name, ownWrites: false);
 
     /// <summary>A command that waits between its writes (a project's read, a program it runs), followed as <see cref="Record"/>
     /// follows one but taking of the open files only those it writes (<see cref="Recording.Watch"/>), each as it wrote it:
     /// what the person types meanwhile, in any file, stays the person's own.</summary>
-    public Recording RecordWrites(string name) => new(this, editors, name, ownWrites: true);
+    public Recording RecordWrites(Words name) => new(this, editors, name, ownWrites: true);
 
     /// <summary>Where the writes of files not open are told as the window's work (<see cref="WritingFiles"/>); null tells
     /// none.</summary>
@@ -80,7 +80,7 @@ public sealed class CommandHistory
     public IReadOnlyList<string> PathsWriting() => [.. turns.Where(t => !t.Ended).SelectMany(t => t.Paths)];
 
     /// <summary>What writes files not open now, as its work says it ("Undo Rename Foo to Bar"); null when nothing does.</summary>
-    public string? WritingNow => turns.FirstOrDefault(t => !t.Ended)?.What;
+    public Words? WritingNow => turns.FirstOrDefault(t => !t.Ended)?.What;
 
     /// <summary>Done once every write of files not open asked for so far has ended, whether or not it was refused.</summary>
     public Task WrittenAsync() => written;
@@ -97,7 +97,7 @@ public sealed class CommandHistory
     /// <summary>Writes files not open off the window's thread once every write asked for before it has ended, the window's
     /// work saying which of <paramref name="paths"/> are left under <paramref name="what"/> until it ends; the write is
     /// told of each file it has written, from its own thread. What it answers.</summary>
-    internal Task<T> InTurnAsync<T>(string what, IReadOnlyCollection<string> paths, Func<Action<string>, T> write)
+    internal Task<T> InTurnAsync<T>(Words what, IReadOnlyCollection<string> paths, Func<Action<string>, T> write)
     {
         UiThread.Check();
         Turn turn = new(what, new HashSet<string>(paths, PathNames.Comparer), [.. paths]);
@@ -155,13 +155,14 @@ public sealed class CommandHistory
         }
         Turn first = turns[0];
         List<string> left = [.. first.Left.Select(Path.GetFileName).OfType<string>()];
-        string stage = left.Count == 0 ? $"{first.What}: writing…"
-            : $"{first.What}: writing {string.Join(", ", left.Take(3))}{(left.Count > 3 ? $" and {Numbers.Said(left.Count - 3)} more" : string.Empty)}…";
+        Words files = Words.Verbatim(string.Join(", ", left.Take(3)));
+        Words stage = left.Count == 0 ? EditorWords.Writing(first.What)
+            : left.Count > 3 ? EditorWords.WritingFilesAndMore(first.What, files, left.Count - 3) : EditorWords.WritingFiles(first.What, files);
         if (writing is null)
         {
             writing = Work?.Begin(WritingFiles, stage, stoppable: false);
         }
-        else if (writing.Stage.Shown != stage)
+        else if (writing.Stage != stage)
         {
             writing.Say(stage);
         }
@@ -169,9 +170,9 @@ public sealed class CommandHistory
 
     /// <summary>A write of files not open asked for: what it is, the files it writes, those it has yet to, and the work
     /// writing them, ended once its last write has (before the window has heard).</summary>
-    private sealed class Turn(string what, HashSet<string> paths, List<string> left)
+    private sealed class Turn(Words what, HashSet<string> paths, List<string> left)
     {
-        public string What { get; } = what;
+        public Words What { get; } = what;
 
         public HashSet<string> Paths { get; } = paths;
 
@@ -494,7 +495,7 @@ public sealed class CommandHistory
             }
             done.Add(() => Task.FromResult(ToTrash(deleted)));
         }
-        string what = $"Undo {command.Name}";
+        Words what = EditorWords.UndoNamed(command.Name);
         if (await PutFilesAsync(what, writes, done) is { } unwritten)
         {
             return await TakenBackAsync(unwritten, done);
@@ -556,7 +557,7 @@ public sealed class CommandHistory
             }
             done.Add(() => Task.FromResult(FromTrash(deleted)));
         }
-        if (await PutFilesAsync($"Redo {command.Name}", writes, done) is { } unwritten)
+        if (await PutFilesAsync(EditorWords.RedoNamed(command.Name), writes, done) is { } unwritten)
         {
             return await TakenBackAsync(unwritten, done);
         }
@@ -836,7 +837,7 @@ public sealed class CommandHistory
 
     /// <summary>Puts files not open in turn (<see cref="InTurnAsync"/>), in order: why the first the disk refused was, null
     /// once each is; those put before it told to <paramref name="done"/>, to be taken back with the rest.</summary>
-    private async Task<string?> PutFilesAsync(string what, IReadOnlyList<FilePut> files, List<Func<Task<string?>>> done)
+    private async Task<string?> PutFilesAsync(Words what, IReadOnlyList<FilePut> files, List<Func<Task<string?>>> done)
     {
         if (files.Count == 0)
         {
@@ -926,7 +927,7 @@ public sealed class CommandHistory
     /// <summary>What a command did: its name ("Rename Foo to Bar"), each file's text before and after it (at the path the
     /// file had then; an open file's with the undo step that made it), the files it moved, in order, the files it made, the
     /// files it deleted, the files and folders it copied, and what else it changed.</summary>
-    public sealed class Command(string name, IReadOnlyList<TextChange> texts, IReadOnlyList<(string From, string To)> moves, IReadOnlyList<Creation>? created = null,
+    public sealed class Command(Words name, IReadOnlyList<TextChange> texts, IReadOnlyList<(string From, string To)> moves, IReadOnlyList<Creation>? created = null,
         IReadOnlyList<Part>? parts = null, IReadOnlyList<Trashing>? deleted = null, IReadOnlyList<Trashing>? copied = null)
     {
         public IReadOnlyList<Creation> Created { get; } = created ?? [];
@@ -937,7 +938,8 @@ public sealed class CommandHistory
 
         public IReadOnlyList<Part> Parts { get; } = parts ?? [];
 
-        public string Name { get; } = name;
+        /// <summary>Its name as Undo names it, in each reader's language.</summary>
+        public Words Name { get; } = name;
 
         public IReadOnlyList<TextChange> Texts { get; } = texts;
 
@@ -1018,7 +1020,7 @@ public sealed class CommandHistory
     {
         private readonly CommandHistory history;
         private readonly EditorArea editors;
-        private readonly string name;
+        private readonly Words name;
         private readonly Dictionary<OpenDocument, (string Path, object? Step, TextSnapshot Text)> open;
         private readonly bool ownWrites;
         // Taking only what it writes: each open file it watched, as it was then, and the change it made in each taken so far.
@@ -1049,7 +1051,7 @@ public sealed class CommandHistory
         private bool ended;
         private bool takenBack;
 
-        internal Recording(CommandHistory history, EditorArea editors, string name, bool ownWrites)
+        internal Recording(CommandHistory history, EditorArea editors, Words name, bool ownWrites)
         {
             this.history = history;
             this.editors = editors;
@@ -1060,7 +1062,7 @@ public sealed class CommandHistory
         }
 
         /// <summary>The command's name, as Undo names it.</summary>
-        public string Name => name;
+        public Words Name => name;
 
         /// <summary>Done once the recording is disposed, the command kept when it is one.</summary>
         public Task Ended => ending.Task;
@@ -1428,7 +1430,7 @@ public sealed class CommandHistory
             {
                 if (await WriteAsync() is (string path, Exception refused))
                 {
-                    IdeLog.Write(IdeLog.Ide, $"{name} ended with changes it had not written, and {Path.GetFileName(path)} could not be written: {refused.Message}");
+                    IdeLog.Write(IdeLog.Ide, $"{name.English} ended with changes it had not written, and {Path.GetFileName(path)} could not be written: {refused.Message}");
                 }
             }
             finally

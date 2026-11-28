@@ -123,7 +123,7 @@ public partial class MainWindow
     private async Task<bool> InstallGodotTemplatesAsync(string folder, IReadOnlyList<GodotPreset> presets)
     {
         UiThread.Check();
-        IReadOnlyList<string> picked = await PickFiles("Godot Export Templates", [new FilePickerFileType("Godot export templates") { Patterns = [$"*{GodotExports.Archive}"] }], false);
+        IReadOnlyList<string> picked = await PickFiles(WindowWords.GodotExportTemplates, [new FilePickerFileType(WindowWords.GodotExportTemplatesKind.Shown) { Patterns = [$"*{GodotExports.Archive}"] }], false);
         if (picked is not [{ } archive])
         {
             return false;

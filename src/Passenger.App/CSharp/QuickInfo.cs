@@ -40,7 +40,7 @@ internal sealed class QuickInfo
         this.context = context;
         this.popups = popups;
         this.completing = completing;
-        hoverCard = new InfoCard("Quick Documentation", context.Browse);
+        hoverCard = new InfoCard(ActionTitles.QuickDocumentation, context.Browse);
         popups.Add(hoverCard, Hide);
         hoverCard.Play = context.Play;
         leaving = new Debounce(TimeSpan.FromMilliseconds(300), () =>

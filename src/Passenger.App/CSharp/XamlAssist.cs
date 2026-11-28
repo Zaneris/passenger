@@ -1050,7 +1050,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// command, said once those not open have landed.</summary>
     private async Task ApplyFixAsync(CodeActions actions, XamlFix fix)
     {
-        string? refused = await actions.ApplyFileChangesAsync(fix.Title, [new XamlFileChange(fix.Path, fix.Edits), .. fix.Others]);
+        Words? refused = await actions.ApplyFileChangesAsync(fix.Title, [new XamlFileChange(fix.Path, fix.Edits), .. fix.Others]);
         context.Say(refused is null ? fix.Title : $"{fix.Title} was not applied: {refused}");
     }
 

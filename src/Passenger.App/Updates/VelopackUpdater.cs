@@ -25,7 +25,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
 
     public override string Installed => locator.RootAppDir ?? AppContext.BaseDirectory;
 
-    public override string? WhyNotInstalled(string version)
+    public override Words? WhyNotInstalled(string version)
     {
         if (locator.AppId is not { } app)
         {
@@ -47,7 +47,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
             return null;
         }
         return VelopackLog.WhyNotApplied(text.Split('\n', StringSplitOptions.TrimEntries), app, version) is { } said
-            ? $"Update.exe could not apply it: {said}" : null;
+            ? UpdatesWords.UpdateExeFailed(Words.Verbatim(said)) : null;
     }
 
     protected override async Task<UpdateOutcome> PrepareAsync(LatestRelease release, Action<int> progress, CancellationToken cancel)
@@ -69,7 +69,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         VelopackAsset target = found.TargetFullRelease;
         if (target.Version.ToString() != release.Version)
         {
-            throw new UpdateRefusedException($"the release's {feed} offers {target.Version}, not {release.Version} as its tag says");
+            throw new UpdateRefusedException(UpdatesWords.FeedOffersOther(Words.Verbatim(feed), Words.Verbatim(target.Version.ToString()), Words.Verbatim(release.Version)));
         }
         // Velopack takes a package already there as downloaded; one left from before is checked again instead.
         string local = Path.Combine(locator.PackagesDir!, target.FileName);
@@ -84,7 +84,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         catch (ChecksumFailedException failed)
         {
             string why = failed.Message.EndsWith($" ({failed.FilePath})", StringComparison.Ordinal) ? failed.Message[..^(failed.FilePath.Length + 3)] : failed.Message;
-            throw new UpdateRefusedException($"{target.FileName} does not match the size and SHA-256 the release's {feed} gives", why);
+            throw new UpdateRefusedException(UpdatesWords.FeedNoMatch(Words.Verbatim(target.FileName), Words.Verbatim(feed)), why);
         }
         manager = updates;
         package = target;
@@ -122,8 +122,8 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         }
         catch (Exception error) when (error is IOException or Win32Exception or InvalidOperationException)
         {
-            NotInstalled = $"Update.exe did not start: {error.Message}";
-            IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled}");
+            NotInstalled = UpdatesWords.UpdateExeNotStarted(Words.Verbatim(error.Message));
+            IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled.English}");
         }
         IdeErrors.Flush();
     }
@@ -198,13 +198,13 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
             }
             catch (System.Text.Json.JsonException error)
             {
-                throw new UpdateRefusedException($"the release's {feed} is not an update feed", error.Message);
+                throw new UpdateRefusedException(UpdatesWords.NotUpdateFeed(Words.Verbatim(feed)), error.Message);
             }
             // Full packages alone: a package Velopack patches together from deltas is not checked against a SHA-256 of its own.
             VelopackAsset[] full = [.. parsed.Assets.Where(a => a.Type == VelopackAssetType.Full)];
             if (full.FirstOrDefault(a => string.IsNullOrWhiteSpace(a.SHA256)) is { } unhashed)
             {
-                throw new UpdateRefusedException($"the release's {feed} gives no SHA-256 for {unhashed.FileName}");
+                throw new UpdateRefusedException(UpdatesWords.FeedNoSum(Words.Verbatim(feed), Words.Verbatim(unhashed.FileName)));
             }
             return parsed with { Assets = full };
         }
@@ -212,7 +212,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         public Task DownloadReleaseEntry(IVelopackLogger logger, VelopackAsset releaseEntry, string localFile, Action<int> progress, CancellationToken cancelToken = default)
         {
             ReleaseFile file = release.File(releaseEntry.FileName)
-                ?? throw new UpdateRefusedException($"the release's {feed} names {releaseEntry.FileName}, which the release does not carry");
+                ?? throw new UpdateRefusedException(UpdatesWords.FeedNamesMissing(Words.Verbatim(feed), Words.Verbatim(releaseEntry.FileName)));
             return Releases.DownloadAsync(file, localFile, progress, cancelToken);
         }
     }

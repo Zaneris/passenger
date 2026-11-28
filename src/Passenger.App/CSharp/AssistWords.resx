@@ -88,4 +88,24 @@
     <value>Made {file} in {project}</value>
     <comment>What Create Fake did; {file} is the fake's file under the test project, {project} the project.</comment>
   </data>
+  <data name="Completion" xml:space="preserve">
+    <value>Completion</value>
+    <comment>What a screen reader calls the list of completions placed at the caret.</comment>
+  </data>
+  <data name="Documentation" xml:space="preserve">
+    <value>Documentation</value>
+    <comment>What a screen reader calls the card beside the completion list that documents the chosen item.</comment>
+  </data>
+  <data name="NoUsagesFound" xml:space="preserve">
+    <value>No usages found</value>
+    <comment>The status bar after Highlight Usages in File found no usage of the name at the caret.</comment>
+  </data>
+  <data name="UsagesFoundPress" xml:space="preserve">
+    <value>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</value>
+    <comment>The status bar after Highlight Usages in File: how many usages of {name} it highlighted; {keys} are its keys, {escape} the keys (or the key name Escape) that remove every highlight.</comment>
+  </data>
+  <data name="UsagesFoundRun" xml:space="preserve">
+    <value>{count, plural, one {# usage} other {# usages}} of {name} found (run {action} again to remove the highlighting, {escape} to remove all highlighting)</value>
+    <comment>The status bar after Highlight Usages in File where no keys run it: how many usages of {name} it highlighted; {action} is the action's title, {escape} the keys (or the key name Escape) that remove every highlight.</comment>
+  </data>
 </root>

@@ -76,7 +76,7 @@ public partial class MainWindow
         string? scriptName = script is null ? null : Path.GetFileName(script);
         IReadOnlyList<GodotBeneath> beneath = Beneath(scenes, res, tree);
         GodotEngineApis apis = session.GodotApis;
-        sceneProperties.Show(new GodotSceneValues(scene, path, node.Name, type, file => Editors.TextOf(file)?.ToString(), (name, changes) => Assist.ApplyFileChangesAsync(name, changes),
+        sceneProperties.Show(new GodotSceneValues(scene, path, node.Name, type, file => Editors.TextOf(file)?.ToString(), async (name, changes) => (await Assist.ApplyFileChangesAsync(name, changes))?.English,
             now => GodotKeep.NodeIn(GodotFile.Parse(now), path) is { } section ? GodotSceneValues.Of(scene, now, section, type, classes, exports, scriptName, beneath) : [],
             async () => BoundsOf(folder, await apis.ApiAsync())));
     }

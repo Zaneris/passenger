@@ -58,4 +58,36 @@
 {said}</value>
     <comment>The tip of a project's row in the Explorer while the folder has no .NET SDK: why, then what dotnet said, a paragraph apart.</comment>
   </data>
+  <data name="AddExistingProjectToSolution" xml:space="preserve">
+    <value>Add Existing Project to the Solution</value>
+    <comment>The title of the system's dialog that picks projects to add at the solution's top.</comment>
+  </data>
+  <data name="AddExistingProjectToFolder" xml:space="preserve">
+    <value>Add Existing Project to Solution Folder ''{folder}''</value>
+    <comment>The title of the system's dialog that picks projects to add in a solution folder; {folder} is its name.</comment>
+  </data>
+  <data name="AddExistingItemTo" xml:space="preserve">
+    <value>Add Existing Item to ''{folder}''</value>
+    <comment>The title of the system's dialog that picks files to add to a solution folder; {folder} is its name.</comment>
+  </data>
+  <data name="Projects" xml:space="preserve">
+    <value>Projects</value>
+    <comment>The kind of file the system's dialog offers when it picks projects to add to a solution.</comment>
+  </data>
+  <data name="SolutionsAndProjects" xml:space="preserve">
+    <value>Solutions and Projects</value>
+    <comment>The kind of file the system's dialog offers for Open Solution.</comment>
+  </data>
+  <data name="SelectFileToCompare" xml:space="preserve">
+    <value>Select File to Compare</value>
+    <comment>The title of the system's dialog that picks a file to compare the chosen one with.</comment>
+  </data>
+  <data name="GodotExportTemplates" xml:space="preserve">
+    <value>Godot Export Templates</value>
+    <comment>The title of the system's dialog that picks a Godot export templates archive (.tpz) to install.</comment>
+  </data>
+  <data name="GodotExportTemplatesKind" xml:space="preserve">
+    <value>Godot export templates</value>
+    <comment>The kind of file the system's dialog offers when it picks a Godot export templates archive (.tpz).</comment>
+  </data>
 </root>

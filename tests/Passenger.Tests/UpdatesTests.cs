@@ -401,7 +401,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             int asked = github.Requests.Count;
             CheckForUpdates(window);
             Assert.True(github.Requests.Count == asked + 1, $"Check for Updates did not ask for the latest release with {what} out");
-            Assert.True(window.Status == MainWindow.UpToDate, $"With {what} out, Check for Updates says '{window.Status}', not '{MainWindow.UpToDate}'");
+            Assert.True(window.Status == MainWindow.UpToDate.English, $"With {what} out, Check for Updates says '{window.Status}', not '{MainWindow.UpToDate.English}'");
             Assert.True(Notice(window) is null, $"With {what} out, {UpdatesSaid(window)}");
         }
         window.Close();

@@ -8,6 +8,7 @@ using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Packages;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -706,7 +707,7 @@ public sealed class NuGetTests : IDisposable
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         int saves = 0;
-        nuget.Packages.SaveFirst = (_, _) => Task.FromResult<string?>(++saves == 3 ? "Lib could not be saved" : null);
+        nuget.Packages.SaveFirst = (_, _) => Task.FromResult<Words?>(++saves == 3 ? Words.Verbatim("Lib could not be saved") : null);
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
         Assert.True(File.ReadAllText(app).Contains("1.1.0", StringComparison.Ordinal), $"App was not updated: {nuget.Status}\n{nuget.Log}");
         Assert.Equal(originalLib, File.ReadAllText(lib));
@@ -778,7 +779,7 @@ public sealed class NuGetTests : IDisposable
             {
                 File.WriteAllText(lib, File.ReadAllText(lib).Replace("1.0.0", changedVersion, StringComparison.Ordinal));
             }
-            return Task.FromResult<string?>(null);
+            return Task.FromResult<Words?>(null);
         };
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
         Assert.True(File.ReadAllText(lib).Contains(changedVersion, StringComparison.Ordinal), $"The final save's newer version was overwritten: {nuget.Status}\n{nuget.Log}");
@@ -834,7 +835,7 @@ public sealed class NuGetTests : IDisposable
             {
                 File.WriteAllText(props, File.ReadAllText(props).Replace("1.1.0", "9.0.0", StringComparison.Ordinal));
             }
-            return Task.FromResult<string?>(null);
+            return Task.FromResult<Words?>(null);
         };
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
         Assert.Contains("9.0.0", File.ReadAllText(props), StringComparison.Ordinal);
@@ -886,7 +887,7 @@ public sealed class NuGetTests : IDisposable
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         bool edited = false;
-        Func<Passenger.App.Working?, CancellationToken, Task<string?>>? save = nuget.Packages.SaveFirst;
+        Func<Passenger.App.Working?, CancellationToken, Task<Words?>>? save = nuget.Packages.SaveFirst;
         nuget.Packages.SaveFirst = (working, cancel) =>
         {
             // The next project's save once the run wrote the examples' file: an edit before that is the file it starts from.
@@ -1233,8 +1234,8 @@ public sealed class NuGetTests : IDisposable
         NuGetView nuget = window.NuGet;
         Search(nuget);
         string before = File.ReadAllText(lib);
-        Func<Passenger.App.Working?, CancellationToken, Task<string?>>? saves = nuget.Packages.SaveFirst;
-        nuget.Packages.SaveFirst = (_, _) => Task.FromResult<string?>(Unsaved);
+        Func<Passenger.App.Working?, CancellationToken, Task<Words?>>? saves = nuget.Packages.SaveFirst;
+        nuget.Packages.SaveFirst = (_, _) => Task.FromResult<Words?>(Words.Verbatim(Unsaved));
 
         Ui.Click(Action(nuget, "Lib", "Install") ?? throw new Xunit.Sdk.XunitException("The NuGet window offers no Install on Lib's line"), settle: false);
         Ui.Landed(() => !nuget.IsBusy, "the refused install's end");

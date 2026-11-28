@@ -320,7 +320,7 @@ public partial class MainWindow : IdeWindow
             Projects = () => session.Workspace?.Projects ?? [],
         };
         assist.Navigate += (_, target) => NavigateTo(target.Path, target.Position);
-        assist.Message += (_, message) => status.Text = message;
+        assist.Message += (_, message) => status.Text = message.Shown;
         assist.Browse += (_, page) => Browse(page);
         assist.FollowLink += (_, target) => OpenLink((ToolWindows.LinkTarget)target);
         assist.FollowKeys = () => actions?.ShortcutsShown(AppActions.GoToDeclaration);
@@ -338,7 +338,7 @@ public partial class MainWindow : IdeWindow
         // Once the window has drawn, so its first frame waits for none of it.
         Opened += (_, _) => Dispatcher.UIThread.Post(assist.LayOutAhead, DispatcherPriority.Background);
         usages =new UsageHighlighting(Editors, () => session.CSharp);
-        usages.Message += (_, message) => status.Text = message;
+        usages.Message += (_, message) => status.Text = message.Shown;
         Bottom.Problems.Chosen += (_, problem) =>
         {
             if (problem.Path is { } path)

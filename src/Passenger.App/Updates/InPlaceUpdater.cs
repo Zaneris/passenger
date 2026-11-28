@@ -32,7 +32,7 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
 
     /// <summary>Puts the release made ready at <paramref name="staged"/> in place of the install, which stays as it was
     /// where it cannot: why not, or null.</summary>
-    protected abstract string? Replace(string staged, string version);
+    protected abstract Words? Replace(string staged, string version);
 
     /// <summary>Tells the system of the release put in place, before it starts; a failure is logged.</summary>
     protected abstract void Placed();
@@ -55,8 +55,8 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
         string staged = Staged(version);
         if (!Path.Exists(staged))
         {
-            NotInstalled = $"{staged} is gone";
-            IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled}");
+            NotInstalled = UpdatesWords.StagedGone(Words.Verbatim(staged));
+            IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled.English}");
             return;
         }
         IReadOnlyList<OtherCopy> others = Others();
@@ -65,13 +65,13 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
             return;
         }
         FollowRelays(others, version);
-        string? why = Replace(staged, version);
+        Words? why = Replace(staged, version);
         // The release is in place, or the old one still is: either way the relays start again from it.
         LetRelaysGo();
         if (why is not null)
         {
             NotInstalled = why;
-            IdeErrors.Write($"Updates: Passenger {version} was not installed in {Installed}: {why}");
+            IdeErrors.Write($"Updates: Passenger {version} was not installed in {Installed}: {why.English}");
             Restart(restart);
             IdeErrors.Flush();
             return;
@@ -88,7 +88,7 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
     /// renames, where the file system cannot exchange two folders in one: the install moved to <paramref name="aside"/>,
     /// then the release into its place, the install put back should that fail. Why not, or null; and whether the install
     /// was left aside, which why not then says, with where the release was left.</summary>
-    protected (string? Why, bool LeftAside) InTwoRenames(string release, string aside, string version)
+    protected (Words? Why, bool LeftAside) InTwoRenames(string release, string aside, string version)
     {
         try
         {
@@ -96,7 +96,7 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (error.Message, false);
+            return (Words.Verbatim(error.Message), false);
         }
         try
         {
@@ -108,12 +108,12 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
             try
             {
                 Rename(aside, Installed);
-                return (error.Message, false);
+                return (Words.Verbatim(error.Message), false);
             }
             catch (Exception back) when (back is IOException or UnauthorizedAccessException)
             {
-                return ($"{Clause(error.Message)}, and the Passenger installed could not be put back ({Clause(back.Message)}): it is in {aside}, "
-                    + $"and Passenger {version} in {release}", true);
+                return (UpdatesWords.NotPutBack(Words.Verbatim(Clause(error.Message)), Words.Verbatim(Clause(back.Message)), Words.Verbatim(aside), version,
+                    Words.Verbatim(release)), true);
             }
         }
     }

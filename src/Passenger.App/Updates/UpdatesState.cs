@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Passenger.App.State;
+using Passenger.Core;
 
 namespace Passenger.App.Updates;
 
@@ -14,8 +15,9 @@ public sealed record UpdatesState : IStateDocument<UpdatesState>
 
     public string? Installing { get; init; }
 
-    /// <summary>Why the version a session closed to install was not installed, where the install could say.</summary>
-    public string? NotInstalled { get; init; }
+    /// <summary>Why the version a session closed to install was not installed, where the install could say: kept as what
+    /// it says, so the next start says it in the language then in force.</summary>
+    public KeptWords? NotInstalled { get; init; }
 
     /// <summary>The version whose release notes What's New showed last, or the one a fresh state began on; null in a state
     /// a Passenger before What's New kept, which counts as an older version's.</summary>
@@ -25,13 +27,22 @@ public sealed record UpdatesState : IStateDocument<UpdatesState>
     /// next start.</summary>
     public bool FirstStartLeft { get; init; }
 
-    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
+    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, KeptAsWords];
+
+    /// <summary>The step from a why kept as a sentence in English to words kept (<see cref="KeptWords"/>), said as written.</summary>
+    private static void KeptAsWords(JsonObject document)
+    {
+        if (document["notInstalled"] is JsonValue said && said.TryGetValue(out string? english))
+        {
+            document["notInstalled"] = new JsonObject { ["english"] = english };
+        }
+    }
 
     public UpdatesState Clamped() => this with
     {
         Announced = string.IsNullOrWhiteSpace(Announced) ? null : Announced.Trim(),
         Installing = string.IsNullOrWhiteSpace(Installing) ? null : Installing.Trim(),
-        NotInstalled = string.IsNullOrWhiteSpace(NotInstalled) ? null : NotInstalled.Trim(),
+        NotInstalled = string.IsNullOrWhiteSpace(NotInstalled?.English) ? null : NotInstalled,
         NotesShown = string.IsNullOrWhiteSpace(NotesShown) ? null : NotesShown.Trim(),
     };
 }

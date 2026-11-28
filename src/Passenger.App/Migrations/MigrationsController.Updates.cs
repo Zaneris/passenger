@@ -179,7 +179,7 @@ public sealed partial class MigrationsController
     private async Task<EfUpdate> MoveAsync(ProjectModel project, Words name, IReadOnlyList<(string Id, string Version)> packages, EfSet set, string version,
         Words? behind, CommandHistory.Recording? within)
     {
-        using CommandHistory.Recording? recorded = within is null ? parts.Editors.Commands.RecordWrites(name.English) : null;
+        using CommandHistory.Recording? recorded = within is null ? parts.Editors.Commands.RecordWrites(name) : null;
         PackageOutcome outcome = await parts.InstallSet(project, packages, within ?? recorded!, [.. set.Alongside.Select(a => (a, version))]);
         IEnumerable<string> central = outcome.Moved?.Where(m => !packages.Any(p => p.Id.Equals(m, StringComparison.OrdinalIgnoreCase))) ?? set.Alongside;
         IReadOnlyList<string> with = [.. packages.Skip(1).Select(p => $"{p.Id} {p.Version}"), .. central.Order(StringComparer.OrdinalIgnoreCase).Select(c => $"{c} {version}")];

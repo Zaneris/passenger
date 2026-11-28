@@ -212,7 +212,7 @@ public sealed class CodeAssist
     }
 
     /// <summary>Something to say in the status bar ("No usages found").</summary>
-    public event EventHandler<string>? Message
+    public event EventHandler<Words>? Message
     {
         add => context.Message += value;
         remove => context.Message -= value;
@@ -1069,7 +1069,7 @@ public sealed class CodeAssist
 
     /// <summary>A fix's changes to files made as one command, once the files not open it wrote have landed
     /// (<see cref="CodeActions.ApplyFileChangesAsync"/>): null once made, else why not.</summary>
-    internal Task<string?> ApplyFileChangesAsync(string name, IReadOnlyList<XamlFileChange> changes) => actions.ApplyFileChangesAsync(name, changes);
+    internal Task<Words?> ApplyFileChangesAsync(Words name, IReadOnlyList<XamlFileChange> changes) => actions.ApplyFileChangesAsync(name, changes);
 
     /// <summary>A XAML project was read anew: a list made from it as it was is asked again (<see cref="XamlAssist.ProjectRead"/>).</summary>
     internal void XamlProjectRead(XamlProject project) => context.Languages.Xaml.ProjectRead(project);

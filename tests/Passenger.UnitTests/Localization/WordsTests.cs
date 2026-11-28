@@ -25,7 +25,26 @@ public class WordsTests
         ("a translation waiting or naming other arguments gives way to the English", A_translation_waiting_or_naming_other_arguments_gives_way_to_the_English),
         ("lists, whiles, sizes and numbers are said by the language's CLDR patterns, in English by Passenger's own", Lists_whiles_sizes_and_numbers_are_said_by_the_languages_CLDR_patterns),
         ("the pseudo-locale accents, lengthens and brackets a resource's words and leaves names alone", The_pseudo_locale_accents_lengthens_and_brackets_words_and_leaves_names_alone),
-        ("every class a .resx fills finds its words in its assembly, whatever .cs file of its name stands beside it", Every_class_a_resx_fills_finds_its_words));
+        ("every class a .resx fills finds its words in its assembly, whatever .cs file of its name stands beside it", Every_class_a_resx_fills_finds_its_words),
+        ("words kept for a later session are said again in the language then in force, else as their English", Words_kept_are_said_again_in_the_language_then_in_force));
+
+    /// <summary>Words kept as a state file keeps them (through JSON), said again in French, or as their English where the
+    /// key is gone or takes other arguments.</summary>
+    private static void Words_kept_are_said_again_in_the_language_then_in_force()
+    {
+        UiLanguage canada = In("fr-CA");
+        Words said = TestWords.NotAProject(TestWords.Greeting);
+        System.Text.Json.JsonSerializerOptions options = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+        KeptWords kept = System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(said.Keep(), options), options)!;
+        System.Reflection.Assembly home = typeof(WordsTests).Assembly;
+        Cases.Each(
+        [
+            ("words with words as an argument, in French", Words.Of(kept, home).In(canada), said.In(canada)),
+            ("words whose key is gone, as their English", Words.Of(kept with { Key = "Gone" }, home).In(canada), said.English),
+            ("words given other arguments, as their English", Words.Of(kept with { Arguments = [] }, home).In(canada), said.English),
+            ("a name, as written", Words.Of(Words.Verbatim("Api").Keep(), home).In(canada), "Api"),
+        ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
+    }
 
     /// <summary>Each class WordsResources fills, in every Passenger assembly this project loads, reaches its English through
     /// its ResourceManager: the manifest name is the .resx's folder and name, as the class is.</summary>

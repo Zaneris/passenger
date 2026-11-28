@@ -214,7 +214,7 @@ public partial class MainWindow
         }
         if (await EditorArea.LandedAsync(null, cancel) is { } unlanded)
         {
-            return new Passenger.App.Aspire.DeployOffer([], unlanded);
+            return new Passenger.App.Aspire.DeployOffer([], unlanded.Shown);
         }
         return await Passenger.App.Aspire.AppHostSteps.OfferAsync(host, configured, engine, cancel);
     }

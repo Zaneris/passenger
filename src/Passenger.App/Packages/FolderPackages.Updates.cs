@@ -79,11 +79,11 @@ public sealed partial class FolderPackages
         {
             if (SaveFirst is { } save && await save(working, stopping.Token) is { } unsaved)
             {
-                failure = Words.Verbatim(unsaved);
+                failure = unsaved;
             }
             else
             {
-                using CommandHistory.Recording recording = Commands.RecordWrites(run.Name.Shown);
+                using CommandHistory.Recording recording = Commands.RecordWrites(run.Name);
                 bulkRecording = recording;
                 string[] paths = [.. updates.SelectMany(u => u.Projects).Distinct(PathNames.Comparer).OrderBy(p => p, PathNames.Comparer)];
                 foreach (string path in paths)
@@ -101,7 +101,7 @@ public sealed partial class FolderPackages
                     working?.Say(PackagesWords.UpdatingIn(named));
                     if (SaveFirst is { } saveProject && await saveProject(working, stopping.Token) is { } unsavedProject)
                     {
-                        failure = PackagesWords.InProject(named, Words.Verbatim(unsavedProject));
+                        failure = PackagesWords.InProject(named, unsavedProject);
                         break;
                     }
                     stopping.Token.ThrowIfCancellationRequested();

@@ -109,7 +109,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         // Not held: removing old copies is the disk's work, which nothing drawn waits for.
         await BackgroundWork.Unheld(() => CleanAsync(keep: release.Version), cancel).ConfigureAwait(false);
         string identifier = await PlistAsync(Bundle, "CFBundleIdentifier", cancel).ConfigureAwait(false)
-            ?? throw new UpdateFailedException($"{Bundle} names no bundle identifier");
+            ?? throw new UpdateFailedException(UpdatesWords.NoBundleIdentifier(Words.Verbatim(Bundle)));
         string? team = await TeamAsync(Bundle, cancel).ConfigureAwait(false);
         if (Directory.Exists(app))
         {
@@ -143,7 +143,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
     /// folders (APFS), the app copied beside the installed one first (<see cref="Beside"/>) when the state folder is on
     /// another volume, and on a volume that cannot swap (HFS+) in two renames (<see cref="InPlaceUpdater.InTwoRenames"/>).
     /// The old app is left where the new one was, for <see cref="Tidy"/>.</summary>
-    protected override string? Replace(string staged, string version)
+    protected override Words? Replace(string staged, string version)
     {
         int failed = Swap(staged, Bundle);
         if (failed == 0)
@@ -152,7 +152,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         }
         if (failed is not (CrossDevice or NotSupported))
         {
-            return Marshal.GetPInvokeErrorMessage(failed);
+            return Words.Verbatim(Marshal.GetPInvokeErrorMessage(failed));
         }
         string beside = Beside(version);
         Remove(beside);
@@ -160,7 +160,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         if (!copied.Succeeded)
         {
             Remove(beside);
-            return $"the new app could not be copied into {Path.GetDirectoryName(Bundle)}: {copied.Said}";
+            return UpdatesWords.NotCopiedInto(Words.Verbatim(Path.GetDirectoryName(Bundle) ?? Bundle), Words.Verbatim(copied.Said));
         }
         failed = Swap(beside, Bundle);
         if (failed == 0)
@@ -170,9 +170,9 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         if (failed != NotSupported)
         {
             Remove(beside);
-            return Marshal.GetPInvokeErrorMessage(failed);
+            return Words.Verbatim(Marshal.GetPInvokeErrorMessage(failed));
         }
-        (string? why, bool leftAside) = InTwoRenames(beside, beside + Old, version);
+        (Words? why, bool leftAside) = InTwoRenames(beside, beside + Old, version);
         // The new app's copy goes unless the installed app could not be put back, when it is one of the two left.
         if (why is not null && !leftAside)
         {
@@ -221,12 +221,12 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
             string inside = Path.Combine(mount, AppName);
             if (!Directory.Exists(inside))
             {
-                throw new UpdateRefusedException($"{Path.GetFileName(image)} holds no {AppName}");
+                throw new UpdateRefusedException(UpdatesWords.ImageHoldsNoApp(Words.Verbatim(Path.GetFileName(image)), Words.Verbatim(AppName)));
             }
             ChildResult copied = await RunAsync("ditto", [inside, app], cancel).ConfigureAwait(false);
             if (!copied.Succeeded)
             {
-                throw new UpdateFailedException($"{AppName} could not be copied out of {Path.GetFileName(image)}: {copied.Said}");
+                throw new UpdateFailedException(UpdatesWords.NotCopiedOutOf(Words.Verbatim(AppName), Words.Verbatim(Path.GetFileName(image)), Words.Verbatim(copied.Said)));
             }
         }
         finally
@@ -271,9 +271,9 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
     /// <summary>Why the image did not open, as the update says it: where macOS refused access to it, the folder it was
     /// refused in and that the release's page has it to install by hand, the tool's words beside; else the tool's
     /// words.</summary>
-    private static string Refusal(string image, string said) => AttachedImages.RefusesAccess(said)
-        ? $"{Path.GetFileName(image)} does not open as a disk image: macOS refused access to it in {Path.GetDirectoryName(image)} ({said}); the release's page has it to install by hand"
-        : $"{Path.GetFileName(image)} does not open as a disk image: {said}";
+    private static Words Refusal(string image, string said) => AttachedImages.RefusesAccess(said)
+        ? UpdatesWords.ImageRefusedAccess(Words.Verbatim(Path.GetFileName(image)), Words.Verbatim(Path.GetDirectoryName(image) ?? image), Words.Verbatim(said))
+        : UpdatesWords.ImageNotOpened(Words.Verbatim(Path.GetFileName(image)), Words.Verbatim(said));
 
     /// <summary>What has the image open, and where it is attached already, for a refusal to say.</summary>
     private static async Task<string> HeldAsync(string image, CancellationToken cancel)
@@ -306,7 +306,13 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         string? named = await PlistAsync(app, "CFBundleShortVersionString", cancel).ConfigureAwait(false);
         if (id != identifier || named != version)
         {
-            throw new UpdateRefusedException($"the disk image's {AppName} is {id ?? "no bundle"} {named ?? "of no version"}, not {identifier} {version}");
+            throw new UpdateRefusedException((id, named) switch
+            {
+                ({ } bundle, { } number) => UpdatesWords.ImageAppIs(Words.Verbatim(AppName), Words.Verbatim(bundle), Words.Verbatim(number), Words.Verbatim(identifier), Words.Verbatim(version)),
+                (null, { } number) => UpdatesWords.ImageAppIsNoBundle(Words.Verbatim(AppName), Words.Verbatim(number), Words.Verbatim(identifier), Words.Verbatim(version)),
+                ({ } bundle, null) => UpdatesWords.ImageAppIsNoVersion(Words.Verbatim(AppName), Words.Verbatim(bundle), Words.Verbatim(identifier), Words.Verbatim(version)),
+                _ => UpdatesWords.ImageAppIsNone(Words.Verbatim(AppName), Words.Verbatim(identifier), Words.Verbatim(version)),
+            });
         }
         List<string> verify = ["--verify", "--deep", "--strict"];
         if (team is not null)
@@ -316,7 +322,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         ChildResult verified = await RunAsync("codesign", [.. verify, app], cancel).ConfigureAwait(false);
         if (!verified.Succeeded)
         {
-            throw new UpdateRefusedException($"the signature of the disk image's {AppName} does not hold{(team is null ? string.Empty : $" for {team}")}", verified.Said);
+            throw new UpdateRefusedException(team is null ? UpdatesWords.SignatureFails(Words.Verbatim(AppName)) : UpdatesWords.SignatureFailsFor(Words.Verbatim(AppName), Words.Verbatim(team)), verified.Said);
         }
     }
 

@@ -229,7 +229,7 @@ public static class MSBuildNavigation
             }
             if (version is { Length: > 0 } && vulnerabilities?.Invoke(id, version) is { } advisory)
             {
-                AppendDocumentation(card, advisory);
+                card.AddRange(advisory);
             }
         }
         InsightItemType? known = insight?.ItemType(type);
@@ -358,6 +358,6 @@ public static class MSBuildNavigation
     }
 }
 
-/// <summary>The words on a package version: its known vulnerability, as NuGet's audit says it, and its owner's deprecation
-/// of it; null for neither.</summary>
-public delegate string? VulnerabilityLookup(string id, string version);
+/// <summary>The card's lines on a package version: its known vulnerability, as NuGet's audit says it, and its owner's
+/// deprecation of it; none for neither.</summary>
+public delegate IReadOnlyList<Words> VulnerabilityLookup(string id, string version);

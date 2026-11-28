@@ -214,7 +214,7 @@ public static class WorkspaceEdits
             }
             if (editors.Commands.IsWriting(path))
             {
-                return $"{Path.GetFileName(path)} is being written ({editors.Commands.WritingNow}), so the places the language server gave there "
+                return $"{Path.GetFileName(path)} is being written ({editors.Commands.WritingNow?.English}), so the places the language server gave there "
                     + "may be where they were before: nothing was changed; try again once it is written";
             }
             if (asked is { } sent && File.GetLastWriteTimeUtc(path) > sent.Since)
@@ -741,7 +741,7 @@ public sealed class Patience
                 if (writes.WritingNow is { } other)
                 {
                     patience.awaited.UnionWith(writes.PathsWriting());
-                    waiting($"Waiting for {other} to write its files");
+                    waiting($"Waiting for {other.English} to write its files");
                     await writes.WrittenAsync().WaitAsync(cancel);
                     waiting(null);
                 }

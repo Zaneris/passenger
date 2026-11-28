@@ -43,7 +43,7 @@ public partial class MainWindow
 
     private void AddLiveTree()
     {
-        liveTree = new LiveTreeController(new LiveTreeParts(Dock, actions!, text => status.Text = text, NavigateTo, Editors, (name, changes) => Assist.ApplyFileChangesAsync(name, changes),
+        liveTree = new LiveTreeController(new LiveTreeParts(Dock, actions!, text => status.Text = text, NavigateTo, Editors, async (name, changes) => (await Assist.ApplyFileChangesAsync(name, changes))?.Shown,
             (popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))), () => popups.Close()));
         bindingValues = new BindingValuesController(Editors, liveTree);
         godotValues = new Godot.GodotLiveValues(Editors, liveTree) { On = settings.GodotLiveValues };

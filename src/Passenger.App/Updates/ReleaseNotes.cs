@@ -98,10 +98,10 @@ public sealed record ReleaseNotes(string Folder, string Version)
     }
 
     /// <summary>What the notes of a version are called on their tab.</summary>
-    public static string TitleOf(string version) => $"What's New in {version}";
+    public static Words TitleOf(string version) => UpdatesWords.WhatsNewIn(Words.Verbatim(version));
 
     /// <summary>The heading a version's notes are shown under, at the page's head and above each earlier version's beneath.</summary>
-    public static string HeadingOf(string version) => $"What's New in Passenger {version}";
+    public static Words HeadingOf(string version) => UpdatesWords.WhatsNewInPassenger(Words.Verbatim(version));
 
     /// <summary>The version whose notes a file (by its canonical path) is, when it is notes the app carries or a window was
     /// given (<see cref="Give"/>); null for any other file, read without a string made for it but a Markdown file's, as each

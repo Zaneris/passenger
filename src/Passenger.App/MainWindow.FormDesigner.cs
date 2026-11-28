@@ -304,7 +304,7 @@ public partial class MainWindow
     /// <summary>A picture's property given the picture in a file the person picks, which the designer keeps in the form's .resx.</summary>
     private async Task PictureAsync(ShownDesign shown, DesignEdit edit)
     {
-        IReadOnlyList<string> picked = await PickFiles(FormWords.ChoosePictureFor(Words.Verbatim(edit.Member ?? string.Empty)).Shown,
+        IReadOnlyList<string> picked = await PickFiles(FormWords.ChoosePictureFor(Words.Verbatim(edit.Member ?? string.Empty)),
             [new FilePickerFileType(FormWords.Pictures.Shown) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.ico", "*.tif", "*.tiff"] }], false);
         if (picked is [var file])
         {
@@ -473,7 +473,7 @@ public partial class MainWindow
             DesignEditKinds.Order => edit.X < 0 ? FormWords.EditUp(named) : FormWords.EditDown(named),
             _ => FormWords.EditUnhook(named, member),
         };
-        DesignEdited done = await shown.Design.EditAsync(edit, title.Shown, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
+        DesignEdited done = await shown.Design.EditAsync(edit, title, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
         if (done.Refused is { } why)
         {
             Refuse(why);

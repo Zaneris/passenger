@@ -217,11 +217,4 @@ public static partial class ThisCopy
 
 /// <summary>A package manager that put a copy of Passenger in place: its name, and the command that updates the copy,
 /// each where its file gives one.</summary>
-public sealed record PackageManagerMark(string? Manager, string? Command)
-{
-    /// <summary>The copy as a person is told of it: "a package pacman installed".</summary>
-    public string Said => $"a package {Manager ?? "a package manager"} installed";
-
-    /// <summary>What updates the copy, as a person is told: its command where the file names one.</summary>
-    public string Updates => Command is { } command ? $"{command} updates it" : $"{Manager ?? "the package manager"} updates it";
-}
+public sealed record PackageManagerMark(string? Manager, string? Command);

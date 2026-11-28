@@ -19,15 +19,15 @@ public abstract class Updater
 
     /// <summary>Why the last <see cref="Install"/> left the copy as it was, for the next start to say; null when it
     /// installed, or had nothing to install.</summary>
-    public string? NotInstalled { get; protected set; }
+    public Words? NotInstalled { get; protected set; }
 
     /// <summary>Why a version that was to install as the last session ended did not, in the installer's own words, read
     /// off the window's thread at the next start: null where the installer keeps none, or said nothing.</summary>
-    public virtual string? WhyNotInstalled(string version) => null;
+    public virtual Words? WhyNotInstalled(string version) => null;
 
     /// <summary>What installing asks of the person, said before Restart to Update (an administrator's password); null for
     /// an install that asks nothing, which closing Passenger installs too.</summary>
-    public virtual string? Asks => null;
+    public virtual Words? Asks => null;
 
     /// <summary>Whether this copy leaves a newer release to something else after all (a package manager), found off the
     /// caller's thread before anything is downloaded: null when it installs the release itself.</summary>
@@ -39,7 +39,7 @@ public abstract class Updater
     /// <summary>What this copy does about a newer release, for the start's log, once whether a package manager owns it is
     /// known: a package's is updated by its package manager, an unpacked copy's by hand, an installed copy's by itself.</summary>
     public async Task<string> UpdatedByAsync(CancellationToken cancel) =>
-        await ElsewhereAsync(cancel).ConfigureAwait(false) is { } elsewhere ? elsewhere.Why : $"This copy installs updates itself, in {Installed}.";
+        await ElsewhereAsync(cancel).ConfigureAwait(false) is { } elsewhere ? elsewhere.Why.English : $"This copy installs updates itself, in {Installed}.";
 
     /// <summary>Downloads the release's package for this system and checks it, off the caller's thread, reporting the
     /// percent done. Never throws but for <paramref name="cancel"/>: a refusal or a failure is an answer.</summary>
@@ -58,14 +58,14 @@ public abstract class Updater
         catch (UpdateRefusedException refused)
         {
             await DiscardAsync().ConfigureAwait(false);
-            return new UpdateOutcome.Refused(refused.Message,
+            return new UpdateOutcome.Refused(refused.Why,
                 $"Passenger {release.Version} was not installed: {refused.Message}{(refused.Detail is { } detail ? $" ({detail})" : string.Empty)}");
         }
         catch (Exception error) when (error is UpdateFailedException or IOException or UnauthorizedAccessException or TimeoutException
             or System.ComponentModel.Win32Exception)
         {
             await DiscardAsync().ConfigureAwait(false);
-            return new UpdateOutcome.Failed(error.Message, $"could not download Passenger {release.Version}: {error.Message}");
+            return new UpdateOutcome.Failed(RefusedException.Of(error), $"could not download Passenger {release.Version}: {error.Message}");
         }
     }
 
@@ -110,7 +110,8 @@ public abstract class Updater
         string actual = await Releases.DownloadAsync(package.Download, saved, progress, cancel).ConfigureAwait(false);
         if (actual != expected)
         {
-            throw new UpdateRefusedException($"{name} does not match the SHA-256 the release's {ReleaseSums.Name} gives", $"it is {actual}; {ReleaseSums.Name} says {expected}");
+            throw new UpdateRefusedException(UpdatesWords.NoMatch(Words.Verbatim(name), Words.Verbatim(ReleaseSums.Name)),
+                $"it is {actual}; {ReleaseSums.Name} says {expected}");
         }
         return (saved, expected);
     }
@@ -119,7 +120,7 @@ public abstract class Updater
     /// <see cref="UpdateRefusedException"/> where it gives none.</summary>
     protected static async Task<string> SumAsync(ReleasePackage package, CancellationToken cancel) =>
         ReleaseSums.Of(await Releases.ReadTextAsync(package.Sums, cancel).ConfigureAwait(false), package.Download.Name)
-            ?? throw new UpdateRefusedException($"the release's {ReleaseSums.Name} gives no SHA-256 for {package.Download.Name}");
+            ?? throw new UpdateRefusedException(UpdatesWords.NoSum(Words.Verbatim(ReleaseSums.Name), Words.Verbatim(package.Download.Name)));
 
     /// <summary>The other Passenger processes whose executable is <paramref name="executable"/>, as the system names a
     /// process's executable, links resolved: the look of macOS and Linux.</summary>
@@ -148,9 +149,9 @@ public abstract class Updater
         {
             return false;
         }
-        string named = Listed(others.Where(other => !other.Relay));
-        IdeErrors.Write($"Updates: Passenger {version} waits to install: another Passenger runs from {from}: {named}");
-        NotInstalled = $"another Passenger ran from {from} ({named})";
+        Words named = Listed(others.Where(other => !other.Relay));
+        IdeErrors.Write($"Updates: Passenger {version} waits to install: another Passenger runs from {from}: {named.English}");
+        NotInstalled = UpdatesWords.OtherPassengerRan(Words.Verbatim(from), named);
         return true;
     }
 
@@ -191,7 +192,7 @@ public abstract class Updater
 
     /// <summary>A program in the install's way as a person is told of it: its process id and command line, or its
     /// executable where the system gives no command line.</summary>
-    public static async Task<string> NamedAsync(int processId)
+    public static async Task<Words> NamedAsync(int processId)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -201,7 +202,7 @@ public abstract class Updater
                     limit: TimeSpan.FromSeconds(10)).ConfigureAwait(false);
                 if (shown.Succeeded && shown.Output.Trim() is { Length: > 0 } command)
                 {
-                    return $"process {processId}: {command}";
+                    return UpdatesWords.ProcessRuns(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), Words.Verbatim(command));
                 }
             }
             catch (Exception error) when (ChildFailures.Of(error))
@@ -213,11 +214,11 @@ public abstract class Updater
         {
             using Process running = Process.GetProcessById(processId);
             string? executable = OperatingSystem.IsWindows() ? Kernel32.ExecutableOf(processId) : running.MainModule?.FileName;
-            return $"process {processId}: {executable ?? running.ProcessName}";
+            return UpdatesWords.ProcessRuns(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), Words.Verbatim(executable ?? running.ProcessName));
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            return $"process {processId}, which has ended since";
+            return UpdatesWords.ProcessEnded(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)));
         }
     }
 
@@ -325,8 +326,8 @@ public abstract class Updater
     }
 
     /// <summary>The programs in the install's way, named for the log, as the process ends.</summary>
-    protected static string Listed(IEnumerable<OtherCopy> blocking) =>
-        string.Join("; ", blocking.Select(other => Synchronously.Run(() => NamedAsync(other.ProcessId))));
+    protected static Words Listed(IEnumerable<OtherCopy> blocking) =>
+        blocking.Select(other => Synchronously.Run(() => NamedAsync(other.ProcessId))).Aggregate((first, then) => Clauses.Then(first, then));
 
     /// <summary>Ends the agents' relays running from this install before it is replaced, each told why first, which it
     /// says on its standard error: SIGTERM, then a kill for one still running after <see cref="RelayEnding"/>; on Windows
@@ -409,12 +410,18 @@ public abstract class Updater
 
     /// <summary>What a portable copy keeping its state in <paramref name="data"/> says of a newer release.</summary>
     public static UpdatedElsewhere Portable(string data, string? asset) =>
-        new($"This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: "
-            + $"put the release's {asset ?? "portable build"} in its place, keeping its {ThisCopy.DataName} folder.", Download: false);
+        new(asset is null ? UpdatesWords.PortableBuild(Words.Verbatim(data), Words.Verbatim(ThisCopy.DataName))
+            : UpdatesWords.Portable(Words.Verbatim(data), Words.Verbatim(asset), Words.Verbatim(ThisCopy.DataName)), Download: false);
 
     /// <summary>What a copy a package manager installed says of a newer release.</summary>
     public static UpdatedElsewhere Packaged(PackageManagerMark manager) =>
-        new($"This copy of Passenger is {manager.Said}: {manager.Updates}.", Download: false);
+        new((manager.Manager, manager.Command) switch
+        {
+            ({ } named, { } command) => UpdatesWords.PackagedCommand(Words.Verbatim(named), Words.Verbatim(command)),
+            ({ } named, null) => UpdatesWords.PackagedByManager(Words.Verbatim(named)),
+            (null, { } command) => UpdatesWords.PackagedCommandByNone(Words.Verbatim(command)),
+            _ => UpdatesWords.PackagedByNone,
+        }, Download: false);
 
     /// <summary>The updater of the running copy, or null with why it cannot update itself: portable or a package manager's
     /// (<see cref="LeftElsewhere"/>), not in a disk image's app bundle or an installer's folder, or where it cannot replace
@@ -423,7 +430,7 @@ public abstract class Updater
     {
         if (LeftElsewhere() is { } elsewhere)
         {
-            why = elsewhere.Why;
+            why = elsewhere.Why.English;
             return null;
         }
         if (OperatingSystem.IsMacOS())
@@ -462,7 +469,7 @@ public sealed record OtherCopy(int ProcessId, string? Folder)
 /// <summary>A copy whose updates come from elsewhere: what the person is told in place of a download, and whether the
 /// notice still links this system's download (a copy that would update itself once installed) or only the release's
 /// page (a package manager's copy, which nothing else may write over).</summary>
-public sealed record UpdatedElsewhere(string Why, bool Download);
+public sealed record UpdatedElsewhere(Words Why, bool Download);
 
 /// <summary>What downloading an update came to, with a line for the IDE's log.</summary>
 public abstract record UpdateOutcome(string Said)
@@ -478,8 +485,8 @@ public abstract record UpdateOutcome(string Said)
     public sealed record Unavailable(string Said) : UpdateOutcome(Said);
 
     /// <summary>Downloaded, but not what the release says it is: removed, and the person told why.</summary>
-    public sealed record Refused(string Reason, string Said) : UpdateOutcome(Said);
+    public sealed record Refused(Words Reason, string Said) : UpdateOutcome(Said);
 
     /// <summary>Not downloaded: no network, an error, a full disk.</summary>
-    public sealed record Failed(string Reason, string Said) : UpdateOutcome(Said);
+    public sealed record Failed(Words Reason, string Said) : UpdateOutcome(Said);
 }
