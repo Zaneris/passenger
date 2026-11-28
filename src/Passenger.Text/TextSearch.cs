@@ -20,7 +20,7 @@ public readonly record struct SearchQuery(string Text, bool MatchCase = false, b
 /// never takes half of its break; `^` is every line's start but the empty end after the last break. Every regex time
 /// limit in Passenger's code is one of this class's, <see cref="AtOnce"/> or <see cref="Apart"/>, which a process whose
 /// answers may not hang on the wall clock lifts (<see cref="LiftTimeLimits"/>).</summary>
-public static class TextSearch
+public static partial class TextSearch
 {
     /// <summary>The most matches a search reports, so a one-letter query in a huge file stays quick;
     /// the count says "1000+" past it.</summary>
@@ -46,14 +46,6 @@ public static class TextSearch
     /// <summary>Lifts <see cref="AtOnce"/> and <see cref="Apart"/> for the rest of the process, where a match must end as
     /// its code ends it however long a busy machine keeps it waiting: the unit tests', which give the same answer every run.</summary>
     public static void LiftTimeLimits() => limited = false;
-
-    /// <summary>What a regex stopped at its time limit is said as, wherever that cuts an answer short: a search's count, a
-    /// check that could not finish, matches found only in part, a place not gone to; after what it cut short, its first
-    /// letter as it stands ("4 matches in 3 files: The regex took too long and stopped in Runs.txt").</summary>
-    public const string RegexStopped = "The regex took too long and stopped";
-
-    /// <summary><see cref="RegexStopped"/> naming where it stopped: a file, or what it was matching.</summary>
-    public static string RegexStoppedIn(string where) => $"{RegexStopped} in {where}";
 
     private static readonly ConcurrentDictionary<string, byte> heldPastLimit = new(StringComparer.Ordinal);
 
@@ -137,7 +129,7 @@ public static class TextSearch
         }
         catch (ArgumentException error)
         {
-            return new SearchResult([], false, error.Message);
+            return new SearchResult([], false, Words.Verbatim(error.Message));
         }
         return FindAll(snapshot, pattern, limit);
     }
@@ -1295,7 +1287,7 @@ public sealed class MatchFilter
 
 /// <summary>Every match (sorted), whether there were more than were kept, and a problem with the
 /// query itself (a regex that does not parse) if there was one; and what each match is replaced with.</summary>
-public sealed record SearchResult(IReadOnlyList<TextRange> Matches, bool Truncated, string? Problem)
+public sealed record SearchResult(IReadOnlyList<TextRange> Matches, bool Truncated, Words? Problem)
 {
     public static readonly SearchResult None = new([], false, null);
 

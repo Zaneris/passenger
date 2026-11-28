@@ -270,10 +270,10 @@ public sealed partial class CodeEditor
         {
             BackgroundWork.Track(PutFromClipboardAsync());
         }
-        string? partly = result.Highlight is { } search ? ShowVimSearch(search) : null;
+        Words? partly = result.Highlight is { } search ? ShowVimSearch(search) : null;
         if (result.Message is { } said)
         {
-            VimSaid?.Invoke(this, new VimMessage(partly is null ? said : $"{said}. {partly}", result.MessageIsError));
+            VimSaid?.Invoke(this, new VimMessage(partly is null ? said : VimWords.SaidAndHighlighted(said, partly), result.MessageIsError));
         }
         else if (partly is not null)
         {
@@ -313,7 +313,7 @@ public sealed partial class CodeEditor
     /// <summary>A Vim search's matches shown as the editor's own find shows them, the one at the caret the current one;
     /// none for an empty query. Where its regex stopped at its time limit, those found before are shown and the words
     /// saying so are given back; null where every match is shown.</summary>
-    private string? ShowVimSearch(SearchQuery search)
+    private Words? ShowVimSearch(SearchQuery search)
     {
         if (search.IsEmpty)
         {
@@ -333,7 +333,7 @@ public sealed partial class CodeEditor
             }
         }
         SetHighlights(matches, current);
-        return found.Stopped ? $"Highlighted {Plural.Of(matches.Count, "match", "matches")}, those found before it stopped: {TextSearch.RegexStopped}" : null;
+        return found.Stopped ? VimWords.HighlightedBeforeStop(matches.Count, TextSearch.RegexStopped) : null;
     }
 
     /// <summary>A macro's keys pressed in turn as typed, insert mode's typing done as the keymap's Enter, Backspace and

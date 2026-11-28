@@ -24,7 +24,26 @@ public class WordsTests
         ("a message says its arguments, plurals and numbers in its language", A_message_says_its_arguments_plurals_and_numbers_in_its_language),
         ("a translation waiting or naming other arguments gives way to the English", A_translation_waiting_or_naming_other_arguments_gives_way_to_the_English),
         ("lists, whiles, sizes and numbers are said by the language's CLDR patterns, in English by Passenger's own", Lists_whiles_sizes_and_numbers_are_said_by_the_languages_CLDR_patterns),
-        ("the pseudo-locale accents, lengthens and brackets a resource's words and leaves names alone", The_pseudo_locale_accents_lengthens_and_brackets_words_and_leaves_names_alone));
+        ("the pseudo-locale accents, lengthens and brackets a resource's words and leaves names alone", The_pseudo_locale_accents_lengthens_and_brackets_words_and_leaves_names_alone),
+        ("every class a .resx fills finds its words in its assembly, whatever .cs file of its name stands beside it", Every_class_a_resx_fills_finds_its_words));
+
+    /// <summary>Each class WordsResources fills, in every Passenger assembly this project loads, reaches its English through
+    /// its ResourceManager: the manifest name is the .resx's folder and name, as the class is.</summary>
+    private static void Every_class_a_resx_fills_finds_its_words()
+    {
+        Type[] near = [typeof(Words), typeof(Passenger.Text.TextSearch), typeof(Passenger.Workspace.Gherkin.StepLibrary), typeof(Passenger.Dap.DapWords),
+            typeof(Passenger.Profiler.ProfilerWords), typeof(Passenger.Terminal.TerminalWords), typeof(Passenger.Vcs.Git), typeof(Passenger.Xaml.XamlFile)];
+        List<string> unfound = [];
+        foreach (Type type in near.Select(t => t.Assembly).Distinct().SelectMany(a => a.GetTypes()))
+        {
+            if (type.GetProperty("WordsResources", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static) is { } property
+                && property.GetValue(null) is System.Resources.ResourceManager resources && resources.GetResourceSet(CultureInfo.InvariantCulture, true, false) is null)
+            {
+                unfound.Add($"{type.FullName} (looked for {resources.BaseName}.resources)");
+            }
+        }
+        Assert.True(unfound.Count == 0, $"{unfound.Count} classes a .resx fills find none of its words, so each of their words throws as it is said: {string.Join(", ", unfound)}");
+    }
 
     private static void A_culture_reaches_the_nearest_carried_language_never_across_a_script() => Cases.Each(
     [

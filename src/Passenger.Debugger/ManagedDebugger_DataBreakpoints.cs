@@ -28,7 +28,7 @@ public partial class ManagedDebugger
     /// <summary>The most bytes one debug register watches.</summary>
     private const int MostWatched = 8;
 
-    private const string NotAMember = DebuggerWords.NotAMember;
+    private static readonly string NotAMember = DebuggerWords.NotAMember.English;
 
     /// <summary>Why no data breakpoint can be set where the debugger runs, or null where one can: Windows on x64, the
     /// one system whose .NET runtime watches memory for a debugger, for a 64-bit program or, in the 32-bit adapter, a
@@ -101,7 +101,7 @@ public partial class ManagedDebugger
         }
         if (_process is null)
         {
-            return new DataBreakpointAnswer(null, DebuggerWords.NothingDebugged);
+            return new DataBreakpointAnswer(null, DebuggerWords.NothingDebugged.English);
         }
         if (_process.TryIsRunning(out bool running) == Cor.S_OK && running)
         {

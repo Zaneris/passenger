@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
@@ -34,7 +35,7 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     public SearchQuery? Highlight { get; init; }
 
     /// <summary>Words for the host's status bar: a search's wrap or failure, an ex command's answer or refusal.</summary>
-    public string? Message { get; init; }
+    public Words? Message { get; init; }
 
     public bool MessageIsError { get; init; }
 
@@ -317,7 +318,7 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>A change the text refuses (a file shown read-only), as Vim refuses a change where the buffer may not be
     /// changed: nothing changed, kept for . or written to a register, its words said, and the carets where given (at the
     /// start of what an operator took, as Vim leaves them).</summary>
-    private static VimResult Refused(string why, SelectionSet? carets = null) => new(true, carets) { Message = why.Length > 0 ? why : null, MessageIsError = true };
+    private static VimResult Refused(Words why, SelectionSet? carets = null) => new(true, carets) { Message = why.IsEmpty ? null : why, MessageIsError = true };
 
     /// <summary>The put a p or P from + or * asked for, with the clipboard's text the editor read.</summary>
     public VimResult PutClipboard(string clipboard, TextSnapshot text, SelectionSet selections, IVimView? view = null)

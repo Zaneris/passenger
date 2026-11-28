@@ -2704,7 +2704,7 @@ public sealed class VcsController : IDisposable
     /// <summary>How a file's encoding or byte order mark differs from the last commit's, in words
     /// (<see cref="FileText.StoredChange"/>): the open file's as its save would write it, else the file's on disk; null
     /// where both are stored alike, or either is missing or binary.</summary>
-    public async Task<string?> EncodingChangeAsync(string path)
+    public async Task<Words?> EncodingChangeAsync(string path)
     {
         UiThread.Check();
         Task<FileVersion?> version = HeadAsync(path);

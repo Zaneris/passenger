@@ -13,7 +13,7 @@ public sealed record LibraryStep(StepBinding Binding, StepSample Sample, int? Us
 /// <summary>Every step definition and hook the solution's Reqnroll and SpecFlow projects see, each once though several
 /// projects see it, in the Step Library's order: definitions by the kind of step they bind (Given, When, Then, then those
 /// binding any) and their phrase; hooks in the order they run. Each definition is counted by the feature steps it binds.</summary>
-public static class StepLibrary
+public static partial class StepLibrary
 {
     public static IReadOnlyList<LibraryStep> Definitions(IEnumerable<ProjectSteps> projects)
     {
@@ -62,19 +62,19 @@ public static class StepLibrary
         [.. scopes.Select(s => s.Tag).OfType<string>().Select(t => "@" + t.TrimStart('@')).Distinct(StringComparer.Ordinal)];
 
     /// <summary>A hook's kind in words: when it runs.</summary>
-    public static string HookWords(string kind) => kind switch
+    public static Words HookWords(string kind) => kind switch
     {
-        "BeforeTestRun" => "Before the test run",
-        "BeforeFeature" => "Before each feature",
-        "BeforeScenario" => "Before each scenario",
-        "BeforeScenarioBlock" => "Before each block of steps",
-        "BeforeStep" => "Before each step",
-        "AfterStep" => "After each step",
-        "AfterScenarioBlock" => "After each block of steps",
-        "AfterScenario" => "After each scenario",
-        "AfterFeature" => "After each feature",
-        "AfterTestRun" => "After the test run",
-        _ => kind,
+        "BeforeTestRun" => HookBeforeTestRun,
+        "BeforeFeature" => HookBeforeFeature,
+        "BeforeScenario" => HookBeforeScenario,
+        "BeforeScenarioBlock" => HookBeforeScenarioBlock,
+        "BeforeStep" => HookBeforeStep,
+        "AfterStep" => HookAfterStep,
+        "AfterScenarioBlock" => HookAfterScenarioBlock,
+        "AfterScenario" => HookAfterScenario,
+        "AfterFeature" => HookAfterFeature,
+        "AfterTestRun" => HookAfterTestRun,
+        _ => Words.Verbatim(kind),
     };
 
     private static readonly string[] HookKinds =
@@ -99,7 +99,7 @@ public sealed record StepFilter(IReadOnlyList<string> Words, IReadOnlyList<strin
     public bool Fits(LibraryStep step) =>
         Holds([step.Sample.Text, step.Binding.Expression, step.Binding.Method, TypeNames.Short(step.Binding.Type)]) && Scoped(step.Binding.Scopes);
 
-    public bool Fits(StepHook hook) => Holds([StepLibrary.HookWords(hook.Kind), hook.Method, TypeNames.Short(hook.Type)]) && Scoped(hook.Scopes);
+    public bool Fits(StepHook hook) => Holds([StepLibrary.HookWords(hook.Kind).Shown, hook.Method, TypeNames.Short(hook.Type)]) && Scoped(hook.Scopes);
 
     private bool Holds(string?[] said) => Words.All(word => said.Any(s => s?.Contains(word, StringComparison.OrdinalIgnoreCase) == true));
 

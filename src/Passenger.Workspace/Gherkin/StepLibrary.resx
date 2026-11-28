@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="HookBeforeTestRun" xml:space="preserve">
+    <value>Before the test run</value>
+    <comment>When a Reqnroll hook runs, as the Step Library lists it: [BeforeTestRun].</comment>
+  </data>
+  <data name="HookBeforeFeature" xml:space="preserve">
+    <value>Before each feature</value>
+    <comment>When a Reqnroll hook runs: [BeforeFeature].</comment>
+  </data>
+  <data name="HookBeforeScenario" xml:space="preserve">
+    <value>Before each scenario</value>
+    <comment>When a Reqnroll hook runs: [BeforeScenario].</comment>
+  </data>
+  <data name="HookBeforeScenarioBlock" xml:space="preserve">
+    <value>Before each block of steps</value>
+    <comment>When a Reqnroll hook runs: [BeforeScenarioBlock], before each run of Given, When or Then steps.</comment>
+  </data>
+  <data name="HookBeforeStep" xml:space="preserve">
+    <value>Before each step</value>
+    <comment>When a Reqnroll hook runs: [BeforeStep].</comment>
+  </data>
+  <data name="HookAfterStep" xml:space="preserve">
+    <value>After each step</value>
+    <comment>When a Reqnroll hook runs: [AfterStep].</comment>
+  </data>
+  <data name="HookAfterScenarioBlock" xml:space="preserve">
+    <value>After each block of steps</value>
+    <comment>When a Reqnroll hook runs: [AfterScenarioBlock].</comment>
+  </data>
+  <data name="HookAfterScenario" xml:space="preserve">
+    <value>After each scenario</value>
+    <comment>When a Reqnroll hook runs: [AfterScenario].</comment>
+  </data>
+  <data name="HookAfterFeature" xml:space="preserve">
+    <value>After each feature</value>
+    <comment>When a Reqnroll hook runs: [AfterFeature].</comment>
+  </data>
+  <data name="HookAfterTestRun" xml:space="preserve">
+    <value>After the test run</value>
+    <comment>When a Reqnroll hook runs: [AfterTestRun].</comment>
+  </data>
+</root>

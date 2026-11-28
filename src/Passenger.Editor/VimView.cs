@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
@@ -176,4 +177,4 @@ internal static class VimMarks
 }
 
 /// <summary>Words Vim mode has for the status bar, and whether they tell of a failure.</summary>
-public sealed record VimMessage(string Text, bool Error);
+public sealed record VimMessage(Words Text, bool Error);

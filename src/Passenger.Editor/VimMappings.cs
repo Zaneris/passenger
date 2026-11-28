@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 
 namespace Passenger.Editor;
 
@@ -25,7 +27,7 @@ public sealed class VimMappings
 
     private readonly IReadOnlyList<VimMapping> mappings;
 
-    private VimMappings(IReadOnlyList<VimMapping> mappings, IReadOnlyList<string> settings, IReadOnlyList<(int Line, string Why)> problems)
+    private VimMappings(IReadOnlyList<VimMapping> mappings, IReadOnlyList<string> settings, IReadOnlyList<(int Line, Words Why)> problems)
     {
         this.mappings = mappings;
         Settings = settings;
@@ -38,7 +40,7 @@ public sealed class VimMappings
     public IReadOnlyList<string> Settings { get; }
 
     /// <summary>The lines passed over, from 1, and why.</summary>
-    public IReadOnlyList<(int Line, string Why)> Problems { get; }
+    public IReadOnlyList<(int Line, Words Why)> Problems { get; }
 
     /// <summary>Whether any mapping takes keys in <paramref name="mode"/>.</summary>
     public bool Maps(VimMapModes mode) => mappings.Any(m => (m.Modes & mode) != 0);
@@ -84,7 +86,7 @@ public sealed class VimMappings
     {
         List<VimMapping> mappings = [];
         List<string> settings = [];
-        List<(int, string)> problems = [];
+        List<(int, Words)> problems = [];
         string leader = "\\";
         string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         for (int i = 0; i < lines.Length; i++)
@@ -105,12 +107,12 @@ public sealed class VimMappings
             }
             string name = line[..nameEnd];
             string rest = line[nameEnd..].Trim();
-            string? why = name switch
+            Words? why = name switch
             {
                 "set" or "se" => Setting(rest, settings),
                 "let" => Leader(rest, ref leader),
                 _ when MapCommand(name) is { } map => Map(map.Modes, map.Remaps, map.Removes, rest, leader, mappings),
-                _ => $"{(name.Length > 0 ? name : line)} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set",
+                _ => VimWords.MappingCommandUnread(name.Length > 0 ? name : line),
             };
             if (why is not null)
             {
@@ -120,23 +122,23 @@ public sealed class VimMappings
         return new VimMappings(mappings, settings, problems);
     }
 
-    private static string? Setting(string rest, List<string> settings)
+    private static Words? Setting(string rest, List<string> settings)
     {
         if (rest.Length == 0)
         {
-            return "set names the options it sets";
+            return VimWords.SetNamesOptions;
         }
         settings.Add(rest);
         return null;
     }
 
-    private static string? Leader(string rest, ref string leader)
+    private static Words? Leader(string rest, ref string leader)
     {
         int equals = rest.IndexOf('=', StringComparison.Ordinal);
         string name = equals < 0 ? rest : rest[..equals].Trim();
         if (name is not ("mapleader" or "g:mapleader") || equals < 0)
         {
-            return $"let sets only mapleader here, not {name}";
+            return VimWords.LetOnlyLeader(name);
         }
         string value = rest[(equals + 1)..].Trim();
         if (value.Length >= 2 && value[0] is '"' or '\'' && value[^1] == value[0])
@@ -147,7 +149,7 @@ public sealed class VimMappings
         List<string> keys = VimKeys.Written(value, leader);
         if (keys.Count != 1)
         {
-            return $"mapleader is one key, not {value}";
+            return VimWords.LeaderOneKey(value);
         }
         leader = keys[0];
         return null;
@@ -192,7 +194,7 @@ public sealed class VimMappings
     private static (VimMapModes Modes, bool Remaps, bool Removes)? MapCommand(string name) =>
         MapCommands.TryGetValue(name, out (VimMapModes, bool, bool) command) ? command : null;
 
-    private static string? Map(VimMapModes modes, bool remaps, bool removes, string rest, string leader, List<VimMapping> mappings)
+    private static Words? Map(VimMapModes modes, bool remaps, bool removes, string rest, string leader, List<VimMapping> mappings)
     {
         // <silent>, <nowait> and the like change nothing Vim mode does.
         while (rest.StartsWith('<') && rest.IndexOf('>', StringComparison.Ordinal) is int close and > 0
@@ -200,7 +202,7 @@ public sealed class VimMappings
         {
             if (rest[1..close].Equals("expr", StringComparison.OrdinalIgnoreCase))
             {
-                return "<expr> mappings are not done: what they press is fixed text here";
+                return VimWords.ExprNotDone;
             }
             rest = rest[(close + 1)..].TrimStart();
         }
@@ -212,21 +214,21 @@ public sealed class VimMappings
         List<string> keys = VimKeys.Written(rest[..split], leader);
         if (keys.Count == 0)
         {
-            return "a mapping names the keys it takes";
+            return VimWords.MappingNamesKeys;
         }
         if (removes)
         {
             int removed = mappings.RemoveAll(m => m.Keys.SequenceEqual(keys) && (m.Modes & modes) != 0);
-            return removed > 0 ? null : $"{rest[..split]} is not mapped there";
+            return removed > 0 ? null : VimWords.NotMappedThere(rest[..split]);
         }
         string to = rest[split..].Trim();
         if (to.Length == 0)
         {
-            return $"{rest[..split]} is mapped to nothing: <Nop> maps a key to do nothing";
+            return VimWords.MappedToNothing(rest[..split]);
         }
         if (rest.Contains("<Plug>", StringComparison.OrdinalIgnoreCase) || rest.Contains("<SID>", StringComparison.OrdinalIgnoreCase))
         {
-            return "<Plug> and <SID> name a plugin's or script's functions, which Vim mode has none of";
+            return VimWords.NoPluginFunctions;
         }
         mappings.RemoveAll(m => m.Keys.SequenceEqual(keys) && m.Modes == modes);
         mappings.Add(new VimMapping(modes, keys, to.Equals("<Nop>", StringComparison.OrdinalIgnoreCase) ? [] : VimKeys.Written(to, leader), remaps));

@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Editor;
 
 /// <summary>Mappings in force: keys typed in a mode a mapping takes are held while more may make one, then pressed as what
@@ -103,10 +105,10 @@ public sealed partial class Vim
 
     /// <summary>A mappings file's set lines done in turn as :set does them, over the options of <paramref name="registers"/>;
     /// what each one refused, said as :set says it.</summary>
-    public static IReadOnlyList<string> SetAll(VimRegisters registers, IEnumerable<string> lines)
+    public static IReadOnlyList<Words> SetAll(VimRegisters registers, IEnumerable<string> lines)
     {
         Vim vim = new(registers);
-        List<string> refused = [];
+        List<Words> refused = [];
         foreach (string line in lines)
         {
             if (vim.Set(line.Trim()) is { MessageIsError: true, Message: { } why })

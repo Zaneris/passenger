@@ -45,7 +45,7 @@ internal sealed class EditorConfigKnown
         Server = server;
         foreach (EditorConfig.StandardKey standard in EditorConfig.Standard)
         {
-            Add(new KnownKey(standard.Name, "EditorConfig", standard.Numbered ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Choice, standard.Values, null, false, [standard.Said]));
+            Add(new KnownKey(standard.Name, "EditorConfig", standard.Numbered ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Choice, standard.Values, null, false, [standard.Said.Shown]));
         }
         foreach (Setting setting in Settings.Declared.All.Where(s => s.Row?.Over is not null))
         {

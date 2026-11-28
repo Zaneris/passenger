@@ -410,7 +410,7 @@ public sealed class OpenDocument : Observable
 
     /// <summary>Raised when a save wrote the file as UTF-8 because its own encoding could not hold the text, with what
     /// the status bar says of it.</summary>
-    public event EventHandler<string>? Converted;
+    public event EventHandler<Words>? Converted;
 
     /// <summary>Raised when an undo or redo of a line separator or encoding change could not write the file, or a save never
     /// landed (<see cref="Landing"/>), with what the status bar says; the file is left modified, for the next save to try
@@ -1162,7 +1162,7 @@ public sealed class OpenDocument : Observable
             {
                 return tip;
             }
-            string said = Conventions.Said("end_of_line")!;
+            string said = Conventions.Said("end_of_line")!.Shown;
             return asked == Separator ? $"{tip}\nAs the .editorconfig asks: {said}"
                 : separatorChosen ? $"{tip}\nChosen over the .editorconfig's {said}"
                 : $"{tip}\nThe next save makes it {asked}, as the .editorconfig asks: {said}";
@@ -1179,7 +1179,7 @@ public sealed class OpenDocument : Observable
             {
                 return tip;
             }
-            string said = Conventions.Said("charset")!;
+            string said = Conventions.Said("charset")!.Shown;
             return asked.Name == EncodingName ? $"{tip}\nAs the .editorconfig asks: {said}"
                 : encodingChosen ? $"{tip}\nChosen over the .editorconfig's {said}"
                 : $"{tip}\nThe next save makes it {asked.Name}, as the .editorconfig asks: {said}";
@@ -1288,7 +1288,7 @@ public sealed class OpenDocument : Observable
         TextEdit[] sorted = [.. edits.OrderBy(e => e.Start)];
         string changed = Text.Snapshot.Apply(sorted).ToString();
         // Written before anything changes, so a write that fails leaves the file and the editor as they were.
-        (FileText, string?)? written = write ? FileText.Save(Path, changed, after.Encoding, after.Bom, after.Separator == LineSeparator.CR, makeFolder: false) : null;
+        (FileText, Words?)? written = write ? FileText.Save(Path, changed, after.Encoding, after.Bom, after.Separator == LineSeparator.CR, makeFolder: false) : null;
         Text.Perform(sorted, carets, TextEditing.MapThrough(carets, sorted).Clamp(changed.Length),
             () => Undoable(() => Settle(before, write)),
             () => Undoable(() => Settle(after, write)));
@@ -1777,9 +1777,9 @@ public sealed class OpenDocument : Observable
         Wrote(FileText.Save(Path, Text.Snapshot.ToString(), encoding, bom, crBreaks, makeFolder));
 
     /// <summary>Takes how a write stored the file, which now holds the text, or will once the save lands.</summary>
-    private void Wrote((FileText Written, string? Converted) write)
+    private void Wrote((FileText Written, Words? Converted) write)
     {
-        (FileText written, string? converted) = write;
+        (FileText written, Words? converted) = write;
         StoreAs(written);
         // Written, the text is in the encoding it was written in.
         EncodingWarning = null;

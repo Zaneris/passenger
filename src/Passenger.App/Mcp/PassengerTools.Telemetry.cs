@@ -215,8 +215,8 @@ public sealed partial class PassengerTools
             {
                 live = await LiveMetrics.AttachAsync(program, meters, listened, wait =>
                 {
-                    AgentCall.Say(wait.Saying(selected.Resource.DisplayName, "reading its metrics"));
-                    string said = wait.Said(selected.Resource.DisplayName, "reading its metrics");
+                    AgentCall.Say(wait.Saying(selected.Resource.DisplayName, ProfilerWords.ReadingMetrics).English);
+                    string said = wait.Said(selected.Resource.DisplayName, ProfilerWords.ReadingMetrics).English;
                     waited = waited is null ? said : $"{waited}; {said}";
                 }, cancel);
                 AgentCall.Say(null);

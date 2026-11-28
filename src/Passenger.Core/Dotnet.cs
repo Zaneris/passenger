@@ -110,16 +110,13 @@ public static partial class Dotnet
     /// for this machine's.</summary>
     public static IReadOnlyList<string>? PlacesStandIn { get; set; }
 
-    /// <summary>What <see cref="Host"/> throws with no .NET command line found.</summary>
-    public const string NotFound = "No .NET command line found: install the .NET SDK, or set DOTNET_ROOT to where it is.";
-
     /// <summary>The name of the .NET command line's program on this system.</summary>
     public static string HostName => OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
 
     /// <summary>The <c>dotnet</c> of the installation <see cref="Use"/> chose, else the one that runs this app
     /// (framework-dependent, its runtime three folders under the host), else one on DOTNET_ROOT or the PATH, else where the
     /// installers put it; for a folder, the one its projects take (<see cref="Find(string?)"/>).</summary>
-    public static string Host(string? folder = null) => HostSearch is { } standIn ? standIn() : Find(folder)?.Host ?? throw new FileNotFoundException(NotFound);
+    public static string Host(string? folder = null) => HostSearch is { } standIn ? standIn() : Find(folder)?.Host ?? throw new FileNotFoundException(NotFound.English);
 
     /// <summary>The <c>dotnet</c> <see cref="Host"/> runs and where it was found; null with none.</summary>
     public static DotnetFound? Find()

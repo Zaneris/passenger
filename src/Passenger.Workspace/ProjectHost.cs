@@ -670,7 +670,7 @@ public static class ProjectHosts
     {
         if (!WorkspaceTrust.Trusts(folder))
         {
-            throw new ProjectHostFailed(WorkspaceTrust.Untrusted);
+            throw new ProjectHostFailed(WorkspaceTrust.Untrusted.English);
         }
         await Gate.WaitAsync(cancel).ConfigureAwait(false);
         try

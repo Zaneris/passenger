@@ -751,7 +751,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private async Task ShowSeparatorsAsync(FileDiff diff)
     {
         int generation = ++separating;
-        string? changed = await BackgroundWork.Run(() => diff.SeparatorChanges());
+        string? changed = (await BackgroundWork.Run(() => diff.SeparatorChanges()))?.Shown;
         if (generation == separating)
         {
             separators = changed;

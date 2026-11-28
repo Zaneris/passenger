@@ -5,15 +5,15 @@ namespace Passenger.App;
 
 /// <summary>A refusal thrown, its words kept: the window says them in the person's language (<see cref="Why"/>), its
 /// message in English, as an agent's answer and a log say it.</summary>
-public sealed class RefusedException(Words why) : InvalidOperationException(why.English)
+public sealed class RefusedException(Words why) : InvalidOperationException(why.English), IWordedFailure
 {
     public Words Why { get; } = why;
 
-    /// <summary>What a failure says to the person: a refusal's or a launch's words, in whatever language they are said, else
-    /// its message as written.</summary>
+    /// <summary>What a failure says to the person: a refusal's, a launch's or another failure's kept words
+    /// (<see cref="IWordedFailure"/>), in whatever language they are said, else its message as written.</summary>
     public static Words Of(Exception failure) => failure switch
     {
-        RefusedException refused => refused.Why,
+        IWordedFailure worded => worded.Why,
         LaunchException launch => launch.Why,
         _ => failure.Message,
     };
