@@ -105,7 +105,7 @@ public sealed partial class PassengerTools
                 AgentCall.Say(null);
             }
             return web.Lsp is { } server ? new ServerServed(document, LanguageOf(document), server, web)
-                : languages.CannotStart(document) ? throw new InvalidOperationException(languages.Unready("Its code help", document))
+                : languages.CannotStart(document) ? throw new InvalidOperationException(languages.Unready("Its code help", document).English)
                 : throw new TimeoutException(Refusals.StillStarting(WebLanguages.Name(web.Kind), ServerLimit).English);
         }
         if (Passenger.Workspace.GodotFileKinds.IsText(document.Path) && Session.GodotOf(document.Path) is not null)
@@ -242,24 +242,24 @@ public sealed partial class PassengerTools
     {
         if (fix.OpensDocumentation)
         {
-            return $"'{fix.Title}' opens the rule's page in a browser, and changes nothing";
+            return $"'{fix.Title.English}' opens the rule's page in a browser, and changes nothing";
         }
         int version = web.Document.Text.Version;
-        RefactorOutcome made = await WebAssist.MakeLintFixAsync(Editors, web.Document, fix, $"'{fix.Title}'", null);
+        RefactorOutcome made = await WebAssist.MakeLintFixAsync(Editors, web.Document, fix, $"'{fix.Title.English}'", null);
         if (made.Problem is not null)
         {
             throw new RefusedException(made.Problem);
         }
         if (made.Left.Count > 0)
         {
-            throw new RefusedException(Refusals.NotAppliedEditedMeanwhile($"'{fix.Title}'", made.Left));
+            throw new RefusedException(Refusals.NotAppliedEditedMeanwhile($"'{fix.Title.English}'", made.Left));
         }
         if (web.Document.Text.Version == version)
         {
-            return $"'{fix.Title}' changed nothing";
+            return $"'{fix.Title.English}' changed nothing";
         }
         await SaveLandedAsync(CancellationToken.None);
-        return $"Applied '{fix.Title}' to {Relative(web.Document.Path)}";
+        return $"Applied '{fix.Title.English}' to {Relative(web.Document.Path)}";
     }
 
     /// <summary>A XAML name at an offset, with the places it leads; null where there is none.</summary>

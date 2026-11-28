@@ -62,7 +62,7 @@ public sealed class JsonSchemas(Func<bool> download)
     {
         if (!Uri.TryCreate(uri, UriKind.Absolute, out Uri? asked))
         {
-            throw new InvalidOperationException($"'{uri}' is not a schema's URL");
+            throw new RefusedException(WebWords.NotSchemaUrl(uri));
         }
         if (Carried(asked) is { } path)
         {
@@ -71,15 +71,15 @@ public sealed class JsonSchemas(Func<bool> download)
         if (asked.IsFile)
         {
             return FoundPaths.OfFileAddress(asked) is { } file ? await ReadAsync(file, cancel)
-                : throw new InvalidOperationException($"Passenger reads a schema's file only from this machine's own disks, never another machine's or a share's ({uri})");
+                : throw new RefusedException(WebWords.OwnDisksOnly(uri));
         }
         if (asked.Scheme != Uri.UriSchemeHttps && asked.Scheme != Uri.UriSchemeHttp)
         {
-            throw new InvalidOperationException($"Passenger reads schemas from http and https URLs, not {uri}");
+            throw new RefusedException(WebWords.HttpOnly(uri));
         }
         if (!download())
         {
-            throw new InvalidOperationException($"{uri} is not downloaded: {SettingsDialog.PlaceOfPage(SettingsDialog.WebPage)} does not allow it");
+            throw new RefusedException(WebWords.NotDownloaded(uri, SettingsDialog.PlaceOf(SettingsDialog.WebPage)));
         }
         Task<string> fetching = downloaded.Take(uri, () => DownloadAsync(From(asked)));
         try
@@ -88,7 +88,7 @@ public sealed class JsonSchemas(Func<bool> download)
         }
         catch (Exception error) when (fetching.IsCompleted && error is HttpRequestException or TaskCanceledException)
         {
-            throw new InvalidOperationException($"{uri} could not be downloaded: {error.Message}", error);
+            throw new RefusedException(WebWords.CouldNotBeDownloaded(uri, RefusedException.Of(error)));
         }
     }
 
@@ -101,7 +101,7 @@ public sealed class JsonSchemas(Func<bool> download)
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            throw new InvalidOperationException($"{path} could not be read: {unread.Message}", unread);
+            throw new RefusedException(WebWords.CouldNotBeRead(path, RefusedException.Of(unread)));
         }
     }
 

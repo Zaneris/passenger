@@ -62,7 +62,7 @@ public sealed partial class FolderTools : IAsyncDisposable
     }
 
     /// <summary>Something for the status bar: a server could not start, or said a file has no configuration.</summary>
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     /// <summary>A server ended or stopped answering, with what was done about it, for the status bar.</summary>
     public event EventHandler<WebServerLost>? Stopped;
@@ -140,11 +140,11 @@ public sealed partial class FolderTools : IAsyncDisposable
         if (served.Tool == WebTool.Eslint)
         {
             string package = EslintPackageFor(document.Path) is { } found ? Path.Combine(found, "package.json") : string.Empty;
-            if (runtime.TooOldFor(package, "ESLint") is { } old)
+            if (runtime.TooOldFor(package, Words.Verbatim("ESLint")) is { } old)
             {
                 if (said.Add("too old" + package))
                 {
-                    Message?.Invoke(this, $"ESLint cannot check {document.Name}: {old}");
+                    Message?.Invoke(this, WebWords.EslintCannotCheck(document.Name, old));
                 }
                 served.Unreached();
                 return;
@@ -217,8 +217,8 @@ public sealed partial class FolderTools : IAsyncDisposable
         made = new NodeServer(place.Tool.Name, root, node, RestartsOf(place))
         {
             Package = eslint ? Path.Combine(WebLanguages.Modules, "vscode-langservers-extracted", "package.json") : Path.Combine(place.Package, "package.json"),
-            Missing = () => eslint ? (File.Exists(EslintScript) ? null : $"the ESLint language server is missing from the app's folder ({EslintScript})")
-                : script is null ? $"{place.Tool.Package} in {PathNames.Shown(place.Package, folder)} has no {place.Tool.Command} command" : null,
+            Missing = () => eslint ? (File.Exists(EslintScript) ? null : WebWords.EslintServerMissing(EslintScript))
+                : script is null ? WebWords.NoToolCommand(place.Tool.Package ?? string.Empty, PathNames.Shown(place.Package, folder), place.Tool.Command ?? string.Empty) : null,
             Command = runtime =>
             {
                 ProcessStartInfo start = runtime.Start(script!, eslint ? ["--stdio"] : place.Tool.Arguments, root, pnp: YarnPnp.ManifestFor(root));
@@ -248,7 +248,7 @@ public sealed partial class FolderTools : IAsyncDisposable
                 }
                 if (!made.WithoutRuntime)
                 {
-                    Message?.Invoke(this, $"{place.Tool.Name} cannot run: {made.Problem}");
+                    Message?.Invoke(this, WebWords.ToolCannotRun(place.Tool.Name, made.Problem!));
                 }
             },
             Refresh = () =>
@@ -265,7 +265,7 @@ public sealed partial class FolderTools : IAsyncDisposable
 
     /// <summary>A server gone: started again with its files, unless one has gone too often to be worth it, when it is left
     /// stopped until a person starts it again (<see cref="StartAgain"/>).</summary>
-    private void Lost(Place place, string what)
+    private void Lost(Place place, Words what)
     {
         if (!servers.TryGetValue(place, out Served? served))
         {
@@ -277,7 +277,7 @@ public sealed partial class FolderTools : IAsyncDisposable
             Stopped?.Invoke(this, new WebServerLost(ServerRestarts.StartedAgain(what), null));
             return;
         }
-        Replace(place, served, stopped: $"it stopped {ServerRestarts.Often}");
+        Replace(place, served, stopped: WebWords.ToolStoppedOften(ServerRestarts.Often));
         Stopped?.Invoke(this, new WebServerLost(ServerRestarts.LeftStopped(what), () => StartAgain(place)));
     }
 
@@ -292,13 +292,13 @@ public sealed partial class FolderTools : IAsyncDisposable
         }
         RestartsOf(place).Forget();
         IdeErrors.Write($"The {place.Tool.Name} language server is started again for {PathNames.Shown(place.Package, folder)}, as asked");
-        Message?.Invoke(this, $"Starting the {place.Tool.Name} language server again");
+        Message?.Invoke(this, WebWords.StartingAgain(place.Tool.Name));
         Replace(place, served, stopped: null);
     }
 
     /// <summary>Ends a place's server and gives its files a new one: started, or left stopped for the reason given, keeping
     /// them for a start at a person's word.</summary>
-    private void Replace(Place place, Served served, string? stopped)
+    private void Replace(Place place, Served served, Words? stopped)
     {
         List<(OpenDocument Document, WebDocument Web)> open = [.. served.Documents.Select(d => (d.Key, d.Value.Web))];
         LetGo(served);

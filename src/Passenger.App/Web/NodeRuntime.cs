@@ -13,10 +13,10 @@ namespace Passenger.App.Web;
 /// Node package's script on it as each runtime documents: Bun with no package installed behind the person's back, never the
 /// folder's own bunfig.toml (whose preloads would run) or .env, Deno with every permission and the node_modules folders the
 /// script's package lies in, never the folder's own deno.json or lockfile.</summary>
-public sealed partial record NodeRuntime(string? Path, Version? Version, string? Problem)
+public sealed partial record NodeRuntime(string? Path, Version? Version, Words? Problem)
 {
     /// <summary>Where Settings names the interpreter, for what the status bar and banner say.</summary>
-    public static readonly string SettingsPlace = SettingsDialog.PlaceOfPage(SettingsDialog.WebPage);
+    public static Words SettingsPlace => SettingsDialog.PlaceOf(SettingsDialog.WebPage);
 
     /// <summary>The empty Bun configuration carried beside the servers, which Bun takes in place of the folder's.</summary>
     public static string BunConfig => System.IO.Path.Combine(WebLanguages.Carried, "passenger", "bunfig.toml");
@@ -46,18 +46,20 @@ public sealed partial record NodeRuntime(string? Path, Version? Version, string?
         string name = NameOf(kind);
         string? path = kind != ScriptRuntime.Node ? Programs.Command(kind == ScriptRuntime.Bun ? "bun" : "deno")
             : configured is { Length: > 0 } named ? named : Programs.Node();
-        string why = chosen is null ? string.Empty : $"the folder runs on {name}, as {chosen} says, and ";
         if (path is null)
         {
-            return new NodeRuntime(null, null, kind switch
+            string site = kind == ScriptRuntime.Bun ? "https://bun.sh" : "https://deno.com";
+            return new NodeRuntime(null, null, (kind, chosen) switch
             {
-                ScriptRuntime.Node => $"{Capital(why)}Node.js was not found on the PATH: install it, or name it in {SettingsPlace}",
-                _ => $"{Capital(why)}{name} was not found on the PATH: install it from {(kind == ScriptRuntime.Bun ? "https://bun.sh" : "https://deno.com")}, or choose another runtime in {SettingsPlace}",
+                (ScriptRuntime.Node, null) => WebWords.NodeNotFound(SettingsPlace),
+                (ScriptRuntime.Node, { } said) => WebWords.NodeNotFoundChosen(said, SettingsPlace),
+                (_, null) => WebWords.RuntimeNotFound(name, site, SettingsPlace),
+                (_, { } said) => WebWords.RuntimeNotFoundChosen(name, said, site, SettingsPlace),
             }) { Kind = kind };
         }
         if (!File.Exists(path))
         {
-            return new NodeRuntime(path, null, $"there is no Node.js at {path}, which {SettingsPlace} names") { Kind = kind };
+            return new NodeRuntime(path, null, WebWords.NoNodeAt(path, SettingsPlace)) { Kind = kind };
         }
         try
         {
@@ -66,15 +68,13 @@ public sealed partial record NodeRuntime(string? Path, Version? Version, string?
             {
                 return new NodeRuntime(path, version, null) { Kind = kind };
             }
-            return new NodeRuntime(path, null, $"{path} did not say its version as {name} does ({ExitCodes.Said(asked.ExitCode)})") { Kind = kind };
+            return new NodeRuntime(path, null, WebWords.NoVersionSaid(path, name, ExitCodes.Words(asked.ExitCode))) { Kind = kind };
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            return new NodeRuntime(path, null, $"{path} could not be run: {error.Message}") { Kind = kind };
+            return new NodeRuntime(path, null, WebWords.CouldNotBeRun(path, RefusedException.Of(error))) { Kind = kind };
         }
     }
-
-    private static string Capital(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
 
     /// <summary>The start of a Node package's script on it, with these arguments after it, in a folder (on Bun in the folder
     /// of Passenger's own bunfig.toml, which Bun reads where each program the script starts works): a preload first where
@@ -122,7 +122,7 @@ public sealed partial record NodeRuntime(string? Path, Version? Version, string?
     /// "&gt;=22.22.2", or eslint's "^20.19.0 || ^22.13.0 || &gt;=24"), or what Passenger runs with it needs beside
     /// (<paramref name="alsoNeeds"/>, a range as npm writes one), or null when it can; <paramref name="what"/> names what
     /// needs it ("the TypeScript language server"). Bun and Deno keep their own versions, which no such range is of.</summary>
-    public string? TooOldFor(string package, string what, string? alsoNeeds = null) =>
+    public Words? TooOldFor(string package, Words what, string? alsoNeeds = null) =>
         Kind != ScriptRuntime.Node ? null : Unmet(Engines(package), what) ?? Unmet(alsoNeeds, what);
 
     /// <summary>The Node.js a package's package.json says it needs; null where it says none or does not read.</summary>
@@ -145,15 +145,15 @@ public sealed partial record NodeRuntime(string? Path, Version? Version, string?
     }
 
     /// <summary>Why this Node.js is outside the range <paramref name="needs"/>, or null where it is in it or either is unknown.</summary>
-    private string? Unmet(string? needs, string what)
+    private Words? Unmet(string? needs, Words what)
     {
         if (needs is null || Version is not { } version || NpmRange.Meets(version, needs))
         {
             return null;
         }
-        string wanted = Least().Match(needs) is { Success: true } least && least.Value.Trim() == needs.Trim() && Version.TryParse(Padded(least.Groups[1].Value), out Version? minimum)
-            ? $"{minimum} or later" : needs.Trim();
-        return $"{what} needs Node.js {wanted}, and {Path} is {version}: update it, or name a later one in {SettingsPlace}";
+        Words wanted = Least().Match(needs) is { Success: true } least && least.Value.Trim() == needs.Trim() && Version.TryParse(Padded(least.Groups[1].Value), out Version? minimum)
+            ? WebWords.OrLater(minimum.ToString()) : Words.Verbatim(needs.Trim());
+        return WebWords.NeedsNode(what, wanted, Path ?? string.Empty, version.ToString(), SettingsPlace);
     }
 
     private static string Padded(string version) => version.Count(c => c == '.') switch

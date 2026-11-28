@@ -70,17 +70,17 @@ public static partial class ComposeRename
     /// <summary>Why a name cannot be the new one: not a name Compose takes (letters, digits, '.', '_' and '-', as its schema
     /// has every name), or one the file declaring it, or the one Compose reads with that, declares of its kind already
     /// (<paramref name="texts"/> reads a file as the editor has it, else the disk's); null when it can be.</summary>
-    public static string? Problem(ComposeRenaming renaming, string name, Func<string, string> texts)
+    public static Words? Problem(ComposeRenaming renaming, string name, Func<string, string> texts)
     {
         if (!Valid().IsMatch(name))
         {
-            return name.Length == 0 ? $"A {renaming.Kind}'s name is not empty" : $"A {renaming.Kind}'s name has only letters, digits, dots, dashes and underscores";
+            return name.Length == 0 ? WebWords.NameNotEmpty(renaming.Kind) : WebWords.NameCharacters(renaming.Kind);
         }
         foreach (string file in Model(renaming))
         {
             if (name != renaming.Name && ComposeText.Of(texts(file)).At([renaming.Key, name]) is not null)
             {
-                return $"{Path.GetFileName(file)} has a {renaming.Kind} named {name} already";
+                return WebWords.NamedAlready(Path.GetFileName(file), renaming.Kind, name);
             }
         }
         return null;

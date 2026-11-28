@@ -380,12 +380,12 @@ public sealed partial class BuildRunController
         work.Say(LaunchWords.ReadingPackage(session.Configurations.NameOf(part)));
         string? configured = parts.Settings().NodeInterpreter;
         string? root = session.NodeFiles.Packages.FirstOrDefault(p => PathNames.Same(p.Manifest, part.Project))?.Root;
-        (NodePackage? package, NodeRuntime node, IReadOnlyList<string> needs) = await BackgroundWork.Run(async () =>
+        (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await BackgroundWork.Run(async () =>
         {
             NodePackage? read = NodeProjects.Read(top, [part.Project]).FirstOrDefault();
             NodeRuntime found = await NodeRuntime.FindAsync(configured);
-            IReadOnlyList<string> asks = read is null ? [] : [.. ((string?[])[found.TooOldFor(read.Manifest, read.Name),
-                root is null ? null : found.TooOldFor(root, $"{Path.GetFileName(Path.GetDirectoryName(root))}'s workspace")]).OfType<string>().Distinct()];
+            IReadOnlyList<Words> asks = read is null ? [] : [.. ((Words?[])[found.TooOldFor(read.Manifest, read.Name),
+                root is null ? null : found.TooOldFor(root, Web.WebWords.PackageWorkspace(Path.GetFileName(Path.GetDirectoryName(root))!))]).OfType<Words>().Distinct()];
             return (read, found, asks);
         });
         if (package is null)
@@ -396,10 +396,10 @@ public sealed partial class BuildRunController
         {
             return (null, [], LaunchWords.NoScriptNamed(package.Name, part.Script));
         }
-        (ProcessStartInfo? start, string? problem) = part.Kind == RunPartKind.Install
+        (ProcessStartInfo? start, Words? problem) = part.Kind == RunPartKind.Install
             ? ScriptRuns.Install(package, node)
             : ScriptRuns.Start(package, part.Script, CommandLine.Split(part.Arguments), node);
-        return (start, [.. needs.Select(Words.Verbatim)], problem);
+        return (start, needs, problem);
     }
 
     /// <summary>What a run of several parts says once its programs have started: those debugged, each in a Debug tab, and

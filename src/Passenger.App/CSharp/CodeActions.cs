@@ -1179,7 +1179,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             IServerDocument? served = context.ServerOf(document);
             if (served is { Lsp: null })
             {
-                unready = context.WebOf(document) is not null && context.Web?.Invoke() is { } web ? web.Unready(what, document)
+                unready = context.WebOf(document) is not null && context.Web?.Invoke() is { } web ? web.Unready(what, document).Shown
                     : context.CSharp?.Unready(what, document);
             }
             return served?.Lsp;

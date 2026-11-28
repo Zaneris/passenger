@@ -873,7 +873,7 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
         private static async Task<string?> TooOldAsync()
         {
             NodeRuntime node = await NodeRuntime.FindAsync(null);
-            return node.Problem ?? node.TooOldFor(Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules", "eslint", "package.json"), "ESLint");
+            return (node.Problem ?? node.TooOldFor(Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules", "eslint", "package.json"), "ESLint"))?.English;
         }
 
         /// <summary>Skips a test where the tests' packages hold no build of a tool for this system (a folder under

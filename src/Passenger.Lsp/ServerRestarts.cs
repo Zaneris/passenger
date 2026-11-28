@@ -15,7 +15,7 @@ public sealed class ServerRestarts
     private readonly List<long> restarts = [];
 
     /// <summary>How often a server left stopped stopped: "4 times in 5 minutes".</summary>
-    public static string Often => $"{Numbers.Said(Limit + 1)} times in {Durations.Said(Window)}";
+    public static Words Often => LspWords.RestartsOften(Limit + 1, Durations.Words(Window));
 
     /// <summary>Whether a server lost now is started again, which counts as one of its restarts.</summary>
     public bool Again()
@@ -35,9 +35,9 @@ public sealed class ServerRestarts
 
     /// <summary>What the status bar says of a server lost (<paramref name="what"/>: "The C# language server ended") and
     /// started again.</summary>
-    public static string StartedAgain(string what) => $"{what}; starting it again";
+    public static Words StartedAgain(Words what) => LspWords.StartedAgain(what);
 
     /// <summary>Why a server lost was left stopped: "The C# language server ended 4 times in 5 minutes, so it was left
     /// stopped".</summary>
-    public static string LeftStopped(string what) => $"{what} {Often}, so it was left stopped";
+    public static Words LeftStopped(Words what) => LspWords.LeftStopped(what, Often);
 }

@@ -22,13 +22,13 @@ public sealed partial class BuildRunController
         string top = session.Folder ?? Path.GetDirectoryName(chosen.Project)!;
         string? configured = parts.Settings().NodeInterpreter;
         string? root = session.NodeFiles.Packages.FirstOrDefault(p => PathNames.Same(p.Manifest, chosen.Project))?.Root;
-        (NodePackage? package, NodeRuntime node, IReadOnlyList<string> notes) = await BackgroundWork.Run(async () =>
+        (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> notes) = await BackgroundWork.Run(async () =>
         {
             NodePackage? read = NodeProjects.Read(top, [chosen.Project]).FirstOrDefault();
             NodeRuntime found = await NodeRuntime.FindAsync(configured);
             // What the package, or its workspace's root, asks of Node.js that this one is not: said first, the script run as its manager runs it.
-            IReadOnlyList<string> needs = read is null ? [] : [.. ((string?[])[found.TooOldFor(read.Manifest, read.Name),
-                root is null ? null : found.TooOldFor(root, $"{Path.GetFileName(Path.GetDirectoryName(root))}'s workspace")]).OfType<string>().Distinct()];
+            IReadOnlyList<Words> needs = read is null ? [] : [.. ((Words?[])[found.TooOldFor(read.Manifest, read.Name),
+                root is null ? null : found.TooOldFor(root, Web.WebWords.PackageWorkspace(Path.GetFileName(Path.GetDirectoryName(root))!))]).OfType<Words>().Distinct()];
             return (read, found, needs);
         });
         if (work.Stopping.IsCancellationRequested)
@@ -44,7 +44,7 @@ public sealed partial class BuildRunController
             return Said(LaunchWords.CannotRun(chosen.Name, LaunchWords.NoScriptNamed(package.Name, chosen.Script)));
         }
         IReadOnlyList<string> extra = CommandLine.Split(arguments ?? chosen.Arguments);
-        (System.Diagnostics.ProcessStartInfo? start, string? problem) = ScriptRuns.Start(package, chosen.Script, extra, node);
+        (System.Diagnostics.ProcessStartInfo? start, Words? problem) = ScriptRuns.Start(package, chosen.Script, extra, node);
         if (start is null)
         {
             return Said(problem!);
@@ -66,9 +66,9 @@ public sealed partial class BuildRunController
         session.InTerminal = null;
         parts.Views.Run.SetRunning(true);
         parts.Dock.Show(ToolWindowIds.Run);
-        foreach (string note in notes)
+        foreach (Words note in notes)
         {
-            parts.Views.Run.Append($"{note}\n");
+            parts.Views.Run.Append($"{note.English}\n");
         }
         Running(work, running);
         return Started(await session.Runner.StartAsync(start, variables));

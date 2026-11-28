@@ -154,7 +154,7 @@ public static partial class ComposeDeclarations
         string env = Path.Combine(folder, ".env");
         if (SetIn(env, name, texts) is { } set)
         {
-            return new ComposeAnswer([new ComposePlace(PathNames.Canonical(env), set, $"{name} in .env")], null, $"The variable {name}");
+            return new ComposeAnswer([new ComposePlace(PathNames.Canonical(env), set, WebWords.VariableInEnv(name).Shown)], null, WebWords.TheVariable(name));
         }
         IEnumerable<DocumentSymbol> services = outline.FirstOrDefault(s => s.Name == "services")?.Children ?? [];
         foreach (DocumentSymbol service in services.OrderBy(s => chain.Count > 1 && chain[1] == s ? 0 : 1))
@@ -167,12 +167,11 @@ public static partial class ComposeDeclarations
             {
                 if (SetIn(Path.GetFullPath(Path.Combine(folder, file)), name, texts) is not null)
                 {
-                    return ComposeAnswer.None($"{name} is not set for Compose: {file} sets it in the {service.Name} service's container, while Compose "
-                        + "fills in the file's own variables from the .env beside it and the environment it runs in");
+                    return ComposeAnswer.None(WebWords.NotSetForCompose(name, file, service.Name));
                 }
             }
         }
-        return ComposeAnswer.None($"{name} is not set in the .env beside the file: Compose takes it from the environment it runs in");
+        return ComposeAnswer.None(WebWords.NotSetInEnv(name));
     }
 
     /// <summary>Where an env file sets a variable, or null when it does not (or is not there).</summary>
@@ -221,8 +220,8 @@ public static partial class ComposeDeclarations
     {
         string full = Path.GetFullPath(Path.Combine(folder, relative));
         return System.IO.File.Exists(full)
-            ? new ComposeAnswer([new ComposePlace(PathNames.Canonical(full), new TextPosition(0, 0), Path.GetFileName(full))], null, relative)
-            : ComposeAnswer.None($"{relative} is not there: there is no {full}");
+            ? new ComposeAnswer([new ComposePlace(PathNames.Canonical(full), new TextPosition(0, 0), Path.GetFileName(full))], null, Words.Verbatim(relative))
+            : ComposeAnswer.None(WebWords.NotThereNo(relative, full));
     }
 
     /// <summary>A service of this file, by its name under services.</summary>
@@ -233,8 +232,8 @@ public static partial class ComposeDeclarations
             return ComposeAnswer.None(Refusals.NoDeclaration);
         }
         return outline.FirstOrDefault(s => s.Name == "services")?.Children?.FirstOrDefault(s => s.Name == name) is { } service
-            ? new ComposeAnswer([Here(lines, service, $"The service {name}")], null, $"The service {name}")
-            : ComposeAnswer.None($"There is no service {name} in this file");
+            ? new ComposeAnswer([Here(lines, service, WebWords.TheService(name).Shown)], null, WebWords.TheService(name))
+            : ComposeAnswer.None(WebWords.NoServiceHere(name));
     }
 
     /// <summary>A volume, network, config or secret declared at the file's top.</summary>
@@ -246,8 +245,8 @@ public static partial class ComposeDeclarations
         }
         string what = kind[..^1];
         return outline.FirstOrDefault(s => s.Name == kind)?.Children?.FirstOrDefault(s => s.Name == name) is { } declared
-            ? new ComposeAnswer([Here(lines, declared, $"The {what} {name}")], null, $"The {what} {name}")
-            : ComposeAnswer.None($"The {what} {name} is not declared under the file's {kind}");
+            ? new ComposeAnswer([Here(lines, declared, WebWords.TheDeclared(what, name).Shown)], null, WebWords.TheDeclared(what, name))
+            : ComposeAnswer.None(WebWords.NotDeclaredUnder(what, name, kind));
     }
 
     /// <summary>The place of a key of the file itself, at its name.</summary>
@@ -284,11 +283,11 @@ public static partial class ComposeDeclarations
         string other = Path.GetFullPath(Path.Combine(folder, file));
         if (texts(other) is not { } read)
         {
-            return ComposeAnswer.None($"{file} is not there: there is no {other}");
+            return ComposeAnswer.None(WebWords.NotThereNo(file, other));
         }
         return ServiceIn(read, service) is { } position
-            ? new ComposeAnswer([new ComposePlace(PathNames.Canonical(other), position, $"The service {service} in {file}")], null, $"The service {service}")
-            : ComposeAnswer.None($"There is no service {service} in {file}");
+            ? new ComposeAnswer([new ComposePlace(PathNames.Canonical(other), position, WebWords.ServiceInFile(service ?? string.Empty, file).Shown)], null, WebWords.TheService(service ?? string.Empty))
+            : ComposeAnswer.None(WebWords.NoServiceIn(service ?? string.Empty, file));
     }
 
     /// <summary>A service's name in another compose file, read as the file is written (<see cref="ComposeText"/>): the first
@@ -304,25 +303,25 @@ public static partial class ComposeDeclarations
         string context = build.Children is { Count: > 0 } parts ? parts.FirstOrDefault(p => p.Name == "context")?.Detail ?? "." : build.Detail ?? ".";
         if (build.Children?.Any(p => p.Name == "dockerfile_inline") == true)
         {
-            return ComposeAnswer.None("The build's Dockerfile is written inline, in this file");
+            return ComposeAnswer.None(WebWords.DockerfileInline);
         }
         if (context.Contains("://", StringComparison.Ordinal) || context.StartsWith("git@", StringComparison.Ordinal))
         {
-            return ComposeAnswer.None($"The build's context is a repository ({context}), not a folder here");
+            return ComposeAnswer.None(WebWords.ContextRepository(context));
         }
         string named = build.Children?.FirstOrDefault(p => p.Name == "dockerfile")?.Detail ?? "Dockerfile";
         string root = Path.GetFullPath(Path.Combine(folder, context));
         string dockerfile = Path.GetFullPath(Path.Combine(root, named));
         if (texts(dockerfile) is not { } read)
         {
-            return ComposeAnswer.None($"The build's Dockerfile is not there: there is no {dockerfile}");
+            return ComposeAnswer.None(WebWords.DockerfileNotThere(dockerfile));
         }
         List<ComposePlace> found = [new ComposePlace(PathNames.Canonical(dockerfile), new TextPosition(0, 0), Path.GetFileName(dockerfile))];
         if (Built(read, root, projects) is { } project)
         {
             found.Add(new ComposePlace(project, new TextPosition(0, 0), Path.GetFileName(project)));
         }
-        return new ComposeAnswer(found, null, "The build's Dockerfile");
+        return new ComposeAnswer(found, null, WebWords.TheBuildsDockerfile);
     }
 
     /// <summary>The project a Dockerfile builds: the one whose assembly the final stage's ENTRYPOINT runs with dotnet (its
@@ -360,9 +359,9 @@ public static partial class ComposeDeclarations
     {
         if (ImageReference.Parse(image).Page is not { } page)
         {
-            return ComposeAnswer.None($"{image} names its registry through a variable, so it has no page to go to");
+            return ComposeAnswer.None(WebWords.RegistryByVariable(image));
         }
-        return new ComposeAnswer([], page, $"The image {image}");
+        return new ComposeAnswer([], page, WebWords.TheImage(image));
     }
 
     [GeneratedRegex(@"\$\{(?<braced>[A-Za-z_][A-Za-z0-9_]*)[^}]*\}|\$(?<bare>[A-Za-z_][A-Za-z0-9_]*)")]

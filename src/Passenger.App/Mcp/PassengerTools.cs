@@ -426,10 +426,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 if (Languages.Language.ForPath(marked.Path) != Languages.Language.Dockerfile && !global::Passenger.App.Containers.ComposeFiles.IsCompose(marked.Path))
                 {
                     // A web file whose server cannot start has no checks: none found would read as none there.
-                    throw new InvalidOperationException(web.Unready("Its diagnostics", marked));
+                    throw new InvalidOperationException(web.Unready("Its diagnostics", marked).English);
                 }
                 // A Dockerfile's or compose file's container engine checks it without the server: its findings, and a word that the server's are missing.
-                missing.Add(new Finding("info", null, web.Unready("Checking it beyond the container engine", marked), Relative(marked.Path), 1, 1));
+                missing.Add(new Finding("info", null, web.Unready("Checking it beyond the container engine", marked).English, Relative(marked.Path), 1, 1));
             }
             TextSnapshot text = marked.Text.Snapshot;
             return (IReadOnlyList<Finding>)[.. marked.Markers.Where(m => m.Kind is not MarkerKind.Unnecessary).Select(m =>
@@ -1077,7 +1077,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 await AspireMarked(served, cancel);
                 IReadOnlyList<LintFix> linted = await LintFixes(served, offset, cancel);
                 listed = [.. (await window.Assist.OwnFixesAsync(served.Document, offset)).Select(f => (f.Title.English, $"{f.Title.English} [quickfix]")),
-                    .. linted.Select(f => (f.Title, f.Action.Kind is { Length: > 0 } kind ? $"{f.Title} [{kind}]" : f.Title)),
+                    .. linted.Select(f => (f.Title.English, f.Action.Kind is { Length: > 0 } kind ? $"{f.Title.English} [{kind}]" : f.Title.English)),
                     .. (await Actions((ServerServed)served, line, column, endLine, endColumn)).Select(a => (a.Title, Described(a, all: title is not null)))];
                 break;
         }
@@ -1143,7 +1143,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return await ApplyOwnFix(served.Document, own, patience, name);
         }
         IReadOnlyList<LintFix> linted = await LintFixes(served, offset, cancel);
-        if (linted.FirstOrDefault(f => f.Title == title) is { } lint)
+        if (linted.FirstOrDefault(f => f.Title.English == title) is { } lint)
         {
             return await ApplyLintFix(server, lint);
         }
@@ -1153,7 +1153,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<CodeAction> actions = await Actions(server, line, column, endLine, endColumn);
         CodeAction chosen = actions.FirstOrDefault(a => a.Title == title)
             ?? throw new InvalidOperationException($"No action '{title}' here; there are: {string.Join("; ",
-                [.. window.Assist.OwnFixes(served.Document, offset).Select(f => f.Title.English), .. linted.Select(f => f.Title), .. actions.Select(a => a.Title)])}");
+                [.. window.Assist.OwnFixes(served.Document, offset).Select(f => f.Title.English), .. linted.Select(f => f.Title.English), .. actions.Select(a => a.Title)])}");
         IReadOnlyList<ActionChoice> choices = ClientCommands.Choices(chosen);
         string? scope = null;
         if (choices.Count > 0)

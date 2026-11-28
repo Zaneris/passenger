@@ -42,7 +42,7 @@ internal sealed class NodeServer
     public required Func<NodeRuntime, ServerStart> Command { get; init; }
 
     /// <summary>Why it cannot run on the runtime found (one lacking what Passenger's part of it needs), null where it can.</summary>
-    public Func<NodeRuntime, string?>? Refused { get; init; }
+    public Func<NodeRuntime, Words?>? Refused { get; init; }
 
     /// <summary>How a server that runs on no Node.js starts, in place of <see cref="Command"/>: made on the UI thread as its
     /// start begins, then run off it to the server connected and initialized; a <see cref="Godot.GodotScripts.Unavailable"/>
@@ -50,7 +50,7 @@ internal sealed class NodeServer
     public Func<Func<CancellationToken, Task<LanguageSession>>>? Elsewhere { get; init; }
 
     /// <summary>Why this build cannot run it (a script missing from the app's folder), null when it can.</summary>
-    public Func<string?>? Missing { get; init; }
+    public Func<Words?>? Missing { get; init; }
 
     /// <summary>What it is told once it has started, before any file.</summary>
     public Func<LanguageServer, Task>? Configure { get; init; }
@@ -76,7 +76,7 @@ internal sealed class NodeServer
 
     /// <summary>It ended (as it started too) or stopped answering, as the status bar says it ("The TypeScript language
     /// server ended").</summary>
-    public Action<string>? Lost { get; init; }
+    public Action<Words>? Lost { get; init; }
 
     public LanguageSession? Session { get; private set; }
 
@@ -86,13 +86,13 @@ internal sealed class NodeServer
     public NodeRuntime? Runtime { get; private set; }
 
     /// <summary>Why it cannot run, null while it can.</summary>
-    public string? Problem { get; private set; }
+    public Words? Problem { get; private set; }
 
     /// <summary>Whether it cannot run for want of a runtime that runs at all, which every web server lacks alike.</summary>
     public bool WithoutRuntime { get; private set; }
 
     /// <summary>What the status bar says of it while it cannot answer: starting, ready, or why not in a few words.</summary>
-    public string State { get; private set; } = string.Empty;
+    public Words State { get; private set; } = Words.Verbatim(string.Empty);
 
     /// <summary>Whether it was left stopped (<see cref="Stop"/>) rather than unable to run: a start at a person's word may
     /// run it.</summary>
@@ -102,7 +102,7 @@ internal sealed class NodeServer
     {
         CancellationTokenSource started = new();
         cancel = started;
-        State = "starting…";
+        State = WebWords.Starting;
         BackgroundWork.Begin();
         Task<LanguageSession?> start = StartAsync(started.Token);
         // One that could not start said so before it returned, its end already past.
@@ -110,10 +110,10 @@ internal sealed class NodeServer
     }
 
     /// <summary>Left stopped without a start, for the reason given.</summary>
-    public void Stop(string problem)
+    public void Stop(Words problem)
     {
         Problem = problem;
-        State = "language server stopped";
+        State = WebWords.ServerStopped;
         LeftStopped = true;
     }
 
@@ -132,13 +132,13 @@ internal sealed class NodeServer
                 }
                 catch (Godot.GodotScripts.Unavailable unavailable)
                 {
-                    Fail(unavailable.Why.Shown, unavailable.Label.Shown);
+                    Fail(unavailable.Why, unavailable.Label);
                     return null;
                 }
                 catch (Godot.GodotScripts.Unstarted)
                 {
                     // Nothing to start yet: its files are Passenger's own reading's until one is asked for, which starts it then.
-                    State = "Passenger's own reading";
+                    State = WebWords.OwnReading;
                     Unasked?.Invoke();
                     return null;
                 }
@@ -153,7 +153,7 @@ internal sealed class NodeServer
                 }
                 Hear(own);
                 Session = own;
-                State = $"{Name} ready";
+                State = WebWords.Ready(Name);
                 IdeErrors.Write($"{Name} language server ({(own.Server.ProcessId == 0 ? "the person's editor" : $"process {own.Server.ProcessId}")}) started for {folder} "
                     + $"in {Durations.Said(Stopwatch.GetElapsedTime(began))}");
                 Started?.Invoke(own);
@@ -167,22 +167,22 @@ internal sealed class NodeServer
             if (runtime.Problem is { } none)
             {
                 WithoutRuntime = true;
-                Fail(none, runtime.Path is null || !File.Exists(runtime.Path) ? $"no {runtime.Name}" : $"{runtime.Name} could not run");
+                Fail(none, runtime.Path is null || !File.Exists(runtime.Path) ? WebWords.NoRuntime(runtime.Name) : WebWords.RuntimeCouldNotRun(runtime.Name));
                 return null;
             }
-            if (runtime.TooOldFor(Package, $"the {Name} language server", PreloadNeeds) is { } old)
+            if (runtime.TooOldFor(Package, WebWords.TheLanguageServer(Name), PreloadNeeds) is { } old)
             {
-                Fail(old, "Node.js too old");
+                Fail(old, WebWords.NodeTooOld);
                 return null;
             }
             if (Refused?.Invoke(runtime) is { } refused)
             {
-                Fail(refused, $"not on {runtime.Name}");
+                Fail(refused, WebWords.NotOnRuntime(runtime.Name));
                 return null;
             }
             if (Missing?.Invoke() is { } missing)
             {
-                Fail(missing, "language server missing");
+                Fail(missing, WebWords.ServerMissing);
                 return null;
             }
             ServerStart start = Command(runtime);
@@ -215,7 +215,7 @@ internal sealed class NodeServer
             Hear(started);
             Session = started;
             Runtime = runtime;
-            State = $"{Name} ready";
+            State = WebWords.Ready(Name);
             IdeErrors.Write($"{Name} language server (process {started.Server.ProcessId}) started for {folder} on {runtime.Name} {runtime.Version} in {Durations.Said(Stopwatch.GetElapsedTime(began))}");
             Started?.Invoke(started);
             return started;
@@ -227,14 +227,13 @@ internal sealed class NodeServer
         catch (LanguageServerFailed failed) when (failed.Ended)
         {
             IdeErrors.Write($"The {Name} language server ended as it started for {folder}: {failed}");
-            Lost?.Invoke($"The {Name} language server ended as it started");
+            Lost?.Invoke(WebWords.EndedAsItStarted(Name));
             return null;
         }
         catch (Exception error)
         {
-            string why = error is LanguageServerFailed failed ? failed.Reason : error.Message;
             IdeErrors.Write($"The {Name} language server could not start for {folder}: {error}");
-            Fail($"its language server could not start: {why}", "language server could not start");
+            Fail(WebWords.CouldNotStartBecause(RefusedException.Of(error)), WebWords.ServerCouldNotStart);
             return null;
         }
         finally
@@ -244,7 +243,7 @@ internal sealed class NodeServer
         }
     }
 
-    private void Fail(string problem, string label)
+    private void Fail(Words problem, Words label)
     {
         Problem = problem;
         State = label;
@@ -280,7 +279,7 @@ internal sealed class NodeServer
             if (!ended && Session == started)
             {
                 IdeErrors.Write($"The {Name} language server (process {server.ProcessId}) ended: {why}");
-                Lost?.Invoke($"The {Name} language server ended");
+                Lost?.Invoke(WebWords.ServerEnded(Name));
             }
         });
         server.Exited += (_, why) => Lose(why);
@@ -295,7 +294,7 @@ internal sealed class NodeServer
             {
                 IdeErrors.Write($"The {Name} language server (process {server.ProcessId}) is not responding: {why}");
                 server.Kill();
-                Lost?.Invoke($"{Name} server not responding");
+                Lost?.Invoke(WebWords.ServerNotResponding(Name));
             }
         });
     }

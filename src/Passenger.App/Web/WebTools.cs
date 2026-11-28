@@ -173,20 +173,20 @@ public sealed class WebTool
     {
         if (this != Eslint)
         {
-            return new LintFix($"{Name}: {action.Title}", action, null, from);
+            return new LintFix(WebWords.ToolTitled(Name, action.Title), action, null, from);
         }
         string? rule = action.Command?.Arguments is [JsonElement first, ..] ? JsonMembers.Text(first, "ruleId") : null;
-        string title = action.Command?.Command switch
+        Words title = action.Command?.Command switch
         {
-            "eslint.applySingleFix" when rule is not null => $"ESLint: Fix '{rule}'",
-            "eslint.applyAllFixes" => "ESLint: Fix current file",
-            "eslint.applyDisableLine" when rule is not null => $"ESLint: Suppress '{rule}' for current line",
-            "eslint.applyDisableFile" when rule is not null => $"ESLint: Suppress '{rule}' for current file",
-            "eslint.openRuleDoc" when rule is not null => $"ESLint: Show documentation for '{rule}'",
+            "eslint.applySingleFix" when rule is not null => WebWords.EslintFixRule(rule),
+            "eslint.applyAllFixes" => WebWords.ToolFixFile(Name),
+            "eslint.applyDisableLine" when rule is not null => WebWords.EslintSuppressLine(rule),
+            "eslint.applyDisableFile" when rule is not null => WebWords.EslintSuppressFile(rule),
+            "eslint.openRuleDoc" when rule is not null => WebWords.EslintRuleDoc(rule),
             // Its rule is in its title alone ("Fix all prefer-const problems").
             "eslint.applySameFixes" when action.Title.StartsWith("Fix all ", StringComparison.Ordinal) && action.Title.EndsWith(" problems", StringComparison.Ordinal)
-                => $"ESLint: Fix all '{action.Title["Fix all ".Length..^" problems".Length]}' problems",
-            _ => $"ESLint: {action.Title}",
+                => WebWords.EslintFixAll(action.Title["Fix all ".Length..^" problems".Length]),
+            _ => WebWords.ToolTitled(Name, action.Title),
         };
         return new LintFix(title, action, rule, from);
     }
@@ -209,7 +209,7 @@ public sealed class WebTool
 
 /// <summary>One of a linter's fixes, named as the editor lists it ("ESLint: Fix 'prefer-const'", "Biome: Apply unsafe fix
 /// for noDebugger"), with the server's code action that makes it and the file's share of the tool it came from.</summary>
-public sealed record LintFix(string Title, CodeAction Action, string? Rule, ToolDocument From)
+public sealed record LintFix(Words Title, CodeAction Action, string? Rule, ToolDocument From)
 {
     /// <summary>A rule's page to open rather than an edit to make.</summary>
     public bool OpensDocumentation => Action.Command?.Command == "eslint.openRuleDoc";

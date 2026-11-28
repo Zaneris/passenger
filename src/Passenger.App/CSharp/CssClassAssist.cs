@@ -122,7 +122,7 @@ internal sealed class CssClassAssist(AssistContext context, CodeCompletion compl
             return (defined, null);
         }
         string none = $"No stylesheet the page links defines the class {name}";
-        return ([], classes.Unread.Count > 0 ? $"{none}; {classes.Unread[0]}" : none);
+        return ([], classes.Unread.Count > 0 ? $"{none}; {classes.Unread[0].English}" : none);
     }
 
     /// <summary>A rule's selector as written, its whitespace one space.</summary>

@@ -36,7 +36,7 @@ public enum WebServerKind
 
 /// <summary>A web language server lost, as the status bar says it, with what starts it again when it was left stopped for
 /// ending too often; null when it was started again at once.</summary>
-public sealed record WebServerLost(string Said, Action? StartAgain);
+public sealed record WebServerLost(Words Said, Action? StartAgain);
 
 /// <summary>JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles, YAML and GDScript for the open folder: each kind's
 /// language server (the npm packages carried under <c>web/</c>, run through ChildProcesses on the runtime its lockfile
@@ -129,7 +129,7 @@ public sealed class WebLanguages : IAsyncDisposable
     public event EventHandler<WebServerLost>? Stopped;
 
     /// <summary>Something else for the status bar: ESLint's word on a file, an install's end. Raised on the UI thread.</summary>
-    public event EventHandler<string>? Message;
+    public event EventHandler<Words>? Message;
 
     public JsonSchemas Schemas { get; }
 
@@ -390,8 +390,8 @@ public sealed class WebLanguages : IAsyncDisposable
         if (ServerOf(document) is { Problem: { } problem } server)
         {
             ServerPlace place = PlaceOf(features);
-            document.Notice = Notice(Language.ForPath(document.Path), problem);
-            document.NoticeAction = server.LeftStopped ? new NoticeAction("Start it again", () => StartAgain(place)) : null;
+            document.Notice = Notice(Language.ForPath(document.Path), problem).Shown;
+            document.NoticeAction = server.LeftStopped ? new NoticeAction(WebWords.StartItAgain.Shown, () => StartAgain(place)) : null;
             return;
         }
         List<string> tools = [];
@@ -422,15 +422,15 @@ public sealed class WebLanguages : IAsyncDisposable
         string install = $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
         if (installing.Contains(where))
         {
-            document.Notice = $"Running {install} in {Shown(where)}…";
+            document.Notice = WebWords.RunningInstall(install, Shown(where)).Shown;
             document.NoticeAction = null;
             return;
         }
         string holder = YarnPnp.ManifestFor(where) is null ? "node_modules" : YarnPnp.ManifestName;
-        document.Notice = tools.Count == 1
-            ? $"{tools[0]} is not installed: {Shown(manifest)} lists {packages[0]}, which is not in {holder}."
-            : $"{Plural.Listed(tools)} are not installed: {Shown(manifest)} lists {Plural.Listed(packages)}, which are not in {holder}.";
-        document.NoticeAction = new NoticeAction($"Run '{install}'", () => IdeErrors.Observe(InstallAsync(where)));
+        document.Notice = (tools.Count == 1
+            ? WebWords.ToolNotInstalled(tools[0], Shown(manifest), packages[0], holder)
+            : WebWords.ToolsNotInstalled(Plural.Listed(Words.Names(tools)), Shown(manifest), Plural.Listed(Words.Names(packages)), holder)).Shown;
+        document.NoticeAction = new NoticeAction(WebWords.RunInstall(install).Shown, () => IdeErrors.Observe(InstallAsync(where)));
     }
 
     /// <summary>The package manager that installs a package's folder, as its lockfile or packageManager field says.</summary>
@@ -511,33 +511,33 @@ public sealed class WebLanguages : IAsyncDisposable
         }
         AnnounceAll();
         string install = $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
-        Message?.Invoke(this, $"Running {install} in {Shown(where)}…");
+        Message?.Invoke(this, WebWords.RunningInstall(install, Shown(where)));
         try
         {
             string? asked = configured;
             (NodePackage? package, NodeRuntime node) = await BackgroundWork.Run(async () => (PackageIn(where), await NodeRuntime.FindAsync(asked)));
             if (package is null)
             {
-                Message?.Invoke(this, $"{install} cannot run: {Shown(Path.Combine(where, NodeProjects.ManifestName))} does not read as a package.json");
+                Message?.Invoke(this, WebWords.InstallUnreadManifest(install, Shown(Path.Combine(where, NodeProjects.ManifestName))));
                 return;
             }
-            (ProcessStartInfo? start, string? problem) = ScriptRuns.Install(package, node);
+            (ProcessStartInfo? start, Words? problem) = ScriptRuns.Install(package, node);
             if (start is null)
             {
-                Message?.Invoke(this, $"{install} cannot run: {problem}");
+                Message?.Invoke(this, WebWords.InstallCannotRun(install, problem!));
                 return;
             }
             ChildResult result = await BackgroundWork.Run(() => ChildProcesses.RunAsync(start, cancel: ending.Token), ending.Token);
             if (result.Succeeded)
             {
-                Message?.Invoke(this, $"{install} finished in {Shown(where)}");
+                Message?.Invoke(this, WebWords.InstallFinished(install, Shown(where)));
             }
             else
             {
                 IdeErrors.Write($"{install} in {where} failed with {ExitCodes.Said(result.ExitCode)}:\n{result.Error}{result.Output}");
-                string said = (result.Error + "\n" + result.Output).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .FirstOrDefault(l => l.Contains("error", StringComparison.OrdinalIgnoreCase)) ?? "the IDE's log has what it said";
-                Message?.Invoke(this, $"{install} failed in {Shown(where)} ({ExitCodes.Said(result.ExitCode)}): {said}");
+                Words said = (result.Error + "\n" + result.Output).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .FirstOrDefault(l => l.Contains("error", StringComparison.OrdinalIgnoreCase)) is { } error ? Words.Verbatim(error) : WebWords.LogHasIt;
+                Message?.Invoke(this, WebWords.InstallFailed(install, Shown(where), ExitCodes.Words(result.ExitCode), said));
             }
         }
         catch (OperationCanceledException)
@@ -546,7 +546,7 @@ public sealed class WebLanguages : IAsyncDisposable
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            Message?.Invoke(this, $"{install} could not run in {Shown(where)}: {error.Message}");
+            Message?.Invoke(this, WebWords.InstallCouldNotRun(install, Shown(where), RefusedException.Of(error)));
         }
         finally
         {
@@ -568,23 +568,28 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>What the status bar says of a file's server while it cannot answer (starting, no Node.js); null once it can.</summary>
-    public string? StateOf(OpenDocument document) => ServerOf(document) is { Session: null } server ? server.State : null;
+    public string? StateOf(OpenDocument document) => ServerOf(document) is { Session: null } server ? server.State.Shown : null;
 
     /// <summary>What the status bar says of a file's running server worth saying: for a script, the TypeScript it runs,
     /// the project's own or, marked so, the one Passenger carries; null otherwise.</summary>
     public string? DetailOf(OpenDocument document) =>
         LanguageOf(document.Path) is { Kind: WebServerKind.TypeScript } && ServerOf(document)?.Session?.Server.TypeScript is { } typescript
-            ? $"TypeScript {typescript.Version}{(typescript.Source == "bundled" || !trusted || !ownTypeScript ? " (Passenger's)" : string.Empty)}"
+            ? typescript.Source == "bundled" || !trusted || !ownTypeScript ? WebWords.TypeScriptCarried(typescript.Version).Shown : $"TypeScript {typescript.Version}"
             : null;
 
     /// <summary>Whether a file's server cannot start (no Node.js, one too old, a server missing), so none will answer for it.</summary>
     public bool CannotStart(OpenDocument document) => ServerOf(document) is { Problem: not null };
 
     /// <summary>What the status bar says when a command (<paramref name="what"/>) asks a file's server before it can answer.</summary>
-    public string Unready(string what, OpenDocument document) =>
+    public Words Unready(Words what, OpenDocument document) =>
         LanguageOf(document.Path) is { } language
-            ? $"{what} needs the {Name(language.Kind)} language server: {ServerOf(document) switch { { Problem: { } problem } => problem, { State.Length: > 0 } server => $"it is {server.State}", _ => "it has not started" }}"
-            : $"{what} needs a language server, and none reads {document.Name}";
+            ? WebWords.NeedsServer(what, Name(language.Kind), ServerOf(document) switch
+            {
+                { Problem: { } problem } => problem,
+                { State.IsEmpty: false } server => WebWords.ServerIsState(server.State),
+                _ => WebWords.ServerNotStarted,
+            })
+            : WebWords.NeedsAnyServer(what, document.Name);
 
     /// <summary>The HTML server, started if it has not been (Razor's HTML asks it), once it can answer; null without a
     /// Node.js to run it, or once it has stopped. Called on any thread.</summary>
@@ -790,10 +795,10 @@ public sealed class WebLanguages : IAsyncDisposable
 
     /// <summary>Why a server cannot start that this build is to blame for: its package, or Passenger's preload for the
     /// Dockerfile or YAML server, is not beside the app.</summary>
-    private static string? Missing(WebServerKind kind) =>
+    private static Words? Missing(WebServerKind kind) =>
         kind == WebServerKind.GDScript ? null
-        : !File.Exists(Script(kind)) ? $"its language server is missing from the app's folder ({Script(kind)})"
-        : Preload(kind) is { } preload && !File.Exists(preload) ? $"Passenger's part of its language server is missing from the app's folder ({preload})"
+        : !File.Exists(Script(kind)) ? WebWords.ServerMissingFromApp(Script(kind))
+        : Preload(kind) is { } preload && !File.Exists(preload) ? WebWords.PartMissingFromApp(preload)
         : null;
 
     /// <summary>Passenger's preload a server runs with, null for none: the Dockerfile server's, which keeps it from Docker Hub
@@ -808,10 +813,8 @@ public sealed class WebLanguages : IAsyncDisposable
 
     /// <summary>Why a server cannot run on a runtime that runs its script: the YAML server's preload has its imports
     /// resolved through <c>module.registerHooks</c>, which Bun lacks.</summary>
-    private static string? Refused(WebServerKind kind, NodeRuntime node) =>
-        kind == WebServerKind.Yaml && node.Kind == ScriptRuntime.Bun
-            ? $"Passenger's part of the YAML language server needs Node.js's module.registerHooks, which Bun lacks: choose Node.js or Deno in {NodeRuntime.SettingsPlace}"
-            : null;
+    private static Words? Refused(WebServerKind kind, NodeRuntime node) =>
+        kind == WebServerKind.Yaml && node.Kind == ScriptRuntime.Bun ? WebWords.YamlNeedsHooks(NodeRuntime.SettingsPlace) : null;
 
     /// <summary>A server that cannot run: its files keep their colours and say why in their banner, the status bar in a
     /// few words.</summary>
@@ -836,8 +839,8 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>The banner over a file whose server cannot run, in the file's own language.</summary>
-    private static string Notice(Language language, string problem) =>
-        $"{(language == Language.Dockerfile ? "A Dockerfile" : language.Name)} has its colours only: {problem}.";
+    private static Words Notice(Language language, Words problem) =>
+        language == Language.Dockerfile ? WebWords.DockerfileColoursOnly(problem) : WebWords.ColoursOnly(language.Name, problem);
 
     /// <summary>The npm package a server is, whose package.json says which Node.js it needs.</summary>
     private static string Package(WebServerKind kind) => kind switch
@@ -1007,7 +1010,7 @@ public sealed class WebLanguages : IAsyncDisposable
 
     /// <summary>A server gone: started again with its files, unless servers in its place have gone too often to be worth it,
     /// when it is left stopped until a person starts it again (<see cref="StartAgain"/>).</summary>
-    private void Lost(ServerPlace place, NodeServer server, string what)
+    private void Lost(ServerPlace place, NodeServer server, Words what)
     {
         if (server.Restarts.Again())
         {
@@ -1015,7 +1018,7 @@ public sealed class WebLanguages : IAsyncDisposable
             Stopped?.Invoke(this, new WebServerLost(ServerRestarts.StartedAgain(what), null));
             return;
         }
-        Replace(place, server, stopped: $"its language server stopped {ServerRestarts.Often}");
+        Replace(place, server, stopped: WebWords.StoppedOften(ServerRestarts.Often));
         Stopped?.Invoke(this, new WebServerLost(ServerRestarts.LeftStopped(what), () => StartAgain(place)));
     }
 
@@ -1030,13 +1033,13 @@ public sealed class WebLanguages : IAsyncDisposable
         }
         server.Restarts.Forget();
         IdeErrors.Write($"The {Name(place.Kind)} language server is started again for {place.Project ?? folder}, as asked");
-        Message?.Invoke(this, $"Starting the {Name(place.Kind)} language server again");
+        Message?.Invoke(this, WebWords.StartingAgain(Name(place.Kind)));
         Replace(place, server);
     }
 
     /// <summary>Ends a server (or its start) and lets its files go, then gives them a new one: started, or left stopped for
     /// the reason given, which their banners say.</summary>
-    private void Replace(ServerPlace place, NodeServer server, string? stopped = null)
+    private void Replace(ServerPlace place, NodeServer server, Words? stopped = null)
     {
         IdeErrors.Observe(server.End());
         List<OpenDocument> open = Open(place);

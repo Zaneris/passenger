@@ -2406,10 +2406,10 @@ public sealed partial class CSharpService : IAsyncDisposable
         {
             IsStopped = true;
             SetState("C# stopped");
-            Stopped?.Invoke(this, ServerRestarts.LeftStopped(what));
+            Stopped?.Invoke(this, ServerRestarts.LeftStopped(what).Shown);
             return;
         }
-        Stopped?.Invoke(this, ServerRestarts.StartedAgain(what));
+        Stopped?.Invoke(this, ServerRestarts.StartedAgain(what).Shown);
         Start(restarting);
     }
 

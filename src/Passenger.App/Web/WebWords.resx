@@ -1,0 +1,467 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NodeNotFound" xml:space="preserve">
+    <value>Node.js was not found on the PATH: install it, or name it in {place}</value>
+    <comment>Why the web languages' servers, ESLint and Prettier cannot run; {place} is a place in Settings.</comment>
+  </data>
+  <data name="NodeNotFoundChosen" xml:space="preserve">
+    <value>The folder runs on Node.js, as {chosen} says, and Node.js was not found on the PATH: install it, or name it in {place}</value>
+    <comment>Why the web languages' servers cannot run; {chosen} is what chose the runtime (its package.json), {place} a place in Settings.</comment>
+  </data>
+  <data name="RuntimeNotFound" xml:space="preserve">
+    <value>{runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</value>
+    <comment>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {site} its web address, {place} a place in Settings.</comment>
+  </data>
+  <data name="RuntimeNotFoundChosen" xml:space="preserve">
+    <value>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</value>
+    <comment>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {site} its web address, {place} a place in Settings.</comment>
+  </data>
+  <data name="NoNodeAt" xml:space="preserve">
+    <value>there is no Node.js at {path}, which {place} names</value>
+    <comment>Why the web languages' servers cannot run; {place} is a place in Settings.</comment>
+  </data>
+  <data name="NoVersionSaid" xml:space="preserve">
+    <value>{path} did not say its version as {runtime} does ({ended})</value>
+    <comment>Why the web languages' servers cannot run; {runtime} is Node.js, Bun or Deno, {ended} how it ended (exit code 1).</comment>
+  </data>
+  <data name="CouldNotBeRun" xml:space="preserve">
+    <value>{path} could not be run: {why}</value>
+    <comment>Why the web languages' servers cannot run; {why} is the system's message.</comment>
+  </data>
+  <data name="NeedsNode" xml:space="preserve">
+    <value>{what} needs Node.js {wanted}, and {path} is {version}: update it, or name a later one in {place}</value>
+    <comment>Why a server, ESLint or a package's script cannot run; {what} is what needs it (the TypeScript language server), {wanted} the versions it needs (18.0.0 or later), {place} a place in Settings.</comment>
+  </data>
+  <data name="OrLater" xml:space="preserve">
+    <value>{version} or later</value>
+    <comment>The versions of Node.js a package needs, from the least.</comment>
+  </data>
+  <data name="TheLanguageServer" xml:space="preserve">
+    <value>the {name} language server</value>
+    <comment>What needs a later Node.js; {name} is the language's (TypeScript).</comment>
+  </data>
+  <data name="PackageWorkspace" xml:space="preserve">
+    <value>{name}'s workspace</value>
+    <comment>What needs a later Node.js: a package's workspace; {name} is its folder's name.</comment>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>starting…</value>
+    <comment>The status bar's few words of a web language's server while it starts.</comment>
+  </data>
+  <data name="ServerStopped" xml:space="preserve">
+    <value>language server stopped</value>
+    <comment>The status bar's few words of a web language's server left stopped.</comment>
+  </data>
+  <data name="OwnReading" xml:space="preserve">
+    <value>Passenger's own reading</value>
+    <comment>The status bar's few words of GDScript while no Godot serves it: Passenger reads the scripts itself.</comment>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>{name} ready</value>
+    <comment>The status bar's few words of a web language's server once it started; {name} is the language's (TypeScript).</comment>
+  </data>
+  <data name="NoRuntime" xml:space="preserve">
+    <value>no {runtime}</value>
+    <comment>The status bar's few words where a web language's server has no runtime; {runtime} is Node.js, Bun or Deno.</comment>
+  </data>
+  <data name="RuntimeCouldNotRun" xml:space="preserve">
+    <value>{runtime} could not run</value>
+    <comment>The status bar's few words where a web language's server's runtime could not run.</comment>
+  </data>
+  <data name="NodeTooOld" xml:space="preserve">
+    <value>Node.js too old</value>
+    <comment>The status bar's few words where a web language's server needs a later Node.js.</comment>
+  </data>
+  <data name="NotOnRuntime" xml:space="preserve">
+    <value>not on {runtime}</value>
+    <comment>The status bar's few words where a web language's server cannot run on the runtime chosen (Bun).</comment>
+  </data>
+  <data name="ServerMissing" xml:space="preserve">
+    <value>language server missing</value>
+    <comment>The status bar's few words where a web language's server is missing from the app.</comment>
+  </data>
+  <data name="ServerCouldNotStart" xml:space="preserve">
+    <value>language server could not start</value>
+    <comment>The status bar's few words where a web language's server could not start.</comment>
+  </data>
+  <data name="CouldNotStartBecause" xml:space="preserve">
+    <value>its language server could not start: {why}</value>
+    <comment>Why a web file has its colours only, after its language (A TypeScript file has its colours only: …).</comment>
+  </data>
+  <data name="ServerEnded" xml:space="preserve">
+    <value>The {name} language server ended</value>
+    <comment>The status bar where a web language's server ended; {name} is the language's.</comment>
+  </data>
+  <data name="EndedAsItStarted" xml:space="preserve">
+    <value>The {name} language server ended as it started</value>
+    <comment>The status bar where a web language's server ended as it started; {name} is the language's.</comment>
+  </data>
+  <data name="ServerNotResponding" xml:space="preserve">
+    <value>{name} server not responding</value>
+    <comment>The status bar where a web language's server stopped answering; {name} is the language's.</comment>
+  </data>
+  <data name="StoppedOften" xml:space="preserve">
+    <value>its language server stopped {often}</value>
+    <comment>Why a web file has its colours only; {often} is how often (4 times in 5 minutes).</comment>
+  </data>
+  <data name="ToolStoppedOften" xml:space="preserve">
+    <value>it stopped {often}</value>
+    <comment>Why a linter's or formatter's server was left stopped; {often} is how often (4 times in 5 minutes).</comment>
+  </data>
+  <data name="RunningInstall" xml:space="preserve">
+    <value>Running {install} in {folder}…</value>
+    <comment>The status bar and a file's banner while a package manager installs a folder's packages; {install} is the command (npm install).</comment>
+  </data>
+  <data name="InstallUnreadManifest" xml:space="preserve">
+    <value>{install} cannot run: {manifest} does not read as a package.json</value>
+    <comment>The status bar where a package manager's install cannot run; {install} is the command, {manifest} the file.</comment>
+  </data>
+  <data name="InstallCannotRun" xml:space="preserve">
+    <value>{install} cannot run: {why}</value>
+    <comment>The status bar where a package manager's install cannot run; {install} is the command.</comment>
+  </data>
+  <data name="InstallFinished" xml:space="preserve">
+    <value>{install} finished in {folder}</value>
+    <comment>The status bar once a package manager's install finished; {install} is the command.</comment>
+  </data>
+  <data name="InstallFailed" xml:space="preserve">
+    <value>{install} failed in {folder} ({ended}): {said}</value>
+    <comment>The status bar where a package manager's install failed; {install} is the command, {ended} how it ended (exit code 1), {said} its first error.</comment>
+  </data>
+  <data name="LogHasIt" xml:space="preserve">
+    <value>the IDE's log has what it said</value>
+    <comment>In place of what a failed program said, where it said no error.</comment>
+  </data>
+  <data name="InstallCouldNotRun" xml:space="preserve">
+    <value>{install} could not run in {folder}: {why}</value>
+    <comment>The status bar where a package manager's install could not start; {install} is the command, {why} the system's message.</comment>
+  </data>
+  <data name="StartingAgain" xml:space="preserve">
+    <value>Starting the {name} language server again</value>
+    <comment>The status bar as a person starts a server left stopped again; {name} is the language's or tool's.</comment>
+  </data>
+  <data name="ColoursOnly" xml:space="preserve">
+    <value>{language} has its colours only: {problem}.</value>
+    <comment>A web file's banner where its server cannot run; {language} is the file's language (TypeScript), {problem} why.</comment>
+  </data>
+  <data name="DockerfileColoursOnly" xml:space="preserve">
+    <value>A Dockerfile has its colours only: {problem}.</value>
+    <comment>A Dockerfile's banner where its server cannot run; {problem} is why.</comment>
+  </data>
+  <data name="StartItAgain" xml:space="preserve">
+    <value>Start it again</value>
+    <comment>A web file's banner's link starting its server, left stopped, again.</comment>
+  </data>
+  <data name="ToolNotInstalled" xml:space="preserve">
+    <value>{tool} is not installed: {manifest} lists {package}, which is not in {holder}.</value>
+    <comment>A web file's banner where a tool its package.json lists is not installed; {tool} is ESLint or Prettier, {package} its package, {holder} node_modules or .pnp.cjs.</comment>
+  </data>
+  <data name="ToolsNotInstalled" xml:space="preserve">
+    <value>{tools} are not installed: {manifest} lists {packages}, which are not in {holder}.</value>
+    <comment>A web file's banner where tools its package.json lists are not installed; {tools} and {packages} are lists, {holder} node_modules or .pnp.cjs.</comment>
+  </data>
+  <data name="RunInstall" xml:space="preserve">
+    <value>Run ''{install}''</value>
+    <comment>A web file's banner's link running the package manager's install; {install} is the command (npm install).</comment>
+  </data>
+  <data name="TypeScriptCarried" xml:space="preserve">
+    <value>TypeScript {version} (Passenger''s)</value>
+    <comment>The status bar's words of a TypeScript file's server running the TypeScript Passenger carries; {version} is its version.</comment>
+  </data>
+  <data name="NeedsServer" xml:space="preserve">
+    <value>{what} needs the {server} language server: {why}</value>
+    <comment>The status bar where a command asks a web file's server before it can answer; {what} is the command, {server} the language's name.</comment>
+  </data>
+  <data name="ServerIsState" xml:space="preserve">
+    <value>it is {state}</value>
+    <comment>Why a web file's server cannot answer yet: its state (starting…).</comment>
+  </data>
+  <data name="ServerNotStarted" xml:space="preserve">
+    <value>it has not started</value>
+    <comment>Why a web file's server cannot answer yet.</comment>
+  </data>
+  <data name="NeedsAnyServer" xml:space="preserve">
+    <value>{what} needs a language server, and none reads {file}</value>
+    <comment>The status bar where a command asks a server of a file none reads; {what} is the command.</comment>
+  </data>
+  <data name="ServerMissingFromApp" xml:space="preserve">
+    <value>its language server is missing from the app's folder ({path})</value>
+    <comment>Why a web language's server cannot run: this build lacks it.</comment>
+  </data>
+  <data name="PartMissingFromApp" xml:space="preserve">
+    <value>Passenger's part of its language server is missing from the app's folder ({path})</value>
+    <comment>Why a web language's server cannot run: this build lacks Passenger's preload for it.</comment>
+  </data>
+  <data name="YamlNeedsHooks" xml:space="preserve">
+    <value>Passenger's part of the YAML language server needs Node.js's module.registerHooks, which Bun lacks: choose Node.js or Deno in {place}</value>
+    <comment>Why the YAML server cannot run on Bun; module.registerHooks is Node.js's function, {place} a place in Settings.</comment>
+  </data>
+  <data name="EslintCannotCheck" xml:space="preserve">
+    <value>ESLint cannot check {file}: {why}</value>
+    <comment>The status bar where ESLint cannot check a file.</comment>
+  </data>
+  <data name="EslintServerMissing" xml:space="preserve">
+    <value>the ESLint language server is missing from the app's folder ({path})</value>
+    <comment>Why ESLint cannot run: this build lacks its server.</comment>
+  </data>
+  <data name="NoToolCommand" xml:space="preserve">
+    <value>{package} in {folder} has no {command} command</value>
+    <comment>Why a linter or formatter cannot run; {package} is its package, {command} the command it was to run.</comment>
+  </data>
+  <data name="ToolCannotRun" xml:space="preserve">
+    <value>{tool} cannot run: {why}</value>
+    <comment>The status bar where a linter or formatter cannot run; {tool} is its name.</comment>
+  </data>
+  <data name="EslintNoConfig" xml:space="preserve">
+    <value>ESLint: no configuration found for {file}, so it is not checked</value>
+    <comment>The status bar where ESLint finds no configuration for a file.</comment>
+  </data>
+  <data name="EslintNotLoaded" xml:space="preserve">
+    <value>ESLint: the eslint package could not be loaded for {file}</value>
+    <comment>The status bar where ESLint's package could not be loaded.</comment>
+  </data>
+  <data name="TheFile" xml:space="preserve">
+    <value>the file</value>
+    <comment>In place of a file's name where none is known (ESLint: no configuration found for the file).</comment>
+  </data>
+  <data name="ScriptsNeedNode" xml:space="preserve">
+    <value>{package}''s scripts run on Node.js, and {why}</value>
+    <comment>Why a package's script cannot run; {why} is why there is no Node.js to use.</comment>
+  </data>
+  <data name="InstallNeedsNode" xml:space="preserve">
+    <value>{manager} install needs Node.js: {why}</value>
+    <comment>Why a package manager's install cannot run; {manager} is npm, pnpm or Yarn.</comment>
+  </data>
+  <data name="ManagerMissing" xml:space="preserve">
+    <value>{package} runs its scripts with {manager} ({source}), and {manager} was not found beside Node.js or on the PATH: {how}</value>
+    <comment>Why a package's script cannot run; {manager} is npm, pnpm, Yarn or Bun, {source} what chose it (its lockfile), {how} how to get it.</comment>
+  </data>
+  <data name="NpmHow" xml:space="preserve">
+    <value>it comes with Node.js: install Node.js again from https://nodejs.org</value>
+    <comment>How to get npm, after why it cannot run.</comment>
+  </data>
+  <data name="PnpmHow" xml:space="preserve">
+    <value>corepack enable pnpm puts it there with Node.js, or see https://pnpm.io/installation</value>
+    <comment>How to get pnpm, after why it cannot run; corepack enable pnpm is a command.</comment>
+  </data>
+  <data name="YarnHow" xml:space="preserve">
+    <value>corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install</value>
+    <comment>How to get Yarn, after why it cannot run; corepack enable yarn is a command.</comment>
+  </data>
+  <data name="BunHow" xml:space="preserve">
+    <value>see https://bun.sh</value>
+    <comment>How to get Bun, after why it cannot run.</comment>
+  </data>
+  <data name="PrettierDisabled" xml:space="preserve">
+    <value>Prettier is disabled in {place}</value>
+    <comment>Why Prettier did not format a file; {place} is a place in Settings.</comment>
+  </data>
+  <data name="NoPrettierPackage" xml:space="preserve">
+    <value>no prettier package was found for {file}: install it (npm install), or name one in {place}</value>
+    <comment>Why Prettier did not format a file; {place} is a place in Settings.</comment>
+  </data>
+  <data name="PrettierRunnerMissing" xml:space="preserve">
+    <value>Passenger's Prettier runner is missing from the app's folder ({path})</value>
+    <comment>Why Prettier did not format a file: this build lacks Passenger's runner.</comment>
+  </data>
+  <data name="FolderClosed" xml:space="preserve">
+    <value>the folder was closed</value>
+    <comment>Why Prettier did not format a file.</comment>
+  </data>
+  <data name="PrettierCouldNotStart" xml:space="preserve">
+    <value>Prettier's runner could not start on {path}: {why}</value>
+    <comment>Why Prettier did not format a file; {path} is the runtime's, {why} the system's message.</comment>
+  </data>
+  <data name="PrettierNoAnswerIn" xml:space="preserve">
+    <value>Prettier did not answer in {limit}</value>
+    <comment>Why Prettier did not format a file; {limit} is a while (30 seconds).</comment>
+  </data>
+  <data name="PrettierRunnerEnded" xml:space="preserve">
+    <value>Prettier's runner ended: {why}</value>
+    <comment>Why Prettier did not format a file.</comment>
+  </data>
+  <data name="PrettierEndedUnanswered" xml:space="preserve">
+    <value>Prettier's runner ended before it answered; the IDE's log has what it said</value>
+    <comment>Why Prettier did not format a file.</comment>
+  </data>
+  <data name="PrettierWroteOther" xml:space="preserve">
+    <value>Prettier's runner wrote what is not its answer for {file}, so it was ended: {said}</value>
+    <comment>Why Prettier did not format a file; {said} is what the runner wrote.</comment>
+  </data>
+  <data name="NotSchemaUrl" xml:space="preserve">
+    <value>''{uri}'' is not a schema''s URL</value>
+    <comment>What the JSON or YAML server shows where a file names a schema by what is no URL.</comment>
+  </data>
+  <data name="OwnDisksOnly" xml:space="preserve">
+    <value>Passenger reads a schema's file only from this machine's own disks, never another machine's or a share's ({uri})</value>
+    <comment>What the JSON or YAML server shows where a file names a schema on a share.</comment>
+  </data>
+  <data name="HttpOnly" xml:space="preserve">
+    <value>Passenger reads schemas from http and https URLs, not {uri}</value>
+    <comment>What the JSON or YAML server shows where a file names a schema by another kind of URL.</comment>
+  </data>
+  <data name="NotDownloaded" xml:space="preserve">
+    <value>{uri} is not downloaded: {place} does not allow it</value>
+    <comment>What the JSON or YAML server, or a page's stylesheet, shows where Settings keep Passenger from the web; {place} is a place in Settings.</comment>
+  </data>
+  <data name="CouldNotBeDownloaded" xml:space="preserve">
+    <value>{uri} could not be downloaded: {why}</value>
+    <comment>What the JSON or YAML server, or a page's stylesheet, shows where a download failed; {why} is the system's message.</comment>
+  </data>
+  <data name="CouldNotBeRead" xml:space="preserve">
+    <value>{path} could not be read: {why}</value>
+    <comment>Why a file could not be read; {why} is the system's message.</comment>
+  </data>
+  <data name="HttpStylesheetsOnly" xml:space="preserve">
+    <value>Passenger reads stylesheets from http and https addresses, not {address}</value>
+    <comment>Why a page's stylesheet was not read; {address} is its address.</comment>
+  </data>
+  <data name="CopyUnread" xml:space="preserve">
+    <value>{address}''s copy could not be read: {why}</value>
+    <comment>Why a page's stylesheet was not read: the copy Passenger kept of it could not be read; {why} is the system's message.</comment>
+  </data>
+  <data name="BytesNotIntegrity" xml:space="preserve">
+    <value>{address} is not used: its bytes are not what its link''s integrity says</value>
+    <comment>Why a page's stylesheet was not read: its bytes do not match the link's integrity attribute.</comment>
+  </data>
+  <data name="NoClassDefined" xml:space="preserve">
+    <value>No stylesheet the page links defines the class {name}</value>
+    <comment>A finding in a page's markup: a class no stylesheet it links defines.</comment>
+  </data>
+  <data name="MadeByExpression" xml:space="preserve">
+    <value>{href} is made by an expression, so which stylesheet it names is known only as the app runs</value>
+    <comment>Why a page's stylesheet was not read; {href} is the link's address as written.</comment>
+  </data>
+  <data name="ImportsDeep" xml:space="preserve">
+    <value>{href} is not read: @imports are followed {depth, number} deep</value>
+    <comment>Why a stylesheet was not read; @imports is CSS's word, {depth} how many levels are followed.</comment>
+  </data>
+  <data name="AddressUnread" xml:space="preserve">
+    <value>{address} could not be read</value>
+    <comment>Why a page's stylesheet was not read.</comment>
+  </data>
+  <data name="NotServed" xml:space="preserve">
+    <value>{href} is not among the files the app serves</value>
+    <comment>Why a page's stylesheet was not read; {href} is the link's address.</comment>
+  </data>
+  <data name="VariableInEnv" xml:space="preserve">
+    <value>{name} in .env</value>
+    <comment>A place Go to Declaration offers for a Compose variable: where the .env file sets it; {name} is the variable's name.</comment>
+  </data>
+  <data name="TheVariable" xml:space="preserve">
+    <value>The variable {name}</value>
+    <comment>What Go to Declaration found for a Compose variable.</comment>
+  </data>
+  <data name="NotSetForCompose" xml:space="preserve">
+    <value>{name} is not set for Compose: {file} sets it in the {service} service''s container, while Compose fills in the file''s own variables from the .env beside it and the environment it runs in</value>
+    <comment>Why Go to Declaration found no Compose variable: an env_file sets it for a container only; {file} is that file, {service} the service's name.</comment>
+  </data>
+  <data name="NotSetInEnv" xml:space="preserve">
+    <value>{name} is not set in the .env beside the file: Compose takes it from the environment it runs in</value>
+    <comment>Why Go to Declaration found no Compose variable.</comment>
+  </data>
+  <data name="NotThereNo" xml:space="preserve">
+    <value>{path} is not there: there is no {full}</value>
+    <comment>Why Go to Declaration found no file a Compose file names; {path} is as written, {full} its full path.</comment>
+  </data>
+  <data name="TheService" xml:space="preserve">
+    <value>The service {name}</value>
+    <comment>What Go to Declaration found in a Compose file.</comment>
+  </data>
+  <data name="NoServiceHere" xml:space="preserve">
+    <value>There is no service {name} in this file</value>
+    <comment>Why Go to Declaration found no Compose service.</comment>
+  </data>
+  <data name="TheDeclared" xml:space="preserve">
+    <value>The {what} {name}</value>
+    <comment>What Go to Declaration found in a Compose file; {what} is the kind of declaration, as Compose names it (network, volume, config, secret).</comment>
+  </data>
+  <data name="NotDeclaredUnder" xml:space="preserve">
+    <value>The {what} {name} is not declared under the file''s {kind}</value>
+    <comment>Why Go to Declaration found no Compose declaration; {what} is its kind (network), {kind} the file's section (networks).</comment>
+  </data>
+  <data name="ServiceInFile" xml:space="preserve">
+    <value>The service {service} in {file}</value>
+    <comment>A place Go to Declaration offers: a Compose service in another file.</comment>
+  </data>
+  <data name="NoServiceIn" xml:space="preserve">
+    <value>There is no service {service} in {file}</value>
+    <comment>Why Go to Declaration found no Compose service in the file extends names.</comment>
+  </data>
+  <data name="DockerfileInline" xml:space="preserve">
+    <value>The build''s Dockerfile is written inline, in this file</value>
+    <comment>Why Go to Declaration of a Compose build found no Dockerfile.</comment>
+  </data>
+  <data name="ContextRepository" xml:space="preserve">
+    <value>The build''s context is a repository ({context}), not a folder here</value>
+    <comment>Why Go to Declaration of a Compose build found no Dockerfile; {context} is the address written.</comment>
+  </data>
+  <data name="DockerfileNotThere" xml:space="preserve">
+    <value>The build''s Dockerfile is not there: there is no {path}</value>
+    <comment>Why Go to Declaration of a Compose build found no Dockerfile.</comment>
+  </data>
+  <data name="TheBuildsDockerfile" xml:space="preserve">
+    <value>The build''s Dockerfile</value>
+    <comment>What Go to Declaration of a Compose build found.</comment>
+  </data>
+  <data name="RegistryByVariable" xml:space="preserve">
+    <value>{image} names its registry through a variable, so it has no page to go to</value>
+    <comment>Why Go to Declaration of a Compose image opens no page.</comment>
+  </data>
+  <data name="TheImage" xml:space="preserve">
+    <value>The image {image}</value>
+    <comment>What Go to Declaration of a Compose image found: its page.</comment>
+  </data>
+  <data name="NameNotEmpty" xml:space="preserve">
+    <value>A {kind}'s name is not empty</value>
+    <comment>Why a Compose name cannot be renamed to an empty one; {kind} is what it names, as Compose says it (service, network).</comment>
+  </data>
+  <data name="NameCharacters" xml:space="preserve">
+    <value>A {kind}'s name has only letters, digits, dots, dashes and underscores</value>
+    <comment>Why a Compose name cannot be renamed to the one typed; {kind} is what it names (service).</comment>
+  </data>
+  <data name="NamedAlready" xml:space="preserve">
+    <value>{file} has a {kind} named {name} already</value>
+    <comment>Why a Compose name cannot be renamed to the one typed: a file declares one of that name.</comment>
+  </data>
+  <data name="ToolTitled" xml:space="preserve">
+    <value>{tool}: {title}</value>
+    <comment>A linter's fix in the code actions list: its tool's name, then the fix as the tool titles it.</comment>
+  </data>
+  <data name="ToolFixFile" xml:space="preserve">
+    <value>{tool}: Fix current file</value>
+    <comment>A linter's fix in the code actions list fixing all it can in the file; {tool} is ESLint, Oxlint or Biome.</comment>
+  </data>
+  <data name="EslintFixRule" xml:space="preserve">
+    <value>ESLint: Fix ''{rule}''</value>
+    <comment>ESLint's fix of one problem in the code actions list; {rule} is the rule's name.</comment>
+  </data>
+  <data name="EslintSuppressLine" xml:space="preserve">
+    <value>ESLint: Suppress ''{rule}'' for current line</value>
+    <comment>ESLint's fix in the code actions list turning a rule off for a line.</comment>
+  </data>
+  <data name="EslintSuppressFile" xml:space="preserve">
+    <value>ESLint: Suppress ''{rule}'' for current file</value>
+    <comment>ESLint's fix in the code actions list turning a rule off for the file.</comment>
+  </data>
+  <data name="EslintRuleDoc" xml:space="preserve">
+    <value>ESLint: Show documentation for ''{rule}''</value>
+    <comment>ESLint's action in the code actions list opening a rule's page.</comment>
+  </data>
+  <data name="EslintFixAll" xml:space="preserve">
+    <value>ESLint: Fix all ''{rule}'' problems</value>
+    <comment>ESLint's fix in the code actions list fixing every problem of a rule in the file.</comment>
+  </data>
+</root>
