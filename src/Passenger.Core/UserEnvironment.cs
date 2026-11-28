@@ -192,13 +192,13 @@ public static partial class UserEnvironment
                     : environment.GetValueKind(name);
                 if (kind is not (RegistryValueKind.String or RegistryValueKind.ExpandString))
                 {
-                    throw new IOException($"Your user variable {name} holds no text (it is {kind}), so it is left as it is");
+                    throw new UserVariableException(NotText(name, kind.ToString()));
                 }
                 environment.SetValue(name, value, kind);
             }
             if (environment.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string != value)
             {
-                throw new IOException($"Your user variable {name} did not read back as written");
+                throw new UserVariableException(NotReadBack(name));
             }
         }
         // A window that does not answer within 5 s is passed over, as Windows' own settings pass it over.
@@ -207,4 +207,10 @@ public static partial class UserEnvironment
 
     [LibraryImport("user32", EntryPoint = "SendMessageTimeoutW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, string lParam, uint flags, uint timeout, out IntPtr result);
+}
+
+/// <summary>A user environment variable Windows would not take as Passenger wrote it, said in the person's words.</summary>
+public sealed class UserVariableException(Words why) : IOException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
 }

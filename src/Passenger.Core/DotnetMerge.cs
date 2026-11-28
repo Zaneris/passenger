@@ -8,7 +8,7 @@ namespace Passenger.Core;
 /// wherever it leads, a link to another disk too. The sdk folder comes last, so what lands short of the end reads as no
 /// SDK, whatever stopped it. Windows refuses to rename a folder while any file under it is open, however the reader shares
 /// it, so there a folder whose files another program reads comes in entry by entry (<see cref="PiecesAsync"/>).</summary>
-internal sealed class DotnetMerge(string version, Action<string> stage, TimeSpan? heldLimit = null)
+internal sealed class DotnetMerge(string version, Action<Words> stage, TimeSpan? heldLimit = null)
 {
     /// <summary>How long a step waits for what holds its files: a reader of every file just unpacked (a scanner, an indexer)
     /// may take minutes over them on a slow machine, and an install it outlasts fails for nothing.</summary>
@@ -54,7 +54,7 @@ internal sealed class DotnetMerge(string version, Action<string> stage, TimeSpan
             }
             else if (folder || IsFolder(target))
             {
-                throw new DotnetInstallFailed($"The .NET SDK {version} was not installed: {PathNames.Shown(target, null)} is {(folder ? "no folder, where the SDK has one" : "a folder, where the SDK has a file")}");
+                throw new DotnetInstallFailed(folder ? DotnetInstall.NoFolderForFolder(version, PathNames.Shown(target, null)) : DotnetInstall.FolderForFile(version, PathNames.Shown(target, null)));
             }
         }
     }
@@ -94,7 +94,7 @@ internal sealed class DotnetMerge(string version, Action<string> stage, TimeSpan
                 // The first is said with what held it; the rest are counted in the install's last line.
                 if (Piecemeal++ == 0)
                 {
-                    PassengerLog.Write($"Install .NET SDK {version}: {folder} could not be moved whole ({refused.Message}): {Holding(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories), "hold")} a file under it, so it comes in entry by entry");
+                    PassengerLog.Write($"Install .NET SDK {version}: {folder} could not be moved whole ({refused.Message}): {Holding(Holders(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)))} a file under it, so it comes in entry by entry");
                 }
                 Directory.CreateDirectory(target);
                 await PiecesAsync(folder, target, cancel).ConfigureAwait(false);
@@ -208,10 +208,9 @@ internal sealed class DotnetMerge(string version, Action<string> stage, TimeSpan
         }
     }
 
-    /// <summary>The programs holding any of these files open and <paramref name="verb"/> said of them, as the person is told:
-    /// as Windows' Restart Manager names them (<see cref="FileHolders.Named"/>), which it cannot once a quick reader has let
-    /// go.</summary>
-    private static string Holding(IEnumerable<string> files, string verb)
+    /// <summary>The programs holding any of these files open, as Windows' Restart Manager names them
+    /// (<see cref="FileHolders.Named"/>), which it cannot once a quick reader has let go.</summary>
+    private static IReadOnlyList<string> Holders(IEnumerable<string> files)
     {
         IReadOnlyList<string> named = [];
         try
@@ -222,13 +221,16 @@ internal sealed class DotnetMerge(string version, Action<string> stage, TimeSpan
         {
             // A folder gone or shut as it is listed names no one.
         }
-        return named.Count switch
-        {
-            0 => $"a program Windows does not name {verb}s",
-            1 => $"{named[0]} {verb}s",
-            _ => $"{Plural.Listed(named)} {verb}",
-        };
+        return named;
     }
+
+    /// <summary>The programs holding files, as the log says they hold them.</summary>
+    private static string Holding(IReadOnlyList<string> holders) => holders.Count switch
+    {
+        0 => "a program Windows does not name holds",
+        1 => $"{holders[0]} holds",
+        _ => $"{Plural.Listed(holders)} hold",
+    };
 
     /// <summary>A step, tried again on Windows while it is refused for a while, another program holding a file it reaches:
     /// the stage names that program as Windows does while it waits, and the log counts the wait.</summary>
@@ -261,9 +263,9 @@ internal sealed class DotnetMerge(string version, Action<string> stage, TimeSpan
                 if (!said)
                 {
                     said = true;
-                    string holding = Holding(Directory.Exists(reaching) ? Directory.EnumerateFiles(reaching, "*", SearchOption.AllDirectories) : [reaching], "hold");
-                    stage($"Waiting for Windows to let go of the .NET SDK's {named}, which {holding}");
-                    PassengerLog.Write($"Install .NET SDK {version}: {reaching} is held ({held.Message}): {holding} it; waiting for it");
+                    IReadOnlyList<string> holders = Holders(Directory.Exists(reaching) ? Directory.EnumerateFiles(reaching, "*", SearchOption.AllDirectories) : [reaching]);
+                    stage(holders.Count == 0 ? DotnetInstall.WaitingUnnamed(named) : DotnetInstall.WaitingHeld(named, Plural.Listed(Words.Names(holders)), holders.Count));
+                    PassengerLog.Write($"Install .NET SDK {version}: {reaching} is held ({held.Message}): {Holding(holders)} it; waiting for it");
                 }
                 await Task.Delay(TimeSpan.FromMilliseconds(250), cancel).ConfigureAwait(false);
             }

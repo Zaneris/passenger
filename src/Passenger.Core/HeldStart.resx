@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DebuggerTurnedOff" xml:space="preserve">
+    <value>Its runtime was started with {variable}=0, which turns its debugger off: nothing can attach to it</value>
+    <comment>Why no debugger can attach to a program; {variable} the environment variable that turned its debugger off (DOTNET_EnableDiagnostics).</comment>
+  </data>
+  <data name="HadEnded" xml:space="preserve">
+    <value>it had ended</value>
+    <comment>Why a program held at its start could not be let go, after its name: it had already ended.</comment>
+  </data>
+  <data name="EndedFirst" xml:space="preserve">
+    <value>it ended before it could be let go</value>
+    <comment>Why a program held at its start could not be let go, after its name: it ended while waited for.</comment>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>it is not a .NET program that can be reached: it opened no diagnostic port within {limit}</value>
+    <comment>Why a program held at its start could not be let go, after its name; {limit} how long its port was waited for ("30 s").</comment>
+  </data>
+  <data name="UnreachableUnanswered" xml:space="preserve">
+    <value>it is not a .NET program that can be reached: no runtime in it answered, and it opened no diagnostic port within {limit}</value>
+    <comment>Why a program held at its start could not be let go, after its name: neither its runtime nor its port answered; {limit} how long its port was waited for ("30 s").</comment>
+  </data>
+</root>

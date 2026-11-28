@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
@@ -10,7 +11,7 @@ namespace Passenger.Core;
 /// which names a .NET 11 SDK's folders without their separator, and no build finds Microsoft.NET.Sdk. Such a start is given
 /// the installer's .NET to run on where the game builds there (and loads, for an editor that runs it), else told why its
 /// builds fail; a new game is offered the newest .NET the editor builds and runs, started so and started on its own.</summary>
-public static class GodotEditorDotnet
+public static partial class GodotEditorDotnet
 {
     /// <summary>Where Microsoft's installer puts .NET on macOS, whose dotnet Godot's editor builds with there.</summary>
     public const string InstallerRoot = "/usr/local/share/dotnet";
@@ -23,7 +24,7 @@ public static class GodotEditorDotnet
 
     /// <summary>What a start of Godot's editor is given: variables over its environment, and why its builds of the game's C#
     /// fail where they will; neither where it builds as it stands.</summary>
-    public sealed record Given(IReadOnlyDictionary<string, string> Variables, string? WhyNot)
+    public sealed record Given(IReadOnlyDictionary<string, string> Variables, Words? WhyNot)
     {
         public static readonly Given AsItStands = new(new Dictionary<string, string>(), null);
     }
@@ -81,7 +82,7 @@ public static class GodotEditorDotnet
     }
 
     /// <summary>The Godot found's editor as its words name it.</summary>
-    private static string EditorOf(GodotFound found) => found.Version is { } version ? $"Godot {version}'s editor" : "Godot's editor";
+    private static Words EditorOf(GodotFound found) => found.Version is { } version ? EditorOfVersion(version) : EditorUnversioned;
 
     /// <summary>The installations a start of Godot's editor meets: the one it runs on, the one it builds with and its dotnet,
     /// the SDK the PATH's dotnet takes in its folder (null for none), the Microsoft.Build.Locator it carries (null where
@@ -106,7 +107,7 @@ public static class GodotEditorDotnet
     {
         private readonly IReadOnlyList<Start> starts;
 
-        internal GameTargets(IReadOnlyList<Start> starts, string editor)
+        internal GameTargets(IReadOnlyList<Start> starts, Words editor)
         {
             this.starts = starts;
             Editor = editor;
@@ -115,7 +116,7 @@ public static class GodotEditorDotnet
         }
 
         /// <summary>The editor, as its words name it ("Godot 4.7.2's editor").</summary>
-        public string Editor { get; }
+        public Words Editor { get; }
 
         /// <summary>The newest .NET, from the one its plugins target, whose game the editor builds and runs however it starts;
         /// null where none is.</summary>
@@ -123,7 +124,7 @@ public static class GodotEditorDotnet
 
         /// <summary>Why the editor builds or runs no game on <paramref name="framework"/> here, started on its own or through
         /// Passenger, in those words; null where it does either way.</summary>
-        public string? WhyNot(string? framework) =>
+        public Words? WhyNot(string? framework) =>
             starts.Select(s => Decide(s.Machine, FrameworkNames.Major(framework), s.Roots, Editor).WhyNot).FirstOrDefault(why => why is not null);
     }
 
@@ -150,7 +151,7 @@ public static class GodotEditorDotnet
     /// where it runs none): as it stands where its builds work and it runs the game; else the variables
     /// <paramref name="roots"/> (none where the person named the .NET it runs on) naming the installation it builds with,
     /// where they work and run it on that one's .NET; else why not, <paramref name="editor"/> naming it.</summary>
-    internal static Given Decide(Machine machine, int? game, IReadOnlyList<string> roots, string editor)
+    internal static Given Decide(Machine machine, int? game, IReadOnlyList<string> roots, Words editor)
     {
         if (machine.MajorOf(machine.RunsOn) is not int on)
         {
@@ -169,16 +170,21 @@ public static class GodotEditorDotnet
         {
             return new Given(roots.ToDictionary(r => r, _ => machine.Builds.Root, StringComparer.Ordinal), null);
         }
-        string install = $"install the .NET {Math.Max(on, game ?? 0)} SDK into {machine.Builds.Root} (Microsoft's installer puts it there)";
-        string older = (!apart || roots.Count > 0) && own is int fits && Builds(fits) && game > fits ? $", or target the game at net{fits}.0, which it then runs on from there" : string.Empty;
+        static string Major(int major) => major.ToString(CultureInfo.InvariantCulture);
+        string sdk = Major(Math.Max(on, game ?? 0));
+        string? older = (!apart || roots.Count > 0) && own is int fits && Builds(fits) && game > fits ? $"net{Major(fits)}.0" : null;
         if (!Builds(on))
         {
-            return new Given(new Dictionary<string, string>(), $"{editor} builds no C# here: it runs on .NET {on} of {machine.RunsOn.Root} but builds with {machine.Builder}, "
-                + $"which has no released .NET {on} SDK, so it takes the PATH's SDK {machine.PathSdk} through the Microsoft.Build.Locator {machine.Locator} it carries, "
-                + $"which names a .NET {UnseparatedSdk} SDK's folders without their separator, and every build finds no Microsoft.NET.Sdk: {install}{older}");
+            string pathSdk = machine.PathSdk ?? string.Empty;
+            string locator = machine.Locator?.ToString() ?? string.Empty;
+            return new Given(new Dictionary<string, string>(), older is null
+                ? BuildsNone(editor, Major(on), machine.RunsOn.Root, machine.Builder, pathSdk, locator, Major(UnseparatedSdk), sdk, machine.Builds.Root)
+                : BuildsNoneOrTarget(editor, Major(on), machine.RunsOn.Root, machine.Builder, pathSdk, locator, Major(UnseparatedSdk), sdk, machine.Builds.Root, older));
         }
-        return new Given(new Dictionary<string, string>(), $"{editor} runs no C# of the game here: it runs on .NET {on} of {machine.RunsOn.Root}, older than the "
-            + $".NET {game} the game targets, and builds with {machine.Builder}: {install}{older}");
+        string targeted = game is int needs ? Major(needs) : string.Empty;
+        return new Given(new Dictionary<string, string>(), older is null
+            ? RunsNone(editor, Major(on), machine.RunsOn.Root, targeted, machine.Builder, sdk, machine.Builds.Root)
+            : RunsNoneOrTarget(editor, Major(on), machine.RunsOn.Root, targeted, machine.Builder, sdk, machine.Builds.Root, older));
     }
 
     /// <summary>The newest major of the runtimes an installation holds that Godot's plugins roll forward to: released ones

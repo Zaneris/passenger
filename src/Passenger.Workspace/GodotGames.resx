@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NeedsGodot" xml:space="preserve">
+    <value>A Godot game needs Godot, and {none}. Godot 4 comes from {downloads}</value>
+    <comment>Why New Project cannot make a Godot game: no Godot was found; {none} the words saying so ("none was found…"), {downloads} Godot's download page.</comment>
+  </data>
+  <data name="NeedsGodotThere" xml:space="preserve">
+    <value>A Godot game needs Godot: {why}. Godot 4 comes from {downloads}</value>
+    <comment>Why New Project cannot make a Godot game: the Godot named is not there; {why} why, {downloads} Godot's download page.</comment>
+  </data>
+  <data name="NeedsGodot4" xml:space="preserve">
+    <value>A Godot game needs Godot 4: {why}. Godot 4 comes from {downloads}</value>
+    <comment>Why New Project cannot make a Godot game of GDScript: the Godot found is older; {why} why, {downloads} Godot's download page.</comment>
+  </data>
+  <data name="NeedsDotnetBuild" xml:space="preserve">
+    <value>A Godot game in C# needs Godot's .NET build: {why}. Godot 4 comes from {downloads}</value>
+    <comment>Why New Project cannot make a Godot game in C#: the Godot found cannot run C#; {why} why, {downloads} Godot's download page.</comment>
+  </data>
+  <data name="NoVersion" xml:space="preserve">
+    <value>{executable} says no version, which its game's Godot.NET.Sdk takes</value>
+    <comment>Why New Project cannot make a Godot game in C#: the Godot found says no version; {executable} its path; Godot.NET.Sdk is a name.</comment>
+  </data>
+</root>

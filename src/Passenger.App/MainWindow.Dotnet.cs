@@ -257,7 +257,7 @@ public partial class MainWindow
             }
             ShellPath? onPath = await BackgroundWork.Run(() => ShellPath.For(into));
             long? size = await BackgroundWork.Run(() => DotnetReleases.SizeAsync(sdk, installing.Stopping));
-            CheckBox? addToPath = onPath is null ? null : new CheckBox { Name = "AddDotnetToPath", IsChecked = true, Content = $"Also add it to your shell's PATH: Passenger {onPath.Shown}" };
+            CheckBox? addToPath = onPath is null ? null : new CheckBox { Name = "AddDotnetToPath", IsChecked = true, Content = $"Also add it to your shell's PATH: Passenger {onPath.Change.Shown}" };
             installing.Say($"Asking to install the .NET SDK {sdk.Version}");
             string runtime = sdk.Runtime.Length > 0 ? $" (with the .NET runtime {sdk.Runtime})" : string.Empty;
             string sized = size is > 0 ? $", {Sizes.Said(size.Value)}," : string.Empty;
@@ -338,7 +338,7 @@ public partial class MainWindow
         }
         using (adding)
         {
-            if (!await ConfirmAsync("Add .NET to your shell's PATH?", $"Passenger {change.Shown}.", "Add to PATH", null, Refusals.AgentChangesPath))
+            if (!await ConfirmAsync("Add .NET to your shell's PATH?", $"Passenger {change.Change.Shown}.", "Add to PATH", null, Refusals.AgentChangesPath))
             {
                 Told(adding, false, "Your shell's PATH was left as it was");
                 return;

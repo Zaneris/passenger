@@ -122,7 +122,8 @@ public static partial class Releases
         try
         {
             string missing = $"{feed.Listing} has no releases (404 Not Found)";
-            (byte[]? bytes, string? why) = await OutboundHttp.ReadAsync(Http, feed.Listing, ListingLimit, "The list of releases", missing, GitHubJson, limit.Token).ConfigureAwait(false);
+            (byte[]? bytes, Words? unread) = await OutboundHttp.ReadAsync(Http, feed.Listing, ListingLimit, "The list of releases", missing, GitHubJson, limit.Token).ConfigureAwait(false);
+            string? why = unread?.English;
             if (bytes is null)
             {
                 return why == missing ? new ReleaseAnswer.Current(missing) : Failed(feed, why ?? "it gave no answer");

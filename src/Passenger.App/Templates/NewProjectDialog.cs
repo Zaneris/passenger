@@ -910,7 +910,7 @@ public sealed class NewProjectDialog : IdeWindow
 
     /// <summary>Why a Godot game cannot be made here (<see cref="GodotGames.WhyNot"/>); null while the Godot is still looked for, or it can.</summary>
     private string? GodotWhyNot() => template is not { GodotGame: true } || !godotFound.IsCompletedSuccessfully ? null
-        : GodotGames.WhyNot(godotFound.Result, ScriptGame, GodotLaunch.NotFound);
+        : GodotGames.WhyNot(godotFound.Result, ScriptGame, GodotLaunch.NotFound)?.Shown;
 
     /// <summary>Passenger's own Godot game beside dotnet new's templates, its C# project on those frameworks the console app
     /// offers that Godot runs, as far as the runtimes are read yet, by default the newest the Godot found's editor builds and
@@ -1661,7 +1661,7 @@ public sealed class NewProjectDialog : IdeWindow
         heading.Text = template.Name;
         description.Text = Variant().Description;
         windowsNote.Text = template.WindowsOnly is { } desktop ? $"{desktop} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows"
-            : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null);
+            : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework)?.Shown : null);
         windowsNote.IsVisible = windowsNote.Text is not null;
         frameworkNote.Text = GodotDotnetSaid();
         frameworkNote.IsVisible = frameworkNote.Text is not null;

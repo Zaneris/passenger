@@ -225,7 +225,7 @@ public partial class MainWindow
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {
-                return new(null, null, null, null, null, why);
+                return new(null, null, null, null, null, why.English);
             }
             string[] numbers = (found.Version ?? string.Empty).Split('.');
             if (numbers.Length < 2 || !int.TryParse(numbers[0], System.Globalization.CultureInfo.InvariantCulture, out int major)

@@ -29,7 +29,7 @@ public static class GodotLaunch
         {
             return $"{char.ToUpperInvariant(NotFound[0])}{NotFound[1..]}";
         }
-        if (found.WhyNot is { } why)
+        if (found.WhyNot?.Shown is { } why)
         {
             return $"{char.ToUpperInvariant(why[0])}{why[1..]}";
         }
@@ -75,12 +75,12 @@ public static class GodotLaunch
         GodotFound found = Found(setting) ?? throw new LaunchException($"{configuration.Name} cannot run: {NotFound}");
         if ((project.IsScriptGame ? found.WhyNotScripts : found.WhyNot) is { } why)
         {
-            throw new LaunchException($"{configuration.Name} cannot run: {why}");
+            throw new LaunchException($"{configuration.Name} cannot run: {why.English}");
         }
         string? version = await GodotExecutables.VersionAsync(found, cancel);
         if (sdk is { Length: > 0 } && version is not null && GodotExecutables.Mismatch(sdk, version) is { } mismatch)
         {
-            throw new LaunchException($"{configuration.Name} cannot run: {mismatch}");
+            throw new LaunchException($"{configuration.Name} cannot run: {mismatch.English}");
         }
         if (target is not null && game.AssemblyName is { Length: > 0 } loaded && !string.Equals(loaded, Path.GetFileNameWithoutExtension(target), StringComparison.OrdinalIgnoreCase))
         {
@@ -194,7 +194,7 @@ public static class GodotLaunch
             GodotStretches = game.Stretches,
             ScriptsAlone = project.IsScriptGame,
             GameName = project.IsScriptGame ? project.Name : null,
-            Notes = builds.WhyNot is { } unbuilt ? [unbuilt] : [],
+            Notes = builds.WhyNot is { } unbuilt ? [unbuilt.English] : [],
         };
     }
 

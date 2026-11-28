@@ -37,7 +37,7 @@ public static class GodotTestRuns
         {
             variables[BinaryVariable] = found.Executable;
         }
-        return new Given(variables, found is { WhyNot: null } ? null : $"GdUnit4's tests that need Godot's engine cannot run: {found?.WhyNot ?? GodotLaunch.NotFound}", start);
+        return new Given(variables, found is { WhyNot: null } ? null : $"GdUnit4's tests that need Godot's engine cannot run: {found?.WhyNot?.English ?? GodotLaunch.NotFound}", start);
     }
 
     /// <summary>What a framework asks of a run of its tests in Godot: its name, the Godot project's folder, the extension of the

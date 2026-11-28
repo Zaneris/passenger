@@ -7,8 +7,8 @@ namespace Passenger.Core;
 /// end of their login shell's startup file (zsh's .zshrc; bash's on macOS the first of .bash_profile, .bash_login and
 /// .profile there, as a login shell reads only that one, and .bashrc elsewhere; fish's conf.d; else .profile); on Windows,
 /// the folder put on the user's Path (<see cref="UserEnvironment"/>), first for .NET's, which also names it as their
-/// DOTNET_ROOT. <see cref="Shown"/> says it in a line before it is made.</summary>
-public sealed record ShellPath(string Root, string? File, string Lines, string Shown)
+/// DOTNET_ROOT. <see cref="Change"/> says it in a line before it is made.</summary>
+public sealed record ShellPath(string Root, string? File, string Lines, Words Change)
 {
     /// <summary>A test's stand-in for the home folder whose startup files take the lines, ZDOTDIR passed over; null for the
     /// person's own.</summary>
@@ -38,11 +38,11 @@ public sealed record ShellPath(string Root, string? File, string Lines, string S
             return UserEnvironment.Holds(root)
                 && PathNames.Same(UserEnvironment.Get(RuntimeVariables.Root) ?? string.Empty, root)
                 ? null
-                : new ShellPath(root, null, root, $"puts {root} first on your user Path and sets your DOTNET_ROOT to it, for the programs you start from now on");
+                : new ShellPath(root, null, root, ShellPathWords.PutsFirstOnUserPath(root));
         }
         (string file, string lines) = Of(ShellKinds.Of(ShellEnvironment.LoginShell()), Home, root, OperatingSystem.IsMacOS(), Zdotdir, System.IO.File.Exists);
         return Written(file, lines) ? null
-            : new ShellPath(root, file, lines, $"adds {Plural(lines)} to the end of {PathNames.Shown(file, null)}, which put {PathNames.Shown(root, null)} first on the PATH of the shells you start from now on");
+            : new ShellPath(root, file, lines, ShellPathWords.AddsLinesFirst(Count(lines), PathNames.Shown(file, null), PathNames.Shown(root, null)));
     }
 
     /// <summary>The change putting <paramref name="folder"/>, where <paramref name="command"/> is, on the PATH of the shells
@@ -54,7 +54,7 @@ public sealed record ShellPath(string Root, string? File, string Lines, string S
         if (OperatingSystem.IsWindows())
         {
             return UserEnvironment.Holds(folder) ? null
-                : new ShellPath(folder, null, folder, $"adds {folder} to the end of your user Path, for the programs you start from now on") { Variable = null };
+                : new ShellPath(folder, null, folder, ShellPathWords.AddsToUserPath(folder)) { Variable = null };
         }
         if ((Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator).Any(on => on.Length > 0 && PathNames.Same(on, folder)))
         {
@@ -63,7 +63,7 @@ public sealed record ShellPath(string Root, string? File, string Lines, string S
         (string file, string lines) = CommandsOf(ShellKinds.Of(ShellEnvironment.LoginShell()), Home, folder, command, OperatingSystem.IsMacOS(),
             Zdotdir, System.IO.File.Exists);
         return Written(file, lines) ? null
-            : new ShellPath(folder, file, lines, $"adds {Plural(lines)} to the end of {PathNames.Shown(file, null)}, which put {PathNames.Shown(folder, null)} on the PATH of the shells you start from now on")
+            : new ShellPath(folder, file, lines, ShellPathWords.AddsLinesOn(Count(lines), PathNames.Shown(file, null), PathNames.Shown(folder, null)))
             {
                 Variable = null,
             };
@@ -159,5 +159,5 @@ public sealed record ShellPath(string Root, string? File, string Lines, string S
         AtomicFile.Write(AtomicFile.Target(File), Encoding.UTF8.GetBytes(written));
     }
 
-    private static string Plural(string lines) => $"{lines.Count(c => c == '\n')} lines";
+    private static int Count(string lines) => lines.Count(c => c == '\n');
 }

@@ -30,7 +30,7 @@ public sealed class DotnetMergeTests : IDisposable
     public DotnetMergeTests()
     {
         // The merge gives a held file up after a second: what stays held past the wait is what its test checks.
-        merge = new DotnetMerge(Sdk, stages.Add, TimeSpan.FromSeconds(1));
+        merge = new DotnetMerge(Sdk, said => stages.Add(said.English), TimeSpan.FromSeconds(1));
         Write(Unpacked, "dotnet", "new host\n");
         Write(Unpacked, "LICENSE.txt", "licence\n");
         Write(Unpacked, Path.Join("host", "fxr", Runtime, "libhostfxr"), "fxr\n");
@@ -200,7 +200,7 @@ public sealed class DotnetMergeTests : IDisposable
         FileStream file = Hold(Path.Join(Unpacked, RuntimeFolder, "System.Private.CoreLib.dll"));
         DotnetMerge waiting = new(Sdk, said =>
         {
-            stages.Add(said);
+            stages.Add(said.English);
             file.Dispose();
         });
 
@@ -253,8 +253,8 @@ public sealed class DotnetMergeTests : IDisposable
         List<string> found = [];
         DotnetMerge waiting = new(Sdk, said =>
         {
-            stages.Add(said);
-            bool sdk = said.Contains("dotnet.dll", StringComparison.Ordinal);
+            stages.Add(said.English);
+            bool sdk = said.English.Contains("dotnet.dll", StringComparison.Ordinal);
             string folder = Path.Join(Installation, sdk ? SdkFolder : RuntimeFolder);
             found.Add($"{(sdk ? "dotnet.dll" : "deps.json")}: {string.Join(", ", Directory.EnumerateFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal))}; SDKs [{string.Join(", ", DotnetInstallation.Read(Installation).Sdks)}]");
             (sdk ? cli : runtime).Dispose();
@@ -277,7 +277,7 @@ public sealed class DotnetMergeTests : IDisposable
         List<bool> there = [];
         DotnetMerge waiting = new(Sdk, said =>
         {
-            stages.Add(said);
+            stages.Add(said.English);
             there.Add(Directory.Exists(Path.Join(Installation, fxr)));
             resolver.Dispose();
         });

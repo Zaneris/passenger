@@ -1010,7 +1010,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         // What the request loads into the service is the person's own: in the run's folders, the home folder or the system's.
         string[] own = [.. new[] { workspace.Folder, Path.GetDirectoryName(path), Path.GetDirectoryName(app.Configuration.Project) }.OfType<string>(), .. LoadingVariables.PersonsFolders()];
         // The project, its launch profiles and the files the request loads are read off the UI thread.
-        (bool exists, LaunchProfile? profile, string? loads) = await BackgroundWork.Run(() => (File.Exists(path),
+        (bool exists, LaunchProfile? profile, Words? loads) = await BackgroundWork.Run(() => (File.Exists(path),
             request.Functions ? FunctionsProfile(LaunchProfile.Read(project), profileName)
             : profileName is null ? null : LaunchProfile.Read(project).FirstOrDefault(candidate => candidate.Name == profileName),
             LoadingVariables.WhyNot(request.Environment.Select(variable => (variable.Name, variable.Value)), own)), cancellation);
@@ -1267,7 +1267,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     {
         if (await HeldStart.LetGoAsync(id) is { } why)
         {
-            IdeLog.Write(IdeLog.Ide, $"Aspire: process {id} was not let go: {why}");
+            IdeLog.Write(IdeLog.Ide, $"Aspire: process {id} was not let go: {why.English}");
         }
     });
 
@@ -1803,7 +1803,7 @@ public sealed class AspireAppRun : ServiceRun
 
     /// <summary>Why no debugger or profiler can reach a program its environment starts with its runtime's diagnostics off
     /// (never held at its start, then, since nothing could let it go); null when they are on.</summary>
-    internal static string? DiagnosticsOff(IReadOnlyDictionary<string, string> environment) => HeldStart.DebuggerOff(environment.GetValueOrDefault);
+    internal static string? DiagnosticsOff(IReadOnlyDictionary<string, string> environment) => HeldStart.DebuggerOff(environment.GetValueOrDefault)?.Shown;
 
     /// <summary>Where a service answers: its project resource's URL as the AppHost's resource service gives it, HTTP first;
     /// null before the AppHost's resource service is reached, and for a resource with none.</summary>

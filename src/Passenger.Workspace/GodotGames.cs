@@ -7,7 +7,7 @@ namespace Passenger.Workspace;
 /// that script (C# or GDScript), and for C# its project on the Godot.NET.Sdk of the Godot found with a nuget.config that
 /// takes Godot's own packages from that Godot's folder, so a new game restores with no network. Pure: each file a path
 /// under the game's folder and its text.</summary>
-public static class GodotGames
+public static partial class GodotGames
 {
     /// <summary>The main scene's res:// path.</summary>
     public const string MainScene = "res://main.tscn";
@@ -24,22 +24,21 @@ public static class GodotGames
     /// <summary>Why a game cannot be made on the Godot found, in words that say how to get Godot: none found
     /// (<paramref name="none"/> saying so), one not there, one that cannot run a game of GDScript alone
     /// (<paramref name="scripts"/>) or of C#, or for C# one naming no version for its project's Godot.NET.Sdk; null where it can.</summary>
-    public static string? WhyNot(GodotFound? found, bool scripts, string none)
+    public static Words? WhyNot(GodotFound? found, bool scripts, Words none)
     {
-        string how = $"Godot 4 comes from {Downloads}";
         if (found is not { Exists: true })
         {
-            return found is null ? $"A Godot game needs Godot, and {none}. {how}" : $"A Godot game needs Godot: {found.WhyNot}. {how}";
+            return found is null ? NeedsGodot(none, Downloads) : NeedsGodotThere(found.WhyNot!, Downloads);
         }
         if (scripts)
         {
-            return found.WhyNotScripts is { } old ? $"A Godot game needs Godot 4: {old}. {how}" : null;
+            return found.WhyNotScripts is { } old ? NeedsGodot4(old, Downloads) : null;
         }
         if (found.WhyNot is { } why)
         {
-            return $"A Godot game in C# needs Godot's .NET build: {why}. {how}";
+            return NeedsDotnetBuild(why, Downloads);
         }
-        return found.Version is null ? $"{found.Executable} says no version, which its game's Godot.NET.Sdk takes" : null;
+        return found.Version is null ? NoVersion(found.Executable) : null;
     }
 
     /// <summary>A game's files: <paramref name="version"/> is the Godot found's ("4.7.2"), <paramref name="framework"/> the

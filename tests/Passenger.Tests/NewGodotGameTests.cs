@@ -136,7 +136,7 @@ public sealed class NewGodotGameTests : IDisposable
             string newer = $"net{own}.0";
             dialog.Framework = newer;
             Ui.Settle();
-            Assert.True(dialog.Framework == newer && dialog.WindowsNote == targets.WhyNot(newer) && dialog.WindowsNote is not null,
+            Assert.True(dialog.Framework == newer && dialog.WindowsNote == targets.WhyNot(newer)?.Shown && dialog.WindowsNote is not null,
                 $"A {newer} game picked was noted as \"{dialog.WindowsNote}\" (chosen {dialog.Framework})");
             dialog.Framework = fits;
             Ui.Settle();

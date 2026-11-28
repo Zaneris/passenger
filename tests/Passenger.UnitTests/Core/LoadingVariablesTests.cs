@@ -46,7 +46,7 @@ public sealed class LoadingVariablesTests : IDisposable
     private void A_file_outside_the_persons_own_folders_is_refused_naming_the_variable_and_the_file()
     {
         string hook = Path.Join(shared, "hook.dll");
-        string? why = LoadingVariables.WhyNot([(OtelVariables.ServiceName, "api"), (RuntimeVariables.StartupHooks, hook)], [own]);
+        string? why = LoadingVariables.WhyNot([(OtelVariables.ServiceName, "api"), (RuntimeVariables.StartupHooks, hook)], [own])?.English;
         Assert.Equal($"{RuntimeVariables.StartupHooks} loads {hook}, outside the folders only the person and the system write, where another user could have put it", why);
         Assert.NotNull(LoadingVariables.WhyNot([("CORECLR_PROFILER_PATH_64", Path.Join(shared, "profiler.so"))], [own]));
         Assert.NotNull(LoadingVariables.WhyNot([("dotnet_profiler_path", Path.Join(shared, "profiler.so"))], [own]));
@@ -67,12 +67,12 @@ public sealed class LoadingVariablesTests : IDisposable
         {
             Assert.Skip($"Windows lets this user make no symlink: {refused.Message}");
         }
-        Assert.Contains($"loads {hook},", LoadingVariables.WhyNot([(RuntimeVariables.StartupHooks, link)], [own]), StringComparison.Ordinal);
+        Assert.Contains($"loads {hook},", LoadingVariables.WhyNot([(RuntimeVariables.StartupHooks, link)], [own])?.English, StringComparison.Ordinal);
     }
 
     private void A_path_that_is_not_whole_and_a_diagnostic_port_are_held_to_the_same()
     {
-        Assert.Contains("no full path", LoadingVariables.WhyNot([("CORECLR_PROFILER_PATH", "profiler.so")], [own]), StringComparison.Ordinal);
+        Assert.Contains("no full path", LoadingVariables.WhyNot([("CORECLR_PROFILER_PATH", "profiler.so")], [own])?.English, StringComparison.Ordinal);
         Assert.NotNull(LoadingVariables.WhyNot([(RuntimeVariables.DiagnosticPorts, Path.Join(shared, "monitor.sock") + ",connect,nosuspend")], [own]));
         Assert.True(LoadingVariables.WhyNot([(RuntimeVariables.DiagnosticPorts, Path.Join(own, "monitor.sock") + ",connect,nosuspend")], [own]) is null != OperatingSystem.IsWindows(),
             "A diagnostic port in a folder of the person's own was refused off Windows, or a named pipe taken on Windows");
@@ -81,8 +81,8 @@ public sealed class LoadingVariablesTests : IDisposable
     private void The_systems_own_loader_variables_are_held_where_its_loader_reads_them()
     {
         string library = Path.Join(shared, "lib.so");
-        string? preloaded = LoadingVariables.WhyNot([("LD_PRELOAD", $"{Path.Join(own, "a.so")} {library}")], [own]);
-        string? inserted = LoadingVariables.WhyNot([("DYLD_INSERT_LIBRARIES", $"{Path.Join(own, "a.dylib")}:{library}")], [own]);
+        string? preloaded = LoadingVariables.WhyNot([("LD_PRELOAD", $"{Path.Join(own, "a.so")} {library}")], [own])?.English;
+        string? inserted = LoadingVariables.WhyNot([("DYLD_INSERT_LIBRARIES", $"{Path.Join(own, "a.dylib")}:{library}")], [own])?.English;
         Assert.True(OperatingSystem.IsLinux() ? preloaded is not null : preloaded is null, $"LD_PRELOAD of a shared library was answered {preloaded ?? "taken"}");
         Assert.True(OperatingSystem.IsMacOS() ? inserted is not null : inserted is null, $"DYLD_INSERT_LIBRARIES of a shared library was answered {inserted ?? "taken"}");
     }

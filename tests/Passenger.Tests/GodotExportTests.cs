@@ -148,7 +148,7 @@ public sealed class GodotExportTests
         (string folder, IReadOnlyDictionary<string, string> homes) = CSharpGame();
         string? root = Environment.GetEnvironmentVariable(RuntimeVariables.Root);
         Dictionary<string, string> godots = new(homes) { [RuntimeVariables.Root] = root ?? string.Empty };
-        string? why = GodotExportPlan.BuildsOf(Godot!, PathNames.Canonical(folder), scripts: false, godots).WhyNot;
+        string? why = GodotExportPlan.BuildsOf(Godot!, PathNames.Canonical(folder), scripts: false, godots).WhyNot?.English;
         Assert.SkipWhen(why is null, $"Godot's editor builds a C# game here on the .NET DOTNET_ROOT names ({root ?? "unset"}): only on macOS, where it builds with the "
             + "installer's dotnet, does a .NET whose released SDK that lacks break its builds");
         MainWindow window = Open(folder, godots);

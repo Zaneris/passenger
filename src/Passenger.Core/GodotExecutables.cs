@@ -6,7 +6,7 @@ namespace Passenger.Core;
 /// PATH, or an app bundle in Applications. Godot's .NET build carries GodotSharp beside its executable (in a bundle's Resources),
 /// with the packages a project restores (<see cref="Packages"/>); a build without it cannot run C#, and Godot 3's runs it
 /// on Mono.</summary>
-public sealed record GodotFound(string Executable, string From)
+public sealed record GodotFound(string Executable, Words From)
 {
     /// <summary>Whether the executable is there.</summary>
     public bool Exists { get; init; }
@@ -29,15 +29,15 @@ public sealed record GodotFound(string Executable, string From)
     public string? Packages => Sharp is null ? null : Path.Combine(Sharp, "Tools", "nupkgs");
 
     /// <summary>Why it cannot run a Godot 4 project's C#, in words for the person, or null when it can.</summary>
-    public string? WhyNot => !Exists ? $"{From} names {Executable}, which is not there"
-        : Sharp is null ? $"{Executable} is a build of Godot without .NET, which cannot run C#: Godot's .NET build can"
-        : Major < 4 ? $"{Executable} is Godot {Version}, whose C# runs on Mono: Passenger runs C# on Godot 4's .NET build"
+    public Words? WhyNot => !Exists ? GodotExecutables.NotThere(From, Executable)
+        : Sharp is null ? GodotExecutables.WithoutDotnet(Executable)
+        : Major < 4 ? GodotExecutables.OnMono(Executable, Version ?? string.Empty)
         : null;
 
     /// <summary>Why it cannot run a Godot 4 project of GDScript alone, which any build of Godot 4 runs, .NET or not: it is not
     /// there, or it is an older Godot, whose projects and debugger are not Godot 4's; null when it can.</summary>
-    public string? WhyNotScripts => !Exists ? $"{From} names {Executable}, which is not there"
-        : Major < 4 ? $"{Executable} is Godot {Version}: Passenger runs Godot 4's projects"
+    public Words? WhyNotScripts => !Exists ? GodotExecutables.NotThere(From, Executable)
+        : Major < 4 ? GodotExecutables.Older(Executable, Version ?? string.Empty)
         : null;
 
     /// <summary>Its major version, or null where none is known.</summary>
@@ -56,9 +56,6 @@ public static partial class GodotExecutables
     /// <summary>The variable Godot's C# documentation names Godot 4's executable by, read where <see cref="Variable"/> names
     /// none.</summary>
     public const string Variable4 = "GODOT4";
-
-    /// <summary>What the PATH is called where it holds Godot.</summary>
-    public const string PathWords = "the PATH";
 
     /// <summary>The flag that has Godot run with its dummy display and audio drivers: no window, nothing drawn or heard.</summary>
     public const string Headless = "--headless";
@@ -210,8 +207,8 @@ public static partial class GodotExecutables
         return kept;
     }
 
-    /// <summary>What the Applications folders are called where they hold Godot.</summary>
-    public const string ApplicationsWords = "Applications";
+    /// <summary>What the Applications folders are called where they hold Godot: their name on the disk.</summary>
+    public static readonly Words ApplicationsWords = Words.Verbatim("Applications");
 
     /// <summary>The names Godot is installed under on a PATH (a package's, a link made by hand), before the official
     /// downloads' (<see cref="Downloaded"/>).</summary>
@@ -267,7 +264,7 @@ public static partial class GodotExecutables
 
     /// <summary>Godot at a path: an app bundle is its executable inside, a link the file it links to, and on Windows the
     /// console wrapper the Godot it starts as a child (which a debugger or profiler of the wrapper would never reach).</summary>
-    public static GodotFound At(string path, string from, bool windows)
+    public static GodotFound At(string path, Words from, bool windows)
     {
         string full = Path.GetFullPath(Environment.ExpandEnvironmentVariables(path.Trim().Trim('"')));
         if (Directory.Exists(full) && MacBundles.Named(full))
@@ -360,7 +357,7 @@ public static partial class GodotExecutables
     }
 
     /// <summary>The Godot of an app bundle: Contents/MacOS/Godot, or the one program there, with its Resources' GodotSharp.</summary>
-    private static GodotFound InBundle(string bundle, string from)
+    private static GodotFound InBundle(string bundle, Words from)
     {
         string programs = MacBundles.Programs(bundle);
         string executable = Path.Combine(programs, "Godot");
@@ -455,7 +452,7 @@ public static partial class GodotExecutables
             }
             foreach (string file in files)
             {
-                GodotFound found = At(file, PathWords, windows);
+                GodotFound found = At(file, OnThePath, windows);
                 if (seen.Add(found.Executable))
                 {
                     yield return found;
@@ -536,17 +533,15 @@ public static partial class GodotExecutables
     /// <summary>Why a project built with a Godot.NET.Sdk of one version cannot run on a Godot of another, in words naming
     /// both: an SDK of another major version, or newer than the Godot (whose GodotSharp it then builds against has APIs the
     /// running engine lacks); null when it can, or where either version cannot be read.</summary>
-    public static string? Mismatch(string sdk, string godot)
+    public static Words? Mismatch(string sdk, string godot)
     {
         if (Numbers(sdk) is not { } built || Numbers(godot) is not { } running)
         {
             return null;
         }
         return built.Major != running.Major
-            ? $"it builds with Godot.NET.Sdk {sdk}, for Godot {built.Major}, and the Godot that runs it is {godot}"
-            : built > running
-                ? $"it builds with Godot.NET.Sdk {sdk}, newer than the Godot {godot} that runs it: run it on Godot {sdk} or newer, or build it with Godot.NET.Sdk {godot}"
-                : null;
+            ? OtherMajor(sdk, built.Major.ToString(System.Globalization.CultureInfo.InvariantCulture), godot)
+            : built > running ? NewerSdk(sdk, godot) : null;
     }
 
     /// <summary>A version's numbers ("4.7" as 4.7.0), its words after a dash left out; null for none.</summary>

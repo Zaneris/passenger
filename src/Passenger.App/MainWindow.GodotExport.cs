@@ -102,7 +102,7 @@ public partial class MainWindow
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {
-                return new GodotExportGodot(null, null, $"It cannot be exported: {why}");
+                return new GodotExportGodot(null, null, $"It cannot be exported: {why.English}");
             }
             if (await GodotExecutables.AnswerAsync(found) is not { } answer || GodotExports.TemplatesVersion(answer) is not { } version)
             {
@@ -112,7 +112,7 @@ public partial class MainWindow
                 name => GodotUserFolders.Variable(folders, name), File.Exists);
             return new GodotExportGodot(version, templates, templates is null ? "No folder for Godot's export templates is known: HOME (APPDATA on Windows) is not set" : null)
             {
-                Unbuilt = GodotExportPlan.BuildsOf(found, folder, scripts, folders).WhyNot,
+                Unbuilt = GodotExportPlan.BuildsOf(found, folder, scripts, folders).WhyNot?.Shown,
             };
         });
     }

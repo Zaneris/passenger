@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PutsFirstOnUserPath" xml:space="preserve">
+    <value>puts {root} first on your user Path and sets your DOTNET_ROOT to it, for the programs you start from now on</value>
+    <comment>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on Windows, for an installed .NET; {root} its folder; Path and DOTNET_ROOT are variables' names.</comment>
+  </data>
+  <data name="AddsLinesFirst" xml:space="preserve">
+    <value>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {root} first on the PATH of the shells you start from now on</value>
+    <comment>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on macOS and Linux, for an installed .NET; {count} how many lines, {file} the shell's startup file, {root} the .NET folder.</comment>
+  </data>
+  <data name="AddsToUserPath" xml:space="preserve">
+    <value>adds {folder} to the end of your user Path, for the programs you start from now on</value>
+    <comment>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on Windows, for a command's folder; {folder} that folder; Path is a variable's name.</comment>
+  </data>
+  <data name="AddsLinesOn" xml:space="preserve">
+    <value>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {folder} on the PATH of the shells you start from now on</value>
+    <comment>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on macOS and Linux, for a command's folder; {count} how many lines, {file} the shell's startup file, {folder} the command's folder.</comment>
+  </data>
+</root>

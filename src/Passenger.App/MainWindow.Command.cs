@@ -112,7 +112,7 @@ public partial class MainWindow
             string link = PathNames.Shown(read.Link, null);
             string folder = PathNames.Shown(PassengerCommand.Folder, null);
             string replacing = read.Held == CommandHeld.Passengers ? ", in place of the link there to another Passenger's" : string.Empty;
-            string path = read.OnPath is { } change ? $" It then {change.Shown}: a terminal open now finds the command once it reads that file again."
+            string path = read.OnPath is { } change ? $" It then {change.Change.Shown}: a terminal open now finds the command once it reads that file again."
                 : $" {folder} is on your shell's PATH already.";
             string text = $"Passenger links {link} to the {PassengerCommand.Name} script it carries{replacing}, so in a terminal {PassengerCommand.Name} opens a folder, a solution "
                 + $"or a file in Passenger, the Passenger running taking it where one is.{path} No administrator is asked; Tools, Remove the {PassengerCommand.Name} Command… takes it away.";

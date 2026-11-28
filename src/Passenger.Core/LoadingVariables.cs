@@ -7,7 +7,7 @@ namespace Passenger.Core;
 /// person's own, in a folder no other user writes (<see cref="PersonsFolders"/>, the run's own folders): so an
 /// instrumentation the person installed, OpenTelemetry's in the home folder, Program Files or a project's build, is taken,
 /// and a file in a folder another user can write is not.</summary>
-public static class LoadingVariables
+public static partial class LoadingVariables
 {
     private const string Preload = "LD_PRELOAD";
     private const string Audit = "LD_AUDIT";
@@ -69,7 +69,7 @@ public static class LoadingVariables
 
     /// <summary>Why the first of these variables that loads code from outside <paramref name="own"/> is refused, or null where
     /// none does. Reads the disk (each path's links resolved), so off the UI thread.</summary>
-    public static string? WhyNot(IEnumerable<(string Name, string Value)> variables, IReadOnlyList<string> own)
+    public static Words? WhyNot(IEnumerable<(string Name, string Value)> variables, IReadOnlyList<string> own)
     {
         string[] folders = [.. own.Where(Path.IsPathFullyQualified).Select(f => Path.TrimEndingDirectorySeparator(PathNames.Canonical(f)))];
         foreach ((string name, string value) in variables)
@@ -78,16 +78,16 @@ public static class LoadingVariables
             {
                 if (OperatingSystem.IsWindows() && NamingOf(name) == Naming.Ports)
                 {
-                    return $"{name} has its runtime connect to {named}, a named pipe another user could have made";
+                    return PipeOthers(name, named);
                 }
                 if (!Path.IsPathFullyQualified(named))
                 {
-                    return $"{name} names {named}, which is no full path to a file of the person's own";
+                    return NotFullPath(name, named);
                 }
                 string path = PathNames.Canonical(named);
                 if (!folders.Any(f => PathNames.Within(path, f)))
                 {
-                    return $"{name} loads {path}, outside the folders only the person and the system write, where another user could have put it";
+                    return LoadsOutside(name, path);
                 }
             }
         }
