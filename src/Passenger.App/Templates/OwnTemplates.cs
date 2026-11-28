@@ -60,7 +60,8 @@ public static class OwnTemplates
     public const string Packaged = "MSIX";
 
     /// <summary>A WinUI app New Project makes itself (<see cref="WinUIApps"/>), as Visual Studio's template lays one out, on
-    /// the frameworks given, the default first chosen; packaged as an MSIX by default, as that template is, or unpackaged.</summary>
+    /// the frameworks given, the default first chosen; packaged as an MSIX by default, as that template is, or unpackaged.
+    /// Made on Windows alone, where it runs.</summary>
     public static ProjectTemplate WinUIApp(IReadOnlyList<string> frameworks, string? framework)
     {
         TemplateOption packaging = new(Packaging, Packaging, "Packaging", "How Windows runs the app", TemplateOptionKind.Choice, Packaged,
@@ -72,7 +73,7 @@ public static class OwnTemplates
         TemplateVariant csharp = new("WinUI.App.CSharp", "C#", 0,
             $"A WinUI 3 app on the Windows App SDK {WinUIApps.WindowsAppSdk}: App.xaml, a window with a button, an app manifest and a launch profile, "
             + "and, packaged, its package's manifest and logos", null, frameworks, framework, [packaging]) { OutputType = "WinExe" };
-        return new ProjectTemplate("WinUI App", ["winui"], "Passenger", ["Desktop", "WinUI"], "App", [csharp]) { OwnProject = true };
+        return new ProjectTemplate("WinUI App", ["winui"], "Passenger", ["Desktop", "WinUI"], "App", [csharp]) { OwnProject = true, Systems = ["Windows"] };
     }
 
     private static ProjectTemplate Type(string kind)
