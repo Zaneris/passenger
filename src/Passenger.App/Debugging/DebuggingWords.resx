@@ -604,6 +604,10 @@
     <value>Debugging {name} ended with {exit}</value>
     <comment>The status bar: a debugging session ended, {exit} its exit code in words (exit code 1).</comment>
   </data>
+  <data name="DebuggerItselfStopped" xml:space="preserve">
+    <value>the debugger itself stopped ({code})</value>
+    <comment>Why debugging ended: Passenger's debugger's own process ended unexpectedly; {code} how it ended (exit code 3, killed by SIGSEGV…).</comment>
+  </data>
   <data name="DebuggingEnded" xml:space="preserve">
     <value>Debugging {name} ended</value>
     <comment>The status bar: a debugging session ended.</comment>

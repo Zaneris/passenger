@@ -109,7 +109,9 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         };
 
         ExceptionInfoResponse exceptionInfoResponse = await debugProtocolHost.RequestAsync<ExceptionInfoResponse>(DapCommands.ExceptionInfo, new ThreadArguments(stoppedEvent2.ThreadId.Value));
-        Assert.Equivalent(expectedExceptionInfoResponse, exceptionInfoResponse, strict: true);
+        Assert.True(exceptionInfoResponse.DescriptionWords?.Key == nameof(DebuggerWords.ExceptionThrownIn),
+            $"The exception's description came as {exceptionInfoResponse.DescriptionWords?.Key ?? "no words"}, not as words the window says in the person's language");
+        Assert.Equivalent(expectedExceptionInfoResponse, exceptionInfoResponse with { DescriptionWords = null }, strict: true);
 
         // The thread cannot go on from another statement while its exception is thrown, said alike whatever runs above its frame.
         GotoTargetsResponse targets = await debugProtocolHost.RequestAsync<GotoTargetsResponse>(DapCommands.GotoTargets,
@@ -200,7 +202,9 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         };
 
         ExceptionInfoResponse exceptionInfoResponse = await debugProtocolHost.RequestAsync<ExceptionInfoResponse>(DapCommands.ExceptionInfo, new ThreadArguments(stoppedEvent2.ThreadId.Value));
-        Assert.Equivalent(expectedExceptionInfoResponse, exceptionInfoResponse, strict: true);
+        Assert.True(exceptionInfoResponse.DescriptionWords?.Key == nameof(DebuggerWords.ExceptionThrownIn),
+            $"The exception's description came as {exceptionInfoResponse.DescriptionWords?.Key ?? "no words"}, not as words the window says in the person's language");
+        Assert.Equivalent(expectedExceptionInfoResponse, exceptionInfoResponse with { DescriptionWords = null }, strict: true);
 
         // Now we should land on the catch block
         StoppedEvent stoppedEvent3 = await debugProtocolHost.StepOverAsync(stoppedEvent2.ThreadId!.Value).WaitForStoppedEvent();

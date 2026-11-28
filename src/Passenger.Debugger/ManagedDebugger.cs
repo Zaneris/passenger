@@ -125,7 +125,7 @@ public partial class ManagedDebugger
 
     /// <summary>Why the debugging ended other than by the program's end or the client's asking: the runtime's own debugging
     /// of the program failed (<see cref="HandleDebuggerError"/>), after which it answers nothing; null until then.</summary>
-    public string? Failure { get; private set; }
+    public Core.Words? Failure { get; private set; }
 
     /// <summary>Tells the client its debugging has ended, once, after the program's end was told: for a launched program as
     /// its process ends, whatever became of the runtime's word of it, which mscordbi may lose tearing down.</summary>
@@ -588,12 +588,12 @@ public partial class ManagedDebugger
 
     /// <summary>An event whose handling failed, the program still held for it, as a stop of its own: the step's it belongs
     /// to, or one an event of its kind may make, put off while an evaluation runs or a stop is shown.</summary>
-    private sealed class HandlingFailed(CorDebugManagedCallbackEventArgs failed, ICorDebugThread thread, string reason, string why) : CorDebugManagedCallbackEventArgs
+    private sealed class HandlingFailed(CorDebugManagedCallbackEventArgs failed, ICorDebugThread thread, string reason, Core.Words why) : CorDebugManagedCallbackEventArgs
     {
         public CorDebugManagedCallbackEventArgs Failed { get; } = failed;
         public ICorDebugThread Thread { get; } = thread;
         public string Reason { get; } = reason;
-        public string Why { get; } = why;
+        public Core.Words Why { get; } = why;
     }
 
     /// <summary>An event whose handling failed with the program still held for it. One that stops the program, or may (a
@@ -603,7 +603,7 @@ public partial class ManagedDebugger
     private void TakeFailure(CorDebugManagedCallbackEventArgs e, int? stepping, Exception error)
     {
         string kind = e.GetType().Name.Replace(EventSuffix, "", StringComparison.Ordinal);
-        string why = $"the debugger could not handle {(stepping is null ? "a" : "the step's")} {kind} event: {error.Message}";
+        Core.Words why = stepping is null ? DebuggerWords.EventNotHandled(kind, DebuggerException.Of(error)) : DebuggerWords.StepEventNotHandled(kind, DebuggerException.Of(error));
         if (StoppingThread(e) is { } thread && (stepping is not null || StopReasonOf(e) is not null))
         {
             HandlingFailed failed = new(e, thread, stepping is null ? StopReasonOf(e)! : StopReasons.Step, why);
@@ -616,7 +616,7 @@ public partial class ManagedDebugger
         Continue(clearVariables: false);
         if (_failedKinds.Add(kind))
         {
-            Say($"The program went on, as {why}");
+            Say($"The program went on, as {why.English}");
         }
     }
 
@@ -657,7 +657,7 @@ public partial class ManagedDebugger
     private void StopForFailure(HandlingFailed failed)
     {
         ICorDebugThread thread = failed.Thread;
-        _logger?.Invoke($"Thread {thread.Id} stops where it stands for {failed.Reason}: {failed.Why}");
+        _logger?.Invoke($"Thread {thread.Id} stops where it stands for {failed.Reason}: {failed.Why.English}");
         EndStepForStop();
         SourceInfo? source = null;
         try
@@ -668,7 +668,7 @@ public partial class ManagedDebugger
         {
             _logger?.Invoke($"Where thread {thread.Id} stands could not be read: {error.Message}");
         }
-        Say($"{(failed.Reason == StopReasons.Step ? "The step" : "The program")} stopped where its thread stands, as {failed.Why}");
+        Say($"{(failed.Reason == StopReasons.Step ? "The step" : "The program")} stopped where its thread stands, as {failed.Why.English}");
         ReportStop(thread.Id, failed.Reason, source?.FilePath, source?.StartLine ?? 0, source?.StartColumn ?? 0, null, failed.Why);
     }
 
@@ -830,7 +830,7 @@ public partial class ManagedDebugger
     /// managed code its top frame shows; none at a pause, which holds every thread wherever it stood.</summary>
     private int? _stoppedByEvent;
 
-    private void ReportStop(int threadId, string reason, string? filePath = null, int line = 0, int column = 0, IReadOnlyList<int>? hitBreakpointIds = null, string? text = null)
+    private void ReportStop(int threadId, string reason, string? filePath = null, int line = 0, int column = 0, IReadOnlyList<int>? hitBreakpointIds = null, Core.Words? text = null)
     {
         // A step's calls' values are shown at its own stop; one that stops anywhere else stops showing them.
         EndReturnWatch();
@@ -2032,7 +2032,9 @@ public partial class ManagedDebugger
 
 /// <summary>Where a stop is, when the debugger can say: the client need not ask before showing it. A data breakpoint's says
 /// what the write changed.</summary>
-public sealed record StopInfo(int ThreadId, string Reason, string? FilePath, int Line, int Column, IReadOnlyList<int>? HitBreakpointIds, string? Text = null);
+/// <summary>A stop as the client is told it; <see cref="Text"/> says more of it in words (a data breakpoint's change, a failed
+/// event's why).</summary>
+public sealed record StopInfo(int ThreadId, string Reason, string? FilePath, int Line, int Column, IReadOnlyList<int>? HitBreakpointIds, Core.Words? Text = null);
 
 internal sealed class EvalStatus
 {

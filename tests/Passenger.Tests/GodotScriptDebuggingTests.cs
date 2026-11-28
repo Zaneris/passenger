@@ -174,7 +174,7 @@ public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggi
                 && Stopped(editor) == raised, () => $"the game to stop at its script error ({Sessions(window)}, {Ui.Said(window)})", TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => (window.Status ?? string.Empty).Contains("Cannot call method 'get_name' on a null value", StringComparison.Ordinal), () => $"the error in the status bar ({window.Status})");
 
-            Assert.Equal(Passenger.App.Godot.GodotScriptAdapter.NoStepFromError, window.Actions.WhyNot(AppActions.StepOver, window.Actions.Context())?.Shown);
+            Assert.Equal(Passenger.App.Godot.GodotScriptAdapter.NoStepFromError.Shown, window.Actions.WhyNot(AppActions.StepOver, window.Actions.Context())?.Shown);
             Assert.Null(window.Actions.WhyNot(AppActions.Resume, window.Actions.Context())?.Shown);
 
             BreakpointStore store = window.Debugger.Breakpoints;

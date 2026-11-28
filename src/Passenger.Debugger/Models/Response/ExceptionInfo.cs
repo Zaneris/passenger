@@ -3,7 +3,7 @@ namespace Passenger.Debugger.Models.Response;
 public class ExceptionInfo
 {
     public string ExceptionId { get; set; } = null!;
-    public string Description { get; set; } = null!;
+    public Core.Words Description { get; set; } = null!;
     public ExceptionBreakMode BreakMode { get; set; }
     public int Code { get; set; }
     public ExceptionDetails Details { get; set; } = null!;

@@ -342,7 +342,7 @@ public sealed class DebugSession
 
     /// <summary>The data breakpoint the program stopped at, while paused there, and what the write changed ("Previous
     /// Value: 1, New Value: 2").</summary>
-    public (DataBreakpoint Breakpoint, string? Change)? DataStop { get; private set; }
+    public (DataBreakpoint Breakpoint, Words? Change)? DataStop { get; private set; }
 
     /// <summary>The property breakpoint the program stopped at, while paused there.</summary>
     public PropertyBreakpoint? PropertyStop { get; private set; }
@@ -363,7 +363,7 @@ public sealed class DebugSession
 
     /// <summary>Why no step goes on from the stop, while paused at one its debugger only continues from (a Godot script
     /// error); null where steps go on.</summary>
-    public string? NoSteps { get; private set; }
+    public Words? NoSteps { get; private set; }
 
     /// <summary>Paused at XAML Binding Errors: a binding of the app failed where it stopped.</summary>
     public bool BindingErrorStop { get; private set; }
@@ -451,7 +451,7 @@ public sealed class DebugSession
 
     /// <summary>Why the session ended other than by the program ending or being stopped: the adapter crashed, or said the
     /// runtime's debugging of the program failed.</summary>
-    public string? Failure { get; private set; }
+    public Words? Failure { get; private set; }
 
     /// <summary>Why the program ended with the place it ran in, when it did ("web-1 stopped": its container stopped, taking
     /// the adapter there with it), rather than of itself or by the debugger.</summary>
@@ -984,7 +984,7 @@ public sealed class DebugSession
                 + (said.Length > 0 ? $":\n{said}" : string.Empty));
             if (State != DebugState.Ended && !programEnded)
             {
-                Failure = $"the debugger itself stopped ({ExitCodes.Said(code)})";
+                Failure = DebuggingWords.DebuggerItselfStopped(ExitCodes.Words(code));
                 log($"Passenger's debugger stopped unexpectedly with {ExitCodes.Said(code)}");
             }
             else if (State != DebugState.Ended)
@@ -1819,9 +1819,9 @@ public sealed class DebugSession
         stoppedAt = stopped;
         StoppedThread = stopped.ThreadId;
         StopReason = stopped.Reason;
-        NoSteps = stopped.NoSteps;
+        NoSteps = stopped.NoSteps?.Said;
         DataStop = stopped.Reason == StopReasons.DataBreakpoint && stopped.HitBreakpointIds?.Select(id => dataById.GetValueOrDefault(id)).FirstOrDefault(d => d is not null) is { } watched
-            ? (watched, stopped.Text)
+            ? (watched, stopped.TextWords?.Said ?? stopped.Text)
             : null;
         PropertyStop = stopped.Reason == StopReasons.Breakpoint ? stopped.HitBreakpointIds?.Select(id => propertyById.GetValueOrDefault(id)).FirstOrDefault(p => p is not null) : null;
         BindingErrorStop = stopped.Reason == StopReasons.Breakpoint && bindingErrorsId is int failed && stopped.HitBreakpointIds?.Contains(failed) == true;
@@ -1987,7 +1987,7 @@ public sealed class DebugSession
                 programEnded = true;
                 break;
             case DapEvents.Terminated:
-                Failure ??= body.Read<TerminatedEvent>().Failure;
+                Failure ??= body.Read<TerminatedEvent>().Failure?.Said;
                 programEnded = true;
                 IdeErrors.Observe(StopAsync());
                 break;
@@ -2055,7 +2055,7 @@ public sealed class DebugSession
             return;
         }
         ExitCode = exitCode ?? ExitCode ?? (Terminal?.Ended is { IsCompletedSuccessfully: true } inTerminal ? inTerminal.Result : null);
-        IdeLog.Write(IdeLog.Debugger, $"[{connection.Name}] Ended debugging {Program}{(ExitCode is { } code ? $": {ExitCodes.Said(code)}" : string.Empty)}{(Failure is { } failed ? $": {failed}" : string.Empty)}");
+        IdeLog.Write(IdeLog.Debugger, $"[{connection.Name}] Ended debugging {Program}{(ExitCode is { } code ? $": {ExitCodes.Said(code)}" : string.Empty)}{(Failure is { } failed ? $": {failed.English}" : string.Empty)}");
         breakpoints.Changed -= OnBreakpointsChanged;
         breakpoints.ExceptionsChanged -= OnExceptionsChanged;
         breakpoints.DataChanged -= OnDataChanged;

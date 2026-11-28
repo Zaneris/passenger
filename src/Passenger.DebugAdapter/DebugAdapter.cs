@@ -330,7 +330,7 @@ public sealed class DebugAdapter
             connection.SendEvent(DapEvents.Stopped, new StoppedEvent
             {
                 Reason = StopReason(stop.Reason),
-                Text = stop.Text,
+                TextWords = stop.Text,
                 ThreadId = stop.ThreadId,
                 AllThreadsStopped = true,
                 HitBreakpointIds = stop.HitBreakpointIds,
@@ -602,7 +602,7 @@ public sealed class DebugAdapter
         return new ExceptionInfoResponse
         {
             ExceptionId = info.ExceptionId,
-            Description = info.Description,
+            DescriptionWords = info.Description,
             BreakMode = info.BreakMode switch
             {
                 ExceptionBreakMode.Never => DapBreakModes.Never,

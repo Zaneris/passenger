@@ -40,7 +40,7 @@ public partial class ManagedDebugger
             return;
         }
         string code = $"0x{error.ErrorHR:X8}{(error.ErrorCode == 0 ? "" : $", code {error.ErrorCode}")}";
-        Failure = $"the runtime's debugging of the program failed ({code}), so it can be debugged no further";
+        Failure = DebuggerWords.DebuggingFailed(code);
         OnConsole?.Invoke($"The runtime's debugging of the program failed ({code}): it can be debugged no further, "
             + (_launched ? "so it is ended.\n" : "and it is left as the failure left it, which may hold it.\n"));
         if (_launch is { } launch)

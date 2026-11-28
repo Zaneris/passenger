@@ -548,4 +548,55 @@
     <value>The memory address is outside the address space</value>
     <comment>Why memory was not read: its address is past what the program can hold.</comment>
   </data>
+  <data name="EventNotHandled" xml:space="preserve">
+    <value>the debugger could not handle a {kind} event: {why}</value>
+    <comment>Why the program stopped where its thread stands, or went on: handling one of the runtime's events failed; {kind} the event's name as the runtime names it (Breakpoint, CreateThread…), {why} the failure.</comment>
+  </data>
+  <data name="StepEventNotHandled" xml:space="preserve">
+    <value>the debugger could not handle the step's {kind} event: {why}</value>
+    <comment>Why a step stopped where its thread stands: handling the step's own event failed; {kind} the event's name as the runtime names it (StepComplete, FunctionRemapComplete…), {why} the failure.</comment>
+  </data>
+  <data name="ValueChanged" xml:space="preserve">
+    <value>Previous Value: {before}, New Value: {after}</value>
+    <comment>What a data breakpoint's stop says of the value it watches; {before} and {after} the program's values as the debugger shows them, ? where one could not be read.</comment>
+  </data>
+  <data name="DebuggingFailed" xml:space="preserve">
+    <value>the runtime's debugging of the program failed ({code}), so it can be debugged no further</value>
+    <comment>Why debugging ended: the runtime's own debugging of the program failed; {code} its error code as written (0x80004005).</comment>
+  </data>
+  <data name="ExceptionThrown" xml:space="preserve">
+    <value>Exception thrown: ''{type}'': ''{message}''</value>
+    <comment>An exception the program stopped at; {type} its type's full name and {message} its message, the program's, as written.</comment>
+  </data>
+  <data name="ExceptionThrownIn" xml:space="preserve">
+    <value>Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</value>
+    <comment>An exception the program stopped at; {type} its type's full name, {assembly} the assembly it was thrown in and {message} its message, the program's, as written.</comment>
+  </data>
+  <data name="ExceptionWithInner" xml:space="preserve">
+    <value>{thrown}
+ Inner exceptions found, see {row} in variables window for more details.
+ Innermost exception: {innermost}</value>
+    <comment>An exception the program stopped at, with inner exceptions; {thrown} the exception as ExceptionThrown says it, {row} the Variables row that shows it ($exception), {innermost} the innermost exception's type's full name.</comment>
+  </data>
+  <data name="ExceptionWithWhy" xml:space="preserve">
+    <value>{described}
+ {why}</value>
+    <comment>An exception the program stopped at, with why its properties' getters were not run; {described} the exception as ExceptionThrown says it.</comment>
+  </data>
+  <data name="ThrownDuringEvaluation" xml:space="preserve">
+    <value>It was thrown while the debugger ran code on another thread, so its thread is held where no code can run, and its properties cannot be read.</value>
+    <comment>Why an exception's getters were not run: it came on a thread held while an evaluation ran on another.</comment>
+  </data>
+  <data name="PropertyNotEvaluated" xml:space="preserve">
+    <value>Its {property} was not evaluated, nor what comes after it: {why}</value>
+    <comment>Why an exception's getter was not run; {property} the property's name (Message, Source, StackTrace), {why} the failure.</comment>
+  </data>
+  <data name="OutsideDotnet" xml:space="preserve">
+    <value>The page paused in the browser's own code, outside its .NET code: Continue lets it go on</value>
+    <comment>Why a WebAssembly page's stop shows no frame: it paused in the browser's code, outside its .NET code.</comment>
+  </data>
+  <data name="NoStepFromError" xml:space="preserve">
+    <value>Godot steps on from no script error: Continue goes on past it</value>
+    <comment>Why no step goes on from a Godot game's stop at a script error, which only Continue leaves.</comment>
+  </data>
 </root>

@@ -21,7 +21,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     public const string NoSet = ".NET's browser debug proxy sets no values";
 
     /// <summary>What a pause says that stopped the page in the browser's own code, between its .NET code's turns.</summary>
-    public const string OutsideDotnet = "The page paused in the browser's own code, outside its .NET code: Continue lets it go on";
+    public static Words OutsideDotnet => DebuggerWords.OutsideDotnet;
 
     /// <summary>How long the app has to listen at its page's address before the browser is given up.</summary>
     private static readonly TimeSpan ListenLimit = TimeSpan.FromMinutes(3);
@@ -682,7 +682,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         Tell(DapEvents.Output, new OutputEvent($"{words}\n", category));
     }
 
-    private void Stopped(string reason, string? text, IReadOnlyList<int>? hit) => Stopped(reason, text, hit, PageThread, allThreads: true);
+    private void Stopped(string reason, Words? text, IReadOnlyList<int>? hit) => Stopped(reason, text, hit, PageThread, allThreads: true);
 
     /// <summary>The stop is over: what was read of it goes.</summary>
     protected override void Left()
