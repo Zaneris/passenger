@@ -55,6 +55,10 @@ public partial class MainWindow
             }
         };
         Editors.Closed += (_, document) => find?.Detach(document.Path);
+        Add(AppActions.NextOccurrence, ActionTitles.NextOccurrence, ActionGroups.Navigate, _ => StepOccurrence(forward: true), _ => WhyNotStepOccurrence(),
+            ("Navigate", 3, 8), words: ["Next Usage in Find Results", "Next Match in Find Results"]);
+        Add(AppActions.PreviousOccurrence, ActionTitles.PreviousOccurrence, ActionGroups.Navigate, _ => StepOccurrence(forward: false), _ => WhyNotStepOccurrence(),
+            ("Navigate", 3, 9), words: ["Previous Usage in Find Results", "Previous Match in Find Results"]);
         // A file moved, here or with a folder another program moved, is where its usages are from then on.
         Editors.Moved += (_, move) => find?.Move(move.From, move.To);
         Editors.Followed += (_, move) => find?.Move(move.From, move.To);
@@ -70,6 +74,22 @@ public partial class MainWindow
             }
         };
     }
+
+    /// <summary>Next or Previous Occurrence, from any window: the Find window's usage or match after the one chosen there
+    /// (before it, going back), wrapping, chosen there and gone to, the status bar saying its line and which of how many
+    /// it is (<see cref="FindView.Step"/>).</summary>
+    private void StepOccurrence(bool forward)
+    {
+        if (find?.Step(forward) is not ({ } usage, int number, int count))
+        {
+            return;
+        }
+        NavigateTo(usage.Path, new TextPosition(usage.Line, usage.Column));
+        Say($"{usage.LineText.Trim()} ({Numbers.Said(number)} of {Plural.Of(count, "occurrence")})");
+    }
+
+    /// <summary>Why Next or Previous Occurrence has nothing to step through: the Find window shows no search, or nothing in it.</summary>
+    private Words? WhyNotStepOccurrence() => find?.Places.Count > 0 ? null : Refusals.NoOccurrences;
 
     /// <summary>Bumped by each search shown, so one that lands after a later one is dropped.</summary>
     private int usageSearches;

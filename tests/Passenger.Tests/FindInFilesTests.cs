@@ -98,6 +98,46 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("a directory scope inside node_modules or bin is searched and replaced in though the folder's search passes over it", t => t.A_directory_scope_inside_node_modules_or_bin_is_searched_and_replaced_in_though_the_folders_search_passes_over_it());
         Flow.StepApart<FindInFilesTests>("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found());
         Flow.StepApart<FindInFilesTests>("Find in Files closed is let go with its preview and the file it showed", t => t.Find_in_files_closed_is_let_go_with_its_preview_and_the_file_it_showed());
+        Flow.StepApart<FindInFilesTests>("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups());
+    }
+
+    /// <summary>#1554: Next and Previous Occurrence, by their keys pressed in the editor, go to the Find window's match after
+    /// (or before) the one chosen there, in its rows' order, choosing it there and saying which of how many it is; past the
+    /// last they go round to the first, and back from the first to the last; a match under a closed group has its groups
+    /// opened. With no search in the Find window they refuse, saying why.</summary>
+    private void Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups()
+    {
+        MainWindow window = Open();
+        Assert.True(window.Actions.WhyNot(AppActions.NextOccurrence, window.Actions.Context())?.Shown == Refusals.NoOccurrences.Shown,
+            "Next Occurrence did not refuse with no search in the Find window");
+        Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+        FindInFilesPopup popup = Assert.IsType<FindInFilesPopup>(window.Popup);
+        popup.Words = true;
+        Ui.Search(popup, "count");
+        Ui.Press(window, OperatingSystem.IsMacOS() ? "meta ENTER" : "control ENTER");
+        IReadOnlyList<Passenger.App.ToolWindows.Usage> places = window.Find.Places;
+        Assert.True(places.Count == 3 && window.Find.Selected?.Usage == places[0], $"The search did not open in the Find window with its first of three matches chosen: {places.Count} matches");
+
+        void Step(string action, int expected)
+        {
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, Ui.Shortcut(action));
+            Passenger.App.ToolWindows.Usage place = places[expected];
+            Assert.True(window.Find.Selected?.Usage == place && window.EditorArea.Active?.Path == place.Path
+                && window.EditorArea.CodeEditor.CaretPosition == new TextPosition(place.Line, place.Column),
+                $"{action} did not go to match {expected + 1} ({place.Path}:{place.Line + 1}:{place.Column + 1}): chosen {window.Find.Selected?.Label}, at {window.EditorArea.Active?.Path}:{window.EditorArea.CodeEditor.CaretPosition}");
+            Assert.EndsWith($"({Numbers.Said(expected + 1)} of 3 occurrences)", window.Status, StringComparison.Ordinal);
+        }
+        Step(AppActions.NextOccurrence, 1);
+        Step(AppActions.NextOccurrence, 2);
+        Step(AppActions.NextOccurrence, 0);
+        Step(AppActions.PreviousOccurrence, 2);
+        Step(AppActions.PreviousOccurrence, 1);
+
+        // Closed down to its top groups, the first chosen: the next match is the first, its groups opened again.
+        window.Find.CollapseAll();
+        Step(AppActions.NextOccurrence, 0);
+        window.Close();
     }
 
     private void The_options_narrow_the_matches_and_an_open_files_unsaved_text_is_searched()

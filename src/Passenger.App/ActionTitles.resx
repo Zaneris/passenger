@@ -1272,6 +1272,14 @@
     <value>Previous Error in Solution</value>
     <comment>The title of the action app.code.previousErrorInSolution, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="NextOccurrence" xml:space="preserve">
+    <value>Next Occurrence</value>
+    <comment>The title of the action app.find.nextOccurrence, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="PreviousOccurrence" xml:space="preserve">
+    <value>Previous Occurrence</value>
+    <comment>The title of the action app.find.previousOccurrence, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="InspectThis" xml:space="preserve">
     <value>Inspect This…</value>
     <comment>The title of the action app.hierarchy.inspectThis, as the menus, Find Action and its tips show it.</comment>
