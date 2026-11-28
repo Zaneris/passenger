@@ -25,7 +25,7 @@ public partial class MainWindow
     {
         // The actions first: the window's toolbar and menu take their titles, and they act on its row chosen.
         ContainerRow? Chosen() => containersView?.Chosen;
-        Words? OneContainer(ActionContext _) => Chosen()?.Container is null ? "No container is chosen in the Containers window" : null;
+        Words? OneContainer(ActionContext _) => Chosen()?.Container is null ? ContainerWords.NoContainerChosen : null;
         foreach ((string id, Words title, string action) in (ReadOnlySpan<(string, Words, string)>)[
             (AppActions.ContainerStart, ActionTitles.ContainerStart, "start"),
             (AppActions.ContainerStop, ActionTitles.ContainerStop, "stop"),
@@ -37,7 +37,7 @@ public partial class MainWindow
             actions!.Add(new IdeAction(id, title, ActionGroups.Containers, context => IdeErrors.Observe(id == AppActions.ContainerRemove ? RemoveAsync(Chosen()!) : ContainerActAsync(id, action, Chosen()!)))
             {
                 WhyNot = _ => ContainerCommands.For(action, Chosen(), (containersView?.EngineOf(Chosen()) ?? Engine).Known) is { Words: null } refused
-                    ? refused.WhyNot ?? $"{Chosen()?.Name} cannot {action}" : null,
+                    ? refused.WhyNot ?? ContainerWords.Cannot(Chosen()?.Name ?? string.Empty, action) : null,
                 Works = id,
             });
         }
@@ -45,7 +45,7 @@ public partial class MainWindow
         actions.Add(new IdeAction(AppActions.ContainerScale, ActionTitles.ContainerScale, ActionGroups.Containers, context => IdeErrors.Observe(ScaleAsync(Chosen()!)))
         {
             WhyNot = _ => Chosen() is { Kind: ContainerRowKind.Service, Project: not null } chosen
-                ? chosen.LeftUnstarted ? ContainerCommands.NotStarted(chosen) : null : "No Compose service is chosen in the Containers window",
+                ? chosen.LeftUnstarted ? ContainerCommands.NotStarted(chosen) : null : ContainerWords.NoServiceChosen,
             Works = AppActions.ContainerScale,
         });
         actions.Add(new IdeAction(AppActions.ContainerPrune, ActionTitles.ContainerPrune, ActionGroups.Containers, context => IdeErrors.Observe(PruneAsync(Chosen())))
@@ -59,19 +59,19 @@ public partial class MainWindow
         {
             if (Editors.Active is { } file && session.Web?.Checks.Scout(file) == true)
             {
-                status.Text = $"Docker Scout is checking the base images of {Path.GetFileName(file.Path)}, sending their package lists to Docker's Scout service";
+                status.Text = ContainerWords.ScoutChecking(Path.GetFileName(file.Path)).Shown;
             }
         })
         {
             WhyNot = _ => Editors.Active is not { } file ? Refusals.NoFile
-                : Languages.Language.ForPath(file.Path) != Languages.Language.Dockerfile ? "The file shown is not a Dockerfile"
+                : Languages.Language.ForPath(file.Path) != Languages.Language.Dockerfile ? ContainerWords.NotADockerfile
                 : Engine.Known is { IsWslc: true } ? Refusals.WslcNoScout : null,
             Words = ["docker scout", "CVE", "Vulnerabilities", "Base Image"],
         });
         actions.Add(new IdeAction(AppActions.ContainerInspect, ActionTitles.ContainerInspect, ActionGroups.Containers, context => IdeErrors.Observe(InspectAsync(Chosen()!)))
         {
             WhyNot = _ => Chosen() is { Kind: not ContainerRowKind.Group and not ContainerRowKind.Project and not ContainerRowKind.AppHost } ? null
-                : "No container, image, volume or network is chosen in the Containers window",
+                : ContainerWords.NothingChosen,
         });
         actions.Add(new IdeAction(AppActions.ContainerShell, ActionTitles.ContainerShell, ActionGroups.Containers, context => IdeErrors.Observe(OpenShellAsync(Chosen()!.Container!))) { WhyNot = OneContainer, Words = ["docker exec", "Attach"] });
         foreach (string tab in ContainersView.Pages)
@@ -94,7 +94,7 @@ public partial class MainWindow
             })
             {
                 WhyNot = _ => tab is RunWindows.LogTab or RunWindows.StatsTab ? null
-                    : containersView is { } view ? view.WhyNotTab(tab) : $"Nothing chosen in the Containers window has a {tab} tab",
+                    : containersView is { } view ? view.WhyNotTab(tab) : ContainerWords.NoTab(tab),
             });
         }
         actions.Add(new IdeAction(AppActions.ContainersLogFind, ActionTitles.ContainersLogFind, ActionGroups.Containers, _ =>
@@ -105,11 +105,11 @@ public partial class MainWindow
         }));
         actions.Add(new IdeAction(AppActions.ContainersShowTrace, ActionTitles.ContainersShowTrace, ActionGroups.Containers, _ => ContainersWindow.Telemetry.ShowSelectedTrace())
         {
-            WhyNot = _ => containersView?.Telemetry.SelectedLog is { TraceId.Length: > 0 } ? null : "No log with a trace is selected",
+            WhyNot = _ => containersView?.Telemetry.SelectedLog is { TraceId.Length: > 0 } ? null : Telemetry.TelemetryWords.NoLogWithTrace,
         });
         actions.Add(new IdeAction(AppActions.ContainersShowRelatedLogs, ActionTitles.ContainersShowRelatedLogs, ActionGroups.Containers, _ => ContainersWindow.Telemetry.ShowRelatedLogs())
         {
-            WhyNot = _ => containersView?.Telemetry is { SelectedTrace: not null, SelectedSpan: not null } ? null : "No trace span is selected",
+            WhyNot = _ => containersView?.Telemetry is { SelectedTrace: not null, SelectedSpan: not null } ? null : Telemetry.TelemetryWords.NoTraceSpan,
         });
 
         AddServiceActions();
@@ -230,7 +230,7 @@ public partial class MainWindow
     /// not running; otherwise Problems' Containers tab, which says what to do.</summary>
     private StatusPlace EnginePlace(EngineState state) =>
         state is { Status: EngineStatus.NotRunning, IsPodman: false, IsWslc: false } && EngineState.DesktopApp is { } desktop
-            ? new StatusPlace("start Docker Desktop", () => StartDesktop(desktop))
+            ? new StatusPlace(ContainerWords.StartDockerDesktop, () => StartDesktop(desktop))
             : StatusPlace.Problems(Dock, Bottom.Problems, ProblemsTab.Containers);
 
     /// <summary>Starts Docker Desktop, which outlives the IDE: through LaunchServices on macOS, as a child that ends
@@ -247,11 +247,11 @@ public partial class MainWindow
             {
                 ChildProcesses.StartApart(ChildProcesses.Command(desktop, []));
             }
-            status.Text = "Starting Docker Desktop…";
+            status.Text = ContainerWords.StartingDockerDesktop.Shown;
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            status.Text = $"Docker Desktop did not start: {failed.Message}";
+            status.Text = ContainerWords.DockerDesktopDidNotStart(failed.Message).Shown;
         }
     }
 
@@ -307,7 +307,7 @@ public partial class MainWindow
         ContainerEngine engine = Engine;
         (string what, IReadOnlyList<string> words) pruning;
         Task<bool> answer;
-        using (Working? reading = BeginWork(AppActions.ContainerPrune, "Asking the container engine…"))
+        using (Working? reading = BeginWork(AppActions.ContainerPrune, LaunchWords.AskingEngine))
         {
             if (reading is null)
             {
@@ -321,7 +321,7 @@ public partial class MainWindow
             }
             string kind = chosen?.Object?.Kind ?? (chosen?.Kind == ContainerRowKind.Group ? chosen.Label : "container");
             pruning = ContainerCommands.Prune(kind);
-            ConfirmDialog asked = new("Prune", $"Remove {pruning.what}? This cannot be undone.", "Prune");
+            ConfirmDialog asked = new(ContainerWords.PruneTitle, ContainerWords.PruneAsks(pruning.what), ContainerWords.Prune);
             Asked = asked;
             // The work ends as the dialog asks: the prune after it is begun again under the same id.
             answer = asked.ShowDialog<bool>(this);
@@ -341,11 +341,11 @@ public partial class MainWindow
     {
         if (row.Object is { Kind: "volume" } volume)
         {
-            ConfirmDialog asked = new("Remove Volume", $"Remove the volume {volume.Name} and the data it holds? This cannot be undone.", "Remove");
+            ConfirmDialog asked = new(ContainerWords.RemoveVolumeTitle, ContainerWords.RemoveVolumeAsks(volume.Name), ContainerWords.Remove);
             Asked = asked;
             if (!await asked.ShowDialog<bool>(this))
             {
-                return "Not removed";
+                return ContainerWords.NotRemoved;
             }
         }
         return await ContainerActAsync(AppActions.ContainerRemove, "remove", row);
@@ -401,7 +401,7 @@ public partial class MainWindow
         });
         if (problem is not null)
         {
-            status.Text = $"{row.Name} could not be inspected: {problem}";
+            status.Text = ContainerWords.NotInspected(row.Name, problem).Shown;
             return;
         }
         OpenCopy(copy);
@@ -422,9 +422,7 @@ public partial class MainWindow
         {
             Editors.CloseDeleted(shown);
         }
-        status.Text = removed.Count == 1
-            ? $"Removed {Path.GetFileName(removed[0])}, Inspect's copy written before Passenger masked the secrets in it"
-            : $"Removed {Numbers.Said(removed.Count)} of Inspect's copies written before Passenger masked the secrets in them";
+        status.Text = (removed.Count == 1 ? ContainerWords.RemovedUnmaskedCopy(Path.GetFileName(removed[0])) : ContainerWords.RemovedUnmaskedCopies(removed.Count)).Shown;
     }
 
     /// <summary>Inspect's JSON as it reads: indented, its characters (a masked secret's dots, an image's names) as they are.</summary>
@@ -447,7 +445,7 @@ public partial class MainWindow
     public async Task<TerminalRun?> OpenShellAsync(ContainerInfo container)
     {
         ContainerEngine engine = container.Engine ?? Engine;
-        string? problem = await BackgroundWork.Run(async () =>
+        Words? problem = await BackgroundWork.Run<Words?>(async () =>
         {
             try
             {
@@ -455,17 +453,17 @@ public partial class MainWindow
                 string said = ContainerEngine.Said(tried);
                 return tried.Succeeded ? null
                     : said.Contains("executable file not found", StringComparison.Ordinal) || said.Contains("no such file", StringComparison.OrdinalIgnoreCase)
-                    ? $"{container.Image} has no shell (sh) to open in {container.Name}"
-                    : ContainerEngine.SaysNotRunning(said) ? $"Start {container.Name} to open a shell in it" : said;
+                    ? ContainerWords.NoShell(container.Image, container.Name)
+                    : ContainerEngine.SaysNotRunning(said) ? ContainerWords.StartForShell(container.Name) : Words.Verbatim(said);
             }
             catch (Exception failed) when (ChildFailures.Of(failed))
             {
-                return failed.Message;
+                return Words.Verbatim(failed.Message);
             }
         });
         if (problem is not null)
         {
-            status.Text = problem;
+            status.Text = problem.Shown;
             return null;
         }
         try
