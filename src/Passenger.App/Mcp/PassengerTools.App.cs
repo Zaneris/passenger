@@ -398,7 +398,7 @@ public sealed partial class PassengerTools
                     problem.Path is { } file ? $"{Relative(file)}:{problem.Position.Line + 1}:{problem.Position.Column + 1}" : null, failure.Count, failure.Nearest);
             });
             return live.Untold.Bindings == 0 ? listed : listed.Concat(BindingErrors.Untold(live).Take(1).Select(untold =>
-                new AppBindingError(which, "Untold", string.Empty, string.Empty, string.Empty, $"{untold.Said}: {untold.Why}", null, live.Untold.Bindings, [])));
+                new AppBindingError(which, "Untold", string.Empty, string.Empty, string.Empty, $"{untold.Said.English}: {untold.Why.English}", null, live.Untold.Bindings, [])));
         })]);
     });
 

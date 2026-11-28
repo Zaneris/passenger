@@ -484,4 +484,136 @@
     <value>XAML Hot Reload {severity, select, error {error} other {warning}}: {message}</value>
     <comment>A problem the last XAML Hot Reload found on the chosen control's lines, in the Live Visual Tree's details; {message} is the XAML compiler's words.</comment>
   </data>
+  <data name="ValuesAppAnswered" xml:space="preserve">
+    <value>the app answered {result}</value>
+    <comment>Why a XAML file's binding values could not be read at a stop: what the app's evaluation answered in place of its values; {result} is that answer.</comment>
+  </data>
+  <data name="ValuesAnswerUnread" xml:space="preserve">
+    <value>the app's answer could not be read: {why}</value>
+    <comment>Why a XAML file's binding values could not be read at a stop; {why} is the reader's message.</comment>
+  </data>
+  <data name="ValuesNoThread" xml:space="preserve">
+    <value>no thread of the app's could read them</value>
+    <comment>Why a XAML file's binding values could not be read at a stop.</comment>
+  </data>
+  <data name="ValuesShownAtUiStop" xml:space="preserve">
+    <value>shown at a stop on the app's UI thread, not this one</value>
+    <comment>Why a XAML file's binding values do not show at this stop, in short, after its first binding.</comment>
+  </data>
+  <data name="ValuesOtherThread" xml:space="preserve">
+    <value>This stop is on another thread than the app's UI thread, which waits where the debugger can evaluate nothing ({why}). Values show at a stop in code the UI thread runs, or as the app runs with a control chosen in the Live Visual Tree.</value>
+    <comment>Why a XAML file's binding values do not show at this stop, in full, on hover; {why} is what the evaluation answered.</comment>
+  </data>
+  <data name="ValuesNothingEvaluated" xml:space="preserve">
+    <value>nothing could be evaluated where the app stopped</value>
+    <comment>Why a XAML file's binding values do not show at this stop, in short.</comment>
+  </data>
+  <data name="ValuesAfterLine" xml:space="preserve">
+    <value>binding values: {problem}</value>
+    <comment>After a XAML file's first binding: why its values could not be read.</comment>
+  </data>
+  <data name="MadeTimesChoose" xml:space="preserve">
+    <value>{label}: made {count, plural, one {# time} other {# times}}, choose one in the Live Visual Tree</value>
+    <comment>After a binding's line: its element is made several times; {label} is the property's name.</comment>
+  </data>
+  <data name="BindingFailedAfterLine" xml:space="preserve">
+    <value>{label}: binding failed: {failure}</value>
+    <comment>After a binding's line: its binding failed; {label} is the property's name, {failure} the framework's message.</comment>
+  </data>
+  <data name="BindingFailedAtAfterLine" xml:space="preserve">
+    <value>{label}: binding failed at {step}: {failure}</value>
+    <comment>After a binding's line: its binding failed at a step of its path; {label} is the property's name, {step} the step, {failure} the framework's message.</comment>
+  </data>
+  <data name="ValueSetSince" xml:space="preserve">
+    <value>{label}: {value} (set since: no binding now)</value>
+    <comment>After a binding's line: its property's value, set since by something other than the binding; {label} is the property's name.</comment>
+  </data>
+  <data name="ValuesHover" xml:space="preserve">
+    <value>Binding values: {problem}</value>
+    <comment>A binding's card: why its values could not be read.</comment>
+  </data>
+  <data name="MadeTimesHover" xml:space="preserve">
+    <value>This element is made {count, plural, one {# time} other {# times}}: choose one of them in the Live Visual Tree to see its values</value>
+    <comment>A binding's card: its element is made several times.</comment>
+  </data>
+  <data name="FailedHere" xml:space="preserve">
+    <value>failed here</value>
+    <comment>A binding's card: the step of its path where it failed, after the step's name and a colon.</comment>
+  </data>
+  <data name="NotReached" xml:space="preserve">
+    <value>not reached</value>
+    <comment>A binding's card: a step of its path after the one that failed, after the step's name and a colon.</comment>
+  </data>
+  <data name="NotRead" xml:space="preserve">
+    <value>(not read)</value>
+    <comment>A binding's card: a value that was not read, in place of the value.</comment>
+  </data>
+  <data name="BindingFailedHover" xml:space="preserve">
+    <value>Binding failed: {failure}</value>
+    <comment>A binding's card: why it failed; {failure} is the framework's message.</comment>
+  </data>
+  <data name="BindingFailedAtHover" xml:space="preserve">
+    <value>Binding failed at {step}: {failure}</value>
+    <comment>A binding's card: why it failed, at which step of its path; {failure} is the framework's message.</comment>
+  </data>
+  <data name="NoBindingNow" xml:space="preserve">
+    <value>No binding gives it its value now: something set it since</value>
+    <comment>A binding's card: its property was set by something other than the binding.</comment>
+  </data>
+  <data name="MoreBindingFailures" xml:space="preserve">
+    <value>{count, plural, one {# more binding failure} other {# more binding failures}}, not listed</value>
+    <comment>Problems' Bindings, under the failures listed: how many more an app counted.</comment>
+  </data>
+  <data name="ListsFirstFailed" xml:space="preserve">
+    <value>{app} lists its first {count, plural, other {# failed bindings}} and only counts the failures of any after them</value>
+    <comment>Problems' Bindings: why some failures are counted, not listed; {app} is the app's name.</comment>
+  </data>
+  <data name="MessagesLeftOut" xml:space="preserve">
+    <value>{count, number} of {app}''s inspector''s own messages left out</value>
+    <comment>Problems' Bindings: how many of the inspector's messages it did not send; {app} is the app's name.</comment>
+  </data>
+  <data name="TooManyWaited" xml:space="preserve">
+    <value>Too many waited to be sent at once; the IDE's log has those it sent</value>
+    <comment>Problems' Bindings: why the inspector's messages were left out.</comment>
+  </data>
+  <data name="ChangeMemberTo" xml:space="preserve">
+    <value>Change ''{member}'' to ''{nearest}''</value>
+    <comment>A fix of a binding's misspelt member: its title; {member} is the member written, {nearest} the one offered.</comment>
+  </data>
+  <data name="MemberOf" xml:space="preserve">
+    <value>a member of {type}</value>
+    <comment>A fix of a binding's misspelt member: what the member offered is; {type} is its source's type.</comment>
+  </data>
+  <data name="ItsSource" xml:space="preserve">
+    <value>its source</value>
+    <comment>A fix of a binding's misspelt member, where its source's type is not known: in place of the type (a member of its source).</comment>
+  </data>
+  <data name="RefusedAtLine" xml:space="preserve">
+    <value>{why} (line {line, number})</value>
+    <comment>What XAML Hot Reload came to for a file that did not apply: why, then the line of its first error.</comment>
+  </data>
+  <data name="WentIntoCodeUnsaid" xml:space="preserve">
+    <value>{file} went into {app}''s code, but it could not say what MAUI made of it: {why}</value>
+    <comment>What XAML Hot Reload came to for a .NET MAUI file; {file} is its name, {app} the app's, {why} what went wrong.</comment>
+  </data>
+  <data name="InNoXamlProject" xml:space="preserve">
+    <value>{file} is in no project whose XAML Passenger reads</value>
+    <comment>What XAML Hot Reload came to for a file of no project; {file} is its name.</comment>
+  </data>
+  <data name="CouldNotReachApp" xml:space="preserve">
+    <value>{file} could not reach {app}: {why}</value>
+    <comment>What XAML Hot Reload came to for a file the app could not take; {file} is its name, {app} the app's, {why} what went wrong.</comment>
+  </data>
+  <data name="BuiltUnknown" xml:space="preserve">
+    <value>{file} as {app} was built is not known, so what changed since is not: run it again to take the edit</value>
+    <comment>What Hot Reload came to for a form's designer code whose built text is not known; {file} is its name, {app} the app's.</comment>
+  </data>
+  <data name="EditCannotReach" xml:space="preserve">
+    <value>{file}''s edit cannot reach {app} as it runs: {why}, so restart it to see the change</value>
+    <comment>What Hot Reload came to for a form's designer code it cannot apply; {file} is its name, {app} the app's, {why} why not.</comment>
+  </data>
+  <data name="FileAndMade" xml:space="preserve">
+    <value>{file} ({made})</value>
+    <comment>What XAML Hot Reload applied of a file: its name and what it made of it, a list of types (MainWindow.axaml (Button, TextBlock)).</comment>
+  </data>
 </root>

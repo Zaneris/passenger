@@ -120,7 +120,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         {
             return null;
         }
-        string named = string.Join(", ", files.Select(Path.GetFileName));
+        Words named = Words.Names([.. files.Select(f => Path.GetFileName(f))]).Aggregate(Clauses.Beside);
         string changes = Changes(files);
         if (ThroughCode)
         {
@@ -142,7 +142,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
                 _ => LiveTreeWords.ChangesCannotReachEnded(changes, named, app.Name),
             });
         }
-        List<(string File, XamlReloaded Reloaded, TextSnapshot Text)> done = [];
+        List<(string File, XamlReloaded Reloaded, TextSnapshot Text, Words? Why)> done = [];
         foreach (string file in files)
         {
             if (await ReloadAsync(file) is { } reloaded)
@@ -203,7 +203,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         {
             return null;
         }
-        string named = string.Join(", ", files.Select(f => Path.GetFileName(f.Path)));
+        Words named = Words.Names([.. files.Select(f => Path.GetFileName(f.Path))]).Aggregate(Clauses.Beside);
         Waiting = paused;
         if (paused)
         {
@@ -228,7 +228,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         {
             return new HotReloadOutcome(HotReloadResult.NothingToApply, LiveTreeWords.ChangeNothingShown(named, app.Name)) { Files = [.. files.Select(f => f.Path)] };
         }
-        List<(string File, XamlReloaded Reloaded, TextSnapshot Text)> done = [];
+        List<(string File, XamlReloaded Reloaded, TextSnapshot Text, Words? Why)> done = [];
         foreach (HotReloadMarkup file in patched)
         {
             TextSnapshot text = new TextDocument(file.Text).Snapshot;
@@ -245,11 +245,11 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
             };
             try
             {
-                done.Add((file.Path, await app.ReloadAsync(change), text));
+                done.Add((file.Path, await app.ReloadAsync(change), text, null));
             }
             catch (LiveAppException failed)
             {
-                done.Add((file.Path, new XamlReloaded([], $"{Path.GetFileName(file.Path)} went into {app.Name}'s code, but it could not say what MAUI made of it: {failed.Message}", []), text));
+                done.Add(Refusal(file.Path, text, LiveTreeWords.WentIntoCodeUnsaid(Path.GetFileName(file.Path), app.Name, failed.Why)));
             }
         }
         return Outcome(done);
@@ -358,7 +358,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
 
     /// <summary>One file's text applied, or null when it is gone, is no XAML of a project Passenger reads, or is designer code
     /// whose edits changed no statement.</summary>
-    private async Task<(string, XamlReloaded, TextSnapshot)?> ReloadAsync(string file)
+    private async Task<(string, XamlReloaded, TextSnapshot, Words?)?> ReloadAsync(string file)
     {
         int edits = edited[file];
         if (texts(file) is not { } text)
@@ -372,7 +372,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         if (await projects(file) is not { } project || project.UriOf(file) is not { } uri)
         {
-            return (file, new XamlReloaded([], $"{Path.GetFileName(file)} is in no project whose XAML Passenger reads", []), text);
+            return Refusal(file, text, LiveTreeWords.InNoXamlProject(Path.GetFileName(file)));
         }
         string shown = text.ToString();
         XamlChange change = new(file, shown, held.GetValueOrDefault(file), project.AssemblyName, uri)
@@ -386,7 +386,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         catch (LiveAppException failed)
         {
-            return (file, new XamlReloaded([], $"{Path.GetFileName(file)} could not reach {app.Name}: {failed.Message}", []), text);
+            return Refusal(file, text, LiveTreeWords.CouldNotReachApp(Path.GetFileName(file), app.Name, failed.Why));
         }
         if (reloaded.Refused is null)
         {
@@ -397,24 +397,24 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
                 edited.Remove(file);
             }
         }
-        return (file, reloaded, text);
+        return (file, reloaded, text, null);
     }
 
     /// <summary>A form's designer code applied: what its edits since the app took it changed, run in the app's open forms of
     /// its class; null where they changed no statement.</summary>
-    private async Task<(string, XamlReloaded, TextSnapshot)?> DesignedAsync(string file, TextSnapshot text, int edits)
+    private async Task<(string, XamlReloaded, TextSnapshot, Words?)?> DesignedAsync(string file, TextSnapshot text, int edits)
     {
         string shown = text.ToString();
         if (held.GetValueOrDefault(file) is not { } before)
         {
-            return (file, new XamlReloaded([], $"{Path.GetFileName(file)} as {app.Name} was built is not known, so what changed since is not: run it again to take the edit", []), text);
+            return Refusal(file, text, LiveTreeWords.BuiltUnknown(Path.GetFileName(file), app.Name));
         }
         IReadOnlyList<DesignerEdit> changed = await BackgroundWork.Run(() => DesignerCode.Changed(before, shown));
         List<string> objects = [];
         List<XamlProblem> problems = [];
         if (changed.FirstOrDefault(e => e.Unapplied is not null) is { Unapplied: { } why })
         {
-            return (file, new XamlReloaded([], $"{Path.GetFileName(file)}'s edit cannot reach {app.Name} as it runs: {why}, so restart it to see the change", []), text);
+            return Refusal(file, text, LiveTreeWords.EditCannotReach(Path.GetFileName(file), app.Name, why));
         }
         foreach (DesignerEdit edit in changed)
         {
@@ -429,7 +429,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
             }
             catch (LiveAppException failed)
             {
-                return (file, new XamlReloaded([], $"{Path.GetFileName(file)} could not reach {app.Name}: {failed.Message}", []), text);
+                return Refusal(file, text, LiveTreeWords.CouldNotReachApp(Path.GetFileName(file), app.Name, failed.Why));
             }
         }
         held[file] = shown;
@@ -437,28 +437,28 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         {
             edited.Remove(file);
         }
-        return changed.Count == 0 ? null : (file, new XamlReloaded(objects, null, problems), text);
+        return changed.Count == 0 ? null : (file, new XamlReloaded(objects, null, problems), text, null);
     }
 
     /// <summary>What the files came to, said as one: refused (with an error the XAML's own, else a change only a build makes),
     /// applied, or made into nothing open.</summary>
-    private HotReloadOutcome Outcome(List<(string File, XamlReloaded Reloaded, TextSnapshot Text)> done)
+    private HotReloadOutcome Outcome(List<(string File, XamlReloaded Reloaded, TextSnapshot Text, Words? Why)> done)
     {
         List<Problem> problems = [.. done.SelectMany(d => d.Reloaded.Problems.Select(p => ProblemOf(d.File, d.Text, p)))];
-        List<string> refused = [.. done.Where(d => d.Reloaded.Refused is not null).Select(Placed)];
-        List<string> applied = [.. done.Where(d => d.Reloaded.Refused is null && d.Reloaded.Objects.Count > 0)
-            .Select(d => $"{Path.GetFileName(d.File)} ({Plural.Listed([.. d.Reloaded.Objects.Distinct()])})")];
+        List<Words> refused = [.. done.Where(d => d.Reloaded.Refused is not null).Select(Placed)];
+        List<Words> applied = [.. done.Where(d => d.Reloaded.Refused is null && d.Reloaded.Objects.Count > 0)
+            .Select(d => LiveTreeWords.FileAndMade(Path.GetFileName(d.File), Plural.Listed(Words.Names(d.Reloaded.Objects.Distinct()))))];
         List<string> unmade = [.. done.Where(d => d.Reloaded.Refused is null && d.Reloaded.Objects.Count == 0).Select(d => Path.GetFileName(d.File))];
         List<Words> said = [];
         if (applied.Count > 0)
         {
-            said.Add(LiveTreeWords.ChangesApplied(Changes(done.Select(d => d.File)), string.Join(", ", applied)));
+            said.Add(LiveTreeWords.ChangesApplied(Changes(done.Select(d => d.File)), applied.Aggregate(Clauses.Beside)));
         }
         if (unmade.Count > 0)
         {
             said.Add(LiveTreeWords.NothingMadeFrom(app.Name, Plural.Listed(Words.Names(unmade)), unmade.Count));
         }
-        said.AddRange(refused.Select(Words.Verbatim));
+        said.AddRange(refused);
         HotReloadResult result = refused.Count == 0 ? (applied.Count > 0 ? HotReloadResult.Applied : HotReloadResult.NothingToApply)
             : problems.Any(p => p.Severity == ProblemSeverity.Error) ? HotReloadResult.Errors
             : HotReloadResult.RestartNeeded;
@@ -469,11 +469,16 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         };
     }
 
-    /// <summary>Why a file did not apply, with the editor's line of its first error that names one.</summary>
-    private static string Placed((string File, XamlReloaded Reloaded, TextSnapshot Text) done) =>
+    /// <summary>Why a file did not apply, in Passenger's words where it refused it, else the app's, with the editor's line of its
+    /// first error that names one.</summary>
+    private static Words Placed((string File, XamlReloaded Reloaded, TextSnapshot Text, Words? Why) done) =>
         done.Reloaded.Problems.FirstOrDefault(p => p.Error && p.Line is not null) is { Line: int line } first
-            ? $"{done.Reloaded.Refused} (line {AppPlaces.PositionOf(done.File, line, first.Column ?? 1, done.Text).Line + 1})"
-            : done.Reloaded.Refused!;
+            ? LiveTreeWords.RefusedAtLine(done.Why ?? Words.Verbatim(done.Reloaded.Refused!), AppPlaces.PositionOf(done.File, line, first.Column ?? 1, done.Text).Line + 1)
+            : done.Why ?? Words.Verbatim(done.Reloaded.Refused!);
+
+    /// <summary>A file Passenger refused before the app took it: its refusal's English as the app's answer would carry it, and
+    /// its words.</summary>
+    private static (string File, XamlReloaded Reloaded, TextSnapshot Text, Words? Why) Refusal(string file, TextSnapshot text, Words why) => (file, new XamlReloaded([], why.English, []), text, why);
 
     /// <summary>A problem the app's XAML compiler named, at the editor's line of the text it was given.</summary>
     private static Problem ProblemOf(string file, TextSnapshot text, XamlProblem problem) => new(

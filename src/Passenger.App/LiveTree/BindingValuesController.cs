@@ -92,7 +92,7 @@ public sealed class BindingValuesController
         public Dictionary<(int Line, int Column), ElementValues> Elements { get; } = [];
 
         /// <summary>Why nothing was read, in short (after the line) and in full (on hover).</summary>
-        public (string Short, string Full)? Problem { get; set; }
+        public (Words Short, Words Full)? Problem { get; set; }
     }
 
     /// <summary>Follows a session from now: its debugger's stops and runs, and the app it debugs.</summary>
@@ -263,7 +263,7 @@ public sealed class BindingValuesController
             if (spots.Count > 0)
             {
                 XamlRead asked = new(document.Path, [.. spots.Values], tree.Chosen) { More = read.Asked.Count > 0 ? true : null };
-                (XamlValues values, string? why) = await ReadAsync(mode.Value, asked);
+                (XamlValues values, (Words Short, Words Full)? problem) = await ReadAsync(mode.Value, asked);
                 if (now != generation || ModeNow() != mode)
                 {
                     // What was read is out of date already: the refresh the change asked for reads again.
@@ -271,7 +271,7 @@ public sealed class BindingValuesController
                     return;
                 }
                 read.Asked.UnionWith(spots.Keys);
-                read.Problem = values.Problem is { } problem ? (problem, why ?? problem) : null;
+                read.Problem = problem;
                 foreach (ElementValues element in values.Elements)
                 {
                     read.Elements[(element.Line, element.Column)] = element;
@@ -310,8 +310,8 @@ public sealed class BindingValuesController
         return (built.Line + 1, built.Column + 1);
     }
 
-    /// <summary>What the app read, and, when it read nothing, why in full (its <see cref="XamlValues.Problem"/> is the short of it).</summary>
-    private async Task<(XamlValues Values, string? Why)> ReadAsync(Mode mode, XamlRead read)
+    /// <summary>What the app read, and, when it read nothing, why in short and in full.</summary>
+    private async Task<(XamlValues Values, (Words Short, Words Full)? Problem)> ReadAsync(Mode mode, XamlRead read)
     {
         if (mode == Mode.Paused)
         {
@@ -319,25 +319,29 @@ public sealed class BindingValuesController
         }
         try
         {
-            return (await app!.ValuesAsync(read), null);
+            XamlValues values = await app!.ValuesAsync(read);
+            return (values, ProblemOf(values));
         }
         catch (LiveAppException error)
         {
-            return (new XamlValues([], error.Message), error.Message);
+            return (new XamlValues([], null), (error.Why, error.Why));
         }
     }
+
+    /// <summary>Why the app read nothing, in its inspector's words, short and full alike; null where it said nothing.</summary>
+    private static (Words Short, Words Full)? ProblemOf(XamlValues values) => values.Problem is { } problem ? (Words.Verbatim(problem), Words.Verbatim(problem)) : null;
 
     /// <summary>The read evaluated by the debugger on the app's UI thread: on the thread it stopped on, else on its main thread,
     /// which is the UI thread of a desktop app; each value then as Variables shows it, from the array the read answers. The
     /// runtime evaluates nothing on a thread waiting outside .NET (the UI thread idle at a stop on another thread, or paused).</summary>
-    private async Task<(XamlValues Values, string? Why)> EvaluateAsync(XamlRead read)
+    private async Task<(XamlValues Values, (Words Short, Words Full)? Problem)> EvaluateAsync(XamlRead read)
     {
         if (session?.Debug is not { Session: { State: DebugState.Paused } debugged, Stop: { } stop })
         {
             return (new XamlValues([], null), null);
         }
         string expression = $"{Wire.ReadValues}({SymbolDisplay.FormatLiteral(JsonSerializer.Serialize(read, WireJson.Default.XamlRead), quote: true)})";
-        string? why = null;
+        Words? why = null;
         bool elsewhere = false;
         try
         {
@@ -370,7 +374,7 @@ public sealed class BindingValuesController
                 XamlValues? values = items.Count > 0 && DebugController.StringValue(items[0].Value) is { } json ? JsonSerializer.Deserialize(json, WireJson.Default.XamlValues) : null;
                 if (values is null)
                 {
-                    why = $"the app answered {answer.Result}";
+                    why = LiveTreeWords.ValuesAppAnswered(answer.Result);
                     continue;
                 }
                 if (values.WrongThread == true)
@@ -379,7 +383,7 @@ public sealed class BindingValuesController
                     why = values.Problem;
                     continue;
                 }
-                return (AsVariables(values, items), null);
+                return (AsVariables(values, items), ProblemOf(values));
             }
         }
         catch (DapException error)
@@ -388,14 +392,12 @@ public sealed class BindingValuesController
         }
         catch (JsonException error)
         {
-            why = $"the app's answer could not be read: {error.Message}";
+            why = LiveTreeWords.ValuesAnswerUnread(error.Message);
         }
-        why ??= "no thread of the app's could read them";
+        why ??= LiveTreeWords.ValuesNoThread;
         return elsewhere
-            ? (new XamlValues([], "shown at a stop on the app's UI thread, not this one"),
-                $"This stop is on another thread than the app's UI thread, which waits where the debugger can evaluate nothing ({why}). "
-                + "Values show at a stop in code the UI thread runs, or as the app runs with a control chosen in the Live Visual Tree.")
-            : (new XamlValues([], "nothing could be evaluated where the app stopped"), why);
+            ? (new XamlValues([], null), (LiveTreeWords.ValuesShownAtUiStop, LiveTreeWords.ValuesOtherThread(why)))
+            : (new XamlValues([], null), (LiveTreeWords.ValuesNothingEvaluated, why));
     }
 
     /// <summary>The values read, each as the debugger shows its slot of the read's array (a string quoted, an object by its
@@ -430,7 +432,7 @@ public sealed class BindingValuesController
         List<LineAnnotation> shown = [];
         if (read.Problem is { } problem && wanted.FirstOrDefault() is { } first)
         {
-            shown.Add(new LineAnnotation(first.EndLine, $"binding values: {problem.Short}", LineAnnotationLook.Muted));
+            shown.Add(new LineAnnotation(first.EndLine, LiveTreeWords.ValuesAfterLine(problem.Short).Shown, LineAnnotationLook.Muted));
         }
         HashSet<(int, int)> counted = [];
         foreach (XamlBinding binding in bindings)
@@ -444,7 +446,7 @@ public sealed class BindingValuesController
             {
                 if (element.Instances > 1 && counted.Add(spot))
                 {
-                    shown.Add(new LineAnnotation(binding.EndLine, $"{label}: made {Numbers.Said(element.Instances)} times, choose one in the Live Visual Tree", LineAnnotationLook.Muted));
+                    shown.Add(new LineAnnotation(binding.EndLine, LiveTreeWords.MadeTimesChoose(label, element.Instances).Shown, LineAnnotationLook.Muted));
                 }
                 continue;
             }
@@ -454,13 +456,13 @@ public sealed class BindingValuesController
             }
             if (bound.Failure is { } failure)
             {
-                string at = bound.FailedAt is { } step ? $" at {step}" : string.Empty;
-                shown.Add(new LineAnnotation(binding.EndLine, $"{label}: binding failed{at}: {Cut(failure)}", LineAnnotationLook.Error));
+                Words failed = bound.FailedAt is { } step ? LiveTreeWords.BindingFailedAtAfterLine(label, step, Cut(failure)) : LiveTreeWords.BindingFailedAfterLine(label, Cut(failure));
+                shown.Add(new LineAnnotation(binding.EndLine, failed.Shown, LineAnnotationLook.Error));
             }
             else if (bound.Value is { } value)
             {
-                string since = bound.Unbound == true ? " (set since: no binding now)" : string.Empty;
-                shown.Add(new LineAnnotation(binding.EndLine, $"{label}: {Cut(value.Text)}{since}", LineAnnotationLook.Muted));
+                string said = bound.Unbound == true ? LiveTreeWords.ValueSetSince(label, Cut(value.Text)).Shown : $"{label}: {Cut(value.Text)}";
+                shown.Add(new LineAnnotation(binding.EndLine, said, LineAnnotationLook.Muted));
             }
         }
         return shown;
@@ -479,13 +481,13 @@ public sealed class BindingValuesController
         }
         if (Spot(document, binding) is not { } spot || !read.Elements.TryGetValue(spot, out ElementValues? element))
         {
-            return read.Problem is { } problem ? new DebuggerHover(string.Empty, $"Binding values: {problem.Full}") : null;
+            return read.Problem is { } problem ? new DebuggerHover(string.Empty, LiveTreeWords.ValuesHover(problem.Full).Shown) : null;
         }
         string label = Label(binding.Property);
         if (element.Bindings.FirstOrDefault(b => b.Property == binding.Property) is not { } bound)
         {
             return element.Instances > 1
-                ? new DebuggerHover(string.Empty, $"This element is made {Numbers.Said(element.Instances)} times: choose one of them in the Live Visual Tree to see its values")
+                ? new DebuggerHover(string.Empty, LiveTreeWords.MadeTimesHover(element.Instances).Shown)
                 : null;
         }
         List<string> lines = [$"{element.Control}.{label} = {Typed(bound.Value)}"];
@@ -493,19 +495,19 @@ public sealed class BindingValuesController
         {
             PathStep step = bound.Steps[i];
             string value = step.Value is { } known ? $" = {Typed(known)}"
-                : step.Name == bound.FailedAt ? ": failed here"
-                : ": not reached";
+                : step.Name == bound.FailedAt ? $": {LiveTreeWords.FailedHere.Shown}"
+                : $": {LiveTreeWords.NotReached.Shown}";
             lines.Add($"{(i == 0 ? string.Empty : "→ ")}{step.Name}{value}");
         }
-        string? why = bound.Failure is { } failure
-            ? $"Binding failed{(bound.FailedAt is { } at ? $" at {at}" : string.Empty)}: {failure}"
-            : bound.Unbound == true ? "No binding gives it its value now: something set it since" : null;
-        return new DebuggerHover(string.Join('\n', lines), why);
+        Words? why = bound.Failure is { } failure
+            ? bound.FailedAt is { } at ? LiveTreeWords.BindingFailedAtHover(at, failure) : LiveTreeWords.BindingFailedHover(failure)
+            : bound.Unbound == true ? LiveTreeWords.NoBindingNow : null;
+        return new DebuggerHover(string.Join('\n', lines), why?.Shown);
     }
 
     /// <summary>A value with its type before it: <c>{string} "Ada"</c>.</summary>
     private static string Typed(ShownValue? value) => value is null
-        ? "(not read)"
+        ? LiveTreeWords.NotRead.Shown
         : value.Type.Length > 0 && value.Text != value.Type && value.Text != $"{{{value.Type}}}" ? $"{{{value.Type}}} {value.Text}" : value.Text;
 
     /// <summary>A property as its attribute names it, an XML prefix left off: Text, Grid.Row.</summary>

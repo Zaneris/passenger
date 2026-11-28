@@ -35,16 +35,15 @@ public static partial class BindingErrors
 
     /// <summary>What an app could not tell of its failed bindings, as Problems' Bindings says it under them: the failures it
     /// counted past the bindings it lists, and the messages its inspector left out; nothing when it told all.</summary>
-    public static IEnumerable<(string Said, string Why)> Untold(LiveApp app)
+    public static IEnumerable<(Words Said, Words Why)> Untold(LiveApp app)
     {
         if (app.Untold.Bindings > 0)
         {
-            yield return ($"{Plural.Of(app.Untold.Bindings, "more binding failure")}, not listed",
-                $"{app.Name} lists its first {Numbers.Said(app.Bindings.Count)} failed bindings and only counts the failures of any after them");
+            yield return (LiveTreeWords.MoreBindingFailures(app.Untold.Bindings), LiveTreeWords.ListsFirstFailed(app.Name, app.Bindings.Count));
         }
         if (app.Untold.Messages > 0)
         {
-            yield return ($"{Numbers.Said(app.Untold.Messages)} of {app.Name}'s inspector's own messages left out", "Too many waited to be sent at once; the IDE's log has those it sent");
+            yield return (LiveTreeWords.MessagesLeftOut(app.Untold.Messages, app.Name), LiveTreeWords.TooManyWaited);
         }
     }
 
@@ -71,8 +70,8 @@ public static partial class BindingErrors
     /// control's DataContext and why: "TextBlock#Caption.Text to Person.Nmae at Nmae (DataContext MainViewModel): Could not
     /// find ... Did you mean Name?".</summary>
     public static Words Stopped(BindingFailure failure) => failure.ErrorPoint is { Length: > 0 } point && point != failure.Path
-        ? Debugging.DebuggingWords.BindingStoppedAt($"{failure.Control}.{failure.Property}", failure.Path, point, failure.DataContext ?? "null", Message(failure))
-        : Debugging.DebuggingWords.BindingStopped($"{failure.Control}.{failure.Property}", failure.Path, failure.DataContext ?? "null", Message(failure));
+        ? Debugging.DebuggingWords.BindingStoppedAt($"{failure.Control}.{failure.Property}", failure.Path, point, failure.DataContext ?? Words.Verbatim("null"), Message(failure))
+        : Debugging.DebuggingWords.BindingStopped($"{failure.Control}.{failure.Property}", failure.Path, failure.DataContext ?? Words.Verbatim("null"), Message(failure));
 
     /// <summary>Where a problem is, as the status bar names it: "MainWindow.axaml:10".</summary>
     public static string? Where(BindingProblem problem) =>
@@ -194,7 +193,7 @@ public static partial class BindingErrors
             }
             foreach (string nearest in failure.Nearest)
             {
-                EditorFix fix = new($"Change '{member}' to '{nearest}'", $"a member of {Short(failure.Type)}", range, nearest);
+                EditorFix fix = new(LiveTreeWords.ChangeMemberTo(member, nearest), failure.Type is null ? LiveTreeWords.MemberOf(LiveTreeWords.ItsSource) : LiveTreeWords.MemberOf(TypeNames.Short(failure.Type)), range, nearest);
                 if (!fixes.Contains(fix))
                 {
                     fixes.Add(fix);
@@ -203,9 +202,6 @@ public static partial class BindingErrors
         }
         return fixes;
     }
-
-    /// <summary>A type as Avalonia names it, without its namespace.</summary>
-    private static string Short(string? type) => type is null ? "its source" : TypeNames.Short(type);
 
     /// <summary>An attribute of a start tag and its value, in either quotes.</summary>
     [GeneratedRegex(@"(?<name>[\w:.]+)\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)')")]
