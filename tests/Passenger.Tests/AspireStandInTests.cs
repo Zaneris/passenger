@@ -3506,7 +3506,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         List<(string Title, bool Several)> asked = [];
         window.PickFiles = (title, _, several) =>
         {
-            asked.Add((title, several));
+            asked.Add((title.English, several));
             return Task.FromResult<IReadOnlyList<string>>([path]);
         };
         Ui.Click(dialog.InputControls["attachment"], settle: false);

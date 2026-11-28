@@ -277,7 +277,7 @@ public partial class MainWindow
             return;
         }
         AddMigrationDialog dialog = new(project, controller.Context ?? project.Name, controller.OutputFolders, controller.LastFolder, controller.KeptFolder,
-            () => PickFolder("Output Folder", project.Folder));
+            () => PickFolder(MigrationsWords.OutputFolder, project.Folder));
         if (await dialog.ShowDialog<MigrationAdd?>(this) is { } asked)
         {
             await controller.AddAsync(A.AddMigration, asked.Name, asked.Folder);

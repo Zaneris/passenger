@@ -628,4 +628,8 @@
     <value>Add a Design-Time Factory for {context}</value>
     <comment>A change's name as Undo names it: a design-time factory class added for a DbContext; {context} is the context's class name.</comment>
   </data>
+  <data name="OutputFolder" xml:space="preserve">
+    <value>Output Folder</value>
+    <comment>The title of the system's panel that picks the folder a new migration is written into.</comment>
+  </data>
 </root>

@@ -304,7 +304,7 @@ public partial class MainWindow
     /// <summary>A picture's property given the picture in a file the person picks, which the designer keeps in the form's .resx.</summary>
     private async Task PictureAsync(ShownDesign shown, DesignEdit edit)
     {
-        IReadOnlyList<string> picked = await PickFiles(FormWords.ChoosePictureFor(Words.Verbatim(edit.Member ?? string.Empty)).Shown,
+        IReadOnlyList<string> picked = await PickFiles(FormWords.ChoosePictureFor(Words.Verbatim(edit.Member ?? string.Empty)),
             [new FilePickerFileType(FormWords.Pictures.Shown) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.ico", "*.tif", "*.tiff"] }], false);
         if (picked is [var file])
         {
