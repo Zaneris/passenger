@@ -657,8 +657,9 @@ public sealed record SnapshotEvent
     public IReadOnlyDictionary<int, IReadOnlyList<DapVariable>> Values { get; init; } = new Dictionary<int, IReadOnlyList<DapVariable>>();
     public IReadOnlyList<DapVariable> Asked { get; init; } = [];
 
-    /// <summary>What the capture left unread, where it read less than the frames and values asked of it; null for none.</summary>
-    public string? Cut { get; init; }
+    /// <summary>What the capture left unread, in words, where it read less than the frames and values asked of it; null for
+    /// none.</summary>
+    public DapMessage? Cut { get; init; }
 }
 
 /// <summary>A frame of a snapshot, its locals by their reference among the snapshot's values, 0 where they were not read.</summary>
@@ -677,7 +678,7 @@ public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> M
 
 /// <summary>A recorded moment: its number in the session's recording, what it is (<see cref="DapMomentKinds"/>), its
 /// thread, when, its method's frame where it stood, how many recorded calls it ran inside, and what happened, in words.</summary>
-public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMomentKinds))] string Kind, int ThreadId, DateTimeOffset At, DapStackFrame Place, int Depth, string Said);
+public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMomentKinds))] string Kind, int ThreadId, DateTimeOffset At, DapStackFrame Place, int Depth, DapMessage Said);
 
 /// <summary>Passenger's own request: a recorded moment, by its number, as a past stop.</summary>
 public sealed record MomentArguments(int Index);

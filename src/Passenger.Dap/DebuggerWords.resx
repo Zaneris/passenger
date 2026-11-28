@@ -1083,4 +1083,100 @@
     <value>{name} is a {type}, read-only, which Godot's debugger does not set</value>
     <comment>Why a value cannot be set: the property is read-only; {name} the property, {type} its Godot type, as written.</comment>
   </data>
+  <data name="PassedInForcedStep" xml:space="preserve">
+    <value>a forced step passes breakpoints by</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: the hit came in Force Step Over or Force Run to Cursor.</comment>
+  </data>
+  <data name="PassedWaitingForHit" xml:space="preserve">
+    <value>it waits for another breakpoint's hit</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: the breakpoint waits for another to be hit first.</comment>
+  </data>
+  <data name="PassedConditionFalse" xml:space="preserve">
+    <value>its condition {condition} was false</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: its condition did not hold; {condition} as written.</comment>
+  </data>
+  <data name="PassedHitCountUnmet" xml:space="preserve">
+    <value>its hit count {hits} was not met at hit {count, number}</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: its hit count was not met; {hits} the hit count as written.</comment>
+  </data>
+  <data name="PassedTookSnapshot" xml:space="preserve">
+    <value>it took a snapshot</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a snapshot point took its snapshot and went on.</comment>
+  </data>
+  <data name="PassedTookAllSnapshots" xml:space="preserve">
+    <value>it took all the snapshots it takes</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a snapshot point had taken as many snapshots as it was given.</comment>
+  </data>
+  <data name="MomentCaught" xml:space="preserve">
+    <value>{type} caught</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: an exception caught in the user's code; {type} its type's full name.</comment>
+  </data>
+  <data name="MomentThrown" xml:space="preserve">
+    <value>{type} thrown</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: an exception thrown in the user's code; {type} its type's full name.</comment>
+  </data>
+  <data name="MomentThrownWith" xml:space="preserve">
+    <value>{type} thrown: {message}</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: an exception thrown in the user's code; {type} its type's full name, {message} its message, the program's, as written.</comment>
+  </data>
+  <data name="MomentWentOn" xml:space="preserve">
+    <value>{breakpoint} went on: {why}</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: a breakpoint's hit that went on without stopping; {breakpoint} the breakpoint as named (The breakpoint on Program.cs:12), {why} why.</comment>
+  </data>
+  <data name="MomentReturned" xml:space="preserve">
+    <value>{call} returned</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: a call of the user's code returning; {call} the method, as written (Add()).</comment>
+  </data>
+  <data name="MomentReturnedValue" xml:space="preserve">
+    <value>{call} returned {value}</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: a call of the user's code returning a value; {call} the method, as written (Add()), {value} the program's value.</comment>
+  </data>
+  <data name="MomentYielded" xml:space="preserve">
+    <value>{call} yielded</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written.</comment>
+  </data>
+  <data name="MomentYieldedValue" xml:space="preserve">
+    <value>{call} yielded {value}</value>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written, {value} the program's value.</comment>
+  </data>
+  <data name="RecordingLevels" xml:space="preserve">
+    <value>Not read: a recording reads {levels, plural, one {# level} other {# levels}} of members below each value</value>
+    <comment>What a recorded moment's row says where its members past the levels a recording reads were not read.</comment>
+  </data>
+  <data name="RecordingValues" xml:space="preserve">
+    <value>Not read: a recording reads {values, number} values at each moment</value>
+    <comment>What a recorded moment's row says where values past those a recording reads at each moment were not read.</comment>
+  </data>
+  <data name="SnapshotLevels" xml:space="preserve">
+    <value>Not read: a snapshot reads {levels, plural, one {# level} other {# levels}} of members below each local</value>
+    <comment>What a snapshot's row says where its members past the levels a snapshot reads were not read.</comment>
+  </data>
+  <data name="SnapshotValues" xml:space="preserve">
+    <value>Not read: a snapshot reads its first {values, number} values</value>
+    <comment>What a snapshot's row says where values past those a snapshot reads were not read.</comment>
+  </data>
+  <data name="CutFramesBelow" xml:space="preserve">
+    <value>the values of frames of the user's code below the top {frames, number}</value>
+    <comment>What a snapshot left unread, said after NotReadCut: the frames of the user's code below those it reads.</comment>
+  </data>
+  <data name="CutAfterFailedRead" xml:space="preserve">
+    <value>what came after a read that failed ({why})</value>
+    <comment>What a snapshot or recorded moment left unread, said after NotReadCut: what came after a read that failed; {why} the failure.</comment>
+  </data>
+  <data name="NotReadCut" xml:space="preserve">
+    <value>Not read: {what}</value>
+    <comment>What a snapshot or recorded moment left unread; {what} each thing, apart by semicolons.</comment>
+  </data>
+  <data name="PassedLogged" xml:space="preserve">
+    <value>it logged {logged}</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a tracepoint logged its message; {logged} the message as it was logged, the program's values in it.</comment>
+  </data>
+  <data name="PassedReached" xml:space="preserve">
+    <value>it was reached</value>
+    <comment>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a breakpoint set not to stop was reached.</comment>
+  </data>
+  <data name="CutValuesPast" xml:space="preserve">
+    <value>values past its first {most, number}</value>
+    <comment>What a snapshot or recorded moment left unread, said after NotReadCut: the values past those it reads.</comment>
+  </data>
 </root>

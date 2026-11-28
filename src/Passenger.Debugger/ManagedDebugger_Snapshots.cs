@@ -63,8 +63,7 @@ public partial class ManagedDebugger
     private async Task CaptureAsync(ICorDebugThread thread, IHitBreakpoint point, long came)
     {
         int threadId = thread.Id;
-        Capture capture = new(ReadsNoCode.English, $"Not read: a snapshot reads {SnapshotLevels} levels of members below each local", SnapshotValues,
-            $"Not read: a snapshot reads its first {Core.Numbers.Said(SnapshotValues)} values");
+        Capture capture = new(ReadsNoCode, DebuggerWords.SnapshotLevels(SnapshotLevels), SnapshotValues, DebuggerWords.SnapshotValues(SnapshotValues));
         List<SnapshotFrame> frames = [];
         List<VariableInfo> asked = [];
         Core.Words? wasOff = EvalStatus.ImplicitOff;
@@ -85,7 +84,7 @@ public partial class ManagedDebugger
                 }
                 else if (frame.IsUserCode)
                 {
-                    capture.Cut($"the values of frames of the user's code below the top {SnapshotFrames}");
+                    capture.Cut(DebuggerWords.CutFramesBelow(SnapshotFrames));
                 }
                 frames.Add(new SnapshotFrame(frame, locals));
             }
@@ -110,7 +109,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (Failures.OfRuntime(error) || error is InvalidOperationException or ArgumentException)
         {
             _logger?.Invoke($"The snapshot of breakpoint {point.Id} was cut short: {error}");
-            capture.Cut($"what came after a read that failed ({error.Message})");
+            capture.Cut(DebuggerWords.CutAfterFailedRead(DebuggerException.Of(error)));
         }
         finally
         {
@@ -160,7 +159,7 @@ public partial class ManagedDebugger
     {
         if (capture.Count >= capture.Most)
         {
-            capture.Cut($"values past its first {Core.Numbers.Said(capture.Most)}");
+            capture.Cut(DebuggerWords.CutValuesPast(capture.Most));
             open.Copy.VariablesReference = capture.Unread(capture.PastMost);
             return;
         }
@@ -177,7 +176,7 @@ public partial class ManagedDebugger
         }
         if (members.Count > left)
         {
-            capture.Cut($"values past its first {Core.Numbers.Said(capture.Most)}");
+            capture.Cut(DebuggerWords.CutValuesPast(capture.Most));
             members = members[..left];
         }
         capture.Count += members.Count;
@@ -207,7 +206,8 @@ public partial class ManagedDebugger
         }
         if (row.PresentationHint?.Lazy == true || Grouping(row, DapRows.Results))
         {
-            copy.Value = capture.RunsNoCode;
+            copy.Value = capture.RunsNoCode.English;
+            copy.Failure = capture.RunsNoCode;
             copy.PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual };
             return copy;
         }
@@ -235,26 +235,26 @@ public partial class ManagedDebugger
     /// <summary>What a capture has read: its rows by the references of its own, how many values (at most
     /// <paramref name="most"/>), what it left out, and the words it says of a value it runs no code for, of members past its
     /// levels and of values past its most; with <paramref name="seed"/>, another's rows under their references, its own after.</summary>
-    private sealed class Capture(string runsNoCode, string pastLevels, int most, string pastMost, IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed = null)
+    private sealed class Capture(Core.Words runsNoCode, Core.Words pastLevels, int most, Core.Words pastMost, IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed = null)
     {
         private readonly Dictionary<int, IReadOnlyList<VariableInfo>> values = seed is null ? [] : new(seed);
         private readonly Dictionary<string, int> unread = new(StringComparer.Ordinal);
-        private readonly List<string> cut = [];
+        private readonly List<Core.Words> cut = [];
 
-        public string RunsNoCode => runsNoCode;
+        public Core.Words RunsNoCode => runsNoCode;
 
-        public string PastLevels => pastLevels;
+        public Core.Words PastLevels => pastLevels;
 
         public int Most => most;
 
-        public string PastMost => pastMost;
+        public Core.Words PastMost => pastMost;
 
         public IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values => values;
 
         public int Count { get; set; }
 
         /// <summary>What it left out, in words, or null for nothing.</summary>
-        public string? Said => cut.Count == 0 ? null : $"Not read: {string.Join("; ", cut)}";
+        public Core.Words? Said => cut.Count == 0 ? null : DebuggerWords.NotReadCut(cut.Aggregate(Core.Clauses.Then));
 
         /// <summary>Rows kept under a reference of the capture's own, which it gives.</summary>
         public int Add(IReadOnlyList<VariableInfo> rows)
@@ -265,18 +265,18 @@ public partial class ManagedDebugger
         }
 
         /// <summary>The reference of the one row that says why a value's members were not read, kept once for each why.</summary>
-        public int Unread(string why)
+        public int Unread(Core.Words why)
         {
-            if (!unread.TryGetValue(why, out int reference))
+            if (!unread.TryGetValue(why.English, out int reference))
             {
-                reference = Add([new VariableInfo { Name = "Not read", Value = why, Type = null, VariablesReference = 0, PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual } }]);
-                unread[why] = reference;
+                reference = Add([new VariableInfo { Name = "Not read", Value = why.English, Failure = why, Type = null, VariablesReference = 0, PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual } }]);
+                unread[why.English] = reference;
             }
             return reference;
         }
 
         /// <summary>Notes a kind of what it left out, once.</summary>
-        public void Cut(string what)
+        public void Cut(Core.Words what)
         {
             if (!cut.Contains(what))
             {

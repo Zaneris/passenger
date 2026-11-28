@@ -89,7 +89,7 @@ public sealed class HitReading
 
     /// <summary>Why a hit went on without stopping, in words ("its condition i == 3 was false"), for a recording; null where
     /// nothing records.</summary>
-    public Action<string>? Passed { get; init; }
+    public Action<Words>? Passed { get; init; }
 
     /// <summary>Whether the hit came in a forced step or run (Force Step Over, Force Run to Cursor), which passes it by.</summary>
     public bool Forced { get; init; }
@@ -215,13 +215,13 @@ public static class BreakpointHits
         if (hit.Forced && !breakpoint.RunTo)
         {
             hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: passed by a forced step");
-            hit.Passed?.Invoke("a forced step passes breakpoints by");
+            hit.Passed?.Invoke(DebuggerWords.PassedInForcedStep);
             return false;
         }
         if (breakpoint.WaitFor is int awaited && !hit.Session.WasHit(awaited))
         {
             hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: waits for another breakpoint to be hit first");
-            hit.Passed?.Invoke("it waits for another breakpoint's hit");
+            hit.Passed?.Invoke(DebuggerWords.PassedWaitingForHit);
             return breakpoint.RunTo;
         }
         if (breakpoint.Temporary && breakpoint.Key is int once && hit.Session.Went(once))
@@ -239,7 +239,7 @@ public static class BreakpointHits
             else if (!read.Holds)
             {
                 hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: condition not met: {condition}");
-                hit.Passed?.Invoke($"its condition {condition} was false");
+                hit.Passed?.Invoke(DebuggerWords.PassedConditionFalse(condition));
                 return breakpoint.RunTo;
             }
         }
@@ -247,7 +247,7 @@ public static class BreakpointHits
         if (breakpoint.HitCondition is { } hits && !(HitCondition.TryParse(hits, out HitCondition parsed, out _) && parsed.IsMet(breakpoint.HitCount)))
         {
             hit.Log?.Invoke($"Breakpoint {breakpoint.Id}: hit count not met: count={breakpoint.HitCount}, condition={hits}");
-            hit.Passed?.Invoke($"its hit count {hits} was not met at hit {Numbers.Said(breakpoint.HitCount)}");
+            hit.Passed?.Invoke(DebuggerWords.PassedHitCountUnmet(hits, breakpoint.HitCount));
             return breakpoint.RunTo;
         }
         if (breakpoint.Key is int key)
@@ -276,19 +276,19 @@ public static class BreakpointHits
             {
                 hit.Say(await hit.Logged(said));
             }
-            hit.Passed?.Invoke(taken ? "it took a snapshot" : "it took all the snapshots it takes");
+            hit.Passed?.Invoke(taken ? DebuggerWords.PassedTookSnapshot : DebuggerWords.PassedTookAllSnapshots);
             return breakpoint.RunTo;
         }
         if (breakpoint.LogMessage is { } message)
         {
             string logged = await hit.Logged(message);
             hit.Say(logged);
-            hit.Passed?.Invoke($"it logged {logged}");
+            hit.Passed?.Invoke(DebuggerWords.PassedLogged(logged));
         }
         else if (!breakpoint.Suspend)
         {
             hit.Say(hit.Reached());
-            hit.Passed?.Invoke("it was reached");
+            hit.Passed?.Invoke(DebuggerWords.PassedReached);
         }
         return breakpoint.Suspend || unread is not null || breakpoint.RunTo;
     }

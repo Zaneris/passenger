@@ -53,7 +53,7 @@ public partial class ManagedDebugger
         }
         string type = GetCurrentExceptionType(thread);
         string? message = thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK && exception is not null ? ExceptionMessage(exception) : null;
-        string said = kind == MomentKind.Caught ? $"{type} caught" : message is null ? $"{type} thrown" : $"{type} thrown: {Cut(message)}";
+        Core.Words said = kind == MomentKind.Caught ? DebuggerWords.MomentCaught(type) : message is null ? DebuggerWords.MomentThrown(type) : DebuggerWords.MomentThrownWith(type, Cut(message));
         await KeepInFrameAsync(thread, frame, range, kind, said, came, rows => AddCurrentException(rows, new ThreadId(thread.Id), new FrameStackDepth(0)));
     }
 
@@ -79,13 +79,13 @@ public partial class ManagedDebugger
     }
 
     /// <summary>Keeps a hit of the person's breakpoint that went on, and why, with its frame's values.</summary>
-    private Task RecordPassedAsync(ICorDebugThread thread, string named, string why, long came)
+    private Task RecordPassedAsync(ICorDebugThread thread, Core.Words named, Core.Words why, long came)
     {
         if (TopFrame(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range || FindModule(frame.Function.Module) is not { } module)
         {
             return Task.CompletedTask;
         }
-        string said = $"{char.ToUpperInvariant(named[0])}{named[1..]} went on: {why}";
+        Core.Words said = DebuggerWords.MomentWentOn(named.Capitalized(), why);
         return KeepInFrameAsync(thread, frame, range, MomentKind.Passed, said, came, async rows =>
         {
             ThreadId threadId = new(thread.Id);
@@ -96,7 +96,7 @@ public partial class ManagedDebugger
 
     /// <summary>Keeps a moment that stands in a frame, not a call: placed where the frame stands, in the recorded call the
     /// frame is (its caller's place and the calls above), its rows those <paramref name="read"/> adds.</summary>
-    private async Task KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, StackRange range, MomentKind kind, string said, long came,
+    private async Task KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, StackRange range, MomentKind kind, Core.Words said, long came,
         Func<List<VariableInfo>, Task> read)
     {
         List<OpenCall> open = OpenOn(thread.Id);

@@ -348,10 +348,10 @@ public sealed class DebugView : DockPanel, IOwnKeys
     public ListBox SnapshotsList => snapshots;
 
     /// <summary>What Variables says over a snapshot's values shown as a past stop, null while it shows none.</summary>
-    private string? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut).Shown : shown.Said.Shown : null;
+    private string? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said).Shown : shown.Said.Shown : null;
 
     /// <summary>What Variables says over a recorded moment's values shown as a past stop, null while it shows none.</summary>
-    private string? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut).Shown : shown.Said.Shown : null;
+    private string? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said).Shown : shown.Said.Shown : null;
 
     /// <summary>A recorded moment's row: what happened, indented by the recorded calls it ran in, then where and when, muted.</summary>
     private Control MomentRow()
@@ -368,7 +368,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         return row.Showing<DapMoment>(moment =>
         {
             row.Margin = new Thickness(moment.Depth * Gaps.Indent, 0, 0, 0);
-            said.Text = moment.Said;
+            ShownWords.Set(said, TextBlock.TextProperty, moment.Said.Said);
             string place = moment.Place.Source?.Path is { } path ? $"{System.IO.Path.GetFileName(path)}:{moment.Place.Line}" : moment.Place.Name;
             where.Text = $"{place} · {moment.At.ToLocalTime().ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)}";
         });

@@ -3081,7 +3081,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
     private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment) => new(moment.Index, moment.Kind, shown.Said.English,
         [.. shown.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} at {Relative(path)}:{f.Line}" : f.Name)],
-        [.. shown.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? shown.Values(top.Locals).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut);
+        [.. shown.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? shown.Values(top.Locals).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut?.Format);
 
     private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, value.Type,
         levels > 0 && value.VariablesReference > 0 ? [.. snapshot.Values(value.VariablesReference).Select(member => Valued(snapshot, member, levels - 1))] : null);
@@ -3091,7 +3091,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         DebugSession paused = await Paused(session, choose: true);
         TimelineResponse read = await Session.Debug.TimelineAsync(paused);
-        return Held([.. read.Moments.Reverse().Select(m => new TimelineMoment(m.Index, m.Kind, m.Said,
+        return Held([.. read.Moments.Reverse().Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
             m.Place.Source?.Path is { } path ? $"{Relative(path)}:{m.Place.Line}" : m.Place.Name, m.Depth))], "moment", "the newest are listed first",
             note: Session.Debug.TimelineWords(read));
     });
@@ -3845,7 +3845,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return Task.FromResult(Held([.. taken.Select(s => new SnapshotInfo(s.Number, s.Point, s.Program, s.Time, s.ThreadName.English, Math.Round(s.Paused.TotalMilliseconds, 3),
             [.. s.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} at {Relative(path)}:{f.Line}" : f.Name)],
             [.. s.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? s.Values(top.Locals).Select(v => Valued(s, v, 1)) : []],
-            s.Taken.Asked.Count == 0 ? null : [.. s.Taken.Asked.Select(v => Valued(s, v, 1))], s.Taken.Cut))], "snapshot", "the newest are listed first"));
+            s.Taken.Asked.Count == 0 ? null : [.. s.Taken.Asked.Select(v => Valued(s, v, 1))], s.Taken.Cut?.Format))], "snapshot", "the newest are listed first"));
     });
 
     private IReadOnlyList<BreakpointInfo> DataBreakpoints() =>

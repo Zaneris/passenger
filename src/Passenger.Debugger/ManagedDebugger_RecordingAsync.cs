@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
 
@@ -203,6 +204,7 @@ public partial class ManagedDebugger
         IReadOnlyList<VariableInfo> top = capture.Values[topReference];
         int index = _momentsRecorded + 1;
         string args = string.Join(", ", point.Method.Parameters.Select(name => top.FirstOrDefault(row => row.Name == name)?.Value ?? "?").Select(Cut));
+        // The method's name and the program's values, as written.
         string said = label.EndsWith("()", StringComparison.Ordinal) ? $"{label[..^2]}({args})" : label;
         int depth = DepthUnder(parent, open.Count);
         Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, thread.Id, DateTimeOffset.Now, place, depth, said), ThreadNameOf(thread), callers, parent,
@@ -233,7 +235,7 @@ public partial class ManagedDebugger
         }
         string label = call?.Label ?? LabelOf(point.Module.MetadataReader.DescribeCall(point.Method.Kickoff));
         ICorDebugValue? value = point.Method.Result is int slot ? TryLocalOf(frame, slot) : null;
-        await KeepAsyncMomentAsync(thread, call, value, ReturnedRow(label), DescribeFrame(0, frame), came);
+        await KeepAsyncMomentAsync(thread, call, value, ReturnedRow(label), read => read is null ? DebuggerWords.MomentReturned(label) : DebuggerWords.MomentReturnedValue(label, read), DescribeFrame(0, frame), came);
     }
 
     /// <summary>An async iterator's yield, on whatever thread its run goes on: the item read from its state machine's current
@@ -242,7 +244,8 @@ public partial class ManagedDebugger
     {
         if (TopFrame(thread) is ICorDebugILFrame frame && AsyncCallRunIn(frame) is { } call)
         {
-            await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), $"{call.Label} yielded", YieldPlace(frame, point), came);
+            await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), $"{call.Label} yielded",
+                read => read is null ? DebuggerWords.MomentYielded(call.Label) : DebuggerWords.MomentYieldedValue(call.Label, read), YieldPlace(frame, point), came);
         }
     }
 
@@ -272,8 +275,10 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A moment of an async call kept at a frame of its MoveNext, at <paramref name="place"/>: <paramref name="value"/>
-    /// named <paramref name="name"/>, beside its parameters as they were at its call, in the call's run.</summary>
-    private async Task KeepAsyncMomentAsync(ICorDebugThread thread, PendingAsync? call, ICorDebugValue? value, string name, StackFrameInfo place, long came)
+    /// named <paramref name="name"/>, beside its parameters as they were at its call, in the call's run, said as
+    /// <paramref name="said"/> says it with the value read, or none.</summary>
+    private async Task KeepAsyncMomentAsync(ICorDebugThread thread, PendingAsync? call, ICorDebugValue? value, string name, Func<string?, Core.Words> said, StackFrameInfo place,
+        long came)
     {
         KeptMoment? called = call is null ? null : Find(call.Moment);
         Capture capture = NewRecordingCapture(called?.Values);
@@ -284,8 +289,8 @@ public partial class ManagedDebugger
         IReadOnlyList<VariableInfo> returned = capture.Values[returnedReference];
         IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
         int topReference = capture.Add(top);
-        string said = returned.Count > 0 ? $"{name} {Cut(returned[0].Value)}" : name;
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, call?.Depth ?? 0, said),
+        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, call?.Depth ?? 0,
+            said(returned.Count > 0 ? Cut(returned[0].Value) : null)),
             ThreadNameOf(thread), call?.Callers ?? [], call?.Parent, capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, called?.Values.Count ?? 0),
             capture.Said, call?.Flow ?? thread.Id));
     }

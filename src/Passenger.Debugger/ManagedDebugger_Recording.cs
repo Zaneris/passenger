@@ -79,7 +79,7 @@ public partial class ManagedDebugger
     /// size of its own values, what it left out, and its run: the thread a run of calls began on, which an async call's
     /// moments keep whichever thread its code goes on on after an await.</summary>
     private sealed record KeptMoment(RecordedMoment Moment, string? ThreadName, IReadOnlyList<StackFrameInfo> Callers, int? Parent, IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values,
-        int Top, IReadOnlyList<VariableInfo> TopRows, TimeSpan Held, long Bytes, string? Cut, int Flow);
+        int Top, IReadOnlyList<VariableInfo> TopRows, TimeSpan Held, long Bytes, Core.Words? Cut, int Flow);
 
     /// <summary>Starts or stops recording: the user's modules loaded so far take their breakpoints, and each loading after
     /// takes its own; stopped, every breakpoint of it goes, its moments kept.</summary>
@@ -221,6 +221,7 @@ public partial class ManagedDebugger
         IReadOnlyList<VariableInfo> top = capture.Values[topReference];
         int index = _momentsRecorded + 1;
         string args = string.Join(", ", top.Where(row => row.Name != "this").Select(row => Cut(row.Value)));
+        // The method's name and the program's values, as written.
         string said = method.Label.EndsWith("()", StringComparison.Ordinal) ? $"{method.Label[..^2]}({args})" : method.Label;
         Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, thread.Id, DateTimeOffset.Now, place, DepthUnder(parent, open.Count), said), ThreadNameOf(thread), callers, parent,
             capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, 0), capture.Said, flow));
@@ -294,7 +295,7 @@ public partial class ManagedDebugger
         IReadOnlyList<VariableInfo> returned = capture.Values[returnedReference];
         IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
         int topReference = capture.Add(top);
-        string said = returned.Count > 0 ? $"{name} {Cut(returned[0].Value)}" : name;
+        Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(call.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(call.Label);
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, called?.Moment.Depth ?? depth, said), ThreadNameOf(thread), call.Callers,
             call.Parent, capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, called?.Values.Count ?? 0), capture.Said, call.Flow));
     }
@@ -368,8 +369,7 @@ public partial class ManagedDebugger
 
     /// <summary>A recording's capture, its words its own, after <paramref name="seed"/>'s rows where it has some.</summary>
     private static Capture NewRecordingCapture(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed) =>
-        new(RecordingRunsNoCode.English, $"Not read: a recording reads {RecordedLevels} level of members below each value", RecordedValues,
-            $"Not read: a recording reads {Core.Numbers.Said(RecordedValues)} values at each moment", seed);
+        new(RecordingRunsNoCode, DebuggerWords.RecordingLevels(RecordedLevels), RecordedValues, DebuggerWords.RecordingValues(RecordedValues), seed);
 
     /// <summary>Rows <paramref name="read"/> adds to <paramref name="rows"/>, read running none of the program's code, then
     /// copied with their members into the capture; the copies' reference, an empty one's where the read failed.</summary>
@@ -392,7 +392,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (error is EvalException or ArgumentException or InvalidOperationException || Failures.OfRuntime(error))
         {
             _logger?.Invoke($"A recorded moment was cut short: {error}");
-            capture.Cut($"what came after a read that failed ({error.Message})");
+            capture.Cut(DebuggerWords.CutAfterFailedRead(DebuggerException.Of(error)));
             return capture.Add([]);
         }
         finally

@@ -326,18 +326,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"The editor's lines show {string.Join(", ", window.EditorArea.CodeEditor.LineAnnotations.Select(a => a.Text))}, where Add's call shows a: 2 beside its line");
         Ui.Click(view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.Name == "debugTimelineTab"));
         Ui.WaitFor(() => debug.Moments.Count >= 2, "the timeline read");
-        Assert.Equal(["Add(2, 3)", "Add() returned 5"], debug.Moments.TakeLast(2).Select(m => m.Said));
-        Assert.Equal("Add(2, 3)", (view.MomentsList.SelectedItem as DapMoment)?.Said);
+        Assert.Equal(["Add(2, 3)", "Add() returned 5"], debug.Moments.TakeLast(2).Select(m => m.Said.Format));
+        Assert.Equal("Add(2, 3)", (view.MomentsList.SelectedItem as DapMoment)?.Said.Format);
 
         Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Caught, "the exception caught shown as a past stop");
-        Assert.True((window.Debugger.MomentShown?.Said, debug.Frames[0].Line) == ("System.InvalidOperationException caught", 1),
-            $"The moment before Add's call is {window.Debugger.MomentShown?.Said} at line {debug.Frames[0].Line}, where Main caught the exception at line 1");
+        Assert.True((window.Debugger.MomentShown?.Said.Format, debug.Frames[0].Line) == ("System.InvalidOperationException caught", 1),
+            $"The moment before Add's call is {window.Debugger.MomentShown?.Said.Format} at line {debug.Frames[0].Line}, where Main caught the exception at line 1");
         Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Thrown, "the exception thrown shown as a past stop");
-        Assert.True((window.Debugger.MomentShown?.Said, debug.Frames[0].Line, Row(window, DapRows.Exception)?.Value?.Contains("InvalidOperationException", StringComparison.Ordinal))
+        Assert.True((window.Debugger.MomentShown?.Said.Format, debug.Frames[0].Line, Row(window, DapRows.Exception)?.Value?.Contains("InvalidOperationException", StringComparison.Ordinal))
             == ("System.InvalidOperationException thrown: no", 8, true),
-            $"The moment before it is {window.Debugger.MomentShown?.Said} at line {debug.Frames[0].Line} with $exception {Row(window, DapRows.Exception)?.Value}, "
+            $"The moment before it is {window.Debugger.MomentShown?.Said.Format} at line {debug.Frames[0].Line} with $exception {Row(window, DapRows.Exception)?.Value}, "
             + "where Fail threw it at line 8");
 
         foreach (string kind in new[] { DapMomentKinds.Caught, DapMomentKinds.Call, DapMomentKinds.Return })

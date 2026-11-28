@@ -206,11 +206,11 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         await host.BreakpointsAsync(TripledWritten, source).ConfigurationDoneAsync();
         StoppedEvent stop = await host.WaitForStoppedEvent();
         TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
-        string[] said = [.. timeline.Moments.Select(m => m.Said)];
+        string[] said = [.. timeline.Moments.Select(m => m.Said.Format)];
         Assert.True(said.Where(each => each.StartsWith("InnerAsync() returned", StringComparison.Ordinal)).SequenceEqual(["InnerAsync() returned 0", "InnerAsync() returned 2", "InnerAsync() returned 4"])
             && said.Contains("OuterAsync() returned 10") && said.Contains("TripleAsync() returned 12"),
             $"The stop's run held {string.Join(" · ", said)}, where InnerAsync returned 0, 2 and 4 and nothing where it suspended, OuterAsync 10 and TripleAsync 12");
-        DapMoment? twenty = timeline.Moments.LastOrDefault(m => m.Said == "TwiceAsync() returned 20");
+        DapMoment? twenty = timeline.Moments.LastOrDefault(m => m.Said.Format == "TwiceAsync() returned 20");
         SnapshotEvent? back = twenty is null ? null : await host.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(twenty.Index));
         string? which = back?.Values[back.Frames[0].Locals].FirstOrDefault(v => v.Name == "which")?.Value;
         Assert.True(which == "2" && said.Contains("TwiceAsync() returned 10"),

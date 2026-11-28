@@ -44,7 +44,7 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
     /// taken at 14:02:11.532 on Main Thread. The program was held 1.3 ms."</summary>
     public Words Said => Moment is { } recorded
         ? DebuggingWords.RecordedMomentSaid(kind: recorded.Kind is DapMomentKinds.Call or DapMomentKinds.Return ? recorded.Kind : "other",
-            index: Numbers.Words(recorded.Index), what: recorded.Said, time: Time, thread: ThreadWords)
+            index: Numbers.Words(recorded.Index), what: recorded.Said.Said, time: Time, thread: ThreadWords)
         : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadWords, paused: Durations.Words(Paused));
 
     private Words ThreadWords => string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : Taken.ThreadName;

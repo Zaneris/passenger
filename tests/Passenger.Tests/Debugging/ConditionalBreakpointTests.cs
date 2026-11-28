@@ -97,7 +97,7 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     /// returns with their values: at a stop in Test's second call, the timeline holds MyMethod's call with 13 and 6 (Main's
     /// arguments below it), DoOperation's return with its Success, Selector's return to LINQ, the expression-bodied Named's
     /// and Half's returns to LINQ, CountAsync's yields at its yield's line, and the async MyMethodAsync's call with 4 and
-    /// return of 5, each read as a past stop, and it says what recording held the program.</summary>
+    /// return of 5, each read as a past stop (a moment's words in the pseudo-locale), and what recording held it.</summary>
     private async Task A_recording_keeps_each_calls_arguments_and_each_returns_value_and_shows_either_as_a_past_stop()
     {
         await using DebugSession host = DebugSession.ForAttach(testOutputHelper, startSuspended: true, out Process program);
@@ -110,10 +110,10 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         StoppedEvent stop = await host.WaitForStoppedEvent();
 
         TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
-        DapMoment? called = timeline.Moments.LastOrDefault(m => m.Kind == DapMomentKinds.Call && m.Said == "MyMethod(13, 6)");
-        DapMoment? returned = timeline.Moments.LastOrDefault(m => m.Kind == DapMomentKinds.Return && m.Said.StartsWith("DoOperation() returned", StringComparison.Ordinal));
+        DapMoment? called = timeline.Moments.LastOrDefault(m => m.Kind == DapMomentKinds.Call && m.Said.Format == "MyMethod(13, 6)");
+        DapMoment? returned = timeline.Moments.LastOrDefault(m => m.Kind == DapMomentKinds.Return && m.Said.Format.StartsWith("DoOperation() returned", StringComparison.Ordinal));
         Assert.True(called is not null && returned is not null && timeline.Recording,
-            $"The timeline held {string.Join(" · ", timeline.Moments.Select(m => m.Said))}, where MyMethod's call with 13 and 6 and DoOperation's return are among them");
+            $"The timeline held {string.Join(" · ", timeline.Moments.Select(m => m.Said.Format))}, where MyMethod's call with 13 and 6 and DoOperation's return are among them");
         SnapshotEvent call = await host.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(called.Index));
         DapSnapshotFrame entered = call.Frames[0];
         IReadOnlyList<DapVariable> arguments = call.Values[entered.Locals];
@@ -123,11 +123,14 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
             $"MyMethod's call shows below it {below?.Frame.Name} with {(below is { Locals: > 0 } ? string.Join(", ", call.Values[below.Locals].Select(v => v.Name)) : "no values")}, "
             + "where Main's call is there with its args");
         // A method the framework's code calls (LINQ's Select) has its return read at its own closing brace.
-        Assert.True(timeline.Moments.Any(m => m.Kind == DapMomentKinds.Return && m.Said == "Selector() returned 2"),
-            $"The timeline held {string.Join(" · ", timeline.Moments.Select(m => m.Said))}, where Selector's return of 2 to Select is among them");
+        Assert.True(timeline.Moments.Any(m => m.Kind == DapMomentKinds.Return && m.Said.Format == "Selector() returned 2"),
+            $"The timeline held {string.Join(" · ", timeline.Moments.Select(m => m.Said.Format))}, where Selector's return of 2 to Select is among them");
+        // The debugger's word of a return is the person's language, the method and its value the program's.
+        string shown = timeline.Moments.First(m => m.Said.Format == "Selector() returned 2").Said.Said.In(Core.UiLanguage.Of(Core.UiLanguage.PseudoTag, App.Settings.LanguageSetting.Carried)!);
+        Assert.True(shown.Contains("Selector() ŕéţûŕñéđ 2", StringComparison.Ordinal), $"Selector's return reads in the pseudo-locale as {shown}, not as the debugger's words around the program's");
         // An expression body's return to LINQ is read from the register it returns in; an async iterator's yields as it gives each item.
-        string[] said = [.. timeline.Moments.Select(m => m.Said)];
-        DapMoment? yielded = timeline.Moments.LastOrDefault(m => m.Said == "CountAsync() yielded 20");
+        string[] said = [.. timeline.Moments.Select(m => m.Said.Format)];
+        DapMoment? yielded = timeline.Moments.LastOrDefault(m => m.Said.Format == "CountAsync() yielded 20");
         Assert.True(said.Contains("Named() returned \"n2\"") && said.Contains("Half() returned 0.5") && said.Contains("CountAsync(2)") && said.Contains("CountAsync() yielded 10")
             && yielded?.Place.Line == ItemYielded && said.Contains("CountAsync() returned"),
             $"The timeline held {string.Join(" · ", said)}, where Named's return of \"n2\" and Half's of 0.5 to LINQ, and CountAsync's call with 2, its yields of 10 and 20 "
@@ -142,9 +145,9 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
             $"DoOperation's return shows it returned {value}, above {string.Join(", ", back.Frames.Skip(1).Select(f => $"{f.Frame.Name}:{f.Frame.Line}"))}, "
             + $"where it returned a Success to Test's line {DoOperationCalled}");
         // An async call's moments come from the code its state machine runs, its return on whichever thread it went on on.
-        DapMoment? awaited = timeline.Moments.LastOrDefault(m => m.Kind == DapMomentKinds.Return && m.Said == "MyMethodAsync() returned 5");
-        Assert.True(awaited is not null && timeline.Moments.Any(m => m.Kind == DapMomentKinds.Call && m.Said == "MyMethodAsync(4)"),
-            $"The timeline held {string.Join(" · ", timeline.Moments.Select(m => m.Said))}, where MyMethodAsync's call with 4 and its return of 5 are among them");
+        DapMoment? awaited = timeline.Moments.LastOrDefault(m => m.Kind == DapMomentKinds.Return && m.Said.Format == "MyMethodAsync() returned 5");
+        Assert.True(awaited is not null && timeline.Moments.Any(m => m.Kind == DapMomentKinds.Call && m.Said.Format == "MyMethodAsync(4)"),
+            $"The timeline held {string.Join(" · ", timeline.Moments.Select(m => m.Said.Format))}, where MyMethodAsync's call with 4 and its return of 5 are among them");
         SnapshotEvent completed = await host.RequestAsync<SnapshotEvent>(DapCommands.Moment, new MomentArguments(awaited.Index));
         IReadOnlyList<DapVariable> kept = completed.Values[completed.Frames[0].Locals];
         Assert.True((completed.Frames[0].Frame.Line, Value(kept, "MyMethodAsync() returned"), Value(kept, "myParam")) == (MyMethodAsyncEnds, "5", "4"),

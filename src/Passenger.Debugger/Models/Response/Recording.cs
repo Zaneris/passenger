@@ -15,7 +15,7 @@ public enum MomentKind
 /// <summary>A moment a recording kept, as its timeline lists it: its number in the session's recording, from one; what it
 /// is, on which thread and when; the method's frame where it stood (a call at its first line, a return at its last); how
 /// many recorded calls it ran inside; and what happened, in words ("Add(2, 3)", "Add() returned 5").</summary>
-public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, DateTimeOffset At, StackFrameInfo Place, int Depth, string Said);
+public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, DateTimeOffset At, StackFrameInfo Place, int Depth, Core.Words Said);
 
 /// <summary>A recording's timeline on a thread: whether the session records now, its moments oldest first, how many older
 /// ones it let go to keep within its bounds (<see cref="MostMoments"/>, <see cref="MostBytes"/> of values), how many it
