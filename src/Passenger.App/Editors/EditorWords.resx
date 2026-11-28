@@ -18,4 +18,24 @@
 Follows the file chosen in the Commit window; pin the tab or edit in it to keep it</value>
     <comment>The tip of a diff's tab that follows the Commit window's choice; {path} is its file's path.</comment>
   </data>
+  <data name="UndoNamed" xml:space="preserve">
+    <value>Undo {command}</value>
+    <comment>What Undo of a command of several files does, as its work and its writes name it; {command} is the command's name (Rename Foo to Bar).</comment>
+  </data>
+  <data name="RedoNamed" xml:space="preserve">
+    <value>Redo {command}</value>
+    <comment>What Redo of a command of several files does, as its work and its writes name it; {command} is the command's name (Rename Foo to Bar).</comment>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>{what}: writing…</value>
+    <comment>The window's work while a command writes files that are not open; {what} is the command (Undo Rename Foo to Bar).</comment>
+  </data>
+  <data name="WritingFiles" xml:space="preserve">
+    <value>{what}: writing {files}…</value>
+    <comment>The window's work while a command writes files that are not open; {what} is the command, {files} the names of those it has yet to write, apart by commas.</comment>
+  </data>
+  <data name="WritingFilesAndMore" xml:space="preserve">
+    <value>{what}: writing {files} and {more, number} more…</value>
+    <comment>The window's work while a command writes files that are not open; {what} is the command, {files} the names of the first three it has yet to write, apart by commas, {more} how many more.</comment>
+  </data>
 </root>

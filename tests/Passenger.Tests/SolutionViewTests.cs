@@ -243,7 +243,7 @@ public sealed class SolutionViewTests : IDisposable
         Assert.True(asked.Count == 2 && asked.All(a => a.StartsWith("Files Already Exist", StringComparison.Ordinal)), $"The paste asked: {string.Join(" | ", asked)}");
         Copied("The paste");
         Assert.True(InTrash().SequenceEqual(["Old.cs", Kept]), $"The paste did not move the Order.cs and Lines it replaced to the Trash, which holds [{string.Join(", ", InTrash())}]");
-        Assert.Equal("Copy Lines and Order.cs to Catalog", window.EditorArea.Commands.ToUndo(null)?.Name);
+        Assert.Equal("Copy Lines and Order.cs to Catalog", window.EditorArea.Commands.ToUndo(null)?.Name.English);
 
         asked.Clear();
         Ended("Undo");
@@ -607,7 +607,7 @@ public sealed class SolutionViewTests : IDisposable
         Ui.WaitFor(() => window.Projects.Any(p => p.Path == PathNames.Canonical(app) && p.IsEvaluated), "MSBuild to evaluate Shop.App");
         Heard(window, app, () => Assert.Null(Ui.Await(window.SetReferencesAsync(app, [core]), "the reference added")));
         Assert.Contains("Shop.Core.csproj", File.ReadAllText(app), StringComparison.Ordinal);
-        Assert.Equal("Change Shop.App's References", window.EditorArea.Commands.ToUndo(null)?.Name);
+        Assert.Equal("Change Shop.App's References", window.EditorArea.Commands.ToUndo(null)?.Name.English);
         Heard(window, app, () => MigrationsTests.UndoFromExplorer(window, app));
         Assert.True(original.AsSpan().SequenceEqual(File.ReadAllBytes(app)),
             $"Undo of Add Reference left the project file changed:\n{Encoding.UTF8.GetString(File.ReadAllBytes(app))}");

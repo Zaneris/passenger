@@ -785,7 +785,7 @@ public sealed class MigrationsTests
         window.ExplorerView.Reveal(path);
         Ui.Settle();
         Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Name.StartsWith(Path.GetFileNameWithoutExtension(path), StringComparison.Ordinal)));
-        string? next = window.EditorArea.Commands.ToUndo(null)?.Name;
+        string? next = window.EditorArea.Commands.ToUndo(null)?.Name.English;
         string open = string.Join(", ", window.EditorArea.Documents.Select(d => Path.GetFileName(d.Path)));
         string? active = window.EditorArea.Active?.Path is { } shown ? Path.GetFileName(shown) : null;
         string? focused = window.FocusManager?.GetFocusedElement()?.GetType().Name;

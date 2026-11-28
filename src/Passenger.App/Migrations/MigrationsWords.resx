@@ -616,4 +616,16 @@
     <value>dotnet ef runs {startup} in {environment}</value>
     <comment>The environment chosen for dotnet ef's runs of the startup project.</comment>
   </data>
+  <data name="PinToolTo" xml:space="preserve">
+    <value>Pin {tool} to {runtime}</value>
+    <comment>A change's name as Undo names it: the local EF Core tool pinned to a version; {tool} is its package id (dotnet-ef), {runtime} the version.</comment>
+  </data>
+  <data name="AddPackageTo" xml:space="preserve">
+    <value>Add {id} {version} to {project}</value>
+    <comment>A change's name as Undo names it: a package added to a project; {id} and {version} are the package's, {project} the project's name.</comment>
+  </data>
+  <data name="AddDesignTimeFactory" xml:space="preserve">
+    <value>Add a Design-Time Factory for {context}</value>
+    <comment>A change's name as Undo names it: a design-time factory class added for a DbContext; {context} is the context's class name.</comment>
+  </data>
 </root>

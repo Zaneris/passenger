@@ -589,13 +589,13 @@ public sealed partial class FolderPackages
                             saved[file] = true;
                         }
                     };
-                    CommandHistory.Recording? recording = within ?? (recorded = Commands?.RecordWrites(name.Shown));
+                    CommandHistory.Recording? recording = within ?? (recorded = Commands?.RecordWrites(name));
                     foreach (string file in files)
                     {
                         recording?.Watch(file);
                     }
                     // One set of Local History, named as the command, over the change's own files: a save meanwhile is the person's.
-                    using LocalHistory.Activity? history = Naming(recording?.Name ?? name.Shown, files, recording);
+                    using LocalHistory.Activity? history = Naming((recording?.Name ?? name).Shown, files, recording);
                     using IDisposable? owned = history?.Own();
                     // Its own writes before a save is heard as the person's.
                     Words? unwritten = heldChange ?? (bulkStopping?.IsCancellationRequested == true ? PackagesWords.Stopped

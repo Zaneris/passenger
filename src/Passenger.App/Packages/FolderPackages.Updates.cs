@@ -83,7 +83,7 @@ public sealed partial class FolderPackages
             }
             else
             {
-                using CommandHistory.Recording recording = Commands.RecordWrites(run.Name.Shown);
+                using CommandHistory.Recording recording = Commands.RecordWrites(run.Name);
                 bulkRecording = recording;
                 string[] paths = [.. updates.SelectMany(u => u.Projects).Distinct(PathNames.Comparer).OrderBy(p => p, PathNames.Comparer)];
                 foreach (string path in paths)

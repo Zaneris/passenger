@@ -746,7 +746,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Ui.WaitFor(() => Finished(window, "Moved"), "the project's folder to go");
         Assert.False(Directory.Exists(library), $"Lib's folder stayed: {window.Status}");
         Assert.DoesNotContain("Lib.csproj", File.ReadAllText(solution), StringComparison.Ordinal);
-        Assert.Equal("Remove Project Lib", window.EditorArea.Commands.ToUndo(null)?.Name);
+        Assert.Equal("Remove Project Lib", window.EditorArea.Commands.ToUndo(null)?.Name.English);
 
         asked.Clear();
         Ui.ClickRow(window, Assert.Single(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Shop"));
@@ -1212,7 +1212,7 @@ public sealed class ExplorerFilesTests : IDisposable
             Ui.WaitFor(() => paths.All(path => !Path.Exists(path)) || window.Status?.Contains("could not", StringComparison.Ordinal) == true, $"{command} to go to the Trash");
             CommandHistory.Command done = window.EditorArea.Commands.ToUndo(null)
                 ?? throw new Xunit.Sdk.XunitException($"{command} left no command for Undo to take back: {window.Status}");
-            Assert.Equal(command, done.Name);
+            Assert.Equal(command, done.Name.English);
             Trashed[] went = [.. done.Deleted.Select(d => d.Went ?? throw new Xunit.Sdk.XunitException($"The Trash kept {Path.GetFileName(d.Path)} nowhere Passenger finds"))];
             Assert.True(went.Length == names.Length && went.All(Trash.Holds), $"{command} put [{string.Join(", ", went.Select(w => w.At))}] in the Trash, not each of {string.Join(", ", names)}");
 

@@ -309,7 +309,7 @@ internal sealed partial class CodeActions
         Func<string, TextSnapshot?> texts = WorkspaceEdits.Answered(context.Editors, asked);
         IReadOnlyList<RefactoredFile> files = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
         List<UnchangedUse> unchanged = [.. (made.Left ?? []).Select(use => Unchanged(use, texts))];
-        using CommandHistory.Recording recording = context.Editors.Commands.Record(name.Shown);
+        using CommandHistory.Recording recording = context.Editors.Commands.Record(name);
         await context.ChangeFilesAsync([.. made.Changes.Select(c => c.Path), .. WorkspaceEdits.Paths(edit)], recording,
             () => WorkspaceEdits.ApplyAsCommand(context.Editors, edit, recording, asked, dropped));
         await WorkspaceEdits.LandedAsync(recording, said => context.Say(said));
