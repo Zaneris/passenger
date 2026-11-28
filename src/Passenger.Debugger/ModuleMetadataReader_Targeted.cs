@@ -1,4 +1,5 @@
 using System.Reflection.Metadata;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -94,7 +95,7 @@ public partial class ModuleMetadataReader
     {
         if (blob.ReadUInt16() != 0x0001)
         {
-            throw new BadImageFormatException("Invalid custom attribute prolog");
+            throw new MetadataUnreadException(DebuggerWords.AttributePrologInvalid);
         }
         string first = blob.ReadSerializedString() ?? string.Empty;
         Dictionary<string, string?> named = new(StringComparer.Ordinal);
@@ -104,7 +105,7 @@ public partial class ModuleMetadataReader
             blob.ReadByte();
             if (blob.ReadSerializationTypeCode() is not (SerializationTypeCode.String or SerializationTypeCode.Type))
             {
-                throw new BadImageFormatException("A named argument that is neither a string nor a type");
+                throw new MetadataUnreadException(DebuggerWords.NamedArgumentUnread);
             }
             string name = blob.ReadSerializedString() ?? string.Empty;
             named[name] = blob.ReadSerializedString();

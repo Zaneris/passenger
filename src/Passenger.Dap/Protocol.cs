@@ -422,8 +422,8 @@ public sealed record DapVariable
     public DapPresentationHint? PresentationHint { get; init; }
 
     /// <summary>Passenger's own: why the debugger cannot set this value (a frame's local Godot's debugger sets none of), where
-    /// it cannot though an expression reaches it.</summary>
-    public string? Unsettable { get; init; }
+    /// it cannot though an expression reaches it, in words.</summary>
+    public DapMessage? Unsettable { get; init; }
 
     /// <summary>Passenger's own: the label of the marked object this value is (<c>$1</c>); null for any other.</summary>
     public string? Mark { get; init; }

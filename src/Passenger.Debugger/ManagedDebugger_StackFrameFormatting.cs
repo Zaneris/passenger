@@ -1,6 +1,7 @@
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -19,7 +20,7 @@ public partial class ManagedDebugger
             int methodArgumentCount = methodDefinition.GetGenericParameters().Count;
             if (typeAndMethodTypeArguments.Count < typeArgumentCount + methodArgumentCount)
             {
-                throw new InvalidOperationException("The frame did not provide all generic type arguments.");
+                throw new DebuggerException(DebuggerWords.FrameTypeArgumentsMissing);
             }
             List<string> typeArgumentNames = typeAndMethodTypeArguments
                 .Take(typeArgumentCount)

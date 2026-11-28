@@ -148,7 +148,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (error is EvalException or ArgumentException or InvalidOperationException || Failures.OfRuntime(error))
         {
             // A frame whose values cannot be read says so in their place; the frames below it are read still.
-            locals = [FailedRow("error", error.Message)];
+            locals = [FailedRow("error", DebuggerException.Of(error))];
         }
         capture.Count += locals.Count;
         return capture.Add([.. locals.Where(Kept).Select(row => Copied(row, SnapshotLevels, capture, opening))]);
@@ -173,7 +173,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (error is EvalException or ArgumentException or InvalidOperationException || Failures.OfRuntime(error))
         {
-            members = [FailedRow("error", error.Message)];
+            members = [FailedRow("error", DebuggerException.Of(error))];
         }
         if (members.Count > left)
         {

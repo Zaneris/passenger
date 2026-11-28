@@ -376,11 +376,11 @@ public partial class ManagedDebugger
         ModuleInfo? linqModule = _modules.Values.FirstOrDefault(module => module.ModuleName is "System.Linq.dll");
         if (linqModule is null)
         {
-            throw new InvalidOperationException("System.Linq is not loaded");
+            throw new DebuggerException(DebuggerWords.LinqNotLoaded);
         }
 
         ICorDebugValue proxyInstance = await CreateDebuggerProxyInstance(variablesReference.ObjectValue!, variablesReference.ThreadId, linqModule.Module, "System.Linq.SystemCore_EnumerableDebugView", [])
-            ?? throw new InvalidOperationException("Enumerating the value threw");
+            ?? throw new DebuggerException(DebuggerWords.EnumeratingThrew);
         try
         {
             ICorDebugObjectValue proxyObject = proxyInstance.UnwrapDebugValueToObject();
@@ -935,7 +935,7 @@ public partial class ManagedDebugger
         catch (Exception ex)
         {
             _logger?.Invoke($"{fieldName} could not be read: {ex}");
-            result.Add(FailedRow(fieldName, ex.Message));
+            result.Add(FailedRow(fieldName, DebuggerException.Of(ex)));
         }
     }
 

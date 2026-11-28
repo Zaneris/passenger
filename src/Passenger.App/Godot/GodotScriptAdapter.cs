@@ -25,10 +25,10 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     public static Words NoStepFromError => DebuggerWords.NoStepFromError;
 
     /// <summary>Why a frame's local cannot be set.</summary>
-    public const string NoLocalSet = "Godot's debugger sets no local of a frame, only a member or property of an object: set self's members instead";
+    public static Words NoLocalSet => DebuggerWords.GodotSetsNoLocal;
 
     /// <summary>Why a value inside another (an element, a component) cannot be set alone.</summary>
-    public const string NoPartSet = "Godot sets an object's property whole: set the member or property that holds this value";
+    public static Words NoPartSet => DebuggerWords.GodotSetsWhole;
 
     private readonly GodotGame game;
 
@@ -419,7 +419,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
                 Type = self.TypeName,
                 EvaluateName = "self",
                 VariablesReference = Reference(() => SelfAsync(members, self)),
-                Unsettable = "self is the object the frame runs in: set its members and properties",
+                Unsettable = DebuggerWords.SelfNotSettable,
             });
         }
         List<GodotScriptVariable> globals = [.. all.Where(v => v.Scope == GodotScope.Global)];
@@ -430,7 +430,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
                 Name = "Globals",
                 Value = Plural.Of(globals.Count, "autoload"),
                 VariablesReference = Reference(() => Task.FromResult<IReadOnlyList<DapVariable>>([.. globals.Select(v => Row(v.Name, v.Name, v.Value, v.Type, v.Hint)
-                    with { Unsettable = "An autoload is the project's own: set its members and properties" })])),
+                    with { Unsettable = DebuggerWords.AutoloadNotSettable })])),
                 PresentationHint = new DapPresentationHint(Kind: PresentationHintKinds.Virtual),
             });
         }
@@ -452,14 +452,14 @@ public sealed class GodotScriptAdapter : InProcessAdapter
 
     /// <summary>A row Set Value sets as a property of an object (<paramref name="owner"/>, null where it is unknown), unless
     /// <paramref name="why"/> says why not.</summary>
-    private DapVariable Settable(DapVariable row, ulong? owner, string property, string? why)
+    private DapVariable Settable(DapVariable row, ulong? owner, string property, Words? why)
     {
         if (why is null && owner is { } id && row.EvaluateName is { } expression)
         {
             settable[expression] = (id, property);
             return row;
         }
-        return row with { Unsettable = why ?? "Godot names no object this value is a property of" };
+        return row with { Unsettable = why ?? DebuggerWords.NoOwnerToSet };
     }
 
     /// <summary>An object's properties, each class's under its name; with <paramref name="script"/>, its script's members among
@@ -486,7 +486,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
                 PresentationHint = new DapPresentationHint(Kind: PresentationHintKinds.Virtual),
                 VariablesReference = Reference(() => Task.FromResult<IReadOnlyList<DapVariable>>(
                     [.. properties.Select(p => Settable(Row(p.Name, $"{expression ?? $"instance_from_id({id})"}.{p.Name}", p.Value, p.Type, p.Value is GodotObjectId ? p.HintString : string.Empty),
-                        id, p.Name, p.Settable ? null : $"{p.Name} is a {p.Type}{((p.Usage & ReadOnlyUsage) != 0 ? ", read-only" : string.Empty)}, which Godot's debugger does not set"))])),
+                        id, p.Name, p.Settable ? null : (p.Usage & ReadOnlyUsage) != 0 ? DebuggerWords.ReadOnlyPropertyUnset(p.Name, p.Type.ToString()) : DebuggerWords.PropertyUnset(p.Name, p.Type.ToString())))])),
             });
         }
         return rows;

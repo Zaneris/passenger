@@ -92,7 +92,7 @@ internal sealed class CompiledEvaluationMethod : IDisposable
             }
         }
 
-        throw new InvalidOperationException($"Generated evaluation method '{typeName}.{methodName}' was not found");
+        throw new System.Diagnostics.UnreachableException($"Generated evaluation method '{typeName}.{methodName}' was not found");
     }
 }
 internal sealed class CilExpressionCompiler(ManagedDebugger debugger)

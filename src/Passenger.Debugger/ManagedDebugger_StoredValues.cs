@@ -1,6 +1,7 @@
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
 using Passenger.Debugger.PresentationHintModels;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -124,7 +125,7 @@ public partial class ManagedDebugger
                     listed++;
                     continue;
                 }
-                element = StoredField(entry, "Value") ?? throw new InvalidOperationException("A set's entry holds no Value");
+                element = StoredField(entry, "Value") ?? throw new DebuggerException(DebuggerWords.SetEntryNoValue);
             }
             string name = $"[{listed}]";
             await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, null, element, threadId, stackDepth, displayed: true, namesPointee: false)));
@@ -151,8 +152,8 @@ public partial class ManagedDebugger
     /// <summary>A dictionary's entry as its debugger view shows one: named by its key, its value the row's.</summary>
     private async Task AddEntryRow(ICorDebugObjectValue entry, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result)
     {
-        ICorDebugValue key = StoredField(entry, "key") ?? throw new InvalidOperationException("A dictionary's entry holds no key");
-        ICorDebugValue value = StoredField(entry, "value") ?? throw new InvalidOperationException("A dictionary's entry holds no value");
+        ICorDebugValue key = StoredField(entry, "key") ?? throw new DebuggerException(DebuggerWords.DictionaryEntryNoKey);
+        ICorDebugValue value = StoredField(entry, "value") ?? throw new DebuggerException(DebuggerWords.DictionaryEntryNoValue);
         string named = $"[{(await GetDisplayedValueAsync(key, threadId, stackDepth, true)).value}]";
         await WithFailureHandling(result, named, async () => result.Add(await ValueRow(named, null, value, threadId, stackDepth, displayed: false, namesPointee: false)));
     }

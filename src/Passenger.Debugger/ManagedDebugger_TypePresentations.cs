@@ -78,7 +78,7 @@ public partial class ManagedDebugger
                 using EvaluationResult evaluated = await _expressionEvaluator!.Evaluate(row.Expression, context);
                 if (evaluated.Error is not null || evaluated.Value is null)
                 {
-                    result.Add(FailedRow(row.Name, evaluated.Error ?? "no value"));
+                    result.Add(FailedRow(row.Name, evaluated.Error ?? DebuggerWords.NoValue));
                     return;
                 }
                 VariableInfo shown = await ValueRow(row.Name, RowExpressions.Called(opened.Expression, row.Expression), evaluated.Value, opened.ThreadId, opened.FrameStackDepth, evaluated.Declared);

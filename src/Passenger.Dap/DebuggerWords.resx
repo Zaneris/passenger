@@ -599,4 +599,488 @@
     <value>Godot steps on from no script error: Continue goes on past it</value>
     <comment>Why no step goes on from a Godot game's stop at a script error, which only Continue leaves.</comment>
   </data>
+  <data name="AddressRunsCode" xml:space="preserve">
+    <value>Use an address expression that can be read without running the program</value>
+    <comment>Why the Memory view's address expression has no address: it would run the program's code.</comment>
+  </data>
+  <data name="AddressNotReferenced" xml:space="preserve">
+    <value>The expression must refer to an object or evaluate to a pointer or native integer (nint or nuint)</value>
+    <comment>Why the Memory view's address expression has no address: its value is no object, pointer or native integer; the type names stay as written.</comment>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>This value has no address in the paused program</value>
+    <comment>Why the Memory view's address expression has no address: the value is not in the program's memory.</comment>
+  </data>
+  <data name="InstructionUnsupported" xml:space="preserve">
+    <value>CIL opcode ''{opcode}'' at IL_{offset} is not supported yet</value>
+    <comment>Why an expression has no value: the debugger's interpreter does not run one of its compiled instructions yet; {opcode} the instruction's name (ldftn), {offset} where it stands as four hexadecimal digits.</comment>
+  </data>
+  <data name="InstructionFailed" xml:space="preserve">
+    <value>CIL execution failed at IL_{offset} ({opcode}): {failure}: {why}</value>
+    <comment>Why an expression has no value: running one of its compiled instructions failed; {offset} where it stands as four hexadecimal digits, {opcode} the instruction's name, {failure} the failure's type and {why} its message, as the runtime wrote them.</comment>
+  </data>
+  <data name="CastRefusedTo" xml:space="preserve">
+    <value>InvalidCastException: Cannot cast the debuggee value to ''{type}''</value>
+    <comment>Why an expression has no value: the program's value is not of the type it is cast to; {type} that type's name. InvalidCastException stays as written.</comment>
+  </data>
+  <data name="CastRefused" xml:space="preserve">
+    <value>InvalidCastException: Cannot cast the debuggee value to 'the requested type'</value>
+    <comment>Why an expression has no value: the program's value is not of the type it is cast to, whose name could not be read. InvalidCastException stays as written.</comment>
+  </data>
+  <data name="UnboxRefusedTo" xml:space="preserve">
+    <value>InvalidCastException: Cannot unbox the debuggee value to ''{type}''</value>
+    <comment>Why an expression has no value: the program's boxed value is not of the type it is unboxed to; {type} that type's name. InvalidCastException stays as written.</comment>
+  </data>
+  <data name="UnboxRefused" xml:space="preserve">
+    <value>InvalidCastException: Cannot unbox the debuggee value to 'the requested type'</value>
+    <comment>Why an expression has no value: the program's boxed value is not of the type it is unboxed to, whose name could not be read. InvalidCastException stays as written.</comment>
+  </data>
+  <data name="InterpolationCallUnhandled" xml:space="preserve">
+    <value>Unhandled interpolated-string call ''{call}''</value>
+    <comment>Why an expression has no value: the debugger does not run a call an interpolated string compiles to; {call} the type and method, as written.</comment>
+  </data>
+  <data name="SyntheticUnavailable" xml:space="preserve">
+    <value>Synthetic variable ''{name}'' is unavailable</value>
+    <comment>Why an expression has no value: it names a variable of the debugger's own ($exception, $1…) that holds nothing now; {name} as written.</comment>
+  </data>
+  <data name="ResultNotMade" xml:space="preserve">
+    <value>Failed to create evaluation result value type</value>
+    <comment>Why an expression has no value: the program made no value for its result to be written into.</comment>
+  </data>
+  <data name="ValueNotMaterialized" xml:space="preserve">
+    <value>Cannot materialize CIL value ''{kind}''</value>
+    <comment>Why an expression has no value: the debugger cannot make its value in the program; {kind} the kind of value, as .NET names it.</comment>
+  </data>
+  <data name="CannotMakeHere" xml:space="preserve">
+    <value>Cannot make a {kind} value here</value>
+    <comment>Why an expression has no value: the debugger cannot make a value of this kind in the program where it stands; {kind} the kind, as the runtime names it (I4, R8…).</comment>
+  </data>
+  <data name="ProgramMadeNoValue" xml:space="preserve">
+    <value>The program made no {kind} value</value>
+    <comment>Why an expression has no value: the program, asked to make a value for it, made none; {kind} the kind, as the runtime names it.</comment>
+  </data>
+  <data name="ValueNotWritable" xml:space="preserve">
+    <value>The program's {kind} value cannot be written</value>
+    <comment>Why an expression has no value: the value the program made for it cannot be written; {kind} the kind, as the runtime names it.</comment>
+  </data>
+  <data name="InitializingUnsupported" xml:space="preserve">
+    <value>Initializing this CIL type is not supported</value>
+    <comment>Why an expression has no value: the debugger cannot make a default value of a type it names.</comment>
+  </data>
+  <data name="DefaultValueNotMade" xml:space="preserve">
+    <value>Failed to create a default value type</value>
+    <comment>Why an expression has no value: the program made no default value of a type it names.</comment>
+  </data>
+  <data name="SyntheticStorageNotMade" xml:space="preserve">
+    <value>Failed to allocate synthetic variable storage</value>
+    <comment>Why an expression has no value: the program made no room for a variable of the debugger's own.</comment>
+  </data>
+  <data name="ArrayElementTypeUnresolved" xml:space="preserve">
+    <value>Failed to resolve the element type for array allocation</value>
+    <comment>Why an expression has no value: the type of an array's elements it makes could not be found in the program.</comment>
+  </data>
+  <data name="ArrayConstructorUnsupported" xml:space="preserve">
+    <value>An array constructor of {count, number} parameters for rank {rank, number} is not supported</value>
+    <comment>Why an expression has no value: the debugger cannot make an array of that many dimensions with those lengths.</comment>
+  </data>
+  <data name="NoArrayForIntegers" xml:space="preserve">
+    <value>The program made no array for a call's integers</value>
+    <comment>Why an expression has no value: the program, asked to make an array of integers to pass a call, made none.</comment>
+  </data>
+  <data name="TargetTypeUnresolved" xml:space="preserve">
+    <value>Failed to resolve the target System.Type</value>
+    <comment>Why an expression has no value: the type a type check names could not be found in the program; System.Type stays as written.</comment>
+  </data>
+  <data name="TypeCheckNeedsValue" xml:space="preserve">
+    <value>Runtime type checks require a debuggee value</value>
+    <comment>Why an expression has no value: a type check (is, as) is asked of a value the expression made itself rather than one of the program's.</comment>
+  </data>
+  <data name="FieldReceiverNotObject" xml:space="preserve">
+    <value>The field's receiver is not an object of the program's</value>
+    <comment>Why an expression has no value: a field is read of something that is not one of the program's objects.</comment>
+  </data>
+  <data name="ValueNotBoxed" xml:space="preserve">
+    <value>Failed to box CIL value</value>
+    <comment>Why an expression has no value: the program made no box for one of its values.</comment>
+  </data>
+  <data name="DelegateNotMade" xml:space="preserve">
+    <value>Delegate materializer returned no value</value>
+    <comment>Why an expression has no value: the program made no delegate for a lambda in it.</comment>
+  </data>
+  <data name="ClosureNotMade" xml:space="preserve">
+    <value>Failed to materialize generated closure object</value>
+    <comment>Why an expression has no value: the program made no object to hold what a lambda in it captures.</comment>
+  </data>
+  <data name="StringNotMade" xml:space="preserve">
+    <value>The debuggee made no string for "{text}"</value>
+    <comment>Why an expression has no value: the program made no string of a text in it; {text} as written.</comment>
+  </data>
+  <data name="NoArrayForByRef" xml:space="preserve">
+    <value>The program made no array for a by-ref argument</value>
+    <comment>Why an expression has no value: the program, asked to make room for an argument passed by reference, made none.</comment>
+  </data>
+  <data name="NoArrayForSpan" xml:space="preserve">
+    <value>The program made no array for a span's values</value>
+    <comment>Why an expression has no value: the program, asked to make an array for a span's values, made none.</comment>
+  </data>
+  <data name="ConstantsUnsupported" xml:space="preserve">
+    <value>{call} over the expression's own constants is not supported</value>
+    <comment>Why an expression has no value: the debugger does not run this call over constants written in the expression; {call} the call, as written.</comment>
+  </data>
+  <data name="LentCopyRefused" xml:space="preserve">
+    <value>Not evaluated: {call} may keep a reference to its argument {argument, number}, which the debugger can lend it only until it returns</value>
+    <comment>Why an expression has no value: a call may keep a reference to an argument passed by reference that the debugger can lend it only for the call; {call} the type and method, as written.</comment>
+  </data>
+  <data name="ConstrainedReceiverNotBoxed" xml:space="preserve">
+    <value>Failed to box constrained CIL receiver</value>
+    <comment>Why an expression has no value: the program made no box for the value a call is made on.</comment>
+  </data>
+  <data name="ReceiverNotBoxed" xml:space="preserve">
+    <value>Failed to box CIL receiver</value>
+    <comment>Why an expression has no value: the program made no box for the value a call is made on.</comment>
+  </data>
+  <data name="ToStringNeedsProgram" xml:space="preserve">
+    <value>Only the program's own ToString writes {type}, and it runs no code where it is stopped: {why}</value>
+    <comment>Why an expression has no value: an interpolated string holds a value only the program's ToString writes, and no code runs where the program is stopped; {type} the value's type, {why} the runtime's refusal.</comment>
+  </data>
+  <data name="NotAnInt32" xml:space="preserve">
+    <value>Value ''{kind}'' is not an int32 stack value</value>
+    <comment>Why an expression has no value: an instruction takes an integer and was given another kind of value; {kind} that kind, as .NET names it (null for none); int32 stays as written.</comment>
+  </data>
+  <data name="NotAFloat" xml:space="preserve">
+    <value>Value ''{kind}'' is not a floating-point stack value</value>
+    <comment>Why an expression has no value: an instruction takes a floating-point number and was given another kind of value; {kind} that kind, as .NET names it (null for none).</comment>
+  </data>
+  <data name="NotStorable" xml:space="preserve">
+    <value>The CIL value cannot be stored in this debuggee location</value>
+    <comment>Why an expression has no value: the debugger cannot write the value where the expression writes it in the program.</comment>
+  </data>
+  <data name="NonReferenceNotStorable" xml:space="preserve">
+    <value>Cannot store a non-reference CIL value in a reference debuggee location</value>
+    <comment>Why an expression has no value: a value that is no object is written where the program holds an object.</comment>
+  </data>
+  <data name="OnlyAddressInPointer" xml:space="preserve">
+    <value>Only an address can be stored in a pointer</value>
+    <comment>Why an expression has no value: a value that is no address is written into a pointer.</comment>
+  </data>
+  <data name="NotEncodableIn" xml:space="preserve">
+    <value>Cannot encode a primitive CIL value into a {size, number}-byte value type</value>
+    <comment>Why an expression has no value: the debugger cannot write a number into a struct of that size.</comment>
+  </data>
+  <data name="NotEncodableAs" xml:space="preserve">
+    <value>Cannot encode a primitive CIL value as ''{kind}''</value>
+    <comment>Why an expression has no value: the debugger cannot write a number as that kind of value; {kind} the kind, as the runtime names it.</comment>
+  </data>
+  <data name="UnknownOpcode" xml:space="preserve">
+    <value>Unknown CIL opcode 0x{opcode} at IL_{offset}</value>
+    <comment>Why an expression has no value: the debugger does not know one of the compiled instructions; {opcode} and {offset} as hexadecimal digits.</comment>
+  </data>
+  <data name="OperandUnsupported" xml:space="preserve">
+    <value>CIL operand type ''{kind}'' is not supported</value>
+    <comment>Why an expression has no value: the debugger does not read an instruction's operand of this kind; {kind} as .NET names it.</comment>
+  </data>
+  <data name="FrameModuleUnavailable" xml:space="preserve">
+    <value>The current frame module is unavailable</value>
+    <comment>Why an expression has no value: the module of the frame it is evaluated in could not be read.</comment>
+  </data>
+  <data name="GenericParameterUnavailable" xml:space="preserve">
+    <value>The generic parameter ''{name}'' is not available in the current frame</value>
+    <comment>Why an expression has no value: it uses a type parameter the frame it is evaluated in does not give; {name} as the metadata names it (!0, !!1).</comment>
+  </data>
+  <data name="ElementTypeUnresolved" xml:space="preserve">
+    <value>Cannot resolve a CIL type from CorElementType ''{kind}''</value>
+    <comment>Why an expression has no value: the debugger cannot find the type of a value of this kind; {kind} as the runtime names it. CorElementType stays as written.</comment>
+  </data>
+  <data name="FieldTokenUnsupported" xml:space="preserve">
+    <value>Evaluation field token kind ''{kind}'' is not supported</value>
+    <comment>Why an expression has no value: the debugger does not read a field its compiled code names this way; {kind} as the metadata names it.</comment>
+  </data>
+  <data name="MethodTokenUnsupported" xml:space="preserve">
+    <value>Evaluation method token kind ''{kind}'' is not supported</value>
+    <comment>Why an expression has no value: the debugger does not read a method its compiled code names this way; {kind} as the metadata names it.</comment>
+  </data>
+  <data name="TypeTokenUnsupported" xml:space="preserve">
+    <value>Evaluation type token kind ''{kind}'' is not supported</value>
+    <comment>Why an expression has no value: the debugger does not read a type its compiled code names this way; {kind} as the metadata names it.</comment>
+  </data>
+  <data name="TypeNotMaterialized" xml:space="preserve">
+    <value>The CIL type cannot be materialized</value>
+    <comment>Why an expression has no value: the debugger cannot find in the program a type its compiled code names.</comment>
+  </data>
+  <data name="PrimitiveNotMaterialized" xml:space="preserve">
+    <value>Primitive CIL type ''{kind}'' cannot be materialized</value>
+    <comment>Why an expression has no value: the debugger cannot find in the program a primitive type its compiled code names; {kind} as .NET names it.</comment>
+  </data>
+  <data name="OwnTypeNotLoaded" xml:space="preserve">
+    <value>The program has not loaded the evaluation's own type ''{type}''</value>
+    <comment>Why an expression has no value: a type the expression's compilation made is not in the program yet; {type} its name.</comment>
+  </data>
+  <data name="SpecNotRuntimeType" xml:space="preserve">
+    <value>The type specification does not identify a runtime type</value>
+    <comment>Why an expression has no value: a type its compiled code names is none the program has.</comment>
+  </data>
+  <data name="NestedTypeNotFound" xml:space="preserve">
+    <value>Nested type ''{name}'' was not found in ''{containing}''</value>
+    <comment>Why an expression has no value: a nested type it names is not in its containing type in the program; {name} and {containing} as written.</comment>
+  </data>
+  <data name="TypeNotLoadedFrom" xml:space="preserve">
+    <value>Type ''{type}'' from assembly ''{assembly}'' is not loaded</value>
+    <comment>Why an expression has no value: the program has not loaded a type it names; {type} and {assembly} as written.</comment>
+  </data>
+  <data name="TypeNotLoaded" xml:space="preserve">
+    <value>Type ''{type}'' is not loaded</value>
+    <comment>Why an expression has no value: the program has not loaded a type it names; {type} as written.</comment>
+  </data>
+  <data name="TypeUnresolved" xml:space="preserve">
+    <value>The CIL type is unresolved</value>
+    <comment>Why an expression has no value: a type it names could not be found in the program.</comment>
+  </data>
+  <data name="InstantiationNotRuntimeType" xml:space="preserve">
+    <value>A generic instantiation must identify a runtime type</value>
+    <comment>Why an expression has no value: a generic type it names is none the program has.</comment>
+  </data>
+  <data name="FunctionPointersUnsupported" xml:space="preserve">
+    <value>Function pointer types are not supported</value>
+    <comment>Why an expression has no value: it uses a function pointer type, which the debugger does not read.</comment>
+  </data>
+  <data name="LoadSessionNotMade" xml:space="preserve">
+    <value>Failed to create the delegate assembly load session</value>
+    <comment>Why an expression has no value: the program made nothing to load the code of a lambda in it with.</comment>
+  </data>
+  <data name="MaterializerNotReported" xml:space="preserve">
+    <value>Loaded delegate materializer module ''{module}'' was not reported by the runtime</value>
+    <comment>Why an expression has no value: the code the debugger loaded into the program for a lambda in it was not found loaded; {module} the code's module id.</comment>
+  </data>
+  <data name="BufferNotMade" xml:space="preserve">
+    <value>Failed to allocate generated assembly buffer</value>
+    <comment>Why an expression has no value: the program made no room for the code the debugger loads into it for a lambda in it.</comment>
+  </data>
+  <data name="NotRooted" xml:space="preserve">
+    <value>The referenced debuggee value cannot be rooted</value>
+    <comment>Why an expression has no value: the debugger could not hold one of the program's values while it ran.</comment>
+  </data>
+  <data name="MaterializerNotCompiled" xml:space="preserve">
+    <value>Delegate materializer compilation failed: {errors}</value>
+    <comment>Why an expression has no value: the code the debugger makes to load a lambda in it did not compile; {errors} the compiler's messages, as written.</comment>
+  </data>
+  <data name="NotAnObjectValue" xml:space="preserve">
+    <value>CorDebugValue is not an CorDebugObjectValue</value>
+    <comment>Why a value could not be read or written: it is not an object as the runtime gives it; the interface names stay as written.</comment>
+  </data>
+  <data name="ValueWrittenShort" xml:space="preserve">
+    <value>The value takes {size, number} bytes, more than the {written, number} written to it</value>
+    <comment>Why a value could not be read or written: fewer bytes were given than the value takes.</comment>
+  </data>
+  <data name="LiteralNotGeneric" xml:space="preserve">
+    <value>Expected a CorDebugGenericValue for literal value</value>
+    <comment>Why a value could not be read or written: the runtime made no plain value for a constant; CorDebugGenericValue stays as written.</comment>
+  </data>
+  <data name="ConstantHasNoValue" xml:space="preserve">
+    <value>The constant {name} has no value</value>
+    <comment>Why a value could not be read or written: the metadata gives no value for a constant field; {name} its name.</comment>
+  </data>
+  <data name="SignaturePastType" xml:space="preserve">
+    <value>A local's signature goes on past its type</value>
+    <comment>Why a frame's locals could not be read: a local's signature in the program's metadata has more after its type.</comment>
+  </data>
+  <data name="SignatureTooDeep" xml:space="preserve">
+    <value>A local's signature nests its types too deeply to read</value>
+    <comment>Why a frame's locals could not be read: a local's type nests deeper than the debugger reads.</comment>
+  </data>
+  <data name="SignatureKindUnknown" xml:space="preserve">
+    <value>A local's signature has a type of kind 0x{kind}, which no signature writes</value>
+    <comment>Why a frame's locals could not be read: a local's signature names a kind of type no signature has; {kind} as hexadecimal digits.</comment>
+  </data>
+  <data name="SignatureEndsInType" xml:space="preserve">
+    <value>A local's signature ends inside its type</value>
+    <comment>Why a frame's locals could not be read: a local's signature in the program's metadata is cut short.</comment>
+  </data>
+  <data name="AheadStackRanOut" xml:space="preserve">
+    <value>The stack the code ahead was read with ran out</value>
+    <comment>Why the values of the code ahead of a stop could not be read: its instructions took more values than were there.</comment>
+  </data>
+  <data name="FrameNoNativeCode" xml:space="preserve">
+    <value>The runtime gives this frame no compiled code to read its locals in</value>
+    <comment>Why a frame's locals could not be read: the runtime gives the frame no native code.</comment>
+  </data>
+  <data name="FrameLocalsUnplaced" xml:space="preserve">
+    <value>The runtime does not say where the code this frame runs keeps its locals</value>
+    <comment>Why a frame's locals could not be read: the runtime does not say where the frame's code keeps them.</comment>
+  </data>
+  <data name="FrameTypeArgumentsUnsaid" xml:space="preserve">
+    <value>The runtime does not say the frame's type arguments, which the local's type names</value>
+    <comment>Why a frame's locals could not be read: the local's type uses the frame's type arguments, which the runtime does not give.</comment>
+  </data>
+  <data name="TypeArgumentUnnamed" xml:space="preserve">
+    <value>The local's type argument {type} has no name in the frame's module</value>
+    <comment>Why a frame's locals could not be read: a type argument of the local's type is named nowhere in the frame's module; {type} its name.</comment>
+  </data>
+  <data name="LocalKeptUnsaid" xml:space="preserve">
+    <value>The code this frame runs keeps the local where the runtime does not say</value>
+    <comment>Why a frame's locals could not be read: the frame's code keeps the local where the runtime gives no way to read it.</comment>
+  </data>
+  <data name="LocalKeptNowhere" xml:space="preserve">
+    <value>The code this frame runs keeps the local nowhere here</value>
+    <comment>Why a frame's locals could not be read: the frame's code keeps the local nowhere at the point it stands.</comment>
+  </data>
+  <data name="RegisterUnread" xml:space="preserve">
+    <value>The runtime reads no register {register} of a frame by its mask</value>
+    <comment>Why a frame's locals could not be read: the frame's code keeps the local in a register the runtime does not read; {register} as the runtime names it.</comment>
+  </data>
+  <data name="FrameNotIl" xml:space="preserve">
+    <value>Active frame is not an IL frame</value>
+    <comment>Why where a thread stands could not be read: its top frame is not .NET code; IL stays as written.</comment>
+  </data>
+  <data name="PrimitivesNotCoreLib" xml:space="preserve">
+    <value>Primitive types are mapped to CoreLib's classes, not {module}'s</value>
+    <comment>Why the program's primitive types could not be read: the module given is not the runtime's own library; {module} its name.</comment>
+  </data>
+  <data name="CoreLibTypeMissing" xml:space="preserve">
+    <value>Could not find {type} type definition</value>
+    <comment>Why the program's values could not be read: the runtime's own library lacks a type; {type} its full name, as written.</comment>
+  </data>
+  <data name="CoreLibMethodMissing" xml:space="preserve">
+    <value>Could not find {method}</value>
+    <comment>Why a value could not be read: the runtime's own library lacks a method; {method} its full name, as written.</comment>
+  </data>
+  <data name="QueryGone" xml:space="preserve">
+    <value>The query is no longer there to read</value>
+    <comment>Why an EF Core query's SQL row has no value: the query has gone from the program's memory.</comment>
+  </data>
+  <data name="NotAnEfQuery" xml:space="preserve">
+    <value>This is not an EF Core query</value>
+    <comment>Why a value's SQL row has no value: it is not an EF Core query; EF Core stays as written.</comment>
+  </data>
+  <data name="NoToQueryString" xml:space="preserve">
+    <value>This EF Core has no ToQueryString(), which came with EF Core 5</value>
+    <comment>Why an EF Core query's SQL row has no value: the program's EF Core is older than 5; the names stay as written.</comment>
+  </data>
+  <data name="ToQueryStringNothing" xml:space="preserve">
+    <value>ToQueryString() returned nothing</value>
+    <comment>Why an EF Core query's SQL row has no value: its ToQueryString() returned null; the name stays as written.</comment>
+  </data>
+  <data name="ReturnedNotWhole" xml:space="preserve">
+    <value>The {type} returned cannot be read whole</value>
+    <comment>Why a call's returned value could not be read: the runtime gives it in parts; {type} its type.</comment>
+  </data>
+  <data name="NoBoxClass" xml:space="preserve">
+    <value>No class to box a {type} in</value>
+    <comment>Why a call's returned value could not be read: the debugger finds no class to box it in; {type} its type.</comment>
+  </data>
+  <data name="ReturnedNotBoxed" xml:space="preserve">
+    <value>No box was made for the {type} returned</value>
+    <comment>Why a call's returned value could not be read: the program made no box for it; {type} its type.</comment>
+  </data>
+  <data name="ConsoleNotLoaded" xml:space="preserve">
+    <value>The program has not loaded System.Console, whose Read {what} waits in for its hold</value>
+    <comment>Why a program waiting to read its console could not be held: it has not loaded System.Console; {what} the method's name after Read (Line, Key).</comment>
+  </data>
+  <data name="ConsoleTypeMissing" xml:space="preserve">
+    <value>System.Console has no Console type</value>
+    <comment>Why a program waiting to read its console could not be held: its System.Console assembly lacks the type; the names stay as written.</comment>
+  </data>
+  <data name="NoReflectionName" xml:space="preserve">
+    <value>No reflection name for a {kind}</value>
+    <comment>Why a value's type could not be named: the debugger has no name for this kind; {kind} as the runtime names it.</comment>
+  </data>
+  <data name="FrameTypeArgumentsMissing" xml:space="preserve">
+    <value>The frame did not provide all generic type arguments.</value>
+    <comment>Why a frame could not be named: the runtime does not give all its type arguments.</comment>
+  </data>
+  <data name="InitializationNoValue" xml:space="preserve">
+    <value>Type initialization returned no value</value>
+    <comment>Why a type's static fields could not be read: running its static constructor gave no value.</comment>
+  </data>
+  <data name="SetEntryNoValue" xml:space="preserve">
+    <value>A set's entry holds no Value</value>
+    <comment>Why a set's values could not be read: an entry has no Value field; Value stays as written.</comment>
+  </data>
+  <data name="DictionaryEntryNoKey" xml:space="preserve">
+    <value>A dictionary's entry holds no key</value>
+    <comment>Why a dictionary's values could not be read: an entry has no key field.</comment>
+  </data>
+  <data name="DictionaryEntryNoValue" xml:space="preserve">
+    <value>A dictionary's entry holds no value</value>
+    <comment>Why a dictionary's values could not be read: an entry has no value field.</comment>
+  </data>
+  <data name="NoValue" xml:space="preserve">
+    <value>no value</value>
+    <comment>What a row of a value's own presentation says where its expression gave neither a value nor why.</comment>
+  </data>
+  <data name="LinqNotLoaded" xml:space="preserve">
+    <value>System.Linq is not loaded</value>
+    <comment>Why an enumerable's Results View could not be read: the program has not loaded System.Linq; the name stays as written.</comment>
+  </data>
+  <data name="EnumeratingThrew" xml:space="preserve">
+    <value>Enumerating the value threw</value>
+    <comment>Why an enumerable's Results View could not be read: enumerating it threw.</comment>
+  </data>
+  <data name="AttributePrologInvalid" xml:space="preserve">
+    <value>Invalid custom attribute prolog</value>
+    <comment>Why an attribute of the program's could not be read: its blob does not begin as an attribute's does.</comment>
+  </data>
+  <data name="NamedArgumentUnread" xml:space="preserve">
+    <value>A named argument that is neither a string nor a type</value>
+    <comment>Why an attribute of the program's could not be read: a named argument is of a kind the debugger does not read.</comment>
+  </data>
+  <data name="NotFormattable" xml:space="preserve">
+    <value>Cannot format non-object value as {kind}</value>
+    <comment>Why a value could not be read or written: it is not an object, which the kind of formatting asked for needs; {kind} as the debugger names it.</comment>
+  </data>
+  <data name="NoToString" xml:space="preserve">
+    <value>Could not find ToString on {type}</value>
+    <comment>Why a value could not be read or written: its type has no ToString; {type} its name.</comment>
+  </data>
+  <data name="ToStringNoValue" xml:space="preserve">
+    <value>ToString returned no value for {type}</value>
+    <comment>Why a value could not be read or written: its ToString returned nothing; {type} its type.</comment>
+  </data>
+  <data name="ToStringNotString" xml:space="preserve">
+    <value>ToString returned a non-string value for {type}</value>
+    <comment>Why a value could not be read or written: its ToString returned something other than a string; {type} its type.</comment>
+  </data>
+  <data name="FramePlaceUnmapped" xml:space="preserve">
+    <value>IL Frame IP is unmapped or has no info</value>
+    <comment>Why where a frame stands could not be read: the runtime does not map its place to the code; IL and IP stay as written.</comment>
+  </data>
+  <data name="NotDotnetAssembly" xml:space="preserve">
+    <value>Not a .NET assembly</value>
+    <comment>Why decompiled code has no symbols: the file is not a .NET assembly.</comment>
+  </data>
+  <data name="NoCodeViewEntry" xml:space="preserve">
+    <value>Dll did not contain a CodeView entry, unable to determine PdbId. Are you trying to decompile a Publicized assembly?</value>
+    <comment>Why decompiled code has no symbols: the assembly names no symbols file; CodeView and PdbId stay as written.</comment>
+  </data>
+  <data name="ProxySetsNoValues" xml:space="preserve">
+    <value>.NET's browser debug proxy sets no values</value>
+    <comment>Why a value cannot be set: a WebAssembly page's values are read through .NET's browser debug proxy, which sets none.</comment>
+  </data>
+  <data name="GodotSetsNoLocal" xml:space="preserve">
+    <value>Godot's debugger sets no local of a frame, only a member or property of an object: set self's members instead</value>
+    <comment>Why a value cannot be set: Godot's debugger sets no local of a GDScript frame; self stays as written.</comment>
+  </data>
+  <data name="GodotSetsWhole" xml:space="preserve">
+    <value>Godot sets an object's property whole: set the member or property that holds this value</value>
+    <comment>Why a value cannot be set: it is part of another value (an element, a component), which Godot's debugger sets only whole.</comment>
+  </data>
+  <data name="SelfNotSettable" xml:space="preserve">
+    <value>self is the object the frame runs in: set its members and properties</value>
+    <comment>Why a value cannot be set: a GDScript frame's self is the object itself; self stays as written.</comment>
+  </data>
+  <data name="AutoloadNotSettable" xml:space="preserve">
+    <value>An autoload is the project's own: set its members and properties</value>
+    <comment>Why a value cannot be set: a Godot project's autoload is the project's own object.</comment>
+  </data>
+  <data name="NoOwnerToSet" xml:space="preserve">
+    <value>Godot names no object this value is a property of</value>
+    <comment>Why a value cannot be set: Godot's debugger names no object for it to be set as a property of.</comment>
+  </data>
+  <data name="PropertyUnset" xml:space="preserve">
+    <value>{name} is a {type}, which Godot's debugger does not set</value>
+    <comment>Why a value cannot be set: Godot's debugger does not set a property of this type; {name} the property, {type} its Godot type, as written.</comment>
+  </data>
+  <data name="ReadOnlyPropertyUnset" xml:space="preserve">
+    <value>{name} is a {type}, read-only, which Godot's debugger does not set</value>
+    <comment>Why a value cannot be set: the property is read-only; {name} the property, {type} its Godot type, as written.</comment>
+  </data>
 </root>

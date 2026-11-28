@@ -2,6 +2,8 @@ using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Debugger.ExpressionEvaluator.Compiler;
 using Passenger.Debugger.Interop;
+using System.Diagnostics;
+using Passenger.Dap;
 
 namespace Passenger.Debugger.ExpressionEvaluator.Cil;
 
@@ -61,7 +63,7 @@ internal sealed class DebuggeeDelegateAssemblyLoader(
             null,
             2,
             [assembly, contextModule],
-            throwOnException: true)) ?? throw new InvalidOperationException("Failed to create the delegate assembly load session");
+            throwOnException: true)) ?? throw new DebuggerException(DebuggerWords.LoadSessionNotMade);
         int sessionId = CilValue.FromCorValue(result).AsInt32();
         _sessionId = sessionId;
         return sessionId;
@@ -107,7 +109,7 @@ internal sealed class DebuggeeDelegateAssemblyLoader(
             [assembly],
             throwOnException: true));
         return FindModule(Materializer.ModuleVersionId)
-            ?? throw new InvalidOperationException($"Loaded delegate materializer module '{Materializer.ModuleVersionId}' was not reported by the runtime");
+            ?? throw new DebuggerException(DebuggerWords.MaterializerNotReported(Materializer.ModuleVersionId.ToString()));
     }
 
     private async Task<ICorDebugValue> CreateByteArrayAsync(byte[] bytes)
@@ -118,9 +120,9 @@ internal sealed class DebuggeeDelegateAssemblyLoader(
             debugger.EvalStatus,
             byteType,
             checked((uint)bytes.Length),
-            throwOnException: true)) ?? throw new InvalidOperationException("Failed to allocate generated assembly buffer");
+            throwOnException: true)) ?? throw new DebuggerException(DebuggerWords.BufferNotMade);
         ICorDebugArrayValue array = arrayReference.UnwrapDebugValue() as ICorDebugArrayValue
-            ?? throw new InvalidOperationException("Generated assembly buffer is not an array");
+            ?? throw new UnreachableException("Generated assembly buffer is not an array");
         if (bytes.Length > 0)
         {
             // One write at the first element, not a round trip per byte: the program is stopped, so its array stays put.

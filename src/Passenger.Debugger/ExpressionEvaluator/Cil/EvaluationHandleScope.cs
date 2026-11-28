@@ -1,4 +1,5 @@
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger.ExpressionEvaluator.Cil;
 internal sealed class EvaluationHandleScope : IDisposable
@@ -35,7 +36,7 @@ internal sealed class EvaluationHandleScope : IDisposable
     public ICorDebugHandleValue CreateOwnedHandle(ICorDebugReferenceValue reference)
     {
         ICorDebugHeapValue2 heap = reference.Dereference() as ICorDebugHeapValue2
-            ?? throw new InvalidOperationException("The referenced debuggee value cannot be rooted");
+            ?? throw new DebuggerException(DebuggerWords.NotRooted);
         ICorDebugHandleValue handle = heap.CreateHandle(CorDebugHandleType.HANDLE_STRONG);
         _handles.Add(handle);
         return handle;

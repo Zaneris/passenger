@@ -4,6 +4,7 @@ using System.Reflection.Metadata;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -322,7 +323,7 @@ public partial class ManagedDebugger
         {
             if (stack.Count == 0)
             {
-                throw new InvalidOperationException("The stack the code ahead was read with ran out");
+                throw new DebuggerException(DebuggerWords.AheadStackRanOut);
             }
             Held top = stack[^1];
             stack.RemoveAt(stack.Count - 1);

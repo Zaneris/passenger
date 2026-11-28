@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Reflection.Emit;
 using System.Reflection.Metadata;
+using System.Globalization;
+using Passenger.Dap;
 
 namespace Passenger.Debugger.ExpressionEvaluator.Cil;
 
@@ -40,7 +42,7 @@ internal static class CilInstructionDecoder
                 : il[offset];
             if (!_opCodes.TryGetValue(value, out OpCode opCode))
             {
-                throw new NotSupportedException($"Unknown CIL opcode 0x{value:X4} at IL_{offset:X4}");
+                throw new UnsupportedException(DebuggerWords.UnknownOpcode(value.ToString("X4", CultureInfo.InvariantCulture), offset.ToString("X4", CultureInfo.InvariantCulture)));
             }
 
             object? operand = opCode.OperandType switch
@@ -58,7 +60,7 @@ internal static class CilInstructionDecoder
                 OperandType.InlineSwitch => ReadSwitchTargets(il, ref position),
                 OperandType.InlineField or OperandType.InlineMethod or OperandType.InlineSig or
                 OperandType.InlineString or OperandType.InlineTok or OperandType.InlineType => ReadInt32(il, ref position),
-                _ => throw new NotSupportedException($"CIL operand type '{opCode.OperandType}' is not supported")
+                _ => throw new UnsupportedException(DebuggerWords.OperandUnsupported(opCode.OperandType.ToString()))
             };
             result.Add(new CilInstruction(offset, opCode, operand));
         }

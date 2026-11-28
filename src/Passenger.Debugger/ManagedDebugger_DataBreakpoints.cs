@@ -260,7 +260,7 @@ public partial class ManagedDebugger
         {
             Shown = Shown(member),
         };
-        _logger?.Invoke($"Data {target.Id}: {description}, {size} bytes at +{offset} of the object at 0x{objectAddress:X} (thread {threadId.Value})");
+        _logger?.Invoke($"Data {target.Id}: {description.English}, {size} bytes at +{offset} of the object at 0x{objectAddress:X} (thread {threadId.Value})");
         _dataTargets.Add(target);
         return new DataBreakpointAnswer(target.Id, description);
     }

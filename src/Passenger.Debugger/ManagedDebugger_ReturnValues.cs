@@ -329,7 +329,7 @@ public partial class ManagedDebugger
                     ? new ReturnedValue(method, null, typeName, aliasType, null)
                     : new ReturnedValue(method, ((ICorDebugHeapValue2)reference.Dereference()).CreateHandle(CorDebugHandleType.HANDLE_STRONG), typeName, aliasType, null), null);
             }
-            byte[] bytes = (value.UnwrapDebugValue() as ICorDebugGenericValue ?? throw new InvalidOperationException($"The {typeName} returned cannot be read whole")).GetValueAsBytes();
+            byte[] bytes = (value.UnwrapDebugValue() as ICorDebugGenericValue ?? throw new DebuggerException(DebuggerWords.ReturnedNotWhole(typeName))).GetValueAsBytes();
             Unboxed read = new(method, type, bytes, typeName, aliasType);
             // A primitive's bytes hold no reference a collection could move, so they stay good however the program runs.
             return IsPrimitive(type) ? (new ReturnedValue(method, null, typeName, aliasType, null, read), null) : (null, read);
@@ -368,10 +368,10 @@ public partial class ManagedDebugger
         }
         ICorDebugClass boxClass = type.Type is CorElementType.VALUETYPE
             ? type.Class
-            : CorElementToValueClassMap.GetValueOrDefault(type.Type) ?? throw new InvalidOperationException($"No class to box a {typeName} in");
+            : CorElementToValueClassMap.GetValueOrDefault(type.Type) ?? throw new DebuggerException(DebuggerWords.NoBoxClass(typeName));
         ICorDebugType[] typeArguments = type.TypeParameters;
         ICorDebugValue boxed = await thread.CreateEval().NewParameterizedObjectNoConstructorAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, boxClass,
-            typeArguments.Length, typeArguments.Length == 0 ? null : typeArguments, throwOnException: true) ?? throw new InvalidOperationException($"No box was made for the {typeName} returned");
+            typeArguments.Length, typeArguments.Length == 0 ? null : typeArguments, throwOnException: true) ?? throw new DebuggerException(DebuggerWords.ReturnedNotBoxed(typeName));
         ICorDebugHandleValue handle = boxed as ICorDebugHandleValue ?? ((ICorDebugHeapValue2)boxed.UnwrapDebugValue()).CreateHandle(CorDebugHandleType.HANDLE_STRONG);
         ((ICorDebugGenericValue)handle.UnwrapDebugValue()).SetValue(bytes);
         return handle;
@@ -382,9 +382,9 @@ public partial class ManagedDebugger
     internal async Task HoldForInput(ICorDebugThread thread, string what)
     {
         ModuleInfo console = _modules.Values.FirstOrDefault(module => module.ModuleName == "System.Console.dll")
-            ?? throw new InvalidOperationException($"The program has not loaded System.Console, whose Read {what} waits in for its hold");
+            ?? throw new DebuggerException(DebuggerWords.ConsoleNotLoaded(what));
         IMetaDataImport metadata = console.Module.GetMetaDataInterface<IMetaDataImport>();
-        mdTypeDef type = metadata.FindTypeDefByNameOrNull("System.Console", mdToken.Nil) ?? throw new InvalidOperationException("System.Console has no Console type");
+        mdTypeDef type = metadata.FindTypeDefByNameOrNull("System.Console", mdToken.Nil) ?? throw new DebuggerException(DebuggerWords.ConsoleTypeMissing);
         ICorDebugFunction read = console.Module.GetFunctionFromToken(metadata.FindMethod(type, "Read", 0, 0));
         _logger?.Invoke($"Held: {what} on thread {thread.Id} waits for the program's input first");
         ICorDebugValue? got = await thread.CreateEval().CallParameterizedFunctionAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, read, 0, null, 0, [], throwOnException: true);
@@ -570,7 +570,7 @@ public partial class ManagedDebugger
         }
         if (type.Type is not (CorElementType.CLASS or CorElementType.VALUETYPE))
         {
-            throw new InvalidOperationException($"No reflection name for a {type.Type}");
+            throw new DebuggerException(DebuggerWords.NoReflectionName(type.Type.ToString()));
         }
         ICorDebugClass @class = type.Class;
         ModuleInfo module = FindModule(@class.Module) ?? throw new InvalidOperationException(ModuleWithoutMetadata);

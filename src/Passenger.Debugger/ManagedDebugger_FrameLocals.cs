@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Interop.Extensions;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -77,13 +78,13 @@ public partial class ManagedDebugger
         }
         if (frame is not ICorDebugNativeFrame native)
         {
-            throw new InvalidOperationException("The runtime gives this frame no compiled code to read its locals in");
+            throw new DebuggerException(DebuggerWords.FrameNoNativeCode);
         }
         Marshal.ThrowExceptionForHR(native.TryGetIP(out uint ip));
         Marshal.ThrowExceptionForHR(native.TryGetCode(out ICorDebugCode compiled));
         if (compiled is not ICorDebugCode4 code)
         {
-            throw new InvalidOperationException("The runtime does not say where the code this frame runs keeps its locals");
+            throw new DebuggerException(DebuggerWords.FrameLocalsUnplaced);
         }
         List<RunningLocals.Home> homes = [];
         foreach (ICorDebugVariableHome home in code.EnumerateVariableHomes())
@@ -110,10 +111,10 @@ public partial class ManagedDebugger
             ICorDebugType[] given = method ? arguments.Value.OfMethod : arguments.Value.OfClass;
             if (number >= given.Length)
             {
-                throw new InvalidOperationException("The runtime does not say the frame's type arguments, which the local's type names");
+                throw new DebuggerException(DebuggerWords.FrameTypeArgumentsUnsaid);
             }
             return SignatureIn(given[number], module)
-                ?? throw new InvalidOperationException($"The local's type argument {GetCorDebugTypeFriendlyName(given[number])} has no name in the frame's module");
+                ?? throw new DebuggerException(DebuggerWords.TypeArgumentUnnamed(GetCorDebugTypeFriendlyName(given[number])));
         });
     }
 
@@ -255,7 +256,7 @@ public partial class ManagedDebugger
                 }
                 else
                 {
-                    throw new NotSupportedException("The code this frame runs keeps the local where the runtime does not say");
+                    throw new UnsupportedException(DebuggerWords.LocalKeptUnsaid);
                 }
             }
             return value;
@@ -279,14 +280,14 @@ public partial class ManagedDebugger
             }
             return last is not null && last.End == ip
                 ? last
-                : throw new COMException("The code this frame runs keeps the local nowhere here", Cor.CORDBG_E_IL_VAR_NOT_AVAILABLE);
+                : throw new RuntimeRefusedException(DebuggerWords.LocalKeptNowhere, Cor.CORDBG_E_IL_VAR_NOT_AVAILABLE);
         }
 
         private ulong ValueOf(CorDebugRegister register)
         {
             if ((int)register is < 0 or >= 64)
             {
-                throw new NotSupportedException($"The runtime reads no register {register} of a frame by its mask");
+                throw new UnsupportedException(DebuggerWords.RegisterUnread(register.ToString()));
             }
             Marshal.ThrowExceptionForHR(frame.TryGetRegisterSet(out ICorDebugRegisterSet registers));
             ulong[] value = new ulong[1];

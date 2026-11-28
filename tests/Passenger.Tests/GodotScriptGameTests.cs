@@ -245,7 +245,7 @@ public sealed class GodotScriptGameTests : IClassFixture<GodotScriptGameTests.Ga
 
             Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
             Ui.WaitFor(() => Row(window, "_delta") is not null && Row(window, "self") is not null, () => $"the frame's local and self in Variables ({Rows(view)})");
-            Assert.Equal(Passenger.App.Godot.GodotScriptAdapter.NoLocalSet, Row(window, "_delta")!.NoSetting);
+            Assert.Equal(Passenger.App.Godot.GodotScriptAdapter.NoLocalSet.Shown, Row(window, "_delta")!.NoSetting);
 
             VariableNode word = Opened(window, "self", "word");
             Assert.True(word.NoSetting is null, $"The script's word cannot be set: {word.NoSetting}");

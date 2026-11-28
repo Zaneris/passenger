@@ -18,7 +18,7 @@ namespace Passenger.UnitTests.Analyzers;
 /// are flagged, their English passing. PSG0015 (<see cref="WordsGivenAsObjects"/>), on everywhere: Words given to a
 /// control as an object are flagged, ShownWords' properties and what the code keeps passing. And PSG0016
 /// (<see cref="UnwordedFailures"/>), turned on where another's answer carries failures: an exception made with words written
-/// in the code is flagged, a worded failure, a message as given and an argument's exception passing.</summary>
+/// in the code is flagged, a worded failure, a message as given, an argument's exception and one only a bug reaches passing.</summary>
 public class UnextractedWordsTests
 {
     [Fact]
@@ -68,6 +68,7 @@ public class UnextractedWordsTests
         ("throw new System.InvalidOperationException($\"The program {name} is running\");", "This InvalidOperationException is made with \"The program {} is running\"", null),
         ("throw new System.InvalidOperationException(name);", null, null),
         ("throw new System.ArgumentOutOfRangeException(nameof(name), \"Unknown frame type\");", null, null),
+        ("throw new System.Diagnostics.UnreachableException($\"The method {name} ended without ret\");", null, null),
         ("throw new Refused(Words.Verbatim(name));", null, null),
     ], async row =>
     {

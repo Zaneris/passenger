@@ -1,5 +1,6 @@
 using System.Reflection.Metadata;
 using Passenger.Debugger.Interop;
+using System.Diagnostics;
 
 namespace Passenger.Debugger.ExpressionEvaluator.Cil;
 
@@ -21,7 +22,7 @@ internal static class CilNumerics
                 ILOpCode.Mul => a * b,
                 ILOpCode.Div => a / b,
                 ILOpCode.Rem => a % b,
-                _ => throw new NotSupportedException($"Floating-point operation '{op}' is not supported")
+                _ => throw new UnreachableException($"Floating-point operation '{op}' is not supported")
             };
             return left.Value is double || right.Value is double ? CilValue.FromPrimitive(result) : CilValue.FromPrimitive((float)result);
         }
@@ -51,7 +52,7 @@ internal static class CilNumerics
         ILOpCode.Add_ovf_un => checked(unchecked((ulong)a) + unchecked((ulong)b)),
         ILOpCode.Sub_ovf_un => checked(unchecked((ulong)a) - unchecked((ulong)b)),
         ILOpCode.Mul_ovf_un => checked(unchecked((ulong)a) * unchecked((ulong)b)),
-        _ => throw new NotSupportedException($"Integer operation '{op}' is not supported")
+        _ => throw new UnreachableException($"Integer operation '{op}' is not supported")
     };
 
     private static object Int32(ILOpCode op, int a, int b) => op switch
@@ -75,7 +76,7 @@ internal static class CilNumerics
         ILOpCode.Add_ovf_un => checked(unchecked((uint)a) + unchecked((uint)b)),
         ILOpCode.Sub_ovf_un => checked(unchecked((uint)a) - unchecked((uint)b)),
         ILOpCode.Mul_ovf_un => checked(unchecked((uint)a) * unchecked((uint)b)),
-        _ => throw new NotSupportedException($"Integer operation '{op}' is not supported")
+        _ => throw new UnreachableException($"Integer operation '{op}' is not supported")
     };
 
     public static CilValue Negate(CilValue value) => value.Value switch
@@ -133,7 +134,7 @@ internal static class CilNumerics
             {
                 ILOpCode.Cgt_un => !left.IsNull && right.IsNull,
                 ILOpCode.Clt_un => left.IsNull && !right.IsNull,
-                _ => throw new InvalidOperationException($"Reference values cannot be compared with '{op}'")
+                _ => throw new UnreachableException($"Reference values cannot be compared with '{op}'")
             };
         }
         if (left.Value is float or double || right.Value is float or double)
@@ -182,7 +183,7 @@ internal static class CilNumerics
             ILOpCode.Bge_un or ILOpCode.Bge_un_s => !Compare(floats ? ILOpCode.Clt : ILOpCode.Clt_un, left, right),
             ILOpCode.Ble or ILOpCode.Ble_s => !Compare(floats ? ILOpCode.Cgt_un : ILOpCode.Cgt, left, right),
             ILOpCode.Ble_un or ILOpCode.Ble_un_s => !Compare(floats ? ILOpCode.Cgt : ILOpCode.Cgt_un, left, right),
-            _ => throw new NotSupportedException($"Conditional branch '{op}' is not supported")
+            _ => throw new UnreachableException($"Conditional branch '{op}' is not supported")
         };
     }
 
@@ -237,7 +238,7 @@ internal static class CilNumerics
             ILOpCode.Conv_ovf_u8_un => CilValue.FromPrimitive(unsigned),
             ILOpCode.Conv_ovf_i_un => wide ? CilValue.FromPrimitive(checked((long)unsigned)) : CilValue.FromPrimitive(checked((int)unsigned)),
             ILOpCode.Conv_ovf_u_un => wide ? CilValue.FromPrimitive(unsigned) : CilValue.FromPrimitive(checked((uint)unsigned)),
-            _ => throw new NotSupportedException($"Conversion '{op}' is not supported")
+            _ => throw new UnreachableException($"Conversion '{op}' is not supported")
         };
     }
 
@@ -273,7 +274,7 @@ internal static class CilNumerics
             ILOpCode.Conv_ovf_u8 or ILOpCode.Conv_ovf_u8_un => CilValue.FromPrimitive(checked((ulong)value)),
             ILOpCode.Conv_ovf_i or ILOpCode.Conv_ovf_i_un => wide ? CilValue.FromPrimitive(checked((long)value)) : CilValue.FromPrimitive(checked((int)value)),
             ILOpCode.Conv_ovf_u or ILOpCode.Conv_ovf_u_un => wide ? CilValue.FromPrimitive(checked((ulong)value)) : CilValue.FromPrimitive(checked((uint)value)),
-            _ => throw new NotSupportedException($"Conversion '{op}' is not supported")
+            _ => throw new UnreachableException($"Conversion '{op}' is not supported")
         };
     }
 

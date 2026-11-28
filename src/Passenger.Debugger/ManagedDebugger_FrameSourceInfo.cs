@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -24,7 +25,7 @@ public partial class ManagedDebugger
     {
         if (frame is not ICorDebugILFrame ilFrame)
         {
-            throw new InvalidOperationException("Active frame is not an IL frame");
+            throw new DebuggerException(DebuggerWords.FrameNotIl);
         }
 
         ICorDebugFunction function = ilFrame.Function;

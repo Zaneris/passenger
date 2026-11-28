@@ -150,7 +150,7 @@ internal static class DelegateMaterializerCompiler
         if (!emit.Success)
         {
             string errors = string.Join("; ", emit.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.GetMessage()));
-            throw new InvalidOperationException($"Delegate materializer compilation failed: {errors}");
+            throw new Dap.DebuggerException(Dap.DebuggerWords.MaterializerNotCompiled(errors));
         }
         byte[] assembly = stream.ToArray();
         using PEReader peReader = new PEReader(new MemoryStream(assembly, writable: false));

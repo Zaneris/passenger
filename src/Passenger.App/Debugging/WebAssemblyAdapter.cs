@@ -18,7 +18,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     private const int PageThread = 1;
 
     /// <summary>Why no value is set in the browser.</summary>
-    public const string NoSet = ".NET's browser debug proxy sets no values";
+    public static Words NoSet => DebuggerWords.ProxySetsNoValues;
 
     /// <summary>What a pause says that stopped the page in the browser's own code, between its .NET code's turns.</summary>
     public static Words OutsideDotnet => DebuggerWords.OutsideDotnet;

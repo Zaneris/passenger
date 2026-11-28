@@ -7,6 +7,8 @@ using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
+using System.Diagnostics;
+using Passenger.Dap;
 
 namespace Passenger.Debugger.ExpressionEvaluator.Cil;
 
@@ -54,7 +56,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         evaluationReader.GetMethodDefinition(handle).GetDeclaringType();
 
     public Guid CurrentFrameModuleVersionId =>
-        currentFrameModule?.MetadataReader.Mvid ?? throw new InvalidOperationException("The current frame module is unavailable");
+        currentFrameModule?.MetadataReader.Mvid ?? throw new DebuggerException(DebuggerWords.FrameModuleUnavailable);
 
     public IReadOnlyList<FieldDefinitionHandle> GetEvaluationInstanceFields(TypeDefinitionHandle handle) =>
         evaluationReader.GetTypeDefinition(handle).GetFields()
@@ -90,7 +92,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             return ResolveCorDebugType(arguments[index]);
         }
 
-        throw new NotSupportedException($"The generic parameter '{prefix}{index}' is not available in the current frame");
+        throw new UnsupportedException(DebuggerWords.GenericParameterUnavailable($"{prefix}{index}"));
     }
 
     private ResolvedCilType ResolveCorDebugType(ICorDebugType type)
@@ -105,7 +107,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             CorElementType.SZARRAY => new ResolvedCilType(null, null, ResolveCorDebugType(type.FirstTypeParameter), 1, true),
             CorElementType.ARRAY => new ResolvedCilType(null, null, ResolveCorDebugType(type.FirstTypeParameter), type.Rank),
             CorElementType.PTR => new ResolvedCilType(null, null, ResolveCorDebugType(type.FirstTypeParameter), IsPointer: true),
-            _ => throw new NotSupportedException($"Cannot resolve a CIL type from CorElementType '{type.Type}'")
+            _ => throw new UnsupportedException(DebuggerWords.ElementTypeUnresolved(type.Type.ToString()))
         };
     }
 
@@ -136,7 +138,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         EntityHandle handle = MetadataTokens.EntityHandle(token);
         if (handle.Kind != HandleKind.MemberReference)
         {
-            throw new NotSupportedException($"Evaluation field token kind '{handle.Kind}' is not supported");
+            throw new UnsupportedException(DebuggerWords.FieldTokenUnsupported(handle.Kind.ToString()));
         }
 
         MemberReference member = evaluationReader.GetMemberReference((MemberReferenceHandle)handle);
@@ -175,7 +177,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         }
         if (handle.Kind != HandleKind.MemberReference)
         {
-            throw new NotSupportedException($"Evaluation method token kind '{handle.Kind}' is not supported");
+            throw new UnsupportedException(DebuggerWords.MethodTokenUnsupported(handle.Kind.ToString()));
         }
 
         MemberReference member = evaluationReader.GetMemberReference((MemberReferenceHandle)handle);
@@ -321,12 +323,12 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
 
         if (type.Primitive is not { } primitive)
         {
-            throw new NotSupportedException("The CIL type cannot be materialized");
+            throw new UnsupportedException(DebuggerWords.TypeNotMaterialized);
         }
 
         if (primitive is PrimitiveTypeCode.Void or PrimitiveTypeCode.TypedReference)
         {
-            throw new NotSupportedException($"Primitive CIL type '{primitive}' cannot be materialized");
+            throw new UnsupportedException(DebuggerWords.PrimitiveNotMaterialized(primitive.ToString()));
         }
         PrimitiveType row = PrimitiveTypes.Of(primitive);
         CorElementType elementType = row.Type.IsValueType ? CorElementType.VALUETYPE : CorElementType.CLASS;
@@ -364,7 +366,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         PEMemoryBlock data = address == 0 ? default : evaluationPeReader.GetSectionData(address);
         if (size <= 0 || data.Length < size)
         {
-            throw new BadImageFormatException($"The evaluation's field '{evaluationReader.GetString(field.Name)}' holds no data of its type's size");
+            throw new UnreachableException($"The evaluation's field '{evaluationReader.GetString(field.Name)}' holds no data of its type's size");
         }
         return [.. data.GetContent(0, size)];
     }
@@ -484,7 +486,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             HandleKind.TypeReference => ResolveTypeReference((TypeReferenceHandle)handle),
             HandleKind.TypeSpecification => ResolveTypeSpecification((TypeSpecificationHandle)handle),
             HandleKind.TypeDefinition when OwnTypes.Made((TypeDefinitionHandle)handle) => ResolveEvaluationType((TypeDefinitionHandle)handle),
-            _ => throw new NotSupportedException($"Evaluation type token kind '{handle.Kind}' is not supported")
+            _ => throw new UnsupportedException(DebuggerWords.TypeTokenUnsupported(handle.Kind.ToString()))
         };
     }
 
@@ -525,13 +527,13 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
     private ResolvedRuntimeType ResolveEvaluationType(TypeDefinitionHandle handle) =>
         debugger.EvaluationModule(evaluationReader.GetGuid(evaluationReader.GetModuleDefinition().Mvid)) is { } loaded
             ? new ResolvedRuntimeType(loaded, handle)
-            : throw new NotSupportedException($"The program has not loaded the evaluation's own type '{MetadataTypeNames.Of(evaluationReader, handle)}'");
+            : throw new UnsupportedException(DebuggerWords.OwnTypeNotLoaded(MetadataTypeNames.Of(evaluationReader, handle)));
 
     private ResolvedRuntimeType ResolveTypeSpecification(TypeSpecificationHandle handle)
     {
         return evaluationReader.GetTypeSpecification(handle)
             .DecodeSignature(new RuntimeTypeSignatureProvider(this), genericContext: null).RuntimeType
-            ?? throw new TypeLoadException("The type specification does not identify a runtime type");
+            ?? throw new TypeNotLoadedException(DebuggerWords.SpecNotRuntimeType);
     }
 
     private ResolvedRuntimeType ResolveTypeReference(TypeReferenceHandle handle)
@@ -549,7 +551,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
                     return new ResolvedRuntimeType(containing.Module, nestedHandle);
                 }
             }
-            throw new TypeLoadException($"Nested type '{name}' was not found in '{GetTypeName(containing)}'");
+            throw new TypeNotLoadedException(DebuggerWords.NestedTypeNotFound(name, GetTypeName(containing)));
         }
 
         string @namespace = evaluationReader.GetString(reference.Namespace);
@@ -563,7 +565,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
                     return new ResolvedRuntimeType(module, typeHandle);
                 }
             }
-            throw new TypeLoadException($"Type '{@namespace}.{name}' from assembly '{assemblyName}' is not loaded");
+            throw new TypeNotLoadedException(DebuggerWords.TypeNotLoadedFrom($"{@namespace}.{name}", assemblyName));
         }
 
         foreach (ModuleInfo module in FindModules(assemblyName: null))
@@ -573,7 +575,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
                 return new ResolvedRuntimeType(module, typeHandle);
             }
         }
-        throw new TypeLoadException($"Type '{@namespace}.{name}' is not loaded");
+        throw new TypeNotLoadedException(DebuggerWords.TypeNotLoaded($"{@namespace}.{name}"));
     }
 
     private static bool TryFindTypeInModule(ModuleInfo module, string name, string @namespace, out TypeDefinitionHandle handle)
@@ -734,7 +736,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
                 }
             }
         }
-        throw new TypeLoadException($"Type '{@namespace}.{name}' is not loaded");
+        throw new TypeNotLoadedException(DebuggerWords.TypeNotLoaded($"{@namespace}.{name}"));
     }
 
     internal static bool IsValueType(ResolvedRuntimeType type)
@@ -774,7 +776,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             return MetadataTypeNames.Of(primitive);
         }
 
-        ResolvedRuntimeType runtimeType = type.RuntimeType ?? throw new TypeLoadException("The CIL type is unresolved");
+        ResolvedRuntimeType runtimeType = type.RuntimeType ?? throw new TypeNotLoadedException(DebuggerWords.TypeUnresolved);
         string name = GetTypeName(runtimeType);
         if (!runtimeType.TypeArguments.IsDefaultOrEmpty)
         {
@@ -792,7 +794,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
 
         ModuleInfo module = type.Primitive is not null
             ? debugger.CoreLib ?? throw new InvalidOperationException(ManagedDebugger.CoreLibNotLoaded)
-            : type.RuntimeType?.Module ?? throw new TypeLoadException("The CIL type is unresolved");
+            : type.RuntimeType?.Module ?? throw new TypeNotLoadedException(DebuggerWords.TypeUnresolved);
         MetadataReader reader = module.MetadataReader.PeMetadataReader;
         if (!reader.IsAssembly)
         {
@@ -849,14 +851,14 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         public ResolvedCilType GetGenericInstantiation(ResolvedCilType genericType, ImmutableArray<ResolvedCilType> typeArguments) =>
             genericType.RuntimeType is { } runtimeType
                 ? genericType with { RuntimeType = runtimeType with { TypeArguments = typeArguments } }
-                : throw new TypeLoadException("A generic instantiation must identify a runtime type");
+                : throw new TypeNotLoadedException(DebuggerWords.InstantiationNotRuntimeType);
         public ResolvedCilType GetArrayType(ResolvedCilType elementType, ArrayShape shape) => new(null, null, elementType, shape.Rank);
         public ResolvedCilType GetSZArrayType(ResolvedCilType elementType) => new(null, null, elementType, 1, true);
         public ResolvedCilType GetByReferenceType(ResolvedCilType elementType) => elementType;
         public ResolvedCilType GetPointerType(ResolvedCilType elementType) => new(null, null, elementType, IsPointer: true);
         public ResolvedCilType GetPinnedType(ResolvedCilType elementType) => elementType;
         public ResolvedCilType GetModifiedType(ResolvedCilType modifier, ResolvedCilType unmodifiedType, bool isRequired) => unmodifiedType;
-        public ResolvedCilType GetFunctionPointerType(MethodSignature<ResolvedCilType> signature) => throw new NotSupportedException("Function pointer types are not supported");
+        public ResolvedCilType GetFunctionPointerType(MethodSignature<ResolvedCilType> signature) => throw new UnsupportedException(DebuggerWords.FunctionPointersUnsupported);
         public ResolvedCilType GetGenericMethodParameter(object? genericContext, int index) => resolver.ResolveGenericMethodParameter(index);
         public ResolvedCilType GetGenericTypeParameter(object? genericContext, int index) => resolver.ResolveGenericTypeParameter(index);
     }

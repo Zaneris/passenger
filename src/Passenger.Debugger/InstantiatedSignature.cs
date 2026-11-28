@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -17,7 +18,7 @@ internal static class InstantiatedSignature
         List<(int Start, int End, bool Method, int Number)> named = [];
         if (Skip(signature, 0, named) != signature.Length)
         {
-            throw new BadImageFormatException("A local's signature goes on past its type");
+            throw new MetadataUnreadException(DebuggerWords.SignaturePastType);
         }
         if (named.Count == 0)
         {
@@ -40,7 +41,7 @@ internal static class InstantiatedSignature
     {
         if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
-            throw new BadImageFormatException("A local's signature nests its types too deeply to read");
+            throw new MetadataUnreadException(DebuggerWords.SignatureTooDeep);
         }
         int start = at;
         byte code = ByteAt(signature, at++);
@@ -100,12 +101,12 @@ internal static class InstantiatedSignature
             case 0x1F or 0x20:
                 return Skip(signature, Past(signature, at), named);
             default:
-                throw new BadImageFormatException($"A local's signature has a type of kind 0x{code:x2}, which no signature writes");
+                throw new MetadataUnreadException(DebuggerWords.SignatureKindUnknown(code.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)));
         }
     }
 
     private static byte ByteAt(byte[] signature, int at) =>
-        at < signature.Length ? signature[at] : throw new BadImageFormatException("A local's signature ends inside its type");
+        at < signature.Length ? signature[at] : throw new MetadataUnreadException(DebuggerWords.SignatureEndsInType);
 
     /// <summary>Where the compressed number at a place ends.</summary>
     private static int Past(byte[] signature, int at) => (ByteAt(signature, at) & 0x80) == 0 ? at + 1 : (signature[at] & 0x40) == 0 ? at + 2 : at + 4;

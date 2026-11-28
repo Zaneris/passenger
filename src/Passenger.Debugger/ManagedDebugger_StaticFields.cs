@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -37,7 +38,7 @@ public partial class ManagedDebugger
         ICorDebugType[] typeParameters = type.TypeParameters;
         ICorDebugThread thread = GetIlFrameForThreadIdAndStackDepth(threadId, stackDepth).Chain.Thread;
         ICorDebugEval eval = thread.CreateEval();
-        ICorDebugValue initializationValue = await eval.NewParameterizedObjectNoConstructorAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, type.Class, typeParameters.Length, typeParameters, throwOnException: true) ?? throw new EvalException("Type initialization returned no value");
+        ICorDebugValue initializationValue = await eval.NewParameterizedObjectNoConstructorAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, type.Class, typeParameters.Length, typeParameters, throwOnException: true) ?? throw new EvalException(DebuggerWords.InitializationNoValue);
 
         try
         {
@@ -71,11 +72,11 @@ public partial class ManagedDebugger
 
         ModuleInfo coreLib = CoreLib ?? throw new InvalidOperationException(CoreLibNotLoaded);
         IMetaDataImport metadata = coreLib.Module.GetMetaDataInterface<IMetaDataImport>();
-        mdTypeDef gcType = metadata.FindTypeDefByNameOrNull("System.GC", mdToken.Nil) ?? throw new InvalidOperationException("Could not find System.GC");
+        mdTypeDef gcType = metadata.FindTypeDefByNameOrNull("System.GC", mdToken.Nil) ?? throw new DebuggerException(DebuggerWords.CoreLibTypeMissing(typeof(GC).FullName!));
         mdMethodDef suppressFinalize = metadata.EnumMethodsWithName(gcType, "SuppressFinalize").SingleOrDefault();
         if (suppressFinalize.IsNil)
         {
-            throw new InvalidOperationException("Could not find System.GC.SuppressFinalize");
+            throw new DebuggerException(DebuggerWords.CoreLibMethodMissing($"{typeof(GC).FullName}.{nameof(GC.SuppressFinalize)}"));
         }
 
         return _suppressFinalizeFunction = coreLib.Module.GetFunctionFromToken(suppressFinalize);

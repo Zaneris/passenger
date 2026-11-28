@@ -199,8 +199,9 @@ internal static class Rules
         description: "Where what fails reaches a person through another's answer (the debugger's, whose failures its answer "
             + "carries as words to the window), an exception made with a message written in the code keeps it in one "
             + "language: a worded failure (IWordedFailure) keeps its words, which the window says in the person's language and "
-            + "an agent's answer and a log in English. A failure of a call made wrongly (an argument's exception) passes. "
-            + "Turned on folder by folder in .editorconfig as each area's failures take words.");
+            + "an agent's answer and a log in English. A failure of a call made wrongly (an argument's exception) passes, as "
+            + "does one only a bug reaches (UnreachableException), whose English a bug report reads. Turned on folder by folder "
+            + "in .editorconfig as each area's failures take words.");
 
     public static readonly DiagnosticDescriptor KeysUnread = new(
         "PSG9001",

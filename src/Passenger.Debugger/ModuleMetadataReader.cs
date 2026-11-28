@@ -6,6 +6,7 @@ using System.Reflection.PortableExecutable;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 using ZLinq;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -735,7 +736,7 @@ public partial class ModuleMetadataReader : IDisposable
         (int pnOffset, CorDebugMappingResult pMappingResult) ipResult = ilFrame.IP;
         if (ipResult.pMappingResult is CorDebugMappingResult.MAPPING_UNMAPPED_ADDRESS or CorDebugMappingResult.MAPPING_NO_INFO)
         {
-            throw new InvalidOperationException("IL Frame IP is unmapped or has no info");
+            throw new DebuggerException(DebuggerWords.FramePlaceUnmapped);
         }
         int? nextUserCodeIlOffset = GetNextUserCodeIlOffset(methodToken, ipResult.pnOffset, VersionOf(ilFrame));
         return (ipResult.pnOffset, nextUserCodeIlOffset);

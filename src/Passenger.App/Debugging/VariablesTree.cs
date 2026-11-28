@@ -86,7 +86,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
         (NoExpression ?? Unsettable ?? (IsCopy ? DebuggingWords.ValueIsCopy : null))?.Shown;
 
     /// <summary>The debugger's word that it cannot set this value, and why, though an expression reaches it.</summary>
-    public string? Unsettable { get; init; }
+    public Words? Unsettable { get; init; }
 
     /// <summary>The label of the marked object its value is ($1), which its row shows beside the value; null for any other.</summary>
     public string? Mark { get; init; }
@@ -160,7 +160,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             IsCopy = variable.PresentationHint?.Has(DapAttributes.ReadOnly) == true,
             IsLazy = variable.PresentationHint?.Lazy == true && variable.VariablesReference > 0,
             NeedsThreads = SaysNeedsThreads(variable.PresentationHint),
-            Unsettable = variable.Unsettable,
+            Unsettable = variable.Unsettable?.Said,
             Mark = variable.Mark,
             MemoryReference = variable.MemoryReference,
             Failure = variable.ValueWords?.Said,

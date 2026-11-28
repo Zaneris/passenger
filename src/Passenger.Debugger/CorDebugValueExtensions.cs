@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -12,7 +13,7 @@ public static class CorDebugValueExtensions
         {
             return objectValue;
         }
-        throw new InvalidOperationException("CorDebugValue is not an CorDebugObjectValue");
+        throw new DebuggerException(DebuggerWords.NotAnObjectValue);
     }
 
     public static ICorDebugObjectValue? UnwrapDebugValueToObjectOrNull(this ICorDebugValue corDebugValue)
@@ -63,7 +64,7 @@ public static class CorDebugValueExtensions
         int size = value.Size;
         if (bytes.Length < size)
         {
-            throw new InvalidOperationException($"The value takes {size} bytes, more than the {bytes.Length} written to it");
+            throw new DebuggerException(DebuggerWords.ValueWrittenShort(size, bytes.Length));
         }
         fixed (byte* from = bytes)
         {
@@ -126,11 +127,11 @@ public static class CorDebugValueExtensions
         ICorDebugValue createdValue = eval.CreateValue(corElementType, null);
         if (createdValue is not ICorDebugGenericValue corDebugGenericValue)
         {
-            throw new InvalidOperationException("Expected a CorDebugGenericValue for literal value");
+            throw new DebuggerException(DebuggerWords.LiteralNotGeneric);
         }
         if (ConstantWidth(corElementType) is int width)
         {
-            corDebugGenericValue.SetValue(ppValue != 0 ? new ReadOnlySpan<byte>((void*)ppValue, width) : throw new InvalidOperationException($"The constant {fieldProps.szField} has no value"));
+            corDebugGenericValue.SetValue(ppValue != 0 ? new ReadOnlySpan<byte>((void*)ppValue, width) : throw new DebuggerException(DebuggerWords.ConstantHasNoValue(fieldProps.szField)));
         }
         return corDebugGenericValue;
     }

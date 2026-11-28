@@ -1,6 +1,7 @@
 using System.Reflection.Metadata;
 using System.Runtime.InteropServices;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -30,7 +31,7 @@ public partial class ManagedDebugger
         ushort prolog = reader.ReadUInt16();
         if (prolog != 0x0001)
         {
-            throw new InvalidOperationException("Invalid custom attribute prolog");
+            throw new DebuggerException(DebuggerWords.AttributePrologInvalid);
         }
 
         // 2. The constructor's one fixed argument, DebuggerDisplay's string.

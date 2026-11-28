@@ -11,6 +11,7 @@ using Passenger.Debugger.ExpressionEvaluator;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.ExpressionEvaluator.Compiler;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -104,19 +105,19 @@ public partial class ManagedDebugger
         if (formatKind is CorDebugValueFormatKind.Tuple or CorDebugValueFormatKind.AnonymousType)
         {
             ICorDebugObjectValue objectValue = valueToFormat.UnwrapDebugValue() as ICorDebugObjectValue
-                ?? throw new InvalidOperationException($"Cannot format non-object value as {formatKind}");
+                ?? throw new DebuggerException(DebuggerWords.NotFormattable(formatKind.ToString()));
             (value, resultIsError) = await FormatCompositeValueAsync(objectValue, threadId, frameStackDepth, formatKind);
         }
         else if (formatKind is CorDebugValueFormatKind.ToString)
         {
             // Fast path to avoid EE, which is far slower
-            ICorDebugFunction toStringFunction = FindMethodOnType(valueToFormat.ExactType, "ToString", [], false, false) ?? throw new InvalidOperationException($"Could not find ToString on {friendlyTypeName}");
+            ICorDebugFunction toStringFunction = FindMethodOnType(valueToFormat.ExactType, "ToString", [], false, false) ?? throw new DebuggerException(DebuggerWords.NoToString(friendlyTypeName));
             ICorDebugThread thread = _process!.GetThread(threadId.Value);
             ICorDebugType[] typeParameters = DeclaringTypeOf(valueToFormat.ExactType, toStringFunction).TypeParameters;
             ICorDebugValue result;
             try
             {
-                result = await thread.CreateEval().CallParameterizedFunctionAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, toStringFunction, typeParameters.Length, typeParameters, 1, [valueToFormat], throwOnException: true) ?? throw new InvalidOperationException($"ToString returned no value for {friendlyTypeName}");
+                result = await thread.CreateEval().CallParameterizedFunctionAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, toStringFunction, typeParameters.Length, typeParameters, 1, [valueToFormat], throwOnException: true) ?? throw new DebuggerException(DebuggerWords.ToStringNoValue(friendlyTypeName));
             }
             catch (EvalException)
             {
@@ -125,7 +126,7 @@ public partial class ManagedDebugger
             }
             try
             {
-                value = (result.UnwrapDebugValue() as ICorDebugStringValue)?.String ?? throw new InvalidOperationException($"ToString returned a non-string value for {friendlyTypeName}");
+                value = (result.UnwrapDebugValue() as ICorDebugStringValue)?.String ?? throw new DebuggerException(DebuggerWords.ToStringNotString(friendlyTypeName));
             }
             finally
             {

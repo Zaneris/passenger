@@ -20,6 +20,7 @@ using ICSharpCode.Decompiler.TypeSystem;
 using ICSharpCode.Decompiler.Util;
 using Passenger.Core;
 using SequencePoint = ICSharpCode.Decompiler.DebugInfo.SequencePoint;
+using Passenger.Dap;
 
 namespace Passenger.Debugger.Decompilation;
 
@@ -104,7 +105,7 @@ public class PortablePdbWriter2
         BlobContentId? pdbId = PdbId;
         MetadataBuilder metadata = new MetadataBuilder();
         MetadataReader reader = file.Metadata;
-        MethodDefinitionHandle entrypointHandle = MetadataTokens.MethodDefinitionHandle((file.Reader.PEHeaders.CorHeader ?? throw new BadImageFormatException("Not a .NET assembly")).EntryPointTokenOrRelativeVirtualAddress);
+        MethodDefinitionHandle entrypointHandle = MetadataTokens.MethodDefinitionHandle((file.Reader.PEHeaders.CorHeader ?? throw new MetadataUnreadException(DebuggerWords.NotDotnetAssembly)).EntryPointTokenOrRelativeVirtualAddress);
 
         Dictionary<MethodDefinitionHandle, (DocumentHandle Document, BlobHandle SequencePoints)> sequencePointBlobs = new Dictionary<MethodDefinitionHandle, (DocumentHandle Document, BlobHandle SequencePoints)>();
         List<(MethodDefinitionHandle Method, ImportScopeInfo Import, int Offset, int Length, HashSet<ILVariable> Locals)> localScopes = new List<(MethodDefinitionHandle Method, ImportScopeInfo Import, int Offset, int Length, HashSet<ILVariable> Locals)>();
@@ -199,7 +200,7 @@ public class PortablePdbWriter2
 
             foreach (ILFunction? function in result.DebugInfoGen.Functions)
             {
-                IMethod method = function.MoveNextMethod ?? function.Method ?? throw new InvalidOperationException("Function does not have a method associated with it");
+                IMethod method = function.MoveNextMethod ?? function.Method ?? throw new UnreachableException("Function does not have a method associated with it");
                 MethodDefinitionHandle methodHandle = (MethodDefinitionHandle)method.MetadataToken;
                 result.SequencePoints.TryGetValue(function, out List<SequencePoint>? points);
                 ProcessMethod(methodHandle, document, points, result.SyntaxTree);
@@ -277,7 +278,7 @@ public class PortablePdbWriter2
             foreach (ILVariable? local in localScope.Locals.OrderBy(l => l.Index))
             {
                 StringHandle localVarName = local.Name != null ? metadata.GetOrAddString(local.Name) : default;
-                metadata.AddLocalVariable(LocalVariableAttributes.None, local.Index ?? throw new InvalidOperationException($"Local '{local.Name}' has no slot"), localVarName);
+                metadata.AddLocalVariable(LocalVariableAttributes.None, local.Index ?? throw new UnreachableException($"Local '{local.Name}' has no slot"), localVarName);
             }
 
             metadata.AddLocalScope(localScope.Method, localScope.Import.Handle, firstLocalVariable,
@@ -311,7 +312,7 @@ public class PortablePdbWriter2
             }
             else
             {
-                throw new InvalidOperationException("Dll did not contain a CodeView entry, unable to determine PdbId. Are you trying to decompile a Publicized assembly?");
+                throw new DebuggerException(DebuggerWords.NoCodeViewEntry);
             }
         }
 

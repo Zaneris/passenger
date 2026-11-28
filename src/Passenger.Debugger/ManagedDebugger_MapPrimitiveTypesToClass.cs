@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Passenger.Core;
 using Passenger.Debugger.Interop;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -14,7 +15,7 @@ public partial class ManagedDebugger
     {
         if (!IsCoreLib(coreLib))
         {
-            throw new InvalidOperationException($"Primitive types are mapped to CoreLib's classes, not {coreLib.ModuleName}'s");
+            throw new DebuggerException(DebuggerWords.PrimitivesNotCoreLib(coreLib.ModuleName));
         }
         ICorDebugModule module = coreLib.Module;
 
@@ -23,7 +24,7 @@ public partial class ManagedDebugger
         mdTypeDef? typeDef = metadataImport.FindTypeDefByNameOrNull("System.Decimal", mdToken.Nil);
         if (typeDef is null || typeDef.Value.IsNil)
         {
-            throw new InvalidOperationException("Could not find System.Decimal type definition");
+            throw new DebuggerException(DebuggerWords.CoreLibTypeMissing(typeof(decimal).FullName!));
         }
 
         CorDecimalClass = module.GetClassFromToken(typeDef.Value);
@@ -31,7 +32,7 @@ public partial class ManagedDebugger
         typeDef = metadataImport.FindTypeDefByNameOrNull("System.Void", mdToken.Nil);
         if (typeDef is null || typeDef.Value.IsNil)
         {
-            throw new InvalidOperationException("Could not find System.Void type definition");
+            throw new DebuggerException(DebuggerWords.CoreLibTypeMissing(typeof(void).FullName!));
         }
 
         CorVoidClass = module.GetClassFromToken(typeDef.Value);
@@ -42,7 +43,7 @@ public partial class ManagedDebugger
             mdTypeDef? typedef = metadataImport.FindTypeDefByNameOrNull(primitive.SystemName, mdToken.Nil);
             if (typedef is null || typedef.Value.IsNil)
             {
-                throw new InvalidOperationException($"Could not find {primitive.SystemName} type definition");
+                throw new DebuggerException(DebuggerWords.CoreLibTypeMissing(primitive.SystemName));
             }
 
             CorElementToValueClassMap[MetadataTypeNames.ElementTypeOf(primitive.Code!.Value)] = module.GetClassFromToken(typedef.Value);

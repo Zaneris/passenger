@@ -54,26 +54,26 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (error is EvalException || Failures.OfRuntime(error))
         {
-            return FailedRow(DapRows.QuerySql, error.Message);
+            return FailedRow(DapRows.QuerySql, DebuggerException.Of(error));
         }
     }
 
     private async Task<string> QuerySqlAsync(VariablesReference query)
     {
-        ICorDebugValue value = query.ObjectValue ?? throw new InvalidOperationException("The query is no longer there to read");
+        ICorDebugValue value = query.ObjectValue ?? throw new DebuggerException(DebuggerWords.QueryGone);
         ICorDebugModule ef = EfQueryModule(value.UnwrapDebugValueToObject().ExactType)
-            ?? throw new InvalidOperationException("This is not an EF Core query");
+            ?? throw new DebuggerException(DebuggerWords.NotAnEfQuery);
         IMetaDataImport metadata = ef.GetMetaDataInterface<IMetaDataImport>();
         mdMethodDef toQueryString;
         try
         {
             mdTypeDef extensions = metadata.FindTypeDefByNameOrNull(QueryableExtensions, mdToken.Nil)
-                ?? throw new EvalException("This EF Core has no ToQueryString(), which came with EF Core 5");
+                ?? throw new EvalException(DebuggerWords.NoToQueryString);
             toQueryString = metadata.FindMethod(extensions, "ToQueryString", 0, 0);
         }
         catch (COMException)
         {
-            throw new EvalException("This EF Core has no ToQueryString(), which came with EF Core 5");
+            throw new EvalException(DebuggerWords.NoToQueryString);
         }
 
         ICorDebugEval eval = _process!.GetThread(query.ThreadId.Value).CreateEval();
@@ -95,7 +95,7 @@ public partial class ManagedDebugger
                 ICorDebugStringValue sql => sql.String,
                 // A string or nothing returns; anything else is the exception it threw, a query its provider cannot translate.
                 ICorDebugObjectValue thrown => throw new EvalException(Threw(thrown, query)),
-                _ => throw new EvalException("ToQueryString() returned nothing"),
+                _ => throw new EvalException(DebuggerWords.ToQueryStringNothing),
             };
         }
         finally
