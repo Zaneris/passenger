@@ -14,7 +14,7 @@ namespace Passenger.App.Run;
 /// disposed with its wait.</summary>
 public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDisposable
 {
-    private readonly TaskCompletionSource<string?> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<Words?> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<IDisposable> hearing = [];
     private readonly HashSet<OutputView> heard = [];
     private readonly ListeningLines serving = new();
@@ -22,11 +22,11 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
     private string? unread;
 
     /// <summary>What the start says while it waits.</summary>
-    public string Waiting => part.Ready switch
+    public Words Waiting => part.Ready switch
     {
-        ReadyWhen.Exited => $"Waiting for {name} to end…",
-        ReadyWhen.Line => $"Waiting for {name} to write a line matching {part.ReadyText}…",
-        _ => part.ReadyText.Length > 0 ? $"Waiting for {name} to listen at {part.ReadyText}…" : $"Waiting for {name}'s host to start…",
+        ReadyWhen.Exited => LaunchWords.WaitingToEnd(name),
+        ReadyWhen.Line => LaunchWords.WaitingForLine(name, part.ReadyText),
+        _ => part.ReadyText.Length > 0 ? LaunchWords.WaitingToListen(name, part.ReadyText) : LaunchWords.WaitingForHost(name),
     };
 
     /// <summary>Hears each line its program writes to a console from now, a console heard already passed over.</summary>
@@ -88,27 +88,27 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
 
     /// <summary>Waits until it is ready: null once it is, else why not (it ended first, or with another exit code, or its
     /// pattern did not read, or nothing listened); a stop ends the wait as an <see cref="OperationCanceledException"/>.</summary>
-    public async Task<string?> ReadyAsync(Task<int>? exit, Task ended, CancellationToken stop)
+    public async Task<Words?> ReadyAsync(Task<int>? exit, Task ended, CancellationToken stop)
     {
         if (part.Ready == ReadyWhen.Exited)
         {
             if (exit is null)
             {
-                return $"{name} is waited for until it ends, which a program under the debugger is not";
+                return LaunchWords.WaitedUntilEnds(name);
             }
             int code = await exit.WaitAsync(stop);
-            return code == 0 ? null : $"{name} ended with {ExitCodes.Said(code)}";
+            return code == 0 ? null : LaunchWords.PartEndedWith(name, ExitCodes.Words(code));
         }
         if (part.Ready == ReadyWhen.Line && (pattern ??= Written()) is null)
         {
-            return $"{name}'s pattern {part.ReadyText} does not read: {unread}";
+            return LaunchWords.PatternUnread(name, part.ReadyText, unread ?? string.Empty);
         }
         using CancellationTokenSource listening = CancellationTokenSource.CreateLinkedTokenSource(stop);
         if (part.Ready == ReadyWhen.Listening && part.ReadyText.Length > 0)
         {
             if (AddressOf(part.ReadyText) is not { } address)
             {
-                return $"{name}'s address {part.ReadyText} is no host and port";
+                return LaunchWords.NoHostAndPort(name, part.ReadyText);
             }
             IdeErrors.Observe(ListenAsync(address, listening.Token));
         }
@@ -132,7 +132,7 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
         {
             return await ready.Task;
         }
-        return exit is { IsCompletedSuccessfully: true } ? $"{name} ended with {ExitCodes.Said(await exit)} before it was ready" : $"{name} ended before it was ready";
+        return exit is { IsCompletedSuccessfully: true } ? LaunchWords.EndedWithBeforeReady(name, ExitCodes.Words(await exit)) : LaunchWords.EndedBeforeReady(name);
     }
 
     /// <summary>A host and port as an address listened at: a URL's, or one written alone (localhost:6380).</summary>
@@ -146,7 +146,7 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
         bool? up = await BackgroundWork.Unheld(() => BrowserLaunch.ListeningAsync(address, stop));
         if (up is { } listened)
         {
-            ready.TrySetResult(listened ? null : $"nothing listened at {part.ReadyText} while {name} started");
+            ready.TrySetResult(listened ? null : LaunchWords.NothingListened(part.ReadyText, name));
         }
     }
 
@@ -167,7 +167,7 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
             }
             catch (RegexMatchTimeoutException)
             {
-                ready.TrySetResult($"{TextSearch.RegexStoppedIn($"{name}'s pattern")}, so it is never heard as ready");
+                ready.TrySetResult(LaunchWords.NeverHeardReady(TextSearch.RegexStoppedIn(LaunchWords.PartPattern(name))));
             }
             return;
         }

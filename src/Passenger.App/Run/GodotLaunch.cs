@@ -13,7 +13,7 @@ public static class GodotLaunch
 {
     /// <summary>The Godot to run, as the setting's command line names it or as found without it; null when none is.</summary>
     public static GodotFound? Found(string? setting) => Chosen(setting) is ({ } program, _)
-        ? GodotExecutables.At(program, SettingsDialog.PlaceOfPage(SettingsDialog.GodotPage), OperatingSystem.IsWindows())
+        ? GodotExecutables.At(program, SettingsDialog.PlaceOf(SettingsDialog.GodotPage), OperatingSystem.IsWindows())
         : GodotExecutables.Find(null);
 
     /// <summary>What Hot Reload is to Godot's editor, which loads the project's C# (its tool scripts) into a context it can
@@ -22,19 +22,19 @@ public static class GodotLaunch
 
     /// <summary>What a setting's line runs, as Settings says it under the box: the Godot found (or chosen) with its version as
     /// it answers, and that it is a .NET build, which runs C#; or why none would run a C# game.</summary>
-    public static async Task<string> DescribedAsync(string? setting)
+    public static async Task<Words> DescribedAsync(string? setting)
     {
         GodotFound? found = await BackgroundWork.Run(() => Found(setting));
         if (found is null)
         {
-            return $"{char.ToUpperInvariant(NotFound[0])}{NotFound[1..]}";
+            return NoGodot.Capitalized();
         }
-        if (found.WhyNot?.Shown is { } why)
+        if (found.WhyNot is { } why)
         {
-            return $"{char.ToUpperInvariant(why[0])}{why[1..]}";
+            return why.Capitalized();
         }
-        string version = await GodotExecutables.VersionAsync(found) is { } said ? $"Godot {said}" : "Godot, its version unsaid";
-        return $"{version}, a .NET build, which runs C#{(setting is null ? $", from {found.From}" : string.Empty)}: {found.Executable}";
+        Words version = await GodotExecutables.VersionAsync(found) is { } said ? LaunchWords.GodotVersion(said) : LaunchWords.GodotVersionUnsaid;
+        return setting is null ? LaunchWords.GodotFoundFrom(version, found.From, found.Executable) : LaunchWords.GodotFound(version, found.Executable);
     }
 
     /// <summary>The configuration whose build Godot's editor and a game it runs load, whatever another build made: ExportDebug
@@ -42,8 +42,10 @@ public static class GodotLaunch
     public const string RunsConfiguration = "Debug";
 
     /// <summary>Why no Godot runs a Godot project's game, in words for the person.</summary>
-    public static string NotFound =>
-        $"no Godot was found to run it: install Godot's .NET build, then choose its executable in {SettingsDialog.PlaceOfPage(SettingsDialog.GodotPage)}, set {GodotExecutables.Variable} to it, or put it on the PATH";
+    public static string NotFound => NoGodot.English;
+
+    /// <summary>Why no Godot runs a Godot project's game, in each reader's language.</summary>
+    public static Words NoGodot => LaunchWords.NoGodotFound(SettingsDialog.PlaceOf(SettingsDialog.GodotPage), GodotExecutables.Variable);
 
     /// <summary>The program and the arguments a setting's command line gives: the whole line when it is a path that is there
     /// (one with spaces needs no quotes), else its first word and those after it; null for none.</summary>
@@ -71,21 +73,20 @@ public static class GodotLaunch
         Func<string, string> expand, IReadOnlyDictionary<string, string> environment, string? setting, string? sdk, bool unseen, CancellationToken cancel, string? atHand = null, string? builtFor = null)
     {
         GodotProject game = GodotProject.Read(folder)
-            ?? throw new LaunchException($"{configuration.Name} cannot run: {folder} holds no {GodotProject.FileName}, which makes it the Godot project Godot runs");
-        GodotFound found = Found(setting) ?? throw new LaunchException($"{configuration.Name} cannot run: {NotFound}");
+            ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoGodotProjectFile(folder, GodotProject.FileName)));
+        GodotFound found = Found(setting) ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name, NoGodot));
         if ((project.IsScriptGame ? found.WhyNotScripts : found.WhyNot) is { } why)
         {
-            throw new LaunchException($"{configuration.Name} cannot run: {why.English}");
+            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, why));
         }
         string? version = await GodotExecutables.VersionAsync(found, cancel);
         if (sdk is { Length: > 0 } && version is not null && GodotExecutables.Mismatch(sdk, version) is { } mismatch)
         {
-            throw new LaunchException($"{configuration.Name} cannot run: {mismatch.English}");
+            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, mismatch));
         }
         if (target is not null && game.AssemblyName is { Length: > 0 } loaded && !string.Equals(loaded, Path.GetFileNameWithoutExtension(target), StringComparison.OrdinalIgnoreCase))
         {
-            throw new LaunchException($"{configuration.Name} cannot run: Godot loads the game's C# from {loaded}.dll, as its {GodotProject.FileName}'s dotnet/project/assembly_name "
-                + $"says, but {project.Name} builds {Path.GetFileName(target)}: name the one assembly in both");
+            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.GodotLoadsOtherAssembly(loaded, GodotProject.FileName, project.Name, Path.GetFileName(target))));
         }
         string working = configuration.WorkingDirectory is { Length: > 0 } given
             ? Path.TrimEndingDirectorySeparator(PathNames.Canonical(Path.Combine(project.Folder, expand(given))))
@@ -94,8 +95,8 @@ public static class GodotLaunch
         if (configuration.NamesGodot)
         {
             // A launch profile running Godot names the project itself, which the launch names once below.
-            own = GodotExecutables.WithoutPath(own, working, folder) ?? throw new LaunchException($"{configuration.Name} cannot run: it runs Godot with a --path that is not "
-                + $"{project.Name}'s Godot project ({folder}): make its --path name that folder, or leave it out");
+            own = GodotExecutables.WithoutPath(own, working, folder) ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name,
+                LaunchWords.OtherGodotPath(project.Name, folder)));
             own = configuration.GodotEditor ? GodotExecutables.WithoutEditorFlags(own) : own;
             string variable = GodotExecutables.VariableNamed(configuration.Program, OperatingSystem.IsWindows()) ?? GodotExecutables.Variable;
             if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable(variable))
@@ -112,17 +113,15 @@ public static class GodotLaunch
             starts = atHand is not null && await BackgroundWork.Run(() => GodotProject.SceneOf(folder, atHand, game.MainScene)) is { } open
                 && GodotResPaths.Of(folder, open) is { } res
                 ? res
-                : throw new LaunchException($"{configuration.Name} cannot run: it starts in the scene open in the editor, and none of {game.Name ?? project.Name} is "
-                    + "(a .tscn, or a script a scene's node runs)");
+                : throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoSceneOfGameOpen(game.Name ?? project.Name)));
         }
         if (!configuration.GodotEditor && starts is null && string.IsNullOrEmpty(game.MainScene) && !NamesScene(own))
         {
-            throw new LaunchException($"{configuration.Name} cannot run: its {GodotProject.FileName} names no main scene for the game to start in: choose one in Godot's editor "
-                + "(Project Settings, Application, Run, Main Scene), or give one in the configuration's arguments (res://main.tscn)");
+            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoMainScene(GodotProject.FileName)));
         }
         if (!configuration.GodotEditor && await Godot.GodotScripts.ImportIfNeededAsync(found.Executable, Chosen(setting)?.Arguments ?? [], folder, environment, cancel) is { } unimported)
         {
-            throw new LaunchException($"{configuration.Name} cannot run: {unimported}");
+            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, unimported));
         }
         List<string> arguments = [.. Chosen(setting)?.Arguments ?? []];
         bool ownDesktop = false;
@@ -194,7 +193,7 @@ public static class GodotLaunch
             GodotStretches = game.Stretches,
             ScriptsAlone = project.IsScriptGame,
             GameName = project.IsScriptGame ? project.Name : null,
-            Notes = builds.WhyNot is { } unbuilt ? [unbuilt.English] : [],
+            Notes = builds.WhyNot is { } unbuilt ? [unbuilt] : [],
         };
     }
 

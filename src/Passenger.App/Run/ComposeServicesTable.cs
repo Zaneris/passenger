@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Passenger.App.Containers;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.App.Run;
@@ -30,8 +32,8 @@ public sealed class ComposeServicesTable : EditableTable
     private IReadOnlyList<ProjectModel> projects = [];
 
     /// <param name="named">What a row stands for, the first column's title: a Compose service, an AppHost's resource.</param>
-    public ComposeServicesTable(string named = "Service")
-        : base("*,*,*", [named, "Project", "Run does"])
+    public ComposeServicesTable(Words? named = null)
+        : base("*,*,*", [named ?? LaunchWords.ServiceColumn, LaunchWords.ProjectColumn, LaunchWords.RunDoesColumn])
     {
     }
 
@@ -52,7 +54,7 @@ public sealed class ComposeServicesTable : EditableTable
         projects = solution;
         rows.Clear();
         Table.Children.Clear();
-        SayInstead(services.Count == 0 ? "Compose's model of these files has no services" : null);
+        SayInstead(services.Count == 0 ? LaunchWords.NoComposeServices : null);
         foreach ((ComposeService service, string? project, bool built) in services)
         {
             string runs = built && service.Dockerfile is { } file ? file : service.Image ?? string.Empty;
@@ -68,7 +70,7 @@ public sealed class ComposeServicesTable : EditableTable
             .Distinct(Core.PathNames.Comparer).Select(ProjectModel.Unevaluated)];
         rows.Clear();
         Table.Children.Clear();
-        SayInstead(named.Count == 0 ? "This AppHost declares no project resources" : null);
+        SayInstead(named.Count == 0 ? LaunchWords.NoProjectResources : null);
         foreach ((string name, string project) in named)
         {
             Add(name, string.Empty, project, choosable: false, named: true, configuration.ServiceActions.GetValueOrDefault(name, ServiceStart.Run), editable);
@@ -144,8 +146,7 @@ public sealed class ComposeServicesTable : EditableTable
         };
         int found = project is null ? -1 : projects.ToList().FindIndex(p => Core.PathNames.Same(p.Path, project));
         projectBox.SelectedIndex = found + 1;
-        ToolTip.SetTip(projectBox, named ? "The project the AppHost runs for this resource, as its code names it"
-            : choosable ? "The project this service runs: Run builds it and runs it in the service's container" : "Runs its image: no project of the solution");
+        ShownWords.Set(projectBox, ToolTip.TipProperty, named ? LaunchWords.ResourceProjectTip : choosable ? LaunchWords.ServiceProjectTip : LaunchWords.RunsImageTip);
         ComboBox actionBox = new() { Classes = { StyleClasses.Cell }, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = editable };
         Border view = Ruled(name, projectBox, actionBox);
         Row row = new(service, projectBox, actionBox, view) { Named = named ? project : null };

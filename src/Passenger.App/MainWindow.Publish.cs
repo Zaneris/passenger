@@ -90,11 +90,11 @@ public partial class MainWindow
 
     /// <summary>What Publish Again publishes: the project Publish would, with the profile it last published with, else the
     /// project published last; or why there is nothing to publish again.</summary>
-    private (string? Project, string? Profile, string? Why) AgainTarget(ActionContext context)
+    private (string? Project, string? Profile, Words? Why) AgainTarget(ActionContext context)
     {
         if (Folder is null)
         {
-            return (null, null, Refusals.NoFolder.Shown);
+            return (null, null, Refusals.NoFolder);
         }
         PublishMemory memory = session.Publishing;
         if (PublishTarget(context).Project is { } chosen && (memory.ProfileOf(chosen) is not null || memory.OutputOf(chosen) is not null))
@@ -105,7 +105,7 @@ public partial class MainWindow
         {
             return (last, memory.ProfileOf(last), null);
         }
-        return (null, null, $"Nothing has been published here yet: {actions![A.Publish]!.Title} first");
+        return (null, null, LaunchWords.NothingPublishedYet(actions![A.Publish]!.Title));
     }
 
     private async Task PublishAgainAsync(ActionContext context)
@@ -137,7 +137,7 @@ public partial class MainWindow
                 PublishProfiles.EvaluateAsync(open, model.Path, PublishProfiles.Globals(workspace, model, profile, configuration, framework, runtime), cancel),
             choice => SaveProfileAsync(choice, shown!))
         {
-            Busy = () => IsBuilding ? $"{Refusals.Building}: publish once it has ended" : null,
+            Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };
         PublishDialog = dialog;
         LastPublish = null;
@@ -179,7 +179,7 @@ public partial class MainWindow
             : null;
         AppHostPublishDialog dialog = new(project, open, session.Publishing.OutputOf(project), readSteps, configured)
         {
-            Busy = () => IsBuilding ? $"{Refusals.Building}: publish once it has ended" : null,
+            Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };
         AppHostPublishDialog = dialog;
         LastPublish = null;
@@ -210,11 +210,11 @@ public partial class MainWindow
     {
         if (IsBuilding)
         {
-            return new Passenger.App.Aspire.DeployOffer([], $"{Refusals.Building}: its deploy steps are read as Publish opens once it has ended");
+            return new Passenger.App.Aspire.DeployOffer([], LaunchWords.StepsReadOnceBuilt(Refusals.Building));
         }
         if (await EditorArea.LandedAsync(null, cancel) is { } unlanded)
         {
-            return new Passenger.App.Aspire.DeployOffer([], unlanded.Shown);
+            return new Passenger.App.Aspire.DeployOffer([], unlanded);
         }
         return await Passenger.App.Aspire.AppHostSteps.OfferAsync(host, configured, engine, cancel);
     }

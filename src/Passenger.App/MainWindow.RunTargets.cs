@@ -26,7 +26,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(A.ChooseRunTarget, ActionTitles.ChooseRunTarget, ActionGroups.Run, _ => IdeErrors.Observe(ChooseRunTargetAsync()))
         {
             // Listing a project's targets runs its workload's targets, which a folder not trusted never runs.
-            WhyNot = _ => Untrusted() ?? (TargetProject() is null ? "The run configuration chosen runs no app on a device, an emulator or a simulator" : null),
+            WhyNot = _ => Untrusted() ?? (TargetProject() is null ? LaunchWords.NoDeviceApp : null),
         });
     }
 
@@ -72,11 +72,11 @@ public partial class MainWindow
         KeptTarget? chosen = session.Targets.InForce(project);
         DeviceTarget? found = session.Targets.Found(project);
         string? gone = session.Targets.WasListed(project) ? DeviceTargets.Gone(chosen, session.Targets.Listed(project), project.Name) : null;
-        RunTargetName.Text = found?.Shown ?? chosen?.Name ?? "Choose a device";
+        ShownWords.Set(RunTargetName, TextBlock.TextProperty, (found?.Shown ?? chosen?.Name) is { } named ? Words.Verbatim(named) : LaunchWords.ChooseDevice);
         string? tied = chosen is not null && session.Configurations.Chosen is { LaunchProfile.Length: 0 }
             ? DeviceTargets.ProfileFor(Run.LaunchProfile.Read(project), chosen.Platform)?.Name : null;
         ShownWords.Set(RunTargetButton, ToolTip.TipProperty, gone ?? (chosen is null ? Refusals.NoRunTarget(project.Name)
-            : $"{project.Name} runs on {chosen.Name}{(tied is null ? string.Empty : $" with its launch profile {tied}")}"));
+            : tied is null ? LaunchWords.RunsOnTarget(project.Name, chosen.Name) : LaunchWords.RunsOnTargetWith(project.Name, chosen.Name, tied)));
     }
 
     private void OnRunTargetClicked(object? sender, RoutedEventArgs e) => Request(A.ChooseRunTarget);
@@ -92,7 +92,7 @@ public partial class MainWindow
         }
         if (!session.Targets.WasListed(project))
         {
-            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, $"Looking for where {project.Name} runs…");
+            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name));
             await ListRunTargetsAsync(project);
         }
         else
@@ -170,13 +170,13 @@ public partial class MainWindow
             menu.Items.Add(ToolWindows.ListMenus.Notice(Refusals.NoTargets));
         }
         menu.Items.Add(new Separator());
-        menu.Items.Add(ToolWindows.ListMenus.Item("Look Again", () => IdeErrors.Observe(LookAgainAsync())));
+        menu.Items.Add(ToolWindows.ListMenus.Item(LaunchWords.LookAgain, () => IdeErrors.Observe(LookAgainAsync())));
         // Gone from a narrow toolbar, the widget leaves its menu to the run configuration's beside it.
         Open(menu, ShrinkingRow.HasGone(RunTargetButton) ? RunConfigButton : RunTargetButton);
 
         async Task LookAgainAsync()
         {
-            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, $"Looking for where {project.Name} runs…");
+            using Working? work = actions!.Work.Begin(A.ChooseRunTarget, LaunchWords.LookingForTargets(project.Name));
             await ListRunTargetsAsync(project);
             if (StillTargeted(project) is { } now)
             {
@@ -196,7 +196,7 @@ public partial class MainWindow
             session.Frameworks.Choose(project, framework);
         }
         Say(target.Running || target.Kind is not (TargetKind.Emulator or TargetKind.Simulator)
-            ? $"{project.Name} runs on {target.Name}" : $"{project.Name} runs on {target.Name}, which Run and Debug start");
+            ? LaunchWords.RunsOnTarget(project.Name, target.Name) : LaunchWords.RunsOnStartedTarget(project.Name, target.Name));
     }
 
     /// <summary>Choose Where It Runs for an agent, which no menu reaches: the project's targets listed again, of the chosen

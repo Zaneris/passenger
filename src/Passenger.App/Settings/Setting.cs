@@ -380,7 +380,7 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
 /// no program (quotes round nothing) is refused, saying why under the box. Where it is given <paramref name="described"/>, what the line in force
 /// runs (its version, say) is said under the box as it is typed, once found off the UI thread.</summary>
 public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, Func<Words> found, SettingRow row,
-    Func<string?, Task<string>>? described = null) : Setting(row)
+    Func<string?, Task<Words>>? described = null) : Setting(row)
 {
     /// <summary>Why a line naming no program is refused.</summary>
     private const string NamesNone = "names no program to start: the program's path comes first, its arguments after it";
@@ -408,10 +408,10 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
         async Task DescribeAsync(string? typed)
         {
             int mine = ++asked;
-            string words = await described!(typed);
+            Words words = await described!(typed);
             if (mine == asked)
             {
-                runs.Text = words;
+                ShownWords.Set(runs, TextBlock.TextProperty, words);
             }
         }
 

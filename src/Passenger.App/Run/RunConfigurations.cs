@@ -219,7 +219,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     {
         string what = part.Kind == RunPartKind.Project
             ? $"{(part.Name.Length > 0 ? part.Name : Path.GetFileNameWithoutExtension(part.Project))} {part.Action?.ToString() ?? "(unknown action)"}{(part.LaunchProfile.Length > 0 ? $" in {part.LaunchProfile}" : string.Empty)}"
-            : $"{NameOf(part)} ({RunPartsTable.KindWords(part.Kind)}{(part.Action == ProjectLaunchAction.None ? ", None" : string.Empty)})";
+            : $"{NameOf(part)} ({RunPartsTable.KindWords(part.Kind).English}{(part.Action == ProjectLaunchAction.None ? ", None" : string.Empty)})";
         string ready = part.Ready switch
         {
             ReadyWhen.Exited => ", next once it ends with 0",

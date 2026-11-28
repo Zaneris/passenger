@@ -142,7 +142,7 @@ public partial class MainWindow
         }
         string path = LaunchProfile.SettingsPath(project);
         JsonObject? before = configurations.EditOf(name);
-        using CommandHistory.Recording made = Editors.Commands.Record($"Write {name} to Its Launch Profile");
+        using CommandHistory.Recording made = Editors.Commands.Record(LaunchWords.WriteToProfileCommand(name));
         if (await ChangeFileAsync([path], () => LaunchSettingsEdits.Write(path, profile.Name, changes), made) is { } problem)
         {
             return (null, $"{Path.GetFileName(path)} could not be changed: {await made.TakenBackAsync(problem)}");
@@ -224,7 +224,7 @@ public partial class MainWindow
         IReadOnlyList<RunConfiguration> ownBefore = [.. configurations.Own.Where(c => c.IsMultiple)];
         bool ownChanging = own.Count > 0 || ownBefore.Count > 0;
         // The person's own runs change in the same command as the files, so Undo puts back a run that moved between them.
-        using CommandHistory.Recording? made = changing.Count > 0 || ownChanging ? Editors.Commands.Record("Change Runs of Several Parts") : null;
+        using CommandHistory.Recording? made = changing.Count > 0 || ownChanging ? Editors.Commands.Record(LaunchWords.ChangeRunsCommand) : null;
         if (changing.Count > 0)
         {
             string? refused = await ChangeFileAsync([.. changing.Select(c => c.File)], () =>
@@ -400,7 +400,7 @@ public partial class MainWindow
         int at = configurations.Own.ToList().IndexOf(mine);
         bool chosen = configurations.Chosen == mine;
         JsonObject? before = configurations.EditOf(RunConfiguration.NameOf(project, profile));
-        using CommandHistory.Recording made = Editors.Commands.Record($"Save {mine.Name} as a Launch Profile");
+        using CommandHistory.Recording made = Editors.Commands.Record(LaunchWords.SaveAsProfileCommand(mine.Name));
         if (await ChangeFileAsync([path], () => LaunchSettingsEdits.Add(path, profile, LaunchSettingsEdits.ProfileOf(mine)), made) is { } problem)
         {
             return (null, $"{Path.GetFileName(path)} could not be changed: {await made.TakenBackAsync(problem)}");
@@ -554,7 +554,7 @@ public partial class MainWindow
     {
         if (arguments.Args is not [string program, ..])
         {
-            throw new LaunchException("The debugger asked the terminal to run nothing");
+            throw new LaunchException(LaunchWords.TerminalAskedNothing);
         }
         IEnumerable<string> rest = arguments.Args.Skip(1);
         // A program named without a folder (a .dll's "dotnet") is the one the IDE builds with, or one on the PATH.
@@ -663,12 +663,11 @@ public partial class MainWindow
     {
         RunConfiguration? chosen = configurations.Chosen;
         string? why = chosen is null ? null : configurations.WhyNotHere(chosen);
-        RunConfigName.Text = chosen is null ? "No configurations" : Shown(chosen);
+        ShownWords.Set(RunConfigName, TextBlock.TextProperty, chosen is null ? LaunchWords.NoConfigurations : Words.Verbatim(Shown(chosen)));
         RunConfigName.Classes.Set(StyleClasses.Muted, why is not null);
-        ToolTip.SetTip(RunConfigButton, why is null ? "Run configuration" : RunConfigRefusal(chosen!.Name, why));
+        ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is null ? LaunchWords.RunConfigurationTip : LaunchWords.CannotRunHere(chosen!.Name, why));
     }
 
-    private static string RunConfigRefusal(string name, string why) => $"{name} cannot run here: {why}";
 
     /// <summary>The run configurations to choose from, as a menu under the toolbar widget, and Edit Configurations
     /// below them: one that cannot launch here is listed greyed, with why beside it, and can still be chosen, so Run
@@ -702,7 +701,7 @@ public partial class MainWindow
         }
         if (menu.Items.Count == 0)
         {
-            menu.Items.Add(ToolWindows.ListMenus.Notice("No executable projects"));
+            menu.Items.Add(ToolWindows.ListMenus.Notice(LaunchWords.NoExecutableProjects));
         }
         menu.Items.Add(new Separator());
         menu.Items.Add(RowMenuItem(AppActions.EditConfigurations));
@@ -715,7 +714,7 @@ public partial class MainWindow
             MenuItem item = MenuChoice.Of(why is null ? Shown(each) : Greyed(name, why), session.Configurations.Chosen?.Name == name, () => SelectConfiguration(name));
             if (why is not null)
             {
-                ToolTip.SetTip(item, RunConfigRefusal(name, why));
+                ShownWords.Set(item, ToolTip.TipProperty, LaunchWords.CannotRunHere(name, why));
             }
             return item;
         }

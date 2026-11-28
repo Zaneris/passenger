@@ -59,6 +59,6 @@ public static class GodotConsole
             await Task.Delay(TimeSpan.FromMilliseconds(50));
         }
         run.Stop();
-        throw new LaunchException($"{Path.GetFileName(started)} started no Godot within {Durations.Said(Waits.Of(StartLimit))}");
+        throw new LaunchException(LaunchWords.StartedNoGodot(Path.GetFileName(started), Durations.Words(Waits.Of(StartLimit))));
     }
 }

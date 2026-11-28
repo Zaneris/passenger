@@ -984,4 +984,772 @@
     <value>Could not start {program}: the folder {folder} is gone</value>
     <comment>A program that could not start because the folder it was to work in is gone.</comment>
   </data>
+  <data name="WaitingToEnd" xml:space="preserve">
+    <value>Waiting for {name} to end…</value>
+    <comment>A run of several parts waiting for a part that is ready once it ends.</comment>
+  </data>
+  <data name="WaitingForLine" xml:space="preserve">
+    <value>Waiting for {name} to write a line matching {pattern}…</value>
+    <comment>A run of several parts waiting for a part to write a line its pattern matches.</comment>
+  </data>
+  <data name="WaitingToListen" xml:space="preserve">
+    <value>Waiting for {name} to listen at {address}…</value>
+    <comment>A run of several parts waiting for a part to listen at its address.</comment>
+  </data>
+  <data name="WaitingForHost" xml:space="preserve">
+    <value>Waiting for {name}'s host to start…</value>
+    <comment>A run of several parts waiting for a part's web host to start.</comment>
+  </data>
+  <data name="EndedWithBeforeReady" xml:space="preserve">
+    <value>{name} ended with {code} before it was ready</value>
+    <comment>A part of a run of several parts that ended, with its exit code said, before it was ready.</comment>
+  </data>
+  <data name="EndedBeforeReady" xml:space="preserve">
+    <value>{name} ended before it was ready</value>
+    <comment>A part of a run of several parts that ended before it was ready.</comment>
+  </data>
+  <data name="NothingListened" xml:space="preserve">
+    <value>nothing listened at {address} while {name} started</value>
+    <comment>Why a part of a run of several parts was never ready: nothing listened at its address.</comment>
+  </data>
+  <data name="NeverHeardReady" xml:space="preserve">
+    <value>{stopped}, so it is never heard as ready</value>
+    <comment>Why a part of a run of several parts was never ready: its pattern's check ran past its time limit ({stopped}).</comment>
+  </data>
+  <data name="PartPattern" xml:space="preserve">
+    <value>{name}'s pattern</value>
+    <comment>What a regex's time limit stopped: a part's ready pattern.</comment>
+  </data>
+  <data name="AddVariable" xml:space="preserve">
+    <value>Add variable</value>
+    <comment>The button that adds an environment variable to a run configuration.</comment>
+  </data>
+  <data name="VariableName" xml:space="preserve">
+    <value>Name</value>
+    <comment>The column, and the box's placeholder, of an environment variable's name.</comment>
+  </data>
+  <data name="VariableValue" xml:space="preserve">
+    <value>Value</value>
+    <comment>The column, and the box's placeholder, of an environment variable's value.</comment>
+  </data>
+  <data name="RemoveVariable" xml:space="preserve">
+    <value>Remove Variable</value>
+    <comment>The button that removes an environment variable from a run configuration.</comment>
+  </data>
+  <data name="ServiceColumn" xml:space="preserve">
+    <value>Service</value>
+    <comment>The services table's first column: a Compose service.</comment>
+  </data>
+  <data name="ResourceColumn" xml:space="preserve">
+    <value>Resource</value>
+    <comment>The services table's first column for an AppHost: a resource.</comment>
+  </data>
+  <data name="ProjectColumn" xml:space="preserve">
+    <value>Project</value>
+    <comment>The services table's column of the project each runs.</comment>
+  </data>
+  <data name="RunDoesColumn" xml:space="preserve">
+    <value>Run does</value>
+    <comment>The services table's column of what Run does with each (Run, Debug, Don't start).</comment>
+  </data>
+  <data name="NoComposeServices" xml:space="preserve">
+    <value>Compose's model of these files has no services</value>
+    <comment>The services table of a Compose run configuration whose files declare no service.</comment>
+  </data>
+  <data name="NoProjectResources" xml:space="preserve">
+    <value>This AppHost declares no project resources</value>
+    <comment>The services table of an AppHost that declares no project resource.</comment>
+  </data>
+  <data name="ResourceProjectTip" xml:space="preserve">
+    <value>The project the AppHost runs for this resource, as its code names it</value>
+    <comment>The tip of an AppHost resource's project in the services table.</comment>
+  </data>
+  <data name="ServiceProjectTip" xml:space="preserve">
+    <value>The project this service runs: Run builds it and runs it in the service's container</value>
+    <comment>The tip of a Compose service's project choice in the services table.</comment>
+  </data>
+  <data name="RunsImageTip" xml:space="preserve">
+    <value>Runs its image: no project of the solution</value>
+    <comment>The tip of a Compose service that runs an image, no project.</comment>
+  </data>
+  <data name="CreateAndTrust" xml:space="preserve">
+    <value>Create and Trust</value>
+    <comment>The certificate question's answer that makes and trusts the ASP.NET Core development certificate.</comment>
+  </data>
+  <data name="RunOverHttp" xml:space="preserve">
+    <value>Run over HTTP</value>
+    <comment>The certificate question's answer that runs over HTTP instead.</comment>
+  </data>
+  <data name="NoCertificate" xml:space="preserve">
+    <value>No HTTPS development certificate</value>
+    <comment>The certificate question's title where the certificate is missing.</comment>
+  </data>
+  <data name="CertificateUntrusted" xml:space="preserve">
+    <value>The HTTPS development certificate is not trusted</value>
+    <comment>The certificate question's title where the certificate is not trusted.</comment>
+  </data>
+  <data name="ServesHttpsMissing" xml:space="preserve">
+    <value>{many, select, many {{services} of {configuration} serve HTTPS, and this computer's ASP.NET Core development certificate is not there, so a browser would refuse it.} other {{services} of {configuration} serves HTTPS, and this computer's ASP.NET Core development certificate is not there, so a browser would refuse it.}}</value>
+    <comment>The certificate question where the certificate is missing: {services} lists what serves HTTPS, {many} is many where it names several.</comment>
+  </data>
+  <data name="ServesHttpsUntrusted" xml:space="preserve">
+    <value>{many, select, many {{services} of {configuration} serve HTTPS, and this computer's ASP.NET Core development certificate is not trusted, so a browser would refuse it.} other {{services} of {configuration} serves HTTPS, and this computer's ASP.NET Core development certificate is not trusted, so a browser would refuse it.}}</value>
+    <comment>The certificate question where the certificate is not trusted, as ServesHttpsMissing.</comment>
+  </data>
+  <data name="CertificateAnswers" xml:space="preserve">
+    <value>Create and Trust has dotnet dev-certs make the certificate and trust it, which the system may ask you to allow. Run over HTTP serves HTTP on the same ports for this run, where HTTPS would have been served.</value>
+    <comment>The certificate question's account of its two answers.</comment>
+  </data>
+  <data name="StartedNoGodot" xml:space="preserve">
+    <value>{wrapper} started no Godot within {within}</value>
+    <comment>Godot's console wrapper on Windows that started no Godot in time.</comment>
+  </data>
+  <data name="NoXcodeSimctl" xml:space="preserve">
+    <value>the iOS workload found no Xcode with simctl</value>
+    <comment>Why iOS's simulators could not be listed, inside Refusals' NoIos.</comment>
+  </data>
+  <data name="TerminalAskedNothing" xml:space="preserve">
+    <value>The debugger asked the terminal to run nothing</value>
+    <comment>A debug session's request to run its program in the terminal that named no program.</comment>
+  </data>
+  <data name="NoConfigurations" xml:space="preserve">
+    <value>No configurations</value>
+    <comment>The toolbar's run configuration widget with none to choose.</comment>
+  </data>
+  <data name="RunConfigurationTip" xml:space="preserve">
+    <value>Run configuration</value>
+    <comment>The tip of the toolbar's run configuration widget.</comment>
+  </data>
+  <data name="NoExecutableProjects" xml:space="preserve">
+    <value>No executable projects</value>
+    <comment>The run configuration widget's menu with nothing to run.</comment>
+  </data>
+  <data name="RunAnythingHint" xml:space="preserve">
+    <value>Run a configuration or a command line; {keys} debugs</value>
+    <comment>Run Anything's hint under its search: {keys} are the keys that debug the choice instead.</comment>
+  </data>
+  <data name="DebugChoiceHint" xml:space="preserve">
+    <value>Debug a configuration; {keys} runs it</value>
+    <comment>The Debug… popup's hint: {keys} are the keys that run the choice instead.</comment>
+  </data>
+  <data name="RunChoiceHint" xml:space="preserve">
+    <value>Run a configuration; {keys} debugs it</value>
+    <comment>The Run… popup's hint: {keys} are the keys that debug the choice instead.</comment>
+  </data>
+  <data name="CannotDoHere" xml:space="preserve">
+    <value>{verb, select, run {{name} cannot run here: {why}} debug {{name} cannot debug here: {why}} other {{name} cannot profile here: {why}}}</value>
+    <comment>Run, Debug or Profile Here refused for the configuration at hand ({verb}: run, debug, profile), and why.</comment>
+  </data>
+  <data name="NoProgram" xml:space="preserve">
+    <value>{name} is no program</value>
+    <comment>Run Here refused: the Explorer's row chosen is no program.</comment>
+  </data>
+  <data name="InNoProgram" xml:space="preserve">
+    <value>{file} is in no program</value>
+    <comment>Run Here refused: the file at hand is in no program.</comment>
+  </data>
+  <data name="RunMarkItem" xml:space="preserve">
+    <value>{verb, select, run {Run ''{what}''} debug {Debug ''{what}''} other {Profile ''{what}''}}</value>
+    <comment>A run mark's menu item in the editor's gutter ({verb}: run, debug, profile), {what} what it starts.</comment>
+  </data>
+  <data name="RunMarkItemOf" xml:space="preserve">
+    <value>{verb, select, run {Run ''{what}'' ({configuration})} debug {Debug ''{what}'' ({configuration})} other {Profile ''{what}'' ({configuration})}}</value>
+    <comment>A run mark's menu item where several configurations start it, with the one it is of.</comment>
+  </data>
+  <data name="NoDeviceApp" xml:space="preserve">
+    <value>The run configuration chosen runs no app on a device, an emulator or a simulator</value>
+    <comment>Choose Run Target refused: the configuration chosen runs nothing on a device.</comment>
+  </data>
+  <data name="ChooseDevice" xml:space="preserve">
+    <value>Choose a device</value>
+    <comment>The toolbar's run target widget with no device chosen.</comment>
+  </data>
+  <data name="RunsOnTarget" xml:space="preserve">
+    <value>{project} runs on {target}</value>
+    <comment>Where a mobile project runs: the device, emulator or simulator chosen.</comment>
+  </data>
+  <data name="RunsOnTargetWith" xml:space="preserve">
+    <value>{project} runs on {target} with its launch profile {profile}</value>
+    <comment>Where a mobile project runs, with the launch profile that platform takes.</comment>
+  </data>
+  <data name="RunsOnStartedTarget" xml:space="preserve">
+    <value>{project} runs on {target}, which Run and Debug start</value>
+    <comment>A mobile project's target chosen: an emulator or simulator not running, which Run and Debug start.</comment>
+  </data>
+  <data name="LookingForTargets" xml:space="preserve">
+    <value>Looking for where {project} runs…</value>
+    <comment>The stage of listing a mobile project's devices, emulators and simulators.</comment>
+  </data>
+  <data name="LookAgain" xml:space="preserve">
+    <value>Look Again</value>
+    <comment>The run target widget's menu item that lists the devices again.</comment>
+  </data>
+  <data name="GodotVersion" xml:space="preserve">
+    <value>Godot {version}</value>
+    <comment>The Godot a setting's line runs, by the version it answers (4.7.2.stable.mono).</comment>
+  </data>
+  <data name="GodotVersionUnsaid" xml:space="preserve">
+    <value>Godot, its version unsaid</value>
+    <comment>The Godot a setting's line runs, which said no version.</comment>
+  </data>
+  <data name="GodotFound" xml:space="preserve">
+    <value>{godot}, a .NET build, which runs C#: {executable}</value>
+    <comment>Under Settings' Godot box: the Godot its line runs ({godot}: Godot 4.7.2) and its executable.</comment>
+  </data>
+  <data name="GodotFoundFrom" xml:space="preserve">
+    <value>{godot}, a .NET build, which runs C#, from {from}: {executable}</value>
+    <comment>Under Settings' Godot box, its line empty: the Godot found, where it was found ({from}: GODOT, the PATH) and its executable.</comment>
+  </data>
+  <data name="NoGodotFound" xml:space="preserve">
+    <value>no Godot was found to run it: install Godot's .NET build, then choose its executable in {place}, set {variable} to it, or put it on the PATH</value>
+    <comment>Why no Godot runs a Godot project's game: {place} is Settings' Godot page, {variable} the environment variable Godot is found by (GODOT).</comment>
+  </data>
+  <data name="NoGodotProjectFile" xml:space="preserve">
+    <value>{folder} holds no {file}, which makes it the Godot project Godot runs</value>
+    <comment>Why a Godot run configuration cannot run: its folder has no project.godot ({file}).</comment>
+  </data>
+  <data name="GodotLoadsOtherAssembly" xml:space="preserve">
+    <value>Godot loads the game's C# from {assembly}.dll, as its {file}'s dotnet/project/assembly_name says, but {project} builds {built}: name the one assembly in both</value>
+    <comment>Why a Godot game cannot run: project.godot ({file}) names another assembly than its project builds.</comment>
+  </data>
+  <data name="OtherGodotPath" xml:space="preserve">
+    <value>it runs Godot with a --path that is not {project}'s Godot project ({folder}): make its --path name that folder, or leave it out</value>
+    <comment>Why a launch profile running Godot cannot run: its --path names another folder.</comment>
+  </data>
+  <data name="NoSceneOfGameOpen" xml:space="preserve">
+    <value>it starts in the scene open in the editor, and none of {game} is (a .tscn, or a script a scene's node runs)</value>
+    <comment>Why a Godot run configuration starting in the scene at hand cannot run: no scene of the game is open.</comment>
+  </data>
+  <data name="NoMainScene" xml:space="preserve">
+    <value>its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings, Application, Run, Main Scene), or give one in the configuration's arguments (res://main.tscn)</value>
+    <comment>Why a Godot game cannot run: project.godot ({file}) names no main scene.</comment>
+  </data>
+  <data name="PublishButton" xml:space="preserve">
+    <value>Publish</value>
+    <comment>The publish dialogs' button that publishes.</comment>
+  </data>
+  <data name="DeployButton" xml:space="preserve">
+    <value>Deploy</value>
+    <comment>The AppHost publish dialog's button with a deploy step chosen.</comment>
+  </data>
+  <data name="PublishTitle" xml:space="preserve">
+    <value>Publish {name}</value>
+    <comment>The title of a publish dialog for a project.</comment>
+  </data>
+  <data name="StepLabel" xml:space="preserve">
+    <value>Run</value>
+    <comment>The AppHost publish dialog's label of the step to run (publish, or a deploy step).</comment>
+  </data>
+  <data name="OutputFolderLabel" xml:space="preserve">
+    <value>Output folder</value>
+    <comment>The publish dialogs' label of the folder to publish to.</comment>
+  </data>
+  <data name="WritesFilesTo" xml:space="preserve">
+    <value>Writes its files to {folder}</value>
+    <comment>Under the AppHost publish dialog's output folder: where its files go.</comment>
+  </data>
+  <data name="PublishersWrite" xml:space="preserve">
+    <value>Its publishers, as its code adds them (Docker Compose files with AddDockerComposeEnvironment), write its files</value>
+    <comment>What the AppHost publish dialog's publish step does.</comment>
+  </data>
+  <data name="RunsStep" xml:space="preserve">
+    <value>Runs {step} and the steps it runs after, as the AppHost declares them</value>
+    <comment>What a deploy step the AppHost describes no further does.</comment>
+  </data>
+  <data name="ReadingDeploySteps" xml:space="preserve">
+    <value>{step}. Reading its deploy steps…</value>
+    <comment>Under the AppHost publish dialog's step, while the AppHost's deploy steps are read.</comment>
+  </data>
+  <data name="NoDeploySteps" xml:space="preserve">
+    <value>{step}. No deploy steps: {why}</value>
+    <comment>Under the AppHost publish dialog's step where the AppHost offers no deploy step, and why.</comment>
+  </data>
+  <data name="Sentence" xml:space="preserve">
+    <value>{said}.</value>
+    <comment>Words that end a sentence, before what is said under them.</comment>
+  </data>
+  <data name="FolderToPublishTo" xml:space="preserve">
+    <value>Folder to publish to</value>
+    <comment>The title of the folder picker of the publish dialogs.</comment>
+  </data>
+  <data name="StepsReadOnceBuilt" xml:space="preserve">
+    <value>{building}: its deploy steps are read as Publish opens once it has ended</value>
+    <comment>Why the AppHost's deploy steps are not read now: a build runs ({building}).</comment>
+  </data>
+  <data name="PublishOnceBuilt" xml:space="preserve">
+    <value>{building}: publish once it has ended</value>
+    <comment>Why a publish does not start now: a build runs ({building}).</comment>
+  </data>
+  <data name="GodotTemplatesDownload" xml:space="preserve">
+    <value>Godot's download of them</value>
+    <comment>The Godot export dialog's link to Godot's export templates' download.</comment>
+  </data>
+  <data name="ExportButton" xml:space="preserve">
+    <value>Export</value>
+    <comment>The Godot export dialog's button.</comment>
+  </data>
+  <data name="ExportTitle" xml:space="preserve">
+    <value>Export {name}</value>
+    <comment>The title of the Godot export dialog.</comment>
+  </data>
+  <data name="PresetLabel" xml:space="preserve">
+    <value>Preset</value>
+    <comment>The Godot export dialog's label of the export preset.</comment>
+  </data>
+  <data name="PlatformLabel" xml:space="preserve">
+    <value>Platform</value>
+    <comment>The Godot export dialog's label of the preset's platform.</comment>
+  </data>
+  <data name="ExportKindLabel" xml:space="preserve">
+    <value>Export</value>
+    <comment>The Godot export dialog's label of Release or Debug.</comment>
+  </data>
+  <data name="PathLabel" xml:space="preserve">
+    <value>Path</value>
+    <comment>The Godot export dialog's label of the file to export to.</comment>
+  </data>
+  <data name="TemplatesLabel" xml:space="preserve">
+    <value>Templates</value>
+    <comment>The Godot export dialog's label of the export templates.</comment>
+  </data>
+  <data name="ExportWithGodot" xml:space="preserve">
+    <value>Export {name} with Godot</value>
+    <comment>The Godot export dialog's heading over the command it runs.</comment>
+  </data>
+  <data name="ExportsTo" xml:space="preserve">
+    <value>Exports to {path}</value>
+    <comment>Under the Godot export dialog's path: the file it writes.</comment>
+  </data>
+  <data name="Installing" xml:space="preserve">
+    <value>Installing…</value>
+    <comment>The Godot export dialog while the templates install.</comment>
+  </data>
+  <data name="LookingForTemplates" xml:space="preserve">
+    <value>Looking for the Godot found's templates…</value>
+    <comment>The Godot export dialog while it looks for Godot's export templates.</comment>
+  </data>
+  <data name="TemplatesInstalled" xml:space="preserve">
+    <value>Installed for Godot {version}</value>
+    <comment>The Godot export dialog: the templates the preset takes are installed.</comment>
+  </data>
+  <data name="TemplatesInstalledIn" xml:space="preserve">
+    <value>Installed for Godot {version} in {folder}</value>
+    <comment>The Godot export dialog: the templates the preset takes are installed, and where.</comment>
+  </data>
+  <data name="TemplatesMissing" xml:space="preserve">
+    <value>Godot {version} has no {missing}</value>
+    <comment>The Godot export dialog: the templates the preset takes that Godot lacks.</comment>
+  </data>
+  <data name="TemplatesMissingIn" xml:space="preserve">
+    <value>Godot {version} has no {missing} in {folder}</value>
+    <comment>The Godot export dialog: the templates the preset takes that Godot lacks, and where it looked.</comment>
+  </data>
+  <data name="NoExportPresets" xml:space="preserve">
+    <value>The project has no {file}: make an export preset in Godot's editor (Project, Export)</value>
+    <comment>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg).</comment>
+  </data>
+  <data name="GiveExportFile" xml:space="preserve">
+    <value>Give the file to export to</value>
+    <comment>The Godot export dialog with no file named to export to.</comment>
+  </data>
+  <data name="InstallTemplatesFirst" xml:space="preserve">
+    <value>Install the templates {preset} takes first</value>
+    <comment>The Godot export dialog where the preset's templates are missing.</comment>
+  </data>
+  <data name="NothingPublishedYet" xml:space="preserve">
+    <value>Nothing has been published here yet: {action} first</value>
+    <comment>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</comment>
+  </data>
+  <data name="PortableRuntime" xml:space="preserve">
+    <value>Portable</value>
+    <comment>The publish dialog's target runtime that names none: the app runs wherever .NET does.</comment>
+  </data>
+  <data name="FrameworkDependent" xml:space="preserve">
+    <value>Framework-dependent</value>
+    <comment>The publish dialog's deployment that needs .NET installed.</comment>
+  </data>
+  <data name="SelfContained" xml:space="preserve">
+    <value>Self-contained</value>
+    <comment>The publish dialog's deployment that carries .NET with the app.</comment>
+  </data>
+  <data name="FolderTarget" xml:space="preserve">
+    <value>Folder</value>
+    <comment>The publish dialog's target: a folder.</comment>
+  </data>
+  <data name="ImageTarget" xml:space="preserve">
+    <value>Container image</value>
+    <comment>The publish dialog's target: a container image.</comment>
+  </data>
+  <data name="TagsPlaceholder" xml:space="preserve">
+    <value>latest (several between semicolons)</value>
+    <comment>The placeholder of the publish dialog's image tags.</comment>
+  </data>
+  <data name="PlatformsPlaceholder" xml:space="preserve">
+    <value>The SDK's own (several between semicolons: linux-x64;linux-arm64)</value>
+    <comment>The placeholder of the publish dialog's image platforms.</comment>
+  </data>
+  <data name="RegistryPlaceholder" xml:space="preserve">
+    <value>None: the engine on this machine</value>
+    <comment>The placeholder of the publish dialog's registry.</comment>
+  </data>
+  <data name="SingleFile" xml:space="preserve">
+    <value>Produce a single file</value>
+    <comment>The publish dialog's option that publishes one file.</comment>
+  </data>
+  <data name="ReadyToRun" xml:space="preserve">
+    <value>Compile ReadyToRun</value>
+    <comment>The publish dialog's option that compiles ahead of time.</comment>
+  </data>
+  <data name="TrimUnused" xml:space="preserve">
+    <value>Trim unused code</value>
+    <comment>The publish dialog's option that trims what the app does not use.</comment>
+  </data>
+  <data name="SaveButton" xml:space="preserve">
+    <value>Save</value>
+    <comment>The publish dialog's button that saves the profile, leaving the dialog open.</comment>
+  </data>
+  <data name="ImageLabel" xml:space="preserve">
+    <value>Image</value>
+    <comment>The publish dialog's label of the image's name.</comment>
+  </data>
+  <data name="TagsLabel" xml:space="preserve">
+    <value>Tags</value>
+    <comment>The publish dialog's label of the image's tags.</comment>
+  </data>
+  <data name="PlatformsLabel" xml:space="preserve">
+    <value>Platforms</value>
+    <comment>The publish dialog's label of the image's platforms.</comment>
+  </data>
+  <data name="RegistryLabel" xml:space="preserve">
+    <value>Registry</value>
+    <comment>The publish dialog's label of the registry an image is pushed to.</comment>
+  </data>
+  <data name="ProfileNameLabel" xml:space="preserve">
+    <value>Name</value>
+    <comment>The publish dialog's label of a new profile's name.</comment>
+  </data>
+  <data name="ProfileLabel" xml:space="preserve">
+    <value>Profile</value>
+    <comment>The publish dialog's label of the publish profile.</comment>
+  </data>
+  <data name="TargetLabel" xml:space="preserve">
+    <value>Target</value>
+    <comment>The publish dialog's label of a folder or a container image.</comment>
+  </data>
+  <data name="ConfigurationLabel" xml:space="preserve">
+    <value>Configuration</value>
+    <comment>The publish dialog's label of the build configuration.</comment>
+  </data>
+  <data name="TargetFrameworkLabel" xml:space="preserve">
+    <value>Target framework</value>
+    <comment>The publish dialog's label of the framework a multi-targeted project publishes.</comment>
+  </data>
+  <data name="DeploymentLabel" xml:space="preserve">
+    <value>Deployment</value>
+    <comment>The publish dialog's label of framework-dependent or self-contained.</comment>
+  </data>
+  <data name="TargetRuntimeLabel" xml:space="preserve">
+    <value>Target runtime</value>
+    <comment>The publish dialog's label of the runtime identifier.</comment>
+  </data>
+  <data name="OptionsLabel" xml:space="preserve">
+    <value>Options</value>
+    <comment>The publish dialog's label over its options.</comment>
+  </data>
+  <data name="SavingAlready" xml:space="preserve">
+    <value>Saving already</value>
+    <comment>Save refused while a save of the profile runs.</comment>
+  </data>
+  <data name="ReadingProfile" xml:space="preserve">
+    <value>Reading the profile…</value>
+    <comment>The publish dialog while it reads a profile.</comment>
+  </data>
+  <data name="ProfileUnread" xml:space="preserve">
+    <value>The profile could not be read</value>
+    <comment>The publish dialog where a profile could not be read, with nothing more said.</comment>
+  </data>
+  <data name="ProfileNeedsName" xml:space="preserve">
+    <value>A new profile needs a name</value>
+    <comment>The publish dialog with a new profile and no name.</comment>
+  </data>
+  <data name="ProfileNameRefused" xml:space="preserve">
+    <value>''{name}'' cannot name a profile: it is its file's name</value>
+    <comment>The publish dialog where a new profile's name cannot be a file's name.</comment>
+  </data>
+  <data name="ImageTakesNoSpaces" xml:space="preserve">
+    <value>An image's name, tags, platforms and registry take no spaces</value>
+    <comment>The publish dialog where an image's fields have spaces.</comment>
+  </data>
+  <data name="ProfileBy" xml:space="preserve">
+    <value>{name} ({method})</value>
+    <comment>A publish profile that publishes another way than to a folder, by its method (MSDeploy, ZipDeploy).</comment>
+  </data>
+  <data name="ProfilePublishesBy" xml:space="preserve">
+    <value>{name} publishes by {method}: Passenger publishes to a folder only, for now</value>
+    <comment>Why a publish profile that publishes another way is greyed.</comment>
+  </data>
+  <data name="NewProfile" xml:space="preserve">
+    <value>New profile</value>
+    <comment>The publish dialog's choice that makes a new profile.</comment>
+  </data>
+  <data name="ReadingHowPublishes" xml:space="preserve">
+    <value>Reading how {project} publishes…</value>
+    <comment>The publish dialog while it reads a project's defaults for a new profile.</comment>
+  </data>
+  <data name="ReadingProfileNamed" xml:space="preserve">
+    <value>Reading {profile}…</value>
+    <comment>The publish dialog while it reads a profile.</comment>
+  </data>
+  <data name="ProfileDoesNotRead" xml:space="preserve">
+    <value>{profile}.pubxml does not read: {why}</value>
+    <comment>A publish profile whose file does not read, with the reader's message.</comment>
+  </data>
+  <data name="PublishesTo" xml:space="preserve">
+    <value>Publishes to {folder}</value>
+    <comment>Under the publish dialog's folder: where the app lands.</comment>
+  </data>
+  <data name="VisualStudioCopies" xml:space="preserve">
+    <value>Visual Studio copies it on to {folder}; dotnet publish leaves it here</value>
+    <comment>Under the publish dialog's folder: where Visual Studio copies a web profile's output on to.</comment>
+  </data>
+  <data name="ProfileTargetFixed" xml:space="preserve">
+    <value>A profile publishes as it was made to: a new profile publishes the other way</value>
+    <comment>Why the publish dialog's target is greyed for a profile.</comment>
+  </data>
+  <data name="SingleFileNeedsRuntime" xml:space="preserve">
+    <value>A single file is one system's: choose a target runtime</value>
+    <comment>Why Produce a single file is greyed.</comment>
+  </data>
+  <data name="ReadyToRunNeedsRuntime" xml:space="preserve">
+    <value>ReadyToRun code is one system's: choose a target runtime</value>
+    <comment>Why Compile ReadyToRun is greyed.</comment>
+  </data>
+  <data name="TrimNeedsSelfContained" xml:space="preserve">
+    <value>Only a self-contained app is trimmed</value>
+    <comment>Why Trim unused code is greyed.</comment>
+  </data>
+  <data name="PartStart" xml:space="preserve">
+    <value>Start</value>
+    <comment>A part's action in a run of several parts: start it.</comment>
+  </data>
+  <data name="PartStartWithoutDebugging" xml:space="preserve">
+    <value>Start without debugging</value>
+    <comment>A part's action in a run of several parts: start it, never under the debugger.</comment>
+  </data>
+  <data name="PartNone" xml:space="preserve">
+    <value>None</value>
+    <comment>A part's action in a run of several parts: leave it.</comment>
+  </data>
+  <data name="ReadyStarted" xml:space="preserve">
+    <value>Started</value>
+    <comment>When the parts after a part may start: once it started.</comment>
+  </data>
+  <data name="ReadyExited" xml:space="preserve">
+    <value>Exited OK</value>
+    <comment>When the parts after a part may start: once it ended with exit code 0.</comment>
+  </data>
+  <data name="ReadyPrints" xml:space="preserve">
+    <value>Prints a line</value>
+    <comment>When the parts after a part may start: once a line of its output matches a pattern.</comment>
+  </data>
+  <data name="ReadyListening" xml:space="preserve">
+    <value>Listening</value>
+    <comment>When the parts after a part may start: once something listens at its address.</comment>
+  </data>
+  <data name="ReadyHealthy" xml:space="preserve">
+    <value>Healthy</value>
+    <comment>When the parts after a Compose part may start: once its services are up and healthy.</comment>
+  </data>
+  <data name="PartColumn" xml:space="preserve">
+    <value>Part</value>
+    <comment>The parts table's column of parts.</comment>
+  </data>
+  <data name="ActionColumn" xml:space="preserve">
+    <value>Action</value>
+    <comment>The parts table's column of what each part does.</comment>
+  </data>
+  <data name="ReadyWhenColumn" xml:space="preserve">
+    <value>Ready when</value>
+    <comment>The parts table's column of when the parts after each may start.</comment>
+  </data>
+  <data name="NoExecutableProject" xml:space="preserve">
+    <value>The folder has no executable project: Add Part adds a script, an install or a command</value>
+    <comment>The parts table of a folder with no project to run.</comment>
+  </data>
+  <data name="NotLoaded" xml:space="preserve">
+    <value>{project} (not loaded)</value>
+    <comment>A part's project that is not loaded.</comment>
+  </data>
+  <data name="NotKnown" xml:space="preserve">
+    <value>{action} (not known)</value>
+    <comment>A part's action as written where Passenger does not know it.</comment>
+  </data>
+  <data name="ProjectActionTip" xml:space="preserve">
+    <value>Start runs it, under the debugger when the run is debugged; Start without debugging runs it either way; None leaves it</value>
+    <comment>The tip of a project part's action.</comment>
+  </data>
+  <data name="ComposeActionTip" xml:space="preserve">
+    <value>Start brings its services up, its .NET services under the debugger when the run is debugged; Start without debugging brings them up either way; None leaves it</value>
+    <comment>The tip of a Compose part's action.</comment>
+  </data>
+  <data name="PartActionTip" xml:space="preserve">
+    <value>Start runs it, Run and Debug alike; None leaves it</value>
+    <comment>The tip of a script's, install's or command's action.</comment>
+  </data>
+  <data name="ReadyTip" xml:space="preserve">
+    <value>When the parts after it may start: once it has started, once it has ended with exit code 0 (a step, as an install), once a line of its output matches a pattern, or once something listens at its address (a .NET project naming none: once its host says it has started), a Compose part once its services are up, healthy where they check; Details holds the pattern or address</value>
+    <comment>The tip of a part's Ready when.</comment>
+  </data>
+  <data name="DefaultProfile" xml:space="preserve">
+    <value>Default</value>
+    <comment>A project part's launch profile: its first that runs here.</comment>
+  </data>
+  <data name="NotInLaunchSettings" xml:space="preserve">
+    <value>{profile} (not in its launch settings)</value>
+    <comment>A project part's launch profile that its launchSettings.json lacks.</comment>
+  </data>
+  <data name="PartProfileTip" xml:space="preserve">
+    <value>The launch profile it starts in: Default takes the first of its launch profiles that runs here, as dotnet run does</value>
+    <comment>The tip of a project part's launch profile.</comment>
+  </data>
+  <data name="StartEarlier" xml:space="preserve">
+    <value>Start Earlier</value>
+    <comment>The parts table's button that moves a part up.</comment>
+  </data>
+  <data name="StartLater" xml:space="preserve">
+    <value>Start Later</value>
+    <comment>The parts table's button that moves a part down.</comment>
+  </data>
+  <data name="PartDetails" xml:space="preserve">
+    <value>Details</value>
+    <comment>The parts table's toggle that shows a part's details.</comment>
+  </data>
+  <data name="ScriptPart" xml:space="preserve">
+    <value>package.json script</value>
+    <comment>A part's kind: a package.json script.</comment>
+  </data>
+  <data name="InstallPart" xml:space="preserve">
+    <value>dependencies' install</value>
+    <comment>A part's kind: an install of a package's dependencies.</comment>
+  </data>
+  <data name="CommandPart" xml:space="preserve">
+    <value>command</value>
+    <comment>A part's kind: a command line.</comment>
+  </data>
+  <data name="ComposePart" xml:space="preserve">
+    <value>Compose services</value>
+    <comment>A part's kind: Compose services.</comment>
+  </data>
+  <data name="ProjectPart" xml:space="preserve">
+    <value>.NET project</value>
+    <comment>A part's kind: a .NET project.</comment>
+  </data>
+  <data name="LaunchProfileLabel" xml:space="preserve">
+    <value>Launch profile</value>
+    <comment>A part's details: its launch profile.</comment>
+  </data>
+  <data name="ArgumentsLabel" xml:space="preserve">
+    <value>Arguments</value>
+    <comment>A part's details: a script's arguments.</comment>
+  </data>
+  <data name="ScriptArgumentsPlaceholder" xml:space="preserve">
+    <value>After the script, to its package manager</value>
+    <comment>The placeholder of a script part's arguments.</comment>
+  </data>
+  <data name="CommandLabel" xml:space="preserve">
+    <value>Command</value>
+    <comment>A part's details: its command line.</comment>
+  </data>
+  <data name="CommandPlaceholder" xml:space="preserve">
+    <value>A program and its arguments, as a terminal runs them</value>
+    <comment>The placeholder of a command part's command.</comment>
+  </data>
+  <data name="FolderLabel" xml:space="preserve">
+    <value>Folder</value>
+    <comment>A part's details: the folder a command runs in.</comment>
+  </data>
+  <data name="OpenFolderPlaceholder" xml:space="preserve">
+    <value>The open folder</value>
+    <comment>The placeholder of a command part's folder.</comment>
+  </data>
+  <data name="ComposeFilesLabel" xml:space="preserve">
+    <value>Compose files</value>
+    <comment>A part's details: a Compose part's files.</comment>
+  </data>
+  <data name="ServicesLabel" xml:space="preserve">
+    <value>Services</value>
+    <comment>A part's details: a Compose part's services.</comment>
+  </data>
+  <data name="EveryServicePlaceholder" xml:space="preserve">
+    <value>Every service its files start</value>
+    <comment>The placeholder of a Compose part's services.</comment>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Name</value>
+    <comment>A part's details: its name.</comment>
+  </data>
+  <data name="PatternLabel" xml:space="preserve">
+    <value>Pattern</value>
+    <comment>A part's details: the pattern a line of its output matches when it is ready.</comment>
+  </data>
+  <data name="PatternPlaceholder" xml:space="preserve">
+    <value>A regular expression a line of its output matches</value>
+    <comment>The placeholder of a part's pattern.</comment>
+  </data>
+  <data name="AddressLabel" xml:space="preserve">
+    <value>Address</value>
+    <comment>A part's details: the address it listens at when it is ready.</comment>
+  </data>
+  <data name="HostListensPlaceholder" xml:space="preserve">
+    <value>Where its host says it listens</value>
+    <comment>The placeholder of a project part's address.</comment>
+  </data>
+  <data name="OpenPageLabel" xml:space="preserve">
+    <value>Open page</value>
+    <comment>A part's details: the page opened once it is ready.</comment>
+  </data>
+  <data name="AsProfileSays" xml:space="preserve">
+    <value>As its launch profile says</value>
+    <comment>The placeholder of a project part's page.</comment>
+  </data>
+  <data name="NoPage" xml:space="preserve">
+    <value>None</value>
+    <comment>The placeholder of a part's page: none opens.</comment>
+  </data>
+  <data name="EnvironmentLabel" xml:space="preserve">
+    <value>Environment variables</value>
+    <comment>A part's details: its environment variables.</comment>
+  </data>
+  <data name="RemovePart" xml:space="preserve">
+    <value>Remove Part</value>
+    <comment>The button that removes a part from a run of several parts.</comment>
+  </data>
+  <data name="WaitedUntilEnds" xml:space="preserve">
+    <value>{name} is waited for until it ends, which a program under the debugger is not</value>
+    <comment>A part of a run of several parts that is ready once it ends, started under the debugger, which never ends by itself.</comment>
+  </data>
+  <data name="PartEndedWith" xml:space="preserve">
+    <value>{name} ended with {code}</value>
+    <comment>A part of a run of several parts, ready once it ends with 0, that ended with another exit code.</comment>
+  </data>
+  <data name="PatternUnread" xml:space="preserve">
+    <value>{name}''s pattern {pattern} does not read: {why}</value>
+    <comment>A part's ready pattern that is no regular expression, with the reader's message.</comment>
+  </data>
+  <data name="NoHostAndPort" xml:space="preserve">
+    <value>{name}''s address {address} is no host and port</value>
+    <comment>A part's ready address that names no host and port.</comment>
+  </data>
+  <data name="WriteToProfileCommand" xml:space="preserve">
+    <value>Write {name} to Its Launch Profile</value>
+    <comment>The name Undo and Local History give Write to Launch Profile of a run configuration.</comment>
+  </data>
+  <data name="ChangeRunsCommand" xml:space="preserve">
+    <value>Change Runs of Several Parts</value>
+    <comment>The name Undo and Local History give a change of runs of several parts.</comment>
+  </data>
+  <data name="SaveAsProfileCommand" xml:space="preserve">
+    <value>Save {name} as a Launch Profile</value>
+    <comment>The name Undo and Local History give Save as Launch Profile of a run configuration.</comment>
+  </data>
 </root>

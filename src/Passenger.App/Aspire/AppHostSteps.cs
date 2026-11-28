@@ -20,7 +20,7 @@ public sealed record DeployStep(string Name, string? Description, DeployNeeds Ne
 }
 
 /// <summary>The deploy steps Publish offers for an AppHost, or why it offers none.</summary>
-public sealed record DeployOffer(IReadOnlyList<DeployStep> Steps, string? Problem);
+public sealed record DeployOffer(IReadOnlyList<DeployStep> Steps, Words? Problem);
 
 /// <summary>An AppHost's steps read from the AppHost itself, as Aspire's CLI reads them for <c>aspire do --list-steps</c>:
 /// run with <see cref="AppHostPipeline.ListArguments"/> and a backchannel socket of Passenger's (<see
@@ -56,7 +56,7 @@ public static class AppHostSteps
         IReadOnlyList<AppHostStep> deploy = AppHostPipeline.DeploySteps(read.Steps);
         if (deploy.Count == 0)
         {
-            return new DeployOffer([], "its code adds nothing to deploy to (AddDockerComposeEnvironment, an Azure environment or AddKubernetesEnvironment adds one)");
+            return new DeployOffer([], AspireWords.NothingToDeploy);
         }
         DeployNeeds[] needs = [.. deploy.Select(step => AppHostPipeline.Needs(step.Name, read.Steps))];
         string? engineProblem = needs.Any(n => n.HasFlag(DeployNeeds.ContainerEngine)) && await engine.StateAsync(cancel: cancel) is { IsReady: false } state

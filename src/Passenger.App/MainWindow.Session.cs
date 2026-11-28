@@ -431,7 +431,7 @@ public partial class MainWindow
                 }
                 if (lost.StartAgain is { } again)
                 {
-                    Say($"{lost.Said}; click to start it again", StartAgainPlace(again));
+                    Say(WindowWords.ClickToStartAgain(lost.Said), StartAgainPlace(again));
                     return;
                 }
                 Say(lost.Said, LogPlace);
@@ -699,7 +699,7 @@ public partial class MainWindow
             {
                 if (service.IsStopped)
                 {
-                    Say($"{message}; {actions![AppActions.RestartCSharpServer]!.Title} starts it again", RestartCSharpPlace);
+                    Say(WindowWords.ActionStartsAgain(message, actions![AppActions.RestartCSharpServer]!.Title), RestartCSharpPlace);
                     return;
                 }
                 Say(message, LogPlace);

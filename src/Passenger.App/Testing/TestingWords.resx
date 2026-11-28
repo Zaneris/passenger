@@ -292,4 +292,12 @@
     <value>Continuous testing built no test project in its own folder</value>
     <comment>A continuous testing round whose builds left nothing to run.</comment>
   </data>
+  <data name="CoverageExported" xml:space="preserve">
+    <value>Coverage exported to {path}</value>
+    <comment>Export Coverage done.</comment>
+  </data>
+  <data name="CoverageNotExported" xml:space="preserve">
+    <value>The coverage could not be exported: {why}</value>
+    <comment>Export Coverage failed, and why.</comment>
+  </data>
 </root>

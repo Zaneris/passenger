@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Passenger.Editor;
 
 namespace Passenger.App.Run;
 
@@ -22,7 +23,7 @@ public sealed class VariablesEditor : StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = Gaps.Small,
-                Children = { Glyph(IconKeys.Add), new TextBlock { Text = "Add variable" } },
+                Children = { Glyph(IconKeys.Add), new TextBlock { [ShownWords.TextProperty] = LaunchWords.AddVariable } },
             },
         };
         AddButton.Click += (_, _) => Add(string.Empty, string.Empty, focus: true);
@@ -84,9 +85,9 @@ public sealed class VariablesEditor : StackPanel
 
     private void Add(string name, string value, bool focus)
     {
-        TextBox nameBox = new() { PlaceholderText = "Name", Text = name };
-        TextBox valueBox = new() { PlaceholderText = "Value", Text = value };
-        Button remove = ToolButtons.Glyph(IconKeys.Close, "Remove Variable");
+        TextBox nameBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.VariableName, Text = name };
+        TextBox valueBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.VariableValue, Text = value };
+        Button remove = ToolButtons.Glyph(IconKeys.Close, LaunchWords.RemoveVariable);
         Grid row = new() { ColumnDefinitions = Columns(), ColumnSpacing = Gaps.Normal };
         Grid.SetColumn(valueBox, 1);
         Grid.SetColumn(remove, 2);
@@ -130,8 +131,8 @@ public sealed class VariablesEditor : StackPanel
     private static Grid Header()
     {
         Grid header = new() { ColumnDefinitions = Columns(), ColumnSpacing = Gaps.Normal };
-        TextBlock name = new() { Text = "Name", Classes = { StyleClasses.Muted } };
-        TextBlock value = new() { Text = "Value", Classes = { StyleClasses.Muted } };
+        TextBlock name = new() { [ShownWords.TextProperty] = LaunchWords.VariableName, Classes = { StyleClasses.Muted } };
+        TextBlock value = new() { [ShownWords.TextProperty] = LaunchWords.VariableValue, Classes = { StyleClasses.Muted } };
         Grid.SetColumn(value, 1);
         header.Children.Add(name);
         header.Children.Add(value);

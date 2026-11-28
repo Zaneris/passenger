@@ -89,7 +89,7 @@ public static class AppleSimulators
         }
         if (listed.Property(MSBuildNames.SdkDevPath) is not { Length: > 0 } developer || !File.Exists(new AppleTools(developer).Simctl))
         {
-            return ([], null, Refusals.NoIos("the iOS workload found no Xcode with simctl").Shown);
+            return ([], null, Refusals.NoIos(LaunchWords.NoXcodeSimctl).Shown);
         }
         return (DeviceTargets.Parse(TargetPlatform.Ios, listed), new AppleTools(PathNames.Canonical(developer)), null);
     }

@@ -120,7 +120,7 @@ public partial class MainWindow
             }
             return null;
         });
-        Say(refused is null ? $"Coverage exported to {PathNames.Shown(path, Folder)}" : $"The coverage could not be exported: {refused}");
+        Say(refused is null ? Testing.TestingWords.CoverageExported(PathNames.Shown(path, Folder)) : Testing.TestingWords.CoverageNotExported(refused));
     }
 
     private async Task<string?> PickCoverageExportAsync()

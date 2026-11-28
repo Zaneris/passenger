@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.App.Run;
@@ -64,12 +66,12 @@ public sealed class RunPartsTable : EditableTable
     private static bool Debuggable(RunPart part) => part.Kind is RunPartKind.Project or RunPartKind.Compose;
 
     /// <summary>Each action's words, as Visual Studio's own table says them, in <see cref="ProjectLaunchAction"/>'s order.</summary>
-    public static readonly IReadOnlyList<string> ActionWords = ["Start", "Start without debugging", "None"];
+    public static IReadOnlyList<string> ActionWords => [LaunchWords.PartStart.Shown, LaunchWords.PartStartWithoutDebugging.Shown, LaunchWords.PartNone.Shown];
 
     /// <summary>Each readiness's words, in <see cref="ReadyWhen"/>'s order.</summary>
-    public static readonly IReadOnlyList<string> ReadyWords = ["Started", "Exited OK", "Prints a line", "Listening", "Healthy"];
+    public static IReadOnlyList<string> ReadyWords =>
+        [LaunchWords.ReadyStarted.Shown, LaunchWords.ReadyExited.Shown, LaunchWords.ReadyPrints.Shown, LaunchWords.ReadyListening.Shown, LaunchWords.ReadyHealthy.Shown];
 
-    private const string DefaultProfile = "Default";
 
     private readonly List<Row> rows = [];
 
@@ -80,7 +82,7 @@ public sealed class RunPartsTable : EditableTable
 
     /// <summary>Its columns: the part, its action (wide enough for its longest), its readiness, and its buttons.</summary>
     public RunPartsTable()
-        : base("3*,2*,2*,108", ["Part", "Action", "Ready when", string.Empty])
+        : base("3*,2*,2*,108", [LaunchWords.PartColumn, LaunchWords.ActionColumn, LaunchWords.ReadyWhenColumn, Words.Verbatim(string.Empty)])
     {
     }
 
@@ -107,7 +109,7 @@ public sealed class RunPartsTable : EditableTable
             Add(new RunPart(project.Path, ProjectLaunchAction.None, string.Empty), project.Name, profilesOf(project), null);
         }
         Ends();
-        SayInstead(rows.Count == 0 ? "The folder has no executable project: Add Part adds a script, an install or a command" : null);
+        SayInstead(rows.Count == 0 ? LaunchWords.NoExecutableProject : null);
     });
 
     /// <summary>A part put after the last part the run starts, its details shown, as Add Part puts one; raises <see cref="Changed"/>.</summary>
@@ -157,7 +159,7 @@ public sealed class RunPartsTable : EditableTable
         bool project = part.Kind == RunPartKind.Project;
         TextBlock title = new()
         {
-            Text = name ?? $"{Path.GetFileNameWithoutExtension(part.Project)} (not loaded)",
+            [ShownWords.TextProperty] = name is not null ? Words.Verbatim(name) : LaunchWords.NotLoaded(Path.GetFileNameWithoutExtension(part.Project)),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(Gaps.Normal, 0),
@@ -166,21 +168,18 @@ public sealed class RunPartsTable : EditableTable
         {
             title.Classes.Add(StyleClasses.Muted);
         }
-        ToolTip.SetTip(title, KindWords(part.Kind));
+        ShownWords.Set(title, ToolTip.TipProperty, KindWords(part.Kind));
         bool known = name is not null || !project;
         ComboBox action = new() { Classes = { StyleClasses.Cell }, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = known };
         // An action Passenger does not know is listed as written, so leaving it chosen keeps it.
         string? unknown = was is { Action: null } ? was.Launch?.ActionWritten ?? "?" : null;
         bool compose = part.Kind == RunPartKind.Compose;
         string[] words = Debuggable(part) ? [.. ActionWords] : [ActionWords[0], ActionWords[2]];
-        action.ItemsSource = unknown is null ? words : (string[])[.. words, $"{unknown} (not known)"];
+        action.ItemsSource = unknown is null ? words : (string[])[.. words, LaunchWords.NotKnown(unknown).Shown];
         action.SelectedIndex = was is null && project ? (int)ProjectLaunchAction.None
             : part.Action is { } given ? Debuggable(part) ? (int)given : given == ProjectLaunchAction.None ? 1 : 0
             : words.Length;
-        ToolTip.SetTip(action, project
-            ? "Start runs it, under the debugger when the run is debugged; Start without debugging runs it either way; None leaves it"
-            : compose ? "Start brings its services up, its .NET services under the debugger when the run is debugged; Start without debugging brings them up either way; None leaves it"
-            : "Start runs it, Run and Debug alike; None leaves it");
+        ShownWords.Set(action, ToolTip.TipProperty, project ? LaunchWords.ProjectActionTip : compose ? LaunchWords.ComposeActionTip : LaunchWords.PartActionTip);
         ComboBox ready = new()
         {
             Classes = { StyleClasses.Cell },
@@ -189,9 +188,7 @@ public sealed class RunPartsTable : EditableTable
             ItemsSource = compose ? [ReadyWords[(int)ReadyWhen.Healthy]] : ReadyWords.Take((int)ReadyWhen.Healthy).ToArray(),
             SelectedIndex = compose ? 0 : Math.Min((int)part.Ready, (int)ReadyWhen.Healthy - 1),
         };
-        ToolTip.SetTip(ready, "When the parts after it may start: once it has started, once it has ended with exit code 0 (a step, as an install), "
-            + "once a line of its output matches a pattern, or once something listens at its address (a .NET project naming none: once its host says it has started), "
-            + "a Compose part once its services are up, healthy where they check; Details holds the pattern or address");
+        ShownWords.Set(ready, ToolTip.TipProperty, LaunchWords.ReadyTip);
         // Its default first, then its own profiles, and one named that its launchSettings.json lacks, kept as named.
         List<string> listed = [string.Empty, .. profiles];
         if (project && part.LaunchProfile.Length > 0 && !profiles.Contains(part.LaunchProfile))
@@ -201,13 +198,13 @@ public sealed class RunPartsTable : EditableTable
         ComboBox profile = new FormDropDown
         {
             IsEnabled = name is not null,
-            ItemsSource = (string[])[DefaultProfile, .. listed.Skip(1).Select(p => profiles.Contains(p) ? p : $"{p} (not in its launch settings)")],
+            ItemsSource = (string[])[LaunchWords.DefaultProfile.Shown, .. listed.Skip(1).Select(p => profiles.Contains(p) ? p : LaunchWords.NotInLaunchSettings(p).Shown)],
             SelectedIndex = Math.Max(0, listed.IndexOf(part.LaunchProfile)),
         };
-        ToolTip.SetTip(profile, "The launch profile it starts in: Default takes the first of its launch profiles that runs here, as dotnet run does");
-        Button up = ToolButtons.Of(IconKeys.ArrowUp, "Start Earlier");
-        Button down = ToolButtons.Of(IconKeys.ArrowDown, "Start Later");
-        ToggleButton details = ToolButtons.Toggle(IconKeys.Edit, "Details");
+        ShownWords.Set(profile, ToolTip.TipProperty, LaunchWords.PartProfileTip);
+        Button up = ToolButtons.Of(IconKeys.ArrowUp, LaunchWords.StartEarlier);
+        Button down = ToolButtons.Of(IconKeys.ArrowDown, LaunchWords.StartLater);
+        ToggleButton details = ToolButtons.Toggle(IconKeys.Edit, LaunchWords.PartDetails);
         details.IsEnabled = known;
         StackPanel buttons = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Tight, 0), Children = { up, down, details } };
         StackPanel view = new();
@@ -241,13 +238,13 @@ public sealed class RunPartsTable : EditableTable
     }
 
     /// <summary>What a part's kind is called beside its name.</summary>
-    public static string KindWords(RunPartKind kind) => kind switch
+    public static Words KindWords(RunPartKind kind) => kind switch
     {
-        RunPartKind.Script => "package.json script",
-        RunPartKind.Install => "dependencies' install",
-        RunPartKind.Command => "command",
-        RunPartKind.Compose => "Compose services",
-        _ => ".NET project",
+        RunPartKind.Script => LaunchWords.ScriptPart,
+        RunPartKind.Install => LaunchWords.InstallPart,
+        RunPartKind.Command => LaunchWords.CommandPart,
+        RunPartKind.Compose => LaunchWords.ComposePart,
+        _ => LaunchWords.ProjectPart,
     };
 
     /// <summary>The waits' fields of each row, which show for a readiness that waits for a pattern or an address.</summary>
@@ -270,10 +267,10 @@ public sealed class RunPartsTable : EditableTable
         FormRows.Scope(form);
         RunPart part = row.Part;
         bool compose = part.Kind == RunPartKind.Compose;
-        TextBox Field(string label, string? text, string placeholder, Func<RunPart, string, RunPart> set) => Typed(label, text, placeholder, typed => row.Part = set(row.Part, typed));
-        TextBox Typed(string label, string? text, string placeholder, Action<string> take)
+        TextBox Field(string label, string? text, Words placeholder, Func<RunPart, string, RunPart> set) => Typed(label, text, placeholder, typed => row.Part = set(row.Part, typed));
+        TextBox Typed(string label, string? text, Words placeholder, Action<string> take)
         {
-            TextBox box = new() { Text = text, PlaceholderText = placeholder };
+            TextBox box = new() { Text = text, [ShownWords.PlaceholderTextProperty] = placeholder };
             row.Fields[label] = box;
             TypedText.Hear(box, () =>
             {
@@ -285,26 +282,26 @@ public sealed class RunPartsTable : EditableTable
         switch (part.Kind)
         {
             case RunPartKind.Project:
-                form.Children.Add(FormRows.Of("Launch profile", profile));
+                form.Children.Add(FormRows.Of(LaunchWords.LaunchProfileLabel, profile));
                 break;
             case RunPartKind.Script:
-                form.Children.Add(FormRows.Of("Arguments", Field("Arguments", part.Arguments, "After the script, to its package manager", (p, t) => p with { Arguments = t })));
+                form.Children.Add(FormRows.Of(LaunchWords.ArgumentsLabel, Field("Arguments", part.Arguments, LaunchWords.ScriptArgumentsPlaceholder, (p, t) => p with { Arguments = t })));
                 break;
             case RunPartKind.Command:
-                form.Children.Add(FormRows.Of("Command", Field("Command", part.Command, "A program and its arguments, as a terminal runs them", (p, t) => p with { Command = t.Trim() })));
-                form.Children.Add(FormRows.Of("Folder", Field("Folder", part.Folder.Length > 0 ? shown(part.Folder) : string.Empty, "The open folder",
+                form.Children.Add(FormRows.Of(LaunchWords.CommandLabel, Field("Command", part.Command, LaunchWords.CommandPlaceholder, (p, t) => p with { Command = t.Trim() })));
+                form.Children.Add(FormRows.Of(LaunchWords.FolderLabel, Field("Folder", part.Folder.Length > 0 ? shown(part.Folder) : string.Empty, LaunchWords.OpenFolderPlaceholder,
                     (p, t) => p with { Folder = t.Trim().Length > 0 ? full(t.Trim()) : string.Empty })));
                 break;
             case RunPartKind.Compose:
-                form.Children.Add(FormRows.Of("Compose files", Field("Compose files", string.Join("; ", part.ComposeFiles.Select(shown)), "compose.yaml; compose.override.yaml",
+                form.Children.Add(FormRows.Of(LaunchWords.ComposeFilesLabel, Field("Compose files", string.Join("; ", part.ComposeFiles.Select(shown)), Words.Verbatim("compose.yaml; compose.override.yaml"),
                     (p, t) => p with { ComposeFiles = [.. t.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(f => full(f))] })));
-                form.Children.Add(FormRows.Of("Services", Field("Services", string.Join(", ", part.Services), "Every service its files start",
+                form.Children.Add(FormRows.Of(LaunchWords.ServicesLabel, Field("Services", string.Join(", ", part.Services), LaunchWords.EveryServicePlaceholder,
                     (p, t) => p with { Services = [.. t.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)] })));
                 break;
         }
-        form.Children.Add(FormRows.Of("Name", Field("Name", part.Name, nameOf(part with { Name = string.Empty }), (p, t) => p with { Name = t.Trim() })));
-        Control line = FormRows.Of("Pattern", Typed("Pattern", row.Line, "A regular expression a line of its output matches", typed => row.Line = typed));
-        Control address = FormRows.Of("Address", Typed("Address", row.Address, part.Kind == RunPartKind.Project ? "Where its host says it listens" : "http://localhost:5173",
+        form.Children.Add(FormRows.Of(LaunchWords.NameLabel, Field("Name", part.Name, Words.Verbatim(nameOf(part with { Name = string.Empty })), (p, t) => p with { Name = t.Trim() })));
+        Control line = FormRows.Of(LaunchWords.PatternLabel, Typed("Pattern", row.Line, LaunchWords.PatternPlaceholder, typed => row.Line = typed));
+        Control address = FormRows.Of(LaunchWords.AddressLabel, Typed("Address", row.Address, part.Kind == RunPartKind.Project ? LaunchWords.HostListensPlaceholder : Words.Verbatim("http://localhost:5173"),
             typed => row.Address = typed.Trim()));
         form.Children.Add(line);
         form.Children.Add(address);
@@ -313,7 +310,7 @@ public sealed class RunPartsTable : EditableTable
         // A Compose part's page and variables are its compose files' and its configuration's.
         if (!compose)
         {
-            form.Children.Add(FormRows.Of("Open page", Field("Open page", part.Browser, part.Kind == RunPartKind.Project ? "As its launch profile says" : "None",
+            form.Children.Add(FormRows.Of(LaunchWords.OpenPageLabel, Field("Open page", part.Browser, part.Kind == RunPartKind.Project ? LaunchWords.AsProfileSays : LaunchWords.NoPage,
                 (p, t) => p with { Browser = t.Trim() })));
             VariablesEditor variables = new();
             variables.Set(part.Environment);
@@ -325,11 +322,11 @@ public sealed class RunPartsTable : EditableTable
                     Tell();
                 }
             };
-            form.Children.Add(FormRows.Of("Environment variables", variables, top: true));
+            form.Children.Add(FormRows.Of(LaunchWords.EnvironmentLabel, variables, top: true));
         }
         if (part.Kind != RunPartKind.Project)
         {
-            Button remove = new() { Content = "Remove Part", HorizontalAlignment = HorizontalAlignment.Left };
+            Button remove = new() { [ShownWords.ContentProperty] = LaunchWords.RemovePart, HorizontalAlignment = HorizontalAlignment.Left };
             remove.Click += (_, _) => Remove(row);
             row.Remove = remove;
             form.Children.Add(remove);

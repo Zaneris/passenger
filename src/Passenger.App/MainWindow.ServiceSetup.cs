@@ -225,7 +225,7 @@ public partial class MainWindow
                     CloseUnder(folder);
                 }
                 return work.Begin(MadeFolders.Carrying,
-                    redo ? $"Putting {name} back: copying it from another disk…" : $"Setting {name} aside: copying it to another disk…", stoppable: false);
+                    redo ? Containers.ContainerWords.PuttingBack(name) : Containers.ContainerWords.SettingAside(name), stoppable: false);
             });
             if (!redo)
             {

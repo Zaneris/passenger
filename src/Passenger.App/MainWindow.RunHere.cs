@@ -20,7 +20,7 @@ public partial class MainWindow
         {
             WhyNot = c => ConfigurationHere(c) is { } here
                 ? here.IsScript && launch != A.RunProgram ? Refusals.ScriptOnlyRuns(here.Name)
-                : WhyNotHere(here) is { } why ? $"{here.Name} cannot {verb.ToLowerInvariant()} here: {why}" : null
+                : WhyNotHere(here) is { } why ? LaunchWords.CannotDoHere(verb.ToLowerInvariant(), here.Name, why) : null
                 : WhyNoProgram(c),
             TitleIn = c => ConfigurationHere(c) is { } here ? named(here.Name) : title,
             Works = launch,
@@ -80,8 +80,8 @@ public partial class MainWindow
         return first;
     }
 
-    private string WhyNoProgram(ActionContext context) => (RowOf(context) is { } row ? $"{row.Name} is no program"
+    private Words WhyNoProgram(ActionContext context) => RowOf(context) is { } row ? LaunchWords.NoProgram(row.Name)
         : ExplorerHasKeys(context) ? NoRow
-        : context.File is { } file ? $"{file.Name} is in no program"
-        : Refusals.NoFile).Shown;
+        : context.File is { } file ? LaunchWords.InNoProgram(file.Name)
+        : Refusals.NoFile;
 }

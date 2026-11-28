@@ -98,7 +98,7 @@ public partial class MainWindow
             }, into) is { } refused)
             {
                 ReloadSolution();
-                return status.Text = $"Could not add Aspire orchestration: {refused}" + (into is null ? string.Empty : $"; Undo {into.Name} takes back any change written");
+                return status.Text = $"Could not add Aspire orchestration: {refused}" + (into is null ? string.Empty : $"; Undo {into.Name.English} takes back any change written");
             }
             ReloadSolution();
             return status.Text = writes.Count == 0 ? "Aspire orchestration is already configured" : AspireAdded;

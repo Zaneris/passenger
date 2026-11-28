@@ -201,8 +201,12 @@ dotnet_diagnostic.PSG0016.severity = none
 [src/Passenger.App/Debugging/{InProcessAdapter,WebAssemblyAdapter}.cs]
 dotnet_diagnostic.PSG0016.severity = warning
 
-[src/Passenger.App/{Run/ServiceRun.cs,Containers/ContainerTools.cs,Containers/ContainerProcesses.cs}]
+[src/Passenger.App/{Containers/**.cs,Aspire/**.cs,Profiling/**.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/{Containers/**.cs,Aspire/**.cs,Profiling/**.cs}]
+# RunConfigurationsDialog.cs's words are still to move.
+[src/Passenger.App/{Run/AppHostPublishDialog.cs,Run/AppHosts.cs,Run/BrowserLaunch.cs,Run/BuiltInputs.cs,Run/CertificateQuestionDialog.cs,Run/ComposeServicesTable.cs,Run/ConfigurationEdit.cs,Run/DesktopPrograms.cs,Run/DevelopmentCertificate.cs,Run/GameCopies.cs,Run/GameCopies.Names.cs,Run/GodotConsole.cs,Run/GodotExportDialog.cs,Run/GodotLaunch.cs,Run/LaunchedFrameworks.cs,Run/LaunchPlan.cs,Run/LaunchProfile.cs,Run/LaunchSettingsEdits.cs,Run/ListeningLines.cs,Run/PageBrowsers.cs,Run/PartReadiness.cs,Run/PartRun.cs,Run/ProcessRunner.cs,Run/ProgramInput.cs,Run/PublishDialog.cs,Run/Publishing.cs,Run/PublishOptions.cs,Run/RunConfiguration.cs,Run/RunConfigurations.cs,Run/RunningProgram.cs,Run/RunOffersPopup.cs,Run/RunPartsTable.cs,Run/SdkChosen.cs,Run/ServiceRun.cs,Run/TerminalNeeds.cs,Run/TerminalRun.cs,Run/TogetherBuild.cs,Run/UnseenApps.cs,Run/UpToDate.cs,Run/VariablesEditor.cs,Run/WindowsPackages.cs,Run/X86Programs.cs,Run/Devices/**.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{MainWindow.Run.cs,MainWindow.RunAnything.cs,MainWindow.RunHere.cs,MainWindow.RunMarks.cs,MainWindow.RunTargets.cs,MainWindow.Publish.cs,MainWindow.ServiceSetup.cs,MainWindow.DockerSupport.cs,MainWindow.AspireConfigurations.cs,MainWindow.AspireContainers.cs,MainWindow.AspireOrchestration.cs,MainWindow.AspireTools.cs,MainWindow.Certificate.cs,MainWindow.Coverage.cs,MainWindow.Session.cs}]
 dotnet_diagnostic.PSG0012.severity = warning

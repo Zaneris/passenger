@@ -98,4 +98,12 @@
     <value>{said} ({place} of {count, plural, one {# error} other {# errors}} in the solution)</value>
     <comment>The status bar as Next or Previous Error in Solution goes to an error: {said} its message; {place} which it is, counted from one; {count} how many errors the solution has.</comment>
   </data>
+  <data name="ClickToStartAgain" xml:space="preserve">
+    <value>{said}; click to start it again</value>
+    <comment>A language server that stopped, as the status bar says it, and what starts it again.</comment>
+  </data>
+  <data name="ActionStartsAgain" xml:space="preserve">
+    <value>{said}; {action} starts it again</value>
+    <comment>Roslyn's server that stopped, as the status bar says it, and the action that starts it again.</comment>
+  </data>
 </root>

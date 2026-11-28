@@ -547,10 +547,10 @@ public partial class MainWindow
                 }
                 continue;
             }
-            string from = here.Length > 1 && target.Service is not null ? $" ({target.Configuration.Name})" : string.Empty;
-            menu.Items.Add(ToolWindows.ListMenus.Item($"Run '{what}'{from}", () => IdeErrors.Observe(RunTarget(target))));
-            menu.Items.Add(ToolWindows.ListMenus.Item($"Debug '{what}'{from}", () => IdeErrors.Observe(RunTarget(target, RunStart.Debug))));
-            menu.Items.Add(ToolWindows.ListMenus.Item($"Profile '{what}'{from}", () => IdeErrors.Observe(RunTarget(target, RunStart.Profile))));
+            string? from = here.Length > 1 && target.Service is not null ? target.Configuration.Name : null;
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("run", what, from), () => IdeErrors.Observe(RunTarget(target))));
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("debug", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Debug))));
+            menu.Items.Add(ToolWindows.ListMenus.Item(RunMarkItem("profile", what, from), () => IdeErrors.Observe(RunTarget(target, RunStart.Profile))));
         }
         RunMarkMenu = menu;
         menu.Placement = PlacementMode.Pointer;
@@ -634,4 +634,7 @@ public partial class MainWindow
 
     [GeneratedRegex(@"^\s*FROM\s", RegexOptions.IgnoreCase)]
     private static partial Regex From();
+
+    /// <summary>A run mark's menu item: Run, Debug or Profile what it marks, with the configuration it is of where several are.</summary>
+    private static Words RunMarkItem(string verb, string what, string? of) => of is null ? LaunchWords.RunMarkItem(verb, what) : LaunchWords.RunMarkItemOf(verb, what, of);
 }
