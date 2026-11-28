@@ -93,6 +93,7 @@ public partial class MainWindow
             return new DiscordActivity(DiscordPresence.OwnDetails, DiscordPresence.OwnState, null);
         }
         string named = session.Workspace?.Name ?? Path.GetFileName(Folder);
+        // In English, whatever language the window is in: other people read it on Discord.
         return settings.DiscordShows switch
         {
             DiscordShown.PassengerOnly => new DiscordActivity(DiscordPresence.OwnDetails, DiscordPresence.OwnState, solutionOpened),
