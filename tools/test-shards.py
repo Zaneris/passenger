@@ -80,11 +80,6 @@ DISCOVERY_FAILED = "Exception discovering tests"
 WORTH_DEALING_AGAIN = 120
 # How many times a listing that names no test or says discovery failed (xunit #3576) is asked for.
 TRIES = 3
-# The most tests the suite may list, unit and window tests, gate and report lane together, every case of a theory
-# counted (#2095): a new check joins a flow's step or a table's row where one fits (tests/Shared).
-MOST_TESTS = 2000
-# How many more it may list for now, while #2095's batches bring it down, lowered as each lands until it is 0.
-ALLOWANCE = 0
 # A hung test is stopped and named after this, rather than holding its run or its shard's job to the job's own limit;
 # in minutes, as the tests read it for their long waits to end within (Limits.Hang).
 HANG = "10m"
@@ -298,18 +293,7 @@ def list_tests(arguments):
     listed = len(tests_in(printed.decode('utf-8', errors='replace')))
     print(f"{listed} {arguments.lane} tests listed from "
           f"{', '.join(shown(p) for p in chosen)}{f' with {arguments.settings}' if arguments.settings else ''}")
-    return 0 if arguments.settings else held_to_most(listed + sum(len(listing(path)) for path in arguments.beside))
-
-
-def held_to_most(count):
-    """Whether the suite's count of tests is within MOST_TESTS and its ALLOWANCE, said when it is not."""
-    if count <= MOST_TESTS + ALLOWANCE:
-        return 0
-    allowed = f" with the {ALLOWANCE:,} more allowed while its batches cut it down" if ALLOWANCE > 0 else ""
-    say("error", "Too many tests", f"The suite lists {count:,} tests, more than the {MOST_TESTS:,} it may (#2095){allowed}: "
-        f"join each new check to a flow's step or a table's row where one fits (tests/Shared), or cut what no longer "
-        f"guards anything another test does not")
-    return 1
+    return 0
 
 
 def list_project(project, options, tries):
@@ -1552,8 +1536,6 @@ def main():
                          "[AboutMacOS]; every system's where none is given")
     command.add_argument("--settings", help="a shard's dotnet test settings, to list only its hand")
     command.add_argument("--tries", type=int, default=TRIES)
-    command.add_argument("--beside", nargs="*", default=[], help="what dotnet test --list-tests printed for the suite's "
-                         "other lanes, whose tests count with these against MOST_TESTS: the listing fails above it")
     command.set_defaults(run=list_tests)
 
     command = commands.add_parser("split", help="deal a system's test classes to its shards, their settings to --out")

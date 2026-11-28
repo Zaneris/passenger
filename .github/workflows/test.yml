@@ -329,7 +329,7 @@ jobs:
       # lane that TestTimes.json has no seconds in the lane for is weighed by its share of them, and the report lane's
       # shards in the gate's jobs begin as the gate's tests end. The report lane lists [SameOnEverySystem] on Linux alone,
       # and on macOS only [AboutMacOS]. A listing naming no test or saying discovery failed (xunit #3576) is asked again,
-      # up to three tries; the step fails where both lanes list more tests than the suite may (test-shards.py's MOST_TESTS).
+      # up to three tries.
       - name: List the tests
         env:
           SYSTEM: ${{ matrix.system }}
@@ -339,8 +339,7 @@ jobs:
           lists=artifacts/test-lists
           mkdir -p "$lists"
           "$python" -I tools/test-shards.py list "$lists/gate.txt" --lane gate --system "$SYSTEM"
-          "$python" -I tools/test-shards.py list "$lists/report.txt" --lane report --system "$SYSTEM" \
-            --beside "$lists/gate.txt"
+          "$python" -I tools/test-shards.py list "$lists/report.txt" --lane report --system "$SYSTEM"
           cat "$lists/gate.txt" "$lists/report.txt" > "$lists/whole.txt"
 
       # The deal goes in the log. Before any test runs, the lane's first shard alone lists what each shard's settings

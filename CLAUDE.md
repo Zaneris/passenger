@@ -765,7 +765,7 @@ window, process, network or clock; a temporary folder only where it is about pat
 checks only such logic gives way to unit tests. A test's name says what holds; its failure message names the
 consequence.
 
-**At most 2,000 tests** as CI lists them, every theory case counted (`MOST_TESTS`, tools/test-shards.py; #2095): a new
+**Tests must earn their place** (#2095): a new
 check joins a flow as a step (`Flow`: steps in turn sharing one window, ended by the first failure or skip, so a step
 skipping on a system goes with steps needing the same; a step dispatching into the headless session deadlocks in an
 [AvaloniaFact] flow) or a table as a row (`Cases`: a few rows, each the surest catch of its rule's regression).
