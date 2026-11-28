@@ -52,7 +52,7 @@ public static class ThemeVariants
     }
 
     private static XamlFix Fix(string path, string key, string variant) =>
-        new($"Add '{key}' to {variant}", path, text => AddTo(text, key, variant));
+        new(XamlDiagnosticWords.AddToVariantFix(key, variant), path, text => AddTo(text, key, variant));
 
     /// <summary>The edit that copies a key's definition from the variant that has it into a variant's dictionary of the
     /// same group, after its last entry and indented as that is; none when the file no longer has them.</summary>

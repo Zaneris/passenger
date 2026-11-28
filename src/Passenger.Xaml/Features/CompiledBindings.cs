@@ -84,7 +84,7 @@ public static class CompiledBindings
     /// is above the file; then <c>ReflectionBinding</c> in its place.</summary>
     public static IReadOnlyList<XamlFix> Fixes(XamlFile file, XmlAttribute attribute, MarkupExtension binding, string? path, XmlElement? at) =>
         Fixes(file, at ?? (attribute.Owner == file.Tree.Root && attribute.Name == "DataContext" ? null : file.Tree.Root), path,
-            [(binding.NameStart + (binding.Prefix.Length > 0 ? binding.Prefix.Length + 1 : 0), binding.LocalName)], "ReflectionBinding", "Bound as the app runs");
+            [(binding.NameStart + (binding.Prefix.Length > 0 ? binding.Prefix.Length + 1 : 0), binding.LocalName)], "ReflectionBinding", XamlDiagnosticWords.BoundAsAppRuns);
 
     /// <summary>A <c>&lt;Binding&gt;</c> element's fixes, as <see cref="Fixes(XamlFile, XmlAttribute, MarkupExtension, string?, XmlElement?)"/>
     /// gives a binding's; <c>ReflectionBinding</c> names its tags and those of its property elements
@@ -92,7 +92,7 @@ public static class CompiledBindings
     public static IReadOnlyList<XamlFix> Fixes(XamlFile file, XmlElement binding, string? path, XmlElement? at)
     {
         bool rootsOwn = binding.Parent is { IsPropertyElement: true } holder && holder.Parent == file.Tree.Root && IsDataContextOf(holder);
-        return Fixes(file, at ?? (rootsOwn ? null : file.Tree.Root), path, TagNames(binding), "ReflectionBinding", "Bound as the app runs");
+        return Fixes(file, at ?? (rootsOwn ? null : file.Tree.Root), path, TagNames(binding), "ReflectionBinding", XamlDiagnosticWords.BoundAsAppRuns);
     }
 
     /// <summary>Where an element's name stands in its tags and those of its property elements (<c>&lt;Binding.Path&gt;</c>),
@@ -114,7 +114,7 @@ public static class CompiledBindings
 
     /// <summary>The fixes of a binding whose name stands at each of <paramref name="names"/>' places: <c>x:DataType</c> on
     /// <paramref name="target"/> (none where null), then the binding renamed <paramref name="renamed"/>.</summary>
-    private static IReadOnlyList<XamlFix> Fixes(XamlFile file, XmlElement? target, string? path, IReadOnlyList<(int At, string Local)> names, string renamed, string detail)
+    private static IReadOnlyList<XamlFix> Fixes(XamlFile file, XmlElement? target, string? path, IReadOnlyList<(int At, string Local)> names, string renamed, Words detail)
     {
         List<XamlFix> fixes = [];
         if (target is not null)
@@ -132,7 +132,7 @@ public static class CompiledBindings
             foreach (ClrType type in offered)
             {
                 string named = offered.Count(t => t.Name == type.Name) > 1 ? type.FullName : type.Name;
-                fixes.Add(new XamlFix($"Add x:DataType '{named}' to {target.LocalName}", file.Path, text => AddDataType(text, file.Dialect, type, place))
+                fixes.Add(new XamlFix(XamlDiagnosticWords.AddDataTypeFix(named, target.LocalName), file.Path, text => AddDataType(text, file.Dialect, type, place))
                 {
                     Detail = type.Namespace,
                 });
@@ -144,8 +144,8 @@ public static class CompiledBindings
 
     /// <summary>A fix naming each of <paramref name="names"/> <paramref name="renamed"/>, none where the text there has
     /// changed since.</summary>
-    private static XamlFix Rename(XamlFile file, IReadOnlyList<(int At, string Local)> names, string renamed, string detail) =>
-        new($"Use {renamed}", file.Path, text => names.All(n => n.At + n.Local.Length <= text.Length && text.AsSpan(n.At, n.Local.Length).SequenceEqual(n.Local))
+    private static XamlFix Rename(XamlFile file, IReadOnlyList<(int At, string Local)> names, string renamed, Words detail) =>
+        new(XamlDiagnosticWords.UseBindingFix(renamed), file.Path, text => names.All(n => n.At + n.Local.Length <= text.Length && text.AsSpan(n.At, n.Local.Length).SequenceEqual(n.Local))
             ? [.. names.Select(n => new TextEdit(n.At, n.Local.Length, renamed))]
             : [])
         {
@@ -165,7 +165,7 @@ public static class CompiledBindings
         XmlElement binding = element.IsPropertyElement ? element.Parent! : element;
         return new XamlDiagnostic(range, XamlSeverity.Error, XamlDiagnosticWords.TakesNoText(made.Name, property.Name))
         {
-            Fixes = binding.LocalName == "CompiledBinding" && file.CompilesBindingsAt(binding) ? [Rename(file, TagNames(binding), "Binding", "Compiled as {CompiledBinding} is")] : [],
+            Fixes = binding.LocalName == "CompiledBinding" && file.CompilesBindingsAt(binding) ? [Rename(file, TagNames(binding), "Binding", XamlDiagnosticWords.CompiledAsExtension)] : [],
         };
     }
 

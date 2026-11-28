@@ -1,3 +1,5 @@
+using Passenger.Core;
+using Passenger.Xaml.Features;
 using Passenger.Xaml.Metadata;
 
 namespace Passenger.Xaml.Dialects;
@@ -62,13 +64,13 @@ public sealed class WinUIDialect : XamlDialect
     public static readonly IReadOnlyList<string> BindKeys =
         ["Path", "Mode", "Converter", "ConverterParameter", "ConverterLanguage", "FallbackValue", "TargetNullValue", "BindBack", "UpdateSourceTrigger"];
 
-    public override IReadOnlyList<(string Name, string About)> OwnDirectives { get; } =
+    public override IReadOnlyList<(string Name, Words About)> OwnDirectives { get; } =
     [
-        ("DataType", "The type x:Bind resolves against in a data template"),
-        ("Load", "Whether the element is made as the page loads, or once x:Bind or FindName asks for it"),
-        ("Phase", "The pass a list's item draws the element in"),
-        ("DefaultBindMode", "The mode x:Bind takes below the element"),
-        ("DeferLoadStrategy", "Lazy: the element is made only once FindName asks for it"),
+        ("DataType", XamlCompletionWords.BindDataTypeDirective),
+        ("Load", XamlCompletionWords.LoadDirective),
+        ("Phase", XamlCompletionWords.PhaseDirective),
+        ("DefaultBindMode", XamlCompletionWords.DefaultBindModeDirective),
+        ("DeferLoadStrategy", XamlCompletionWords.DeferLoadStrategyDirective),
     ];
 
     /// <summary>The presentation namespace's CLR namespaces: <c>Microsoft.UI.Xaml</c> and every one below it the types hold,

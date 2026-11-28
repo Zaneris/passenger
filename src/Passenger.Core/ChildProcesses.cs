@@ -1175,29 +1175,32 @@ public sealed record ChildResult(int ExitCode, string Output, string Error)
     /// they give; a log's beginning.</summary>
     private const int SaidLines = 40;
 
-    /// <summary>What a failed child said: its errors, else its output, their lines joined (the rest counted past
-    /// <see cref="SaidLines"/>), else its exit code as <see cref="ExitCodes"/> says it.</summary>
-    public string Said
+    /// <summary>What a failed child said, in each reader's language: its errors, else its output, their lines joined as
+    /// written (the rest counted past <see cref="SaidLines"/>), else its exit code as <see cref="ExitCodes"/> says it.</summary>
+    public Words Worded
     {
         get
         {
-            string[] lines = Words.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            return lines.Length == 0 ? ExitCodes.Said(ExitCode)
-                : lines.Length <= SaidLines ? string.Join(' ', lines)
-                : $"{string.Join(' ', lines.Take(SaidLines))} … and {Plural.Of(lines.Length - SaidLines, "more line")}";
+            string[] lines = Spoken.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            return lines.Length == 0 ? ExitCodes.Words(ExitCode)
+                : lines.Length <= SaidLines ? Words.Verbatim(string.Join(' ', lines))
+                : ChildProcesses.SaidAndMore(string.Join(' ', lines.Take(SaidLines)), lines.Length - SaidLines);
         }
     }
 
+    /// <summary>What a failed child said (<see cref="Worded"/>) in English, as a log and an agent read it.</summary>
+    public string Said => Worded.English;
+
     /// <summary>How a failed child ended, for a sentence that names it: its exit code as <see cref="ExitCodes"/> says it, then
     /// the first line of its errors, else of its output, where one says anything ("exit code 139 (SIGSEGV): …").</summary>
-    public string Ended => FirstLineOf(Words) is { Length: > 0 } first ? $"{ExitCodes.Said(ExitCode)}: {first}" : ExitCodes.Said(ExitCode);
+    public string Ended => FirstLineOf(Spoken) is { Length: > 0 } first ? $"{ExitCodes.Said(ExitCode)}: {first}" : ExitCodes.Said(ExitCode);
 
     /// <summary><see cref="Said"/> of its output and errors as <paramref name="shown"/> gives them (its secrets masked), each
     /// passed whole before its lines are joined, so a secret of several lines (a PEM key) is found as it was written.</summary>
     public string SaidAs(Func<string, string> shown) => (this with { Output = shown(Output), Error = shown(Error) }).Said;
 
     /// <summary>Its errors where they say anything, else its output.</summary>
-    private string Words => Error.AsSpan().IsWhiteSpace() ? Output : Error;
+    private string Spoken => Error.AsSpan().IsWhiteSpace() ? Output : Error;
 }
 
 /// <summary>How a child run to its end went, its output read as it came (<see cref="ChildProcesses.RunAsync{T}"/>): its exit
@@ -1210,6 +1213,10 @@ public sealed record ChildAnswer(string? Answer, ChildResult? Unanswered)
 {
     /// <summary>What it said in place of an answer, as <see cref="ChildResult.Said"/> says it; empty for an answer.</summary>
     public string Said => Unanswered?.Said ?? string.Empty;
+
+    /// <summary>What it said in place of an answer in each reader's language, as <see cref="ChildResult.Worded"/> says it;
+    /// null for an answer.</summary>
+    public Words? Worded => Unanswered?.Worded;
 
     /// <summary>How it ended in place of an answer, for a sentence that names it, as <see cref="ChildResult.Ended"/> says it:
     /// its exit code, then the first line it said; empty for an answer.</summary>

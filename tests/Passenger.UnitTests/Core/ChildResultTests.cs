@@ -74,6 +74,9 @@ public class ChildResultTests
         string said = new ChildResult(1, string.Empty, log).Said;
         Assert.True(said.StartsWith("#1 building step 1 #2 ", StringComparison.Ordinal) && said.Contains("#40 building step 40 … and 5 more lines", StringComparison.Ordinal)
             && !said.Contains("#41", StringComparison.Ordinal), $"A failed compose build's 45 lines of log, said as its problem, were not cut to 40: {said}");
+        string pseudo = new ChildResult(1, string.Empty, log).Worded.In(UiLanguage.Of(UiLanguage.PseudoTag, [])!);
+        Assert.True(pseudo.StartsWith("[#1 building step 1 #2 ", StringComparison.Ordinal) && pseudo.Contains("#40 building step 40 … åñđ 5 ɱöŕé ļîñéš", StringComparison.Ordinal),
+            $"A cut failure's count of lines left out was not Passenger's words around the program's own, as written: {pseudo}");
     }
 
     private void A_secret_of_several_lines_is_masked_whole_before_its_lines_are_joined()

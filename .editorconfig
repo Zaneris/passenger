@@ -90,10 +90,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Text/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.Core/{WorkspaceTrust.cs,DotnetProcesses.cs,Dotnet.cs,ExitCodes.cs,IWordedFailure.cs}]
-dotnet_diagnostic.PSG0012.severity = warning
-
-[src/Passenger.Core/{ChildProcesses.cs,DotnetInstall.cs,DotnetMerge.cs,DotnetReleases.cs,ChromiumBrowsers.cs,GodotExecutables.cs,GodotEditorDotnet.cs,HeldStart.cs,ShellPath.cs,ShellEnvironment.cs,FoldersUp.cs,OutboundHttp.cs,LoadingVariables.cs,UserEnvironment.cs,ThisCopy.cs,FolderMoves.cs}]
+[src/Passenger.Core/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.Workspace/{GodotGames.cs,ProjectHost.cs}]
@@ -114,8 +111,12 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Packages/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.Xaml/{Syntax/XmlTree.cs,Features/XamlDiagnostics.cs,Features/CompiledBindings.cs,Features/ThemeVariants.cs,Features/XBind.cs,Features/XamlFormatter.cs}]
+[src/Passenger.Xaml/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+# XamlRefactorings.cs's words go with RefactoringDialog's, in the App's CSharp/.
+[src/Passenger.Xaml/Features/XamlRefactorings.cs]
+dotnet_diagnostic.PSG0012.severity = none
 
 [src/Passenger.Dap/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
