@@ -27,7 +27,7 @@ public static partial class ExitCodes
         string number = code.ToString(CultureInfo.InvariantCulture);
         if (windows)
         {
-            return code < 0 ? CodeNoted(number, $"0x{(uint)code:X8}") : Code(number);
+            return code < 0 ? CodeNoted(number, Passenger.Core.Words.Verbatim($"0x{(uint)code:X8}")) : Code(number);
         }
         int signal = code - 128;
         if (signal is < 1 || (signal >= Signals.Length && !Ending.Contains(signal)))

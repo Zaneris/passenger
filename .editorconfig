@@ -89,3 +89,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.Text/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Core/{WorkspaceTrust.cs,DotnetProcesses.cs,Dotnet.cs,ExitCodes.cs,IWordedFailure.cs}]
+dotnet_diagnostic.PSG0012.severity = warning

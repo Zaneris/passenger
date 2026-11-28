@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RunsAs32Bit" xml:space="preserve">
+    <value>runs as a 32-bit (x86) program</value>
+    <comment>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it, after "it" or the program's name.</comment>
+  </data>
+  <data name="Unreadable32Bit" xml:space="preserve">
+    <value>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</value>
+    <comment>Why a program's memory (a dump, a heap's snapshot) is read only through its own runtime on Windows; {id} the process's number.</comment>
+  </data>
+  <data name="UnreadableHardened" xml:space="preserve">
+    <value>{program} is signed with macOS's hardened runtime and without the com.apple.security.get-task-allow entitlement, so macOS lets no other program read its memory: signed again with that entitlement (as a native debugger needs), or run on Linux or Windows, it can be</value>
+    <comment>Why a program's memory is read only through its own runtime on macOS; {program} its app or executable's path, or "process" and its number.</comment>
+  </data>
+  <data name="ProcessNumbered" xml:space="preserve">
+    <value>process {id}</value>
+    <comment>A process named by its number alone, where its program could not be read.</comment>
+  </data>
+</root>
