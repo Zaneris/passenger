@@ -8,11 +8,12 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Debugging;
 
 /// <summary>A row of Attach to Process: a .NET program, or the heading over a group of them.</summary>
-public sealed record AttachRow(DotnetProcess? Process, string? Heading = null);
+public sealed record AttachRow(DotnetProcess? Process, Words? Heading = null);
 
 /// <summary>Where the programs Attach to Process lists run: anywhere, on this machine, in any container, or in one
 /// container (<see cref="AttachScope.Container"/>).</summary>
@@ -39,12 +40,12 @@ public sealed record AttachScope(AttachWhere Where, string? Container = null)
     };
 
     /// <summary>Where, as the list says it when nothing runs there.</summary>
-    public string Said => Where switch
+    public Words Said => Where switch
     {
-        AttachWhere.ThisMachine => "on this machine",
-        AttachWhere.Containers => "in a container",
-        AttachWhere.Container => $"in container {Container}",
-        _ => string.Empty,
+        AttachWhere.ThisMachine => DebuggingWords.OnThisMachine,
+        AttachWhere.Containers => DebuggingWords.InAContainer,
+        AttachWhere.Container => DebuggingWords.InContainer(Container ?? string.Empty),
+        _ => DebuggingWords.Anywhere,
     };
 }
 
@@ -88,34 +89,34 @@ public sealed class AttachToProcessDialog : IdeWindow
         this.recent = recent;
         this.scope = scope ?? AttachScope.Anywhere;
         Purpose = purpose;
-        Title = purpose == AttachPurpose.Profiler ? "Attach Profiler" : "Attach to Process";
+        ShownWords.Set(this, TitleProperty, purpose == AttachPurpose.Profiler ? DebuggingWords.AttachProfilerTitle : DebuggingWords.AttachToProcessTitle);
         Width = DialogWidths.Workspace;
         Height = 520;
         MinWidth = 560;
         MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        Search = SearchBox.Of("Search processes", "Search processes by name, ID, user, command line or container");
+        Search = SearchBox.Of(DebuggingWords.SearchProcesses, DebuggingWords.SearchProcessesPlaceholder);
         Search.Text = search;
         TypedText.Hear(Search, ShowRows);
         Search.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
-        Button refresh = ToolButtons.Of(IconKeys.Rerun, "Refresh", () => IdeErrors.Observe(RefreshAsync()));
+        Button refresh = ToolButtons.Of(IconKeys.Rerun, DebuggingWords.RefreshProcesses, () => IdeErrors.Observe(RefreshAsync()));
         refresh.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         refresh.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(refresh, Dock.Right);
-        Places = new ToolWindows.FilterMenu("Show Processes Running…", PlaceItems);
+        Places = new ToolWindows.FilterMenu(DebuggingWords.ShowProcessesRunning, PlaceItems);
         Places.Narrowed = this.scope.Where != AttachWhere.Anywhere;
         Places.Inside(Search);
         DockPanel top = new() { [DockPanel.DockProperty] = Dock.Top, Margin = new Thickness(0, 0, 0, Gaps.Wide), Children = { refresh, Search } };
 
-        ColumnTitles titles = ColumnTitles.Of(Columns, ["Executable", "Process ID", "User", "Command Line"], ColumnTitles.OverList, CellInset);
+        ColumnTitles titles = ColumnTitles.Of(Columns, [DebuggingWords.ExecutableColumn, DebuggingWords.ProcessIdColumn, DebuggingWords.UserColumn, DebuggingWords.CommandLineColumn], ColumnTitles.OverList, CellInset);
 
         rows = new ListBox { Classes = { StyleClasses.Tree } };
         ReusedRows.Use(rows, Row);
         ListRow.Headings(rows, item => item is AttachRow { Process: null });
         ListKeys.Act(rows, new ListActs { Open = Attach, Keys = e => ListKeys.Move(rows, e, i => Rows[i].Process is not null) });
         rows.SelectionChanged += (_, _) => attach!.IsEnabled = Chosen is { WhyNot: null };
-        empty = new EmptyState { Text = "Looking for .NET processes…" };
+        empty = new EmptyState(DebuggingWords.LookingForProcesses);
         Border table = new()
         {
             Classes = { StyleClasses.Framed },
@@ -123,7 +124,7 @@ public sealed class AttachToProcessDialog : IdeWindow
             Child = new DockPanel { Children = { titles, new Panel { Children = { rows, empty } } } },
         };
 
-        attach = new Button { Content = purpose == AttachPurpose.Profiler ? "Attach Profiler" : "Attach with .NET Debugger", Classes = { StyleClasses.Primary }, IsEnabled = false };
+        attach = new Button { [ShownWords.ContentProperty] = purpose == AttachPurpose.Profiler ? DebuggingWords.AttachProfilerTitle : DebuggingWords.AttachWithDebugger, Classes = { StyleClasses.Primary }, IsEnabled = false };
         attach.Click += (_, _) => Attach();
         Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { top, table } }, DialogFooter.OkCancel(attach, () => Close(null)));
         Opened += (_, _) => Dispatcher.UIThread.Post(() =>
@@ -216,21 +217,22 @@ public sealed class AttachToProcessDialog : IdeWindow
         List<AttachRow> shown = [];
         if (before.Count > 0)
         {
-            shown.Add(new AttachRow(null, "Recently attached"));
+            shown.Add(new AttachRow(null, DebuggingWords.RecentlyAttached));
             shown.AddRange(before.Select(p => new AttachRow(p)));
         }
         if (local.Count > 0)
         {
             if (before.Count > 0 || containers.Count > 0)
             {
-                shown.Add(new AttachRow(null, before.Count > 0 ? "Other processes" : "This machine"));
+                shown.Add(new AttachRow(null, before.Count > 0 ? DebuggingWords.OtherProcesses : DebuggingWords.ThisMachineHeading));
             }
             shown.AddRange(local.Select(p => new AttachRow(p)));
         }
         foreach (IGrouping<string, DotnetProcess> container in containers)
         {
             // Its programs' ids there are known once Passenger's tools are in it, which attaching copies in: said before it does.
-            shown.Add(new AttachRow(null, container.Any(p => p.Id == 0) ? $"Container {container.Key}: {Containers.ContainerProcesses.CopiesTools}" : $"Container {container.Key}"));
+            shown.Add(new AttachRow(null, container.Any(p => p.Id == 0) ? DebuggingWords.ContainerCopiesTools(container.Key ?? string.Empty, Containers.ContainerTools.Copied)
+                : DebuggingWords.ContainerHeading(container.Key ?? string.Empty)));
             shown.AddRange(container.Select(p => new AttachRow(p)));
         }
         DotnetProcess? kept = Chosen;
@@ -239,10 +241,10 @@ public sealed class AttachToProcessDialog : IdeWindow
             ?? shown.FirstOrDefault(r => r.Process is { WhyNot: null });
         attach.IsEnabled = Chosen is { WhyNot: null };
         bool there = listed.Any(scope.Holds);
-        empty.Text = there && typed.Length > 0 ? $"No .NET process {(scope.Where == AttachWhere.Anywhere ? string.Empty : scope.Said + " ")}matches '{typed}'"
-            : listed.Count > 0 ? $"No .NET process runs {scope.Said}"
-            : Purpose == AttachPurpose.Profiler ? "Nothing of the folder's runs, and no .NET program runs in a container, to profile"
-            : "No .NET processes to attach to";
+        empty.Say(there && typed.Length > 0 ? scope.Where == AttachWhere.Anywhere ? DebuggingWords.NoProcessMatches(typed) : DebuggingWords.NoProcessThereMatches(scope.Said, typed)
+            : listed.Count > 0 ? DebuggingWords.NoProcessRuns(scope.Said)
+            : Purpose == AttachPurpose.Profiler ? DebuggingWords.NothingToProfile
+            : DebuggingWords.NoProcesses);
         empty.IsVisible = found.Count == 0;
         if (rows.SelectedItem is { } selected)
         {
@@ -256,9 +258,9 @@ public sealed class AttachToProcessDialog : IdeWindow
     {
         List<Control> items =
         [
-            MenuChoice.Of("All Processes", scope.Where == AttachWhere.Anywhere, () => Scope = AttachScope.Anywhere),
-            MenuChoice.Of("This Machine", scope.Where == AttachWhere.ThisMachine, () => Scope = new AttachScope(AttachWhere.ThisMachine)),
-            MenuChoice.Of("All Containers", scope.Where == AttachWhere.Containers, () => Scope = new AttachScope(AttachWhere.Containers)),
+            MenuChoice.Of(DebuggingWords.AllProcesses.Shown, scope.Where == AttachWhere.Anywhere, () => Scope = AttachScope.Anywhere),
+            MenuChoice.Of(DebuggingWords.ThisMachineChoice.Shown, scope.Where == AttachWhere.ThisMachine, () => Scope = new AttachScope(AttachWhere.ThisMachine)),
+            MenuChoice.Of(DebuggingWords.AllContainers.Shown, scope.Where == AttachWhere.Containers, () => Scope = new AttachScope(AttachWhere.Containers)),
         ];
         string[] containers = [.. (listed ?? []).Select(p => p.Container).OfType<string>()
             .Concat(scope.Container is { } chosen ? [chosen] : []).Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase)];
@@ -268,7 +270,7 @@ public sealed class AttachToProcessDialog : IdeWindow
         }
         foreach (string container in containers)
         {
-            items.Add(MenuChoice.Of($"Container {container}", scope.Where == AttachWhere.Container && scope.Container == container,
+            items.Add(MenuChoice.Of(DebuggingWords.ContainerHeading(container).Shown, scope.Where == AttachWhere.Container && scope.Container == container,
                 () => Scope = new AttachScope(AttachWhere.Container, container)));
         }
         return items;
@@ -310,7 +312,7 @@ public sealed class AttachToProcessDialog : IdeWindow
         {
             heading.IsVisible = shown.Process is null;
             grid.IsVisible = shown.Process is not null;
-            heading.Text = shown.Heading;
+            ShownWords.Set(heading, TextBlock.TextProperty, shown.Heading);
             if (shown.Process is not { } process)
             {
                 return;

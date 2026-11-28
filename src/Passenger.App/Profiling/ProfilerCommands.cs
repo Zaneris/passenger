@@ -54,11 +54,11 @@ public sealed class ProfilerCommands
 
     private static Words NoneProfiling => ProfilingWords.NoneProfiling;
 
-    /// <summary>What Attach Profiler, Get Memory Snapshot and Get Snapshot do, as a refusal for the debugger's pause names
-    /// them (<see cref="Refusals.PausedInDebugger"/>).</summary>
+    /// <summary>What Attach Profiler, Get Memory Snapshot and Get Snapshot do, as the refusal for the debugger's pause chooses
+    /// its words by them (<see cref="Refusals.PausedInDebugger"/>).</summary>
     private const string ToProfile = "profile";
-    private const string ToTakeHeap = "take a memory snapshot";
-    private const string ToGetSnapshot = "get its snapshot";
+    private const string ToTakeHeap = "heap";
+    private const string ToGetSnapshot = "snapshot";
 
     private readonly ProfilerParts parts;
     private readonly ToolWindow window;

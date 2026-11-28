@@ -488,4 +488,376 @@
     <value>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</value>
     <comment>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</comment>
   </data>
+  <data name="HeldApply" xml:space="preserve">
+    <value>Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</value>
+    <comment>The status bar and the program's console: a program the debugger holds while Hot Reload applies changes, {name} the program.</comment>
+  </data>
+  <data name="DebuggingName" xml:space="preserve">
+    <value>Debugging {name}</value>
+    <comment>The status bar: a program the debugger starts, or the state of one starting.</comment>
+  </data>
+  <data name="StopNotShown" xml:space="preserve">
+    <value>The debugger could not show the stop: {why}</value>
+    <comment>The status bar: the debugger's stop could not be shown, {why} as the debugger said it.</comment>
+  </data>
+  <data name="ResumeVerb" xml:space="preserve">
+    <value>resume</value>
+    <comment>Run › Resume, as 'Could not {action}' says it.</comment>
+  </data>
+  <data name="StepOverVerb" xml:space="preserve">
+    <value>step over</value>
+    <comment>Run › Step Over, as 'Could not {action}' says it.</comment>
+  </data>
+  <data name="StepIntoVerb" xml:space="preserve">
+    <value>step into</value>
+    <comment>Run › Step Into, as 'Could not {action}' says it.</comment>
+  </data>
+  <data name="StepOutVerb" xml:space="preserve">
+    <value>step out</value>
+    <comment>Run › Step Out, as 'Could not {action}' says it.</comment>
+  </data>
+  <data name="RunToCursorVerb" xml:space="preserve">
+    <value>run to the cursor</value>
+    <comment>Run › Run to Cursor, as 'Could not {action}' says it.</comment>
+  </data>
+  <data name="SmartStepIntoVerb" xml:space="preserve">
+    <value>smart step into</value>
+    <comment>Run › Smart Step Into, as 'Could not {action}' says it.</comment>
+  </data>
+  <data name="CouldNotGoOn" xml:space="preserve">
+    <value>Could not {action}: {why}</value>
+    <comment>The status bar: a step or resume the debugger refused, {action} what was asked (ResumeVerb, StepOverVerb…), {why} as the debugger said it.</comment>
+  </data>
+  <data name="SmartStepIntoFailed" xml:space="preserve">
+    <value>Smart Step Into: {why}</value>
+    <comment>The status bar: Smart Step Into could not list the calls, {why} as the debugger said it.</comment>
+  </data>
+  <data name="SmartStepIntoChoose" xml:space="preserve">
+    <value>Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave</value>
+    <comment>The status bar while Smart Step Into's calls are marked: the keys that choose one ({next}), step into it ({take}) and leave ({leave}).</comment>
+  </data>
+  <data name="SetNextStatementFailed" xml:space="preserve">
+    <value>Set Next Statement: {why}</value>
+    <comment>The status bar: Set Next Statement could not move the program, {why} as the debugger said it.</comment>
+  </data>
+  <data name="Told" xml:space="preserve">
+    <value>{said}; {programs, plural, one {# program} other {# programs}} debugged</value>
+    <comment>The status bar: the chosen program's state ({said}) while several programs are debugged.</comment>
+  </data>
+  <data name="ToldPaused" xml:space="preserve">
+    <value>{said}; {programs, plural, one {# program} other {# programs}} debugged, {paused} paused</value>
+    <comment>The status bar: the chosen program's state ({said}) while several programs are debugged, naming those paused.</comment>
+  </data>
+  <data name="PausedFor" xml:space="preserve">
+    <value>{name}: paused ({reason})</value>
+    <comment>The status bar: a debugged program paused, {reason} the debugger's word for why (breakpoint, step, pause…).</comment>
+  </data>
+  <data name="PausedOn" xml:space="preserve">
+    <value>{name}: paused on {exception}</value>
+    <comment>The status bar: a debugged program paused on an exception, {exception} its type and message.</comment>
+  </data>
+  <data name="PausedOnUndescribed" xml:space="preserve">
+    <value>{name}: paused on an exception the debugger could not describe ({why})</value>
+    <comment>The status bar: a debugged program paused on an exception the debugger could not read.</comment>
+  </data>
+  <data name="DataBreakpointHit" xml:space="preserve">
+    <value>{name}: Data Breakpoint Hit: {location} is changed</value>
+    <comment>The status bar: a data breakpoint stopped the program, {location} the value watched.</comment>
+  </data>
+  <data name="DataBreakpointHitChange" xml:space="preserve">
+    <value>{name}: Data Breakpoint Hit: {location} is changed ({change})</value>
+    <comment>The status bar: a data breakpoint stopped the program, {change} its value before and after.</comment>
+  </data>
+  <data name="PropertyBreakpointHit" xml:space="preserve">
+    <value>{name}: Property Breakpoint Hit: {location} is changed</value>
+    <comment>The status bar: a property breakpoint stopped the program, {location} the property watched.</comment>
+  </data>
+  <data name="PropertyBreakpointHitChange" xml:space="preserve">
+    <value>{name}: Property Breakpoint Hit: {location} is changed ({change})</value>
+    <comment>The status bar: a property breakpoint stopped the program, {change} its value before and after.</comment>
+  </data>
+  <data name="PausedOnBindingError" xml:space="preserve">
+    <value>{name}: paused on a binding error: {error}</value>
+    <comment>The status bar: a debugged app paused on a XAML binding error, {error} what failed.</comment>
+  </data>
+  <data name="PausedOnBindingErrorAt" xml:space="preserve">
+    <value>{name}: paused on a binding error at {where}: {error}</value>
+    <comment>The status bar: a debugged app paused on a XAML binding error, {where} its place in the XAML.</comment>
+  </data>
+  <data name="PausedOnBindingErrorUndescribed" xml:space="preserve">
+    <value>{name}: paused on a binding error the debugger could not describe</value>
+    <comment>The status bar: a debugged app paused on a XAML binding error the debugger could not read.</comment>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>{name}: running</value>
+    <comment>The status bar: a debugged program running.</comment>
+  </data>
+  <data name="DetachedRunsOn" xml:space="preserve">
+    <value>Detached from {name}, which runs on</value>
+    <comment>The status bar: the debugger let a program go and it runs on.</comment>
+  </data>
+  <data name="DebuggingEndedWhy" xml:space="preserve">
+    <value>Debugging {name} ended: {why}</value>
+    <comment>The status bar: a debugging session ended, {why} what ended it.</comment>
+  </data>
+  <data name="DebuggingEndedWith" xml:space="preserve">
+    <value>Debugging {name} ended with {exit}</value>
+    <comment>The status bar: a debugging session ended, {exit} its exit code in words (exit code 1).</comment>
+  </data>
+  <data name="DebuggingEnded" xml:space="preserve">
+    <value>Debugging {name} ended</value>
+    <comment>The status bar: a debugging session ended.</comment>
+  </data>
+  <data name="Unmarked" xml:space="preserve">
+    <value>{mark} is unmarked</value>
+    <comment>The status bar: an object the person marked is no longer marked, {mark} its label.</comment>
+  </data>
+  <data name="Marked" xml:space="preserve">
+    <value>{expression} is marked {label}: {label} names it in any expression, at every stop, until it is collected</value>
+    <comment>The status bar: an object the person marked (Mark Object), {label} the name it is given.</comment>
+  </data>
+  <data name="RunWithThreadsFailed" xml:space="preserve">
+    <value>Could not run {expression} with every thread: {why}</value>
+    <comment>The status bar: Run with Every Thread could not evaluate the expression, {why} as the debugger said it.</comment>
+  </data>
+  <data name="DataBreakpointNotSet" xml:space="preserve">
+    <value>Set Data Breakpoint: {why}</value>
+    <comment>The status bar: Set Data Breakpoint could not watch the value, {why} as the debugger said it.</comment>
+  </data>
+  <data name="DataBreakpointRefused" xml:space="preserve">
+    <value>Data breakpoint on {location}: {why}</value>
+    <comment>The status bar: the debugger refused a data breakpoint, {why} as it said it.</comment>
+  </data>
+  <data name="CouldNotSet" xml:space="preserve">
+    <value>Could not set {expression}: {why}</value>
+    <comment>The status bar: a value could not be set, {why} as the debugger said it.</comment>
+  </data>
+  <data name="RecordingOn" xml:space="preserve">
+    <value>Recording the calls of the programs debugged: Step Back goes back through them at a stop</value>
+    <comment>The status bar: Record Calls turned on (step back debugging).</comment>
+  </data>
+  <data name="RecordingOff" xml:space="preserve">
+    <value>Calls are no longer recorded; what was recorded stays</value>
+    <comment>The status bar: Record Calls turned off.</comment>
+  </data>
+  <data name="OnThisMachine" xml:space="preserve">
+    <value>on this machine</value>
+    <comment>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</comment>
+  </data>
+  <data name="InAContainer" xml:space="preserve">
+    <value>in a container</value>
+    <comment>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</comment>
+  </data>
+  <data name="InContainer" xml:space="preserve">
+    <value>in container {container}</value>
+    <comment>Attach to Process: where the programs listed run, one container by name.</comment>
+  </data>
+  <data name="Anywhere" xml:space="preserve">
+    <value>anywhere</value>
+    <comment>Attach to Process: where the programs listed run, every place.</comment>
+  </data>
+  <data name="AttachToProcessTitle" xml:space="preserve">
+    <value>Attach to Process</value>
+    <comment>The Attach to Process dialog's title.</comment>
+  </data>
+  <data name="AttachProfilerTitle" xml:space="preserve">
+    <value>Attach Profiler</value>
+    <comment>The Attach Profiler dialog's title and its button.</comment>
+  </data>
+  <data name="AttachWithDebugger" xml:space="preserve">
+    <value>Attach with .NET Debugger</value>
+    <comment>Attach to Process: the button attaching the debugger to the program chosen.</comment>
+  </data>
+  <data name="SearchProcesses" xml:space="preserve">
+    <value>Search processes</value>
+    <comment>Attach to Process: the search field's accessible name.</comment>
+  </data>
+  <data name="SearchProcessesPlaceholder" xml:space="preserve">
+    <value>Search processes by name, ID, user, command line or container</value>
+    <comment>Attach to Process: what the empty search field shows.</comment>
+  </data>
+  <data name="RefreshProcesses" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Attach to Process: the button listing the programs again.</comment>
+  </data>
+  <data name="ShowProcessesRunning" xml:space="preserve">
+    <value>Show Processes Running…</value>
+    <comment>Attach to Process: the menu in the search choosing where the programs listed run.</comment>
+  </data>
+  <data name="ExecutableColumn" xml:space="preserve">
+    <value>Executable</value>
+    <comment>Attach to Process: the column of programs' executables.</comment>
+  </data>
+  <data name="ProcessIdColumn" xml:space="preserve">
+    <value>Process ID</value>
+    <comment>Attach to Process: the column of process ids.</comment>
+  </data>
+  <data name="UserColumn" xml:space="preserve">
+    <value>User</value>
+    <comment>Attach to Process: the column of the users running them.</comment>
+  </data>
+  <data name="CommandLineColumn" xml:space="preserve">
+    <value>Command Line</value>
+    <comment>Attach to Process: the column of command lines.</comment>
+  </data>
+  <data name="LookingForProcesses" xml:space="preserve">
+    <value>Looking for .NET processes…</value>
+    <comment>Attach to Process: while the programs are listed.</comment>
+  </data>
+  <data name="RecentlyAttached" xml:space="preserve">
+    <value>Recently attached</value>
+    <comment>Attach to Process: the heading over the programs attached to before.</comment>
+  </data>
+  <data name="OtherProcesses" xml:space="preserve">
+    <value>Other processes</value>
+    <comment>Attach to Process: the heading over the other programs on this machine.</comment>
+  </data>
+  <data name="ThisMachineHeading" xml:space="preserve">
+    <value>This machine</value>
+    <comment>Attach to Process: the heading over the programs on this machine.</comment>
+  </data>
+  <data name="ContainerHeading" xml:space="preserve">
+    <value>Container {container}</value>
+    <comment>Attach to Process: the heading over a container's programs, and its choice in Show Processes Running…</comment>
+  </data>
+  <data name="ContainerCopiesTools" xml:space="preserve">
+    <value>Container {container}: attaching copies Passenger's container tools into it ({folder})</value>
+    <comment>Attach to Process: the heading over a container's programs where its tools are not in it yet, {folder} where they go.</comment>
+  </data>
+  <data name="NoProcessMatches" xml:space="preserve">
+    <value>No .NET process matches ''{typed}''</value>
+    <comment>Attach to Process: a search that keeps nothing; '' is a quote mark, as ICU writes one.</comment>
+  </data>
+  <data name="NoProcessThereMatches" xml:space="preserve">
+    <value>No .NET process {where} matches ''{typed}''</value>
+    <comment>Attach to Process: a search that keeps nothing of where the list is narrowed to ({where}: OnThisMachine, InAContainer, InContainer).</comment>
+  </data>
+  <data name="NoProcessRuns" xml:space="preserve">
+    <value>No .NET process runs {where}</value>
+    <comment>Attach to Process: nothing runs where the list is narrowed to.</comment>
+  </data>
+  <data name="NothingToProfile" xml:space="preserve">
+    <value>Nothing of the folder's runs, and no .NET program runs in a container, to profile</value>
+    <comment>Attach Profiler: nothing to profile.</comment>
+  </data>
+  <data name="NoProcesses" xml:space="preserve">
+    <value>No .NET processes to attach to</value>
+    <comment>Attach to Process: no .NET program runs.</comment>
+  </data>
+  <data name="AllProcesses" xml:space="preserve">
+    <value>All Processes</value>
+    <comment>Attach to Process › Show Processes Running…: every place.</comment>
+  </data>
+  <data name="ThisMachineChoice" xml:space="preserve">
+    <value>This Machine</value>
+    <comment>Attach to Process › Show Processes Running…: this machine alone.</comment>
+  </data>
+  <data name="AllContainers" xml:space="preserve">
+    <value>All Containers</value>
+    <comment>Attach to Process › Show Processes Running…: every container.</comment>
+  </data>
+  <data name="OpenInEditor" xml:space="preserve">
+    <value>Open in Editor</value>
+    <comment>The Variables list's menu: opens a query's SQL in a tab.</comment>
+  </data>
+  <data name="ViewMemory" xml:space="preserve">
+    <value>View Memory</value>
+    <comment>The Variables list's menu: opens the Memory window at the value's address.</comment>
+  </data>
+  <data name="MarkObject" xml:space="preserve">
+    <value>Mark Object</value>
+    <comment>The Variables list's menu: gives the object a name every expression may use.</comment>
+  </data>
+  <data name="UnmarkObject" xml:space="preserve">
+    <value>Unmark Object</value>
+    <comment>The Variables list's menu: takes a mark off (alone, for tests and agents naming it).</comment>
+  </data>
+  <data name="UnmarkObjectNamed" xml:space="preserve">
+    <value>Unmark Object {mark}</value>
+    <comment>The Variables list's menu: takes the object's mark off, naming it ($1).</comment>
+  </data>
+  <data name="RunWithThreads" xml:space="preserve">
+    <value>Run with every thread</value>
+    <comment>The Variables list: the link on a row whose evaluation needs other threads to run.</comment>
+  </data>
+  <data name="RunWithThreadsItem" xml:space="preserve">
+    <value>Run Again with Every Thread</value>
+    <comment>The Variables list's menu: evaluates the row again with every thread running.</comment>
+  </data>
+  <data name="RunWithThreadsTip" xml:space="preserve">
+    <value>Evaluates it again with every other thread of the program running meanwhile, which changes what they hold</value>
+    <comment>The Variables list: the tip of Run with every thread.</comment>
+  </data>
+  <data name="SetValue" xml:space="preserve">
+    <value>Set Value…</value>
+    <comment>The Variables list's menu: edits the value.</comment>
+  </data>
+  <data name="CopyValue" xml:space="preserve">
+    <value>Copy Value</value>
+    <comment>The Variables list's menu: copies the value.</comment>
+  </data>
+  <data name="AddToWatches" xml:space="preserve">
+    <value>Add to Watches</value>
+    <comment>The Variables list's menu: adds the row's expression to the watches.</comment>
+  </data>
+  <data name="Inspect" xml:space="preserve">
+    <value>Inspect</value>
+    <comment>The Variables list's menu: evaluates the row's expression on its own.</comment>
+  </data>
+  <data name="RemoveWatch" xml:space="preserve">
+    <value>Remove Watch</value>
+    <comment>The Variables list's menu: removes a watch.</comment>
+  </data>
+  <data name="ScopeNoValue" xml:space="preserve">
+    <value>A scope groups the frame's values and is no value of its own</value>
+    <comment>The Variables list: why a scope's row cannot be set, watched or inspected.</comment>
+  </data>
+  <data name="ResultNoVariable" xml:space="preserve">
+    <value>An evaluated result is no variable: its expression is the one evaluated</value>
+    <comment>The Variables list: why an evaluation's result row cannot be set.</comment>
+  </data>
+  <data name="ErrorRowNoValue" xml:space="preserve">
+    <value>This row says why a value could not be read and is no value of its own</value>
+    <comment>The Variables list: why a row saying a read failed cannot be set, watched or inspected.</comment>
+  </data>
+  <data name="GroupingRow" xml:space="preserve">
+    <value>The debugger adds this row to group the values under it, and no expression reaches it</value>
+    <comment>The Variables list: why a grouping row (Raw View, Static members) cannot be set, watched or inspected.</comment>
+  </data>
+  <data name="NoExpressionReaches" xml:space="preserve">
+    <value>No C# expression reaches this value from the frame</value>
+    <comment>The Variables list: why a value cannot be set, watched or inspected.</comment>
+  </data>
+  <data name="ValueIsCopy" xml:space="preserve">
+    <value>The debugger shows this value from a copy it made, so a value set here would leave the program's own unchanged</value>
+    <comment>The Variables list: why a value shown from a copy cannot be set.</comment>
+  </data>
+  <data name="NotStarted" xml:space="preserve">
+    <value>The debugger has not started</value>
+    <comment>Why a step that passes breakpoints by, or Mark Object, is greyed before the debugger has started.</comment>
+  </data>
+  <data name="GDScriptForcesNoStep" xml:space="preserve">
+    <value>Godot's GDScript debugger has no Just My Code to step past nor a way to pass breakpoints by</value>
+    <comment>Why Force Step Over, Force Step Into and Force Run to Cursor are greyed for a GDScript game.</comment>
+  </data>
+  <data name="BrowserForcesNoStep" xml:space="preserve">
+    <value>The browser's .NET debugger steps as it does and stops at each breakpoint</value>
+    <comment>Why the forced steps are greyed for a WebAssembly app's code in the browser.</comment>
+  </data>
+  <data name="ForcesNoStep" xml:space="preserve">
+    <value>The debugger forces no step</value>
+    <comment>Why the forced steps are greyed where the debugger has none.</comment>
+  </data>
+  <data name="GDScriptMarksNoObject" xml:space="preserve">
+    <value>Godot's GDScript debugger marks no object</value>
+    <comment>Why Mark Object is greyed for a GDScript game.</comment>
+  </data>
+  <data name="BrowserMarksNoObject" xml:space="preserve">
+    <value>The browser's .NET debugger names an object for one stop alone, so none is marked</value>
+    <comment>Why Mark Object is greyed for a WebAssembly app's code in the browser.</comment>
+  </data>
+  <data name="MarksNoObject" xml:space="preserve">
+    <value>The debugger marks no object</value>
+    <comment>Why Mark Object is greyed where the debugger has none.</comment>
+  </data>
 </root>

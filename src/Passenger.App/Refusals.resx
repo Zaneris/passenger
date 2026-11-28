@@ -920,8 +920,8 @@
     <comment>A publish asked for with no folder chosen to publish into.</comment>
   </data>
   <data name="PausedInDebugger" xml:space="preserve">
-    <value>{program} is paused in the debugger: continue it to {doing}</value>
-    <comment>Why a program cannot be profiled, or its heap read (doing it), now: the debugger holds it paused, and its runtime answers the profiler only as it runs.</comment>
+    <value>{program} is paused in the debugger: continue it to {doing, select, profile {profile} heap {take a memory snapshot} snapshot {get its snapshot} metrics {read its metrics} other {go on}}</value>
+    <comment>Why a program cannot be profiled, its memory snapshot taken or got, or its metrics read (doing: profile, heap, snapshot or metrics), now: the debugger holds it paused, and its runtime answers the profiler only as it runs.</comment>
   </data>
   <data name="NotChromium" xml:space="preserve">
     <value>{where} names {program}, which is no Chromium browser, and only a Chromium browser debugs them: name Chrome, Edge, Chromium or Brave there to debug them</value>

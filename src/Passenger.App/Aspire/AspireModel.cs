@@ -80,7 +80,7 @@ public sealed class AspireModel : IDisposable
     public string ShownPage { get; private set; } = LogTab;
 
     /// <summary>What the container engine's state means for the AppHost's container resources, over its console.</summary>
-    public string ContainerStatus { get; private set; } = string.Empty;
+    public Words? ContainerStatus { get; private set; }
 
     /// <summary>The chosen AppHost's own console, or the last one run.</summary>
     public OutputView? AppHostConsole { get; private set; }
@@ -193,7 +193,7 @@ public sealed class AspireModel : IDisposable
         AppHostChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void SetContainerStatus(string text)
+    public void SetContainerStatus(Words text)
     {
         UiThread.Check();
         ContainerStatus = text;

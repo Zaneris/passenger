@@ -653,7 +653,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Ui.WaitFor(() => placed.State == DebugState.Running, "the program attached to in its place to run");
             OwnProcess.Of(placed.AdapterProcessId).Kill();
             Ui.WaitFor(() => placed.State == DebugState.Ended, "the session to end with its adapter");
-            Assert.Equal("Debugging Placed ended: here stopped", window.Debugger.SummaryOf(placed));
+            Assert.Equal("Debugging Placed ended: here stopped", window.Debugger.SummaryOf(placed)?.English);
             Assert.Null(placed.Failure);
         }
         finally

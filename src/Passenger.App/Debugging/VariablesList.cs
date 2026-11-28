@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Debugging;
 
@@ -86,7 +87,7 @@ public sealed class VariablesList : TreeList
     public event EventHandler<VariableNode>? TextOpened;
 
     /// <summary>The menu's item that opens a query's SQL in a tab.</summary>
-    public const string OpenInEditor = "Open in Editor";
+    public static Words OpenInEditor => DebuggingWords.OpenInEditor;
 
     /// <summary>Opens or closes a row as a person does: a lazy row read keeps the choice, and the keys, on the row it read as.</summary>
     private async Task Toggle(VariableNode node)
@@ -128,7 +129,7 @@ public sealed class VariablesList : TreeList
     /// <summary>Mark Object on a row, or Unmark Object on a marked one; offered only where it is heard.</summary>
     public event EventHandler<VariableNode>? MarkRequested;
 
-    public const string ViewMemory = "View Memory";
+    public static Words ViewMemory => DebuggingWords.ViewMemory;
 
     /// <summary>Opens a live pointer's or reference's address in Memory, where the list offers it.</summary>
     public event EventHandler<(string Address, string? Expression)>? MemoryRequested;
@@ -139,11 +140,11 @@ public sealed class VariablesList : TreeList
     public Func<Words?> MarksWhyNot { get; set; } = () => null;
 
     /// <summary>The menu's items for a row's object: marked, or not yet.</summary>
-    public const string MarkObject = "Mark Object";
-    public const string UnmarkObject = "Unmark Object";
+    public static Words MarkObject => DebuggingWords.MarkObject;
+    public static Words UnmarkObject => DebuggingWords.UnmarkObject;
 
     /// <summary>What a row that needs another thread to run offers, as its link and its menu's item.</summary>
-    public const string RunWithThreads = "Run with every thread";
+    public static Words RunWithThreads => DebuggingWords.RunWithThreads;
 
     /// <summary>What Set Data Breakpoint offers on a row, the debugger asked: the menu's item says so once it answers.</summary>
     public Func<VariableNode, Task<DataWatchOffer>>? DataWatch { get; set; }
@@ -197,12 +198,12 @@ public sealed class VariablesList : TreeList
         List<Control> items = node.IsQueryText ? [ListMenus.Open(OpenInEditor, () => TextOpened?.Invoke(this, node)), new Separator()] : [];
         items.AddRange(
         [
-            ListMenus.Edit("Set Value…", () => EditSelectedValue(), node.NoSetting),
-            ListMenus.Item("Copy Value", () => IdeErrors.Observe(ListMenus.CopyAsync(this, node.Value))),
-            ListMenus.Item("Copy Name", () => IdeErrors.Observe(ListMenus.CopyAsync(this, node.Name))),
+            ListMenus.Edit(DebuggingWords.SetValue, () => EditSelectedValue(), node.NoSetting),
+            ListMenus.Item(DebuggingWords.CopyValue, () => IdeErrors.Observe(ListMenus.CopyAsync(this, node.Value))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, node.Name))),
             new Separator(),
-            ListMenus.Item("Add to Watches", () => EvaluateRequested?.Invoke(this, (node.Expression!, true)), node.Role == VariableRole.Watch ? Refusals.WatchedAlready : node.NoExpression),
-            ListMenus.Item("Inspect", () => EvaluateRequested?.Invoke(this, (node.Expression!, false)), node.NoExpression),
+            ListMenus.Item(DebuggingWords.AddToWatches, () => EvaluateRequested?.Invoke(this, (node.Expression!, true)), node.Role == VariableRole.Watch ? Refusals.WatchedAlready : node.NoExpression),
+            ListMenus.Item(DebuggingWords.Inspect, () => EvaluateRequested?.Invoke(this, (node.Expression!, false)), node.NoExpression),
         ]);
         if (PinRequested is not null)
         {
@@ -215,7 +216,7 @@ public sealed class VariablesList : TreeList
         if (MarkRequested is not null)
         {
             items.Add(node.Mark is { } mark
-                ? ListMenus.Item($"{UnmarkObject} {mark}", () => MarkRequested?.Invoke(this, node))
+                ? ListMenus.Item(DebuggingWords.UnmarkObjectNamed(mark), () => MarkRequested?.Invoke(this, node))
                 : ListMenus.Item(MarkObject, () => MarkRequested?.Invoke(this, node), MarksWhyNot() ?? node.NoExpression ?? (node.HasChildren ? null : Refusals.NoObjectToMark)));
         }
         if (node.NeedsThreads)
@@ -226,7 +227,7 @@ public sealed class VariablesList : TreeList
         if (node.Role == VariableRole.Watch)
         {
             items.Add(new Separator());
-            items.Add(ListMenus.Remove("Remove Watch", () => WatchRemoved?.Invoke(this, node.Name)));
+            items.Add(ListMenus.Remove(DebuggingWords.RemoveWatch, () => WatchRemoved?.Invoke(this, node.Name)));
         }
         if (DataWatch is { } offer)
         {
@@ -242,7 +243,7 @@ public sealed class VariablesList : TreeList
     }
 
     /// <summary>The menu's item for <see cref="RunWithThreads"/>.</summary>
-    public const string RunWithThreadsItem = "Run Again with Every Thread";
+    public static Words RunWithThreadsItem => DebuggingWords.RunWithThreadsItem;
 
     /// <summary>Shows on the menu's item what the debugger said can be done with the row: held until then, so a picture
     /// taken as the menu opens shows its answer.</summary>
@@ -271,8 +272,8 @@ public sealed class VariablesList : TreeList
         mark.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         ValueField editor = new() { IsVisible = false };
         // Before the words saying why, which a narrow row cuts first.
-        Button again = new() { Classes = { StyleClasses.Link }, Content = RunWithThreads, Margin = new Thickness(0, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
-        ToolTip.SetTip(again, "Evaluates it again with every other thread of the program running meanwhile, which changes what they hold");
+        Button again = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = RunWithThreads, Margin = new Thickness(0, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+        ShownWords.Set(again, ToolTip.TipProperty, DebuggingWords.RunWithThreadsTip);
         // Narrower than its row, the value gives way first, ending in an ellipsis, then its type.
         ShrinkingRow row = new()
         {

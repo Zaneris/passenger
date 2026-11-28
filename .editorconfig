@@ -33,9 +33,6 @@ generated_code = true
 [src/Passenger.App/{Refusals.cs,RefusedException.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/Debugging/HotReloadOutcome.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
 [src/Passenger.App/Run/{Building.cs,BuildRunController*.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
@@ -154,7 +151,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/Mobile/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/{Debugging/BreakpointViews.cs,Debugging/HotReload.cs,Debugging/DebugController*.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs}]
+[src/Passenger.App/{Debugging/**.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{Aspire/AspireController*.cs,MainWindow.Aspire.cs,MainWindow.AspireActions.cs,MainWindow.ContainerServices.cs}]

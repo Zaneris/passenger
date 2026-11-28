@@ -69,7 +69,7 @@ public sealed class ContainerDebuggingTests(ContainerDebuggingTests.Turns turns)
             AttachToProcessDialog dialog = OpenAttachToProcess(window);
             DotnetProcess listed = Assert.Single(dialog.Shown, p => p.Container == container);
             Assert.Equal("Turns", listed.Program);
-            Assert.Contains(dialog.Rows, r => r.Heading == $"Container {container}: {ContainerProcesses.CopiesTools}");
+            Assert.Contains(dialog.Rows, r => r.Heading == Passenger.App.Debugging.DebuggingWords.ContainerCopiesTools(container, ContainerTools.Copied));
             ChooseIn(dialog, container);
             Assert.Equal(container, dialog.Chosen?.Container);
             dialog.Attach();

@@ -192,4 +192,36 @@
     <value>{steps} {count, plural, one {needs} other {need}} a container engine that answers: {why}</value>
     <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need a container engine, which does not answer, and why.</comment>
   </data>
+  <data name="ResourceGone" xml:space="preserve">
+    <value>The selected Aspire resource is no longer available</value>
+    <comment>The status bar: a resource command whose resource the AppHost no longer lists.</comment>
+  </data>
+  <data name="SelectionChanged" xml:space="preserve">
+    <value>The selected resource or workspace changed</value>
+    <comment>The status bar: a resource command refused as the choice or the folder changed while it was asked.</comment>
+  </data>
+  <data name="CommandNotAdvertised" xml:space="preserve">
+    <value>The resource does not advertise this command</value>
+    <comment>The status bar: a resource command the resource does not offer.</comment>
+  </data>
+  <data name="CommandAsksInput" xml:space="preserve">
+    <value>{command} asks for input the person gives: it runs from the Aspire window</value>
+    <comment>Why an agent cannot run a resource command that asks for input, {command} its name.</comment>
+  </data>
+  <data name="CommandNeedsOwnRun" xml:space="preserve">
+    <value>Run this AppHost through Passenger to use native command input dialogs</value>
+    <comment>The status bar: a resource command asking for input of an AppHost Passenger does not run.</comment>
+  </data>
+  <data name="AppHostGone" xml:space="preserve">
+    <value>The selected AppHost is no longer running</value>
+    <comment>The status bar: an action on a resource whose AppHost ended meanwhile.</comment>
+  </data>
+  <data name="ContainersCannotRun" xml:space="preserve">
+    <value>Container resources cannot run: {problem}</value>
+    <comment>The Aspire window: under the AppHost, why its container resources cannot run (the container engine's problem).</comment>
+  </data>
+  <data name="EngineRunning" xml:space="preserve">
+    <value>{engine} is running; Aspire reports each container's state and health.</value>
+    <comment>The Aspire window: under the AppHost, the container engine (Docker, Podman) answering.</comment>
+  </data>
 </root>

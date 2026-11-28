@@ -3005,7 +3005,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         DebugSession attached = await Debugged(session);
         return await Session.Debug.DetachAsync(attached) is { } problem ? throw new RefusedException(problem)
-            : Session.Debug.SummaryOf(attached) ?? "Detached";
+            : Session.Debug.SummaryOf(attached)?.English ?? "Detached";
     });
 
     // A value's members, the breakpoints and the programs to attach to are this tool's too: tools of their own cost every
@@ -3073,7 +3073,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         if (await (back ? debugger.StepBackAsync() : debugger.StepForwardAsync()) is { } why)
         {
-            throw new InvalidOperationException(why);
+            throw new InvalidOperationException(why.English);
         }
         return debugger.MomentShown is { } moment && debugger.ShownPast is { } shown ? MomentOf(shown, moment) : (object)await DebugSnapshotAsync(paused);
     });
@@ -3165,7 +3165,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         (DapStackFrame chosen, string? below) = frame is int at ? (await FrameAt(paused, at), null) : await StopFrameAsync(paused);
         if (mark && paused.MarksWhyNot is { } why)
         {
-            throw new InvalidOperationException(why);
+            throw new InvalidOperationException(why.English);
         }
         if (value is not null)
         {
@@ -3581,7 +3581,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private async Task<DebugSnapshot> SnapshotOf(DebugSession? session)
     {
         DebugController debugger = Session.Debug;
-        string? summary = session is null ? debugger.Summary : debugger.SummaryOf(session);
+        string? summary = (session is null ? debugger.Summary : debugger.SummaryOf(session))?.English;
         // A program that said it needs a terminal, as the Debug window offers one.
         if ((session is null ? debugger.Chosen : debugger.TabOf(session)) is { } tab && Builds.DebugNeedOf(tab) is { } need)
         {

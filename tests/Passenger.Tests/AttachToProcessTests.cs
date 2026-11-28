@@ -54,7 +54,7 @@ public sealed class AttachToProcessTests : IDisposable
         Assert.True(dialog.Places.Button.IsChecked == true, "The choice of where programs run does not show itself made");
         Choose(dialog, "All Containers");
         Assert.Equal(["Orders", "Orders.Worker", "Cart"], dialog.Shown.Select(p => p.Name));
-        Assert.Contains(dialog.Rows, r => r.Heading == "Container cart-1");
+        Assert.Contains(dialog.Rows, r => r.Heading?.English == "Container cart-1");
         Choose(dialog, "Container orders-1");
         Assert.Equal(["Orders", "Orders.Worker"], dialog.Shown.Select(p => p.Name));
         Assert.Equal(new AttachScope(AttachWhere.Container, "orders-1"), dialog.Scope);

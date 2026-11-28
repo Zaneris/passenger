@@ -326,7 +326,7 @@ public sealed class AspireView : DockPanel, IDisposable
 
     private void ShowAppHost()
     {
-        readiness.Text = model.ContainerStatus;
+        ShownWords.Set(readiness, TextBlock.TextProperty, model.ContainerStatus);
         if (appHostConsole.Content == model.AppHostConsole)
         {
             return;

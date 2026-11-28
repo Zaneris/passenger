@@ -80,7 +80,7 @@ public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, I
             Assert.Equal(sql.Value, inCard.Value);
             Assert.Contains($"\n  {DapRows.QuerySql} = {inCard.Shown}", window.Assist.HoverText, StringComparison.Ordinal);
             DebuggerHoverTests.Click(window, card.ContainerFromItem(inCard)!);
-            Ui.ChooseFromMenu(card, VariablesList.OpenInEditor);
+            Ui.ChooseFromMenu(card, VariablesList.OpenInEditor.English);
             Assert.Equal(opened, Opened(window));
 
             Ui.Run(window, AppActions.Resume);

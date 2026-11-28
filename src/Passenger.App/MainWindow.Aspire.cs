@@ -303,7 +303,7 @@ public partial class MainWindow
     {
         IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(appHost, cancel);
         AspireResource selected = resources.FirstOrDefault(candidate => candidate.Name == resource)
-            ?? throw new InvalidOperationException("The selected Aspire resource is no longer available");
+            ?? throw new RefusedException(AspireWords.ResourceGone);
         return new(AspireClient.CanonicalAppHost(appHost), selected);
     }
 
@@ -341,20 +341,20 @@ public partial class MainWindow
     {
         if (session != current || current.IsEnded || !isCurrent())
         {
-            throw new InvalidOperationException("The selected resource or workspace changed");
+            throw new RefusedException(AspireWords.SelectionChanged);
         }
         AspireResourceCommand advertised = selection.Resource.Commands.FirstOrDefault(candidate => candidate.Name == command)
-            ?? throw new InvalidOperationException("The resource does not advertise this command");
+            ?? throw new RefusedException(AspireWords.CommandNotAdvertised);
         if (forAgent && advertised.HasArguments)
         {
-            throw new InvalidOperationException($"{advertised.DisplayName} asks for input the person gives: it runs from the Aspire window");
+            throw new RefusedException(AspireWords.CommandAsksInput(advertised.DisplayName));
         }
         AspireAppRun? app = current.Aspire.FindApp(selection.AppHostPath);
         if (app?.Interactions is not { } connection)
         {
             if (advertised.HasArguments)
             {
-                throw new InvalidOperationException("Run this AppHost through Passenger to use native command input dialogs");
+                throw new RefusedException(AspireWords.CommandNeedsOwnRun);
             }
             await AspireCli().ExecuteCommandAsync(selection.AppHostPath, selection.Resource, command, cancel);
             return "Resource command completed";
@@ -525,7 +525,7 @@ public partial class MainWindow
         IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(app.Configuration.Project, cancel);
         if (session != current || current.IsEnded || app.Stopping)
         {
-            throw new InvalidOperationException("The selected AppHost is no longer running");
+            throw new RefusedException(AspireWords.AppHostGone);
         }
         (AspireResourceRun Start, AspireSelection Selected)[] each = [.. starts.Select(start => (start, new AspireSelection(app.Configuration.Project,
             start.ResourceIn(resources) ?? throw new InvalidOperationException($"{((IRunService)start).Name} is not one resource of {app.Configuration.Name}"))))];
@@ -598,7 +598,7 @@ public partial class MainWindow
         IReadOnlyList<AspireResource> resources = await ReadAspireResourcesAsync(app.Configuration.Project, cancel);
         if (session != current || current.IsEnded || app.Stopping)
         {
-            throw new InvalidOperationException("The selected AppHost is no longer running");
+            throw new RefusedException(AspireWords.AppHostGone);
         }
         return One(resources.Select(resource => new AspireSelection(app.Configuration.Project, resource)), selection => current.Aspire.FindService(selection) == service)
             ?? throw new InvalidOperationException($"{((IRunService)service).Name} is no longer one resource of {app.Configuration.Name}");
@@ -645,8 +645,7 @@ public partial class MainWindow
         }
         aspireEngineSaid = engine.Problem;
         ShowEngine(engine);
-        Bottom.Aspire.SetContainerStatus(engine.Problem is { } problem ? $"Container resources cannot run: {problem}"
-            : $"{engine.EngineName} is running; Aspire reports each container's state and health.");
+        Bottom.Aspire.SetContainerStatus(engine.Problem is { } problem ? AspireWords.ContainersCannotRun(problem) : AspireWords.EngineRunning(engine.EngineName));
     }
 
     private IDisposable? aspireEngine;
