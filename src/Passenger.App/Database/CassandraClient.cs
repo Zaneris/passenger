@@ -6,7 +6,7 @@ using Passenger.App.Tables;
 
 namespace Passenger.App.Database;
 
-/// <summary>Cassandra as the Database window reads it, through DataStax's driver: a cluster's keyspaces (none of the
+/// <summary>Cassandra as DB Deck reads it, through DataStax's driver: a cluster's keyspaces (none of the
 /// system's), a keyspace's tables and materialized views, a table's columns with their kinds (its partition key's, its
 /// clustering columns' with their order, the rest), its keys and indexes as its schema tables say them; a table's rows
 /// read a page at a time by the driver to <see cref="MostRows"/>, filtered, sorted and paged here; and a console's CQL.
@@ -78,9 +78,9 @@ internal static class CassandraClient
         {
             kept = kept.Where(r => filter.Operator switch
             {
-                "Is NULL" => all.Rows[r][by] is null,
-                "Is not NULL" => all.Rows[r][by] is not null,
-                "Equals" => all.Cell(r, by) == filter.Value,
+                DatabaseFilters.IsNull => all.Rows[r][by] is null,
+                DatabaseFilters.IsNotNull => all.Rows[r][by] is not null,
+                DatabaseFilters.EqualTo => all.Cell(r, by) == filter.Value,
                 _ => all.Cell(r, by).Contains(filter.Value, StringComparison.OrdinalIgnoreCase),
             });
         }

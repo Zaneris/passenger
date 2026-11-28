@@ -1433,7 +1433,7 @@ public partial class MainWindow : IdeWindow
     /// reports under way (its projects loading, and how far) whenever there is some.</summary>
     private string LanguageLabel()
     {
-        if (Editors.Active?.DatabaseTab is not null) { return "Database"; }
+        if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database.Shown; }
         // A diff's tab names no language of its own, nor a tool window's.
         string language = Editors.Active is { Diff: null, Tool: null } file ? file.Language.Name : string.Empty;
         if (Editors.Active is { Diff: null, Tool: null } active && Web.WebLanguages.LanguageOf(active.Path) is not null)

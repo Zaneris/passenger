@@ -164,6 +164,9 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>Its action's name in Find Action, where the window's own would be another action's ("Run Tool Window").</summary>
     public Words? ActionTitle { get; init; }
 
+    /// <summary>Other names Find Action finds its action by, such as the window's older name (Database for DB Deck).</summary>
+    public IReadOnlyList<string> ActionWords { get; init; } = [];
+
     /// <summary>Where the menus list its action, besides View's Tool Windows.</summary>
     public IReadOnlyList<MenuPlace> Menus { get; init; } = [];
 
@@ -219,6 +222,7 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         })
         {
             Menus = Menus,
+            Words = ActionWords,
             FromTerminal = true,
             WhyNot = _ => Unserved,
         }

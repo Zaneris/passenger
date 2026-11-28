@@ -218,3 +218,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Godot/{GodotGame,GodotVariant,GodotSceneValues,GodotEditorLink,GodotMessages,GodotEngineApis,GodotAgent.Script,GodotAddonFiles}.cs]
 dotnet_diagnostic.PSG0016.severity = warning
+
+[src/Passenger.App/Database/{PendingEdits,DatabaseTableTab}.cs]
+dotnet_diagnostic.PSG0012.severity = warning

@@ -134,7 +134,7 @@ public partial class MainWindow
             WhyNot = context => none(context) ?? (controller.Startup is null ? Refusals.NoEfCore : null),
             TitleIn = _ => controller.Context is { } context ? ActionTitles.MigrationsDatabaseOf(context) : ActionTitles.MigrationsDatabase,
             Menus = [new MenuPlace("Tools/Migrations", 1, 2)],
-            Words = ["Database window", "connection string", "query console"],
+            Words = ["DB Deck", "Database window", "connection string", "query console"],
         });
         actions.Add(new IdeAction(A.MigrationsFix, ActionTitles.MigrationsFix, ActionGroups.Migrations, c =>
         {
@@ -152,7 +152,7 @@ public partial class MainWindow
         EfFix? FirstFix() => controller.Gaps.Concat(controller.Failure is { } failed ? [failed] : []).SelectMany(g => g.Fixes).FirstOrDefault();
     }
 
-    /// <summary>The chosen context's database, by the connection its migrations use, opened in the Database window: what came
+    /// <summary>The chosen context's database, by the connection its migrations use, opened in DB Deck: what came
     /// of it.</summary>
     private async Task<EfDone> OpenMigrationsDatabaseAsync()
     {
@@ -161,7 +161,7 @@ public partial class MainWindow
         {
             return new EfDone(false, unfound!);
         }
-        // In English, as the Database window keeps a found connection's own settings by where it was found.
+        // In English, as DB Deck keeps a found connection's own settings by where it was found.
         if (Passenger.App.Database.DatabaseDiscovery.Source(connection.Name, connection.Used.English, connection.Value, connection.Folder, connection.Packages) is not { } wanted)
         {
             Refuse(Refusals.NoDatabaseOf(connection.Name));

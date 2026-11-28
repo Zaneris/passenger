@@ -378,7 +378,7 @@ public static partial class Refusals
 
     /// <summary>Why a line of the file shown cannot be acted on: none is shown, or its tab holds no lines (a preview, a workbook).</summary>
     public static Words? NeedsLines(ActionContext context) =>
-        context.File is not { } file ? NoFile : file.HoldsText ? null : ShownWithNoLines(file.Name, file.ShownAs ?? string.Empty);
+        context.File is not { } file ? NoFile : file.HoldsText ? null : ShownWithNoLines(file.Name, file.ShownAs ?? Words.Verbatim(string.Empty));
 
     /// <summary>A 32-bit program debugged where the debugger's 32-bit host, which a release downloads the first time one is
     /// (<see cref="Debugging.X86DebuggerSource"/>), could not be had, and why: its download failed, did not match the

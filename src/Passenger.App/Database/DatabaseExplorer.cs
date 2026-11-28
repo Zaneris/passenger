@@ -93,7 +93,7 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
     };
 }
 
-/// <summary>The Database window: every connection, found or made by hand, as a tree read as it is opened, down to each
+/// <summary>DB Deck: every connection, found or made by hand, as a tree read as it is opened, down to each
 /// table's columns, keys and indexes; a table or view opens its data among the editors, and a connection a console.
 /// Typing in the tree, or in its filter, narrows the rows read so far to those whose names hold the words.</summary>
 public sealed class DatabaseExplorer : DockPanel

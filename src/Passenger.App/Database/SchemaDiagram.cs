@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Database;
@@ -47,7 +48,7 @@ public sealed class SchemaDiagramTab : IDatabaseTab
 
     public string Title => Containers.ContainerSecrets.InSaid($"{(Schema.Schema.Length > 0 ? Schema.Schema : Database)} diagram · {connection.Name}");
 
-    public string ShownAs => "a database schema's diagram";
+    public Words ShownAs => DatabaseWords.ShownAsDiagram;
 
     public bool Matches(DatabaseSource source, string database, string schema) => source.Id == connection.Id && Database == database && Schema.Schema == schema;
 

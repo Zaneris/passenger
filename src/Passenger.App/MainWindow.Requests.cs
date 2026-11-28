@@ -426,7 +426,7 @@ public partial class MainWindow
         OpenSql($"command-{(command.Id.Length > 0 ? command.Id : Guid.NewGuid().ToString("N"))}",
             command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n{command.Text}" : command.Text, "The command");
 
-    /// <summary>A command's text, its parameters as a comment over it, in a SQL console of the Database window's connection
+    /// <summary>A command's text, its parameters as a comment over it, in a SQL console of DB Deck's connection
     /// to the database it ran on: the one reaching it, else a SQLite file's own, listed beside those found. Its work is held
     /// from its first moment, through finding the connections, and tells what it came to.</summary>
     private async Task CommandIntoConsoleAsync(RequestsView.CommandRow chosen)

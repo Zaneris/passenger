@@ -11,7 +11,7 @@ using Passenger.Core;
 
 namespace Passenger.App.Database;
 
-/// <summary>The person's AWS credentials as the Database window signs in with them, read from their own files (~/.aws's
+/// <summary>The person's AWS credentials as DB Deck signs in with them, read from their own files (~/.aws's
 /// config and credentials, or where AWS_CONFIG_FILE and AWS_SHARED_CREDENTIALS_FILE put them) and never kept by Passenger:
 /// a profile's keys, the program its credential_process names (run through <see cref="ChildProcesses"/>, as every program
 /// Passenger starts is), the role it assumes, or its IAM Identity Center sign-in (<see cref="AwsSso"/>); with no profile
@@ -66,7 +66,7 @@ public static class AwsProfiles
     }
 
     /// <summary>A client's configuration for a region: the stand-in's address where <see cref="EndpointVariable"/> names one,
-    /// else AWS's own, retried once and bounded as the Database window's requests are.</summary>
+    /// else AWS's own, retried once and bounded as DB Deck's requests are.</summary>
     public static T Config<T>(string region) where T : ClientConfig, new()
     {
         T config = new() { Timeout = TimeSpan.FromSeconds(30), MaxErrorRetry = 1 };

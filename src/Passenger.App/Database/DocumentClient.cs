@@ -17,7 +17,7 @@ public sealed record JsonText(string Json)
     public override string ToString() => Json;
 }
 
-/// <summary>MongoDB's and Cosmos DB's documents as the Database window reads and writes them, through each one's own client:
+/// <summary>MongoDB's and Cosmos DB's documents as DB Deck reads and writes them, through each one's own client:
 /// a database's collections (Cosmos DB's containers), a collection's fields as a sample of its documents has them, a page of
 /// its documents as rows of their top-level fields with each whole document beside, and a page's changes written document
 /// by document. Every failure of a client is said as an <see cref="IOException"/>, as a relational driver's is.</summary>
@@ -618,9 +618,9 @@ internal static class DocumentClient
     private static FilterDefinition<BsonDocument> MongoFilter(DatabaseFilter? filter) => filter switch
     {
         null => FilterDefinition<BsonDocument>.Empty,
-        { Operator: "Is NULL" } => new BsonDocument(filter.Column, BsonNull.Value),
-        { Operator: "Is not NULL" } => new BsonDocument(filter.Column, new BsonDocument("$ne", BsonNull.Value)),
-        { Operator: "Equals" } => new BsonDocument("$or", new BsonArray(Values(filter.Value).Select(v => new BsonDocument(filter.Column, v)))),
+        { Operator: DatabaseFilters.IsNull } => new BsonDocument(filter.Column, BsonNull.Value),
+        { Operator: DatabaseFilters.IsNotNull } => new BsonDocument(filter.Column, new BsonDocument("$ne", BsonNull.Value)),
+        { Operator: DatabaseFilters.EqualTo } => new BsonDocument("$or", new BsonArray(Values(filter.Value).Select(v => new BsonDocument(filter.Column, v)))),
         _ => new BsonDocument(filter.Column, new BsonRegularExpression(System.Text.RegularExpressions.Regex.Escape(filter.Value), "i")),
     };
 
@@ -660,9 +660,9 @@ internal static class DocumentClient
             string field = $"c[{JsonSerializer.Serialize(filter.Column)}]";
             sql.Append(" WHERE ").Append(filter.Operator switch
             {
-                "Is NULL" => $"(NOT IS_DEFINED({field}) OR IS_NULL({field}))",
-                "Is not NULL" => $"(IS_DEFINED({field}) AND NOT IS_NULL({field}))",
-                "Equals" => $"({field} = @text" + (double.TryParse(filter.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? $" OR {field} = @number" : string.Empty)
+                DatabaseFilters.IsNull => $"(NOT IS_DEFINED({field}) OR IS_NULL({field}))",
+                DatabaseFilters.IsNotNull => $"(IS_DEFINED({field}) AND NOT IS_NULL({field}))",
+                DatabaseFilters.EqualTo => $"({field} = @text" + (double.TryParse(filter.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? $" OR {field} = @number" : string.Empty)
                     + (bool.TryParse(filter.Value, out _) ? $" OR {field} = @truth" : string.Empty) + ")",
                 _ => $"CONTAINS({field}, @text, true)",
             });

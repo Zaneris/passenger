@@ -217,7 +217,7 @@ public static class AppActions
     // The Migrations window over the folder's EF Core contexts, its commands, and the fix of what keeps dotnet ef from
     // working that it shows first: no key of Rider's.
     public const string ShowMigrations = "app.showMigrations";
-    // The Database window: its connections, their explorer, a table's data and query consoles.
+    // DB Deck: its connections, their explorer, a table's data and query consoles.
     public const string ShowDatabase = "app.showDatabase";
     public const string DatabaseRefresh = "app.database.refresh";
     public const string DatabaseConnect = "app.database.connect";
@@ -227,7 +227,7 @@ public static class AppActions
     public const string DatabaseConnectionRemove = "app.database.connectionRemove";
     public const string DatabaseOpenTable = "app.database.openTable";
     public const string DatabaseCancel = "app.database.cancel";
-    // An object's DDL: Show DDL on Go to Declaration's keys in the Database window, as Rider's Jdbc.OpenEditor.DDL takes them
+    // An object's DDL: Show DDL on Go to Declaration's keys in DB Deck, as Rider's Jdbc.OpenEditor.DDL takes them
     // (KeysIn); its scripts into a console, no key of Rider's.
     public const string DatabaseShowDdl = "app.database.showDdl";
     public const string DatabaseScriptCreate = "app.database.scriptCreate";

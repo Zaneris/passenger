@@ -164,7 +164,7 @@ public sealed class OpenDocument : Observable
     /// for a file's.</summary>
     public Editors.ToolTab? Tool { get; private init; }
 
-    /// <summary>What the Database window shows in this tab of no file (<see cref="OfDatabase"/>); null for a file's.</summary>
+    /// <summary>What DB Deck shows in this tab of no file (<see cref="OfDatabase"/>); null for a file's.</summary>
     public Database.IDatabaseTab? DatabaseTab { get; private init; }
 
     /// <summary>The table whose rows this tab shows, where it shows one's.</summary>
@@ -1513,7 +1513,7 @@ public sealed class OpenDocument : Observable
     public bool HoldsText => Asset is null && Diff is null && Tool is null && DatabaseTab is null && !IsWorkbook && !IsBinary && !IsReleaseNotes;
 
     /// <summary>What a file whose tab holds no text is shown as, for what refuses its text to say; null for text.</summary>
-    public string? ShownAs => DatabaseTab is { } shown ? shown.ShownAs
+    public Words? ShownAs => DatabaseTab is { } shown ? shown.ShownAs
         : Asset is { Kind: AssetKind.Image } ? "an image, shown as a read-only preview"
         : Asset is not null ? "a font, shown as a read-only preview"
         : IsWorkbook ? "an Excel workbook, shown as its sheets' cells"

@@ -10,7 +10,7 @@ using MongoDB.Bson;
 
 namespace Passenger.App.Database;
 
-/// <summary>DynamoDB as the Database window reads and writes it, through the AWS SDK: a region's (or a local endpoint's)
+/// <summary>DynamoDB as DB Deck reads and writes it, through the AWS SDK: a region's (or a local endpoint's)
 /// tables with their partition and sort keys, a table's attributes as its first items have them, a page of its items as
 /// rows of their top-level attributes with each item whole beside, read by a scan to <see cref="MostItems"/> and sorted
 /// and paged here; a page's changes written in one transaction that holds only while each item stands as it was read;
@@ -91,19 +91,19 @@ internal static class DynamoClient
             bool number = double.TryParse(filter.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double read) && double.IsFinite(read);
             request.FilterExpression = filter.Operator switch
             {
-                "Is NULL" => "attribute_not_exists(#f) OR #f = :nul",
-                "Is not NULL" => "attribute_exists(#f) AND #f <> :nul",
-                "Equals" => number ? "#f = :s OR #f = :n" : "#f = :s",
+                DatabaseFilters.IsNull => "attribute_not_exists(#f) OR #f = :nul",
+                DatabaseFilters.IsNotNull => "attribute_exists(#f) AND #f <> :nul",
+                DatabaseFilters.EqualTo => number ? "#f = :s OR #f = :n" : "#f = :s",
                 _ => "contains(#f, :s)",
             };
-            if (filter.Operator is "Is NULL" or "Is not NULL")
+            if (filter.Operator is DatabaseFilters.IsNull or DatabaseFilters.IsNotNull)
             {
                 values[":nul"] = new AttributeValue { NULL = true };
             }
             else
             {
                 values[":s"] = new AttributeValue { S = filter.Value };
-                if (filter.Operator == "Equals" && number)
+                if (filter.Operator == DatabaseFilters.EqualTo && number)
                 {
                     values[":n"] = new AttributeValue { N = filter.Value };
                 }

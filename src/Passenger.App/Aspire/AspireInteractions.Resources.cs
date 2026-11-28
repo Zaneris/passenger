@@ -422,7 +422,7 @@ public sealed partial class AspireInteractions
         {
             throw new InvalidDataException("The AppHost sent duplicate resources.");
         }
-        // A resource's connection string, kept whole apart for the Database window, its secrets marked, before it is masked.
+        // A resource's connection string, kept whole apart for DB Deck, its secrets marked, before it is masked.
         if (incoming.Properties.FirstOrDefault(p => p.Name == ConnectionStringProperty) is { Value.KindCase: Google.Protobuf.WellKnownTypes.Value.KindOneofCase.StringValue } told)
         {
             ContainerSecrets.Mark(told.Value.StringValue);

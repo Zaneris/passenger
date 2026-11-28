@@ -71,7 +71,7 @@ public sealed class DatabaseExportDialog : IdeWindow
                 FormRows.Of("File", BrowseRow.Of(file, BrowseAsync)),
             },
         };
-        TextBlock what = MutedText.Wrapped(Containers.ContainerSecrets.InSaid(source.Said));
+        TextBlock what = MutedText.Wrapped(source.Said);
         Content = DialogFooter.Headed("Export Data", what, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
         Follow(changed: false);
     }
