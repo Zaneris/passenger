@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Languages.CSharp;
@@ -9,10 +10,10 @@ namespace Passenger.Languages.CSharp;
 /// <summary>A postfix template: typed after an expression and a dot, it wraps the expression. Its name, its description
 /// and what it writes; a statement's one takes an expression that is its whole statement; <c>$EXPR$</c> is the
 /// expression's text, the rest live template syntax.</summary>
-public sealed record PostfixTemplate(string Name, string Description, string Example, bool Statement, string Text, IReadOnlyDictionary<string, string> Defaults)
+public sealed record PostfixTemplate(string Name, Words Description, string Example, bool Statement, string Text, IReadOnlyDictionary<string, string> Defaults)
 {
     /// <summary>What the list that asks which expression it wraps is titled.</summary>
-    public string SelectTitle { get; init; } = "Select expression";
+    public Words SelectTitle { get; init; } = PostfixTemplates.SelectExpression;
 }
 
 /// <summary>An expression a postfix template could wrap: where it starts, its text up to the dot, and the name .var
@@ -28,7 +29,7 @@ public sealed record PostfixTarget(IReadOnlyList<PostfixExpression> Expressions,
 }
 
 /// <summary>The C# postfix templates, the everyday ones, and the expression before a dot they would wrap.</summary>
-public static class PostfixTemplates
+public static partial class PostfixTemplates
 {
     private static Dictionary<string, string> D(params (string Name, string Value)[] values) => values.ToDictionary(v => v.Name, v => v.Value);
 
@@ -36,26 +37,26 @@ public static class PostfixTemplates
     /// over a collection's length.</summary>
     public static IReadOnlyList<PostfixTemplate> All { get; } =
     [
-        new("if", "Checks boolean expression to be 'true'", "if (expr)", true, "if ($EXPR$)\n{\n\t$END$\n}", D()),
-        new("null", "Checks expression to be null", "if (expr == null)", true, "if ($EXPR$ == null)\n{\n\t$END$\n}", D()),
-        new("notnull", "Checks expression to be not-null", "if (expr != null)", true, "if ($EXPR$ != null)\n{\n\t$END$\n}", D()),
-        new("var", "Introduces variable for expression", "var x = expr;", true, "var $NAME$ = $EXPR$;$END$", D(("NAME", "$name"))),
-        new("new", "Creates an instance", "new Type()", false, "new $EXPR$($END$)", D()),
-        new("foreach", "Iterates over enumerable collection", "foreach (var x in expr)", true, "foreach (var $VARIABLE$ in $EXPR$)\n{\n\t$END$\n}", D(("VARIABLE", "item"))),
-        new("for", "Iterates with index up to expression", "for (var i = 0; i < expr; i++)", true, "for (var $INDEX$ = 0; $INDEX$ < $EXPR$; $INDEX$++)\n{\n\t$END$\n}", D(("INDEX", "i"))),
-        new("forr", "Iterates in reverse with index from expression", "for (var i = expr - 1; i >= 0; i--)", true,
+        new("if", ChecksTrue, "if (expr)", true, "if ($EXPR$)\n{\n\t$END$\n}", D()),
+        new("null", ChecksNull, "if (expr == null)", true, "if ($EXPR$ == null)\n{\n\t$END$\n}", D()),
+        new("notnull", ChecksNotNull, "if (expr != null)", true, "if ($EXPR$ != null)\n{\n\t$END$\n}", D()),
+        new("var", IntroducesVariable, "var x = expr;", true, "var $NAME$ = $EXPR$;$END$", D(("NAME", "$name"))),
+        new("new", CreatesInstance, "new Type()", false, "new $EXPR$($END$)", D()),
+        new("foreach", IteratesCollection, "foreach (var x in expr)", true, "foreach (var $VARIABLE$ in $EXPR$)\n{\n\t$END$\n}", D(("VARIABLE", "item"))),
+        new("for", IteratesUpTo, "for (var i = 0; i < expr; i++)", true, "for (var $INDEX$ = 0; $INDEX$ < $EXPR$; $INDEX$++)\n{\n\t$END$\n}", D(("INDEX", "i"))),
+        new("forr", IteratesReverse, "for (var i = expr - 1; i >= 0; i--)", true,
             "for (var $INDEX$ = $EXPR$ - 1; $INDEX$ >= 0; $INDEX$--)\n{\n\t$END$\n}", D(("INDEX", "i"))),
-        new("while", "Iterating while boolean statement is 'true'", "while (expr)", true, "while ($EXPR$)\n{\n\t$END$\n}", D()),
-        new("return", "Returns expression from current function", "return expr;", true, "return $EXPR$;$END$", D()),
-        new("throw", "Throws expression of 'Exception' type", "throw expr;", true, "throw $EXPR$;$END$", D()),
-        new("using", "Wraps resource with using statement", "using (expr)", true, "using ($EXPR$)\n{\n\t$END$\n}", D()),
-        new("lock", "Surrounds expression with lock block", "lock (expr)", true, "lock ($EXPR$)\n{\n\t$END$\n}", D()),
-        new("switch", "Produces switch statement", "switch (expr)", true, "switch ($EXPR$)\n{\n\t$END$\n}", D()),
-        new("not", "Negates boolean expression", "!expr", false, "!$EXPR$$END$", D()) { SelectTitle = "Select expression to invert" },
-        new("par", "Parenthesizes current expression", "(expr)", false, "($EXPR$)$END$", D()) { SelectTitle = "Select expression to parenthesize" },
-        new("await", "Awaits expressions of 'Task' type", "await expr", false, "await $EXPR$$END$", D()),
-        new("arg", "Surrounds expression with invocation", "Method(expr)", false, "$METHOD$($EXPR$)$END$", D(("METHOD", "Method")))
-            { SelectTitle = "Select argument expression" },
+        new("while", IteratesWhile, "while (expr)", true, "while ($EXPR$)\n{\n\t$END$\n}", D()),
+        new("return", ReturnsExpression, "return expr;", true, "return $EXPR$;$END$", D()),
+        new("throw", ThrowsExpression, "throw expr;", true, "throw $EXPR$;$END$", D()),
+        new("using", WrapsUsing, "using (expr)", true, "using ($EXPR$)\n{\n\t$END$\n}", D()),
+        new("lock", SurroundsLock, "lock (expr)", true, "lock ($EXPR$)\n{\n\t$END$\n}", D()),
+        new("switch", ProducesSwitch, "switch (expr)", true, "switch ($EXPR$)\n{\n\t$END$\n}", D()),
+        new("not", NegatesBoolean, "!expr", false, "!$EXPR$$END$", D()) { SelectTitle = SelectToInvert },
+        new("par", Parenthesizes, "(expr)", false, "($EXPR$)$END$", D()) { SelectTitle = SelectToParenthesize },
+        new("await", AwaitsTask, "await expr", false, "await $EXPR$$END$", D()),
+        new("arg", SurroundsInvocation, "Method(expr)", false, "$METHOD$($EXPR$)$END$", D(("METHOD", "Method")))
+            { SelectTitle = SelectArgument },
     ];
 
     /// <summary>The expressions a template typed after a dot could wrap: those that end at the dot, the innermost first,
