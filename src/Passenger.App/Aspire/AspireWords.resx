@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DiscoveringAppHosts" xml:space="preserve">
+    <value>Discovering AppHosts</value>
+    <comment>Discover AppHosts' stage while it looks for the folder's Aspire AppHosts.</comment>
+  </data>
+  <data name="RefreshingResources" xml:space="preserve">
+    <value>Refreshing resources</value>
+    <comment>Refresh's stage while the Aspire window asks for the AppHost's resources again.</comment>
+  </data>
+  <data name="RunningCommand" xml:space="preserve">
+    <value>Running resource command</value>
+    <comment>The stage while a command of an Aspire resource runs.</comment>
+  </data>
+  <data name="CopiedGraph" xml:space="preserve">
+    <value>Copied the graph of {count, plural, one {# resource} other {# resources}} as a Mermaid flowchart</value>
+    <comment>The status bar once Copy Graph as Mermaid put the Aspire graph on the clipboard, and how many resources it draws.</comment>
+  </data>
+</root>

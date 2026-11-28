@@ -48,4 +48,8 @@
     <value>Search copied texts</value>
     <comment>Paste from History's search field.</comment>
   </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied {text}</value>
+    <comment>The status bar once a text is put on the clipboard: the text itself.</comment>
+  </data>
 </root>

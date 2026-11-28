@@ -28,4 +28,8 @@
     <value>Search Git actions</value>
     <comment>VCS Operations' search field.</comment>
   </data>
+  <data name="RollingBackChange" xml:space="preserve">
+    <value>Rolling back the change at the caret…</value>
+    <comment>Rollback Lines' stage while it works.</comment>
+  </data>
 </root>

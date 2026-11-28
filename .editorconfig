@@ -110,3 +110,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Containers/ContainerRun.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/MainWindow.Clipboard.cs]
+dotnet_diagnostic.PSG0012.severity = warning

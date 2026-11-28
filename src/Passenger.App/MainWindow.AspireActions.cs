@@ -12,7 +12,7 @@ public partial class MainWindow
         Add(A.AspireDiscover, ActionTitles.AspireDiscover, ActionGroups.Aspire, context =>
         {
             ShowToolWindow(ToolWindowIds.Aspire);
-            IdeErrors.Observe(WorkingAsync(A.AspireDiscover, "Discovering AppHosts", async () =>
+            IdeErrors.Observe(WorkingAsync(A.AspireDiscover, AspireWords.DiscoveringAppHosts, async () =>
             {
                 await Aspire.RefreshAppsAsync();
                 return (true, Aspire.Status);
@@ -21,7 +21,7 @@ public partial class MainWindow
         Add(A.AspireRefresh, ActionTitles.AspireRefresh, ActionGroups.Aspire, context =>
         {
             ShowToolWindow(ToolWindowIds.Aspire);
-            IdeErrors.Observe(WorkingAsync(A.AspireRefresh, "Refreshing resources", async () =>
+            IdeErrors.Observe(WorkingAsync(A.AspireRefresh, AspireWords.RefreshingResources, async () =>
             {
                 await Aspire.RequestRefreshAsync();
                 return (true, Aspire.Status);
@@ -33,7 +33,7 @@ public partial class MainWindow
         {
             if (Aspire.TakePendingCommand() is { } command)
             {
-                IdeErrors.Observe(WorkingAsync(A.AspireCommand, "Running resource command", async () =>
+                IdeErrors.Observe(WorkingAsync(A.AspireCommand, AspireWords.RunningCommand, async () =>
                 {
                     await Aspire.ExecuteSelectedCommandAsync(command);
                     return (true, Aspire.Status);
@@ -91,7 +91,7 @@ public partial class MainWindow
         {
             if (aspireView?.Graph.Mermaid() is { } flowchart)
             {
-                IdeErrors.Observe(CopyAsync(flowchart, $"Copied the graph of {Plural.Of(aspireView.Graph.Nodes.Count, "resource")} as a Mermaid flowchart"));
+                IdeErrors.Observe(CopyAsync(flowchart, AspireWords.CopiedGraph(aspireView.Graph.Nodes.Count)));
             }
         }, c => NeedsAspire(c) ?? (aspireView?.Graph.Nodes.Count is > 0 ? null : "The Aspire graph shows no resources"), words: ["Export Aspire Graph as Mermaid"]);
         Add(A.AspireOpenLink, ActionTitles.AspireOpenLink, ActionGroups.Aspire, _ =>

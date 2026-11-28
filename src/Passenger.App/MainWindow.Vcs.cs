@@ -1316,7 +1316,7 @@ public partial class MainWindow
     /// <summary>Rollback Lines' work, in an editor or a diff, held from its first moment, what it came to said in the status
     /// bar and told.</summary>
     private Task RollingBackAsync(Func<Task<(bool RolledBack, string Said)>> rollBack) =>
-        WorkingAsync(AppActions.RollbackLines, "Rolling back the change at the caret…", async () =>
+        WorkingAsync(AppActions.RollbackLines, VcsWords.RollingBackChange, async () =>
         {
             (bool rolledBack, string said) = await rollBack();
             status.Text = said;

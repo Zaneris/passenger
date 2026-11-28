@@ -100,4 +100,12 @@
     <value>Passenger started this program through the one that starts it, which ends with it: Stop ends both, and Detach lets go only of a program attached to as it ran</value>
     <comment>Detach of a program Passenger started through another (func, Windows), which ends with it.</comment>
   </data>
+  <data name="SavingGameScripts" xml:space="preserve">
+    <value>Saving the game's scripts…</value>
+    <comment>Apply Hot Reload Changes' stage while it saves a Godot game's GDScript files, which Godot reloads as they are saved.</comment>
+  </data>
+  <data name="ApplyingHotReload" xml:space="preserve">
+    <value>Applying Hot Reload changes…</value>
+    <comment>Apply Hot Reload Changes' stage while dotnet watch applies the saved edits.</comment>
+  </data>
 </root>
