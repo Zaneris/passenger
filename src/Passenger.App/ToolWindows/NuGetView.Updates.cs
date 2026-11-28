@@ -94,7 +94,7 @@ public sealed partial class NuGetView
                     try
                     {
                         FeedVersions answer = await feed.VersionsEachAsync(package.Key, preview, cancel.Token);
-                        List<string> failed = [.. answer.Failed.Select(f => $"{package.Key}: {f.Feed}: {f.Problem}")];
+                        List<string> failed = [.. answer.Failed.Select(f => $"{package.Key}: {f.Feed}: {f.Problem.English}")];
                         InstalledVersion[] at = [.. package.Value.Values.SelectMany(v => v)];
                         if (at.Any(v => v.Version is null))
                         {
@@ -186,7 +186,7 @@ public sealed partial class NuGetView
     {
         string? young = answer.Versions.FirstOrDefault(v => answer.TooNew.ContainsKey(v)
             && byProject.Values.Any(at => at.Any(r => r.Version is { } now && VersionOrder.Instance.Compare(v, now) > 0)));
-        string[] said = [.. new[] { young is null ? null : $"{young} {answer.TooNew[young]}", answer.Chosen.FirstOrDefault() is { } newest ? HeldBack(newest, byProject) : null }
+        string[] said = [.. new[] { young is null ? null : NuGetWords.HeldBackVersion(Words.Verbatim(young), answer.TooNew[young]).English, answer.Chosen.FirstOrDefault() is { } newest ? HeldBack(newest, byProject) : null }
             .OfType<string>()];
         return said.Length == 0 ? null : string.Join("; ", said);
     }
@@ -220,13 +220,13 @@ public sealed partial class NuGetView
                 continue;
             }
             IReadOnlyList<string> offered = row.AvailableVersions;
-            IReadOnlyDictionary<string, string> tooNew = row.TooNew;
+            IReadOnlyDictionary<string, Words> tooNew = row.TooNew;
             try
             {
                 if (offered.Count == 0)
                 {
                     FeedVersions answer = await feed.VersionsEachAsync(id, preview, cancel);
-                    problems.AddRange(answer.Failed.Select(f => $"{id}: {f.Feed}: {f.Problem}"));
+                    problems.AddRange(answer.Failed.Select(f => $"{id}: {f.Feed}: {f.Problem.English}"));
                     offered = answer.Versions;
                     tooNew = answer.TooNew;
                 }

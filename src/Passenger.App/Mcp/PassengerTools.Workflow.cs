@@ -565,8 +565,8 @@ public sealed partial class PassengerTools
             + (advisories.Count > 1 ? $" (and {Plural.Of(advisories.Count - 1, "more advisory", "more advisories")})" : string.Empty);
 
     /// <summary>A deprecated version's word, as the package tools say it: why, what to use instead and its owner's words.</summary>
-    private static string Deprecated(Deprecation deprecation) => deprecation.Why
-        + (deprecation.Instead is { } instead ? $"; use {instead} instead" : string.Empty)
+    private static string Deprecated(Deprecation deprecation) => deprecation.Why.English
+        + (deprecation.Instead is { } instead ? $"; use {instead.English} instead" : string.Empty)
         + (deprecation.Message.Length > 0 ? $"; {deprecation.Message}" : string.Empty);
 
     /// <summary>The feeds that could not say whether a version is vulnerable or deprecated; null where all said.</summary>
@@ -613,7 +613,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<string>? offered = found?.Chosen;
         string at = version ?? offered?.FirstOrDefault()
             ?? (found?.Versions.FirstOrDefault() is { } young
-                ? throw new ArgumentException($"{id} {young} {found.TooNew[young]}, and so is every version of it: name the version to take it")
+                ? throw new ArgumentException($"{id} {young} {found.TooNew[young].English}, and so is every version of it: name the version to take it")
                 : throw new ArgumentException($"{feeds.Name} has no package {id}"));
         AgentCall.Say(null);
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);

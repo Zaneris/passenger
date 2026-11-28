@@ -9,31 +9,32 @@ namespace Passenger.Packages;
 public sealed record Deprecation(IReadOnlyList<string> Reasons, string Message, string? Alternative, string? AlternativeRange)
 {
     /// <summary>Why, in words: each reason once, NuGet's said plainly, another as the feed wrote it.</summary>
-    public string Why =>
-        string.Join(", ", Reasons.Select(Reason).Distinct(StringComparer.OrdinalIgnoreCase)) is { Length: > 0 } why ? why : "no reason given";
+    public Words Why =>
+        Reasons.Select(r => r.Trim()).Where(r => r.Length > 0).DistinctBy(Reason, StringComparer.OrdinalIgnoreCase).Select(Said).ToList() is { Count: > 0 } said
+            ? said.Aggregate(Clauses.Beside) : NuGetWords.NoReasonGiven;
 
     /// <summary>The versions of the package to use instead in words ("2.0.0 or later", "2.1.0", "[2.0.0, 3.0.0)"); null
     /// for any version, or where the owner names no package.</summary>
-    public string? AlternativeVersions => Alternative is null || AlternativeRange is not { Length: > 0 } given || given.Trim() == "*" ? null
+    public Words? AlternativeVersions => Alternative is null || AlternativeRange is not { Length: > 0 } given || given.Trim() == "*" ? null
         : VersionRange.Parse(given) switch
         {
-            { IsExact: true } pinned => pinned.Min,
-            { Floating: false, Min: { } least, MinIncluded: true, Max: null } => $"{least} or later",
-            _ => given.Trim(),
+            { IsExact: true } pinned => Words.Verbatim(pinned.Min ?? string.Empty),
+            { Floating: false, Min: { } least, MinIncluded: true, Max: null } => NuGetWords.VersionOrLater(Words.Verbatim(least)),
+            _ => Words.Verbatim(given.Trim()),
         };
 
     /// <summary>The package to use instead with its versions ("Passenger.Modern", "Passenger.Modern 2.0.0 or later");
     /// null where the owner names none.</summary>
-    public string? Instead => Alternative is not { } id ? null : AlternativeVersions is { } versions ? $"{id} {versions}" : id;
+    public Words? Instead => Alternative is not { } id ? null : AlternativeVersions is { } versions ? NuGetWords.PackageVersions(Words.Verbatim(id), versions) : Words.Verbatim(id);
 
-    private static string Reason(string reason)
-    {
-        string named = reason.Trim();
-        return named.Equals("Legacy", StringComparison.OrdinalIgnoreCase) ? "legacy, no longer maintained"
-            : named.Equals("CriticalBugs", StringComparison.OrdinalIgnoreCase) ? "critical bugs"
-            : named.Equals("Other", StringComparison.OrdinalIgnoreCase) ? "other"
-            : named;
-    }
+    /// <summary>A reason as it is told apart from the others: NuGet's by its English, another as the feed wrote it.</summary>
+    private static string Reason(string named) => Said(named).English;
+
+    private static Words Said(string named) =>
+        named.Equals("Legacy", StringComparison.OrdinalIgnoreCase) ? NuGetWords.ReasonLegacy
+        : named.Equals("CriticalBugs", StringComparison.OrdinalIgnoreCase) ? NuGetWords.ReasonCriticalBugs
+        : named.Equals("Other", StringComparison.OrdinalIgnoreCase) ? NuGetWords.ReasonOther
+        : Words.Verbatim(named);
 
     /// <summary>A registration's deprecation object read; null where there is none, or what is there is no object.</summary>
     internal static Deprecation? Read(JsonElement? deprecation)
@@ -77,7 +78,7 @@ public sealed record Deprecation(IReadOnlyList<string> Reasons, string Message, 
 
 /// <summary>What feeds said of a package's versions being deprecated: those deprecated, by the version as asked, and the
 /// feeds that did not answer, and why.</summary>
-public sealed record FeedDeprecations(IReadOnlyDictionary<string, Deprecation> Deprecated, IReadOnlyList<(string Feed, string Problem)> Failed)
+public sealed record FeedDeprecations(IReadOnlyDictionary<string, Deprecation> Deprecated, IReadOnlyList<(string Feed, Words Problem)> Failed)
 {
     public static FeedDeprecations None { get; } = new(new Dictionary<string, Deprecation>(), []);
 }

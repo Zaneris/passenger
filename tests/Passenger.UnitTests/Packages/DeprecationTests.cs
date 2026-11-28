@@ -24,19 +24,19 @@ public class DeprecationTests
             Dictionary<string, Deprecation> read = Deprecation.OnPage(page, ["1.0", "1.1.0", "1.2.0"]).ToDictionary(d => d.Version, d => d.Deprecation);
             Assert.Equal(["1.0", "1.2.0"], read.Keys.Order());
             Deprecation legacy = read["1.0"];
-            Assert.True(legacy.Why == "legacy, no longer maintained, critical bugs" && legacy.Message == "Kept no more." && legacy.Instead == "Passenger.Modern 2.0.0 or later",
+            Assert.True(legacy.Why.English == "legacy, no longer maintained, critical bugs" && legacy.Message == "Kept no more." && legacy.Instead?.English == "Passenger.Modern 2.0.0 or later",
                 $"1.0.0's deprecation reads as \"{legacy.Why}\", \"{legacy.Message}\", instead {legacy.Instead}");
-            Assert.True(read["1.2.0"] is { Why: "other", Instead: null, Message: "" }, $"1.2.0's deprecation reads as {read["1.2.0"]}");
+            Assert.True(read["1.2.0"] is { Instead: null, Message: "" } other && other.Why.English == "other", $"1.2.0's deprecation reads as {read["1.2.0"]}");
         }),
         ("the package to use instead is said with its versions in words", () => Cases.Each(
         [("*", "Passenger.Modern"), ("[2.0.0, )", "Passenger.Modern 2.0.0 or later"), ("[2.1.0]", "Passenger.Modern 2.1.0"), ("[2.0.0, 3.0.0)", "Passenger.Modern [2.0.0, 3.0.0)")],
-        row => Assert.Equal(row.Item2, new Deprecation(["Legacy"], string.Empty, "Passenger.Modern", row.Item1).Instead))),
+        row => Assert.Equal(row.Item2, new Deprecation(["Legacy"], string.Empty, "Passenger.Modern", row.Item1).Instead?.English))),
         ("a deprecation written otherwise gives what can be read of it", () =>
         {
             Assert.Null(Deprecation.Read(Json("\"yes\"")));
             Deprecation odd = Deprecation.Read(Json("""{ "reasons": "Legacy", "alternatePackage": { "range": "*" } }"""))!;
-            Assert.True(odd is { Why: "no reason given", Alternative: null, Instead: null, AlternativeVersions: null }, $"An odd deprecation reads as {odd}, why {odd.Why}");
-            Assert.Equal("Security, legacy, no longer maintained", Deprecation.Read(Json("""{ "reasons": ["Security", "legacy", "Legacy"] }"""))!.Why);
+            Assert.True(odd is { Alternative: null, Instead: null, AlternativeVersions: null } && odd.Why.English == "no reason given", $"An odd deprecation reads as {odd}, why {odd.Why}");
+            Assert.Equal("Security, legacy, no longer maintained", Deprecation.Read(Json("""{ "reasons": ["Security", "legacy", "Legacy"] }"""))!.Why.English);
         }),
         ("a page by reference may hold only the versions between its lowest and highest", () =>
         {

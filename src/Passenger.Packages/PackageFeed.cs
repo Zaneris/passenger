@@ -16,7 +16,34 @@ public sealed record PackageSummary(string Id, string Version, string Descriptio
 
     /// <summary>Why a newer version than <see cref="Version"/> is not offered: the feeds' minimum publish age holds it back;
     /// null where none is.</summary>
-    public string? HeldBack { get; init; }
+    public Words? HeldBack { get; init; }
+}
+
+/// <summary>Why a feed could not answer, in Passenger's own words: its message their English, so the NuGet window says it
+/// in the person's language and an agent and a log in English.</summary>
+public sealed class FeedUnanswered(Words why, HttpStatusCode? status = null) : HttpRequestException(why.English, null, status), IWordedFailure
+{
+    public Words Why => why;
+
+    /// <summary>Why a feed failed, said in each reader's language: Passenger's own words where it said why, else the
+    /// failure's own message as written.</summary>
+    public static Words Of(Exception failed) => failed is IWordedFailure worded ? worded.Why : Words.Verbatim(failed.Message);
+
+    /// <summary>Several feeds' failures said together, each after its feed's name.</summary>
+    public static Words Joined(IEnumerable<(string Feed, Words Problem)> failed) =>
+        failed.Select(f => NuGetWords.FeedProblem(Words.Verbatim(f.Feed), f.Problem)).Aggregate(Clauses.Then);
+}
+
+/// <summary>A feed that offers no part of the protocol it needs to answer, in Passenger's own words.</summary>
+public sealed class FeedUnserved(Words why) : InvalidOperationException(why.English), IWordedFailure
+{
+    public Words Why => why;
+}
+
+/// <summary>A folder feed whose folder is not there, in Passenger's own words.</summary>
+public sealed class FeedFolderGone(Words why) : DirectoryNotFoundException(why.English), IWordedFailure
+{
+    public Words Why => why;
 }
 
 /// <summary>Where packages are found: a v3 feed (nuget.org's protocol), a v2 feed (OData), or a folder of .nupkg files.</summary>
@@ -84,15 +111,15 @@ public sealed record DependencyGroup(string? Framework, IReadOnlyList<(string Id
 
 /// <summary>What a search of several feeds found: the packages, each once with the feeds that have it; the feeds that
 /// did not answer, and why; and how many packages the package source mapping left out.</summary>
-public sealed record FeedSearch(IReadOnlyList<PackageSummary> Packages, IReadOnlyList<(string Feed, string Problem)> Failed, int Unmapped);
+public sealed record FeedSearch(IReadOnlyList<PackageSummary> Packages, IReadOnlyList<(string Feed, Words Problem)> Failed, int Unmapped);
 
 /// <summary>A package's versions and the feeds that could not answer, so a partial answer stays distinguishable.</summary>
-public sealed record FeedVersions(IReadOnlyList<string> Versions, IReadOnlyList<(string Feed, string Problem)> Failed)
+public sealed record FeedVersions(IReadOnlyList<string> Versions, IReadOnlyList<(string Feed, Words Problem)> Failed)
 {
     /// <summary>The versions too new to be chosen for the person, by version, each with why: published more recently than
     /// the minimum publish age of every feed that has it (nuget.config's <c>minPublishAgeHours</c>), or on a feed that
     /// gives no date where it asks one. Named on its own, such a version is taken.</summary>
-    public IReadOnlyDictionary<string, string> TooNew { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, Words> TooNew { get; init; } = new Dictionary<string, Words>();
 
     /// <summary>The versions that may be chosen for the person, newest first: those not <see cref="TooNew"/>.</summary>
     public IReadOnlyList<string> Chosen => TooNew.Count == 0 ? Versions : [.. Versions.Where(v => !TooNew.ContainsKey(v))];
@@ -102,7 +129,7 @@ public sealed record FeedVersions(IReadOnlyList<string> Versions, IReadOnlyList<
 
     /// <summary>The answer, refused where no feed answered (<see cref="NoneAnswered"/>), saying why each failed.</summary>
     public FeedVersions Answered() =>
-        NoneAnswered ? throw new HttpRequestException(string.Join("; ", Failed.Select(f => $"{f.Feed}: {f.Problem}"))) : this;
+        NoneAnswered ? throw new FeedUnanswered(FeedUnanswered.Joined(Failed)) : this;
 }
 
 /// <summary>The feeds the NuGet window searches at once: All Feeds, or the one chosen. Each is asked in parallel; a
@@ -121,21 +148,21 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
     {
         FeedSearch found = await SearchEachAsync(query, prerelease, cancel);
         return found.Packages.Count == 0 && found.Failed.Count > 0 && found.Failed.Count == feeds.Count
-            ? throw new HttpRequestException(string.Join("; ", found.Failed.Select(f => $"{f.Feed}: {f.Problem}")))
+            ? throw new FeedUnanswered(FeedUnanswered.Joined(found.Failed))
             : found.Packages;
     }
 
     public async Task<FeedSearch> SearchEachAsync(string query, bool prerelease, CancellationToken cancel)
     {
-        (IPackageFeed Feed, IReadOnlyList<PackageSummary>? Found, string? Problem)[] answers = await Task.WhenAll(feeds.Select(async feed =>
+        (IPackageFeed Feed, IReadOnlyList<PackageSummary>? Found, Words? Problem)[] answers = await Task.WhenAll(feeds.Select(async feed =>
         {
             try
             {
-                return (feed, await feed.SearchAsync(query, prerelease, cancel), (string?)null);
+                return (feed, await feed.SearchAsync(query, prerelease, cancel), (Words?)null);
             }
             catch (Exception failed) when (!cancel.IsCancellationRequested && IsFeedFailure(failed))
             {
-                return (feed, (IReadOnlyList<PackageSummary>?)null, failed.Message);
+                return (feed, (IReadOnlyList<PackageSummary>?)null, FeedUnanswered.Of(failed));
             }
         }));
         cancel.ThrowIfCancellationRequested();
@@ -182,8 +209,8 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
     private async Task<PackageSummary> OldEnoughAsync(PackageSummary found, bool prerelease, CancellationToken cancel)
     {
         FeedVersions versions = await VersionsEachAsync(found.Id, prerelease, cancel);
-        return versions.TooNew.TryGetValue(found.Version, out string? why) && versions.Chosen.FirstOrDefault() is { } chosen
-            ? found with { Version = chosen, HeldBack = $"{found.Version} {why}" }
+        return versions.TooNew.TryGetValue(found.Version, out Words? why) && versions.Chosen.FirstOrDefault() is { } chosen
+            ? found with { Version = chosen, HeldBack = NuGetWords.HeldBackVersion(Words.Verbatim(found.Version), why) }
             : found;
     }
 
@@ -199,41 +226,41 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
     public async Task<FeedVersions> VersionsEachAsync(string id, bool prerelease, CancellationToken cancel)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        (IReadOnlyList<string> Found, IReadOnlyDictionary<string, string> Young, string? Problem)[] answers = await Task.WhenAll(feeds.Where(f => allows(f.Name, id)).Select(async feed =>
+        (IReadOnlyList<string> Found, IReadOnlyDictionary<string, Words> Young, Words? Problem)[] answers = await Task.WhenAll(feeds.Where(f => allows(f.Name, id)).Select(async feed =>
         {
             try
             {
                 TimeSpan age = ages?.Invoke(feed.Name, id) ?? TimeSpan.Zero;
                 if (age <= TimeSpan.Zero)
                 {
-                    return (await feed.VersionsAsync(id, prerelease, cancel), (IReadOnlyDictionary<string, string>)new Dictionary<string, string>(), (string?)null);
+                    return (await feed.VersionsAsync(id, prerelease, cancel), (IReadOnlyDictionary<string, Words>)new Dictionary<string, Words>(), (Words?)null);
                 }
                 IReadOnlyList<(string Version, DateTimeOffset? Published)> dated = await feed.PublishedAsync(id, prerelease, cancel);
-                Dictionary<string, string> young = new(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, Words> young = new(StringComparer.OrdinalIgnoreCase);
                 foreach ((string version, DateTimeOffset? published) in dated)
                 {
                     if (published is not { } at)
                     {
-                        young[version] = $"has no publish date on {feed.Name}, which its minimum publish age of {Durations.Said(age)} needs";
+                        young[version] = NuGetWords.NoPublishDate(Words.Verbatim(feed.Name), Durations.Words(age));
                     }
                     else if (now - at < age)
                     {
-                        young[version] = $"was published {Durations.Said(now - at)} ago, within {feed.Name}'s minimum publish age of {Durations.Said(age)}";
+                        young[version] = NuGetWords.PublishedWithinAge(Durations.Words(now - at), Words.Verbatim(feed.Name), Durations.Words(age));
                     }
                 }
-                return ([.. dated.Select(d => d.Version)], young, (string?)null);
+                return ([.. dated.Select(d => d.Version)], young, (Words?)null);
             }
             catch (Exception failed) when (!cancel.IsCancellationRequested && IsFeedFailure(failed))
             {
-                return ((IReadOnlyList<string>)[], new Dictionary<string, string>(), failed.Message);
+                return ((IReadOnlyList<string>)[], new Dictionary<string, Words>(), FeedUnanswered.Of(failed));
             }
         }));
         IPackageFeed[] asked = [.. feeds.Where(f => allows(f.Name, id))];
         string[] versions = [.. answers.SelectMany(a => a.Found).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(v => v, VersionOrder.Instance)];
-        Dictionary<string, string> tooNew = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, Words> tooNew = new(StringComparer.OrdinalIgnoreCase);
         foreach (string version in versions)
         {
-            string?[] why = [.. answers.Where(a => a.Found.Contains(version, StringComparer.OrdinalIgnoreCase)).Select(a => a.Young.GetValueOrDefault(version))];
+            Words?[] why = [.. answers.Where(a => a.Found.Contains(version, StringComparer.OrdinalIgnoreCase)).Select(a => a.Young.GetValueOrDefault(version))];
             if (why.All(w => w is not null))
             {
                 tooNew[version] = why[0]!;
@@ -271,15 +298,15 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
     public async Task<FeedDeprecations> DeprecationsEachAsync(string id, IReadOnlyCollection<string> versions, CancellationToken cancel)
     {
         IPackageFeed[] asked = [.. feeds.Where(f => allows(f.Name, id))];
-        (IReadOnlyDictionary<string, Deprecation> Found, string? Problem)[] answers = await Task.WhenAll(asked.Select(async feed =>
+        (IReadOnlyDictionary<string, Deprecation> Found, Words? Problem)[] answers = await Task.WhenAll(asked.Select(async feed =>
         {
             try
             {
-                return (await feed.DeprecationsAsync(id, versions, cancel), (string?)null);
+                return (await feed.DeprecationsAsync(id, versions, cancel), (Words?)null);
             }
             catch (Exception failed) when (!cancel.IsCancellationRequested && IsFeedFailure(failed))
             {
-                return (FeedDeprecations.None.Deprecated, failed.Message);
+                return (FeedDeprecations.None.Deprecated, FeedUnanswered.Of(failed));
             }
         }));
         Dictionary<string, Deprecation> merged = new(StringComparer.OrdinalIgnoreCase);
@@ -336,14 +363,14 @@ public sealed class FeedClient
     public CredentialProviders Providers { get; init; } = CredentialProviders.Default;
 
     /// <summary>Why the credentials NuGet gives the feed by its name are not sent to it (<see cref="FeedSource.Withheld"/>).</summary>
-    public string? Withheld { get; init; }
+    public Words? Withheld { get; init; }
 
     /// <summary>A GET of one of the feed's URLs, answered (whatever its status) once credentials have been tried.</summary>
     public async Task<HttpResponseMessage> GetAsync(Uri url, CancellationToken cancel)
     {
         if (url.Scheme == Uri.UriSchemeHttp && !AllowInsecure)
         {
-            throw new HttpRequestException($"{Name} is reached over HTTP, which NuGet uses only with allowInsecureConnections set for it");
+            throw new FeedUnanswered(NuGetWords.OverHttp(Words.Verbatim(Name)));
         }
         bool own = string.Equals(url.GetLeftPart(UriPartial.Authority), Index.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase);
         FeedCredentials? sent = own ? Volatile.Read(ref credentials) : null;
@@ -356,25 +383,25 @@ public sealed class FeedClient
         // A URL off the feed's host comes from the feed's own answers, which may name any host: never one to give credentials.
         if (!own)
         {
-            throw new HttpRequestException($"{url.Authority}, where {Name} sent Passenger, asks for credentials (401 Unauthorized); {Name}'s go only to {Index.Authority}",
-                null, HttpStatusCode.Unauthorized);
+            throw new FeedUnanswered(NuGetWords.CredentialsElsewhere(Words.Verbatim(url.Authority), Words.Verbatim(Name), Words.Verbatim(Index.Authority)),
+                HttpStatusCode.Unauthorized);
         }
         FeedCredentials? retry = Volatile.Read(ref credentials);
         if (retry is null || retry == sent)
         {
             if (configured)
             {
-                throw new HttpRequestException($"{Name} refused the credentials its nuget.config gives (401 Unauthorized)", null, HttpStatusCode.Unauthorized);
+                throw new FeedUnanswered(NuGetWords.ConfiguredRefused(Words.Verbatim(Name)), HttpStatusCode.Unauthorized);
             }
             retry = await Providers.GetAsync(Index, isRetry: sent is not null, cancel)
-                ?? throw new HttpRequestException($"{Name} needs credentials (401 Unauthorized): {Withheld ?? "none in its nuget.config"}, and no credential provider gave any", null, HttpStatusCode.Unauthorized);
+                ?? throw new FeedUnanswered(NuGetWords.NeedsCredentials(Words.Verbatim(Name), Withheld ?? NuGetWords.NoneInConfig), HttpStatusCode.Unauthorized);
             Volatile.Write(ref credentials, retry);
         }
         response = await SendAsync(url, retry, cancel);
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
             response.Dispose();
-            throw new HttpRequestException($"{Name} refused the credentials given for it (401 Unauthorized)", null, HttpStatusCode.Unauthorized);
+            throw new FeedUnanswered(NuGetWords.GivenRefused(Words.Verbatim(Name)), HttpStatusCode.Unauthorized);
         }
         return response;
     }
@@ -436,7 +463,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
 
     public async Task<IReadOnlyList<PackageSummary>> SearchAsync(string query, bool prerelease, CancellationToken cancel)
     {
-        Uri search = (await ServicesAsync(cancel)).Search ?? throw new InvalidOperationException($"{Name} offers no search");
+        Uri search = (await ServicesAsync(cancel)).Search ?? throw new FeedUnserved(NuGetWords.NoSearch(Words.Verbatim(Name)));
         Uri url = new($"{search}?q={Uri.EscapeDataString(query)}&take=30&prerelease={(prerelease ? "true" : "false")}&semVerLevel=2.0.0");
         SearchResponse? found = await client.GetJsonAsync<SearchResponse>(url, Json, cancel);
         return [.. (found?.Data ?? []).Select(p => new PackageSummary(p.Id, p.Version, p.Description ?? string.Empty, Authors(p.Authors), p.TotalDownloads ?? 0) { Feeds = [Name] })];
@@ -470,7 +497,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
         }
         else
         {
-            throw new InvalidOperationException($"{Name} offers neither registrations nor a flat container");
+            throw new FeedUnserved(NuGetWords.NoRegistrations(Words.Verbatim(Name)));
         }
         return [.. versions.Where(v => prerelease || !VersionOrder.IsPrerelease(v.Version)).OrderByDescending(v => v.Version, VersionOrder.Instance)];
     }
@@ -550,7 +577,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
         IReadOnlyList<(string, Deprecation)>[] pages = await Task.WhenAll(referenced.Select(async at =>
         {
             using JsonDocument page = await client.GetJsonAsync<JsonDocument>(at, Json, cancel)
-                ?? throw new HttpRequestException($"{Name} lists a registration page at {at} that is not there (404 Not Found)", null, HttpStatusCode.NotFound);
+                ?? throw new FeedUnanswered(NuGetWords.PageMissing(Words.Verbatim(Name), Words.Verbatim(at.ToString())), HttpStatusCode.NotFound);
             return (IReadOnlyList<(string, Deprecation)>)[.. Deprecation.OnPage(page.RootElement, versions)];
         }));
         Dictionary<string, Deprecation> found = new(StringComparer.OrdinalIgnoreCase);
@@ -585,8 +612,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
     }
 
     /// <summary>A vulnerability resource the feed lists that it does not serve.</summary>
-    private HttpRequestException Missing(Uri at) =>
-        new($"{Name} lists vulnerability data at {at} that is not there (404 Not Found)", null, HttpStatusCode.NotFound);
+    private FeedUnanswered Missing(Uri at) => new(NuGetWords.VulnerabilitiesMissing(Words.Verbatim(Name), Words.Verbatim(at.ToString())), HttpStatusCode.NotFound);
 
     private static string Authors(JsonElement? authors) => authors switch
     {
@@ -602,7 +628,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
             return known;
         }
         ServiceIndex index = await client.GetJsonAsync<ServiceIndex>(client.Index, Json, cancel)
-            ?? throw new InvalidOperationException($"{Name} has no service index at {client.Index}");
+            ?? throw new FeedUnserved(NuGetWords.NoServiceIndex(Words.Verbatim(Name), Words.Verbatim(client.Index.ToString())));
         string? Find(params string[] types) => types.Select(type => index.Resources?.FirstOrDefault(r => r.Type == type)?.Id).FirstOrDefault(id => id is not null);
         Uri? Folder(string? found) => found is null ? null : new Uri(found.EndsWith('/') ? found : found + "/");
         // 3.6.0 is the hive with packages of SemVer 2 versions, which the earlier ones leave out.
@@ -760,7 +786,7 @@ public sealed class FolderFeed(string folder, string? name = null) : IPackageFee
     {
         if (!Directory.Exists(folder))
         {
-            throw new DirectoryNotFoundException($"{Name} is no folder: {folder} is not there");
+            throw new FeedFolderGone(NuGetWords.NoFolder(Words.Verbatim(Name), Words.Verbatim(folder)));
         }
         IEnumerable<string> files = Directory.EnumerateFiles(folder, "*.nupkg")
             .Concat(Directory.EnumerateDirectories(folder).SelectMany(Directory.EnumerateDirectories).SelectMany(v => Directory.EnumerateFiles(v, "*.nupkg")));

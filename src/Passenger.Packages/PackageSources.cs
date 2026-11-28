@@ -65,7 +65,7 @@ public sealed record FeedSource(string Name, string Source, bool Enabled, string
 
     /// <summary>Why the credentials NuGet gives the feed by its name are not sent to it (<see cref="FeedCredentialHosts"/>);
     /// null where they are, or there are none.</summary>
-    public string? Withheld { get; init; }
+    public Words? Withheld { get; init; }
 }
 
 /// <summary>Where a feed's credentials go: only to the host they were stored for, matched by the feed's URL, never by its
@@ -81,19 +81,19 @@ internal static class FeedCredentialHosts
     /// <summary>Why a feed at <paramref name="source"/> is not sent the credentials NuGet gives it by its name, from the
     /// environment where <paramref name="fromEnvironment"/>, else from the first of <paramref name="files"/> (NuGet's order)
     /// holding them; null where they go to it.</summary>
-    public static string? Withholds(string feed, string source, IReadOnlyList<ConfigFile> files, bool fromEnvironment)
+    public static Words? Withholds(string feed, string source, IReadOnlyList<ConfigFile> files, bool fromEnvironment)
     {
         int holding = fromEnvironment ? -1 : IndexOf(files, f => f.Credentialed.Any(name => NuGetConfigNames.SameKey(name, feed)));
-        string holder = fromEnvironment ? $"the {Variable}{feed} variable" : holding < 0 ? "no nuget.config" : files[holding].Path;
+        Words holder = fromEnvironment ? NuGetWords.VariableHolds(Words.Verbatim(Variable + feed)) : holding < 0 ? NuGetWords.NoNuGetConfig : Words.Verbatim(files[holding].Path);
         IEnumerable<ConfigFile> scope = fromEnvironment ? files.Where(f => f.Place is ConfigPlace.User or ConfigPlace.Machine)
             : holding < 0 ? [] : files.Skip(holding);
         string? stored = scope.Select(f => f.ValueOf(feed)).FirstOrDefault(value => value is not null);
         if (stored is null)
         {
-            return $"{feed}'s credentials in {holder} are for no URL: {(fromEnvironment ? "the person's own nuget.config gives" : "neither that file nor one after it gives")} {feed} one, so they go to none";
+            return NuGetWords.CredentialsForNoUrl(Words.Verbatim(feed), holder, fromEnvironment ? "person" : "file");
         }
         return Origin(stored) is { } kept && Origin(source) is { } asked && kept.Equals(asked, StringComparison.OrdinalIgnoreCase) ? null
-            : $"{feed}'s credentials in {holder} are for {Origin(stored) ?? stored}, not {Origin(source) ?? source}, where a nuget.config nearer the folder points {feed}";
+            : NuGetWords.CredentialsForAnother(Words.Verbatim(feed), holder, Words.Verbatim(Origin(stored) ?? stored), Words.Verbatim(Origin(source) ?? source));
     }
 
     /// <summary>A URL's scheme and host (with its port), or null for one that is no absolute URL.</summary>
@@ -208,7 +208,7 @@ public sealed class PackageSourceSet
             PackageSourceProvider provider = new(settings);
             foreach (PackageSource source in provider.LoadPackageSources())
             {
-                (FeedCredentials? credentials, string? withheld) = Credentials(source, files);
+                (FeedCredentials? credentials, Words? withheld) = Credentials(source, files);
                 feeds.Add(new FeedSource(source.Name, source.Source, source.IsEnabled,
                     files.FirstOrDefault(f => f.Feeds.Any(feed => feed.Name.Equals(source.Name, StringComparison.OrdinalIgnoreCase)))?.Path,
                     source.ProtocolVersion, source.AllowInsecureConnections, source.DisableTLSCertificateValidation, credentials)
@@ -219,7 +219,7 @@ public sealed class PackageSourceSet
             }
             foreach (PackageSource source in provider.LoadAuditSources())
             {
-                (FeedCredentials? credentials, string? withheld) = Credentials(source, files);
+                (FeedCredentials? credentials, Words? withheld) = Credentials(source, files);
                 audits.Add(new FeedSource(source.Name, source.Source, true, null, source.ProtocolVersion, source.AllowInsecureConnections,
                     source.DisableTLSCertificateValidation, credentials) { Withheld = withheld });
             }
@@ -249,7 +249,7 @@ public sealed class PackageSourceSet
 
     /// <summary>A feed's credentials as NuGet would send them, where they are for its host (<see cref="FeedCredentialHosts"/>),
     /// else none and why; a password NuGet keeps encrypted, which only Windows can read, is none elsewhere.</summary>
-    private static (FeedCredentials? Credentials, string? Withheld) Credentials(PackageSource source, IReadOnlyList<ConfigFile> files)
+    private static (FeedCredentials? Credentials, Words? Withheld) Credentials(PackageSource source, IReadOnlyList<ConfigFile> files)
     {
         if (source.Credentials is not { } given || !given.IsValid())
         {
