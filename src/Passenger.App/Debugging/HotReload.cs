@@ -257,7 +257,7 @@ public sealed class HotReload
         }
         catch (DapException failed)
         {
-            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.DebuggerCouldNotSay(failed.Reason));
+            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.DebuggerCouldNotSay(failed.Why));
         }
         try
         {
@@ -348,7 +348,7 @@ public sealed class HotReload
         catch (DapException failed)
         {
             await TellAsync(roslyn, HotReloadHandlers.Discard, session);
-            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.DebuggerCouldNotApply(failed.Reason)) { Problems = problems, Took = took.Elapsed };
+            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.DebuggerCouldNotApply(failed.Why)) { Problems = problems, Took = took.Elapsed };
         }
         // A module the runtime took has changed the program, whatever it made of the rest.
         Updated |= applied.Modules.Any(m => m.Applied);

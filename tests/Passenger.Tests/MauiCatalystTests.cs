@@ -302,7 +302,7 @@ public sealed class MauiCatalystTests : McpRig
             window.EditorArea.CodeEditor.GoTo(new TextPosition(Array.FindIndex(File.ReadAllLines(shell), l => l.TrimStart().StartsWith("<ShellContent", StringComparison.Ordinal)), 0));
             Ui.Run(window, AppActions.ToggleBreakpoint);
             LineBreakpoint inShell = window.Debugger.Breakpoints.In(shell).Single();
-            Ui.WaitFor(() => inShell.Status == BreakpointStatus.Invalid && inShell.Message?.Contains("inflator", StringComparison.Ordinal) == true,
+            Ui.WaitFor(() => inShell.Status == BreakpointStatus.Invalid && inShell.Message?.English.Contains("inflator", StringComparison.Ordinal) == true,
                 () => $"AppShell.xaml's breakpoint said not to bind, its page not source-generated; it is {inShell.Status}: {inShell.Message}", Slow);
             Ui.Run(window, AppActions.Resume);
             MauiApp.StopsInXaml(window, xaml, hello, clickMe, Slow);

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
@@ -26,7 +27,7 @@ public partial class ManagedDebugger
     internal const int RecordedValues = 200;
 
     /// <summary>Why a value a recording would run code to read is not read: a getter, a ToString, a debugger view.</summary>
-    internal const string RecordingRunsNoCode = "Not read: a recording runs none of the program's code";
+    internal static Words RecordingRunsNoCode => DebuggerWords.RecordingRunsNoCode;
 
     /// <summary>How long a moment's words give each value, the rest cut.</summary>
     private const int SaidValueLength = 40;
@@ -367,14 +368,14 @@ public partial class ManagedDebugger
 
     /// <summary>A recording's capture, its words its own, after <paramref name="seed"/>'s rows where it has some.</summary>
     private static Capture NewRecordingCapture(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed) =>
-        new(RecordingRunsNoCode, $"Not read: a recording reads {RecordedLevels} level of members below each value", RecordedValues,
+        new(RecordingRunsNoCode.English, $"Not read: a recording reads {RecordedLevels} level of members below each value", RecordedValues,
             $"Not read: a recording reads {Core.Numbers.Said(RecordedValues)} values at each moment", seed);
 
     /// <summary>Rows <paramref name="read"/> adds to <paramref name="rows"/>, read running none of the program's code, then
     /// copied with their members into the capture; the copies' reference, an empty one's where the read failed.</summary>
     private async Task<int> ReadRecordedAsync(Capture capture, List<VariableInfo> rows, Func<Task> read)
     {
-        string? wasOff = EvalStatus.ImplicitOff;
+        Words? wasOff = EvalStatus.ImplicitOff;
         EvalStatus.ImplicitOff = RecordingRunsNoCode;
         Queue<Opening> opening = new();
         try
@@ -580,6 +581,7 @@ public partial class ManagedDebugger
                 EvaluateName = row.EvaluateName,
                 DeclaringType = row.DeclaringType,
                 Value = row.Value,
+                Failure = row.Failure,
                 Type = row.Type,
                 VariablesReference = row.VariablesReference > 0 ? row.VariablesReference + by : row.VariablesReference,
                 PresentationHint = row.PresentationHint,

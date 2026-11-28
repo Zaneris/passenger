@@ -3,8 +3,15 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using Passenger.Core;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
+
+/// <summary>Why a function breakpoint's name does not read as a method C# names, its words kept for the breakpoint's message.</summary>
+internal sealed class FunctionPatternException(Words why) : ArgumentException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>A method a function breakpoint names, as C# writes it: its type (where named, with each generic's arity), its
 /// name, a constructor's .ctor, a static constructor's .cctor, a finalizer's ~Type or Finalize, a generic method's arity,
@@ -23,7 +30,7 @@ internal sealed record FunctionBreakpointPattern(string? TypeName, string Method
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new ArgumentException("Function name cannot be empty.");
+            throw new FunctionPatternException(DebuggerWords.FunctionNameEmpty);
         }
 
         value = value.Trim();
@@ -34,7 +41,7 @@ internal sealed record FunctionBreakpointPattern(string? TypeName, string Method
         {
             if (value[^1] != ')')
             {
-                throw new ArgumentException("The function parameter list is not closed.");
+                throw new FunctionPatternException(DebuggerWords.ParametersNotClosed);
             }
 
             string parameterText = value[(openingParenthesis + 1)..^1];
@@ -64,7 +71,7 @@ internal sealed record FunctionBreakpointPattern(string? TypeName, string Method
         (string? methodName, int? methodArity) = NormalizeNameSegment(method);
         if (methodName.Length == 0)
         {
-            throw new ArgumentException("Function name cannot be empty.");
+            throw new FunctionPatternException(DebuggerWords.FunctionNameEmpty);
         }
 
         return new FunctionBreakpointPattern(typeName, methodName, methodArity, parameters);
@@ -115,7 +122,7 @@ internal sealed record FunctionBreakpointPattern(string? TypeName, string Method
 
         if (value[^1] != '>')
         {
-            throw new ArgumentException($"Generic name '{value}' is not closed.");
+            throw new FunctionPatternException(DebuggerWords.GenericNotClosed(value));
         }
 
         List<string> arguments = SplitTopLevel(value[(genericStart + 1)..^1], ',');
@@ -143,7 +150,7 @@ internal sealed record FunctionBreakpointPattern(string? TypeName, string Method
 
             if (depth < 0)
             {
-                throw new ArgumentException("Unexpected '>'.");
+                throw new FunctionPatternException(DebuggerWords.UnexpectedAngle);
             }
         }
         return -1;
@@ -196,7 +203,7 @@ internal sealed record FunctionBreakpointPattern(string? TypeName, string Method
         result.Add(value[start..]);
         if (result.Any(string.IsNullOrWhiteSpace))
         {
-            throw new ArgumentException("A name or parameter is missing.");
+            throw new FunctionPatternException(DebuggerWords.NameOrParameterMissing);
         }
 
         return result;
@@ -347,7 +354,7 @@ internal abstract record ParameterType
             SkipSpace();
             if (at < text.Length)
             {
-                throw new ArgumentException($"'{text.Trim()}' is not a parameter's type.");
+                throw new FunctionPatternException(DebuggerWords.NotAParameterType(text.Trim()));
             }
         }
 
@@ -366,7 +373,7 @@ internal abstract record ParameterType
                     string rank = text[(open + 1)..(at - 1)];
                     if (rank.Any(c => c != ',' && !char.IsWhiteSpace(c)))
                     {
-                        throw new ArgumentException($"Array type '{text.Trim()}' is not a type and its rank.");
+                        throw new FunctionPatternException(DebuggerWords.NotAnArrayType(text.Trim()));
                     }
                     ranks.Add(rank.Count(c => c == ',') + 1);
                     continue;
@@ -431,11 +438,11 @@ internal abstract record ParameterType
                     at++;
                     break;
                 }
-                throw new ArgumentException($"Tuple type '{text.Trim()}' is not closed.");
+                throw new FunctionPatternException(DebuggerWords.TupleNotClosed(text.Trim()));
             }
             if (elements.Count < 2)
             {
-                throw new ArgumentException($"Tuple type '{text.Trim()}' has fewer than two elements.");
+                throw new FunctionPatternException(DebuggerWords.TupleTooShort(text.Trim()));
             }
             return ValueTuple(elements);
         }
@@ -451,7 +458,7 @@ internal abstract record ParameterType
             SkipSpace();
             if (at >= text.Length || text[at] != '*')
             {
-                throw new ArgumentException($"'{text.Trim()}' is not a parameter's type.");
+                throw new FunctionPatternException(DebuggerWords.NotAParameterType(text.Trim()));
             }
             at++;
             while (at < text.Length && text[at] != '<')
@@ -481,7 +488,7 @@ internal abstract record ParameterType
                 }
                 if (at == start)
                 {
-                    throw new ArgumentException($"'{text.Trim()}' is not a parameter's type.");
+                    throw new FunctionPatternException(DebuggerWords.NotAParameterType(text.Trim()));
                 }
                 string part = text[start..at];
                 SkipSpace();
@@ -511,7 +518,7 @@ internal abstract record ParameterType
                             at++;
                             break;
                         }
-                        throw new ArgumentException($"Generic type '{text.Trim()}' is not closed.");
+                        throw new FunctionPatternException(DebuggerWords.GenericTypeNotClosed(text.Trim()));
                     }
                 }
                 parts.Add(arity > 0 ? $"{part}`{arity}" : part);

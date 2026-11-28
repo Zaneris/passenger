@@ -48,10 +48,10 @@ public sealed class ExceptionRule(int id, ExceptionRuleRequest request) : IHitBr
     public int HitCount { get; set; }
 
     /// <summary>Why the debugger will not take it as it is (a hit count or condition it cannot read); it never stops.</summary>
-    public string? Refused { get; init; }
+    public Words? Refused { get; init; }
 
     /// <summary>The debugger's word on it since it was set: a condition a hit could not tell.</summary>
-    public string? Message { get; set; }
+    public Words? Message { get; set; }
 
     public string? Condition => Request.Condition;
     public string? HitCondition => Request.HitCondition;
@@ -241,7 +241,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>What a breakpoint asked for before the program is there says: it binds once the program loads its code.</summary>
-    private const string NotProcessed = "Breakpoint has not been processed by the debugger.";
+    private static Words NotProcessed => DebuggerWords.NotProcessed;
 
     /// <summary>Whether a new breakpoint is refused for a condition, hit count or log message that does not read, its message
     /// saying why.</summary>
@@ -638,14 +638,12 @@ public partial class ManagedDebugger
                 }
                 if (!bp.Verified)
                 {
-                    bp.Message = _process is null
-                    ? NotProcessed
-                    : $"No functions matching '{request.Name}' were found.";
+                    bp.Message = _process is null ? NotProcessed : DebuggerWords.NoFunctionMatches(request.Name);
                 }
             }
-            catch (ArgumentException ex)
+            catch (FunctionPatternException unread)
             {
-                bp.Message = ex.Message;
+                bp.Message = unread.Why;
             }
             result.Add(bp);
         }
@@ -1135,12 +1133,12 @@ public partial class ManagedDebugger
             if (letThreadsRun && frameId is int id && _frameReferenceManager.GetFrameInfoById(id) is var (threadId, _) && EvalStatus.Abandoned.ContainsKey(threadId.Value)
                 && _threads.GetValueOrDefault(threadId.Value)?.Thread is { } thread && !await LetAbandonedReturnAsync(thread))
             {
-                return FailedRow(expression.Trim(), $"The evaluation held unfinished on this thread has not returned {Durations.Said(Extensions.EvaluationTimeout)} after every thread was let go, so no other can run on it until it does");
+                return FailedRow(expression.Trim(), DebuggerWords.HeldUnfinishedNotReturned(Durations.Words(Extensions.EvaluationTimeout)));
             }
             VariableInfo value = await Evaluate(expression, frameId, expression.Trim(), implicitly);
             if (EvalStatus.PassedOver.Count > 0)
             {
-                value.PassedOver = $"While it ran with every thread let go, other threads passed over {string.Join(", ", EvalStatus.PassedOver.Distinct())}, which did not stop";
+                value.PassedOver = DebuggerWords.PassedOverWhileRunning(Plural.Listed([.. EvalStatus.PassedOver.Distinct()]));
             }
             if (letThreadsRun)
             {
@@ -1226,7 +1224,7 @@ public partial class ManagedDebugger
 
         if (result.Error is not null)
         {
-            _logger?.Invoke($"Evaluation error: {result.Error}");
+            _logger?.Invoke($"Evaluation error: {result.Error.English}");
             return FailedRow(named, result.Error);
         }
         if (result.Text is { } text)
@@ -1380,7 +1378,7 @@ public partial class ManagedDebugger
         try
         {
             // No code runs to read it once an evaluation past its time was stopped or is held unfinished, until the program runs on.
-            string? why = EvalStatus.ImplicitOff;
+            string? why = EvalStatus.ImplicitOff?.English;
             // Every Message first, as what the person reads; the stack trace, the costliest to make, last.
             foreach (ThrownException each in chain)
             {

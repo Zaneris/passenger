@@ -189,6 +189,19 @@ internal static class Rules
             + "which names a control by its content's text, hears nothing. ShownWords says them into the control as text and "
             + "says them again as the language changes.");
 
+    public static readonly DiagnosticDescriptor UnwordedFailure = new(
+        "PSG0016",
+        "A failure another's answer carries is made with words in one language",
+        "This {0} is made with \"{1}\": throw a worded failure (DebuggerException) with a resource's words, which the answer carries to the window in the person's language",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: false,
+        description: "Where what fails reaches a person through another's answer (the debugger's, whose failures its answer "
+            + "carries as words to the window), an exception made with a message written in the code keeps it in one "
+            + "language: a worded failure (IWordedFailure) keeps its words, which the window says in the person's language and "
+            + "an agent's answer and a log in English. A failure of a call made wrongly (an argument's exception) passes. "
+            + "Turned on folder by folder in .editorconfig as each area's failures take words.");
+
     public static readonly DiagnosticDescriptor KeysUnread = new(
         "PSG9001",
         "A resource keys file is not read",

@@ -240,10 +240,9 @@ public sealed class BreakpointProperties : UserControl
 
     private void CheckHitCount()
     {
-        string? problem = null;
-        bool readable = string.IsNullOrWhiteSpace(hitCount.Text) || HitCondition.TryParse(hitCount.Text, out _, out problem);
-        hitCountProblem.Text = problem;
-        hitCountProblem.IsVisible = !readable;
+        Words? problem = string.IsNullOrWhiteSpace(hitCount.Text) ? null : BreakpointHits.Unreadable(hitCount.Text);
+        ShownWords.Set(hitCountProblem, TextBlock.TextProperty, problem);
+        hitCountProblem.IsVisible = problem is not null;
     }
 
     /// <summary>A snapshot point's fields shown while it takes snapshots, which never stop the program.</summary>
@@ -268,8 +267,9 @@ public sealed class BreakpointProperties : UserControl
 
     private void CheckLog()
     {
-        logProblem.Text = DisplayFormat.Misread(log.Text);
-        logProblem.IsVisible = logProblem.Text is not null;
+        Words? misread = DisplayFormat.Misread(log.Text);
+        ShownWords.Set(logProblem, TextBlock.TextProperty, misread);
+        logProblem.IsVisible = misread is not null;
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

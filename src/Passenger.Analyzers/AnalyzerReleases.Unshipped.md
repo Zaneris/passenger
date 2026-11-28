@@ -20,6 +20,7 @@ PSG0012 | Passenger | Disabled | UnextractedWords
 PSG0013 | Passenger | Warning | WordsComparisons
 PSG0014 | Passenger | Disabled | AgentsWords
 PSG0015 | Passenger | Warning | WordsGivenAsObjects
+PSG0016 | Passenger | Disabled | UnwordedFailures
 PSG9001 | Passenger | Error | ResourceKeys
 PSG9002 | Passenger | Error | StyleClassNames
 PSG9003 | Passenger | Error | WordsResources

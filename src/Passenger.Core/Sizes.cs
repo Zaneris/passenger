@@ -38,6 +38,8 @@ public static class Sizes
 
     private sealed record SaidSize(long Bytes) : ISaid
     {
+        public KeptSaid Keep() => new("size", Bytes);
+
         public string In(UiLanguage language)
         {
             (double shown, string unit) = Measured(Bytes);

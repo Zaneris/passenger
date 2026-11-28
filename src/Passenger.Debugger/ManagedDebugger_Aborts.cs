@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Threading.Channels;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
@@ -16,7 +17,7 @@ public partial class ManagedDebugger
     /// <summary>Why an abort asked now of a thread running an evaluation, the program held, would not take as the thread goes
     /// on: it runs a catch or finally block, whatever it does inside it (a call, a wait, native code); it waits; or it runs
     /// outside the runtime or where the runtime cannot stop it. Null when it would.</summary>
-    private string? WhyNoAbortTakes(ICorDebugThread thread)
+    private Words? WhyNoAbortTakes(ICorDebugThread thread)
     {
         // A handler on any of its frames holds the abort off until it is left, wherever the thread is above it.
         try
@@ -26,26 +27,26 @@ public partial class ManagedDebugger
                 if (frame.TryGetIP(out uint offset, out _) is Cor.S_OK && FindModule(frame.Function.Module) is { } module
                     && module.MetadataReader.InHandler(frame.Function.Token, (int)offset, module.MetadataReader.VersionOf(frame)))
                 {
-                    return "it runs a catch or finally block";
+                    return DebuggerWords.NoAbortInHandler;
                 }
             }
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            return "its frames could not be read";
+            return DebuggerWords.NoAbortFramesUnread;
         }
         if (thread.TryGetUserState(out CorDebugUserState state) is not Cor.S_OK)
         {
-            return "its state could not be read";
+            return DebuggerWords.NoAbortStateUnread;
         }
         if ((state & CorDebugUserState.USER_WAIT_SLEEP_JOIN) != 0)
         {
-            return "it waits";
+            return DebuggerWords.NoAbortWaits;
         }
         // Not at a safe point: in native code (a read of input) below its managed caller, or where no abort is taken yet.
         if ((state & CorDebugUserState.USER_UNSAFE_POINT) != 0 || thread.TryGetActiveFrame(out ICorDebugFrame? leaf) is not Cor.S_OK || leaf is not ICorDebugILFrame)
         {
-            return "it runs outside managed code";
+            return DebuggerWords.NoAbortOutsideManagedCode;
         }
         return null;
     }
@@ -168,7 +169,7 @@ public partial class ManagedDebugger
         try
         {
             await Task.Delay(after > TimeSpan.Zero ? after : TimeSpan.Zero, _ending.Token).ConfigureAwait(false);
-            string? lastWhy = null;
+            Words? lastWhy = null;
             bool asked = false;
             long until = Stopwatch.GetTimestamp() + Extensions.Ticks(Extensions.AbortWait);
             while (Stopwatch.GetTimestamp() < until)
@@ -187,7 +188,7 @@ public partial class ManagedDebugger
                     {
                         return;
                     }
-                    string? why = asked ? null : WhyNoAbortTakes(eval.Thread);
+                    Words? why = asked ? null : WhyNoAbortTakes(eval.Thread);
                     if (!asked && why is null)
                     {
                         _logger?.Invoke($"The evaluation left running on thread {thread} has had its {Durations.Said(Extensions.EvaluationTimeout)} and runs managed code, and is aborted");
@@ -197,7 +198,7 @@ public partial class ManagedDebugger
                     }
                     else if (why is not null && why != lastWhy)
                     {
-                        _logger?.Invoke($"The evaluation left running on thread {thread} has had its {Durations.Said(Extensions.EvaluationTimeout)}, and is not aborted: {why}");
+                        _logger?.Invoke($"The evaluation left running on thread {thread} has had its {Durations.Said(Extensions.EvaluationTimeout)}, and is not aborted: {why.English}");
                         lastWhy = why;
                     }
                     if (heldForLook)

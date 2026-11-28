@@ -159,7 +159,7 @@ public partial class ManagedDebugger
             }
             if (result.Error is not null || result.Value is null)
             {
-                return ($"<error: {ShortError(result.Error)}>", true, null);
+                return ($"<error: {ShortError(result.Error?.English)}>", true, null);
             }
             return await SpecifiedAsync(ResolveCorDebugValue(result.Value));
         }

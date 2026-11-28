@@ -19,8 +19,8 @@ public class BreakpointKindsTests
     public Task A_breakpoint_is_refused_matched_counted_and_tried_alike_in_every_debugger() => Cases.AllAsync(
         ("a condition holding a lambda, a hit count the debugger cannot read and a message it would misread are refused", () =>
         {
-            Assert.Equal(NoLambdas, ManagedDebugger.Unreadable("count > 1 && items.Where((item, at) => at > count).Any()", "==2", null));
-            Assert.Contains("The hit count \"abc\" is not one the debugger can read", ManagedDebugger.Unreadable("count > 1", "abc", null), StringComparison.Ordinal);
+            Assert.Equal(NoLambdas, ManagedDebugger.Unreadable("count > 1 && items.Where((item, at) => at > count).Any()", "==2", null)?.English);
+            Assert.Contains("The hit count \"abc\" is not one the debugger can read", ManagedDebugger.Unreadable("count > 1", "abc", null)?.English, StringComparison.Ordinal);
             Assert.Equal(DisplayFormat.Misread("{{count}}"), ManagedDebugger.Unreadable("count > 1", ">=3", "{{count}}"));
             Assert.Null(ManagedDebugger.Unreadable("count > 1 && name == \"=>\"", ">=3", "\\{count\\} is {count}"));
             return Task.CompletedTask;
@@ -31,8 +31,8 @@ public class BreakpointKindsTests
             string brackets = new string('(', 20_000) + "true" + new string(')', 20_000);
             SmallStack.Run(() =>
             {
-                Assert.Equal("The condition nests deeper than the debugger reads.", ManagedDebugger.Unreadable(holes, null, null));
-                Assert.Equal("The condition nests deeper than the debugger reads.", ManagedDebugger.Unreadable(brackets, "==2", null));
+                Assert.Equal("The condition nests deeper than the debugger reads.", ManagedDebugger.Unreadable(holes, null, null)?.English);
+                Assert.Equal("The condition nests deeper than the debugger reads.", ManagedDebugger.Unreadable(brackets, "==2", null)?.English);
                 Assert.False(CilExpressionCompiler.NamesLinq(holes), "An expression too deep to read was read as naming LINQ");
                 Assert.Equal($"({brackets})", RowExpressions.Operand(brackets));
                 Assert.Empty(WritableTargets.Of(brackets, _ => false));

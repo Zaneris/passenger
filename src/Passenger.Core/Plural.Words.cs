@@ -11,6 +11,8 @@ public static partial class Plural
 
     private sealed record SaidList(Words[] Items, bool Either) : ISaid
     {
+        public KeptSaid Keep() => new(Either ? "either" : "list", Items: [.. Items.Select(i => i.Keep())]);
+
         public string In(UiLanguage language)
         {
             string[] said = [.. Items.Select(i => i.In(language))];

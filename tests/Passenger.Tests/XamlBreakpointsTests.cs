@@ -276,7 +276,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         Ui.TypeToDebugged(window, "paint");
         stop = Stopped(window, "the stop where Width goes over 150");
         AssertAt(stop, CodeBehind, Line(CodeBehind, "Save.Width = 200;"));
-        Assert.DoesNotContain(BreakpointConditions.NotEvaluated(DebugSession.EngineCondition(width)), Console(window), StringComparison.Ordinal);
+        Assert.DoesNotContain($"The condition '{DebugSession.EngineCondition(width)}' could not be evaluated", Console(window), StringComparison.Ordinal);
         Resume(window);
 
         PropertyBreakpoint foreground = Watch(window, "Save", "Foreground");

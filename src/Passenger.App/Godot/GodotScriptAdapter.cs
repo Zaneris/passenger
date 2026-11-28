@@ -98,7 +98,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
 
         public int HitCount { get; set; }
 
-        public string? Message { get; set; }
+        public Words? Message { get; set; }
     }
 
     /// <summary>The adapter of a game over <paramref name="end"/>; <paramref name="terminate"/> ends the game, as a Stop of
@@ -111,11 +111,11 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         Register();
     }
 
-    protected override string Debuggee => "game";
+    protected override Words StopGone => DebuggerWords.GameStopGone;
 
-    protected override string NoInput => $"{game.Name} reads its input from the program that started it";
+    protected override Words NoInput => DebuggerWords.GameReadsNoInput(game.Name);
 
-    protected override string LaunchedName => game.Name;
+    protected override Words InputEnded(Words why) => DebuggerWords.GameTakesNoMoreInput(game.Name, why);
 
     /// <summary>Whether a file is a GDScript file, whose breakpoints this adapter takes.</summary>
     public static bool Takes(string path) => Languages.Language.ForPath(path) == Languages.Language.GDScript;
@@ -123,7 +123,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     private static Task<T> OnUi<T>(Func<Task<T>> work) => UiThread.InvokeAsync(work);
 
     /// <summary>What it answers the session's initialize with.</summary>
-    private static DapCapabilities Answered => Capabilities("Godot's debugger watches no data") with
+    private static DapCapabilities Answered => Capabilities(DebuggerWords.GodotWatchesNoData) with
     {
         SupportsExceptionFilterOptions = true,
         SupportsSetExpression = true,
@@ -312,8 +312,8 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         string? resource = path is null ? null : Passenger.Workspace.GodotResPaths.Of(game.Folder, path);
         if (resource is null)
         {
-            string why = $"Not in the Godot project the game runs ({game.Folder}), whose scripts alone it stops in";
-            return new SetBreakpointsResponse([.. asked.Select(_ => new DapBreakpoint { Verified = false, Reason = BreakpointReasons.Failed, Message = why })]);
+            Words why = DebuggerWords.NotInGodotProject(game.Folder);
+            return new SetBreakpointsResponse([.. asked.Select(_ => new DapBreakpoint { Verified = false, Reason = BreakpointReasons.Failed, MessageWords = why })]);
         }
         string text = await BackgroundWork.Run(() => File.Exists(path) ? File.ReadAllText(path!) : string.Empty);
         List<DapSourceBreakpoint> lines = [.. asked.Where(b => Refused(b) is null && GodotScriptBreakpoints.IsCodeLine(text, b.Line))];
@@ -332,7 +332,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             if (!GodotScriptBreakpoints.IsCodeLine(text, breakpoint.Line))
             {
                 said.Add(new DapBreakpoint { Verified = false, Reason = BreakpointReasons.Failed, Line = breakpoint.Line,
-                    Message = $"Line {breakpoint.Line} has no code of the script's on it, and GDScript stops only at a line with code" });
+                    MessageWords = DebuggerWords.NoScriptCode(breakpoint.Line.ToString(System.Globalization.CultureInfo.InvariantCulture)) });
                 continue;
             }
             (AskedLine? kept, int hits) = matched[next++];
@@ -359,9 +359,9 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     {
         bool on = arguments.Filters?.Contains(ErrorsFilter) == true;
         DapExceptionFilterOptions? options = arguments.FilterOptions?.FirstOrDefault(f => f.FilterId == ErrorsFilter);
-        string? unreadHits = BreakpointHits.Unreadable(options?.HitCondition);
-        string? misread = DisplayFormat.Misread(options?.LogMessage);
-        string? problem = unreadHits ?? misread;
+        Words? unreadHits = BreakpointHits.Unreadable(options?.HitCondition);
+        Words? misread = DisplayFormat.Misread(options?.LogMessage);
+        Words? problem = unreadHits ?? misread;
         // A hit count it cannot read or a message it would misread is said, the errors stopping as if it were not written.
         DapExceptionFilterOptions asked = problem is null ? options ?? new DapExceptionFilterOptions(ErrorsFilter)
             : options! with { HitCondition = unreadHits is null ? options.HitCondition : null, LogMessage = misread is null ? options.LogMessage : null };
@@ -369,7 +369,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             static (_, _) => true, out _);
         errors = on ? matched[0].Kept ?? new AskedErrors(asked) { HitCount = matched[0].Hits } : null;
         await SendAsync(GodotWords.IgnoreErrorBreaks, !on);
-        return new SetExceptionBreakpointsResponse(on ? [new DapBreakpoint { Verified = problem is null, Reason = problem is null ? null : BreakpointReasons.Failed, Message = problem }] : []);
+        return new SetExceptionBreakpointsResponse(on ? [new DapBreakpoint { Verified = problem is null, Reason = problem is null ? null : BreakpointReasons.Failed, MessageWords = problem }] : []);
     }
 
     private ThreadsResponse Threads() =>
@@ -852,7 +852,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         if (stopped.IsError)
         {
-            if (errors is not { } watched || await HitStopsAsync(watched, stopped, "the breakpoint on GDScript errors", () => BreakpointHits.ExceptionReached("GDScript error"), _ => { }))
+            if (errors is not { } watched || await HitStopsAsync(watched, stopped, DebuggerWords.TheBreakpointOnScriptErrors, () => BreakpointHits.ExceptionReached("GDScript error"), _ => { }))
             {
                 Stopped(StopReasons.Exception, stopped.Error, null);
             }
@@ -869,7 +869,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             Stopped(StopReasons.Breakpoint, null, null);
             return;
         }
-        if (await HitStopsAsync(hit, stopped, "the breakpoint", () => BreakpointHits.Reached(top.File, top.Line), told => Told(told, game.PathOf(top.File) ?? top.File, top.Line)))
+        if (await HitStopsAsync(hit, stopped, DebuggerWords.TheBreakpoint, () => BreakpointHits.Reached(top.File, top.Line), told => Told(told, game.PathOf(top.File) ?? top.File, top.Line)))
         {
             Stopped(StopReasons.Breakpoint, null, [hit.Id]);
         }
@@ -878,7 +878,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     /// <summary>Whether a hit of a breakpoint stops the game, tried as every debugger tries one (<see cref="BreakpointHits.StopsAsync"/>),
     /// its condition read as the game's own <c>if</c> reads it and its message read in the stop's frame. Where it does not,
     /// the game goes on.</summary>
-    private async Task<bool> HitStopsAsync(IHitBreakpoint breakpoint, GodotBreak stopped, string named, Func<string> reached, Action<IHitBreakpoint> told)
+    private async Task<bool> HitStopsAsync(IHitBreakpoint breakpoint, GodotBreak stopped, Words named, Func<string> reached, Action<IHitBreakpoint> told)
     {
         if (await BreakpointHits.StopsAsync(breakpoint, new HitReading
         {
@@ -909,7 +909,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (DapException unread)
         {
-            return new ConditionRead(true, unread.Reason);
+            return new ConditionRead(true, unread.Why);
         }
     }
 

@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Languages.CSharp;
 
 namespace Passenger.App.Debugging;
@@ -33,76 +34,85 @@ public static class BreakpointStates
 
     /// <summary>What is said of a breakpoint set on a line no code runs on while nothing is debugged: where the debugger will
     /// move it; null for any other.</summary>
-    public static string? Moves(Breakpoint breakpoint, bool debugging, bool muted, Unrun? unrun) =>
+    public static Words? Moves(Breakpoint breakpoint, bool debugging, bool muted, Unrun? unrun) =>
         unrun is { } none && StateOf(breakpoint, debugging, muted) == "set"
             ? none.Next is int next
-                ? $"{Named(breakpoint)}: no code runs on this line, so it moves to line {next + 1}, the next that may, as the program is debugged"
-                : $"{Named(breakpoint)}: no code runs on this line or after it, so it will not {((breakpoint as CodeBreakpoint)?.Snapshot is null ? "stop the program" : "capture its hits")}"
+                ? DebuggingWords.BreakpointMovesTo(Named(breakpoint), LineNumber(next))
+                : DebuggingWords.BreakpointMovesNowhere(Named(breakpoint), Captures(breakpoint))
             : null;
 
+    /// <summary>A line's number (from zero) as a breakpoint's words write it, from one.</summary>
+    private static Words LineNumber(int line) => Core.Words.Verbatim((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
     /// <summary>A breakpoint's kind as its words begin: a snapshot point, a breakpoint that stops, or a tracepoint.</summary>
-    private static string Named(Breakpoint breakpoint) =>
-        (breakpoint as CodeBreakpoint)?.Snapshot is not null ? "Snapshot point" : breakpoint.Suspend ? "Breakpoint" : "Tracepoint";
+    private static Words Named(Breakpoint breakpoint) =>
+        (breakpoint as CodeBreakpoint)?.Snapshot is not null ? DebuggingWords.KindSnapshotPoint : breakpoint.Suspend ? DebuggingWords.KindBreakpoint : DebuggingWords.KindTracepoint;
+
+    /// <summary>Whether a breakpoint captures its hits (a snapshot point) rather than stopping, as a select of its words reads it.</summary>
+    private static string Captures(Breakpoint breakpoint) => (breakpoint as CodeBreakpoint)?.Snapshot is null ? "stops" : "captures";
 
     /// <summary>What the hover says of a breakpoint, a line each: its kind and state (for one set on a line no code runs on,
     /// where it moves), the debugger's words of it (why it is not bound, or where it stops), then what it carries.</summary>
-    public static IReadOnlyList<string> Words(Breakpoint breakpoint, bool debugging, bool muted, Unrun? unrun = null)
+    public static IReadOnlyList<Words> Words(Breakpoint breakpoint, bool debugging, bool muted, Unrun? unrun = null)
     {
         SnapshotPoint? snapshot = (breakpoint as CodeBreakpoint)?.Snapshot;
-        string kind = (breakpoint is MethodBreakpoint ? "Method " : string.Empty) + (snapshot is not null ? "snapshot point" : breakpoint.Suspend ? "breakpoint" : "tracepoint");
-        kind = char.ToUpperInvariant(kind[0]) + kind[1..];
+        Words kind = breakpoint is MethodBreakpoint
+            ? snapshot is not null ? DebuggingWords.KindMethodSnapshotPoint : breakpoint.Suspend ? DebuggingWords.KindMethodBreakpoint : DebuggingWords.KindMethodTracepoint
+            : Named(breakpoint);
         string state = StateOf(breakpoint, debugging, muted);
-        string does = snapshot is null ? "the program stops" : "each hit is captured as the program goes on";
-        List<string> words = [state switch
+        string captures = Captures(breakpoint);
+        List<Words> words = [state switch
         {
-            "off" => $"{kind}, off: it does not {(snapshot is null ? "stop the program" : "capture its hits")}",
-            "muted" => $"{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{(snapshot is null ? string.Empty : " or captures its hits")}",
+            "off" => DebuggingWords.BreakpointOff(kind, captures),
+            "muted" => DebuggingWords.BreakpointMuted(kind, captures),
             "set" when Moves(breakpoint, debugging, muted, unrun) is { } moves => moves,
-            "set" => $"{kind}: it binds as the program is debugged",
-            "bound" => $"{kind}, bound: {does} here",
-            "pending" => $"{kind}, pending: not bound yet",
-            "not bound" => $"{kind}, not bound: it will not {(snapshot is null ? "stop the program" : "capture its hits")}",
-            _ => $"{kind}, {state}, the nearest line with code: {does} there",
+            "set" => DebuggingWords.BreakpointSet(kind),
+            "bound" => DebuggingWords.BreakpointBound(kind, captures),
+            "pending" => DebuggingWords.BreakpointPending(kind),
+            "not bound" => DebuggingWords.BreakpointNotBound(kind, captures),
+            _ => DebuggingWords.BreakpointMoved(kind, LineNumber(breakpoint is LineBreakpoint { MovedBy: int by } line ? line.Line + by : 0), captures),
         }];
-        if (debugging && !muted && breakpoint.Enabled && breakpoint.Message is { Length: > 0 } why)
+        if (debugging && !muted && breakpoint.Enabled && breakpoint.Message is { IsEmpty: false } why)
         {
-            words.Add(why.TrimEnd('.'));
+            words.Add(why.TrimmedEnd('.'));
         }
         if (breakpoint.Condition is { } condition)
         {
-            words.Add($"Condition: {condition}");
+            words.Add(DebuggingWords.BreakpointCondition(condition));
         }
         if (breakpoint.HitCondition is { } hits)
         {
-            words.Add($"Hit count: {hits}");
+            words.Add(DebuggingWords.BreakpointHitCount(hits));
         }
         if (snapshot is not null)
         {
-            words.Add($"Captures the stack and locals{(snapshot.Expressions.Count > 0 ? $" with {string.Join(", ", snapshot.Expressions)}" : string.Empty)} at each hit and goes on, {Core.Plural.Of(snapshot.Takes, "snapshot")} at most a session");
+            words.Add(snapshot.Expressions.Count > 0
+                ? DebuggingWords.SnapshotCapturesWith(Core.Words.Verbatim(string.Join(", ", snapshot.Expressions)), snapshot.Takes)
+                : DebuggingWords.SnapshotCaptures(snapshot.Takes));
         }
         if (breakpoint.LogMessage is { } message)
         {
-            words.Add($"Logs: {message}");
+            words.Add(DebuggingWords.BreakpointLogs(message));
         }
         else if (!breakpoint.Suspend && snapshot is null)
         {
-            words.Add("Logs \"Breakpoint reached\" and goes on");
+            words.Add(DebuggingWords.BreakpointLogsReached);
         }
         if (breakpoint is CodeBreakpoint { WaitsFor: { } waited })
         {
-            words.Add($"Waits for {waited.Location} to be hit first");
+            words.Add(DebuggingWords.BreakpointWaitsFor(waited.Location));
         }
         if (breakpoint is CodeBreakpoint { Temporary: true })
         {
-            words.Add("Temporary: removed once hit");
+            words.Add(DebuggingWords.BreakpointTemporary);
         }
         return words;
     }
 
     /// <summary>Why a breakpoint will not stop the program, as Problems lists it: the debugger's words, which say how to put it
     /// right; null for one that is bound or may yet bind.</summary>
-    public static string? Problem(Breakpoint breakpoint, bool debugging, bool muted) =>
+    public static Words? Problem(Breakpoint breakpoint, bool debugging, bool muted) =>
         debugging && !muted && breakpoint is { Enabled: true, Status: BreakpointStatus.Invalid }
-            ? $"Breakpoint not bound: {(breakpoint.Message is { Length: > 0 } why ? why.TrimEnd('.') : "the debugger did not say why")}"
+            ? DebuggingWords.BreakpointProblem(breakpoint.Message is { IsEmpty: false } why ? why.TrimmedEnd('.') : DebuggingWords.DebuggerSaidNoWhy)
             : null;
 }

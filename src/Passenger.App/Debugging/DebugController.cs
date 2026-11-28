@@ -866,7 +866,7 @@ public sealed partial class DebugController : IDisposable
             }
             catch (DapException error)
             {
-                Message?.Invoke(this, DebuggingWords.StopNotShown(error.Reason));
+                Message?.Invoke(this, DebuggingWords.StopNotShown(error.Why));
             }
         }
         return true;
@@ -1015,7 +1015,7 @@ public sealed partial class DebugController : IDisposable
             }
             catch (Exception failed) when (failed is DapException or IOException or InvalidOperationException or TimeoutException)
             {
-                throw new RefusedException(Ended(failed is DapException dap ? dap.Reason : RefusedException.Of(failed)));
+                throw new RefusedException(Ended(RefusedException.Of(failed)));
             }
         }, plan.Name, launched: false, hotReloadOn: hotReloadOn, app: app, plan: plan, edits: edits,
             starts: (() => plan.Placed(ChildProcesses.Command(plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment)), process => starter = process),
@@ -1477,7 +1477,7 @@ public sealed partial class DebugController : IDisposable
             reload?.End();
             Words failed = stopped
                 ? launched ? DebuggingWords.DebuggingStopped(name) : DebuggingWords.StoppedAsAttached(name)
-                : DebuggingWords.CouldNotDebug(name, error is DapException dap ? dap.Reason : RefusedException.Of(error));
+                : DebuggingWords.CouldNotDebug(name, RefusedException.Of(error));
             // Its output followed from outside (a container's log) ends with the start, whichever tab is the window's.
             StopFollowing(tab);
             if (disposed || !view.Sessions.Contains(tab))
@@ -1676,7 +1676,7 @@ public sealed partial class DebugController : IDisposable
             {
                 await attaching.CloseAsync();
             }
-            return DebuggingWords.HotReloadUnattached(name, error is DapException dap ? dap.Reason : RefusedException.Of(error));
+            return DebuggingWords.HotReloadUnattached(name, RefusedException.Of(error));
         }
         catch
         {
@@ -2307,7 +2307,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error) when (session == Session && session.State != DebugState.Ended)
         {
-            Message?.Invoke(this, DebuggingWords.CouldNotGoOn(action, error.Reason));
+            Message?.Invoke(this, DebuggingWords.CouldNotGoOn(action, error.Why));
         }
         catch (DapException)
         {
@@ -2337,7 +2337,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, DebuggingWords.SmartStepIntoFailed(error.Reason));
+            Message?.Invoke(this, DebuggingWords.SmartStepIntoFailed(error.Why));
             return;
         }
         if (stop != shown || disposed)
@@ -2497,7 +2497,7 @@ public sealed partial class DebugController : IDisposable
             {
                 if (BreakpointStates.Problem(breakpoint, debugging, Breakpoints.Muted) is { } why)
                 {
-                    problems.Add(new Problem(ProblemSeverity.Warning, why, null, path, new TextPosition(breakpoint.Line, 0), null));
+                    problems.Add(new Problem(ProblemSeverity.Warning, why.English, null, path, new TextPosition(breakpoint.Line, 0), null) { Worded = why });
                 }
             }
         }
@@ -2505,18 +2505,19 @@ public sealed partial class DebugController : IDisposable
         {
             if (breakpoint.Path is { } path && BreakpointStates.Problem(breakpoint, debugging, Breakpoints.Muted) is { } why)
             {
-                problems.Add(new Problem(ProblemSeverity.Warning, $"{why} ({breakpoint.Name})", null, path, new TextPosition(breakpoint.Line, 0), null));
+                Words problem = DebuggingWords.BreakpointProblemOfMethod(why, breakpoint.Name);
+                problems.Add(new Problem(ProblemSeverity.Warning, problem.English, null, path, new TextPosition(breakpoint.Line, 0), null) { Worded = problem });
             }
         }
         return problems;
     }
 
     /// <summary>What the gutter's hover says of the breakpoints on a line (from zero) of a file: each one's state and what it
-    /// carries (<see cref="BreakpointStates"/>); null for a line with none.</summary>
+    /// carries (<see cref="BreakpointStates"/>), in the person's language as the hover opens; null for a line with none.</summary>
     public IReadOnlyList<string>? GutterWords(string path, int line)
     {
         UiThread.Check();
-        List<string> words = [];
+        List<Words> words = [];
         // The open file's parse as its text stands, which tells a line no code runs on.
         Passenger.Languages.CSharp.ParsedText? parsed = editors.Find(path) is { } open && open.Syntax?.Current is { } current && ReferenceEquals(current.Text, open.Text.Snapshot) ? current : null;
         foreach (LineBreakpoint breakpoint in Breakpoints.In(path).Where(b => b.Line == line))
@@ -2525,10 +2526,10 @@ public sealed partial class DebugController : IDisposable
         }
         foreach (MethodBreakpoint breakpoint in Breakpoints.MethodsIn(path).Where(m => m.Line == line))
         {
-            words.Add(breakpoint.Name);
+            words.Add(Words.Verbatim(breakpoint.Name));
             words.AddRange(BreakpointStates.Words(breakpoint, IsDebugging, Breakpoints.Muted));
         }
-        return words.Count == 0 ? null : words;
+        return words.Count == 0 ? null : [.. words.Select(w => w.Shown)];
     }
 
     /// <summary>Makes an open C# file's breakpoints whose lambdas are gone from its text as it stands their lines' own
@@ -2755,14 +2756,14 @@ public sealed partial class DebugController : IDisposable
         int stop = shown;
         CancellationToken gone = stopShown.Token;
         EvaluateResponse? value = null;
-        string? error = null;
+        Words? error = null;
         try
         {
             value = await session.EvaluateAsync(expression, at.Id, QuickContext);
         }
         catch (DapException failed)
         {
-            error = failed.Reason;
+            error = failed.Why;
         }
         if (stop != shown || editor.Document.Snapshot != text)
         {
@@ -2795,15 +2796,15 @@ public sealed partial class DebugController : IDisposable
     /// Value, a data breakpoint), and a value set there shows the value read again, as <paramref name="context"/> reads it,
     /// with what was open still open. One that did not evaluate is its <paramref name="error"/>'s row.</summary>
     private VariablesList HoverValues(DebugSession session, DapStackFrame at, int stop, string expression, EvaluateResponse? value, [IdentifierOf(typeof(EvaluateContexts))] string context = EvaluateContexts.Hover,
-        string? error = null, (string Path, int Line)? pinTo = null)
+        Words? error = null, (string Path, int Line)? pinTo = null)
     {
         VariablesTree tree = new()
         {
             Load = async reference => stop == shown && session.State == DebugState.Paused
                 ? await session.VariablesAsync(reference)
-                : throw new DapException(DapCommands.Variables, "The program has gone on from the stop this value was read at"),
+                : throw new DapException(DapCommands.Variables, DebuggingWords.GoneOnFromStop),
         };
-        tree.Show([value is not null ? Hovered(value) : new VariableNode(expression, error ?? string.Empty, null, 0, 0, VariableRole.Error)]);
+        tree.Show([value is not null ? Hovered(value) : new VariableNode(expression, error?.English ?? string.Empty, null, 0, 0, VariableRole.Error) { Failure = error }]);
         VariablesList list = new(tree) { DataWatch = DataWatchAsync };
         list.EvaluateRequested += (_, request) => IdeErrors.Observe(Evaluate(request.Expression, request.Watch));
         list.DataBreakpointRequested += (_, node) => IdeErrors.Observe(ToggleDataBreakpointAsync(node));
@@ -2820,6 +2821,7 @@ public sealed partial class DebugController : IDisposable
 
         VariableNode Hovered(EvaluateResponse read) => new(expression, read.Result, read.Type, read.VariablesReference, 0, VariableRole.Value)
         {
+            Failure = read.ResultWords?.Said,
             EvaluateName = expression,
             NeedsThreads = VariableNode.SaysNeedsThreads(read.PresentationHint),
             Mark = read.Mark,
@@ -3161,7 +3163,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, DebuggingWords.StopNotShown(error.Reason));
+            Message?.Invoke(this, DebuggingWords.StopNotShown(error.Why));
         }
     }
 
@@ -3416,7 +3418,7 @@ public sealed partial class DebugController : IDisposable
         if (lastResult is { } result && result.Stop == stop)
         {
             VariableNode row = result.Row;
-            rows.Add(new VariableNode(row.Name, row.Value, row.Type, row.Reference, 0, row.Role));
+            rows.Add(new VariableNode(row.Name, row.Value, row.Type, row.Reference, 0, row.Role) { Failure = row.Failure });
         }
         Dictionary<string, string> values = [];
         try
@@ -3446,7 +3448,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            rows.Add(new VariableNode("error", error.Reason, null, 0, 0, VariableRole.Error));
+            rows.Add(new VariableNode("error", error.Reason, null, 0, 0, VariableRole.Error) { Failure = error.Why });
         }
         if (frame == current && stop == shown)
         {
@@ -3665,7 +3667,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException refused)
         {
-            Message?.Invoke(this, Words.Verbatim(refused.Reason));
+            Message?.Invoke(this, refused.Why);
             return;
         }
         if (Session == session && session.State == DebugState.Paused)
@@ -3717,6 +3719,7 @@ public sealed partial class DebugController : IDisposable
             EvaluateResponse value = await session.EvaluateAsync(expression, frame.Id, role == VariableRole.Watch ? EvaluateContexts.Watch : EvaluateContexts.Repl);
             return new VariableNode(expression, value.Result, value.Type, value.VariablesReference, 0, role)
             {
+                Failure = value.ResultWords?.Said,
                 NeedsThreads = VariableNode.SaysNeedsThreads(value.PresentationHint),
                 Mark = value.Mark,
                 MemoryReference = value.MemoryReference,
@@ -3725,7 +3728,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            return new VariableNode(expression, error.Reason, null, 0, 0, role == VariableRole.Watch ? VariableRole.Watch : VariableRole.Error);
+            return new VariableNode(expression, error.Reason, null, 0, 0, role == VariableRole.Watch ? VariableRole.Watch : VariableRole.Error) { Failure = error.Why };
         }
     }
 
@@ -3756,7 +3759,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, DebuggingWords.RunWithThreadsFailed(expression, error.Reason));
+            Message?.Invoke(this, DebuggingWords.RunWithThreadsFailed(expression, error.Why));
             return;
         }
         if (stop != shown)
@@ -3766,7 +3769,7 @@ public sealed partial class DebugController : IDisposable
         tree.Replace(node, VariableNode.RanAgain(node, read));
         if (read.PassedOver is { } passed)
         {
-            Message?.Invoke(this, Words.Verbatim(passed));
+            Message?.Invoke(this, passed.Said);
         }
         await ThreadsRanAsync(session, expression, read);
     }
@@ -3826,10 +3829,10 @@ public sealed partial class DebugController : IDisposable
         UiThread.Check();
         if (node.Captured)
         {
-            return new DataWatchOffer(DataWatchOffer.Set, Refusals.SnapshotValue.Shown);
+            return new DataWatchOffer(DataWatchOffer.Set, Refusals.SnapshotValue);
         }
         DebugSession? session = Session;
-        (DataBreakpointInfoResponse? info, string? whyNot) = await DataInfoAsync(node);
+        (DataBreakpointInfoResponse? info, Words? whyNot) = await DataInfoAsync(node);
         return info?.DataId is { } dataId && session is not null && Breakpoints.FindData(dataId, session) is not null
             ? new DataWatchOffer(DataWatchOffer.Remove, null)
             : new DataWatchOffer(DataWatchOffer.Set, whyNot);
@@ -3843,10 +3846,10 @@ public sealed partial class DebugController : IDisposable
         // Held until the breakpoint is in the store, so a picture taken after the choice shows it.
         using IDisposable held = BackgroundWork.Scope();
         DebugSession? session = Session;
-        (DataBreakpointInfoResponse? info, string? whyNot) = await DataInfoAsync(node);
+        (DataBreakpointInfoResponse? info, Words? whyNot) = await DataInfoAsync(node);
         if (info?.DataId is not { } dataId || session is null)
         {
-            Message?.Invoke(this, DebuggingWords.DataBreakpointNotSet(whyNot ?? string.Empty));
+            Message?.Invoke(this, DebuggingWords.DataBreakpointNotSet(whyNot ?? Words.Verbatim(string.Empty)));
             return;
         }
         if (Breakpoints.FindData(dataId, session) is { } set)
@@ -3858,11 +3861,11 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>What the debugger says of watching a row: its answer, or why it was not asked or could not answer.</summary>
-    private async Task<(DataBreakpointInfoResponse? Info, string? WhyNot)> DataInfoAsync(VariableNode node)
+    private async Task<(DataBreakpointInfoResponse? Info, Words? WhyNot)> DataInfoAsync(VariableNode node)
     {
         if (Session is not { State: DebugState.Paused } session)
         {
-            return (null, (NotPaused() ?? Refusals.NotPaused).Shown);
+            return (null, NotPaused() ?? Refusals.NotPaused);
         }
         if (session.DataBreakpointsUnavailable is { } unavailable)
         {
@@ -3871,16 +3874,16 @@ public sealed partial class DebugController : IDisposable
         // The value the row is a member of, by the reference its members were listed by; a frame's own rows have none.
         if (node.Parent is not { Reference: > 0, Role: not VariableRole.Scope } owner)
         {
-            return (null, Refusals.DataBreakpointNotAMember.Shown);
+            return (null, Refusals.DataBreakpointNotAMember);
         }
         try
         {
             DataBreakpointInfoResponse info = await session.DataBreakpointInfoAsync(owner.Reference, node.Name);
-            return (info, info.DataId is null ? info.Description : null);
+            return (info, info.DataId is null ? info.DescriptionWords?.Said ?? info.Description : null);
         }
         catch (DapException error)
         {
-            return (null, error.Reason);
+            return (null, error.Why);
         }
     }
 
@@ -3900,7 +3903,7 @@ public sealed partial class DebugController : IDisposable
         {
             if (refusalsTold.Add(refused))
             {
-                Message?.Invoke(this, DebuggingWords.DataBreakpointRefused(refused.Location, refused.Message ?? string.Empty));
+                Message?.Invoke(this, DebuggingWords.DataBreakpointRefused(refused.Location, refused.Message ?? Words.Verbatim(string.Empty)));
             }
         }
     }
@@ -3926,7 +3929,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            Message?.Invoke(this, DebuggingWords.CouldNotSet(expression, error.Reason));
+            Message?.Invoke(this, DebuggingWords.CouldNotSet(expression, error.Why));
             set = false;
         }
         await ShowVariables();
@@ -4094,7 +4097,7 @@ public sealed record DebugLaunch(DebugTab Tab, int ProcessId);
 
 /// <summary>What Set Data Breakpoint offers on a row of Variables: its title (Set Data Breakpoint, or Remove Data
 /// Breakpoint on a member watched), and why it cannot be chosen when it cannot.</summary>
-public sealed record DataWatchOffer(string Title, string? WhyNot)
+public sealed record DataWatchOffer(string Title, Words? WhyNot)
 {
     public const string Set = "Set Data Breakpoint";
     public const string Remove = "Remove Data Breakpoint";

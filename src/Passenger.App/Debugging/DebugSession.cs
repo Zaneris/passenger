@@ -35,10 +35,10 @@ public sealed class DebugSession
     private const int ErrorLines = 40;
 
     /// <summary>Why a breakpoint on a line written since the build is not sent: the program has no code of it.</summary>
-    private const string NotBuilt = "Its line was written after the program being debugged was built: restart debugging to build it";
+    private static Words NotBuilt => DebuggingWords.LineNotBuilt;
 
     /// <summary>Why a GDScript breakpoint on a line written since its game loaded the script is not sent.</summary>
-    private const string NotLoaded = "Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it";
+    private static Words NotLoaded => DebuggingWords.LineNotLoaded;
 
     /// <summary>The projects of the program debugged whose code runs in the browser on .NET's WebAssembly runtime (their project
     /// files), and the program's own project, from its plan (<see cref="Run.LaunchPlan.InBrowser"/>): a WebAssembly session
@@ -143,7 +143,7 @@ public sealed class DebugSession
     private readonly TaskCompletionSource ending = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Why a start failed that was stopped (Stop, Detach, the window's close) before it was done.</summary>
-    public const string StoppedStarting = "the session was stopped as it started";
+    public static Words StoppedStarting => DebuggerWords.StoppedStarting;
 
     /// <summary>The debug adapter the app carries, beside it in debugger/, which the helper host runs.</summary>
     public static string AdapterPath => Path.Combine(AppContext.BaseDirectory, "debugger", "Passenger.DebugAdapter.dll");
@@ -369,7 +369,7 @@ public sealed class DebugSession
     public bool BindingErrorStop { get; private set; }
 
     /// <summary>Why the debugger can set no data breakpoint where it runs, or null where it can.</summary>
-    public string? DataBreakpointsUnavailable { get; private set; } = "The debugger has not started";
+    public Words? DataBreakpointsUnavailable { get; private set; } = DebuggingWords.DebuggerNotStarted;
 
     /// <summary>Whether the debugger can move where a paused thread goes on (Set Next Statement): Godot's GDScript one cannot.</summary>
     public bool MovesNextStatement { get; private set; }
@@ -620,7 +620,7 @@ public sealed class DebugSession
                 SupportsRunInTerminalRequest = runInTerminal is not null,
             });
             session.DataBreakpointsUnavailable = capabilities.SupportsDataBreakpoints == true ? null
-                : capabilities.DataBreakpointsUnavailable ?? "The debugger sets no data breakpoints";
+                : capabilities.DataBreakpointsUnavailable?.Said ?? DebuggingWords.NoDataBreakpoints;
             session.MovesNextStatement = capabilities.SupportsGotoTargetsRequest == true;
             session.ReadsMemory = engine == DebugEngine.Managed && capabilities.SupportsReadMemoryRequest == true;
             session.ForcesWhyNot = capabilities.SupportsForcedSteps == true ? null : engine switch
@@ -675,7 +675,7 @@ public sealed class DebugSession
     {
         if (disconnected is not null)
         {
-            throw new InvalidOperationException(StoppedStarting);
+            throw new DebuggerException(StoppedStarting);
         }
     }
 
@@ -1308,7 +1308,7 @@ public sealed class DebugSession
             await SendFunctionBreakpointsAsync();
             if (breakpoints.Muted)
             {
-                breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (string?)null, (int?)null))], breakpoints.In(path));
+                breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
             }
             return;
         }
@@ -1354,12 +1354,12 @@ public sealed class DebugSession
         }
         if (breakpoints.Muted)
         {
-            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (string?)null, (int?)null))], breakpoints.In(path));
+            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
             return;
         }
-        string unbuiltWhy = neverHit ?? (Engine == DebugEngine.GDScript ? NotLoaded : NotBuilt);
+        Words unbuiltWhy = neverHit is null ? Engine == DebugEngine.GDScript ? NotLoaded : NotBuilt : Words.Verbatim(neverHit);
         breakpoints.Report(this, path,
-            [.. response.Breakpoints.Take(built.Count).Select(b => Status(path, b)), .. unbuilt.Select(_ => (BreakpointStatus.Invalid, (string?)unbuiltWhy, (int?)null))],
+            [.. response.Breakpoints.Take(built.Count).Select(b => Status(path, b)), .. unbuilt.Select(_ => (BreakpointStatus.Invalid, (Words?)unbuiltWhy, (int?)null))],
             [.. built.Take(response.Breakpoints.Count), .. unbuilt]);
     }
 
@@ -1373,7 +1373,7 @@ public sealed class DebugSession
         IEnumerable<LineBreakpoint> sending = breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled);
         (MauiXamlPage? page, string? why) = code.Of(path);
         List<(LineBreakpoint Breakpoint, IReadOnlyList<(string Document, int Line)> At)> bound = [];
-        List<(LineBreakpoint Breakpoint, string Why)> unbound = [];
+        List<(LineBreakpoint Breakpoint, Words Why)> unbound = [];
         foreach (LineBreakpoint breakpoint in sending)
         {
             IReadOnlyList<(string Document, int Line)>? at = page is null || text is null ? []
@@ -1389,7 +1389,8 @@ public sealed class DebugSession
             }
             else
             {
-                unbound.Add((breakpoint, why ?? $"Line {breakpoint.Line + 1} of {Path.GetFileName(path)} makes no element and sets no property"));
+                unbound.Add((breakpoint, why is null ? DebuggingWords.XamlLineMakesNothing((breakpoint.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), Path.GetFileName(path))
+                    : Words.Verbatim(why)));
             }
         }
         sent[path] = Signature(path);
@@ -1422,12 +1423,12 @@ public sealed class DebugSession
         generatedSent[path] = documents;
         if (breakpoints.Muted)
         {
-            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (string?)null, (int?)null))], breakpoints.In(path));
+            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
             return;
         }
         List<LineBreakpoint> answeredFor = [.. bound.Select(b => b.Breakpoint).Where(answered.ContainsKey)];
         breakpoints.Report(this, path,
-            [.. answeredFor.Select(b => Status(path, answered[b])), .. unbound.Select(u => (BreakpointStatus.Invalid, (string?)u.Why, (int?)null))],
+            [.. answeredFor.Select(b => Status(path, answered[b])), .. unbound.Select(u => (BreakpointStatus.Invalid, (Words?)u.Why, (int?)null))],
             [.. answeredFor, .. unbound.Select(u => u.Breakpoint)]);
     }
 
@@ -1570,7 +1571,7 @@ public sealed class DebugSession
                 exceptionById[id] = sending[i].Breakpoint;
             }
         }
-        breakpoints.ReportExceptions(this, [.. said.Select(b => (b.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, b.Message))], [.. sending.Select(s => s.Breakpoint)]);
+        breakpoints.ReportExceptions(this, [.. said.Select(b => (b.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, Said(b)))], [.. sending.Select(s => s.Breakpoint)]);
     }
 
     /// <summary>GDScript Errors while it is on and nothing is muted: the one filter of a GDScript session's exception
@@ -1586,7 +1587,7 @@ public sealed class DebugSession
             new SetExceptionBreakpointsArguments(errors is null ? [] : [Godot.GodotScriptAdapter.ErrorsFilter], errors is null ? null
                 : [new DapExceptionFilterOptions(Godot.GodotScriptAdapter.ErrorsFilter, errors.Condition) { HitCondition = errors.HitCondition, LogMessage = errors.LogMessage, Suspend = errors.Suspend }]));
         DapBreakpoint? said = response.Breakpoints is [var first, ..] ? first : null;
-        breakpoints.ReportScriptErrors(this, errors is null || said is null ? BreakpointStatus.Unknown : said.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, said?.Message);
+        breakpoints.ReportScriptErrors(this, errors is null || said is null ? BreakpointStatus.Unknown : said.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, said is null ? null : Said(said));
     }
 
     private void OnExceptionsChanged(object? sender, EventArgs e)
@@ -1615,7 +1616,7 @@ public sealed class DebugSession
         catch (DapException refused)
         {
             // A refusal of the whole request leaves none of them watching, each saying why.
-            breakpoints.ReportData(this, [.. sending.Select(_ => (BreakpointStatus.Invalid, (string?)refused.Reason))], sending);
+            breakpoints.ReportData(this, [.. sending.Select(_ => (BreakpointStatus.Invalid, (Words?)refused.Why))], sending);
             return;
         }
         dataById.Clear();
@@ -1626,7 +1627,7 @@ public sealed class DebugSession
                 dataById[id] = sending[i];
             }
         }
-        breakpoints.ReportData(this, [.. response.Breakpoints.Select(b => (b.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, b.Message))], sending);
+        breakpoints.ReportData(this, [.. response.Breakpoints.Select(b => (b.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, Said(b)))], sending);
     }
 
     private void OnDataChanged(object? sender, EventArgs e)
@@ -1656,11 +1657,11 @@ public sealed class DebugSession
     /// message reading the failure as <c>$bindingError</c>, the method's parameter.</summary>
     private async Task SendFunctionBreakpointsAsync()
     {
-        List<(PropertyBreakpoint, BreakpointStatus, string?)> said = [];
+        List<(PropertyBreakpoint, BreakpointStatus, Words?)> said = [];
         List<PropertyBreakpoint> sending = [];
         foreach (PropertyBreakpoint breakpoint in PropertiesSending())
         {
-            if (breakpoint.HitCondition is { } hits && !HitCondition.TryParse(hits, out _, out string? problem))
+            if (BreakpointHits.Unreadable(breakpoint.HitCondition) is { } problem)
             {
                 said.Add((breakpoint, BreakpointStatus.Invalid, problem));
             }
@@ -1678,7 +1679,7 @@ public sealed class DebugSession
             // None could stop: each says why, and none is sent.
             foreach (IGrouping<string, LineBreakpoint> file in xaml.GroupBy(b => b.Path))
             {
-                breakpoints.Report(this, file.Key, [.. file.Select(_ => (BreakpointStatus.Invalid, (string?)unplaced, (int?)null))], [.. file]);
+                breakpoints.Report(this, file.Key, [.. file.Select(_ => (BreakpointStatus.Invalid, (Words?)Words.Verbatim(unplaced), (int?)null))], [.. file]);
             }
             xaml = [];
         }
@@ -1702,11 +1703,11 @@ public sealed class DebugSession
         {
             foreach (IGrouping<string, LineBreakpoint> file in xaml.GroupBy(b => b.Path))
             {
-                breakpoints.Report(this, file.Key, [.. file.Select(_ => (BreakpointStatus.Invalid, (string?)refused.Reason, (int?)null))], [.. file]);
+                breakpoints.Report(this, file.Key, [.. file.Select(_ => (BreakpointStatus.Invalid, (Words?)refused.Why, (int?)null))], [.. file]);
             }
-            breakpoints.ReportProperties(this, [.. said, .. sending.Select(p => (p, BreakpointStatus.Invalid, (string?)refused.Reason))]);
-            breakpoints.ReportMethods(this, [.. methods.Select(_ => (BreakpointStatus.Invalid, (string?)refused.Reason))], methods);
-            breakpoints.ReportBindingErrors(this, bindingErrors is null ? BreakpointStatus.Unknown : BreakpointStatus.Invalid, bindingErrors is null ? null : refused.Reason);
+            breakpoints.ReportProperties(this, [.. said, .. sending.Select(p => (p, BreakpointStatus.Invalid, (Words?)refused.Why))]);
+            breakpoints.ReportMethods(this, [.. methods.Select(_ => (BreakpointStatus.Invalid, (Words?)refused.Why))], methods);
+            breakpoints.ReportBindingErrors(this, bindingErrors is null ? BreakpointStatus.Unknown : BreakpointStatus.Invalid, bindingErrors is null ? null : refused.Why);
             return;
         }
         propertyById.Clear();
@@ -1717,7 +1718,7 @@ public sealed class DebugSession
             byId.Remove(gone);
         }
         xamlIds.Clear();
-        List<(BreakpointStatus, string?, int?)> xamlSaid = [];
+        List<(BreakpointStatus, Words?, int?)> xamlSaid = [];
         for (int i = 0; i < xaml.Count; i++)
         {
             DapBreakpoint? answer = xamlFrom + i < response.Breakpoints.Count ? response.Breakpoints[xamlFrom + i] : null;
@@ -1728,7 +1729,7 @@ public sealed class DebugSession
             }
             xamlSaid.Add(answer is null ? (BreakpointStatus.Unknown, null, null) : Status(answer) with { Item3 = null });
         }
-        foreach (IGrouping<string, (LineBreakpoint Breakpoint, (BreakpointStatus, string?, int?) Said)> file in xaml.Zip(xamlSaid).GroupBy(p => p.First.Path, p => (p.First, p.Second)))
+        foreach (IGrouping<string, (LineBreakpoint Breakpoint, (BreakpointStatus, Words?, int?) Said)> file in xaml.Zip(xamlSaid).GroupBy(p => p.First.Path, p => (p.First, p.Second)))
         {
             breakpoints.Report(this, file.Key, [.. file.Select(p => p.Said)], [.. file.Select(p => p.Breakpoint)]);
         }
@@ -1739,10 +1740,10 @@ public sealed class DebugSession
             {
                 propertyById[id] = sending[i];
             }
-            said.Add((sending[i], answer.Verified ? BreakpointStatus.Bound : answer.Reason == BreakpointReasons.Failed ? BreakpointStatus.Invalid : BreakpointStatus.Unknown, answer.Message));
+            said.Add((sending[i], answer.Verified ? BreakpointStatus.Bound : answer.Reason == BreakpointReasons.Failed ? BreakpointStatus.Invalid : BreakpointStatus.Unknown, Said(answer)));
         }
         breakpoints.ReportProperties(this, said);
-        List<(BreakpointStatus, string?)> methodsSaid = [];
+        List<(BreakpointStatus, Words?)> methodsSaid = [];
         for (int i = 0; i < methods.Count && sending.Count + i < response.Breakpoints.Count; i++)
         {
             DapBreakpoint answer = response.Breakpoints[sending.Count + i];
@@ -1750,7 +1751,7 @@ public sealed class DebugSession
             {
                 methodById[id] = methods[i];
             }
-            (BreakpointStatus status, string? message, _) = Status(answer);
+            (BreakpointStatus status, Words? message, _) = Status(answer);
             methodsSaid.Add((status, message));
         }
         breakpoints.ReportMethods(this, methodsSaid, methods);
@@ -1782,10 +1783,10 @@ public sealed class DebugSession
     /// to stop, which is no fault of the breakpoint.</summary>
     private void ReportBindingErrors(DapBreakpoint answer) =>
         breakpoints.ReportBindingErrors(this, answer.Verified ? BreakpointStatus.Bound : answer.Reason == BreakpointReasons.Failed ? BreakpointStatus.Invalid : BreakpointStatus.Unknown,
-            answer.Verified || answer.Reason == BreakpointReasons.Failed ? answer.Message : NoInspectedApp);
+            answer.Verified || answer.Reason == BreakpointReasons.Failed ? Said(answer) : NoInspectedApp);
 
     /// <summary>Why XAML Binding Errors has not bound in a program the debugger runs.</summary>
-    private const string NoInspectedApp = "No Avalonia or WPF app has started under the debugger with the Live Visual Tree's inspector, which tells of its failed bindings";
+    private static Words NoInspectedApp => DebuggingWords.NoInspectedApp;
 
     private void OnFunctionsChanged(object? sender, EventArgs e)
     {
@@ -1915,12 +1916,12 @@ public sealed class DebugSession
                 }
                 else if (changed.Breakpoint.Id is int functionId && propertyById.TryGetValue(functionId, out PropertyBreakpoint? property))
                 {
-                    (BreakpointStatus status, string? message, _) = Status(changed.Breakpoint);
+                    (BreakpointStatus status, Words? message, _) = Status(changed.Breakpoint);
                     breakpoints.ReportProperty(this, property, status, message);
                 }
                 else if (changed.Breakpoint.Id is int methodId && methodById.TryGetValue(methodId, out MethodBreakpoint? method))
                 {
-                    (BreakpointStatus status, string? message, _) = Status(changed.Breakpoint);
+                    (BreakpointStatus status, Words? message, _) = Status(changed.Breakpoint);
                     breakpoints.ReportMethod(this, method, status, message);
                 }
                 else if (changed.Breakpoint.Id is int bound && bound == bindingErrorsId)
@@ -1929,12 +1930,12 @@ public sealed class DebugSession
                 }
                 else if (changed.Breakpoint.Id is int dataId && dataById.TryGetValue(dataId, out DataBreakpoint? data))
                 {
-                    (BreakpointStatus status, string? message, _) = Status(changed.Breakpoint);
+                    (BreakpointStatus status, Words? message, _) = Status(changed.Breakpoint);
                     breakpoints.ReportData(this, data, status, message);
                 }
                 else if (changed.Breakpoint.Id is int exceptionId && exceptionById.TryGetValue(exceptionId, out ExceptionBreakpoint? exception))
                 {
-                    (BreakpointStatus status, string? message, _) = Status(changed.Breakpoint);
+                    (BreakpointStatus status, Words? message, _) = Status(changed.Breakpoint);
                     breakpoints.ReportException(this, exception, status, message);
                 }
                 break;
@@ -1993,20 +1994,23 @@ public sealed class DebugSession
         }
     }
 
-    private static (BreakpointStatus, string?, int?) Status(DapBreakpoint breakpoint) =>
-        (breakpoint.Verified ? BreakpointStatus.Bound : breakpoint.Reason == BreakpointReasons.Failed ? BreakpointStatus.Invalid : BreakpointStatus.Unknown, breakpoint.Message, breakpoint.Line - 1);
+    private static (BreakpointStatus, Words?, int?) Status(DapBreakpoint breakpoint) =>
+        (breakpoint.Verified ? BreakpointStatus.Bound : breakpoint.Reason == BreakpointReasons.Failed ? BreakpointStatus.Invalid : BreakpointStatus.Unknown, Said(breakpoint), breakpoint.Line - 1);
+
+    /// <summary>What the debugger said of a breakpoint, in each reader's language where it gave words.</summary>
+    private static Words? Said(DapBreakpoint breakpoint) => breakpoint.MessageWords?.Said ?? breakpoint.Message;
 
     /// <summary>What the debugger said of a file's breakpoint, the line it bound to (the compiler's, in the build) where that
     /// line's code is now, as the editor counts lines.</summary>
-    private (BreakpointStatus, string?, int?) Status(string path, DapBreakpoint breakpoint)
+    private (BreakpointStatus, Words?, int?) Status(string path, DapBreakpoint breakpoint)
     {
-        (BreakpointStatus status, string? message, int? line) = Status(breakpoint);
+        (BreakpointStatus status, Words? message, int? line) = Status(breakpoint);
         // A MAUI XAML breakpoint binds in generated code, whose lines are not the XAML's.
         line = MauiXaml is not null && IsRunTimeXaml(path) ? null : line;
         // A Blazor Web App's client code stops only where its server runs it, which the debugger cannot tell from the browser's.
         if (status != BreakpointStatus.Invalid && Engine == DebugEngine.Managed && BrowserProjectOf(path) is { } client && InBrowser is { } inBrowser)
         {
-            message = Run.LaunchPlan.HitOnlyOnServer(client, inBrowser.Program);
+            message = Words.Verbatim(Run.LaunchPlan.HitOnlyOnServer(client, inBrowser.Program));
         }
         return (status, message, line is int bound and >= 0 ? lines.ToCurrent(path, bound) : null);
     }

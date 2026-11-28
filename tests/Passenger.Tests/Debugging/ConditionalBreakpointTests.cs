@@ -204,7 +204,7 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
             testOutputHelper.WriteLine($"The program was held {snapshot.PausedMilliseconds:F2} ms for a snapshot of {snapshot.Values.Sum(v => v.Value.Count)} values");
         }
         BreakpointEvent limit = await host.WaitForEvent<BreakpointEvent>(e => e.Breakpoint.Id == point && e.Breakpoint.Message is not null);
-        Assert.Equal(BreakpointHits.LimitReached(3), limit.Breakpoint.Message);
+        Assert.Equal(BreakpointHits.LimitReached(3).English, limit.Breakpoint.Message);
         StoppedEvent stop = await host.WaitForStoppedEvent();
         Assert.True(stop.Source?.Path?.EndsWith("HitConditionClass.cs", StringComparison.Ordinal) == true && stop.ReadStopInfo().line == AfterCount,
             $"The program's first stop was at {stop.Source?.Path}:{stop.Line}, where a snapshot point never stops and the breakpoint at Test's fourth call does");
@@ -351,7 +351,7 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         // An unknown name, or a condition that is not a bool, stops rather than going missing unseen.
         int id = response.Breakpoints[0].Id!.Value;
         BreakpointEvent said = await debugProtocolHost.WaitForEvent<BreakpointEvent>(e => e.Breakpoint.Id == id && e.Breakpoint.Message is not null && e.Breakpoint.Verified);
-        Assert.StartsWith(BreakpointConditions.NotEvaluated(condition), said.Breakpoint.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"The condition '{condition}' could not be evaluated", said.Breakpoint.Message, StringComparison.Ordinal);
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         Assert.Equal(LogWritten, stoppedEvent.ReadStopInfo().line);
         Assert.Equal([id], stoppedEvent.HitBreakpointIds);

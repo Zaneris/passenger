@@ -317,7 +317,7 @@ public sealed class McpGodotScriptGameTests : McpRig
         JsonElement doubled = (await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = paused, ["logMessage"] = "{{i}}" }))
             .EnumerateArray().Single(b => b.GetProperty("line").GetInt32() == paused);
         string? refused = doubled.TryGetProperty("message", out JsonElement message) ? message.GetString() : null;
-        Assert.True(refused == DisplayFormat.Misread("{{i}}"), $"The tracepoint writing a brace as {{{{ was taken, to log what it was not meant to, or refused saying something else: {doubled}");
+        Assert.True(refused == DisplayFormat.Misread("{{i}}")?.English, $"The tracepoint writing a brace as {{{{ was taken, to log what it was not meant to, or refused saying something else: {doubled}");
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = paused, ["remove"] = true });
         await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 30 });
         string location = (await Call(client, McpTools.DebugState)).GetProperty("location").GetString()!;

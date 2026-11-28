@@ -628,6 +628,138 @@
     <value>Data breakpoint on {location}: {why}</value>
     <comment>The status bar: the debugger refused a data breakpoint, {why} as it said it.</comment>
   </data>
+  <data name="KindBreakpoint" xml:space="preserve">
+    <value>Breakpoint</value>
+    <comment>A breakpoint that stops the program, as its hover's first line begins.</comment>
+  </data>
+  <data name="KindTracepoint" xml:space="preserve">
+    <value>Tracepoint</value>
+    <comment>A breakpoint that logs and goes on, as its hover's first line begins.</comment>
+  </data>
+  <data name="KindSnapshotPoint" xml:space="preserve">
+    <value>Snapshot point</value>
+    <comment>A snapshot point, as its hover's first line begins.</comment>
+  </data>
+  <data name="KindMethodBreakpoint" xml:space="preserve">
+    <value>Method breakpoint</value>
+    <comment>A method breakpoint that stops the program, as its hover's first line begins.</comment>
+  </data>
+  <data name="KindMethodTracepoint" xml:space="preserve">
+    <value>Method tracepoint</value>
+    <comment>A method breakpoint that logs and goes on, as its hover's first line begins.</comment>
+  </data>
+  <data name="KindMethodSnapshotPoint" xml:space="preserve">
+    <value>Method snapshot point</value>
+    <comment>A method breakpoint taking snapshots, as its hover's first line begins.</comment>
+  </data>
+  <data name="BreakpointOff" xml:space="preserve">
+    <value>{kind}, off: it does not {does, select, captures {capture its hits} other {stop the program}}</value>
+    <comment>A breakpoint's hover: it is off; {kind} is KindBreakpoint, KindTracepoint and the like, {does} captures for a snapshot point.</comment>
+  </data>
+  <data name="BreakpointMuted" xml:space="preserve">
+    <value>{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{does, select, captures { or captures its hits} other {}}</value>
+    <comment>A breakpoint's hover: Run › Mute Breakpoints is on; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</comment>
+  </data>
+  <data name="BreakpointSet" xml:space="preserve">
+    <value>{kind}: it binds as the program is debugged</value>
+    <comment>A breakpoint's hover while nothing is debugged; {kind} is KindBreakpoint and the like.</comment>
+  </data>
+  <data name="BreakpointBound" xml:space="preserve">
+    <value>{kind}, bound: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} here</value>
+    <comment>A breakpoint's hover: the debugger bound it at its line; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</comment>
+  </data>
+  <data name="BreakpointPending" xml:space="preserve">
+    <value>{kind}, pending: not bound yet</value>
+    <comment>A breakpoint's hover: the debugger has not bound it yet; {kind} is KindBreakpoint and the like.</comment>
+  </data>
+  <data name="BreakpointNotBound" xml:space="preserve">
+    <value>{kind}, not bound: it will not {does, select, captures {capture its hits} other {stop the program}}</value>
+    <comment>A breakpoint's hover: the debugger could not bind it, its words why on the next line; {kind} is KindBreakpoint and the like.</comment>
+  </data>
+  <data name="BreakpointMoved" xml:space="preserve">
+    <value>{kind}, moved to line {line}, the nearest line with code: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} there</value>
+    <comment>A breakpoint's hover: the debugger bound it at the nearest line with code; {kind} is KindBreakpoint and the like.</comment>
+  </data>
+  <data name="BreakpointMovesTo" xml:space="preserve">
+    <value>{kind}: no code runs on this line, so it moves to line {line}, the next that may, as the program is debugged</value>
+    <comment>A breakpoint's hover while nothing is debugged, on a C# line no code runs on; {kind} is KindBreakpoint, KindTracepoint or KindSnapshotPoint.</comment>
+  </data>
+  <data name="BreakpointMovesNowhere" xml:space="preserve">
+    <value>{kind}: no code runs on this line or after it, so it will not {does, select, captures {capture its hits} other {stop the program}}</value>
+    <comment>A breakpoint's hover while nothing is debugged, on a C# line with no code on or after it; {kind} is KindBreakpoint, KindTracepoint or KindSnapshotPoint.</comment>
+  </data>
+  <data name="BreakpointCondition" xml:space="preserve">
+    <value>Condition: {condition}</value>
+    <comment>A breakpoint's hover: its condition, as written.</comment>
+  </data>
+  <data name="BreakpointHitCount" xml:space="preserve">
+    <value>Hit count: {hits}</value>
+    <comment>A breakpoint's hover: its hit count, as written.</comment>
+  </data>
+  <data name="SnapshotCapturesWith" xml:space="preserve">
+    <value>Captures the stack and locals with {expressions} at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</value>
+    <comment>A snapshot point's hover: what it captures, its own expressions as written, and how many times.</comment>
+  </data>
+  <data name="SnapshotCaptures" xml:space="preserve">
+    <value>Captures the stack and locals at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</value>
+    <comment>A snapshot point's hover: what it captures and how many times.</comment>
+  </data>
+  <data name="BreakpointLogs" xml:space="preserve">
+    <value>Logs: {message}</value>
+    <comment>A breakpoint's hover: the message it logs, as written.</comment>
+  </data>
+  <data name="BreakpointLogsReached" xml:space="preserve">
+    <value>Logs "Breakpoint reached" and goes on</value>
+    <comment>A tracepoint's hover: it has no message of its own; Breakpoint reached is the console's English, as it logs it.</comment>
+  </data>
+  <data name="BreakpointWaitsFor" xml:space="preserve">
+    <value>Waits for {location} to be hit first</value>
+    <comment>A breakpoint's hover: the one it waits for, by its file and line or method.</comment>
+  </data>
+  <data name="BreakpointTemporary" xml:space="preserve">
+    <value>Temporary: removed once hit</value>
+    <comment>A temporary breakpoint's hover.</comment>
+  </data>
+  <data name="BreakpointProblem" xml:space="preserve">
+    <value>Breakpoint not bound: {why}</value>
+    <comment>Problems' Breakpoints: a breakpoint the debugger could not bind; {why} the debugger's words, saying how to put it right.</comment>
+  </data>
+  <data name="BreakpointProblemOfMethod" xml:space="preserve">
+    <value>{problem} ({method})</value>
+    <comment>Problems' Breakpoints: a method breakpoint's line, {problem} BreakpointProblem, {method} its name as written.</comment>
+  </data>
+  <data name="DebuggerSaidNoWhy" xml:space="preserve">
+    <value>the debugger did not say why</value>
+    <comment>Problems' Breakpoints: why a breakpoint was not bound, where the debugger gave no words.</comment>
+  </data>
+  <data name="GoneOnFromStop" xml:space="preserve">
+    <value>The program has gone on from the stop this value was read at</value>
+    <comment>A hover card's row opened after the program went on from the stop its value was read at.</comment>
+  </data>
+  <data name="DebuggerNotStarted" xml:space="preserve">
+    <value>The debugger has not started</value>
+    <comment>Why Set Data Breakpoint is greyed: the debugger has not said yet whether it sets data breakpoints.</comment>
+  </data>
+  <data name="NoDataBreakpoints" xml:space="preserve">
+    <value>The debugger sets no data breakpoints</value>
+    <comment>Why Set Data Breakpoint is greyed: the debugger gave no reason of its own.</comment>
+  </data>
+  <data name="LineNotBuilt" xml:space="preserve">
+    <value>Its line was written after the program being debugged was built: restart debugging to build it</value>
+    <comment>Why a breakpoint will not be hit: its line is newer than the program's build.</comment>
+  </data>
+  <data name="LineNotLoaded" xml:space="preserve">
+    <value>Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it</value>
+    <comment>Why a GDScript breakpoint will not be hit: its line is newer than the script the game loaded.</comment>
+  </data>
+  <data name="NoInspectedApp" xml:space="preserve">
+    <value>No Avalonia or WPF app has started under the debugger with the Live Visual Tree's inspector, which tells of its failed bindings</value>
+    <comment>Why XAML Binding Errors is not bound yet: no app it can stop in has started.</comment>
+  </data>
+  <data name="XamlLineMakesNothing" xml:space="preserve">
+    <value>Line {line} of {file} makes no element and sets no property</value>
+    <comment>Why a XAML breakpoint will not be hit: its line has no element or property; {line} its number, {file} the file's name.</comment>
+  </data>
   <data name="CouldNotSet" xml:space="preserve">
     <value>Could not set {expression}: {why}</value>
     <comment>The status bar: a value could not be set, {why} as the debugger said it.</comment>

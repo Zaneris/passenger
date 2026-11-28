@@ -13,14 +13,14 @@ internal sealed class CilExpressionEvaluator(RuntimeAssemblyPrimitiveTypeClasses
 
     internal async Task<ulong> MemoryAddressAsync(string expression, CompiledExpressionEvaluationContext context)
     {
-        CompiledEvaluationMethod? compiled = _compiler.TryCompile(expression, context, out string? error);
+        CompiledEvaluationMethod? compiled = _compiler.TryCompile(expression, context, out Passenger.Core.Words? error);
         if (compiled is null)
         {
-            throw new InvalidOperationException(error ?? "The address expression could not be compiled");
+            throw new DebuggerException(error ?? DebuggerWords.AddressNotCompiled);
         }
         Lazy<DelegateMaterializerAssembly> delegates = new(() => _compiler.GetDelegateMaterializer(context));
         CilInterpretationResult result = await _interpreter.InterpretAsync(compiled, context, delegates, addressOnly: true);
-        return result.Address is > 0 ? result.Address.Value : throw new InvalidOperationException("The address expression resolved to null");
+        return result.Address is > 0 ? result.Address.Value : throw new DebuggerException(DebuggerWords.AddressNull);
     }
 
     internal async Task<EvaluationResult> Evaluate(string expression, CompiledExpressionEvaluationContext context)
@@ -44,14 +44,14 @@ internal sealed class CilExpressionEvaluator(RuntimeAssemblyPrimitiveTypeClasses
                 ICorDebugHandleValue handle = handles.CreateOwnedHandle(returned);
                 return new EvaluationResult { Value = handle, OwnedResultHandle = handles.DetachIfOwned(handle) };
             }
-            CompiledEvaluationMethod? compiled = _compiler.TryCompile(expression, context, out string? error, out _, out ImmutableArray<string> missing);
+            CompiledEvaluationMethod? compiled = _compiler.TryCompile(expression, context, out Passenger.Core.Words? error, out _, out ImmutableArray<string> missing);
             if (compiled is null && missing.Length > 0 && await LoadAsync(missing, context))
             {
                 compiled = _compiler.TryCompile(expression, context, out error);
             }
             if (compiled is null)
             {
-                return new EvaluationResult { Error = $"error: {error}" };
+                return new EvaluationResult { Error = DebuggerWords.EvaluationError(error ?? DebuggerWords.Failed) };
             }
 
             Lazy<DelegateMaterializerAssembly> delegateMaterializer = new Lazy<DelegateMaterializerAssembly>(() => _compiler.GetDelegateMaterializer(context));
@@ -66,7 +66,7 @@ internal sealed class CilExpressionEvaluator(RuntimeAssemblyPrimitiveTypeClasses
         {
             // An expression's every failure, its compile's, the interpreter's or the program's, is its answer.
             debugger.Log($"Evaluating {expression} failed: {ex}");
-            return new EvaluationResult { Error = $"error: {ex.Message}" };
+            return new EvaluationResult { Error = DebuggerWords.EvaluationError(DebuggerException.Of(ex)) };
         }
     }
 
@@ -154,7 +154,9 @@ internal sealed class EvaluationResult : IDisposable
 
     /// <summary>The type the expression's value is as it compiles; null where none is known (the debugger's own names).</summary>
     public DeclaredType? Declared { get; init; }
-    public string? Error { get; init; }
+    /// <summary>Why the expression has no value (its compiler's errors, the debugger's refusal, what the program threw),
+    /// "error: " before it.</summary>
+    public Passenger.Core.Words? Error { get; init; }
 
     /// <summary>A string the evaluation made that the program could not be given, as it runs no code where it is stopped: the
     /// value, where <see cref="Value"/> is null.</summary>

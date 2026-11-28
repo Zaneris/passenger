@@ -1472,7 +1472,7 @@ public partial class ManagedDebugger
 
         // Never just a file of the same name (SourcePaths), nor one named less well than a module it is bound in.
         int best = bp.Bindings.Count == 0 ? 0 : bp.Bindings.Max(binding => binding.Module.MetadataReader.DocumentMatch(bp.FilePath));
-        string? why = null;
+        Words? why = null;
         bool held = false;
         IEnumerable<ModuleInfo> candidates = loaded is null ? _modules.Values : [loaded];
         foreach ((ModuleInfo module, int score) in candidates
@@ -1487,7 +1487,7 @@ public partial class ManagedDebugger
                 break;
             }
             held = true;
-            (bool bound, string? refused) = BindIn(bp, module);
+            (bool bound, Words? refused) = BindIn(bp, module);
             if (bound)
             {
                 best = score;
@@ -1503,7 +1503,7 @@ public partial class ManagedDebugger
         bp.Verified = false;
         // A module that holds the file's code and bound nothing there will not; any other may yet load.
         bp.Unbindable = held || bp.Unbindable;
-        bp.Message = why ?? (bp.Unbindable ? NoCode : NoModuleYet);
+        bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : DebuggerWords.NoModuleYet);
         if (!held)
         {
             _logger?.Invoke($"Breakpoint at {bp.FilePath}:{bp.Line} - no symbols found");
@@ -1511,15 +1511,9 @@ public partial class ManagedDebugger
         return false;
     }
 
-    /// <summary>Why a line breakpoint is pending: no module loaded holds its file's code yet.</summary>
-    internal const string NoModuleYet = "No module loaded yet holds this file's code: the breakpoint binds as one loads";
-
-    /// <summary>Why a line breakpoint does not bind where its file's code is loaded: its line has none.</summary>
-    internal const string NoCode = "Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement";
-
     /// <summary>Binds a line breakpoint in one module, at the line and column asked for: false with no reason where the
     /// module has no code there, with one where it will not take it. The breakpoint shows the place of its first binding.</summary>
-    private (bool Bound, string? Why) BindIn(BreakpointManager.BreakpointInfo bp, ModuleInfo module)
+    private (bool Bound, Words? Why) BindIn(BreakpointManager.BreakpointInfo bp, ModuleInfo module)
     {
         (int line, int? column) = bp.Request is { } asked ? (asked.Line, asked.Column) : (bp.Line, bp.Column);
         try
@@ -1533,7 +1527,7 @@ public partial class ManagedDebugger
             if (module.MetadataReader.IsHidden(resolved.MethodToken)
                 || (_justMyCode && module.IsUserCode && module.MetadataReader.IsNonUserCode(resolved.MethodToken)))
             {
-                return (false, "Its method is marked [DebuggerStepThrough], [DebuggerNonUserCode] or [DebuggerHidden], which Just My Code passes over: turn Just My Code off to stop there");
+                return (false, DebuggerWords.PassedOverByJustMyCode);
             }
 
             ICorDebugFunctionBreakpoint corBreakpoint = TryGetEntryBreakpoint(module, resolved.MethodToken, resolved.BindOffset)
@@ -1562,7 +1556,7 @@ public partial class ManagedDebugger
         {
             // One module's failure to bind the breakpoint is its own, said on it, never the binding of those beside it.
             _logger?.Invoke($"Error binding breakpoint at {bp.FilePath}:{line} in {module.ModuleName}: {ex}");
-            return (false, $"The debugger could not bind it: {ex.Message}");
+            return (false, DebuggerWords.CouldNotBind(DebuggerException.Of(ex)));
         }
     }
 
@@ -1578,7 +1572,7 @@ public partial class ManagedDebugger
                 continue;
             }
             // Bound now, or found to have no code where its file's code loaded: the client hears either.
-            (bool unbindable, string? said) = (bp.Unbindable, bp.Message);
+            (bool unbindable, Words? said) = (bp.Unbindable, bp.Message);
             if (TryBindBreakpoint(bp) || bp.Unbindable != unbindable || bp.Message != said)
             {
                 OnBreakpointChanged?.Invoke(bp);
@@ -1625,7 +1619,7 @@ public partial class ManagedDebugger
             _logger?.Invoke($"Error binding function breakpoint '{bp.FunctionName}' in {module.ModuleName}: {ex}");
             if (!bp.Verified)
             {
-                bp.Message = $"Error binding function breakpoint: {ex.Message}";
+                bp.Message = DebuggerWords.FunctionBindFailed(DebuggerException.Of(ex));
             }
         }
         return wasVerified is false && bp.Verified;
@@ -2093,7 +2087,7 @@ internal sealed class EvalStatus
 
     /// <summary>Why an abort asked of an evaluation's thread, the program held, would not take as the thread goes on; null
     /// when it would (<see cref="ManagedDebugger.WhyNoAbortTakes"/>).</summary>
-    internal required Func<ICorDebugThread, string?> WhyNoAbortTakes { get; init; }
+    internal required Func<ICorDebugThread, Words?> WhyNoAbortTakes { get; init; }
 
     /// <summary>The method an evaluation on the thread runs, the program held, as the call stack names it; null where none
     /// of its own runs there (<see cref="ManagedDebugger.EvaluationRunning"/>).</summary>
@@ -2123,7 +2117,7 @@ internal sealed class EvalStatus
     /// <summary>Why code the debugger would run of itself (a getter, a ToString, a proxy) is not run, once an evaluation
     /// past its time was stopped or is held unfinished, until the program next runs on, naming that evaluation; one that
     /// ended of itself as it was looked at turns nothing off.</summary>
-    internal string? ImplicitOff { get; set; }
+    internal Words? ImplicitOff { get; set; }
 
     /// <summary>Set while an evaluation asked for by name runs (the Evaluate window, a watch), which runs code regardless.</summary>
     internal bool Explicit { get; set; }
@@ -2133,7 +2127,7 @@ internal sealed class EvalStatus
     internal bool LetThreadsRun { get; set; }
 
     /// <summary>What other threads met and passed over while an evaluation ran with every thread let go.</summary>
-    internal List<string> PassedOver { get; } = [];
+    internal List<Words> PassedOver { get; } = [];
 
     private readonly Lock leavingGate = new();
     private CancellationTokenSource leaving = new();

@@ -28,7 +28,7 @@ public partial class ManagedDebugger
     internal const int SnapshotValues = 1_000;
 
     /// <summary>Why a value a capture would run code to read is not read: a getter, a ToString, a debugger view.</summary>
-    internal const string ReadsNoCode = "Not read: a snapshot runs none of the program's code";
+    internal static Core.Words ReadsNoCode => DebuggerWords.SnapshotRunsNoCode;
 
     /// <summary>When each breakpoint's event came from the runtime, the program held from then.</summary>
     private readonly ConditionalWeakTable<CorDebugManagedCallbackEventArgs, StrongBox<long>> _hitCame = new();
@@ -38,17 +38,17 @@ public partial class ManagedDebugger
 
     /// <summary>Why a snapshot point's own expressions, or the number of captures it asks for, cannot be taken as they are;
     /// null where they can.</summary>
-    internal static string? UnreadableCapture(string? captures, int? limit)
+    internal static Core.Words? UnreadableCapture(string? captures, int? limit)
     {
         if (limit is int asked && asked is < 1 or > BreakpointHits.MostCaptures)
         {
-            return $"A snapshot point takes from 1 to {Core.Numbers.Said(BreakpointHits.MostCaptures)} snapshots, not {Core.Numbers.Said(asked)}.";
+            return DebuggerWords.SnapshotLimitOutOfRange(BreakpointHits.MostCaptures, asked);
         }
         foreach (string expression in Expressions(captures))
         {
             if (CodeBrackets.Expression(expression) is null)
             {
-                return $"The expression {expression} {NestedTooDeep}.";
+                return DebuggerWords.ExpressionTooDeep(expression);
             }
         }
         return null;
@@ -63,11 +63,11 @@ public partial class ManagedDebugger
     private async Task CaptureAsync(ICorDebugThread thread, IHitBreakpoint point, long came)
     {
         int threadId = thread.Id;
-        Capture capture = new(ReadsNoCode, $"Not read: a snapshot reads {SnapshotLevels} levels of members below each local", SnapshotValues,
+        Capture capture = new(ReadsNoCode.English, $"Not read: a snapshot reads {SnapshotLevels} levels of members below each local", SnapshotValues,
             $"Not read: a snapshot reads its first {Core.Numbers.Said(SnapshotValues)} values");
         List<SnapshotFrame> frames = [];
         List<VariableInfo> asked = [];
-        string? wasOff = EvalStatus.ImplicitOff;
+        Core.Words? wasOff = EvalStatus.ImplicitOff;
         // Implicit evaluation off for the capture: a value its reads would run code for says so in its place.
         EvalStatus.ImplicitOff = ReadsNoCode;
         try
@@ -195,6 +195,7 @@ public partial class ManagedDebugger
             EvaluateName = row.EvaluateName,
             DeclaringType = row.DeclaringType,
             Value = row.Value,
+            Failure = row.Failure,
             Type = row.Type,
             PresentationHint = row.PresentationHint,
             VariablesReference = 0,

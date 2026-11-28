@@ -107,7 +107,7 @@ public sealed class DebugAdapter
             return new DataBreakpointInfoResponse
             {
                 DataId = answer.DataId,
-                Description = answer.Description,
+                DescriptionWords = answer.Description,
                 AccessTypes = answer.DataId is null ? null : ["write"],
                 CanPersist = false,
             };
@@ -190,7 +190,7 @@ public sealed class DebugAdapter
                 : new AheadResponse([], [], null));
         connection.Handle<MomentArguments, SnapshotEvent>(DapCommands.Moment, async arguments =>
             await Read(() => debugger.MomentAt(arguments.Index)) is { } moment ? ToProtocol(moment)
-                : throw new DapException(DapCommands.Moment, $"Moment {arguments.Index} is no longer kept: the recording let it go with the oldest"));
+                : throw new DapException(DapCommands.Moment, DebuggerWords.MomentLetGo(arguments.Index.ToString(System.Globalization.CultureInfo.InvariantCulture))));
         connection.Handle<EvaluateArguments, EvaluateResponse>(DapCommands.Evaluate, async arguments =>
         {
             // A hover, or a value the client shows of itself, is an implicit evaluation.
@@ -199,6 +199,7 @@ public sealed class DebugAdapter
             return new EvaluateResponse
             {
                 Result = value.Value,
+                ResultWords = value.Failure,
                 Type = value.Type,
                 MemoryReference = memoryReferences ? value.MemoryReference : null,
                 VariablesReference = value.VariablesReference,
@@ -234,7 +235,7 @@ public sealed class DebugAdapter
             VariableInfo assigned = await Locked(() => debugger.Assign(arguments.Expression, arguments.Value, arguments.FrameId));
             if (assigned.PresentationHint?.Attributes is AttributesValue.FailedEvaluation or AttributesValue.FailedNeedingThreads)
             {
-                throw new InvalidOperationException(assigned.Value.StartsWith("error: ", StringComparison.Ordinal) ? assigned.Value["error: ".Length..] : assigned.Value);
+                throw new DebuggerException(assigned.Failure is { } failure ? Unprefixed(failure) : assigned.Value);
             }
             return new SetExpressionResponse { Value = assigned.Value, Type = assigned.Type, VariablesReference = assigned.VariablesReference };
         });
@@ -339,7 +340,7 @@ public sealed class DebugAdapter
             });
         };
         debugger.OnBreakpointChanged += breakpoint => connection.SendEvent(DapEvents.Breakpoint, new BreakpointEvent { Reason = EventReasons.Changed, Breakpoint = ToProtocol(breakpoint, isEvent: true) });
-        debugger.OnBreakpointMessage += (id, message) => connection.SendEvent(DapEvents.Breakpoint, new BreakpointEvent { Reason = EventReasons.Changed, Breakpoint = new DapBreakpoint { Id = id, Verified = true, Message = message } });
+        debugger.OnBreakpointMessage += (id, message) => connection.SendEvent(DapEvents.Breakpoint, new BreakpointEvent { Reason = EventReasons.Changed, Breakpoint = new DapBreakpoint { Id = id, Verified = true, MessageWords = message } });
         debugger.OnBreakpointRemoved += id => connection.SendEvent(DapEvents.Breakpoint, new BreakpointEvent { Reason = EventReasons.Removed, Breakpoint = new DapBreakpoint { Id = id } });
         debugger.OnSnapshot += snapshot => connection.SendEvent(DapEvents.Snapshot, ToProtocol(snapshot));
         // Told only when known: a process attached to on macOS or Linux tells its exit code to its parent alone.
@@ -404,18 +405,18 @@ public sealed class DebugAdapter
     {
         try
         {
-            string program = string.IsNullOrEmpty(arguments.Program) ? throw new InvalidOperationException("Missing program path") : arguments.Program;
+            string program = string.IsNullOrEmpty(arguments.Program) ? throw new DebuggerException(DebuggerWords.NoProgramPath) : arguments.Program;
             List<string> args = [.. arguments.Args ?? []];
             LaunchRequestConsoleType console = arguments.Console switch
             {
                 ConsoleKinds.IntegratedTerminal => LaunchRequestConsoleType.IntegratedTerminal,
                 ConsoleKinds.ExternalTerminal => LaunchRequestConsoleType.ExternalTerminal,
                 ConsoleKinds.InternalConsole or null => LaunchRequestConsoleType.InternalConsole,
-                _ => throw new InvalidOperationException($"Invalid console type: '{arguments.Console}'"),
+                _ => throw new DebuggerException(DebuggerWords.UnknownConsole(arguments.Console ?? string.Empty)),
             };
             if (console != LaunchRequestConsoleType.InternalConsole && !runsInTerminal)
             {
-                throw new InvalidOperationException($"the client cannot start a program in a terminal ({arguments.Console}); use {ConsoleKinds.InternalConsole}");
+                throw new DebuggerException(DebuggerWords.NoTerminalClient(arguments.Console ?? string.Empty, ConsoleKinds.InternalConsole));
             }
             // A .dll runs under the host; an apphost or another executable runs itself.
             if (Path.GetExtension(program).Equals(".dll", StringComparison.OrdinalIgnoreCase))
@@ -448,7 +449,7 @@ public sealed class DebugAdapter
         }
         catch (Exception error)
         {
-            throw new InvalidOperationException($"Failed to launch: {error.Message}", error);
+            throw new DebuggerException(DebuggerWords.FailedToLaunch(DebuggerException.Of(error)), error);
         }
     }
 
@@ -465,12 +466,12 @@ public sealed class DebugAdapter
                 await Locked(() => debugger.AttachThroughRelay(relay, arguments.RelayModules, arguments.RelayToken, justMyCode, arguments.HotReload ?? false));
                 return;
             }
-            int processId = arguments.ProcessId ?? throw new InvalidOperationException("Missing process ID");
+            int processId = arguments.ProcessId ?? throw new DebuggerException(DebuggerWords.NoProcessId);
             await Locked(() => debugger.Attach(processId, justMyCode, arguments.HotReload ?? false));
         }
         catch (Exception error)
         {
-            throw new InvalidOperationException($"Failed to attach: {error.Message}", error);
+            throw new DebuggerException(DebuggerWords.FailedToAttach(DebuggerException.Of(error)), error);
         }
     }
 
@@ -501,7 +502,7 @@ public sealed class DebugAdapter
 
     private async Task<SetBreakpointsResponse> SetBreakpoints(SetBreakpointsArguments arguments)
     {
-        string path = arguments.Source?.Path ?? throw new InvalidOperationException("Missing source path");
+        string path = arguments.Source?.Path ?? throw new DebuggerException(DebuggerWords.NoSourcePath);
         BreakpointRequest[] requests = [.. (arguments.Breakpoints ?? []).Select(b => new BreakpointRequest(
             LineIn(b.Line),
             b.Condition,
@@ -525,7 +526,7 @@ public sealed class DebugAdapter
         FunctionBreakpointRequest[] requests = [.. (arguments.Breakpoints ?? []).Select(b => new FunctionBreakpointRequest(b.Name, b.Condition, b.HitCondition, b.LogMessage, b.Suspend,
             b.Key, b.WaitFor, b.Temporary == true, b.Snapshot == true, b.Captures, b.CaptureLimit))];
         List<BreakpointManager.BreakpointInfo> breakpoints = await Locked(() => debugger.SetFunctionBreakpoints(requests));
-        return new SetBreakpointsResponse([.. breakpoints.Select(b => new DapBreakpoint { Id = b.Id, Verified = b.Verified, Message = b.Message, Reason = b.Refused ? BreakpointReasons.Failed : null })]);
+        return new SetBreakpointsResponse([.. breakpoints.Select(b => new DapBreakpoint { Id = b.Id, Verified = b.Verified, MessageWords = b.Message, Reason = b.Refused ? BreakpointReasons.Failed : null })]);
     }
 
     private async Task<SetExceptionBreakpointsResponse> SetExceptionBreakpoints(SetExceptionBreakpointsArguments arguments)
@@ -545,14 +546,14 @@ public sealed class DebugAdapter
         return new SetExceptionBreakpointsResponse(
         [
             .. requests.Select(_ => new DapBreakpoint { Verified = true }),
-            .. made.Select(rule => new DapBreakpoint { Id = rule.Id, Verified = rule.Refused is null, Message = rule.Refused ?? rule.Message, Reason = rule.Refused is null ? null : BreakpointReasons.Failed }),
+            .. made.Select(rule => new DapBreakpoint { Id = rule.Id, Verified = rule.Refused is null, MessageWords = rule.Refused ?? rule.Message, Reason = rule.Refused is null ? null : BreakpointReasons.Failed }),
         ]);
 
         static ExceptionBreakpointFilter ExceptionFilter(string filter) => filter switch
         {
             DapExceptionFilters.All => ExceptionBreakpointFilter.All,
             DapExceptionFilters.UserUnhandled => ExceptionBreakpointFilter.UserUnhandled,
-            _ => throw new InvalidOperationException($"Unknown exception breakpoint filter: '{filter}'"),
+            _ => throw new DebuggerException(DebuggerWords.UnknownExceptionFilter(filter)),
         };
 
         // The path is CLR, then the types (none: every exception); scenarios, when given, stand for the break mode.
@@ -561,7 +562,7 @@ public sealed class DebugAdapter
             IReadOnlyList<DapExceptionPathSegment> path = option.Path ?? [];
             if (path.Count > 0 && !path[0].Names.Contains("CLR"))
             {
-                throw new InvalidOperationException($"Exception options are for CLR exceptions, not {string.Join(", ", path[0].Names)}");
+                throw new DebuggerException(DebuggerWords.ExceptionOptionsForClr(string.Join(", ", path[0].Names)));
             }
             DapExceptionPathSegment? types = path.Count > 1 ? path[1] : null;
             Passenger.Dap.ExceptionScenarios scenarios = option.Scenarios is { } named
@@ -583,7 +584,7 @@ public sealed class DebugAdapter
         {
             if (breakpoint.AccessType is not (null or "write"))
             {
-                throw new InvalidOperationException($"A data breakpoint here stops at a write, not a {breakpoint.AccessType}");
+                throw new DebuggerException(DebuggerWords.DataStopsAtWrite(breakpoint.AccessType));
             }
             requests.Add(new DataBreakpointRequest(breakpoint.DataId,
                 string.IsNullOrWhiteSpace(breakpoint.Condition) ? null : breakpoint.Condition,
@@ -592,7 +593,7 @@ public sealed class DebugAdapter
                 breakpoint.Suspend ?? string.IsNullOrEmpty(breakpoint.LogMessage)));
         }
         List<DataBreakpointResult> results = await Locked(() => debugger.SetDataBreakpoints(requests));
-        return new SetDataBreakpointsResponse([.. results.Select(r => new DapBreakpoint { Id = r.Id, Verified = r.Verified, Message = r.Message, Reason = r.Verified ? null : BreakpointReasons.Failed })]);
+        return new SetDataBreakpointsResponse([.. results.Select(r => new DapBreakpoint { Id = r.Id, Verified = r.Verified, MessageWords = r.Message, Reason = r.Verified ? null : BreakpointReasons.Failed })]);
     }
 
     private async Task<ExceptionInfoResponse> ExceptionInfo(ThreadArguments arguments)
@@ -646,14 +647,14 @@ public sealed class DebugAdapter
         }
         catch (OperationCanceledException) when (limit.IsCancellationRequested)
         {
-            throw new TimeoutException($"The client did not start {Path.GetFileName(programForTitle)} in its terminal within {Durations.Said(RunInTerminalLimit)}");
+            throw new DebuggerException(DebuggerWords.TerminalNotStarted(Path.GetFileName(programForTitle), Durations.Words(RunInTerminalLimit)));
         }
         catch (DapException refused)
         {
-            throw new InvalidOperationException($"The client could not start {Path.GetFileName(programForTitle)} in its terminal: {refused.Reason}", refused);
+            throw new DebuggerException(DebuggerWords.TerminalRefused(Path.GetFileName(programForTitle), refused.Why), refused);
         }
         // VS Code answers with no process for its terminals (microsoft/vscode#61640).
-        return response.ProcessId ?? throw new InvalidOperationException("runInTerminal returned no process ID; use internalConsole, or a client that returns one.");
+        return response.ProcessId ?? throw new DebuggerException(DebuggerWords.TerminalGaveNoProcess);
     }
 
     private void RequestShutdown()
@@ -768,7 +769,7 @@ public sealed class DebugAdapter
             EndLine = bound ? LineOut(breakpoint.EndLine) : null,
             EndColumn = bound && breakpoint.EndColumn is int endColumn ? ColumnOut(endColumn) : null,
             Offset = isEvent && bound ? 0 : null,
-            Message = breakpoint.Message,
+            MessageWords = breakpoint.Message,
             Reason = breakpoint.Refused || breakpoint.Unbindable ? BreakpointReasons.Failed : breakpoint.Verified ? null : BreakpointReasons.Pending,
             Source = source,
         };
@@ -809,7 +810,7 @@ public sealed class DebugAdapter
         if (!MemoryAddresses.TryParse(request.MemoryReference, out ulong start)
             || !MemoryAddresses.TryOffset(start, request.Offset ?? 0, out ulong address))
         {
-            throw new DapException(DapCommands.ReadMemory, "The memory address is outside the address space");
+            throw new DapException(DapCommands.ReadMemory, DebuggerWords.AddressOutsideSpace);
         }
         try
         {
@@ -823,11 +824,16 @@ public sealed class DebugAdapter
         }
     }
 
+    /// <summary>Why an evaluation failed without the "error: " a row's value begins with, as a refusal says it.</summary>
+    private static Words Unprefixed(Words failure) => failure.Keep() is { Key: nameof(DebuggerWords.EvaluationError), Arguments: [{ Words: { } why }] }
+        ? Words.Of(why, typeof(DebuggerWords).Assembly) : failure;
+
     private static DapVariable ToProtocol(VariableInfo variable, bool memory) => new()
     {
         Name = variable.Name,
         EvaluateName = variable.EvaluateName,
         Value = variable.Value,
+        ValueWords = variable.Failure,
         Type = variable.Type,
         PresentationHint = ToProtocol(variable.PresentationHint),
         VariablesReference = variable.VariablesReference,

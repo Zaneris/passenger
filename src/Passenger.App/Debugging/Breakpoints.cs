@@ -16,7 +16,7 @@ public abstract class Breakpoint
 
     /// <summary>What each session's debugger last said of it, by the session, with how many lines below its own a line
     /// breakpoint bound.</summary>
-    private readonly Dictionary<object, (BreakpointStatus Status, string? Message, int? Line)> said = [];
+    private readonly Dictionary<object, (BreakpointStatus Status, Words? Message, int? Line)> said = [];
 
     /// <summary>The debuggers' number for it, by which one waiting for it names it: never another breakpoint's.</summary>
     public int Key { get; } = Interlocked.Increment(ref lastKey);
@@ -37,7 +37,7 @@ public abstract class Breakpoint
     public BreakpointStatus Status { get; private set; }
 
     /// <summary>The debugger's word on a breakpoint that will not be hit ("no symbols loaded").</summary>
-    public string? Message { get; private set; }
+    public Words? Message { get; private set; }
 
     /// <summary>How many lines below its own a line breakpoint bound (above, for less than zero), where the debugger moved it
     /// to the nearest line with code; zero at its own, null while it is not bound. Kept as a distance, so it goes with the
@@ -45,7 +45,7 @@ public abstract class Breakpoint
     public int? MovedBy { get; private set; }
 
     /// <summary>Records what one session's debugger said of it, and how far from its own line a line breakpoint bound.</summary>
-    internal void Tell(object session, BreakpointStatus status, string? message, int? movedBy = null)
+    internal void Tell(object session, BreakpointStatus status, Words? message, int? movedBy = null)
     {
         said[session] = (status, message, movedBy);
         Merge();
@@ -899,11 +899,11 @@ public sealed class BreakpointStore
 
     /// <summary>Records what a session's debugger said of its property breakpoints; those it was not asked of (off, or
     /// muted) go back to unknown.</summary>
-    public void ReportProperties(object session, IReadOnlyList<(PropertyBreakpoint Breakpoint, BreakpointStatus Status, string? Message)> reports)
+    public void ReportProperties(object session, IReadOnlyList<(PropertyBreakpoint Breakpoint, BreakpointStatus Status, Words? Message)> reports)
     {
         foreach (PropertyBreakpoint breakpoint in properties.Where(p => p.Session == session))
         {
-            (BreakpointStatus status, string? message) = reports.FirstOrDefault(r => ReferenceEquals(r.Breakpoint, breakpoint)) is { Breakpoint: not null } said
+            (BreakpointStatus status, Words? message) = reports.FirstOrDefault(r => ReferenceEquals(r.Breakpoint, breakpoint)) is { Breakpoint: not null } said
                 ? (said.Status, said.Message)
                 : (BreakpointStatus.Unknown, null);
             breakpoint.Tell(session, status, message);
@@ -912,7 +912,7 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Records what a session's debugger said of one property breakpoint since it was sent (bound as its app loaded).</summary>
-    public void ReportProperty(object session, PropertyBreakpoint breakpoint, BreakpointStatus status, string? message)
+    public void ReportProperty(object session, PropertyBreakpoint breakpoint, BreakpointStatus status, Words? message)
     {
         breakpoint.Tell(session, status, message);
         PropertiesChanged?.Invoke(this, EventArgs.Empty);
@@ -1226,7 +1226,7 @@ public sealed class BreakpointStore
 
     /// <summary>Records what a session's debugger said of the method breakpoints sent, in the order they were sent; those not
     /// sent (off, or muted) go back to unknown.</summary>
-    public void ReportMethods(object session, IReadOnlyList<(BreakpointStatus Status, string? Message)> reports, IReadOnlyList<MethodBreakpoint> sent)
+    public void ReportMethods(object session, IReadOnlyList<(BreakpointStatus Status, Words? Message)> reports, IReadOnlyList<MethodBreakpoint> sent)
     {
         foreach (MethodBreakpoint breakpoint in methods)
         {
@@ -1239,7 +1239,7 @@ public sealed class BreakpointStore
                     break;
                 }
             }
-            (BreakpointStatus status, string? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
+            (BreakpointStatus status, Words? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
             breakpoint.Tell(session, status, message);
         }
         foreach (string path in methods.Select(m => m.Path).OfType<string>().Distinct(StringComparer.Ordinal))
@@ -1250,7 +1250,7 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Records what a session's debugger said of one method breakpoint since it was sent (bound as a module loaded).</summary>
-    public void ReportMethod(object session, MethodBreakpoint breakpoint, BreakpointStatus status, string? message)
+    public void ReportMethod(object session, MethodBreakpoint breakpoint, BreakpointStatus status, Words? message)
     {
         breakpoint.Tell(session, status, message);
         RaiseMethods(breakpoint.Path);
@@ -1301,7 +1301,7 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Records what a session's debugger said of a file's breakpoints, in the order they were sent.</summary>
-    public void Report(object session, string path, IReadOnlyList<(BreakpointStatus Status, string? Message, int? Line)> reports, IReadOnlyList<LineBreakpoint> sent)
+    public void Report(object session, string path, IReadOnlyList<(BreakpointStatus Status, Words? Message, int? Line)> reports, IReadOnlyList<LineBreakpoint> sent)
     {
         for (int i = 0; i < Math.Min(reports.Count, sent.Count); i++)
         {
@@ -1311,9 +1311,9 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Records what a session's debugger said of XAML Binding Errors (unknown when it was not sent).</summary>
-    public void ReportBindingErrors(object session, BreakpointStatus status, string? message)
+    public void ReportBindingErrors(object session, BreakpointStatus status, Words? message)
     {
-        (BreakpointStatus was, string? said) = (BindingErrors.Status, BindingErrors.Message);
+        (BreakpointStatus was, Words? said) = (BindingErrors.Status, BindingErrors.Message);
         BindingErrors.Tell(session, status, message);
         if (BindingErrors.Status != was || BindingErrors.Message != said)
         {
@@ -1322,7 +1322,7 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Records what a session's debugger said of GDScript Errors (unknown when it was not sent).</summary>
-    public void ReportScriptErrors(object session, BreakpointStatus status, string? message)
+    public void ReportScriptErrors(object session, BreakpointStatus status, Words? message)
     {
         ScriptErrors.Tell(session, status, message);
         ExceptionsChanged?.Invoke(this, EventArgs.Empty);
@@ -1330,12 +1330,12 @@ public sealed class BreakpointStore
 
     /// <summary>Records what a session's debugger said of the exception breakpoints sent, in the order they were sent; those
     /// not sent (off, or muted) go back to unknown.</summary>
-    public void ReportExceptions(object session, IReadOnlyList<(BreakpointStatus Status, string? Message)> reports, IReadOnlyList<ExceptionBreakpoint> sent)
+    public void ReportExceptions(object session, IReadOnlyList<(BreakpointStatus Status, Words? Message)> reports, IReadOnlyList<ExceptionBreakpoint> sent)
     {
         foreach (ExceptionBreakpoint breakpoint in exceptions)
         {
             int at = IndexOf(sent, breakpoint);
-            (BreakpointStatus status, string? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
+            (BreakpointStatus status, Words? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
             breakpoint.Tell(session, status, message);
         }
         ExceptionsChanged?.Invoke(this, EventArgs.Empty);
@@ -1355,7 +1355,7 @@ public sealed class BreakpointStore
 
     /// <summary>Records what a session's debugger said of one exception breakpoint since it was sent (a condition a hit could
     /// not tell).</summary>
-    public void ReportException(object session, ExceptionBreakpoint breakpoint, BreakpointStatus status, string? message)
+    public void ReportException(object session, ExceptionBreakpoint breakpoint, BreakpointStatus status, Words? message)
     {
         breakpoint.Tell(session, status, message);
         ExceptionsChanged?.Invoke(this, EventArgs.Empty);
@@ -1363,7 +1363,7 @@ public sealed class BreakpointStore
 
     /// <summary>Records what a session's debugger said of its data breakpoints sent, in the order they were sent; those not
     /// sent (off, or muted) go back to unknown.</summary>
-    public void ReportData(object session, IReadOnlyList<(BreakpointStatus Status, string? Message)> reports, IReadOnlyList<DataBreakpoint> sent)
+    public void ReportData(object session, IReadOnlyList<(BreakpointStatus Status, Words? Message)> reports, IReadOnlyList<DataBreakpoint> sent)
     {
         foreach (DataBreakpoint breakpoint in data.Where(d => d.Session == session))
         {
@@ -1376,7 +1376,7 @@ public sealed class BreakpointStore
                     break;
                 }
             }
-            (BreakpointStatus status, string? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
+            (BreakpointStatus status, Words? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
             breakpoint.Tell(session, status, message);
         }
         DataChanged?.Invoke(this, EventArgs.Empty);
@@ -1384,7 +1384,7 @@ public sealed class BreakpointStore
 
     /// <summary>Records what a session's debugger said of one data breakpoint since it was sent (a condition a hit could not
     /// tell).</summary>
-    public void ReportData(object session, DataBreakpoint breakpoint, BreakpointStatus status, string? message)
+    public void ReportData(object session, DataBreakpoint breakpoint, BreakpointStatus status, Words? message)
     {
         breakpoint.Tell(session, status, message);
         DataChanged?.Invoke(this, EventArgs.Empty);

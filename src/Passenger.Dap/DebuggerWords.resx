@@ -20,4 +20,532 @@
     <value>A data breakpoint watches a field or property of an object, or an element of an array, and this is neither</value>
     <comment>Why a data breakpoint can't be set on a value: it is a local, a watch or a result, not a member of another.</comment>
   </data>
+  <data name="ConnectionClosed" xml:space="preserve">
+    <value>the connection is closed</value>
+    <comment>Why a request to the debugger, or from it, failed: the conversation between the window and the debugger has ended.</comment>
+  </data>
+  <data name="ConnectionEnded" xml:space="preserve">
+    <value>the connection closed</value>
+    <comment>Why the requests still waiting failed: the conversation between the window and the debugger ended as they waited.</comment>
+  </data>
+  <data name="RequestNotSupported" xml:space="preserve">
+    <value>Request ''{command}'' is not supported.</value>
+    <comment>The debugger's answer to a request it does not take; {command} is the protocol's request name, as written.</comment>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>failed</value>
+    <comment>What a failed request is said to have come to where the debugger gave no reason.</comment>
+  </data>
+  <data name="HitCountUnread" xml:space="preserve">
+    <value>The hit count "{written}" is not one the debugger can read: a hit count is a number from 1, alone or after == (equal to), &gt; (greater than), &gt;= (greater than or equal to), &lt; (less than), &lt;= (less than or equal to) or % (multiple of).</value>
+    <comment>Why a breakpoint is refused: its hit count, {written} as the person typed it, does not read; the symbols stay as written.</comment>
+  </data>
+  <data name="ConditionUnreadStopped" xml:space="preserve">
+    <value>The condition ''{condition}'' could not be evaluated, so {named} stopped: {why}</value>
+    <comment>A breakpoint's word once a hit's condition could not be told: {condition} as written, {named} the breakpoint as ConditionUnreadStopped names it (the breakpoint, the breakpoint on …), {why} the evaluation's failure.</comment>
+  </data>
+  <data name="ConditionUnreadSnapshot" xml:space="preserve">
+    <value>The condition ''{condition}'' could not be evaluated, so a snapshot was taken: {why}</value>
+    <comment>A snapshot point's word once a hit's condition could not be told: {condition} as written, {why} the evaluation's failure.</comment>
+  </data>
+  <data name="SnapshotLimitReached" xml:space="preserve">
+    <value>Took its {limit, plural, one {# snapshot} other {# snapshots}}, so its later hits pass by until debugging starts again</value>
+    <comment>A snapshot point once it has taken as many snapshots as it was given.</comment>
+  </data>
+  <data name="LogBraceMisread" xml:space="preserve">
+    <value>A brace in a log message is written \'{' or \'}', not "{doubled}": braces hold an expression read at each hit, as in count is '{count}'.</value>
+    <comment>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</comment>
+  </data>
+  <data name="NoModuleYet" xml:space="preserve">
+    <value>No module loaded yet holds this file's code: the breakpoint binds as one loads</value>
+    <comment>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</comment>
+  </data>
+  <data name="NoCode" xml:space="preserve">
+    <value>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</value>
+    <comment>Why a breakpoint will not be hit: its line has no code in the program as built.</comment>
+  </data>
+  <data name="PassedOverByJustMyCode" xml:space="preserve">
+    <value>Its method is marked [DebuggerStepThrough], [DebuggerNonUserCode] or [DebuggerHidden], which Just My Code passes over: turn Just My Code off to stop there</value>
+    <comment>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</comment>
+  </data>
+  <data name="CouldNotBind" xml:space="preserve">
+    <value>The debugger could not bind it: {why}</value>
+    <comment>Why a breakpoint will not be hit: binding it failed; {why} the runtime's reason.</comment>
+  </data>
+  <data name="FunctionBindFailed" xml:space="preserve">
+    <value>Error binding function breakpoint: {why}</value>
+    <comment>Why a method breakpoint will not be hit: binding it failed; {why} the runtime's reason.</comment>
+  </data>
+  <data name="NoMatchingFunction" xml:space="preserve">
+    <value>The breakpoint will not currently be hit. No matching function has been loaded.</value>
+    <comment>Why a breakpoint will not be hit yet: the method holding it has not loaded.</comment>
+  </data>
+  <data name="NotProcessed" xml:space="preserve">
+    <value>Breakpoint has not been processed by the debugger.</value>
+    <comment>A breakpoint set before the program is there: it binds once the program loads its code.</comment>
+  </data>
+  <data name="NoFunctionMatches" xml:space="preserve">
+    <value>No functions matching ''{name}'' were found.</value>
+    <comment>Why a method breakpoint will not be hit: no loaded method has the name, {name} as written.</comment>
+  </data>
+  <data name="FunctionNameEmpty" xml:space="preserve">
+    <value>Function name cannot be empty.</value>
+    <comment>Why a method breakpoint is refused: it names no method.</comment>
+  </data>
+  <data name="ParametersNotClosed" xml:space="preserve">
+    <value>The function parameter list is not closed.</value>
+    <comment>Why a method breakpoint is refused: its parameter list has no closing parenthesis.</comment>
+  </data>
+  <data name="GenericNotClosed" xml:space="preserve">
+    <value>Generic name ''{name}'' is not closed.</value>
+    <comment>Why a method breakpoint is refused: a generic name, {name} as written, has no closing angle bracket.</comment>
+  </data>
+  <data name="GenericTypeNotClosed" xml:space="preserve">
+    <value>Generic type ''{name}'' is not closed.</value>
+    <comment>Why a method breakpoint is refused: a generic parameter type, {name} as written, has no closing angle bracket.</comment>
+  </data>
+  <data name="UnexpectedAngle" xml:space="preserve">
+    <value>Unexpected ''&gt;''.</value>
+    <comment>Why a method breakpoint is refused: an angle bracket closes nothing.</comment>
+  </data>
+  <data name="NameOrParameterMissing" xml:space="preserve">
+    <value>A name or parameter is missing.</value>
+    <comment>Why a method breakpoint is refused: a dot or a comma has nothing after it.</comment>
+  </data>
+  <data name="NotAParameterType" xml:space="preserve">
+    <value>''{written}'' is not a parameter's type.</value>
+    <comment>Why a method breakpoint is refused: {written}, among its parameters, names no type.</comment>
+  </data>
+  <data name="NotAnArrayType" xml:space="preserve">
+    <value>Array type ''{written}'' is not a type and its rank.</value>
+    <comment>Why a method breakpoint is refused: {written}, among its parameters, is no array type.</comment>
+  </data>
+  <data name="TupleNotClosed" xml:space="preserve">
+    <value>Tuple type ''{written}'' is not closed.</value>
+    <comment>Why a method breakpoint is refused: a tuple type among its parameters, {written}, has no closing parenthesis.</comment>
+  </data>
+  <data name="TupleTooShort" xml:space="preserve">
+    <value>Tuple type ''{written}'' has fewer than two elements.</value>
+    <comment>Why a method breakpoint is refused: a tuple type among its parameters, {written}, has one element.</comment>
+  </data>
+  <data name="ConditionTooDeep" xml:space="preserve">
+    <value>The condition nests deeper than the debugger reads.</value>
+    <comment>Why a breakpoint is refused: its condition nests too deeply to read.</comment>
+  </data>
+  <data name="LambdaInCondition" xml:space="preserve">
+    <value>Lambda expressions are not supported in breakpoint conditions.</value>
+    <comment>Why a breakpoint is refused: its condition holds a lambda.</comment>
+  </data>
+  <data name="ConditionNotABool" xml:space="preserve">
+    <value>it is not a bool</value>
+    <comment>Why a breakpoint's condition could not be told: its value is not true or false; bool is C#'s keyword.</comment>
+  </data>
+  <data name="TheBreakpoint" xml:space="preserve">
+    <value>the breakpoint</value>
+    <comment>A line or method breakpoint, as ConditionUnreadStopped names it.</comment>
+  </data>
+  <data name="TheBreakpointOn" xml:space="preserve">
+    <value>the breakpoint on {thrown}</value>
+    <comment>An exception breakpoint, as ConditionUnreadStopped names it; {thrown} the exception's type.</comment>
+  </data>
+  <data name="SnapshotLimitOutOfRange" xml:space="preserve">
+    <value>A snapshot point takes from 1 to {most, number} snapshots, not {asked, number}.</value>
+    <comment>Why a snapshot point is refused: its limit, {asked}, is out of range.</comment>
+  </data>
+  <data name="ExpressionTooDeep" xml:space="preserve">
+    <value>The expression {expression} nests deeper than the debugger reads.</value>
+    <comment>Why a snapshot point is refused: one of its expressions, {expression} as written, nests too deeply to read.</comment>
+  </data>
+  <data name="ExpressionNestedTooDeep" xml:space="preserve">
+    <value>The expression nests deeper than the debugger reads</value>
+    <comment>Why an expression is not evaluated: it nests too deeply to read.</comment>
+  </data>
+  <data name="AddressNotCompiled" xml:space="preserve">
+    <value>The address expression could not be compiled</value>
+    <comment>Why the memory view goes to no address: what was typed does not compile.</comment>
+  </data>
+  <data name="AddressNull" xml:space="preserve">
+    <value>The address expression resolved to null</value>
+    <comment>Why the memory view goes to no address: what was typed is null.</comment>
+  </data>
+  <data name="EvaluationError" xml:space="preserve">
+    <value>error: {why}</value>
+    <comment>A value that could not be read, as its row shows it: {why} the compiler's errors, the debugger's refusal or what the program threw.</comment>
+  </data>
+  <data name="NotEvaluated" xml:space="preserve">
+    <value>Not evaluated: the program went on</value>
+    <comment>Why a value was not read: the program went on before its evaluation ran or ended.</comment>
+  </data>
+  <data name="NeedsThreads" xml:space="preserve">
+    <value>it probably needs another thread to run, which stays paused while it does</value>
+    <comment>Why an evaluation run with the other threads held may not end, after what came of it.</comment>
+  </data>
+  <data name="HeldUnfinishedOnThread" xml:space="preserve">
+    <value>An evaluation that could not be stopped is held unfinished on this thread, so no other can run on it until it returns: {needs}</value>
+    <comment>Why an evaluation does not run: one before it on the thread is still held; {needs} is NeedsThreads.</comment>
+  </data>
+  <data name="WentOnBeforeEvaluationEnded" xml:space="preserve">
+    <value>The program went on before the evaluation ended</value>
+    <comment>Why a value was not read: the program went on while its evaluation ran.</comment>
+  </data>
+  <data name="AnEvaluation" xml:space="preserve">
+    <value>an evaluation</value>
+    <comment>An evaluation whose method is not known, as ImplicitOffStopped and ImplicitOffHeld name it.</comment>
+  </data>
+  <data name="TheEvaluationOf" xml:space="preserve">
+    <value>the evaluation of {method}</value>
+    <comment>An evaluation, as ImplicitOffStopped and ImplicitOffHeld name it; {method} the method it ran, as the call stack names it.</comment>
+  </data>
+  <data name="ImplicitOffStopped" xml:space="preserve">
+    <value>Implicit evaluation is disabled: {evaluation} took longer than {limit} and was stopped. It is enabled again once the program runs on</value>
+    <comment>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and was stopped.</comment>
+  </data>
+  <data name="ImplicitOffHeld" xml:space="preserve">
+    <value>Implicit evaluation is disabled: {evaluation} took longer than {limit} and is held unfinished. It is enabled again once the program runs on</value>
+    <comment>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and could not be stopped.</comment>
+  </data>
+  <data name="TookLonger" xml:space="preserve">
+    <value>The evaluation took longer than {limit}</value>
+    <comment>How an evaluation past its time begins to be said, {limit} its time.</comment>
+  </data>
+  <data name="TookLongerWithThreads" xml:space="preserve">
+    <value>The evaluation took longer than {limit} with every thread let go</value>
+    <comment>How an evaluation run with every thread let go, past its time, begins to be said, {limit} its time.</comment>
+  </data>
+  <data name="EvaluationStopped" xml:space="preserve">
+    <value>{took} and was stopped</value>
+    <comment>An evaluation past its time that was stopped; {took} is TookLonger or TookLongerWithThreads.</comment>
+  </data>
+  <data name="EvaluationNotStopped" xml:space="preserve">
+    <value>{took} and could not be stopped, as {why}, so it is held unfinished until the program runs on</value>
+    <comment>An evaluation past its time that could not be stopped; {took} is TookLonger or TookLongerWithThreads, {why} the reason (NoAbort…, AbortNotTaken, NotHeldToLook).</comment>
+  </data>
+  <data name="NeedingThreads" xml:space="preserve">
+    <value>{stopped}: {needs}</value>
+    <comment>An evaluation past its time with the other threads held: {stopped} what came of it (EvaluationStopped, EvaluationNotStopped), {needs} NeedsThreads.</comment>
+  </data>
+  <data name="AbortNotTaken" xml:space="preserve">
+    <value>the abort asked of it has not taken</value>
+    <comment>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</comment>
+  </data>
+  <data name="NotHeldToLook" xml:space="preserve">
+    <value>the program could not be held to look at it</value>
+    <comment>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</comment>
+  </data>
+  <data name="NoAbortInHandler" xml:space="preserve">
+    <value>it runs a catch or finally block</value>
+    <comment>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</comment>
+  </data>
+  <data name="NoAbortFramesUnread" xml:space="preserve">
+    <value>its frames could not be read</value>
+    <comment>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</comment>
+  </data>
+  <data name="NoAbortStateUnread" xml:space="preserve">
+    <value>its state could not be read</value>
+    <comment>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</comment>
+  </data>
+  <data name="NoAbortWaits" xml:space="preserve">
+    <value>it waits</value>
+    <comment>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</comment>
+  </data>
+  <data name="NoAbortOutsideManagedCode" xml:space="preserve">
+    <value>it runs outside managed code</value>
+    <comment>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</comment>
+  </data>
+  <data name="EvaluationMismatched" xml:space="preserve">
+    <value>The evaluation's end was another evaluation's</value>
+    <comment>Why a value was not read: the runtime ended an evaluation the debugger did not ask for.</comment>
+  </data>
+  <data name="EvaluationThrewNothing" xml:space="preserve">
+    <value>The evaluation threw, but the runtime gave no exception</value>
+    <comment>Why a value was not read: the program threw, and the runtime gave no exception to read.</comment>
+  </data>
+  <data name="EvaluationThrew" xml:space="preserve">
+    <value>Evaluation threw {type}: {message}</value>
+    <comment>Why a value was not read: the code it ran threw; {type} and {message} are the program's, as it wrote them.</comment>
+  </data>
+  <data name="EvaluationThrewType" xml:space="preserve">
+    <value>Evaluation threw {type}</value>
+    <comment>Why a value was not read: the code it ran threw; {type} is the program's, as it wrote it.</comment>
+  </data>
+  <data name="EvaluationInOptimizedCode" xml:space="preserve">
+    <value>Cannot evaluate expression because the code of the current method is optimized</value>
+    <comment>Why a value was not read: the runtime runs no evaluation in optimized code.</comment>
+  </data>
+  <data name="EvaluationAtUnsafePoint" xml:space="preserve">
+    <value>Cannot evaluate expression because a thread is stopped at a point where garbage collection is impossible, possibly because the code is optimized</value>
+    <comment>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</comment>
+  </data>
+  <data name="EvaluationWhereStopped" xml:space="preserve">
+    <value>Cannot evaluate expression where the thread is stopped: {why}</value>
+    <comment>Why a value was not read: the runtime refused to run an evaluation; {why} the runtime's reason.</comment>
+  </data>
+  <data name="ExpressionTookTooLong" xml:space="preserve">
+    <value>The expression took too long to evaluate: it was stopped after {limit}</value>
+    <comment>Why a value was not read: the expression ran past its time, {limit}.</comment>
+  </data>
+  <data name="HeldUnfinishedNotReturned" xml:space="preserve">
+    <value>The evaluation held unfinished on this thread has not returned {limit} after every thread was let go, so no other can run on it until it does</value>
+    <comment>Why an evaluation does not run with every thread let go: the one held on its thread did not return within {limit}.</comment>
+  </data>
+  <data name="NoCurrentException" xml:space="preserve">
+    <value>No current exception is available</value>
+    <comment>Why $exception has no value: the thread is not stopped at an exception; $exception stays as written.</comment>
+  </data>
+  <data name="NoReturnedValue" xml:space="preserve">
+    <value>No call has returned a value since the last step</value>
+    <comment>Why $ReturnValue has no value: no call returned since the last step; $ReturnValue stays as written.</comment>
+  </data>
+  <data name="PassedABreakpoint" xml:space="preserve">
+    <value>a breakpoint</value>
+    <comment>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning.</comment>
+  </data>
+  <data name="PassedABreak" xml:space="preserve">
+    <value>a Debugger.Break()</value>
+    <comment>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning; Debugger.Break() stays as written.</comment>
+  </data>
+  <data name="PassedAStop" xml:space="preserve">
+    <value>a stop</value>
+    <comment>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning.</comment>
+  </data>
+  <data name="PassedAnException" xml:space="preserve">
+    <value>an exception ({thrown})</value>
+    <comment>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning; {thrown} the exception's type.</comment>
+  </data>
+  <data name="PassedOverWhileRunning" xml:space="preserve">
+    <value>While it ran with every thread let go, other threads passed over {passed}, which did not stop</value>
+    <comment>What an evaluation run with every thread let go says beside its value: {passed} lists what the other threads passed over.</comment>
+  </data>
+  <data name="RecordingRunsNoCode" xml:space="preserve">
+    <value>Not read: a recording runs none of the program's code</value>
+    <comment>Why a value a recording would run code to read is not read: a getter, a ToString, a debugger view.</comment>
+  </data>
+  <data name="SnapshotRunsNoCode" xml:space="preserve">
+    <value>Not read: a snapshot runs none of the program's code</value>
+    <comment>Why a value a snapshot would run code to read is not read: a getter, a ToString, a debugger view.</comment>
+  </data>
+  <data name="DataBreakpointsOnWindowsX64" xml:space="preserve">
+    <value>Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {system} on {processor}</value>
+    <comment>Why no data breakpoint can be set: the debugger runs elsewhere; {system} (macOS, Linux) and {processor} (Arm64) as the system names them.</comment>
+  </data>
+  <data name="DataWhileRunning" xml:space="preserve">
+    <value>The program is running: a data breakpoint is set on a value where it is paused</value>
+    <comment>Why a data breakpoint can't be set now: the program runs.</comment>
+  </data>
+  <data name="FromEarlierStop" xml:space="preserve">
+    <value>This value is from an earlier stop, and the program has run on since</value>
+    <comment>Why a value can't be acted on: it was read at a stop the program has gone on from.</comment>
+  </data>
+  <data name="DataNotStatic" xml:space="preserve">
+    <value>Static fields and properties are not supported</value>
+    <comment>Why a data breakpoint can't watch a value: it is static.</comment>
+  </data>
+  <data name="DataInDebuggerView" xml:space="preserve">
+    <value>These are the members its debugger view shows; its own are under {rawView}</value>
+    <comment>Why a data breakpoint can't watch a value: it is a debugger view's; {rawView} is the row holding the object's own members, as named.</comment>
+  </data>
+  <data name="CouldNotRead" xml:space="preserve">
+    <value>The debugger could not read {name}: {why}</value>
+    <comment>Why a value can't be acted on: reading it failed; {name} as named, {why} the runtime's reason.</comment>
+  </data>
+  <data name="DataNotInStruct" xml:space="preserve">
+    <value>Fields and properties of structs are not supported</value>
+    <comment>Why a data breakpoint can't watch a value: it is in a struct.</comment>
+  </data>
+  <data name="DataCustomSetter" xml:space="preserve">
+    <value>The breakpoint cannot be set. Data breakpoints for properties with custom setters are not supported.</value>
+    <comment>Why a data breakpoint can't watch a property: its setter is written by hand.</comment>
+  </data>
+  <data name="DataNoBackingField" xml:space="preserve">
+    <value>The breakpoint cannot be set. The property doesn't have a backing field.</value>
+    <comment>Why a data breakpoint can't watch a property: it stores nothing of its own.</comment>
+  </data>
+  <data name="MemberOn" xml:space="preserve">
+    <value>{member} on {owner}</value>
+    <comment>What a data breakpoint watches: {member}, a field or property, on {owner}, its object's type, as named.</comment>
+  </data>
+  <data name="DataNotOnHeap" xml:space="preserve">
+    <value>The breakpoint cannot be set. ''{name}'' cannot be found on the managed heap and cannot be tracked.</value>
+    <comment>Why a data breakpoint can't watch a value: it is in no object the debugger can follow; {name} as named.</comment>
+  </data>
+  <data name="DataTooLarge" xml:space="preserve">
+    <value>The breakpoint cannot be set. The hardware does not support monitoring of the requested number of bytes ({size, number}). The maximum number of bytes to track is {most, number}.</value>
+    <comment>Why a data breakpoint can't watch a value: it is wider than a debug register watches.</comment>
+  </data>
+  <data name="DataUnaligned" xml:space="preserve">
+    <value>The breakpoint cannot be set. The hardware watches {size, number} bytes only at an address that is a multiple of {size, number}, which ''{name}'' is not at.</value>
+    <comment>Why a data breakpoint can't watch a value: its address is not one the processor watches it at; {name} as named.</comment>
+  </data>
+  <data name="DataFromAnotherSession" xml:space="preserve">
+    <value>The data it watched is from another session</value>
+    <comment>Why a data breakpoint was refused: what it watched was found in an earlier debugging session.</comment>
+  </data>
+  <data name="DataTooMany" xml:space="preserve">
+    <value>The breakpoint cannot be set. The maximum number of data breakpoints for the current architecture is {most, number}.</value>
+    <comment>Why a data breakpoint was refused: every debug register watches already.</comment>
+  </data>
+  <data name="DataObjectCollected" xml:space="preserve">
+    <value>The object {watched} was in has been collected</value>
+    <comment>Why a data breakpoint stopped watching: its object is gone; {watched} is MemberOn.</comment>
+  </data>
+  <data name="DataCannotPin" xml:space="preserve">
+    <value>The program's runtime cannot pin the object to watch it: data breakpoints need .NET 5 or later</value>
+    <comment>Why a data breakpoint was refused: the program's runtime is too old.</comment>
+  </data>
+  <data name="TheDataBreakpointOn" xml:space="preserve">
+    <value>the data breakpoint on {watched}</value>
+    <comment>A data breakpoint, as ConditionUnreadStopped names it; {watched} is MemberOn.</comment>
+  </data>
+  <data name="SnapshotsOfDotnet" xml:space="preserve">
+    <value>Snapshot points are taken by Passenger's .NET debugger alone: this debugger stops or logs at a breakpoint</value>
+    <comment>A snapshot point set where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript): said alike by that debugger's answer and the window's refusal.</comment>
+  </data>
+  <data name="PageStopGone" xml:space="preserve">
+    <value>Those values are of a stop the page has gone on from</value>
+    <comment>Why a page's values are not read: the page went on from the stop they were read at.</comment>
+  </data>
+  <data name="GameStopGone" xml:space="preserve">
+    <value>Those values are of a stop the game has gone on from</value>
+    <comment>Why a Godot game's values are not read: the game went on from the stop they were read at.</comment>
+  </data>
+  <data name="PageReadsNoInput" xml:space="preserve">
+    <value>The page reads no input from the console</value>
+    <comment>Why what is typed in a browser session's console goes nowhere.</comment>
+  </data>
+  <data name="GameReadsNoInput" xml:space="preserve">
+    <value>{game} reads its input from the program that started it</value>
+    <comment>Why what is typed in a Godot game's console goes nowhere: another program started it; {game} the game's name.</comment>
+  </data>
+  <data name="ServerTakesNoMoreInput" xml:space="preserve">
+    <value>The development server takes no more input: {why}</value>
+    <comment>Why what is typed no longer reaches a Blazor app's development server; {why} the system's reason.</comment>
+  </data>
+  <data name="GameTakesNoMoreInput" xml:space="preserve">
+    <value>{game} takes no more input: {why}</value>
+    <comment>Why what is typed no longer reaches a Godot game; {game} its name, {why} the system's reason.</comment>
+  </data>
+  <data name="ProxyWatchesNoData" xml:space="preserve">
+    <value>.NET's browser debug proxy watches no data</value>
+    <comment>Why a browser session sets no data breakpoint.</comment>
+  </data>
+  <data name="GodotWatchesNoData" xml:space="preserve">
+    <value>Godot's debugger watches no data</value>
+    <comment>Why a GDScript session sets no data breakpoint.</comment>
+  </data>
+  <data name="NoProgramToLaunch" xml:space="preserve">
+    <value>No program to launch</value>
+    <comment>Why a session launched nothing: it was given no program.</comment>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>Could not start {program}: {why}</value>
+    <comment>Why a session's program did not start; {program} its file's name, {why} the system's reason.</comment>
+  </data>
+  <data name="NothingListened" xml:space="preserve">
+    <value>Nothing listened at {page} within {limit}, so there was no page to debug in the browser</value>
+    <comment>Why a Blazor app's browser half was not debugged: its address, {page}, took no connection within {limit}.</comment>
+  </data>
+  <data name="StoppedStarting" xml:space="preserve">
+    <value>the session was stopped as it started</value>
+    <comment>Why a debugging session's start failed: it was stopped (Stop, Detach, the window's close) before it was done.</comment>
+  </data>
+  <data name="BrowserNotDebugged" xml:space="preserve">
+    <value>The browser is not debugged</value>
+    <comment>Why a breakpoint in a page's code will not be hit: the session debugs no browser.</comment>
+  </data>
+  <data name="BrowserGaveNoId" xml:space="preserve">
+    <value>The browser gave the breakpoint no id</value>
+    <comment>Why a breakpoint in a page's code failed: the browser's answer named it by nothing.</comment>
+  </data>
+  <data name="PageNotLoadedCode" xml:space="preserve">
+    <value>The page has not loaded this code yet: it binds as the browser loads it</value>
+    <comment>Why a breakpoint in a page's code is not bound yet.</comment>
+  </data>
+  <data name="ProxyStopsNotByType" xml:space="preserve">
+    <value>In the browser, .NET's debug proxy stops at every exception or every one left unhandled, never by type</value>
+    <comment>Why a CLR exception breakpoint of a type is refused in a browser session.</comment>
+  </data>
+  <data name="PageFrameGone" xml:space="preserve">
+    <value>That frame is of a stop the page has gone on from</value>
+    <comment>Why a page's frame is not read: the page went on from the stop it was of.</comment>
+  </data>
+  <data name="PageRunning" xml:space="preserve">
+    <value>The page is running: its .NET code is read only while it is paused there</value>
+    <comment>Why an evaluation in a page was refused: the page runs.</comment>
+  </data>
+  <data name="PageNotAtException" xml:space="preserve">
+    <value>The page did not stop at an exception</value>
+    <comment>Why a page's exception is not read: it stopped elsewhere.</comment>
+  </data>
+  <data name="NotInGodotProject" xml:space="preserve">
+    <value>Not in the Godot project the game runs ({folder}), whose scripts alone it stops in</value>
+    <comment>Why a GDScript breakpoint will not be hit: its file is outside the game's project, {folder}.</comment>
+  </data>
+  <data name="NoScriptCode" xml:space="preserve">
+    <value>Line {line} has no code of the script's on it, and GDScript stops only at a line with code</value>
+    <comment>Why a GDScript breakpoint will not be hit: its line has no code; {line} its number, as written.</comment>
+  </data>
+  <data name="TheBreakpointOnScriptErrors" xml:space="preserve">
+    <value>the breakpoint on GDScript errors</value>
+    <comment>GDScript Errors' breakpoint, as ConditionUnreadStopped names it.</comment>
+  </data>
+  <data name="MomentLetGo" xml:space="preserve">
+    <value>Moment {index} is no longer kept: the recording let it go with the oldest</value>
+    <comment>Why a recorded moment is not shown: the recording let it go; {index} its number.</comment>
+  </data>
+  <data name="NoProgramPath" xml:space="preserve">
+    <value>Missing program path</value>
+    <comment>Why a launch failed: the client named no program.</comment>
+  </data>
+  <data name="UnknownConsole" xml:space="preserve">
+    <value>Invalid console type: ''{console}''</value>
+    <comment>Why a launch failed: the client asked for a console the debugger does not know; {console} as asked.</comment>
+  </data>
+  <data name="NoTerminalClient" xml:space="preserve">
+    <value>the client cannot start a program in a terminal ({console}); use {internal}</value>
+    <comment>Why a launch failed: a terminal was asked of a client that starts none; {console} and {internal} are the protocol's console names.</comment>
+  </data>
+  <data name="FailedToLaunch" xml:space="preserve">
+    <value>Failed to launch: {why}</value>
+    <comment>Why debugging did not start: the launch failed; {why} the reason.</comment>
+  </data>
+  <data name="NoProcessId" xml:space="preserve">
+    <value>Missing process ID</value>
+    <comment>Why an attach failed: the client named no process.</comment>
+  </data>
+  <data name="FailedToAttach" xml:space="preserve">
+    <value>Failed to attach: {why}</value>
+    <comment>Why debugging did not start: the attach failed; {why} the reason.</comment>
+  </data>
+  <data name="NoSourcePath" xml:space="preserve">
+    <value>Missing source path</value>
+    <comment>Why breakpoints were refused: the client named no file.</comment>
+  </data>
+  <data name="UnknownExceptionFilter" xml:space="preserve">
+    <value>Unknown exception breakpoint filter: ''{filter}''</value>
+    <comment>Why exception breakpoints were refused: a filter the debugger does not know; {filter} as asked.</comment>
+  </data>
+  <data name="ExceptionOptionsForClr" xml:space="preserve">
+    <value>Exception options are for CLR exceptions, not {kinds}</value>
+    <comment>Why exception breakpoints were refused: they named another kind of exception; {kinds} as asked.</comment>
+  </data>
+  <data name="DataStopsAtWrite" xml:space="preserve">
+    <value>A data breakpoint here stops at a write, not a {access}</value>
+    <comment>Why a data breakpoint was refused: it asked to stop at a read; {access} the protocol's access type.</comment>
+  </data>
+  <data name="TerminalNotStarted" xml:space="preserve">
+    <value>The client did not start {program} in its terminal within {limit}</value>
+    <comment>Why a launch in a terminal failed: the client did not answer in time; {program} the program's file name.</comment>
+  </data>
+  <data name="TerminalRefused" xml:space="preserve">
+    <value>The client could not start {program} in its terminal: {why}</value>
+    <comment>Why a launch in a terminal failed; {program} the program's file name, {why} the client's reason.</comment>
+  </data>
+  <data name="TerminalGaveNoProcess" xml:space="preserve">
+    <value>runInTerminal returned no process ID; use internalConsole, or a client that returns one.</value>
+    <comment>Why a launch in a terminal failed: the client named no process; runInTerminal and internalConsole are the protocol's names.</comment>
+  </data>
+  <data name="AddressOutsideSpace" xml:space="preserve">
+    <value>The memory address is outside the address space</value>
+    <comment>Why memory was not read: its address is past what the program can hold.</comment>
+  </data>
 </root>

@@ -45,7 +45,7 @@ public sealed record DapCapabilities
     public bool? SupportsReadMemoryRequest { get; init; }
 
     /// <summary>Passenger's own: why the debugger can set no data breakpoint where it runs, when it cannot.</summary>
-    public string? DataBreakpointsUnavailable { get; init; }
+    public DapMessage? DataBreakpointsUnavailable { get; init; }
 
     /// <summary>Passenger's own: whether the debugger marks objects (<see cref="DapCommands.MarkObject"/>).</summary>
     public bool? SupportsMarkObject { get; init; }
@@ -176,7 +176,14 @@ public sealed record DapBreakpoint
 {
     public int? Id { get; init; }
     public bool Verified { get; init; }
-    public string? Message { get; init; }
+
+    /// <summary>Why it is not verified, or what the debugger says of it, in English: said from <see cref="MessageWords"/>
+    /// where the debugger gave words, as written where a client's adapter gave a string.</summary>
+    [JsonInclude]
+    public string? Message { get => MessageWords?.Format ?? field; private init; }
+
+    /// <summary>Passenger's own: <see cref="Message"/> as words, which the IDE says in the person's language.</summary>
+    public DapMessage? MessageWords { get; init; }
 
     /// <summary>Why one is not verified: <see cref="BreakpointReasons.Failed"/> or <see cref="BreakpointReasons.Pending"/>.</summary>
     [IdentifierOf(typeof(BreakpointReasons))]
@@ -215,8 +222,13 @@ public sealed record DataBreakpointInfoResponse
     /// <summary>What a data breakpoint on it would watch, or null when none can: <see cref="Description"/> says why.</summary>
     public string? DataId { get; init; }
 
-    /// <summary>What it is, or why no data breakpoint can watch it.</summary>
-    public string Description { get; init; } = string.Empty;
+    /// <summary>What it is, or why no data breakpoint can watch it, in English: said from <see cref="DescriptionWords"/>
+    /// where the debugger gave words.</summary>
+    [JsonInclude]
+    public string Description { get => DescriptionWords?.Format ?? field; private init; } = string.Empty;
+
+    /// <summary>Passenger's own: <see cref="Description"/> as words, which the IDE says in the person's language.</summary>
+    public DapMessage? DescriptionWords { get; init; }
 
     /// <summary>read, write or readWrite: this debugger stops at a write alone.</summary>
     public IReadOnlyList<string>? AccessTypes { get; init; }
@@ -395,7 +407,14 @@ public sealed record DapVariable
 {
     public string? MemoryReference { get; init; }
     public string Name { get; init; } = string.Empty;
-    public string Value { get; init; } = string.Empty;
+
+    /// <summary>The value as the debugger shows it, or, where it could not be read (<see cref="DapAttributes.FailedEvaluation"/>),
+    /// why, in English: said from <see cref="ValueWords"/> where the debugger gave words.</summary>
+    public string Value { get => ValueWords?.Format ?? field; init; } = string.Empty;
+
+    /// <summary>Passenger's own: why the value could not be read, as words the IDE says in the person's language; null for a
+    /// value read, which is the program's.</summary>
+    public DapMessage? ValueWords { get; init; }
     [JsonConverter(typeof(SharedNames))]
     public string? Type { get; init; }
     public string? EvaluateName { get; init; }
@@ -429,18 +448,25 @@ public sealed record EvaluateArguments(string Expression, int? FrameId = null,
 public sealed record EvaluateResponse
 {
     public string? MemoryReference { get; init; }
-    public string Result { get; init; } = string.Empty;
+
+    /// <summary>The value as the debugger shows it, or, where the evaluation failed (<see cref="DapAttributes.FailedEvaluation"/>),
+    /// why, in English: said from <see cref="ResultWords"/> where the debugger gave words.</summary>
+    public string Result { get => ResultWords?.Format ?? field; init; } = string.Empty;
+
+    /// <summary>Passenger's own: why the evaluation failed, as words the IDE says in the person's language; null for a value,
+    /// which is the program's.</summary>
+    public DapMessage? ResultWords { get; init; }
     public string? Type { get; init; }
     public int VariablesReference { get; init; }
     public DapPresentationHint? PresentationHint { get; init; }
 
     /// <summary>Passenger's own: what other threads met and passed over while an evaluation ran with every thread let go
     /// (a breakpoint, an exception), said in words; null where they met none.</summary>
-    public string? PassedOver { get; init; }
+    public DapMessage? PassedOver { get; init; }
 
     /// <summary>Passenger's own: why implicit evaluation stays off once an evaluation with every thread let go has ended, in
     /// words; null where it is on, or the others were held.</summary>
-    public string? ImplicitOff { get; init; }
+    public DapMessage? ImplicitOff { get; init; }
 
     /// <summary>Passenger's own: the label of the marked object the value is; null for any other.</summary>
     public string? Mark { get; init; }

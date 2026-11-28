@@ -46,7 +46,7 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
             Breakpoint = new DapBreakpoint
             {
                 Id = 1,
-                Message = "Breakpoint has not been processed by the debugger.",
+                MessageWords = DebuggerWords.NotProcessed,
                 Verified = false,
                 Reason = BreakpointReasons.Pending,
                 Line = MyIntSet

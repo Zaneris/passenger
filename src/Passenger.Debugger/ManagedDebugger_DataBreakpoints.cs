@@ -10,10 +10,10 @@ namespace Passenger.Debugger;
 public sealed record DataBreakpointRequest(string DataId, string? Condition = null, string? HitCondition = null, string? LogMessage = null, bool Suspend = true) : IAskedBreakpoint;
 
 /// <summary>What a data breakpoint could watch: its data's id, or none and why not, and what it is ("count on Counter").</summary>
-public sealed record DataBreakpointAnswer(string? DataId, string Description);
+public sealed record DataBreakpointAnswer(string? DataId, Words Description);
 
 /// <summary>What became of a data breakpoint asked for: its id, and whether it watches, or why not.</summary>
-public sealed record DataBreakpointResult(int Id, bool Verified, string? Message);
+public sealed record DataBreakpointResult(int Id, bool Verified, Words? Message);
 
 /// <summary>Data breakpoints (Set Data Breakpoint on a member in Variables): the program stops at the line that changes
 /// a field of an object, an auto-property's backing field or an array element. The runtime watches memory for a
@@ -28,27 +28,27 @@ public partial class ManagedDebugger
     /// <summary>The most bytes one debug register watches.</summary>
     private const int MostWatched = 8;
 
-    private static readonly string NotAMember = DebuggerWords.NotAMember.English;
+    private static Words NotAMember => DebuggerWords.NotAMember;
 
     /// <summary>Why no data breakpoint can be set where the debugger runs, or null where one can: Windows on x64, the
     /// one system whose .NET runtime watches memory for a debugger, for a 64-bit program or, in the 32-bit adapter, a
     /// 32-bit one.</summary>
-    public static string? DataBreakpointsUnavailable { get; } =
+    public static Words? DataBreakpointsUnavailable { get; } =
         OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture == Architecture.X64 && RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.X86
             ? null
-            : $"Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {SystemName()} on {RuntimeInformation.OSArchitecture}";
+            : DebuggerWords.DataBreakpointsOnWindowsX64(SystemName(), RuntimeInformation.OSArchitecture.ToString());
 
     private static string SystemName() => OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux" : RuntimeInformation.OSDescription;
 
     /// <summary>What a data id names: a place in one object (the object kept by a weak handle, and pinned while watched),
     /// how many bytes, how its value is read from the object, and the bytes and value last seen there.</summary>
-    private sealed class DataTarget(string id, ICorDebugHandleValue weak, ulong offset, int size, string description, Func<ICorDebugValue, ICorDebugValue> read)
+    private sealed class DataTarget(string id, ICorDebugHandleValue weak, ulong offset, int size, Words description, Func<ICorDebugValue, ICorDebugValue> read)
     {
         public string Id { get; } = id;
         public ICorDebugHandleValue Weak { get; } = weak;
         public ulong Offset { get; } = offset;
         public int Size { get; } = size;
-        public string Description { get; } = description;
+        public Words Description { get; } = description;
         public Func<ICorDebugValue, ICorDebugValue> Read { get; } = read;
         public ICorDebugHandleValue? Pinned { get; set; }
         public ulong Address { get; set; }
@@ -67,7 +67,7 @@ public partial class ManagedDebugger
         public DataBreakpointRequest Request { get; } = request;
         public DataTarget Target { get; } = target;
         public int HitCount { get; set; }
-        public string? Message { get; set; }
+        public Words? Message { get; set; }
         public string? Condition => Request.Condition;
         public string? HitCondition => Request.HitCondition;
         public string? LogMessage => Request.LogMessage;
@@ -101,25 +101,25 @@ public partial class ManagedDebugger
         }
         if (_process is null)
         {
-            return new DataBreakpointAnswer(null, DebuggerWords.NothingDebugged.English);
+            return new DataBreakpointAnswer(null, DebuggerWords.NothingDebugged);
         }
         if (_process.TryIsRunning(out bool running) == Cor.S_OK && running)
         {
-            return new DataBreakpointAnswer(null, "The program is running: a data breakpoint is set on a value where it is paused");
+            return new DataBreakpointAnswer(null, DebuggerWords.DataWhileRunning);
         }
         if (variablesReference is not int reference || _variableManager.GetReference(reference) is not { } container)
         {
             return new DataBreakpointAnswer(null, variablesReference is int earlier && _variableManager.IsFromEarlierStop(earlier)
-                ? "This value is from an earlier stop, and the program has run on since"
+                ? DebuggerWords.FromEarlierStop
                 : NotAMember);
         }
         try
         {
             return container.ReferenceKind switch
             {
-                StoredReferenceKind.StaticClassVariable => new DataBreakpointAnswer(null, "Static fields and properties are not supported"),
+                StoredReferenceKind.StaticClassVariable => new DataBreakpointAnswer(null, DebuggerWords.DataNotStatic),
                 StoredReferenceKind.StackVariable when container.DebuggerProxyInstance is not null =>
-                    new DataBreakpointAnswer(null, $"These are the members its debugger view shows; its own are under {DapRows.RawView}"),
+                    new DataBreakpointAnswer(null, DebuggerWords.DataInDebuggerView(DapRows.RawView)),
                 StoredReferenceKind.StackVariable or StoredReferenceKind.RawView or StoredReferenceKind.ArrayRange => Locate(container.ObjectValue!, name, container.ThreadId),
                 _ => new DataBreakpointAnswer(null, NotAMember),
             };
@@ -127,7 +127,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (Failures.OfRuntime(error))
         {
             _logger?.Invoke($"dataBreakpointInfo {name}: {error}");
-            return new DataBreakpointAnswer(null, $"The debugger could not read {name}: {error.Message}");
+            return new DataBreakpointAnswer(null, DebuggerWords.CouldNotRead(name, error.Message));
         }
     }
 
@@ -152,9 +152,9 @@ public partial class ManagedDebugger
         ICorDebugType type = objectValue.ExactType;
         if (type.Type is CorElementType.VALUETYPE)
         {
-            return new DataBreakpointAnswer(null, "Fields and properties of structs are not supported");
+            return new DataBreakpointAnswer(null, DebuggerWords.DataNotInStruct);
         }
-        (ICorDebugClass? declaring, mdFieldDef field, string? problem) = FieldOf(type, name);
+        (ICorDebugClass? declaring, mdFieldDef field, Words? problem) = FieldOf(type, name);
         if (declaring is null)
         {
             return new DataBreakpointAnswer(null, problem ?? NotAMember);
@@ -184,7 +184,7 @@ public partial class ManagedDebugger
 
     /// <summary>The instance field a member is, by its name: a field of the type or a base, else an auto-property's backing
     /// field. Rider's words for a property it cannot watch.</summary>
-    private static (ICorDebugClass? Declaring, mdFieldDef Field, string? Problem) FieldOf(ICorDebugType type, string name)
+    private static (ICorDebugClass? Declaring, mdFieldDef Field, Words? Problem) FieldOf(ICorDebugType type, string name)
     {
         for (ICorDebugType? each = type; each is not null; each = each.Base)
         {
@@ -193,7 +193,7 @@ public partial class ManagedDebugger
             foreach (mdFieldDef field in metadata.EnumFieldsWithName(declaring.Token, name))
             {
                 return field.IsStatic(metadata) || field.IsLiteral(metadata)
-                    ? (null, default, "Static fields and properties are not supported")
+                    ? (null, default, DebuggerWords.DataNotStatic)
                     : (declaring, field, null);
             }
         }
@@ -208,16 +208,16 @@ public partial class ManagedDebugger
             (_, _, _, _, _, _, _, _, mdMethodDef setter, mdMethodDef getter, _, _) = metadata.GetPropertyProps(property);
             if (!getter.IsNil && getter.IsStatic(metadata))
             {
-                return (null, default, "Static fields and properties are not supported");
+                return (null, default, DebuggerWords.DataNotStatic);
             }
             if (!setter.IsNil && !IsCompilerGenerated(metadata, setter))
             {
-                return (null, default, "The breakpoint cannot be set. Data breakpoints for properties with custom setters are not supported.");
+                return (null, default, DebuggerWords.DataCustomSetter);
             }
             mdFieldDef backing = metadata.EnumFieldsWithName(declaring.Token, $"<{name}>k__BackingField").FirstOrDefault();
             if (getter.IsNil || !IsCompilerGenerated(metadata, getter) || backing.IsNil)
             {
-                return (null, default, "The breakpoint cannot be set. The property doesn't have a backing field.");
+                return (null, default, DebuggerWords.DataNoBackingField);
             }
             return (declaring, backing, null);
         }
@@ -231,21 +231,21 @@ public partial class ManagedDebugger
     /// object held by a weak handle so it is found again however the collector moves it before it is watched.</summary>
     private DataBreakpointAnswer Place(ICorDebugValue owner, ICorDebugValue member, string name, string ownerType, ThreadId threadId, Func<ICorDebugValue, ICorDebugValue> read)
     {
-        string description = $"{name} on {ownerType}";
+        Words description = DebuggerWords.MemberOn(name, ownerType);
         ulong objectAddress = owner.Address.Value;
         ulong address = member.TryGetAddress(out CORDB_ADDRESS at) == Cor.S_OK ? at.Value : 0;
         if (objectAddress == 0 || address < objectAddress)
         {
-            return new DataBreakpointAnswer(null, $"The breakpoint cannot be set. '{name}' cannot be found on the managed heap and cannot be tracked.");
+            return new DataBreakpointAnswer(null, DebuggerWords.DataNotOnHeap(name));
         }
         int size = member.Size;
         if (size > MostWatched)
         {
-            return new DataBreakpointAnswer(null, $"The breakpoint cannot be set. The hardware does not support monitoring of the requested number of bytes ({Numbers.Said(size)}). The maximum number of bytes to track is {Numbers.Said(MostWatched)}.");
+            return new DataBreakpointAnswer(null, DebuggerWords.DataTooLarge(size, MostWatched));
         }
         if (size is not (1 or 2 or 4 or 8) || address % (ulong)size != 0)
         {
-            return new DataBreakpointAnswer(null, $"The breakpoint cannot be set. The hardware watches {size} bytes only at an address that is a multiple of {size}, which '{name}' is not at.");
+            return new DataBreakpointAnswer(null, DebuggerWords.DataUnaligned(size, name));
         }
         ulong offset = address - objectAddress;
         if (_dataTargets.FirstOrDefault(t => t.Offset == offset && t.Size == size && t.ObjectAddress() == objectAddress) is { } known)
@@ -254,7 +254,7 @@ public partial class ManagedDebugger
         }
         if (owner is not ICorDebugHeapValue2 heap)
         {
-            return new DataBreakpointAnswer(null, $"The breakpoint cannot be set. '{name}' cannot be found on the managed heap and cannot be tracked.");
+            return new DataBreakpointAnswer(null, DebuggerWords.DataNotOnHeap(name));
         }
         DataTarget target = new($"data:{++_lastDataId}", heap.CreateHandle(CorDebugHandleType.HANDLE_WEAK_TRACK_RESURRECTION), offset, size, description, read)
         {
@@ -286,15 +286,15 @@ public partial class ManagedDebugger
         {
             DataBreakpointRequest request = requests[i];
             DataWatch? watch = matched[i].Kept;
-            string? refused = Unreadable(request.Condition, request.HitCondition, request.LogMessage) ?? DataBreakpointsUnavailable;
+            Words? refused = Unreadable(request.Condition, request.HitCondition, request.LogMessage) ?? DataBreakpointsUnavailable;
             DataTarget? target = watch?.Target ?? _dataTargets.FirstOrDefault(t => t.Id == request.DataId);
             if (refused is null && target is null)
             {
-                refused = "The data it watched is from another session";
+                refused = DebuggerWords.DataFromAnotherSession;
             }
             if (refused is null && watch is null && _dataWatches.Select(w => w.Target).Append(target!).Distinct().Count() > DataSlots)
             {
-                refused = $"The breakpoint cannot be set. The maximum number of data breakpoints for the current architecture is {DataSlots}.";
+                refused = DebuggerWords.DataTooMany(DataSlots);
             }
             int id = watch?.Id ?? _breakpointManager.NextId();
             if (refused is null)
@@ -368,20 +368,20 @@ public partial class ManagedDebugger
 
     /// <summary>Pins a place's object where it is, so its address holds through every collection while it is watched, and
     /// reads what is there now; null when pinned, else why it cannot be.</summary>
-    private string? Pin(DataTarget target)
+    private Words? Pin(DataTarget target)
     {
         if (target.Weak.TryIsNull(out bool gone) != Cor.S_OK || gone || target.Weak.TryDereference(out ICorDebugValue? value) != Cor.S_OK)
         {
-            return $"The object {target.Description} was in has been collected";
+            return DebuggerWords.DataObjectCollected(target.Description);
         }
         if (value is not ICorDebugHeapValue4 pinnable || pinnable.TryCreatePinnedHandle(out ICorDebugHandleValue? pinned) != Cor.S_OK)
         {
-            return "The program's runtime cannot pin the object to watch it: data breakpoints need .NET 5 or later";
+            return DebuggerWords.DataCannotPin;
         }
         target.Pinned = pinned;
         target.Address = pinned.Dereference().Address.Value + target.Offset;
         target.Last = ReadData(target);
-        _logger?.Invoke($"Data {target.Id}: {target.Description} watched at 0x{target.Address:X}");
+        _logger?.Invoke($"Data {target.Id}: {target.Description.English} watched at 0x{target.Address:X}");
         return null;
     }
 
@@ -475,8 +475,8 @@ public partial class ManagedDebugger
         string? before = target.Shown;
         target.Last = now;
         target.Shown = target.Pinned is { } pinned ? Shown(target.Read(pinned.Dereference())) : null;
-        if (!await HitStopsAsync(thread, watch, $"the data breakpoint on {target.Description}",
-            () => $"Data breakpoint reached: {target.Description} is changed from {before ?? "?"} to {target.Shown ?? "?"}"))
+        if (!await HitStopsAsync(thread, watch, DebuggerWords.TheDataBreakpointOn(target.Description),
+            () => $"Data breakpoint reached: {target.Description.English} is changed from {before ?? "?"} to {target.Shown ?? "?"}"))
         {
             Continue(clearVariables: true);
             return;
@@ -486,7 +486,7 @@ public partial class ManagedDebugger
         _writtenAt = top is null ? null : WritingStatement(thread, top);
         SourceInfo? source = top is ICorDebugILFrame ? GetSourceInfoAtFrame(top, JustMyCodeNow is false) : null;
         string change = $"Previous Value: {before ?? "?"}, New Value: {target.Shown ?? "?"}";
-        _logger?.Invoke($"Data {target.Id}: {target.Description} is changed ({change})");
+        _logger?.Invoke($"Data {target.Id}: {target.Description.English} is changed ({change})");
         ReportStop(thread.Id, StopReasons.DataBreakpoint, source?.FilePath, source?.StartLine ?? 0, source?.StartColumn ?? 0, [watch.Id], change);
     }
 

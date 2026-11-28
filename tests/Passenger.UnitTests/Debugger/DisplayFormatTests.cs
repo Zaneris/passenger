@@ -27,7 +27,7 @@ public sealed class DisplayFormatTests
         }),
         ("a brace written twice outside an expression is said rather than misread", () =>
         {
-            string? doubled = DisplayFormat.Misread("count is {count} of {{all}}");
+            string? doubled = DisplayFormat.Misread("count is {count} of {{all}}")?.English;
             Assert.True(doubled?.Contains("written \\{ or \\}, not \"{{\"", StringComparison.Ordinal) == true, $"{{{{ was not said as a brace written another way: {doubled}");
             Assert.NotNull(DisplayFormat.Misread("done }}"));
             Assert.Null(DisplayFormat.Misread("second \\{{i}\\}"));

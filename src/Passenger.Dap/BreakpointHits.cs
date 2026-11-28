@@ -46,17 +46,19 @@ public interface IHitBreakpoint
 
     /// <summary>The hits where its condition held (or every hit, where it has none).</summary>
     int HitCount { get; set; }
-    string? Message { get; set; }
+
+    /// <summary>The debugger's word on it: why it is not bound, or what became of its hits.</summary>
+    Words? Message { get; set; }
 }
 
 /// <summary>What a breakpoint's condition came to at a hit: whether it held, or why it could not be told.</summary>
-public readonly record struct ConditionRead(bool Holds, string? Unread = null);
+public readonly record struct ConditionRead(bool Holds, Words? Unread = null);
 
 /// <summary>What a debugger reads where a hit stands, for <see cref="BreakpointHits.StopsAsync"/>.</summary>
 public sealed class HitReading
 {
     /// <summary>The breakpoint as said where its condition could not be told: "the breakpoint", "the data breakpoint on …".</summary>
-    public required string Named { get; init; }
+    public required Words Named { get; init; }
 
     /// <summary>Whether a condition holds where the hit stands; null where it was tried before the hit came (the browser's).</summary>
     public required Func<string, Task<ConditionRead>>? Holds { get; init; }
@@ -200,8 +202,8 @@ public static class BreakpointHits
 
     /// <summary>Why a breakpoint's hit count cannot be read, or null where it can (or there is none): such a breakpoint is
     /// refused when set.</summary>
-    public static string? Unreadable(string? hitCondition) =>
-        hitCondition is { } hits && !HitCondition.TryParse(hits, out _, out string? problem) ? problem : null;
+    public static Words? Unreadable(string? hitCondition) =>
+        hitCondition is { } hits && !HitCondition.TryParse(hits, out _, out _) ? DebuggerWords.HitCountUnread(hits.Trim()) : null;
 
     /// <summary>A hit of a breakpoint of any kind: passed over in a forced step, while what it waits for has taken no hit, or
     /// once it went as temporary; else its condition tried (one that cannot be told taken as held and said), counted where it
@@ -226,13 +228,13 @@ public static class BreakpointHits
         {
             return breakpoint.RunTo;
         }
-        string? unread = null;
+        Words? unread = null;
         if (breakpoint.Condition is { } condition && hit.Holds is { } holds)
         {
             ConditionRead read = await holds(condition);
             if (read.Unread is { } why)
             {
-                unread = $"{BreakpointConditions.NotEvaluated(condition)}, so {(breakpoint.Snapshot ? "a snapshot was taken" : $"{hit.Named} stopped")}: {why}";
+                unread = breakpoint.Snapshot ? DebuggerWords.ConditionUnreadSnapshot(condition, why) : DebuggerWords.ConditionUnreadStopped(condition, hit.Named, why);
             }
             else if (!read.Holds)
             {
@@ -265,7 +267,7 @@ public static class BreakpointHits
         {
             breakpoint.Message = unread;
             hit.Told(breakpoint);
-            hit.Say(unread);
+            hit.Say(unread.English);
         }
         if (breakpoint.Snapshot)
         {
@@ -315,7 +317,7 @@ public static class BreakpointHits
     }
 
     /// <summary>What a snapshot point says once it has taken its limit of captures.</summary>
-    public static string LimitReached(int limit) => DapWords.SnapshotLimitReached(limit).Shown;
+    public static Words LimitReached(int limit) => DebuggerWords.SnapshotLimitReached(limit);
 
     /// <summary>What a line breakpoint that neither stops nor logs says at a hit: its file's name and line (from one).</summary>
     public static string Reached(string file, int line) => $"Breakpoint reached at {Path.GetFileName(file)}:{line}";

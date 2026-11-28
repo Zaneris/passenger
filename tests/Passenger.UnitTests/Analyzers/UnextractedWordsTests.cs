@@ -15,8 +15,10 @@ namespace Passenger.UnitTests.Analyzers;
 /// sweep asks for an exception's message or any string made Words. PSG0014 (<see cref="AgentsWords"/>), turned on in its
 /// place where agents read the words: Words made a string, given as an object or read as Shown are flagged, their English and
 /// words written in the code passing. PSG0013 (<see cref="WordsComparisons"/>), on everywhere: Words compared with a string
-/// are flagged, their English passing. And PSG0015 (<see cref="WordsGivenAsObjects"/>), on everywhere: Words given to a
-/// control as an object are flagged, ShownWords' properties and what the code keeps passing.</summary>
+/// are flagged, their English passing. PSG0015 (<see cref="WordsGivenAsObjects"/>), on everywhere: Words given to a
+/// control as an object are flagged, ShownWords' properties and what the code keeps passing. And PSG0016
+/// (<see cref="UnwordedFailures"/>), turned on where another's answer carries failures: an exception made with words written
+/// in the code is flagged, a worded failure, a message as given and an argument's exception passing.</summary>
 public class UnextractedWordsTests
 {
     [Fact]
@@ -63,11 +65,15 @@ public class UnextractedWordsTests
         ("ToolTip.SetTip(new Button(), Words.Verbatim(name));", "ToolTip.SetTip takes Words as an object, shown in the language of the moment and never said again", null),
         ("Button b = new() { [Button.ContentProperty] = Words.Verbatim(name) };", "Button.ContentProperty, set by an indexer, takes Words as an object, shown in the language of the moment and never said again", null),
         ("Button b = new() { [ShownWords.ContentProperty] = Words.Verbatim(name), Tag = Words.Verbatim(name) };", null, null),
+        ("throw new System.InvalidOperationException($\"The program {name} is running\");", "This InvalidOperationException is made with \"The program {} is running\"", null),
+        ("throw new System.InvalidOperationException(name);", null, null),
+        ("throw new System.ArgumentOutOfRangeException(nameof(name), \"Unknown frame type\");", null, null),
+        ("throw new Refused(Words.Verbatim(name));", null, null),
     ], async row =>
     {
         string[] found = await FlaggedAsync(row.Code, row.Sweep);
         string[] expected = row.Flagged is null ? [] : [row.Flagged];
-        Assert.True(found.SequenceEqual(expected), $"PSG0012, PSG0013, PSG0014 and PSG0015 said [{string.Join("; ", found)}] of {row.Code}{(row.Sweep is null ? string.Empty : $" swept for {row.Sweep}")}, not [{string.Join("; ", expected)}]");
+        Assert.True(found.SequenceEqual(expected), $"PSG0012, PSG0013, PSG0014, PSG0015 and PSG0016 said [{string.Join("; ", found)}] of {row.Code}{(row.Sweep is null ? string.Empty : $" swept for {row.Sweep}")}, not [{string.Join("; ", expected)}]");
     }, row => row.Sweep is null ? row.Code : $"{row.Code} swept for {row.Sweep}");
 
     /// <summary>What a row's sweep says where PSG0014 is on in PSG0012's place, as for the code answering agents.</summary>
@@ -87,6 +93,8 @@ public class UnextractedWordsTests
                 public static bool operator ==(Words? left, Words? right) => false;
                 public static bool operator !=(Words? left, Words? right) => false;
             }
+            public interface IWordedFailure { Words Why { get; } }
+            public sealed class Refused(Words why) : System.InvalidOperationException(), IWordedFailure { public Words Why { get; } = why; }
         }
         namespace Avalonia
         {
@@ -109,7 +117,7 @@ public class UnextractedWordsTests
         }
         """;
 
-    /// <summary>The messages PSG0012 (or PSG0014 in its place where agents read), PSG0013 and PSG0015 give over the code, the part
+    /// <summary>The messages PSG0012 (or PSG0014 in its place where agents read), PSG0013, PSG0015 and PSG0016 give over the code, the part
     /// naming what it is before the advice, the folder's .editorconfig asking PSG0012 for the sweep given.</summary>
     private static async Task<string[]> FlaggedAsync(string code, string? sweep)
     {
@@ -125,12 +133,13 @@ public class UnextractedWordsTests
                 ["PSG0013"] = ReportDiagnostic.Warn,
                 ["PSG0014"] = sweep == AgentsReading ? ReportDiagnostic.Warn : ReportDiagnostic.Suppress,
                 ["PSG0015"] = ReportDiagnostic.Warn,
+                ["PSG0016"] = ReportDiagnostic.Warn,
             }, nullableContextOptions: NullableContextOptions.Enable));
         Diagnostic[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)];
         Assert.True(errors.Length == 0, $"The case does not compile:\n{code}\n{string.Join('\n', errors.Select(e => e.ToString()))}");
-        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new UnextractedWords(), new WordsComparisons(), new AgentsWords(), new WordsGivenAsObjects()],
+        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new UnextractedWords(), new WordsComparisons(), new AgentsWords(), new WordsGivenAsObjects(), new UnwordedFailures()],
             new AnalyzerOptions([], new Swept(sweep == AgentsReading ? null : sweep))).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
-        return [.. found.Where(d => d.Id is "PSG0012" or "PSG0013" or "PSG0014" or "PSG0015").Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split(':')[0])];
+        return [.. found.Where(d => d.Id is "PSG0012" or "PSG0013" or "PSG0014" or "PSG0015" or "PSG0016").Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split(':')[0])];
     }
 
     /// <summary>A folder's .editorconfig as the analyzers read it, its only option the sweep it asks for.</summary>

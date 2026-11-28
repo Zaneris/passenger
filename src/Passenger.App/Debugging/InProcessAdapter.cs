@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Passenger.Core;
 using Passenger.Dap;
 
 namespace Passenger.App.Debugging;
@@ -27,20 +28,20 @@ public abstract class InProcessAdapter
     /// <summary>The program this adapter launched, whose standard input takes what is typed in the session's console.</summary>
     protected Process? Launched { get; set; }
 
-    /// <summary>What stops, as a refusal names it: the page, the game.</summary>
-    protected abstract string Debuggee { get; }
+    /// <summary>Why the values of a stop are not read: the page, the game, went on from it.</summary>
+    protected abstract Words StopGone { get; }
 
     /// <summary>Why nothing typed in the session's console reaches the program, where this adapter launched none.</summary>
-    protected abstract string NoInput { get; }
+    protected abstract Words NoInput { get; }
 
-    /// <summary>The program this adapter launched, as a refusal of what is typed names it.</summary>
-    protected abstract string LaunchedName { get; }
+    /// <summary>Why what is typed no longer reaches the program this adapter launched: <paramref name="why"/>, the system's.</summary>
+    protected abstract Words InputEnded(Words why);
 
     /// <summary>Starts answering its session.</summary>
     public void Start() => Connection.Start();
 
     /// <summary>What both answer the session's initialize with, data breakpoints refused saying <paramref name="noData"/>.</summary>
-    protected static DapCapabilities Capabilities(string noData) => new()
+    protected static DapCapabilities Capabilities(Words noData) => new()
     {
         SupportsConfigurationDoneRequest = true,
         SupportsConditionalBreakpoints = true,
@@ -73,7 +74,7 @@ public abstract class InProcessAdapter
         }
         catch (Exception gone) when (gone is IOException or InvalidOperationException or ObjectDisposedException)
         {
-            throw new DapException(DapCommands.Input, $"{LaunchedName} takes no more input: {gone.Message}");
+            throw new DapException(DapCommands.Input, InputEnded(gone.Message));
         }
         return true;
     }
@@ -88,7 +89,7 @@ public abstract class InProcessAdapter
 
     protected async Task<VariablesResponse> VariablesAsync(int reference) => inside.TryGetValue(reference, out Func<Task<IReadOnlyList<DapVariable>>>? read)
         ? new VariablesResponse(await read())
-        : throw new DapException(DapCommands.Variables, $"Those values are of a stop the {Debuggee} has gone on from");
+        : throw new DapException(DapCommands.Variables, StopGone);
 
     /// <summary>The stop is over, or another came: what was read of it goes.</summary>
     protected virtual void Left() => inside.Clear();
@@ -114,7 +115,7 @@ public abstract class InProcessAdapter
     /// or as a snapshot point, which only Passenger's .NET debugger takes; null where it is taken.</summary>
     protected static DapBreakpoint? Refused(DapSourceBreakpoint breakpoint) =>
         (breakpoint.Snapshot == true ? Refusals.SnapshotsOfDotnet : BreakpointHits.Unreadable(breakpoint.HitCondition) ?? DisplayFormat.Misread(breakpoint.LogMessage)) is { } problem
-        ? new DapBreakpoint { Verified = false, Reason = BreakpointReasons.Failed, Message = problem.Shown, Line = breakpoint.Line }
+        ? new DapBreakpoint { Verified = false, Reason = BreakpointReasons.Failed, MessageWords = problem, Line = breakpoint.Line }
         : null;
 
     /// <summary>What the session's breakpoints have come to between them: those hit, those temporary gone.</summary>
@@ -128,7 +129,7 @@ public abstract class InProcessAdapter
     protected void Told(IHitBreakpoint breakpoint, string path, int line) => Tell(DapEvents.Breakpoint, new BreakpointEvent
     {
         Reason = EventReasons.Changed,
-        Breakpoint = new DapBreakpoint { Id = breakpoint.Id, Verified = true, Message = breakpoint.Message, Line = line, Source = new DapSource { Path = path, Name = Path.GetFileName(path) } },
+        Breakpoint = new DapBreakpoint { Id = breakpoint.Id, Verified = true, MessageWords = breakpoint.Message, Line = line, Source = new DapSource { Path = path, Name = Path.GetFileName(path) } },
     });
 
     /// <summary>A line breakpoint as its session asked for it, with its hits so far and the debugger's word on it.</summary>
@@ -157,6 +158,6 @@ public abstract class InProcessAdapter
 
         public int HitCount { get; set; }
 
-        public string? Message { get; set; }
+        public Words? Message { get; set; }
     }
 }

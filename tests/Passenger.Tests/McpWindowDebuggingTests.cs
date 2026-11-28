@@ -89,7 +89,8 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
     /// output reads the tab, the program's end in it.</summary>
     private void An_agent_is_asked_once_before_it_first_runs_sets_a_breakpoint_evaluates_or_types_into_a_program_in_the_terminal()
     {
-        Write("Program.cs", File.ReadAllText(Debugging.Helpers.Debuggees.Source("TerminalConsoleApp", "Program.cs")));
+        // A class at the end, whose comment's line has no code to stop at.
+        Write("Program.cs", File.ReadAllText(Debugging.Helpers.Debuggees.Source("TerminalConsoleApp", "Program.cs")) + "\nstatic class Notes\n{\n    // Nothing runs here.\n}\n");
         MainWindow window = AgentsWindow(Folder, languageServer: false);
         window.SetConfigurations([new global::Passenger.App.Run.RunConfiguration
         {
@@ -119,6 +120,7 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             Assert.Contains("forty", set, StringComparison.Ordinal);
             set = Unasked(window, client, McpTools.DebugEvaluate, new() { ["expression"] = "line", ["value"] = "\"again\"" }).GetProperty("value").GetString()!;
             Assert.Contains("again", set, StringComparison.Ordinal);
+            DebuggersWordsInEachReadersLanguage(window, client);
 
             Await(Waiting.Apart(() => Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 1, ["remove"] = true })), "the breakpoint's removal");
             Await(Waiting.Apart(() => Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 24, ["remove"] = true })), "the other breakpoint's removal");
@@ -137,6 +139,37 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             Gone(client);
             window.Close();
         }
+    }
+
+    /// <summary>In the pseudo-locale the window says the debugger's words of a breakpoint it would not bind and of an evaluation
+    /// it refused in the person's language, while the agent reads both in English.</summary>
+    private void DebuggersWordsInEachReadersLanguage(MainWindow window, McpClient client)
+    {
+        string program = Path.Combine(window.Folder!, "Program.cs");
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            Unasked(window, client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 29 });
+            WaitFor(() => window.Debugger.Breakpoints.In(program).Any(b => b.Line == 28 && b.Status == BreakpointStatus.Invalid), "the breakpoint on the comment refused");
+            JsonElement listed = Unasked(window, client, McpTools.DebugState, new() { ["of"] = "breakpoints" });
+            string? message = listed.EnumerateArray().FirstOrDefault(b => b.TryGetProperty("line", out JsonElement at) && at.ValueKind == JsonValueKind.Number && at.GetInt32() == 29)
+                is { ValueKind: JsonValueKind.Object } refused && refused.TryGetProperty("message", out JsonElement said) ? said.GetString() : null;
+            Assert.True(message?.StartsWith("Its line has no code to stop at", StringComparison.Ordinal) == true,
+                $"The agent read the debugger's words of a breakpoint it would not bind otherwise than in English: {listed}");
+            string hover = string.Join("\n", window.Debugger.GutterWords(program, 28) ?? []);
+            Assert.True(hover.Contains("Îţš ļîñé ĥåš ñö çöđé ţö šţöþ åţ", StringComparison.Ordinal),
+                $"The window did not say the debugger's words of the breakpoint in the person's language: {hover}");
+
+            string deep = string.Concat(Enumerable.Repeat("$\"{", 5_000)) + "0" + string.Concat(Enumerable.Repeat("}\"", 5_000));
+            string evaluated = Unasked(window, client, McpTools.DebugEvaluate, new() { ["expression"] = deep }).GetProperty("value").GetString()!;
+            Assert.True(evaluated == "error: The expression nests deeper than the debugger reads",
+                $"The agent read the debugger's refusal of an evaluation otherwise than in English: {evaluated}");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+        Await(Waiting.Apart(() => Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 29, ["remove"] = true })), "the refused breakpoint's removal");
     }
 
     /// <summary>While an attached agent's ten thousand usages are found, each with its line read from its closed file, the

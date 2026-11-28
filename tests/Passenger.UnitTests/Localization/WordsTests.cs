@@ -29,7 +29,7 @@ public class WordsTests
         ("words kept for a later session are said again in the language then in force, else as their English", Words_kept_are_said_again_in_the_language_then_in_force));
 
     /// <summary>Words kept as a state file keeps them (through JSON), said again in French, or as their English where the
-    /// key is gone or takes other arguments.</summary>
+    /// key is gone or takes other arguments; words a language's own patterns say kept by what they say.</summary>
     private static void Words_kept_are_said_again_in_the_language_then_in_force()
     {
         UiLanguage canada = In("fr-CA");
@@ -37,12 +37,16 @@ public class WordsTests
         System.Text.Json.JsonSerializerOptions options = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
         KeptWords kept = System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(said.Keep(), options), options)!;
         System.Reflection.Assembly home = typeof(WordsTests).Assembly;
+        KeptWords Patterned() => System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(
+            Plural.Listed([Durations.Words(TimeSpan.FromSeconds(90)), Sizes.Words(1536)]).Keep(), options), options)!;
         Cases.Each(
         [
             ("words with words as an argument, in French", Words.Of(kept, home).In(canada), said.In(canada)),
             ("words whose key is gone, as their English", Words.Of(kept with { Key = "Gone" }, home).In(canada), said.English),
             ("words given other arguments, as their English", Words.Of(kept with { Arguments = [] }, home).In(canada), said.English),
             ("a name, as written", Words.Of(Words.Verbatim("Api").Keep(), home).In(canada), "Api"),
+            ("a list of a while and a size, in French", Words.Of(Patterned(), home).In(canada),
+                Plural.Listed([Durations.Words(TimeSpan.FromSeconds(90)), Sizes.Words(1536)]).In(canada)),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
 
@@ -50,7 +54,7 @@ public class WordsTests
     /// its ResourceManager: the manifest name is the .resx's folder and name, as the class is.</summary>
     private static void Every_class_a_resx_fills_finds_its_words()
     {
-        Type[] near = [typeof(Words), typeof(Passenger.Text.TextSearch), typeof(Passenger.Workspace.Gherkin.StepLibrary), typeof(Passenger.Dap.DapWords),
+        Type[] near = [typeof(Words), typeof(Passenger.Text.TextSearch), typeof(Passenger.Workspace.Gherkin.StepLibrary), typeof(Passenger.Dap.DebuggerWords),
             typeof(Passenger.Profiler.ProfilerWords), typeof(Passenger.Terminal.TerminalWords), typeof(Passenger.Vcs.Git), typeof(Passenger.Xaml.XamlFile)];
         List<string> unfound = [];
         foreach (Type type in near.Select(t => t.Assembly).Distinct().SelectMany(a => a.GetTypes()))

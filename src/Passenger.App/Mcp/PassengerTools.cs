@@ -2615,7 +2615,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         return [.. debugger.Breakpoints.Methods.Select(m => new BreakpointInfo(m.Path is { } path ? Relative(path) : null, m.Path is null ? null : m.Line + 1, m.Enabled,
             BreakpointStates.StateOf(m, debugger.IsDebugging, debugger.Breakpoints.Muted), m.Condition, m.HitCondition, m.LogMessage, m.Suspend,
-            m.Status == BreakpointStatus.Bound ? null : m.Message, Method: m.Name, Temporary: m.Temporary ? true : null, WaitsFor: WaitPlace(m.WaitsFor), Snapshot: SnapshotOf(m)))];
+            m.Status == BreakpointStatus.Bound ? null : m.Message?.English, Method: m.Name, Temporary: m.Temporary ? true : null, WaitsFor: WaitPlace(m.WaitsFor), Snapshot: SnapshotOf(m)))];
     }
 
     [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
@@ -3198,7 +3198,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             // The window shows where the threads are now, as it does after its own.
             await Session.Debug.ThreadsRanAsync(paused, expression, result);
         }
-        return Variable(expression, result.Result, result.Type, result.VariablesReference, expression) with { Frame = below, PassedOver = result.PassedOver, Mark = result.Mark };
+        return Variable(expression, result.Result, result.Type, result.VariablesReference, expression) with { Frame = below, PassedOver = result.PassedOver?.Format, Mark = result.Mark };
     });
 
     private Task<IReadOnlyList<VariableInfo>> DebugVariables(int reference, string? session, CancellationToken cancel) => OnUi(cancel, async () =>
@@ -3828,7 +3828,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return [.. (path is null ? debugger.Breakpoints.All : debugger.Breakpoints.In(path))
             .Select(b => new BreakpointInfo(Relative(b.Path), b.Line + 1, b.Enabled, BreakpointStates.StateOf(b, debugger.IsDebugging, debugger.Breakpoints.Muted), b.Condition,
                 b.HitCondition, b.LogMessage, b.Suspend, b.Status == BreakpointStatus.Bound ? null
-                    : b.Message ?? BreakpointStates.Moves(b, debugger.IsDebugging, debugger.Breakpoints.Muted, BreakpointStates.UnrunAt(parsed, b)),
+                    : (b.Message ?? BreakpointStates.Moves(b, debugger.IsDebugging, debugger.Breakpoints.Muted, BreakpointStates.UnrunAt(parsed, b)))?.English,
                 Attribute: b.Attribute, Column: b.Column + 1, Temporary: b.Temporary ? true : null, WaitsFor: WaitPlace(b.WaitsFor), Snapshot: SnapshotOf(b)))];
     }
 
@@ -3850,9 +3850,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     private IReadOnlyList<BreakpointInfo> DataBreakpoints() =>
         [.. Session.Debug.Breakpoints.Data.Select(b => new BreakpointInfo(null, null, b.Enabled, b.Status.ToString().ToLowerInvariant(), b.Condition, b.HitCondition,
-            b.LogMessage, b.Suspend, b.Message, Data: b.Location)),
+            b.LogMessage, b.Suspend, b.Message?.English, Data: b.Location)),
          .. Session.Debug.Breakpoints.Properties.Select(b => new BreakpointInfo(null, null, b.Enabled, b.Status.ToString().ToLowerInvariant(), b.Condition, b.HitCondition,
-            b.LogMessage, b.Suspend, b.Message, Property: b.Location, Control: Id(b.Element)))];
+            b.LogMessage, b.Suspend, b.Message?.English, Property: b.Location, Control: Id(b.Element)))];
 
     private IReadOnlyList<BreakpointInfo> ExceptionBreakpoints()
     {
@@ -3860,11 +3860,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         ScriptErrorBreakpoint scripts = Session.Debug.Breakpoints.ScriptErrors;
         // One whose scenarios leave it never stopping is inactive, whatever a debugger said of it, in Suspend If's words.
         return [.. Session.Debug.Breakpoints.Exceptions.Select(b => new BreakpointInfo(null, null, b.Enabled, b.Inactive is null ? b.Status.ToString().ToLowerInvariant() : "inactive",
-                b.Condition, b.HitCondition, b.LogMessage, b.Suspend, b.Inactive ?? b.Message, b.Location, ExceptionScenarioNames.Of(b.Scenarios))),
+                b.Condition, b.HitCondition, b.LogMessage, b.Suspend, b.Inactive ?? b.Message?.English, b.Location, ExceptionScenarioNames.Of(b.Scenarios))),
             new BreakpointInfo(null, null, bindings.Enabled, bindings.Status.ToString().ToLowerInvariant(), bindings.Condition, bindings.HitCondition, bindings.LogMessage,
-                bindings.Suspend, bindings.Message, BindingErrors: true),
+                bindings.Suspend, bindings.Message?.English, BindingErrors: true),
             new BreakpointInfo(null, null, scripts.Enabled, scripts.Status.ToString().ToLowerInvariant(), scripts.Condition, scripts.HitCondition, scripts.LogMessage,
-                scripts.Suspend, scripts.Message, ScriptErrors: true)];
+                scripts.Suspend, scripts.Message?.English, ScriptErrors: true)];
     }
 
     /// <summary>A line breakpoint's file and line from zero, as an agent names them.</summary>

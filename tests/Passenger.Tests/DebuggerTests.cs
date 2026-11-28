@@ -1256,7 +1256,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A breakpoint says its state where a person looks: the gutter's hover over one before debugging, one bound, one
     /// the debugger moved to the nearest line with code, one on a line with no code and one on a line written after the build,
     /// the last two with why and how to put it right; Problems' Breakpoints lists those two at their lines, and the hover
-    /// says what a breakpoint carries.</summary>
+    /// says what a breakpoint carries. In the pseudo-locale the debugger's words of the line with no code, and of a watch it
+    /// refused, read in the person's language, their English kept for an agent.</summary>
     private void A_breakpoints_hover_says_it_is_bound_moved_or_not_bound_and_why_and_problems_lists_those_that_will_not_stop()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += i;\n}\n\nConsole.WriteLine($\"total {total}\");\n\n"
@@ -1280,6 +1281,30 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         string noCode = Hovered(window, editor, 10);
         Assert.StartsWith("Breakpoint, not bound: it will not stop the program\nIts line has no code to stop at", noCode, StringComparison.Ordinal);
         Assert.EndsWith("put the breakpoint on a line with a statement", noCode, StringComparison.Ordinal);
+        Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
+        try
+        {
+            string pseudo = Hovered(window, editor, 10);
+            Assert.True(pseudo.Contains("ñöţ ƀöûñđ: îţ ŵîļļ ñöţ šţöþ ţĥé þŕöĝŕåɱ", StringComparison.Ordinal)
+                && pseudo.Contains("Îţš ļîñé ĥåš ñö çöđé ţö šţöþ åţ", StringComparison.Ordinal) && !pseudo.Contains("no code", StringComparison.Ordinal),
+                $"The hover of a breakpoint the debugger would not bind did not read its words and the debugger's in the person's language: {pseudo}");
+            Ui.Run(window, AppActions.Evaluate);
+            window.KeyTextInput(string.Concat(Enumerable.Repeat("$\"{", 5_000)) + "0" + string.Concat(Enumerable.Repeat("}\"", 5_000)));
+            Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
+            Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Value.Contains("The expression nests deeper than the debugger reads", StringComparison.Ordinal)),
+                () => $"the watch too deep to read refused: {string.Join("; ", view.Tree.Rows.Where(r => r.Role == VariableRole.Watch).Select(r => r.Value))}");
+            VariableNode refused = view.Tree.Rows.First(r => r.Role == VariableRole.Watch && r.Value.Contains("nests deeper", StringComparison.Ordinal));
+            Assert.True(refused.Shown.Contains("Ţĥé éẋþŕéššîöñ ñéšţš đééþéŕ ţĥåñ ţĥé đéƀûĝĝéŕ ŕéåđš", StringComparison.Ordinal) && refused.Value.StartsWith("error: ", StringComparison.Ordinal),
+                $"The watch the debugger refused did not show its words in the person's language, their English kept: {refused.Shown} / {refused.Value}");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+        window.DebugWindow.VariablesList.SelectedItem = view.Tree.Rows.First(r => r.Role == VariableRole.Watch);
+        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, "Remove Watch");
+        Ui.WaitFor(() => !view.Tree.Rows.Any(r => r.Role == VariableRole.Watch), "the refused watch removed");
 
         editor.GoTo(new TextPosition(0, 0));
         editor.Focus();
@@ -1334,7 +1359,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         editor.GoTo(new TextPosition(0, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(0, LineMarkKind.BreakpointInvalid)), "the new line's breakpoint refused");
-        Assert.Contains("written after the program being debugged was built", window.Debugger.Breakpoints.In(Program)[0].Message, StringComparison.Ordinal);
+        Assert.Contains("written after the program being debugged was built", window.Debugger.Breakpoints.In(Program)[0].Message?.English, StringComparison.Ordinal);
 
         // Hot Reload applied the moved lines as it went on, so the debugger names the line as it now is.
         Ui.Run(window, AppActions.Resume);
@@ -2094,7 +2119,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the stop at the exception breakpoint");
         Assert.Equal((4, "InvalidOperationException: operation 1"), Thrown(editor));
         Ui.WaitFor(() => operation.Message is not null, () => $"the exception breakpoint to say why it stopped, its condition not told (it is {operation.Status})");
-        Assert.StartsWith(BreakpointConditions.NotEvaluated("noSuchName == 2"), operation.Message, StringComparison.Ordinal);
+        Assert.StartsWith("The condition 'noSuchName == 2' could not be evaluated", operation.Message!.English, StringComparison.Ordinal);
         Assert.Equal(BreakpointStatus.Bound, operation.Status);
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");

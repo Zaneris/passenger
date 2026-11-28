@@ -656,7 +656,11 @@ public partial class ManagedDebugger
         return (PrimitiveTypes.Named(typeName)?.Keyword ?? typeName, moduleInfo, typeHandle);
     }
 
-    internal class EvalException(string message) : Exception(message);
+    /// <summary>An evaluation that did not give a value, its words kept: the debugger's refusal, or what the program threw.</summary>
+    internal class EvalException(Words why) : Exception(why.English), IWordedFailure
+    {
+        public Words Why { get; } = why;
+    }
 
     /// <summary>An evaluation the runtime would not start on the thread where it is stopped (a pause can catch it in
     /// the runtime's optimized or native code): nothing ran. Its HResult is the runtime's.</summary>
@@ -664,11 +668,11 @@ public partial class ManagedDebugger
     {
         public EvalRefusedException(System.Runtime.InteropServices.COMException refused) : base(Said(refused)) => HResult = refused.HResult;
 
-        private static string Said(System.Runtime.InteropServices.COMException refused) => refused.HResult switch
+        private static Words Said(System.Runtime.InteropServices.COMException refused) => refused.HResult switch
         {
-            Cor.CORDBG_E_ILLEGAL_IN_OPTIMIZED_CODE => "Cannot evaluate expression because the code of the current method is optimized",
-            Cor.CORDBG_E_ILLEGAL_AT_GC_UNSAFE_POINT => "Cannot evaluate expression because a thread is stopped at a point where garbage collection is impossible, possibly because the code is optimized",
-            _ => $"Cannot evaluate expression where the thread is stopped: {refused.Message}",
+            Cor.CORDBG_E_ILLEGAL_IN_OPTIMIZED_CODE => DebuggerWords.EvaluationInOptimizedCode,
+            Cor.CORDBG_E_ILLEGAL_AT_GC_UNSAFE_POINT => DebuggerWords.EvaluationAtUnsafePoint,
+            _ => DebuggerWords.EvaluationWhereStopped(refused.Message),
         };
     }
 
@@ -944,12 +948,12 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A row saying why its value could not be read, which opens to nothing.</summary>
-    private static VariableInfo FailedRow(string name, string why, string? type = null) =>
-        new() { Name = name, Value = why, Type = type, PresentationHint = FailedHint(why), VariablesReference = 0 };
+    private static VariableInfo FailedRow(string name, Words why, string? type = null) =>
+        new() { Name = name, Value = why.English, Failure = why, Type = type, PresentationHint = FailedHint(why.English), VariablesReference = 0 };
 
     /// <summary>The hint of a row whose value is why it could not be read, marked where that says it probably needs another
     /// thread to run, to be run again with every thread let go.</summary>
-    private static VariablePresentationHint FailedHint(string why) => why.Contains(Extensions.NeedsThreads, StringComparison.Ordinal) ? FailedNeedingThreads : FailedRead;
+    private static VariablePresentationHint FailedHint(string why) => why.Contains(DebuggerWords.NeedsThreads.English, StringComparison.Ordinal) ? FailedNeedingThreads : FailedRead;
 
     private static readonly VariablePresentationHint FailedRead = new() { Attributes = AttributesValue.FailedEvaluation };
 

@@ -33,6 +33,8 @@ public static partial class Numbers
 
     private sealed record SaidNumber(double Value, int Places) : ISaid
     {
+        public KeptSaid Keep() => new("number", Value, Places);
+
         public string In(UiLanguage language) => language.Reached is null ? Said(Value, Places) : Value.ToString(AtMost[Places], language.Formats);
     }
 }

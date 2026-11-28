@@ -4,6 +4,7 @@ using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Debugger.ExpressionEvaluator.Compiler;
 using Passenger.Debugger.Interop;
 
@@ -16,9 +17,6 @@ internal readonly record struct CilInterpretationResult(ICorDebugValue? Value, I
 
 internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPrimitiveTypeClasses primitiveTypes)
 {
-    /// <summary>What an expression stopped before it finished says.</summary>
-    internal const string TookTooLong = "The expression took too long to evaluate";
-
     public async Task<CilInterpretationResult> InterpretAsync(CompiledEvaluationMethod compiled, CompiledExpressionEvaluationContext context, Lazy<DelegateMaterializerAssembly> delegateMaterializer,
         bool addressOnly = false)
     {
@@ -250,7 +248,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
                 // A ret runs nothing more, so stopping there would save no time and only lose the answer already made.
                 if (instructions[index].Code is not ILOpCode.Ret)
                 {
-                    throw new ManagedDebugger.EvalException($"{TookTooLong}: it was stopped after {Durations.Said(Extensions.EvaluationTimeout)}");
+                    throw new ManagedDebugger.EvalException(DebuggerWords.ExpressionTookTooLong(Durations.Words(Extensions.EvaluationTimeout)));
                 }
             }
             steppedAt = now;
@@ -508,7 +506,8 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             {
                 throw ThrownAsInTheProgram(thrown);
             }
-            catch (Exception ex) when (ex is not NotSupportedException and not ManagedDebugger.EvalException)
+            // A refusal of the debugger's own says itself, never as a failure of the instruction it came at.
+            catch (Exception ex) when (ex is not NotSupportedException and not ManagedDebugger.EvalException and not IWordedFailure)
             {
                 throw new InvalidOperationException($"CIL execution failed at IL_{instruction.Offset:X4} ({instruction.OpCode.Name}): {ex.GetType().Name}: {ex.Message}", ex);
             }
@@ -531,7 +530,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
 
     /// <summary>What the program would throw running an instruction itself, told as code run in the program throws.</summary>
     private static ManagedDebugger.EvalException ThrownAsInTheProgram(Exception thrown) =>
-        new ManagedDebugger.EvalException($"Evaluation threw {thrown.GetType().FullName}: {thrown.Message}");
+        new ManagedDebugger.EvalException(DebuggerWords.EvaluationThrew(thrown.GetType().FullName ?? thrown.GetType().Name, thrown.Message));
 
     /// <summary>The position an index names in a vector, an int's or a native integer's: outside the vector, ldelem, stelem
     /// and ldelema throw the IndexOutOfRangeException the program's would.</summary>
@@ -1001,7 +1000,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             case "GetException":
             {
                 ICorDebugValue exception = debugger.GetCurrentException(run.Context.ThreadId)
-                    ?? throw new InvalidOperationException("No current exception is available");
+                    ?? throw new DebuggerException(DebuggerWords.NoCurrentException);
                 stack.Push(run.Handles.Root(CilValue.FromCorValue(exception)));
                 break;
             }
@@ -1011,7 +1010,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
                 (bool found, ICorDebugHandleValue? returned) = await debugger.ReturnedValueAsync(run.Context.ThreadId, index);
                 if (!found)
                 {
-                    throw new InvalidOperationException("No call has returned a value since the last step");
+                    throw new DebuggerException(DebuggerWords.NoReturnedValue);
                 }
                 // As an object, as the compiler takes it: a value type's box, which the code it compiled unboxes.
                 stack.Push(returned is null ? CilValue.Null() : CilValue.FromDebuggeeValue(returned));

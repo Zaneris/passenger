@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Passenger.Core;
 
 namespace Passenger.Dap;
 
@@ -45,7 +46,7 @@ public static class DisplayFormat
 
     /// <summary>Why a tracepoint's message would be misread, or null where it reads as written: a brace written twice
     /// (<c>{{</c>, <c>}}</c>) outside an expression, meant as one brace but read as two, or as an expression in braces.</summary>
-    public static string? Misread(string? message)
+    public static Words? Misread(string? message)
     {
         for (int at = 0; message is not null && at < message.Length; at++)
         {
@@ -56,8 +57,7 @@ public static class DisplayFormat
             }
             else if (c is '{' or '}' && at + 1 < message.Length && message[at + 1] == c)
             {
-                return $"A brace in a log message is written \\{{ or \\}}, not \"{c}{c}\": braces hold an expression read at each hit, "
-                    + "as in count is {count}.";
+                return DebuggerWords.LogBraceMisread($"{c}{c}");
             }
             else if (c == '{' && ExpressionEnd(message, at) is int end)
             {

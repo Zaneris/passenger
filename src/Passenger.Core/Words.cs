@@ -110,11 +110,15 @@ public sealed class Words : IEquatable<Words>
     private sealed record SaidTrimmed(Words Trimmed, char Ending) : ISaid
     {
         public string In(UiLanguage language) => Trimmed.Unpadded(language).TrimEnd(Ending);
+
+        public KeptSaid Keep() => new("trimmed", Items: [Trimmed.Keep()], Ending: Ending.ToString());
     }
 
     private sealed record SaidCapitalized(Words Clause) : ISaid
     {
         public string In(UiLanguage language) => Upper(Clause.Unpadded(language), language.Formats);
+
+        public KeptSaid Keep() => new("capitalized", Items: [Clause.Keep()]);
     }
 
     public override string ToString() => Shown;
@@ -131,17 +135,21 @@ public sealed class Words : IEquatable<Words>
 
     public static bool operator !=(Words? left, Words? right) => !(left == right);
 
-    /// <summary>These words as a later session says them again (<see cref="KeptWords"/>): a resource's by its resources'
-    /// name, its key and its arguments, each kept in turn; verbatim words as written; words a language's own patterns say
-    /// by their English, as no key says them.</summary>
+    /// <summary>These words as a later session or another process says them again (<see cref="KeptWords"/>): a resource's by
+    /// its resources' name, its key and its arguments, each kept in turn; words a language's own patterns say by what they
+    /// say (<see cref="KeptSaid"/>); verbatim words as written.</summary>
     public KeptWords Keep() => resources is { } own
         ? new KeptWords(English, own.BaseName, name, [.. arguments.Select(a => KeptArgument.Of(a.Name, a.Value))])
-        : new KeptWords(IsVerbatim ? name : English);
+        : new KeptWords(IsVerbatim ? name : English, Said: patterned?.Keep());
 
     /// <summary>Words <see cref="Keep"/> kept, said again: their resources read from <paramref name="home"/>, the assembly
     /// that carries them; their English as kept where the key is no longer there or takes other arguments.</summary>
     public static Words Of(KeptWords kept, System.Reflection.Assembly home)
     {
+        if (kept.Said is { } said)
+        {
+            return Remade(said, home) ?? Verbatim(kept.English);
+        }
         if (kept is not { Resources: { } named, Key: { } key })
         {
             return Verbatim(kept.English);
@@ -160,6 +168,23 @@ public sealed class Words : IEquatable<Words>
         return english is not null && Parsed(english) is { } pattern
             && pattern.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal).SequenceEqual(given.Select(g => g.Name).Order(StringComparer.Ordinal))
             ? new Words(resources, key, given) : Verbatim(kept.English);
+    }
+
+    /// <summary>Words a language's own patterns say, made again as they were kept; null for a kind this build does not know.</summary>
+    private static Words? Remade(KeptSaid said, System.Reflection.Assembly home)
+    {
+        IReadOnlyList<Words> items = [.. (said.Items ?? []).Select(i => Of(i, home))];
+        return (said.Kind, said.Value) switch
+        {
+            ("while", double milliseconds) => Durations.Words(TimeSpan.FromMilliseconds(milliseconds)),
+            ("size", double bytes) => Sizes.Words((long)bytes),
+            ("number", double value) => Numbers.Words(value, said.Places ?? 0),
+            ("list", _) => Plural.Listed(items),
+            ("either", _) => Plural.Either(items),
+            ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),
+            ("capitalized", _) when items.Count == 1 => items[0].Capitalized(),
+            _ => null,
+        };
     }
 
     /// <summary>The message read in the nearest culture of <paramref name="language"/>'s chain that gives the key with the
@@ -314,6 +339,9 @@ internal interface ISaid
 {
     /// <summary>What it says in <paramref name="language"/>: Passenger's own English where no carried language is reached.</summary>
     string In(UiLanguage language);
+
+    /// <summary>What it says, kept to be said again (<see cref="KeptSaid"/>).</summary>
+    KeptSaid Keep();
 }
 
 /// <summary>The pseudo-locale's words: each letter accented, the whole made 40% longer and bracketed, so words that are

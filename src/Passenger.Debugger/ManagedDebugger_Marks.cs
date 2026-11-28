@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.Dap;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 
@@ -25,7 +26,7 @@ public partial class ManagedDebugger
             using EvaluationResult result = await _expressionEvaluator.Evaluate(expression, ContextOf(frameId));
             if (result.Error is { } error)
             {
-                throw new InvalidOperationException(error);
+                throw new DebuggerException(error);
             }
             ICorDebugValue? target = result.Text is null ? result.Value : null;
             if (target is ICorDebugReferenceValue reference)

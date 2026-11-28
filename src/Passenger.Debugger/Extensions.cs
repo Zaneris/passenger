@@ -230,12 +230,7 @@ public static class Extensions
 
     /// <summary>Why a read's evaluation did not run, or was left to end in the program: a continue, a step or a stop came for
     /// the program, which does not wait for it (<see cref="ManagedDebugger.Leaving"/>).</summary>
-    internal const string NotEvaluated = "Not evaluated: the program went on";
-
-    /// <summary>Why an evaluation run with every other thread held may not end: what a row says when one did not, which
-    /// marks it as one to run again with every thread let go (<see cref="PresentationHintModels.AttributesValue.FailedNeedingThreads"/>).</summary>
-    internal const string NeedsThreads = "it probably needs another thread to run, which stays paused while it does";
-    private const string GaveWay = "The program went on before the evaluation ended";
+    internal static Words NotEvaluated => Dap.DebuggerWords.NotEvaluated;
 
     private static async Task<ICorDebugValue?> RunEvalAsync(ICorDebugEval eval, Func<Task<CorDebugManagedCallbackEventArgs>> processEventsUntilEvalEventFunc, EvalStatus evalStatus, bool throwOnException, Action startEval, Func<EvalCompleteCorDebugManagedCallbackEventArgs, ICorDebugValue?> onComplete)
     {
@@ -254,7 +249,7 @@ public static class Extensions
         }
         if (evalStatus.Abandoned.ContainsKey(thread.Id))
         {
-            throw new ManagedDebugger.EvalException($"An evaluation that could not be stopped is held unfinished on this thread, so no other can run on it until it returns: {NeedsThreads}");
+            throw new ManagedDebugger.EvalException(Dap.DebuggerWords.HeldUnfinishedOnThread(Dap.DebuggerWords.NeedsThreads));
         }
 
         evalStatus.Begins(thread.Id);
@@ -295,7 +290,7 @@ public static class Extensions
             bool lookedAt = !ended && !leaving.IsCancellationRequested;
             bool asked = false;
             bool told = false;
-            string? lastWhy = null;
+            Words? lastWhy = null;
             string? running = null;
             if (lookedAt)
             {
@@ -319,7 +314,7 @@ public static class Extensions
                         evalStatus.TellThreads?.Invoke(thread);
                         running = evalStatus.Running(thread);
                     }
-                    string? why = asked ? null : evalStatus.WhyNoAbortTakes(thread);
+                    Words? why = asked ? null : evalStatus.WhyNoAbortTakes(thread);
                     if (!asked && why is null)
                     {
                         evalStatus.Log?.Invoke($"The evaluation on thread {thread.Id} runs managed code past its time, and is aborted");
@@ -329,7 +324,7 @@ public static class Extensions
                     }
                     else if (why is not null && why != lastWhy)
                     {
-                        evalStatus.Log?.Invoke($"The evaluation on thread {thread.Id} is past its time and not aborted: {why}");
+                        evalStatus.Log?.Invoke($"The evaluation on thread {thread.Id} is past its time and not aborted: {why.English}");
                         lastWhy = why;
                     }
                     process.Continue(false);
@@ -347,7 +342,7 @@ public static class Extensions
                     evalStatus.Abandoned[thread.Id] = eval;
                     evalStatus.DueAt[thread.Id] = began + Ticks(EvaluationTimeout);
                     evalStatus.AbortWhenDue?.Invoke(thread.Id, eval, EvaluationTimeout - System.Diagnostics.Stopwatch.GetElapsedTime(began));
-                    throw new ManagedDebugger.EvalException(GaveWay);
+                    throw new ManagedDebugger.EvalException(Dap.DebuggerWords.WentOnBeforeEvaluationEnded);
                 }
             }
             if (lookedAt)
@@ -364,17 +359,16 @@ public static class Extensions
                         : $"The evaluation on thread {thread.Id} is left to run on, unaborted");
                     evalStatus.TellThreads?.Invoke(thread);
                 }
-                string evaluation = running is null ? "an evaluation" : $"the evaluation of {running}";
                 if (!ended || aborted)
                 {
                     // Only one stopped or held unfinished turns off what runs of itself: the getters after it would meet the same.
-                    evalStatus.ImplicitOff = $"Implicit evaluation is disabled: {evaluation} took longer than {Durations.Said(EvaluationTimeout)} and "
-                        + $"{(aborted ? "was stopped" : "is held unfinished")}. It is enabled again once the program runs on";
-                    string took = $"The evaluation took longer than {Durations.Said(EvaluationTimeout)}{(evalStatus.LetThreadsRun ? " with every thread let go" : "")}";
-                    string why = evalStatus.LetThreadsRun ? "" : $": {NeedsThreads}";
-                    throw new ManagedDebugger.EvalException(aborted
-                        ? $"{took} and was stopped{why}"
-                        : $"{took} and could not be stopped, as {(asked ? "the abort asked of it has not taken" : lastWhy ?? "the program could not be held to look at it")}, so it is held unfinished until the program runs on{why}");
+                    Words evaluation = running is null ? Dap.DebuggerWords.AnEvaluation : Dap.DebuggerWords.TheEvaluationOf(running);
+                    Words limit = Durations.Words(EvaluationTimeout);
+                    evalStatus.ImplicitOff = aborted ? Dap.DebuggerWords.ImplicitOffStopped(evaluation, limit) : Dap.DebuggerWords.ImplicitOffHeld(evaluation, limit);
+                    Words took = evalStatus.LetThreadsRun ? Dap.DebuggerWords.TookLongerWithThreads(limit) : Dap.DebuggerWords.TookLonger(limit);
+                    Words stopped = aborted ? Dap.DebuggerWords.EvaluationStopped(took)
+                        : Dap.DebuggerWords.EvaluationNotStopped(took, asked ? Dap.DebuggerWords.AbortNotTaken : lastWhy ?? Dap.DebuggerWords.NotHeldToLook);
+                    throw new ManagedDebugger.EvalException(evalStatus.LetThreadsRun ? stopped : Dap.DebuggerWords.NeedingThreads(stopped, Dap.DebuggerWords.NeedsThreads));
                 }
                 // It ended of itself as it was looked at: its value is read as any other's, and getters still run.
                 evalStatus.Log?.Invoke($"The evaluation on thread {thread.Id}{(running is null ? "" : $" of {running}")} ended of itself "
@@ -387,7 +381,7 @@ public static class Extensions
             {
                 if (completeEvent.Eval != eval)
                 {
-                    throw new ManagedDebugger.EvalException("EvalComplete callback error - Eval does not match");
+                    throw new ManagedDebugger.EvalException(Dap.DebuggerWords.EvaluationMismatched);
                 }
 
                 returnValue = onComplete(completeEvent);
@@ -396,10 +390,10 @@ public static class Extensions
             {
                 if (exceptionEvent.Eval != eval)
                 {
-                    throw new ManagedDebugger.EvalException("EvalException callback error - Eval does not match");
+                    throw new ManagedDebugger.EvalException(Dap.DebuggerWords.EvaluationMismatched);
                 }
 
-                ICorDebugValue exceptionValue = exceptionEvent.Eval.Result ?? throw new ManagedDebugger.EvalException("EvalException callback error - Result is null");
+                ICorDebugValue exceptionValue = exceptionEvent.Eval.Result ?? throw new ManagedDebugger.EvalException(Dap.DebuggerWords.EvaluationThrewNothing);
                 if (throwOnException)
                 {
                     thrown = exceptionValue;
@@ -430,9 +424,10 @@ public static class Extensions
         try
         {
             string type = ManagedDebugger.GetCorDebugTypeFriendlyName(thrown.ExactType);
+            // The program's type and message, as it wrote them.
             throw new ManagedDebugger.EvalException(await MessageOfAsync(thread, thrown, processEventsUntilEvalEventFunc, evalStatus) is { } message
-                ? $"Evaluation threw {type}: {message.ReplaceLineEndings(" ")}"
-                : $"Evaluation threw {type}");
+                ? Dap.DebuggerWords.EvaluationThrew(type, message.ReplaceLineEndings(" "))
+                : Dap.DebuggerWords.EvaluationThrewType(type));
         }
         finally
         {

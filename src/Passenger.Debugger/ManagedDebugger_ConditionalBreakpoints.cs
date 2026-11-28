@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.ExpressionEvaluator;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
@@ -12,12 +13,8 @@ namespace Passenger.Debugger;
 /// every debugger's one pipeline (<see cref="BreakpointHits"/>), the condition evaluated in the hit's top frame.</summary>
 public partial class ManagedDebugger
 {
-    /// <summary>What's said of an expression the parser would recurse through past its stack (<see cref="CodeBrackets.Expression"/>),
-    /// after what it is.</summary>
-    internal const string NestedTooDeep = "nests deeper than the debugger reads";
-
     /// <summary>A data or exception breakpoint's message, by its id, written by a hit whose condition could not be told.</summary>
-    public event Action<int, string>? OnBreakpointMessage;
+    public event Action<int, Words>? OnBreakpointMessage;
 
     /// <summary>A temporary breakpoint, by its id, went at the hit it took.</summary>
     public event Action<int>? OnBreakpointRemoved;
@@ -28,16 +25,16 @@ public partial class ManagedDebugger
     /// <summary>Why the debugger will not take a breakpoint's condition, hit count or message as it is, if it will not: such
     /// a breakpoint is refused when set, of every kind, rather than stopping at every hit saying it could not be told, or
     /// logging what its message was not meant to say.</summary>
-    internal static string? Unreadable(string? condition, string? hitCondition, string? logMessage)
+    internal static Words? Unreadable(string? condition, string? hitCondition, string? logMessage)
     {
         ExpressionSyntax? parsed = condition is null ? null : CodeBrackets.Expression(condition);
         if (condition is not null && parsed is null)
         {
-            return $"The condition {NestedTooDeep}.";
+            return DebuggerWords.ConditionTooDeep;
         }
         if (parsed?.DescendantNodesAndSelf().Any(static node => node is AnonymousFunctionExpressionSyntax) == true)
         {
-            return "Lambda expressions are not supported in breakpoint conditions.";
+            return DebuggerWords.LambdaInCondition;
         }
         return BreakpointHits.Unreadable(hitCondition) ?? DisplayFormat.Misread(logMessage);
     }
@@ -46,19 +43,19 @@ public partial class ManagedDebugger
     /// its condition and message read in the thread's top frame, a condition that cannot be told written to the breakpoint as
     /// <paramref name="named"/> having stopped; <paramref name="reached"/> said where it neither logs nor stops; a snapshot
     /// point's capture taken where the program has been held since <paramref name="came"/>. Whether the hit stops the program.</summary>
-    private async Task<bool> HitStopsAsync(ICorDebugThread thread, IHitBreakpoint breakpoint, string named, Func<string> reached, long? came = null)
+    private async Task<bool> HitStopsAsync(ICorDebugThread thread, IHitBreakpoint breakpoint, Words named, Func<string> reached, long? came = null)
     {
         string? passed = null;
         bool stops = await HitStopsAsync(thread, breakpoint, named, reached, came, _records ? why => passed = why : null);
         if (!stops && passed is not null)
         {
             // While the program records, a hit that went on is a moment of its run.
-            await RecordPassedAsync(thread, named, passed, came ?? System.Diagnostics.Stopwatch.GetTimestamp());
+            await RecordPassedAsync(thread, named.English, passed, came ?? System.Diagnostics.Stopwatch.GetTimestamp());
         }
         return stops;
     }
 
-    private Task<bool> HitStopsAsync(ICorDebugThread thread, IHitBreakpoint breakpoint, string named, Func<string> reached, long? came, Action<string>? passed) =>
+    private Task<bool> HitStopsAsync(ICorDebugThread thread, IHitBreakpoint breakpoint, Words named, Func<string> reached, long? came, Action<string>? passed) =>
         BreakpointHits.StopsAsync(breakpoint, new HitReading
     {
         Passed = passed,
@@ -103,19 +100,19 @@ public partial class ManagedDebugger
 
             if (result.Error is not null)
             {
-                _logger?.Invoke($"Condition evaluation error for '{condition}': {result.Error}");
+                _logger?.Invoke($"Condition evaluation error for '{condition}': {result.Error.English}");
                 return new ConditionRead(true, result.Error);
             }
             if (result.Value?.UnwrapDebugValue() is not ICorDebugGenericValue { Type: CorElementType.BOOLEAN } holds)
             {
-                return new ConditionRead(true, "it is not a bool");
+                return new ConditionRead(true, DebuggerWords.ConditionNotABool);
             }
             return new ConditionRead(holds.GetValueAsBytes()[0] != 0);
         }
         catch (Exception ex)
         {
             _logger?.Invoke($"Exception evaluating condition '{condition}': {ex}");
-            return new ConditionRead(true, ex.Message);
+            return new ConditionRead(true, DebuggerException.Of(ex));
         }
     }
 }

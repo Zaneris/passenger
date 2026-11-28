@@ -378,11 +378,11 @@ public partial class ManagedDebugger
             breakpoint.Verified = false;
             if (breakpoint.IsFunctionBreakpoint)
             {
-                breakpoint.Message = "The breakpoint will not currently be hit. No matching function has been loaded.";
+                breakpoint.Message = DebuggerWords.NoMatchingFunction;
             }
             else
             {
-                breakpoint.Message = NoModuleYet;
+                breakpoint.Message = DebuggerWords.NoModuleYet;
                 breakpoint.Unbindable = false;
                 TryBindBreakpoint(breakpoint);
             }
@@ -524,7 +524,7 @@ public partial class ManagedDebugger
 
         BreakpointManager.BreakpointBinding? hit = managedBreakpoint.Bindings.Find(binding => binding.CorBreakpoint == functionBreakpoint);
         long came = _hitCame.TryGetValue(breakpointCorDebugManagedCallbackEventArgs, out StrongBox<long>? held) ? held.Value : System.Diagnostics.Stopwatch.GetTimestamp();
-        if (!await HitStopsAsync(corThread, managedBreakpoint, "the breakpoint", () => hit?.Source is { } where
+        if (!await HitStopsAsync(corThread, managedBreakpoint, DebuggerWords.TheBreakpoint, () => hit?.Source is { } where
             ? BreakpointHits.Reached(managedBreakpoint.IsFunctionBreakpoint ? where.DocumentPath : managedBreakpoint.FilePath, where.StartLine)
             : BreakpointHits.Reached(managedBreakpoint.FilePath, managedBreakpoint.Line), came))
         {
@@ -815,9 +815,9 @@ public partial class ManagedDebugger
             _logger?.Invoke($"Passed over: {callbackEvent.GetType().Name} on thread {thread.Id}, during an evaluation on thread {evaluating} with every thread let go");
             EvalStatus.PassedOver.Add(callbackEvent switch
             {
-                BreakpointCorDebugManagedCallbackEventArgs or DataBreakpointCorDebugManagedCallbackEventArgs => "a breakpoint",
-                BreakCorDebugManagedCallbackEventArgs => "a Debugger.Break()",
-                _ => "a stop",
+                BreakpointCorDebugManagedCallbackEventArgs or DataBreakpointCorDebugManagedCallbackEventArgs => DebuggerWords.PassedABreakpoint,
+                BreakCorDebugManagedCallbackEventArgs => DebuggerWords.PassedABreak,
+                _ => DebuggerWords.PassedAStop,
             });
         }
         else if (thread.Id != evaluating)
@@ -977,7 +977,7 @@ public partial class ManagedDebugger
             if ((shouldStop || rules.Count > 0) && EvalStatus.LetThreadsRun)
             {
                 _logger?.Invoke($"Passed over: a stop at an exception on thread {corThread.Id}, during an evaluation on thread {EvalStatus.ThreadId} with every thread let go");
-                EvalStatus.PassedOver.Add($"an exception ({exceptionType})");
+                EvalStatus.PassedOver.Add(DebuggerWords.PassedAnException(exceptionType));
             }
             else if (shouldStop || rules.Count > 0)
             {
@@ -1037,7 +1037,7 @@ public partial class ManagedDebugger
         List<int> stopping = [];
         foreach (ExceptionRule rule in rules)
         {
-            if (await HitStopsAsync(thread, rule, $"the breakpoint on {exceptionType}", () => BreakpointHits.ExceptionReached(exceptionType)))
+            if (await HitStopsAsync(thread, rule, DebuggerWords.TheBreakpointOn(exceptionType), () => BreakpointHits.ExceptionReached(exceptionType)))
             {
                 stopping.Add(rule.Id);
             }

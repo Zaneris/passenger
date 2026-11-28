@@ -118,13 +118,13 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
     private DelegateMaterializerAssembly? _delegateMaterializer;
     private int _cachedModuleVersion = -1;
 
-    public CompiledEvaluationMethod? TryCompile(string expression, CompiledExpressionEvaluationContext context, out string? errorMessage) =>
+    public CompiledEvaluationMethod? TryCompile(string expression, CompiledExpressionEvaluationContext context, out Passenger.Core.Words? errorMessage) =>
         TryCompile(expression, context, out errorMessage, out _, out _);
 
     /// <summary>Compiles an expression in the frame or type context, or says why not, with its errors' ids (CS8331), and
     /// which assemblies it needs that the program has not loaded (System.Linq, for a LINQ method on a list where the program
     /// has used none yet), to be loaded and the expression compiled again. One nested too deep for the parser is refused.</summary>
-    public CompiledEvaluationMethod? TryCompile(string expression, CompiledExpressionEvaluationContext context, out string? errorMessage, out ImmutableArray<string> errors,
+    public CompiledEvaluationMethod? TryCompile(string expression, CompiledExpressionEvaluationContext context, out Passenger.Core.Words? errorMessage, out ImmutableArray<string> errors,
         out ImmutableArray<string> missingAssemblies)
     {
         errorMessage = null;
@@ -132,7 +132,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         missingAssemblies = [];
         if (CodeBrackets.Expression(expression) is not { } syntax)
         {
-            errorMessage = $"The expression {ManagedDebugger.NestedTooDeep}";
+            errorMessage = DebuggerWords.ExpressionNestedTooDeep;
             return null;
         }
         if (context.RootValue is not null)
@@ -172,9 +172,10 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             (CompileResult? result, bool atExactType) = CodeBrackets.OnStack(expression, () => Compile(evaluationContext, expression, aliases, diagnostics, exactType, definition));
             if (result is null || diagnostics.HasAnyErrors())
             {
-                errorMessage = string.Join("; ", diagnostics.AsEnumerable()
+                // The compiler's own words, as it writes them.
+                errorMessage = Passenger.Core.Words.Verbatim(string.Join("; ", diagnostics.AsEnumerable()
                     .Where(d => d.Severity == DiagnosticSeverity.Error)
-                    .Select(d => d.GetMessage()));
+                    .Select(d => d.GetMessage())));
                 errors = [.. diagnostics.AsEnumerable().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id)];
                 evaluationContext.GetErrorMessageAndMissingAssemblyIdentities(diagnostics, DebuggerDiagnosticFormatter.Instance, preferredUICulture: null,
                     EvaluationContextBase.SystemLinqIdentity, out _, out ImmutableArray<AssemblyIdentity> missing);

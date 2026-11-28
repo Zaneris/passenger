@@ -80,9 +80,9 @@ public sealed class BlazorWebAssemblyTests : IDisposable
                 const string neverHit = "Wasm's components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: only the development "
                     + "server that serves them runs under the debugger, so this breakpoint is never hit";
                 Ui.WaitFor(() => inBrowser.Status == BreakpointStatus.Invalid, () => $"the component's breakpoint refused; it is {inBrowser.Status}: {inBrowser.Message}");
-                Assert.Equal(neverHit, inBrowser.Message);
+                Assert.Equal(neverHit, inBrowser.Message?.English);
                 Assert.Equal(["Breakpoint, not bound: it will not stop the program", neverHit],
-                    BreakpointStates.Words(inBrowser, window.Debugger.IsDebugging, window.Debugger.Breakpoints.Muted));
+                    BreakpointStates.Words(inBrowser, window.Debugger.IsDebugging, window.Debugger.Breakpoints.Muted).Select(w => w.English));
                 Ui.WaitFor(() => window.BottomPanel.Problems.BreakpointProblems.Any(p => p.Position.Line == increment), "Problems' Breakpoints listing the component's breakpoint");
                 Assert.Equal($"Breakpoint not bound: {neverHit}", window.BottomPanel.Problems.BreakpointProblems.Single().Message);
             }

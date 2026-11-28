@@ -43,6 +43,8 @@ public static class Durations
 
     private sealed record SaidWhile(TimeSpan Time) : ISaid
     {
+        public KeptSaid Keep() => new("while", Time.TotalMilliseconds);
+
         public string In(UiLanguage language)
         {
             (double shown, string unit) = Measured(Time);

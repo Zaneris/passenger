@@ -29,7 +29,9 @@ public class BreakpointManager
         public List<BreakpointBinding> Bindings { get; } = [];
         public string? FunctionName { get; set; }
         public bool IsFunctionBreakpoint => FunctionName is not null;
-        public string? Message { get; set; }
+
+        /// <summary>The debugger's word on it: why it is not bound, or what became of its hits.</summary>
+        public Core.Words? Message { get; set; }
 
         /// <summary>Conditional expression to evaluate when breakpoint is hit</summary>
         public string? Condition { get; set; }

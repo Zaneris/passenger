@@ -1331,10 +1331,6 @@
     <value>No frame is chosen</value>
     <comment>A stack frame's Go to Source with no frame chosen.</comment>
   </data>
-  <data name="SnapshotsOfDotnet" xml:space="preserve">
-    <value>Snapshot points are taken by Passenger's .NET debugger alone: this debugger stops or logs at a breakpoint</value>
-    <comment>A snapshot point set where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>
-  </data>
   <data name="SnapshotValue" xml:space="preserve">
     <value>This value was read at a past moment, a snapshot's or a recording's, and the program has run on since: run to a breakpoint to change or watch it</value>
     <comment>A value of a snapshot or a recorded moment shown, which no evaluation, setting, watch on it or mark reaches: its program has run on.</comment>

@@ -105,14 +105,20 @@ public sealed class VariableNode(string name, string value, string? type, int re
     }
 
     public string Name { get; } = name;
+
+    /// <summary>The value as the debugger read it, or why it could not, in English, as an agent reads it.</summary>
     public string Value { get; } = value;
+
+    /// <summary>Why its value could not be read, as words where the debugger gave them: the row says them in the person's
+    /// language, <see cref="Value"/> their English.</summary>
+    public Words? Failure { get; init; }
 
     /// <summary>The value as its row shows it, on its one line (a query's SQL with each line break as a space), cut past
     /// <see cref="Longest"/>; its tooltip shows its lines (<see cref="Lines"/>).</summary>
-    public string Shown => LineBreaks.Replace(Cut(Value), " ");
+    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? Value), " ");
 
     /// <summary>The value with its lines, cut past <see cref="Longest"/>: its row's tooltip.</summary>
-    public string Lines => Cut(Value);
+    public string Lines => Cut(Failure?.Shown ?? Value);
 
     /// <summary>Line breaks with the blank lines and spaces round them, which a row shows as one space.</summary>
     private static readonly System.Text.RegularExpressions.Regex LineBreaks = new(@"[ \t]*[\r\n]\s*");
@@ -157,11 +163,12 @@ public sealed class VariableNode(string name, string value, string? type, int re
             Unsettable = variable.Unsettable,
             Mark = variable.Mark,
             MemoryReference = variable.MemoryReference,
+            Failure = variable.ValueWords?.Said,
         };
 
     /// <summary>A lazy row as what it read: the debugger's one variable in its place, by its name, or why it read none.</summary>
-    public static VariableNode Read(VariableNode lazy, DapVariable? read, string? refused) =>
-        new(lazy.Name, read?.Value ?? refused ?? "The debugger read nothing", read?.Type, read?.VariablesReference ?? 0, lazy.Depth,
+    public static VariableNode Read(VariableNode lazy, DapVariable? read, Words? refused) =>
+        new(lazy.Name, read?.Value ?? refused?.English ?? "The debugger read nothing", read?.Type, read?.VariablesReference ?? 0, lazy.Depth,
             read is not null && read.PresentationHint?.Has(DapAttributes.FailedEvaluation) != true ? VariableRole.Value : VariableRole.Error)
         {
             Parent = lazy.Parent,
@@ -172,6 +179,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             NeedsThreads = SaysNeedsThreads(read?.PresentationHint),
             Mark = read?.Mark,
             MemoryReference = read?.MemoryReference,
+            Failure = read is null ? refused : read.ValueWords?.Said,
         };
 
     /// <summary>A row as its expression read again with every thread let go, in its place: a watch stays a watch.</summary>
@@ -186,6 +194,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             NeedsThreads = SaysNeedsThreads(read.PresentationHint),
             Mark = read.Mark,
             MemoryReference = read.MemoryReference,
+            Failure = read.ResultWords?.Said,
         };
 }
 
@@ -261,7 +270,7 @@ public sealed class VariablesTree
             }
             catch (DapException error)
             {
-                node.Children = [new VariableNode("error", error.Reason, null, 0, node.Depth + 1, VariableRole.Error)];
+                node.Children = [new VariableNode("error", error.Reason, null, 0, node.Depth + 1, VariableRole.Error) { Failure = error.Why }];
             }
         }
         if (!Rows.Contains(node))
@@ -291,7 +300,7 @@ public sealed class VariablesTree
             }
             catch (DapException error)
             {
-                read = VariableNode.Read(lazy, null, error.Reason);
+                read = VariableNode.Read(lazy, null, error.Why);
             }
         }
         finally

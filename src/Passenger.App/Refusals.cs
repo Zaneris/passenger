@@ -249,6 +249,9 @@ public static partial class Refusals
     /// <summary>A debugger's action asked for with no program debugged, as the debugger's own answer says it.</summary>
     public static Words NothingDebugged => DebuggerWords.NothingDebugged;
 
+    /// <summary>A snapshot point set where the debugger is not Passenger's .NET one, as that debugger's own answer says it.</summary>
+    public static Words SnapshotsOfDotnet => DebuggerWords.SnapshotsOfDotnet;
+
     /// <summary>Set Data Breakpoint asked of a row of Variables that is no member of a value, as the debugger's own answer
     /// says it.</summary>
     public static Words DataBreakpointNotAMember => DebuggerWords.NotAMember;

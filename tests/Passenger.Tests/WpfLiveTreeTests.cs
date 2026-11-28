@@ -400,7 +400,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         try
         {
             Ui.Launched(window, window.DebugAsync(), "the app built with no XAML places to start under the debugger", TimeSpan.FromMinutes(4));
-            Ui.WaitFor(() => store.In(Xaml).All(b => b.Status == BreakpointStatus.Invalid && b.Message?.Contains("XamlDebuggingInformation", StringComparison.Ordinal) == true),
+            Ui.WaitFor(() => store.In(Xaml).All(b => b.Status == BreakpointStatus.Invalid && b.Message?.English.Contains("XamlDebuggingInformation", StringComparison.Ordinal) == true),
                 () => $"each XAML breakpoint to say why it cannot stop: {string.Join("; ", store.In(Xaml).Select(b => $"{b.Location} {b.Status} {b.Message}"))}", TimeSpan.FromMinutes(2));
             Stop(window);
         }
