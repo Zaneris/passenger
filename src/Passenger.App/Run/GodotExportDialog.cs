@@ -75,12 +75,12 @@ public sealed class GodotExportDialog : IdeWindow
         download.Click += (_, _) => browse(DownloadPage);
         presetBox.SelectionChanged += (_, _) =>
         {
-            pathBox.Text = Preset?.ExportPath ?? string.Empty;
+            TypedText.Set(pathBox, Preset?.ExportPath ?? string.Empty);
             Paint();
         };
         kindBox.SelectionChanged += (_, _) => Paint();
-        pathBox.TextChanged += (_, _) => Paint();
         pathBox.Text = Preset?.ExportPath ?? string.Empty;
+        TypedText.Hear(pathBox, Paint);
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,

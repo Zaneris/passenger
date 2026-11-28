@@ -70,7 +70,7 @@ public sealed partial class SettingsDialog
     private static TextBox Text(string text, string placeholder, bool enabled, Action<string> changed)
     {
         TextBox box = new() { Text = text, PlaceholderText = placeholder, MaxWidth = OptionRow.EditorWidth, IsEnabled = enabled, VerticalAlignment = VerticalAlignment.Center };
-        box.TextChanged += (_, _) => changed((box.Text ?? string.Empty).Trim());
+        TypedText.Hear(box, () => changed((box.Text ?? string.Empty).Trim()));
         return box;
     }
 }

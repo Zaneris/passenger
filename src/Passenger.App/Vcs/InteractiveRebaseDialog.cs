@@ -63,10 +63,6 @@ public sealed class InteractiveRebaseDialog : IdeWindow
     private bool shown;
     private bool touched;
 
-    /// <summary>What the message box was last given to show, which is no one's typing: the box tells of a change a moment
-    /// after it is made.</summary>
-    private string? shownMessage;
-
     /// <param name="plan">The commits as they stand, each picked.</param>
     /// <param name="branch">The branch rebased, as the window names it.</param>
     /// <param name="ontoWords">The commit they go onto as the preview's foot shows it (its hash and subject); null where the
@@ -114,7 +110,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             TextWrapping = TextWrapping.Wrap,
             Height = 104,
         };
-        message.TextChanged += (_, _) => Written();
+        TypedText.Hear(message, Written);
 
         history = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = made };
         ReusedRows.Use(history, MadeRowView);
@@ -413,9 +409,8 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         // A box saying it already, as typed, keeps its text and caret: a line break typed at its end is the next line's start.
         if (shown is null || message.Text is null || !RebasePlan.SameMessage(message.Text, shown))
         {
-            message.Text = shown;
+            TypedText.Set(message, shown);
         }
-        shownMessage = message.Text;
         message.PlaceholderText = Chosen is { Step.Command: RebaseCommand.Drop } ? "Left out, it makes no commit" : null;
         UpButton.IsEnabled = WhyNotShift(-1) is null;
         DownButton.IsEnabled = WhyNotShift(1) is null;
@@ -425,7 +420,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
     /// a reword; typed back to the message the plan would make, it is the plan's again.</summary>
     private void Written()
     {
-        if (message.Text == shownMessage || Chosen is not { } row)
+        if (Chosen is not { } row)
         {
             return;
         }

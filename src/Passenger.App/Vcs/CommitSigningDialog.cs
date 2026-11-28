@@ -60,7 +60,7 @@ public sealed class CommitSigningDialog : IdeWindow
             };
         }
         here.IsCheckedChanged += (_, _) => Say();
-        key.TextChanged += (_, _) => Say();
+        TypedText.Hear(key, Say);
 
         StackPanel fields = new()
         {

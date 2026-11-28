@@ -217,7 +217,7 @@ public sealed partial class SettingsDialog : IdeWindow
         AddOptions(agents ?? Mcp.AgentSetup.Here(null, current.TerminalShell));
         search = SearchBox.Of("Search settings");
         search.Margin = new Thickness(PagesInset.Left, PagesInset.Top, PagesInset.Right, Gaps.Small);
-        search.TextChanged += (_, _) => Filter();
+        TypedText.Hear(search, Filter);
         pages = new TreeList { Classes = { StyleClasses.Tree, StyleClasses.Pages }, Padding = new Thickness(PagesInset.Left, 0), ItemsSource = pageRows };
         ReusedRows.Use(pages, PageRowView);
         TreeKeys.Attach<PageRow>(pages, Toggle);
@@ -598,7 +598,7 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             TextBox masks = new() { Text = Working.SoftWrapFiles, PlaceholderText = "No files", IsEnabled = Working.SoftWrap };
             ToolTip.SetTip(masks, "Use * and ? as wildcards and ; to separate patterns");
-            masks.TextChanged += (_, _) => Change(s => s with { SoftWrapFiles = masks.Text ?? string.Empty });
+            TypedText.Hear(masks, () => Change(s => s with { SoftWrapFiles = masks.Text ?? string.Empty }));
             CheckBox wrapFiles = Check(Working.SoftWrap, v =>
             {
                 Change(s => s with { SoftWrap = v });
@@ -734,7 +734,7 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(WebPage, "Node interpreter", () =>
         {
             TextBox node = new() { Text = Working.NodeInterpreter ?? string.Empty, PlaceholderText = Passenger.Core.Programs.Node() ?? "Not found on the PATH", MaxWidth = OptionRow.EditorWidth };
-            node.TextChanged += (_, _) => Change(s => s with { NodeInterpreter = string.IsNullOrWhiteSpace(node.Text) ? null : node.Text.Trim() });
+            TypedText.Hear(node, () => Change(s => s with { NodeInterpreter = string.IsNullOrWhiteSpace(node.Text) ? null : node.Text.Trim() }));
             return node;
         }, "node nodejs interpreter javascript typescript html css json language server npm path",
             "The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, "

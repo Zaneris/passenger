@@ -47,7 +47,7 @@ public sealed class AppHostPublishDialog : IdeWindow
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         problem.Classes.Add(StyleClasses.Error);
         publish.Click += (_, _) => Publish();
-        folderBox.TextChanged += (_, _) => Changed();
+        TypedText.Hear(folderBox, Changed);
         stepBox.SelectionChanged += (_, _) => Changed();
         Closed += (_, _) => closing.Cancel();
         ListSteps();

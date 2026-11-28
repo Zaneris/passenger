@@ -46,8 +46,8 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         NameBox.IsEnabled = method;
         ReturnTypeBox = Field(method ? signature.ReturnType : string.Empty);
         ReturnTypeBox.IsEnabled = method && signature.Kind != GDScriptSignalKind;
-        NameBox.TextChanged += (_, _) => Update();
-        ReturnTypeBox.TextChanged += (_, _) => Update();
+        TypedText.Hear(NameBox, Update);
+        TypedText.Hear(ReturnTypeBox, Update);
 
         AddButton = ToolButtons.Of(IconKeys.Add, "Add");
         RemoveButton = ToolButtons.Of(IconKeys.Minimize, "Remove");
@@ -302,7 +302,7 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         modifiers.SelectionChanged += (_, _) => Update();
         foreach (TextBox box in new[] { typeBox, nameBox, defaultBox })
         {
-            box.TextChanged += (_, _) => Update();
+            TypedText.Hear(box, Update);
         }
         return row;
     }

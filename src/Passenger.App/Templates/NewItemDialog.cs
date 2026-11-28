@@ -70,7 +70,7 @@ public sealed class NewItemDialog : IdeWindow
         list = new ListBox { Classes = { StyleClasses.Tree }, Padding = new Thickness(Gaps.Normal, 0) };
         ReusedRows.Use(list, Item);
         list.SelectionChanged += (_, _) => Choose(list.SelectedItem as ProjectTemplate);
-        search.TextChanged += (_, _) => Filter();
+        TypedText.Hear(search, Filter);
         ListKeys.Search(search, list);
         DockPanel leftPanel = new();
         search.Margin = new Thickness(Gaps.Normal, Gaps.Normal, Gaps.Normal, Gaps.Small);
@@ -82,9 +82,9 @@ public sealed class NewItemDialog : IdeWindow
 
         nameRow = TemplateOptions.Row("Name", itemName);
         spaceRow = TemplateOptions.Row("Namespace", space);
-        itemName.TextChanged += (_, _) => ShowCommand();
-        space.TextChanged += (_, _) => ShowCommand();
-        space.Text = target.Namespace;
+        TypedText.Hear(itemName, ShowCommand);
+        TypedText.Hear(space, ShowCommand);
+        TypedText.Set(space, target.Namespace);
         options.Changed += ShowCommand;
         TextBlock where = FormRows.Note($"It will be made in {target.Shown}");
         details = new StackPanel { Spacing = FormRows.Between, Children = { nameRow, spaceRow, TemplateOptions.Row(null, where), options.Panel, options.Folded, TemplateOptions.Row(null, command) } };
@@ -353,7 +353,7 @@ public sealed class NewItemDialog : IdeWindow
         if (chosen.TakesName && (ItemName.Length == 0 || ItemName == nameGiven))
         {
             nameGiven = Free(chosen.DefaultName);
-            itemName.Text = nameGiven;
+            TypedText.Set(itemName, nameGiven);
         }
         options.Show(variant, Asked);
         ShowCommand();

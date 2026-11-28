@@ -247,7 +247,7 @@ public sealed class NewProjectDialog : IdeWindow
                 ChooseFamily(chosen, row.Recent ?? named.GetValueOrDefault(chosen.Name));
             }
         };
-        search.TextChanged += (_, _) => Filter(searched: true);
+        TypedText.Hear(search, () => Filter(searched: true));
         ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
         loading = new TextBlock { Classes = { StyleClasses.Muted }, Text = "Loading templates…", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
         DockPanel leftPanel = new();
@@ -271,13 +271,13 @@ public sealed class NewProjectDialog : IdeWindow
         description = new TextBlock { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
         directory.Text = folder;
         folderRow = BrowseRow.Of(directory, BrowseAsync);
-        solutionName.TextChanged += (_, _) => NameChanged(solution: true);
-        projectName.TextChanged += (_, _) => NameChanged(solution: false);
-        directory.TextChanged += (_, _) =>
+        TypedText.Hear(solutionName, () => NameChanged(solution: true));
+        TypedText.Hear(projectName, () => NameChanged(solution: false));
+        TypedText.Hear(directory, () =>
         {
             ShowWhere();
             followFolder.Restart();
-        };
+        });
         sameDirectory.IsCheckedChanged += (_, _) =>
         {
             sameChosen |= !sameSetting;
@@ -1851,7 +1851,7 @@ public sealed class NewProjectDialog : IdeWindow
         {
             projectGiven = text;
         }
-        box.Text = text;
+        TypedText.Set(box, text);
         if (box.IsFocused)
         {
             box.SelectAll();

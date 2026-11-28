@@ -76,7 +76,7 @@ public sealed class TagDialog : IdeWindow
             Height = 88,
             PlaceholderText = "Why this commit is tagged: a release's notes, say",
         };
-        message.TextChanged += (_, _) => Lay();
+        TypedText.Hear(message, Lay);
         sign = new CheckBox { Content = signing.CanSign ? $"Sign it with {signing.KeyShown}" : "Sign it", IsChecked = signing.CanSign && (signing.SignsTags || signing.Signs) };
         ToolButtons.Grey(sign, signing.CanSign ? null : $"No key is set up to sign with: Git › {SigningFailure.SetUp} sets one up");
         sign.IsCheckedChanged += (_, _) => Lay();
@@ -219,7 +219,7 @@ public sealed class TagDialog : IdeWindow
             kind.Choice = true;
             if (string.IsNullOrWhiteSpace(message.Text))
             {
-                message.Text = tag.Message;
+                TypedText.Set(message, tag.Message);
             }
         }
         Lay();

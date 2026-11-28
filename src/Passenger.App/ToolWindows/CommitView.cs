@@ -393,7 +393,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             MaxHeight = 220,
             Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Normal),
         };
-        message.TextChanged += (_, _) => UpdateButtons();
+        TypedText.Hear(message, UpdateButtons);
         // Ctrl+Enter (Cmd+Enter on the Mac) commits, seen as it tunnels: the box takes any Enter as a new line first.
         message.AddHandler(KeyDownEvent, (_, e) =>
         {

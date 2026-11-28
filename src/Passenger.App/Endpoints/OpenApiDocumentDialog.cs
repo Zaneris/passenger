@@ -16,7 +16,7 @@ public sealed class OpenApiDocumentDialog : IdeWindow
         Ok = DialogFooter.Default();
         Ok.Click += (_, _) => Accept();
         Button cancel = DialogFooter.Cancel(() => Close(false));
-        Address.TextChanged += (_, _) => Check();
+        TypedText.Hear(Address, Check);
         DialogFooter.Question(this, $"Name {project}'s OpenAPI Document",
             [
                 DialogFooter.Paragraph($"Where {project}'s app serves its OpenAPI document, which its code names nowhere: a path (/docs/v1.json), or its URL on this machine. "

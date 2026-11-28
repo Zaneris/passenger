@@ -394,11 +394,11 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
         int asked = 0;
         IdeErrors.Observe(FoundAsync());
         Said();
-        line.TextChanged += (_, _) =>
+        TypedText.Hear(line, () =>
         {
             change(s => set(s, string.IsNullOrWhiteSpace(line.Text) ? null : line.Text.Trim()));
             Said();
-        };
+        });
         return new StackPanel { Spacing = Gaps.Tight, MaxWidth = OptionRow.EditorWidth, Children = { line, problem, runs } };
 
         // The program an empty line runs, looked for off the window's thread: a search may walk every PATH folder.
@@ -448,7 +448,7 @@ public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings
             Text = string.Join('\n', Parts(get(now))), AcceptsReturn = true, MaxWidth = OptionRow.EditorWidth, Height = height,
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(lines, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
-        lines.TextChanged += (_, _) => change(s => set(s, string.Join($"{separator} ", (lines.Text ?? string.Empty).Split('\n', Split))));
+        TypedText.Hear(lines, () => change(s => set(s, string.Join($"{separator} ", (lines.Text ?? string.Empty).Split('\n', Split)))));
         return lines;
     }
 

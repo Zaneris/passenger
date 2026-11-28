@@ -38,8 +38,8 @@ public sealed partial class CloneDialog : IdeWindow
 
         url = new TextBox { PlaceholderText = "https://github.com/owner/repository.git" };
         parent = new TextBox { Text = folder };
-        url.TextChanged += (_, _) => ShowDestination();
-        parent.TextChanged += (_, _) => ShowDestination();
+        TypedText.Hear(url, ShowDestination);
+        TypedText.Hear(parent, ShowDestination);
         folderRow = BrowseRow.Of(parent, BrowseAsync);
         into = FormRows.Note(path: true);
         bar = new ProgressBar { IsIndeterminate = true, Minimum = 0, Maximum = 100 };

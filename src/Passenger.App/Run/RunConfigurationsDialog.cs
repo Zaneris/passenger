@@ -165,7 +165,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         BrowserLineBox.Name = "BrowserLineBox";
         ToolTip.SetTip(BrowserLineBox, $"The browser the URL opens in, a program with any arguments to give it before the address, in place of {PageBrowsers.SettingPlace}; "
             + "Debug drives it to debug a Blazor app's WebAssembly components, which only a Chromium browser does");
-        NameBox.TextChanged += (_, _) => Edit(c => c with { Name = NameBox.Text?.Trim() ?? string.Empty });
+        TypedText.Hear(NameBox, () => Edit(c => c with { Name = NameBox.Text?.Trim() ?? string.Empty }));
         ProjectBox.SelectionChanged += (_, _) => Edit(c => ProjectBox.SelectedItem switch
         {
             ProjectModel project => c with { Project = project.Path, Aspire = c.Kind == RunKind.Project && project.IsAspireHost, LinkedAppHosts = [], Framework = string.Empty, LaunchProfile = string.Empty },
@@ -185,16 +185,16 @@ public sealed class RunConfigurationsDialog : IdeWindow
             GodotScene = SceneBox.SelectedIndex == 1 ? RunConfiguration.CurrentScene : c.GodotScene == RunConfiguration.CurrentScene ? null : c.GodotScene,
         });
         CopiesBox.ValueChanged += (_, e) => Edit(c => c with { GodotCopies = e.NewValue is { } copies ? (int)copies : 1 }, reshow: true);
-        CopyArgumentsBox.TextChanged += (_, _) => Edit(c => c with { CopyArguments = CopiesOf(CopyArgumentsBox.Text) });
-        ProgramBox.TextChanged += (_, _) => Edit(c => c with { Program = ProgramBox.Text?.Trim() ?? string.Empty });
-        ArgumentsBox.TextChanged += (_, _) => Edit(c => c with { Arguments = ArgumentsBox.Text ?? string.Empty });
-        WorkingDirectoryBox.TextChanged += (_, _) => Edit(c => c with { WorkingDirectory = WorkingDirectoryBox.Text?.Trim() ?? string.Empty });
+        TypedText.Hear(CopyArgumentsBox, () => Edit(c => c with { CopyArguments = CopiesOf(CopyArgumentsBox.Text) }));
+        TypedText.Hear(ProgramBox, () => Edit(c => c with { Program = ProgramBox.Text?.Trim() ?? string.Empty }));
+        TypedText.Hear(ArgumentsBox, () => Edit(c => c with { Arguments = ArgumentsBox.Text ?? string.Empty }));
+        TypedText.Hear(WorkingDirectoryBox, () => Edit(c => c with { WorkingDirectory = WorkingDirectoryBox.Text?.Trim() ?? string.Empty }));
         BuildBox.IsCheckedChanged += (_, _) => Edit(c => c with { BuildBeforeLaunch = BuildBox.IsChecked == true });
         // Shown again, as the note says why a drawing program runs in the terminal while it does.
         ConsoleBox.IsCheckedChanged += (_, _) => Edit(c => c with { Console = ConsoleBox.IsChecked == true ? ConsoleKind.Terminal : ConsoleKind.Internal }, reshow: true);
         BrowserBox.IsCheckedChanged += (_, _) => Edit(c => c with { LaunchBrowser = BrowserBox.IsChecked == true });
-        BrowserUrlBox.TextChanged += (_, _) => Edit(c => c with { BrowserUrl = BrowserUrlBox.Text?.Trim() ?? string.Empty });
-        BrowserLineBox.TextChanged += (_, _) => Edit(c => c with { Browser = BrowserLineBox.Text?.Trim() ?? string.Empty });
+        TypedText.Hear(BrowserUrlBox, () => Edit(c => c with { BrowserUrl = BrowserUrlBox.Text?.Trim() ?? string.Empty }));
+        TypedText.Hear(BrowserLineBox, () => Edit(c => c with { Browser = BrowserLineBox.Text?.Trim() ?? string.Empty }));
         variables.Changed += (_, _) => Edit(c => variables.Gives(c.Environment) ? c : c with { Environment = variables.Values });
 
         KindText = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
@@ -220,15 +220,15 @@ public sealed class RunConfigurationsDialog : IdeWindow
         ContextBox = Field("The project's DockerfileContext, else the solution's folder");
         BuildArgumentsBox = Field("NAME=value");
         RunArgumentsBox = Field("-p 8080:8080 -e NAME=value --env-file .env");
-        ComposeFilesBox.TextChanged += (_, _) => Edit(c => c with { ComposeFiles = Paths(ComposeFilesBox.Text) });
-        EnvFilesBox.TextChanged += (_, _) => Edit(c => c with { EnvFiles = Paths(EnvFilesBox.Text) });
-        ProfilesBox.TextChanged += (_, _) => Edit(c => c with { Profiles = Names(ProfilesBox.Text) });
+        TypedText.Hear(ComposeFilesBox, () => Edit(c => c with { ComposeFiles = Paths(ComposeFilesBox.Text) }));
+        TypedText.Hear(EnvFilesBox, () => Edit(c => c with { EnvFiles = Paths(EnvFilesBox.Text) }));
+        TypedText.Hear(ProfilesBox, () => Edit(c => c with { Profiles = Names(ProfilesBox.Text) }));
         foreach (TextBox read in (TextBox[])[ComposeFilesBox, EnvFilesBox, ProfilesBox])
         {
             // Compose's model of what was typed, once the person moves on from it.
             read.LostFocus += (_, _) => ShowServices();
         }
-        LaunchServiceBox.TextChanged += (_, _) => Edit(c => c with { LaunchService = LaunchServiceBox.Text?.Trim() ?? string.Empty });
+        TypedText.Hear(LaunchServiceBox, () => Edit(c => c with { LaunchService = LaunchServiceBox.Text?.Trim() ?? string.Empty }));
         ModeBox.SelectionChanged += (_, _) => Edit(c => c with { Mode = ModeBox.SelectedIndex == 1 ? ContainerMode.Images : ContainerMode.Fast });
         KeepBackingBox.IsCheckedChanged += (_, _) => Edit(c => c with { KeepBackingServices = KeepBackingBox.IsChecked == true });
         TelemetryBox.IsCheckedChanged += (_, _) => Edit(c => c with { Telemetry = TelemetryBox.IsChecked == true });
@@ -246,10 +246,10 @@ public sealed class RunConfigurationsDialog : IdeWindow
         };
         AddPartButton = new Button { Content = "Add Part", Name = "AddPartButton", HorizontalAlignment = HorizontalAlignment.Left };
         AddPartButton.Click += (_, _) => ChoosePart();
-        DockerfileBox.TextChanged += (_, _) => Edit(c => c with { Dockerfile = Full(DockerfileBox.Text) });
-        ContextBox.TextChanged += (_, _) => Edit(c => c with { Context = Full(ContextBox.Text) });
-        BuildArgumentsBox.TextChanged += (_, _) => Edit(c => c with { BuildArguments = BuildArgumentsBox.Text ?? string.Empty });
-        RunArgumentsBox.TextChanged += (_, _) => Edit(c => c with { RunArguments = RunArgumentsBox.Text ?? string.Empty });
+        TypedText.Hear(DockerfileBox, () => Edit(c => c with { Dockerfile = Full(DockerfileBox.Text) }));
+        TypedText.Hear(ContextBox, () => Edit(c => c with { Context = Full(ContextBox.Text) }));
+        TypedText.Hear(BuildArgumentsBox, () => Edit(c => c with { BuildArguments = BuildArgumentsBox.Text ?? string.Empty }));
+        TypedText.Hear(RunArgumentsBox, () => Edit(c => c with { RunArguments = RunArgumentsBox.Text ?? string.Empty }));
 
         OkButton = DialogFooter.Default();
         Button applyButton = new() { Content = "Apply" };
@@ -1210,7 +1210,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             return;
         }
         RunConfiguration after = change(row.Configuration);
-        // A text box tells of its text after it is set, by when the fields may show another configuration: a change of nothing is none.
+        // A change of nothing (a field typed back as it was) is none.
         if (ReferenceEquals(after, row.Configuration) || ConfigurationEdit.Same(after, row.Configuration))
         {
             return;
@@ -1296,7 +1296,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         try
         {
             ProjectModel? project = Project(shown);
-            NameBox.Text = shown.Name;
+            TypedText.Set(NameBox, shown.Name);
             IReadOnlyList<string> files = shown.IsContainer ? [] : singleFileAppHosts;
             bool singleFile = files.Contains(shown.Project);
             object[] choices = [.. projects, .. files];
@@ -1336,24 +1336,24 @@ public sealed class RunConfigurationsDialog : IdeWindow
             GodotBox.SelectedIndex = shown.GodotEditor ? 1 : shown.GodotInEditor ? 2 : shown.GodotInPane ? 3 : 0;
             SceneBox.SelectedIndex = shown.GodotScene == RunConfiguration.CurrentScene ? 1 : 0;
             CopiesBox.Value = shown.GodotCopies;
-            CopyArgumentsBox.Text = string.Join(Environment.NewLine, shown.CopyArguments);
+            TypedText.Set(CopyArgumentsBox, string.Join(Environment.NewLine, shown.CopyArguments));
             ProgramBox.PlaceholderText = godot ? GodotProgram(project?.IsScriptGame == true) : OwnProgram;
             ArgumentsBox.PlaceholderText = godot ? GodotArguments : shown.IsScript ? ScriptArguments : OwnArguments;
             ScriptText.Text = shown.IsScript ? $"{shown.Script}, in {Shown(Path.GetDirectoryName(shown.Project) ?? shown.Project)}" : string.Empty;
             WorkingDirectoryBox.PlaceholderText = godot ? GodotWorkingDirectory : OwnWorkingDirectory;
-            ProgramBox.Text = shown.Program;
-            ArgumentsBox.Text = shown.Arguments;
-            WorkingDirectoryBox.Text = shown.WorkingDirectory;
+            TypedText.Set(ProgramBox, shown.Program);
+            TypedText.Set(ArgumentsBox, shown.Arguments);
+            TypedText.Set(WorkingDirectoryBox, shown.WorkingDirectory);
             BuildBox.IsChecked = shown.BuildBeforeLaunch;
             ConsoleBox.IsChecked = shown.Console == ConsoleKind.Terminal;
             BrowserBox.IsChecked = shown.LaunchBrowser;
-            BrowserUrlBox.Text = shown.BrowserUrl;
-            BrowserLineBox.Text = shown.Browser;
+            TypedText.Set(BrowserUrlBox, shown.BrowserUrl);
+            TypedText.Set(BrowserLineBox, shown.Browser);
             KindText.Text = project?.IsScriptGame == true ? "Godot Project (GDScript)" : godot ? "Godot Project" : KindName(shown.Kind);
-            ComposeFilesBox.Text = string.Join("; ", shown.ComposeFiles.Select(Shown));
-            EnvFilesBox.Text = string.Join("; ", shown.EnvFiles.Select(Shown));
-            ProfilesBox.Text = string.Join(", ", shown.Profiles);
-            LaunchServiceBox.Text = shown.LaunchService;
+            TypedText.Set(ComposeFilesBox, string.Join("; ", shown.ComposeFiles.Select(Shown)));
+            TypedText.Set(EnvFilesBox, string.Join("; ", shown.EnvFiles.Select(Shown)));
+            TypedText.Set(ProfilesBox, string.Join(", ", shown.Profiles));
+            TypedText.Set(LaunchServiceBox, shown.LaunchService);
             ModeBox.SelectedIndex = shown.Mode == ContainerMode.Images ? 1 : 0;
             KeepBackingBox.IsChecked = shown.KeepBackingServices;
             TelemetryBox.IsChecked = shown.Telemetry;
@@ -1363,10 +1363,10 @@ public sealed class RunConfigurationsDialog : IdeWindow
                 StartsTable.Set(shown.Starts, [.. projects.Where(p => p.GodotFolder is null && LaunchProfile.Runs(p) && !p.IsAspireHost)], p => [.. LaunchProfile.Read(p).Select(l => l.Name)], Shown, Full,
                     part => RunsFile.NameOf(part, manifest => Packages.FirstOrDefault(p => Core.PathNames.Same(p.Manifest, manifest))?.Name));
             }
-            DockerfileBox.Text = Shown(shown.Dockerfile);
-            ContextBox.Text = Shown(shown.Context);
-            BuildArgumentsBox.Text = shown.BuildArguments;
-            RunArgumentsBox.Text = shown.RunArguments;
+            TypedText.Set(DockerfileBox, Shown(shown.Dockerfile));
+            TypedText.Set(ContextBox, Shown(shown.Context));
+            TypedText.Set(BuildArgumentsBox, shown.BuildArguments);
+            TypedText.Set(RunArgumentsBox, shown.RunArguments);
             foreach ((Control row, RunKind[] kinds) in pages)
             {
                 row.IsVisible = kinds.Contains(shown.Kind);

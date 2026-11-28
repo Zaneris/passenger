@@ -972,19 +972,12 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
         {
             if (list.SelectedItem is string selected)
             {
-                name.Text = selected;
+                TypedText.Set(name, selected);
                 name.Focus();
                 name.CaretIndex = selected.Length;
             }
         };
-        // Heard a moment after the text changes, so the first may tell of the name the box opened on once the names are in.
-        name.TextChanged += (_, _) =>
-        {
-            if (Text != (list.SelectedItem as string))
-            {
-                Filter(Typed());
-            }
-        };
+        TypedText.Hear(name, () => Filter(Typed()));
         Filter(Typed());
 
         string Typed() => Text == original ? string.Empty : Text;

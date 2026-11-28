@@ -76,7 +76,7 @@ public sealed class BreakpointProperties : UserControl
         hitCountProblem.Classes.Add(StyleClasses.Error);
         logProblem.Classes.Add(StyleClasses.Error);
         limitProblem.Classes.Add(StyleClasses.Error);
-        limit.TextChanged += (_, _) => CheckLimit();
+        TypedText.Hear(limit, CheckLimit);
         snapshot.IsCheckedChanged += (_, _) => ShowSnapshot();
         suspend.IsCheckedChanged += (_, _) =>
         {
@@ -86,8 +86,8 @@ public sealed class BreakpointProperties : UserControl
             }
         };
         inactive.Classes.Add(StyleClasses.Error);
-        hitCount.TextChanged += (_, _) => CheckHitCount();
-        log.TextChanged += (_, _) => CheckLog();
+        TypedText.Hear(hitCount, CheckHitCount);
+        TypedText.Hear(log, CheckLog);
 
         // The "Suspend If" panel: the exception breakpoint stops when one of each row holds.
         StackPanel scenarios = new()
@@ -145,7 +145,8 @@ public sealed class BreakpointProperties : UserControl
         temporary.IsVisible = waitForRow.IsVisible = snapshot.IsVisible = breakpoint is CodeBreakpoint;
         snapshot.IsChecked = breakpoint is CodeBreakpoint { Snapshot: not null };
         captures.Text = breakpoint is CodeBreakpoint { Snapshot: { } taking } ? string.Join("; ", taking.Expressions) : string.Empty;
-        limit.Text = breakpoint is CodeBreakpoint { Snapshot.Limit: int most } ? Core.Numbers.Said(most) : string.Empty;
+        TypedText.Set(limit, breakpoint is CodeBreakpoint { Snapshot.Limit: int most } ? Core.Numbers.Said(most) : string.Empty);
+        CheckLimit();
         ShowSnapshot();
         if (breakpoint is CodeBreakpoint code)
         {
@@ -165,8 +166,10 @@ public sealed class BreakpointProperties : UserControl
             _ => "A C# condition: count > 2",
         };
         log.PlaceholderText = breakpoint is BindingErrorBreakpoint ? $"Logged on each hit: {{{BindingStop.Name}.Description,nq}}" : "Logged on each hit: count is {count}";
-        hitCount.Text = breakpoint.HitCondition ?? string.Empty;
-        log.Text = breakpoint.LogMessage ?? string.Empty;
+        TypedText.Set(hitCount, breakpoint.HitCondition ?? string.Empty);
+        TypedText.Set(log, breakpoint.LogMessage ?? string.Empty);
+        CheckHitCount();
+        CheckLog();
         suspendIf.IsVisible = breakpoint is ExceptionBreakpoint;
         if (breakpoint is ExceptionBreakpoint exception)
         {
@@ -451,7 +454,7 @@ public sealed class BreakpointsWindow : UserControl
         properties.Dismissed += (_, _) => Close();
 
         // Add CLR Exception Breakpoints, in the window: the types that match what is typed, Enter adds the one chosen.
-        typed.TextChanged += (_, _) => ShowFound();
+        TypedText.Hear(typed, ShowFound);
         typed.AddHandler(KeyDownEvent, OnTypedKeyDown, RoutingStrategies.Tunnel);
         ListKeys.Act(found, new ListActs { Open = AddChosenType });
         Button addType = new() { Content = "Add", Classes = { StyleClasses.Primary } };
@@ -619,7 +622,7 @@ public sealed class BreakpointsWindow : UserControl
         chosenPane.IsVisible = false;
         methodPane.IsVisible = false;
         addPane.IsVisible = true;
-        typed.Text = string.Empty;
+        TypedText.Set(typed, string.Empty);
         ShowFound();
         IdeErrors.Observe(LoadTypes());
         Avalonia.Threading.Dispatcher.UIThread.Post(() => typed.Focus(), Avalonia.Threading.DispatcherPriority.Loaded);
