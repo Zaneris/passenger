@@ -77,17 +77,17 @@ public static class ActionTips
     {
         if (control.GetValue(TipProperty) is { Text: { } words })
         {
-            if (control is TextBox box)
+            // Through ShownWords, so a change of language says these words again, never those the control was made with.
+            AvaloniaProperty? shown = control switch
             {
-                box.PlaceholderText = words(Keys).Shown;
-            }
-            else if (control is TextBlock block)
+                TextBox => TextBox.PlaceholderTextProperty,
+                TextBlock => TextBlock.TextProperty,
+                ContentControl => ContentControl.ContentProperty,
+                _ => null,
+            };
+            if (shown is not null)
             {
-                block.Text = words(Keys).Shown;
-            }
-            else if (control is ContentControl content)
-            {
-                content.Content = words(Keys).Shown;
+                ShownWords.Set(control, shown, words(Keys));
             }
         }
         else if (!ActionButtons.IsWorking(control))
