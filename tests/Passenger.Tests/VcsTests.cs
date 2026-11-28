@@ -2452,7 +2452,7 @@ public sealed partial class VcsTests : IDisposable
         Git("commit", "-q", "-m", "Six");
         Ui.Click(dialog.StartButton);
         Ui.Landed(() => window.InteractiveRebaseWindow is null && !window.Vcs.IsBusy, "the refused rebase's end");
-        Assert.Equal(RebaseTodo.MovedSince, window.Status);
+        Assert.Equal(RebaseTodo.MovedSince.English, window.Status);
         Assert.Equal(["Six", .. shown, "First"], Git("log", "--format=%s").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         window.Close();
     }
@@ -2816,7 +2816,7 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => commit.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "lib"), "lib listed as changed");
         CommitRow content = commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "lib");
         Assert.False(content.CanChoose, "lib, with only a file it does not track, is offered for commit");
-        Assert.Equal(Why, content.Change.Uncommittable);
+        Assert.Equal(Why, content.Change.Uncommittable?.English);
         Assert.Equal(["Shop.cs"], commit.Chosen.Select(c => c.Name));
         Assert.Contains(commit.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Why && t.IsEffectivelyVisible);
 

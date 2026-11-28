@@ -79,7 +79,7 @@ public sealed class UntrustedGitPersonsFilterTests : IDisposable
             Assert.Equal<string>([file, plain], [.. changes.Select(c => c.Path).Order(StringComparer.Ordinal)]);
             FileChange filtered = changes.Single(c => c.Path == file);
             Assert.Equal("lfs", filtered.Filter);
-            Assert.Contains("not trusted: a.txt is stored through Git's lfs filter", filtered.Uncommittable, StringComparison.Ordinal);
+            Assert.Contains("not trusted: a.txt is stored through Git's lfs filter", filtered.Uncommittable?.English, StringComparison.Ordinal);
             Assert.Null(changes.Single(c => c.Path == plain).Uncommittable);
             GitResult refused = await git.CommitAsync([file, plain], "Two");
             Assert.False(refused.Succeeded, "A file stored through the person's filter was committed in a folder not trusted, as the disk has it");
@@ -170,7 +170,7 @@ public sealed class UntrustedGitPersonsFilterTests : IDisposable
             File.WriteAllText(notes, "two\n");
             IReadOnlyList<FileChange> changes = (await git.StatusAsync()).Changes;
             FileChange changed = changes.Single(c => c.Path == picture);
-            Assert.Equal(Why, changed.Unfiltered);
+            Assert.Equal(Why, changed.Unfiltered?.English);
             Assert.Equal(Why, await git.WhyNotStashedAsync());
             GitResult stashed = await git.StashAsync("Both set aside");
             Assert.Equal((false, Why), (stashed.Succeeded, stashed.Message));

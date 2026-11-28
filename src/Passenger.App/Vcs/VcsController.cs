@@ -112,7 +112,7 @@ public sealed class VcsController : IDisposable
     /// <summary>Why git cannot read the folder's repository: it refused the one the folder is in (one another user owns,
     /// until safe.directory names it), in git's words, or it is not installed (<see cref="GitMissing"/>); null when it
     /// took one or found none. Each read looks again, so the window follows once git lets it in or is installed.</summary>
-    public string? Refused { get; private set; }
+    public Words? Refused { get; private set; }
 
     /// <summary>Whether git is not installed, so whether the folder is in a repository is not known.</summary>
     public bool GitMissing { get; private set; }
@@ -129,11 +129,11 @@ public sealed class VcsController : IDisposable
     /// stores through a filter, which runs only once the folder is trusted (<see cref="FileChange.Unfiltered"/>), as the last
     /// status read them; null where it can. A file added or unversioned is put back without git writing it.</summary>
     public string? WhyNotRollback(IReadOnlyList<FileChange> changes) =>
-        changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added)).Select(c => c.Unfiltered).FirstOrDefault(why => why is not null);
+        changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added)).Select(c => c.Unfiltered?.English).FirstOrDefault(why => why is not null);
 
     /// <summary>Why the changes cannot be stashed: in a folder not trusted, git would store one it stores through a filter,
     /// and write it out again from the head, as the last status read them; null where they can be.</summary>
-    public string? WhyNotStash => Changes.Select(c => c.Unfiltered).FirstOrDefault(why => why is not null);
+    public string? WhyNotStash => Changes.Select(c => c.Unfiltered?.English).FirstOrDefault(why => why is not null);
 
     /// <summary>Why a branch cannot be checked out by its name (a local one, or a remote's one would be made from): in a
     /// folder not trusted, git would write out a file it stores through a filter; null where it can.</summary>
@@ -336,7 +336,7 @@ public sealed class VcsController : IDisposable
         await RefreshAsync();
         if (generation == opened && Refused is { } refused)
         {
-            Message?.Invoke(this, refused);
+            Message?.Invoke(this, refused.Shown);
         }
         else if (generation == opened && found.WorkTreeNamed is { } named && git is { } repository)
         {
@@ -981,7 +981,7 @@ public sealed class VcsController : IDisposable
     public Words? WhyNotCommit(bool anyChosen, string message, bool amend, IReadOnlyList<FileChange>? chosen = null) =>
         Conflicts.Count > 0 ? Refusals.CommitWithConflicts
         // Stopped for conflicts, a commit of its own would go beside the rebase's; a step that stops it (an edit) asks for one.
-        : Merge.Operation is MergeOperation.Rebase && Merge.Stop is null ? $"{Merge.UnderWay}: Continue Rebase commits what is resolved and goes on, or Abort Rebase ends it"
+        : Merge.Operation is MergeOperation.Rebase && Merge.Stop is null ? $"{Merge.UnderWay?.English}: Continue Rebase commits what is resolved and goes on, or Abort Rebase ends it"
         // A merge's commit finishes it even when it changed no file (every conflict resolved as HEAD had it).
         : !anyChosen && !amend && !Merge.CommitsWhole ? Refusals.NoFilesChosenToCommit
         : chosen?.Select(c => c.Uncommittable).FirstOrDefault(why => why is not null) is { } uncommittable ? uncommittable
@@ -1076,8 +1076,8 @@ public sealed class VcsController : IDisposable
         }
         bool signs = given.Sign ?? setup.Signs;
         return !signs ? commit.Message
-            : commit.Unanswered is { } unanswered ? SigningFailure.Unsigned + unanswered
-            : SigningFailure.Of(commit.Error, setup) ?? commit.Message;
+            : commit.Unanswered is { } unanswered ? SigningFailure.Unsigned(commit.Why ?? unanswered).English
+            : SigningFailure.Of(commit.Error, setup)?.English ?? commit.Message;
     }
 
     /// <summary>The chosen files' moves, each where it was and where it is: those of renamed files chosen whole.</summary>
@@ -1396,7 +1396,7 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Where a rebase stopped at a step of its list (an edit), in the words the Commit window says it in; null
     /// where none is under way, or it stopped for conflicts.</summary>
-    private string? RebaseStopped() => Merge is { Operation: MergeOperation.Rebase, Stop: not null } ? Merge.UnderWay : null;
+    private string? RebaseStopped() => Merge is { Operation: MergeOperation.Rebase, Stop: not null } ? Merge.UnderWay?.English : null;
 
     /// <summary>A git that was to sign, its words masked as every secret is, and where it failed for its signing, what the
     /// person is told in place of git's words.</summary>
@@ -1407,8 +1407,8 @@ public sealed class VcsController : IDisposable
         {
             return said;
         }
-        string? why = said.Unanswered is { } unanswered ? SigningFailure.Unsigned + unanswered : SigningFailure.Of(said.Error, setup);
-        return why is null ? said : said with { Error = why, Unanswered = null };
+        Words? why = said.Unanswered is { } unanswered ? SigningFailure.Unsigned(said.Why ?? unanswered) : SigningFailure.Of(said.Error, setup);
+        return why is null ? said : said with { Error = why.English, Unanswered = null, Why = why };
     }
 
     /// <summary>How the tree's git config has a commit signed; none outside a working tree.</summary>
@@ -1441,7 +1441,7 @@ public sealed class VcsController : IDisposable
         SigningChanged?.Invoke(this, EventArgs.Empty);
         string where = choice.Global ? "for all your repositories" : "for this repository";
         return Report(set.Succeeded, set.Succeeded
-            ? $"Commits {where} are signed with {(await repository.SigningAsync()).KeyShown}{(choice.SignEvery ? string.Empty : " where Sign is checked")}"
+            ? $"Commits {where} are signed with {(await repository.SigningAsync()).KeyShown.English}{(choice.SignEvery ? string.Empty : " where Sign is checked")}"
             : $"Commit signing was not set up: {set.Message}");
     }
 
@@ -1729,13 +1729,13 @@ public sealed class VcsController : IDisposable
     /// <summary>Why Interactively Rebase from Here cannot plan a rebase now: no working tree, or git in the middle of
     /// something; null where it can.</summary>
     public string? WhyNotInteractiveRebase => git is null ? NoRepository
-        : Merge.UnderWay is { } underWay ? $"{underWay}: it is finished or aborted first"
+        : Merge.UnderWay is { } underWay ? $"{underWay.English}: it is finished or aborted first"
         : IsBusy ? Busy
         : null;
 
     /// <summary>Interactively Rebase from Here's plan: <paramref name="from"/> and the commits after it up to HEAD, each
     /// picked, or why there is none.</summary>
-    public async Task<(RebasePlan? Plan, string? WhyNot)> RebasePlanAsync(CommitInfo from)
+    public async Task<(RebasePlan? Plan, Words? WhyNot)> RebasePlanAsync(CommitInfo from)
     {
         UiThread.Check();
         if (WhyNotInteractiveRebase is { } refused)
@@ -1757,7 +1757,7 @@ public sealed class VcsController : IDisposable
     /// does, at an edit (said as the Commit window says it) or for conflicts (the Conflicts dialog).</summary>
     public async Task<VcsOutcome> InteractiveRebaseAsync(RebasePlan plan)
     {
-        if ((WhyNotInteractiveRebase ?? plan.WhyNot) is { } refused)
+        if ((WhyNotInteractiveRebase ?? plan.WhyNot?.English) is { } refused)
         {
             return Report(false, refused);
         }
@@ -1791,7 +1791,7 @@ public sealed class VcsController : IDisposable
     /// <summary>Why Skip Commit cannot leave a commit out now: no rebase under way, or one stopped at a step of its list,
     /// whose commit is made already; null where it stopped for conflicts.</summary>
     public string? WhyNotSkip => Merge.Operation is not MergeOperation.Rebase ? "No rebase in progress"
-        : Merge.Stop is not null ? $"{Merge.UnderWay}, its commit made: Continue Rebase goes on"
+        : Merge.Stop is not null ? $"{Merge.UnderWay?.English}, its commit made: Continue Rebase goes on"
         : null;
 
     /// <summary>Rename of a local branch.</summary>

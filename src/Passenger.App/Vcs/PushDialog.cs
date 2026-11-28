@@ -220,7 +220,7 @@ public sealed class PushDialog : IdeWindow
 
     private string? WhyNot() =>
         start.Remotes.Count == 0 ? "The repository has no remote: Manage Remotes…, in the Git menu, adds one"
-        : RefNames.WhyNot(RemoteBranch, "branch") is { } badName ? badName
+        : RefNames.WhyNot(RemoteBranch, "branch") is { } badName ? badName.Shown
         : !Current ? "Reading what the remote has, as last fetched…"
         : null;
 

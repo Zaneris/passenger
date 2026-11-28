@@ -234,7 +234,7 @@ public sealed class WorktreeDialog : IdeWindow
         {
             if (RefNames.WhyNot(Branch, "branch") is { } badName)
             {
-                return badName;
+                return badName.Shown;
             }
             if (start.Branches.Any(b => b.Kind == RefKind.Local && b.Name == Branch))
             {

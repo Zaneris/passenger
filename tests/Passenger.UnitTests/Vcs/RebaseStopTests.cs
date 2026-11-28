@@ -34,9 +34,9 @@ public class RebaseStopTests
     private void A_rebase_stopped_for_conflicts_is_said_naming_the_commit_by_its_hash_and_subject()
     {
         MergeState stopped = new(MergeOperation.Rebase, "main", "feature", "1a2b3c4d", null, Subject: "Count twice");
-        Assert.Equal("Rebasing branch feature onto branch main, stopped at 1a2b3c4d Count twice", stopped.Sides(null).Description);
-        Assert.Equal("Rebasing 1a2b3c4d from feature", stopped.Sides(null).LeftTitle);
-        Assert.Equal("Rebasing branch feature onto branch main, stopped at 1a2b3c4d", (stopped with { Subject = null }).Sides(null).Description);
-        Assert.Equal("Rebasing branch feature onto branch main", (stopped with { Commit = null, Subject = null }).Sides(null).Description);
+        Assert.Equal("Rebasing branch feature onto branch main, stopped at 1a2b3c4d Count twice", stopped.Sides(null).Description.English);
+        Assert.Equal("Rebasing 1a2b3c4d from feature", stopped.Sides(null).LeftTitle.English);
+        Assert.Equal("Rebasing branch feature onto branch main, stopped at 1a2b3c4d", (stopped with { Subject = null }).Sides(null).Description.English);
+        Assert.Equal("Rebasing branch feature onto branch main", (stopped with { Commit = null, Subject = null }).Sides(null).Description.English);
     }
 }

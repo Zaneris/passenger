@@ -94,9 +94,9 @@ public sealed class MergeView : DockPanel
         rightStrip = Strip(MergeSide.Right);
 
         Grid sides = new() { ColumnDefinitions = new ColumnDefinitions(string.Create(CultureInfo.InvariantCulture, $"*,{StripWidth},*,{StripWidth},*")), RowDefinitions = new RowDefinitions("Auto,*") };
-        sides.Children.Add(DiffLines.Title(texts.Sides.LeftTitle, 0));
+        sides.Children.Add(DiffLines.Title(texts.Sides.LeftTitle.Shown, 0));
         sides.Children.Add(DiffLines.Title("Result", 2));
-        sides.Children.Add(DiffLines.Title(texts.Sides.RightTitle, 4));
+        sides.Children.Add(DiffLines.Title(texts.Sides.RightTitle.Shown, 4));
         Control[] panes = [Left, Result, Right];
         for (int i = 0; i < panes.Length; i++)
         {

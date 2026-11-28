@@ -15,7 +15,7 @@ public static class RebaseTodo
     internal const string Planned = "# Passenger planned from:";
 
     /// <summary>Why a planned rebase is not run where the branch is no longer as it was planned.</summary>
-    public const string MovedSince = "The branch moved since the rebase was planned, so it did not run: plan it again";
+    public static Words MovedSince => GitWords.RebaseMovedSince;
 
     /// <summary>The variable naming the file of the planned list of steps.</summary>
     [IdentifierHome]
@@ -39,7 +39,7 @@ public static class RebaseTodo
             if (Moved(File.ReadAllText(todo), Encoding.UTF8.GetString(plan)))
             {
                 // Git ends the rebase where its editor fails, before it changes anything.
-                Console.Error.WriteLine(MovedSince);
+                Console.Error.WriteLine(MovedSince.English);
                 return 1;
             }
             AtomicFile.Write(todo, plan);
@@ -82,27 +82,27 @@ public sealed partial class Git
     /// oldest first with their whole messages, each picked, onto from's parent (none where from is the first commit); or
     /// why there is nothing to plan: from is not in HEAD's history, or a merge is among them, which a rebase of commits one
     /// by one would leave out.</summary>
-    public async Task<(RebasePlan? Plan, string? WhyNot)> RebasePlanAsync(string from)
+    public async Task<(RebasePlan? Plan, Words? WhyNot)> RebasePlanAsync(string from)
     {
         if (await CommitOfAsync(from) is not { } start)
         {
-            return (null, $"{GitHashes.Short(from)} is no commit here");
+            return (null, GitWords.RebaseNoCommit(Words.Verbatim(GitHashes.Short(from))));
         }
         if (!(await RunAsync(Root, ["merge-base", "--is-ancestor", start, "HEAD"], answers: [1])).Succeeded)
         {
-            return (null, $"{GitHashes.Short(start)} is not in the history of {await BranchAsync() ?? "HEAD"}, which a rebase rewrites");
+            return (null, GitWords.RebaseNotInHistory(Words.Verbatim(GitHashes.Short(start)), Words.Verbatim(await BranchAsync() ?? "HEAD")));
         }
         string? onto = await CommitOfAsync($"{start}^");
         string range = onto is null ? "HEAD" : $"{onto}..HEAD";
         IReadOnlyList<CommitInfo> commits = await LogAsync(int.MaxValue, [range]);
         if (commits.FirstOrDefault(c => c.Parents.Count > 1) is { } merge)
         {
-            return (null, $"The commits from {GitHashes.Short(start)} hold a merge, {merge.Short}, which a rebase of commits one by one leaves out");
+            return (null, GitWords.RebaseHoldsMerge(Words.Verbatim(GitHashes.Short(start)), Words.Verbatim(merge.Short)));
         }
         GitResult read = await RunAsync(Root, ["log", "--format=%H%x1f%B%x1e", "--end-of-options", range, "--"]);
         if (!read.Succeeded)
         {
-            return (null, read.Message);
+            return (null, read.Said);
         }
         Dictionary<string, string> messages = new(StringComparer.Ordinal);
         foreach (string record in read.Output.Split('\x1e'))
@@ -125,7 +125,7 @@ public sealed partial class Git
     {
         if (plan.Commits.MaxBy(c => c.Place) is { } newest && await CommitOfAsync("HEAD") != newest.Commit.Hash)
         {
-            return new GitResult(1, string.Empty, RebaseTodo.MovedSince);
+            return GitResult.Refusal(RebaseTodo.MovedSince);
         }
         if (await MayFilterAsync() && await UnfilteredAsync(() => InteractivelyRebasedAsync(plan), plan.Base is { } upon ? [upon, "HEAD"] : ["HEAD"]) is { } unfiltered)
         {
@@ -136,7 +136,7 @@ public sealed partial class Git
         {
             if (await TwinAsync(head.Commit, message) is not { } twin)
             {
-                return new GitResult(1, string.Empty, $"Git made no commit of {head.Commit.Short} under its new message");
+                return GitResult.Refusal(GitWords.RebaseNoTwin(Words.Verbatim(head.Commit.Short)));
             }
             twins[head.Commit.Hash] = twin;
         }
@@ -147,7 +147,7 @@ public sealed partial class Git
         }
         catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
         {
-            return new GitResult(1, string.Empty, $"The rebase's steps could not be written: {unwritten.Message}");
+            return GitResult.Refusal(GitWords.RebaseStepsUnwritten(Words.Verbatim(unwritten.Message)));
         }
         using (todo)
         {

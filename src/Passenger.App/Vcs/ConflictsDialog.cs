@@ -153,9 +153,9 @@ public sealed class ConflictsDialog : IdeWindow
             return;
         }
         ConflictSides sides = vcs.Sides;
-        description.Text = sides.Description;
-        yoursColumn.Text = sides.YoursColumn;
-        theirsColumn.Text = sides.TheirsColumn;
+        description.Text = sides.Description.Shown;
+        yoursColumn.Text = sides.YoursColumn.Shown;
+        theirsColumn.Text = sides.TheirsColumn.Shown;
         HashSet<string> chosen = [.. Chosen.Select(r => r.Conflict.Path)];
         rows.Clear();
         foreach (GitConflict conflict in vcs.Conflicts.OrderBy(c => c.Path, StringComparer.Ordinal))

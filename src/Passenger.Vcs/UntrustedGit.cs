@@ -40,7 +40,7 @@ internal static partial class UntrustedGit
     /// once fitted, else why git is not run: a configuration could not be read, a submodule's working tree is named
     /// elsewhere (where no git it starts can be told otherwise), or this git takes no settings from its environment (one
     /// before 2.31).</summary>
-    public static async Task<string?> FitAsync(ProcessStartInfo start, string git, string folder)
+    public static async Task<Words?> FitAsync(ProcessStartInfo start, string git, string folder)
     {
         List<(string Key, string Value)> given = [.. Always];
         HashSet<string> read = new(PathNames.Comparer);
@@ -53,7 +53,7 @@ internal static partial class UntrustedGit
             }
             if (read.Count > MostSubmodules + 1)
             {
-                return $"git was not run: the folder is not trusted, and it has more than {Numbers.Said(MostSubmodules)} submodules checked out, whose configurations are each read first";
+                return GitWords.UntrustedManySubmodules(MostSubmodules);
             }
             ChildResult listed;
             ChildResult staged;
@@ -71,7 +71,7 @@ internal static partial class UntrustedGit
             }
             if (named is not null)
             {
-                return $"git was not run: the folder is not trusted, and its submodule {repository} names its working tree at {named}";
+                return GitWords.UntrustedSubmoduleTree(Words.Verbatim(repository), Words.Verbatim(named));
             }
             if (!listed.Succeeded)
             {
@@ -79,7 +79,7 @@ internal static partial class UntrustedGit
             }
             if (Overrides(listed.Output) is not { } own)
             {
-                return "git was not run: the folder is not trusted, and this git (one before 2.31) takes no settings from its environment, which keep the programs the repository names from running";
+                return GitWords.UntrustedOldGit;
             }
             given.AddRange(own);
             if (staged.Succeeded)
@@ -102,8 +102,7 @@ internal static partial class UntrustedGit
         }
         return null;
 
-        static string Unread(string repository, string why) =>
-            $"git was not run: the folder is not trusted, and the configuration of {repository} could not be read: {why}";
+        static Words Unread(string repository, string why) => GitWords.UntrustedConfigUnread(Words.Verbatim(repository), Words.Verbatim(why));
     }
 
     /// <summary>The working tree a repository's own settings name (core.worktree) where it is not the folder its .git is
@@ -211,8 +210,7 @@ internal static partial class UntrustedGit
 
     /// <summary>Why a file is not stored in a folder not trusted: git would store it through its filter, which runs only
     /// once the folder is trusted.</summary>
-    public static string Unfiltered(string name, string filter) =>
-        $"The folder is not trusted: {name} is stored through Git's {filter} filter, which runs only once the folder is trusted";
+    public static Words Unfiltered(string name, string filter) => GitWords.Unfiltered(Words.Verbatim(name), Words.Verbatim(filter));
 
     /// <summary>What a git that runs nothing of the repository's writes in it: given <see cref="Always"/>, its working tree
     /// <paramref name="workTree"/> where one is given, reaching no remote, every pathspec read as git reads one unless told

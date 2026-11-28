@@ -188,7 +188,7 @@ public sealed partial class CloneDialog : IdeWindow
         {
             Question = null;
         }
-        return dialog.Answer is { Text: not null } answer ? answer : GitAnswer.No($"{question.Asks} was cancelled");
+        return dialog.Answer is { Text: not null } answer ? answer : GitAnswer.No($"{question.Asks.English} was cancelled");
     }
 
     /// <summary>Cancel: stops a clone under way and removes what it made, and closes the dialog.</summary>

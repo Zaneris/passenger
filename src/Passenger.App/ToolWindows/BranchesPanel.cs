@@ -343,7 +343,7 @@ public sealed class BranchesPanel : DockPanel
     public IReadOnlyList<Control> WorktreeMenu(WorktreeInfo worktree)
     {
         string? here = IsThisWindows(worktree) ? $"This window shows {worktree.Name}" : null;
-        string? gone = worktree.Gone is { } why ? $"{worktree.Name} cannot be opened: {why}" : null;
+        string? gone = worktree.Gone is { } why ? $"{worktree.Name} cannot be opened: {why.English}" : null;
         return
         [
             ListMenus.Item("Open in New Window", () => OpenWorktreeRequested?.Invoke(this, (worktree, true)), here ?? gone),

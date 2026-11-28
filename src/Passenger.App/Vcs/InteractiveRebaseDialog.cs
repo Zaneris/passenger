@@ -277,7 +277,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         IReadOnlyList<PlannedCommit> dropped = plan.Dropped;
         left.IsVisible = dropped.Count > 0;
         left.Text = $"Left out: {string.Join(", ", dropped.Select(c => $"{c.Commit.Short} {c.Commit.Subject}"))}";
-        string? why = plan.WhyNot;
+        string? why = plan.WhyNot?.Shown;
         problem.Text = touched ? why : null;
         StartButton.IsEnabled = why is null;
         UpButton.IsEnabled = WhyNotShift(-1) is null;

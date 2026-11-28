@@ -78,20 +78,20 @@ public sealed record SigningSetup(bool Signs, SigningFormat Format, string? Key,
 
     /// <summary>The key as the Commit window names it: an SSH key's file by its name, one given whole by its comment (or
     /// its type), a GPG or X.509 key by its id, the committer's where none is set.</summary>
-    public string KeyShown => Key switch
+    public Words KeyShown => Key switch
     {
-        null when KeyCommand => $"the {Kind} key {GitConfigKeys.GpgSshDefaultKeyCommand} gives",
-        null => Format is SigningFormat.Ssh ? "no key" : $"the committer's {Kind} key",
+        null when KeyCommand => GitWords.KeyFromCommand(Words.Verbatim(Kind), Words.Verbatim(GitConfigKeys.GpgSshDefaultKeyCommand)),
+        null => Format is SigningFormat.Ssh ? GitWords.NoKey : GitWords.CommittersKey(Words.Verbatim(Kind)),
         { } whole when !KeyIsFile && Format is SigningFormat.Ssh => Whole(whole.StartsWith("key::", StringComparison.Ordinal) ? whole[5..] : whole),
-        { } path when KeyIsFile => $"{Kind} key {Path.GetFileName(path)}",
-        { } id => $"{Kind} key {id}",
+        { } path when KeyIsFile => GitWords.KeyNamed(Words.Verbatim(Kind), Words.Verbatim(Path.GetFileName(path))),
+        { } id => GitWords.KeyNamed(Words.Verbatim(Kind), Words.Verbatim(id)),
     };
 
     /// <summary>An SSH key given whole ("ssh-ed25519 AAAA… comment"), by its comment, else its type.</summary>
-    private string Whole(string key)
+    private Words Whole(string key)
     {
         string[] words = key.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length > 2 ? $"{Kind} key {string.Join(' ', words[2..])}" : $"{Kind} key {words[0]}";
+        return GitWords.KeyNamed(Words.Verbatim(Kind), Words.Verbatim(words.Length > 2 ? string.Join(' ', words[2..]) : words[0]));
     }
 }
 
@@ -270,39 +270,37 @@ public static class AllowedSigners
 public static class SigningFailure
 {
     /// <summary>What the Commit window's set-up is called where a failure says to go there.</summary>
-    public const string SetUp = "Commit Signing…";
+    public static Words SetUp => GitWords.CommitSigningSetUp;
 
-    /// <summary>What every failure to sign begins with.</summary>
-    public const string Unsigned = "The commit was not signed: ";
+    /// <summary>Why a commit was not made where it was not signed, <paramref name="why"/> saying why it was not.</summary>
+    public static Words Unsigned(Words why) => GitWords.NotSigned(why);
 
-    public static string? Of(string said, SigningSetup setup)
+    /// <summary>Whether a commit's failure said in English (<see cref="GitResult.Message"/>) is one to sign
+    /// (<see cref="Unsigned"/>).</summary>
+    public static bool Begins(string english) => english.StartsWith(Unsigned(Words.Verbatim(string.Empty)).English, StringComparison.Ordinal);
+
+    public static Words? Of(string said, SigningSetup setup)
     {
-        string key = setup.KeyShown;
-        string? why = said switch
+        Words key = setup.KeyShown;
+        Words? why = said switch
         {
-            _ when Has(said, "incorrect passphrase supplied") || Has(said, "Bad passphrase") =>
-                $"the passphrase given is not that of {key}. Commit again and give its passphrase",
+            _ when Has(said, "incorrect passphrase supplied") || Has(said, "Bad passphrase") => GitWords.SignWrongPassphrase(key),
             _ when Has(said, "Couldn't load public key") || (Has(said, "Load key") && Has(said, "No such file")) =>
-                $"{key} is not there ({GitConfigKeys.UserSigningKey}). Choose a key in {SetUp}",
-            _ when Has(said, "user.signingKey needs to be set") || Has(said, "either user.signingkey or gpg.ssh.defaultKeyCommand") =>
-                $"git signs with SSH, but no key is set to sign with. Choose one in {SetUp}",
+                GitWords.SignKeyMissing(key, Words.Verbatim(GitConfigKeys.UserSigningKey), SetUp),
+            _ when Has(said, "user.signingKey needs to be set") || Has(said, "either user.signingkey or gpg.ssh.defaultKeyCommand") => GitWords.SignNoSshKey(SetUp),
             _ when Has(said, "Couldn't get agent socket") || Has(said, "agent refused operation") || Has(said, "Couldn't find key in agent") =>
-                $"{key} is to come from an SSH agent, and no agent holds it. Add it to the agent (ssh-add), or choose its file in {SetUp}",
-            _ when Has(said, "cannot run gpgsm") =>
-                $"gpgsm, which signs with X.509 certificates, is not installed. Install GnuPG's gpgsm, or sign with SSH in {SetUp}",
-            _ when Has(said, "cannot run gpg") =>
-                $"gpg is not installed. Install GnuPG, or sign with SSH in {SetUp}",
-            _ when Has(said, "cannot exec '") || Has(said, "cannot run ") =>
-                $"the program git signs with could not be run: {Line(said, "cannot ")}",
+                GitWords.SignNoAgent(key, SetUp),
+            _ when Has(said, "cannot run gpgsm") => GitWords.SignNoGpgsm(SetUp),
+            _ when Has(said, "cannot run gpg") => GitWords.SignNoGpg(SetUp),
+            _ when Has(said, "cannot exec '") || Has(said, "cannot run ") => GitWords.SignProgramUnrun(Words.Verbatim(Line(said, "cannot ") ?? string.Empty)),
             _ when Has(said, "No secret key") || Has(said, "secret key not available") || Has(said, "No such file or directory") && setup.Format is not SigningFormat.Ssh =>
-                $"there is no secret key for {key}. Import it, or choose another in {SetUp}",
-            _ when Has(said, "Inappropriate ioctl for device") || Has(said, "No pinentry") || Has(said, "Operation cancelled") =>
-                $"the passphrase of {key} could not be asked for. Commit again from Passenger, which asks for it",
+                GitWords.SignNoSecretKey(key, SetUp),
+            _ when Has(said, "Inappropriate ioctl for device") || Has(said, "No pinentry") || Has(said, "Operation cancelled") => GitWords.SignPassphraseUnasked(key),
             _ when Has(said, "failed to sign the data") || Has(said, "signing failed") =>
-                Line(said, "signing failed") ?? Line(said, "failed to sign the data"),
+                (Line(said, "signing failed") ?? Line(said, "failed to sign the data")) is { } line ? Words.Verbatim(line) : null,
             _ => null,
         };
-        return why is null ? null : Unsigned + why;
+        return why is null ? null : Unsigned(why);
 
         static bool Has(string said, string words) => said.Contains(words, StringComparison.OrdinalIgnoreCase);
     }

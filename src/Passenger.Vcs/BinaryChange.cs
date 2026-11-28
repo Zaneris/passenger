@@ -11,11 +11,11 @@ public sealed record BinaryChange(long? Before, long? After, bool Same)
         : $"Binary files {(Before is null ? "/dev/null" : $"a/{from ?? name}")} and {(After is null ? "/dev/null" : $"b/{name}")} differ";
 
     /// <summary>The change in a person's words, of a file by its name.</summary>
-    public string Said(string name) => (Before, After) switch
+    public Words Said(string name) => (Before, After) switch
     {
-        _ when Same => $"{name} is binary, and as the last commit has it",
-        (null, { } after) => $"{name} is a new binary file of {Plural.Of(after, "byte")}",
-        ({ } before, null) => $"{name}, a binary file of {Plural.Of(before, "byte")} in the last commit, is deleted",
-        _ => $"Binary files differ: {name} is {Plural.Of(After ?? 0, "byte")} now and {Plural.Of(Before ?? 0, "byte")} in the last commit",
+        _ when Same => GitWords.BinarySame(Words.Verbatim(name)),
+        (null, { } after) => GitWords.BinaryNew(Words.Verbatim(name), after),
+        ({ } before, null) => GitWords.BinaryDeleted(Words.Verbatim(name), before),
+        _ => GitWords.BinaryDiffers(Words.Verbatim(name), After ?? 0, Before ?? 0),
     };
 }

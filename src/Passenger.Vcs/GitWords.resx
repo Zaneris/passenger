@@ -1,0 +1,767 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BinarySame" xml:space="preserve">
+    <value>{name} is binary, and as the last commit has it</value>
+    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</comment>
+  </data>
+  <data name="BinaryNew" xml:space="preserve">
+    <value>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</value>
+    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</comment>
+  </data>
+  <data name="BinaryDeleted" xml:space="preserve">
+    <value>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</value>
+    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</comment>
+  </data>
+  <data name="BinaryDiffers" xml:space="preserve">
+    <value>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</value>
+    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</comment>
+  </data>
+  <data name="NotCommittedYet" xml:space="preserve">
+    <value>Not committed yet</value>
+    <comment>What the authors above a stretch of code say where none of its lines is committed.</comment>
+  </data>
+  <data name="AuthorAndOthers" xml:space="preserve">
+    <value>{author} +{others, number}</value>
+    <comment>The authors above a stretch of code: the author of most of its lines, and how many others changed any ("Jane Doe +1").</comment>
+  </data>
+  <data name="SubmoduleOwnChanges" xml:space="preserve">
+    <value>{name} is a submodule: its own {changes, select, both {modified and untracked files} modified {modified files} other {untracked files}} are committed in it, not here</value>
+    <comment>Why a change cannot be committed, as the Commit window's tip says it; {name} the submodule's name; {changes} which of its own files changed (both, modified, untracked).</comment>
+  </data>
+  <data name="Unfiltered" xml:space="preserve">
+    <value>The folder is not trusted: {name} is stored through Git's {filter} filter, which runs only once the folder is trusted</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {name} the file's name, {filter} the filter's name (lfs).</comment>
+  </data>
+  <data name="ModeNowExecutable" xml:space="preserve">
+    <value>File mode changed from 100644 to 100755: now executable</value>
+    <comment>A file's mode change, as the status bar says it of the file shown.</comment>
+  </data>
+  <data name="ModeNoLongerExecutable" xml:space="preserve">
+    <value>File mode changed from 100755 to 100644: no longer executable</value>
+    <comment>A file's mode change, as the status bar says it of the file shown.</comment>
+  </data>
+  <data name="ModeChanged" xml:space="preserve">
+    <value>File mode changed from {before} to {after}</value>
+    <comment>A file's mode change, as the status bar says it of the file shown; {before} and {after} the modes as git writes them (100644).</comment>
+  </data>
+  <data name="RepositoryRefused" xml:space="preserve">
+    <value>Git refuses this folder's repository: {why}</value>
+    <comment>Why the folder's Git repository is not read, as the window says it; {why} git's own words, on one line.</comment>
+  </data>
+  <data name="IndexUnread" xml:space="preserve">
+    <value>git could not read the index</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; git's index could not be listed.</comment>
+  </data>
+  <data name="MergeCommitsWhole" xml:space="preserve">
+    <value>A merge commits whole files: choose whole files while it is under way</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; some of a file's lines were chosen while a merge is under way.</comment>
+  </data>
+  <data name="ChangedSinceChosen" xml:space="preserve">
+    <value>{file} changed since its changes were chosen: stage them again</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name.</comment>
+  </data>
+  <data name="IndexNoTextStage" xml:space="preserve">
+    <value>Git's index has no text of {file}: stage it whole</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</comment>
+  </data>
+  <data name="IndexHoldsNoText" xml:space="preserve">
+    <value>Git's index holds {file} as no text: stage it whole</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</comment>
+  </data>
+  <data name="IndexNoTextUnstage" xml:space="preserve">
+    <value>Git's index has no text of {file}: unstage it whole</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</comment>
+  </data>
+  <data name="CannotTakeOut" xml:space="preserve">
+    <value>Passenger can't take part of what Git's index holds of {file} out: unstage it whole</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</comment>
+  </data>
+  <data name="MovedNoneInLastCommit" xml:space="preserve">
+    <value>The last commit has none of the moved files where they were</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; committing files moved.</comment>
+  </data>
+  <data name="ChangedSinceSelected" xml:space="preserve">
+    <value>{file} changed since its changes were selected; review its diff again</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</comment>
+  </data>
+  <data name="OnlyTextPartial" xml:space="preserve">
+    <value>Only regular text files support partial commits</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; committing some of a file's lines.</comment>
+  </data>
+  <data name="StagedCannotKeep" xml:space="preserve">
+    <value>{file} has staged changes Passenger can't keep beside the ones chosen: commit it whole, or unstage it first</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</comment>
+  </data>
+  <data name="DetachedNoBranch" xml:space="preserve">
+    <value>A detached head has no branch to push</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; Push with no branch checked out.</comment>
+  </data>
+  <data name="NoLocalChanges" xml:space="preserve">
+    <value>No local changes to save</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; Stash Changes with nothing changed.</comment>
+  </data>
+  <data name="StashGone" xml:space="preserve">
+    <value>The stash "{stash}" is no longer in the list: it was popped or dropped since the list was read</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</comment>
+  </data>
+  <data name="SubmoduleLeft" xml:space="preserve">
+    <value>{name} was left as it is: a submodule's own changes are rolled back in it</value>
+    <comment>What Rollback left, as the status bar says it; {name} the submodule's name.</comment>
+  </data>
+  <data name="SubmoduleLeftCheckedOut" xml:space="preserve">
+    <value>{name} was left checked out as it is: a submodule is checked out at the commit recorded only in a trusted folder</value>
+    <comment>What Rollback left, as the status bar says it; {name} the submodule's name.</comment>
+  </data>
+  <data name="OutputUnread" xml:space="preserve">
+    <value>git's output could not be read: {why}</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</comment>
+  </data>
+  <data name="NotInstalledWhy" xml:space="preserve">
+    <value>git is not installed: {why}</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</comment>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>git could not be started: {why}</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</comment>
+  </data>
+  <data name="NotRunInGone" xml:space="preserve">
+    <value>git was not run in {folder}, which is not there</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {folder} the folder, deleted.</comment>
+  </data>
+  <data name="NotInstalledInstalls" xml:space="preserve">
+    <value>git is not installed: {command} installs it</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; on macOS; {command} the command that installs it.</comment>
+  </data>
+  <data name="NotInstalled" xml:space="preserve">
+    <value>git is not installed</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</comment>
+  </data>
+  <data name="FilterUnsaid" xml:space="preserve">
+    <value>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</value>
+    <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; in a folder not trusted.</comment>
+  </data>
+  <data name="UntrustedManySubmodules" xml:space="preserve">
+    <value>git was not run: the folder is not trusted, and it has more than {most, plural, one {# submodule} other {# submodules}} checked out, whose configurations are each read first</value>
+    <comment>Why git was not run in a folder not trusted, as a sentence the window shows; {most} how many it reads at most.</comment>
+  </data>
+  <data name="UntrustedSubmoduleTree" xml:space="preserve">
+    <value>git was not run: the folder is not trusted, and its submodule {repository} names its working tree at {named}</value>
+    <comment>Why git was not run in a folder not trusted, as a sentence the window shows; {repository} the submodule's folder, {named} the folder its settings name.</comment>
+  </data>
+  <data name="UntrustedOldGit" xml:space="preserve">
+    <value>git was not run: the folder is not trusted, and this git (one before 2.31) takes no settings from its environment, which keep the programs the repository names from running</value>
+    <comment>Why git was not run in a folder not trusted, as a sentence the window shows; git is older than 2.31.</comment>
+  </data>
+  <data name="UntrustedConfigUnread" xml:space="preserve">
+    <value>git was not run: the folder is not trusted, and the configuration of {repository} could not be read: {why}</value>
+    <comment>Why git was not run in a folder not trusted, as a sentence the window shows; {repository} the repository's folder, {why} git's or the system's words.</comment>
+  </data>
+  <data name="PlaceKey" xml:space="preserve">
+    <value>the key</value>
+    <comment>What Git's question asks of, where it names no key: as "Passphrase for the key".</comment>
+  </data>
+  <data name="PlaceRemote" xml:space="preserve">
+    <value>the remote</value>
+    <comment>What Git's question asks of, where it names no address: as "Sign in to the remote".</comment>
+  </data>
+  <data name="AsksLogin" xml:space="preserve">
+    <value>the login to {place}</value>
+    <comment>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</comment>
+  </data>
+  <data name="AsksPasswordOf" xml:space="preserve">
+    <value>the password of {user} at {place}</value>
+    <comment>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {user} the user, {place} the host.</comment>
+  </data>
+  <data name="AsksPasswordFor" xml:space="preserve">
+    <value>the password for {place}</value>
+    <comment>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</comment>
+  </data>
+  <data name="AsksPassphrase" xml:space="preserve">
+    <value>the passphrase of key {place}</value>
+    <comment>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the key's file or id.</comment>
+  </data>
+  <data name="AsksTrust" xml:space="preserve">
+    <value>whether to trust {place}</value>
+    <comment>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</comment>
+  </data>
+  <data name="AsksAnswer" xml:space="preserve">
+    <value>an answer to "{prompt}"</value>
+    <comment>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {prompt} git's own question.</comment>
+  </data>
+  <data name="NotGiven" xml:space="preserve">
+    <value>{asks} was not given</value>
+    <comment>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com").</comment>
+  </data>
+  <data name="NotGivenBeforeEnd" xml:space="preserve">
+    <value>{asks} was not given before git ended</value>
+    <comment>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com"); git ended first.</comment>
+  </data>
+  <data name="NotGivenFolderClosed" xml:space="preserve">
+    <value>{asks} was not given: its folder was closed first</value>
+    <comment>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com"); the window left the folder.</comment>
+  </data>
+  <data name="WorktreeFolderGone" xml:space="preserve">
+    <value>its folder is gone</value>
+    <comment>Why a Git worktree cannot be opened, as a clause after its name ("… cannot be opened: …").</comment>
+  </data>
+  <data name="KeyFromCommand" xml:space="preserve">
+    <value>the {kind} key {setting} gives</value>
+    <comment>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (SSH), {setting} the git setting whose command gives it.</comment>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>no key</value>
+    <comment>The key commits are signed with, as the Commit window names it after "Sign with"; none is set.</comment>
+  </data>
+  <data name="CommittersKey" xml:space="preserve">
+    <value>the committer's {kind} key</value>
+    <comment>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (GPG, X.509); the committer's own.</comment>
+  </data>
+  <data name="KeyNamed" xml:space="preserve">
+    <value>{kind} key {key}</value>
+    <comment>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (GPG, SSH, X.509), {key} its file's name, comment or id.</comment>
+  </data>
+  <data name="CommitSigningSetUp" xml:space="preserve">
+    <value>Commit Signing…</value>
+    <comment>The Git menu's Commit Signing… action, which sets up how commits are signed, as a signing failure names it; as the action's title.</comment>
+  </data>
+  <data name="NotSigned" xml:space="preserve">
+    <value>The commit was not signed: {why}</value>
+    <comment>Why a commit was not made, as the Commit window says it; {why} why it was not signed.</comment>
+  </data>
+  <data name="SignWrongPassphrase" xml:space="preserve">
+    <value>the passphrase given is not that of {key}. Commit again and give its passphrase</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key ("SSH key id_ed25519").</comment>
+  </data>
+  <data name="SignKeyMissing" xml:space="preserve">
+    <value>{key} is not there ({setting}). Choose a key in {setUp}</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setting} the git setting naming it, {setUp} the Commit Signing… action.</comment>
+  </data>
+  <data name="SignNoSshKey" xml:space="preserve">
+    <value>git signs with SSH, but no key is set to sign with. Choose one in {setUp}</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</comment>
+  </data>
+  <data name="SignNoAgent" xml:space="preserve">
+    <value>{key} is to come from an SSH agent, and no agent holds it. Add it to the agent (ssh-add), or choose its file in {setUp}</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</comment>
+  </data>
+  <data name="SignNoGpgsm" xml:space="preserve">
+    <value>gpgsm, which signs with X.509 certificates, is not installed. Install GnuPG's gpgsm, or sign with SSH in {setUp}</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</comment>
+  </data>
+  <data name="SignNoGpg" xml:space="preserve">
+    <value>gpg is not installed. Install GnuPG, or sign with SSH in {setUp}</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</comment>
+  </data>
+  <data name="SignProgramUnrun" xml:space="preserve">
+    <value>the program git signs with could not be run: {said}</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {said} git's own words.</comment>
+  </data>
+  <data name="SignNoSecretKey" xml:space="preserve">
+    <value>there is no secret key for {key}. Import it, or choose another in {setUp}</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</comment>
+  </data>
+  <data name="SignPassphraseUnasked" xml:space="preserve">
+    <value>the passphrase of {key} could not be asked for. Commit again from Passenger, which asks for it</value>
+    <comment>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key.</comment>
+  </data>
+  <data name="SignatureGood" xml:space="preserve">
+    <value>Good {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); good, by a signer git trusts.</comment>
+  </data>
+  <data name="SignatureSignerUnlisted" xml:space="preserve">
+    <value>Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: no allowed signers file lists its signer</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); SSH, its signer not listed.</comment>
+  </data>
+  <data name="SignatureKeyUntrusted" xml:space="preserve">
+    <value>Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key is not trusted</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); GPG or X.509, its key not trusted.</comment>
+  </data>
+  <data name="SignatureUncheckable" xml:space="preserve">
+    <value>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it.</comment>
+  </data>
+  <data name="SignatureUncheckableAs" xml:space="preserve">
+    <value>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it, {why} why (git's words, or that the key is not in the keyring).</comment>
+  </data>
+  <data name="KeyNotInKeyring" xml:space="preserve">
+    <value>the key is not in the keyring</value>
+    <comment>Why git cannot check a signature, as a clause after "it cannot be checked, as".</comment>
+  </data>
+  <data name="SignatureBad" xml:space="preserve">
+    <value>Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the commit is not what was signed</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); bad.</comment>
+  </data>
+  <data name="SignatureExpired" xml:space="preserve">
+    <value>Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); expired.</comment>
+  </data>
+  <data name="SignatureKeyExpired" xml:space="preserve">
+    <value>Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key has expired</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); made by an expired key.</comment>
+  </data>
+  <data name="SignatureRevoked" xml:space="preserve">
+    <value>Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key was revoked</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); made by a revoked key.</comment>
+  </data>
+  <data name="SignatureUnchecked" xml:space="preserve">
+    <value>Unverified {kind} signature: git could not check it</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git could not check it at all.</comment>
+  </data>
+  <data name="SignatureUncheckedAs" xml:space="preserve">
+    <value>Unverified {kind} signature: git could not check it, as {why}</value>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git could not check it at all, {why} git's words.</comment>
+  </data>
+  <data name="RefNameEmpty" xml:space="preserve">
+    <value>{kind, select, branch {Name the branch} remote {Name the remote} other {Name the tag}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag); nothing is typed.</comment>
+  </data>
+  <data name="RefNameDash" xml:space="preserve">
+    <value>{kind, select, branch {A branch's name cannot begin with a dash} remote {A remote's name cannot begin with a dash} other {A tag's name cannot begin with a dash}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="BranchNamedHead" xml:space="preserve">
+    <value>A branch cannot be named HEAD</value>
+    <comment>Why git takes no branch of the name typed, as a dialog's refusal.</comment>
+  </data>
+  <data name="RefNameControl" xml:space="preserve">
+    <value>{kind, select, branch {A branch's name cannot hold a control character} remote {A remote's name cannot hold a control character} other {A tag's name cannot hold a control character}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="RefNameSpace" xml:space="preserve">
+    <value>{kind, select, branch {A branch's name cannot hold a space} remote {A remote's name cannot hold a space} other {A tag's name cannot hold a space}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="RefNameCharacter" xml:space="preserve">
+    <value>{kind, select, branch {A branch's name cannot hold {character}} remote {A remote's name cannot hold {character}} other {A tag's name cannot hold {character}}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag); {character} what it cannot hold (~, ^, :, ?, *, [, \, @{).</comment>
+  </data>
+  <data name="RefNameTwoDots" xml:space="preserve">
+    <value>{kind, select, branch {A branch's name cannot hold two dots together} remote {A remote's name cannot hold two dots together} other {A tag's name cannot hold two dots together}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="RefNameSlash" xml:space="preserve">
+    <value>{kind, select, branch {A branch's name cannot begin or end with a slash, nor hold two together} remote {A remote's name cannot begin or end with a slash, nor hold two together} other {A tag's name cannot begin or end with a slash, nor hold two together}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="RefNameEndDot" xml:space="preserve">
+    <value>{kind, select, branch {A branch's name cannot end with a dot} remote {A remote's name cannot end with a dot} other {A tag's name cannot end with a dot}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="RefPartDot" xml:space="preserve">
+    <value>{kind, select, branch {No part of a branch's name between slashes can begin with a dot} remote {No part of a remote's name between slashes can begin with a dot} other {No part of a tag's name between slashes can begin with a dot}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="RefPartLock" xml:space="preserve">
+    <value>{kind, select, branch {No part of a branch's name between slashes can end with .lock} remote {No part of a remote's name between slashes can end with .lock} other {No part of a tag's name between slashes can end with .lock}}</value>
+    <comment>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</comment>
+  </data>
+  <data name="RemoteNameTaken" xml:space="preserve">
+    <value>There is a remote named {name} already</value>
+    <comment>Why git takes no remote of the name typed, as the remote dialog's refusal; {name} the name.</comment>
+  </data>
+  <data name="RemoteUrlEmpty" xml:space="preserve">
+    <value>Give the URL of the repository: an https:// or ssh:// address, git@host:path, or a folder</value>
+    <comment>Why the remote dialog's URL is refused: none is typed.</comment>
+  </data>
+  <data name="RemoteUrlSpace" xml:space="preserve">
+    <value>A URL cannot begin or end with a space</value>
+    <comment>Why the remote dialog's URL is refused.</comment>
+  </data>
+  <data name="RemoteUrlControl" xml:space="preserve">
+    <value>A URL cannot hold a control character</value>
+    <comment>Why the remote dialog's URL is refused.</comment>
+  </data>
+  <data name="MergingInto" xml:space="preserve">
+    <value>Merging {theirs} into {ours}</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch merged, {ours} the branch checked out.</comment>
+  </data>
+  <data name="RebasingStoppedEdit" xml:space="preserve">
+    <value>Rebasing {theirs} onto {ours}, stopped to edit {commit}</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash.</comment>
+  </data>
+  <data name="RebasingStoppedBreak" xml:space="preserve">
+    <value>Rebasing {theirs} onto {ours}, stopped at a break</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto.</comment>
+  </data>
+  <data name="RebasingStoppedExec" xml:space="preserve">
+    <value>Rebasing {theirs} onto {ours}, stopped after exec {command}</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {command} the step's command.</comment>
+  </data>
+  <data name="RebasingOnto" xml:space="preserve">
+    <value>Rebasing {theirs} onto {ours}</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto.</comment>
+  </data>
+  <data name="RebasingStoppedAt" xml:space="preserve">
+    <value>Rebasing {theirs} onto {ours}, stopped at {commit}</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash.</comment>
+  </data>
+  <data name="CherryPicking" xml:space="preserve">
+    <value>Cherry-picking {commit}</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {commit} the commit's hash.</comment>
+  </data>
+  <data name="Reverting" xml:space="preserve">
+    <value>Reverting {commit}</value>
+    <comment>What git is in the middle of, as the Commit window's banner says it; {commit} the commit's hash.</comment>
+  </data>
+  <data name="SidesMerge" xml:space="preserve">
+    <value>Merging branch {theirs} into branch {ours}</value>
+    <comment>What is under way, over the Conflicts dialog's list of files; {theirs} the branch merged, {ours} the branch checked out.</comment>
+  </data>
+  <data name="SideYoursBranch" xml:space="preserve">
+    <value>Your version, branch {ours}</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; {ours} the branch checked out.</comment>
+  </data>
+  <data name="SideChangesFromBranch" xml:space="preserve">
+    <value>Changes from branch {theirs}</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; {theirs} the branch merged.</comment>
+  </data>
+  <data name="SidesRebase" xml:space="preserve">
+    <value>Rebasing branch {theirs} onto branch {ours}</value>
+    <comment>What is under way, over the Conflicts dialog's list of files; {theirs} the branch rebased, {ours} the one it goes onto.</comment>
+  </data>
+  <data name="SidesRebaseStopped" xml:space="preserve">
+    <value>Rebasing branch {theirs} onto branch {ours}, stopped at {commit}</value>
+    <comment>What is under way, over the Conflicts dialog's list of files; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash and subject.</comment>
+  </data>
+  <data name="SideRebasing" xml:space="preserve">
+    <value>Rebasing {theirs}</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; {theirs} the branch rebased.</comment>
+  </data>
+  <data name="SideRebasingCommit" xml:space="preserve">
+    <value>Rebasing {commit} from {theirs}</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit's hash, {theirs} the branch rebased.</comment>
+  </data>
+  <data name="SideRebasedAndFrom" xml:space="preserve">
+    <value>Already rebased commits and commits from {ours}</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; {ours} the branch rebased onto.</comment>
+  </data>
+  <data name="SidesCherryPick" xml:space="preserve">
+    <value>Conflicts during cherry-picking commit {commit}</value>
+    <comment>What is under way, over the Conflicts dialog's list of files; {commit} the commit's hash.</comment>
+  </data>
+  <data name="SideLocalChanges" xml:space="preserve">
+    <value>Local Changes</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's, during a cherry-pick or a revert.</comment>
+  </data>
+  <data name="SideFromCherryPick" xml:space="preserve">
+    <value>Changes from cherry-pick {commit}</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit's hash.</comment>
+  </data>
+  <data name="SidesRevert" xml:space="preserve">
+    <value>Conflicts during revert of commit {commit}</value>
+    <comment>What is under way, over the Conflicts dialog's list of files; {commit} the commit's hash.</comment>
+  </data>
+  <data name="SideChangesFrom" xml:space="preserve">
+    <value>Changes from {commit}</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit reverted, by its hash.</comment>
+  </data>
+  <data name="SidesUnstash" xml:space="preserve">
+    <value>Conflicts during unstashing {stash}</value>
+    <comment>What is under way, over the Conflicts dialog's list of files; {stash} the stash.</comment>
+  </data>
+  <data name="SideLocalChangesUnstash" xml:space="preserve">
+    <value>Local changes</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's, during an unstash.</comment>
+  </data>
+  <data name="SideFromStash" xml:space="preserve">
+    <value>Changes from stash</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; the stash's.</comment>
+  </data>
+  <data name="SidesConflicts" xml:space="preserve">
+    <value>The following files have conflicts:</value>
+    <comment>What is under way, over the Conflicts dialog's list of files; nothing named is under way.</comment>
+  </data>
+  <data name="SideYourVersion" xml:space="preserve">
+    <value>Your version</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's.</comment>
+  </data>
+  <data name="SideTheirVersion" xml:space="preserve">
+    <value>Their version</value>
+    <comment>A conflict's side as the Conflicts dialog and the merge window name it; the side brought in.</comment>
+  </data>
+  <data name="ColumnYours" xml:space="preserve">
+    <value>Yours</value>
+    <comment>The Conflicts dialog's column of your side.</comment>
+  </data>
+  <data name="ColumnYoursOf" xml:space="preserve">
+    <value>Yours ({branch})</value>
+    <comment>The Conflicts dialog's column of your side; {branch} its branch.</comment>
+  </data>
+  <data name="ColumnTheirs" xml:space="preserve">
+    <value>Theirs</value>
+    <comment>The Conflicts dialog's column of the side brought in.</comment>
+  </data>
+  <data name="ColumnTheirsOf" xml:space="preserve">
+    <value>Theirs ({branch})</value>
+    <comment>The Conflicts dialog's column of the side brought in; {branch} its branch.</comment>
+  </data>
+  <data name="RebaseFoldsFirst" xml:space="preserve">
+    <value>{commit} cannot be {command, select, squash {squashed} other {fixed up}}: no commit kept comes before it to fold it into</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit's hash, {command} squash or fixup.</comment>
+  </data>
+  <data name="RebaseNeedsMessage" xml:space="preserve">
+    <value>The commit made of {commit} needs a message</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the first commit folded into it, by its hash.</comment>
+  </data>
+  <data name="RebaseNothingChanges" xml:space="preserve">
+    <value>Nothing changes yet: move a commit, or choose another action for one</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; nothing is changed.</comment>
+  </data>
+  <data name="RebaseNoCommit" xml:space="preserve">
+    <value>{commit} is no commit here</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, by its hash.</comment>
+  </data>
+  <data name="RebaseNotInHistory" xml:space="preserve">
+    <value>{commit} is not in the history of {branch}, which a rebase rewrites</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, {branch} the branch checked out.</comment>
+  </data>
+  <data name="RebaseHoldsMerge" xml:space="preserve">
+    <value>The commits from {commit} hold a merge, {merge}, which a rebase of commits one by one leaves out</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, {merge} the merge commit, by their hashes.</comment>
+  </data>
+  <data name="RebaseMovedSince" xml:space="preserve">
+    <value>The branch moved since the rebase was planned, so it did not run: plan it again</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; the branch changed after the dialog read it.</comment>
+  </data>
+  <data name="RebaseNoTwin" xml:space="preserve">
+    <value>Git made no commit of {commit} under its new message</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit reworded, by its hash.</comment>
+  </data>
+  <data name="RebaseStepsUnwritten" xml:space="preserve">
+    <value>The rebase's steps could not be written: {why}</value>
+    <comment>Why an interactive rebase does not run, as its dialog and the status bar say it; {why} the system's words.</comment>
+  </data>
+  <data name="DriverBash" xml:space="preserve">
+    <value>Bash and POSIX shell</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="DriverBibtex" xml:space="preserve">
+    <value>BibTeX references</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="DriverCpp" xml:space="preserve">
+    <value>C and C++</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="DriverDevicetree" xml:space="preserve">
+    <value>devicetree sources</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="DriverFountain" xml:space="preserve">
+    <value>Fountain screenplays</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="DriverHtml" xml:space="preserve">
+    <value>HTML and XHTML</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="DriverMatlab" xml:space="preserve">
+    <value>MATLAB and Octave</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="DriverPascal" xml:space="preserve">
+    <value>Pascal and Delphi</value>
+    <comment>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</comment>
+  </data>
+  <data name="MergeText" xml:space="preserve">
+    <value>a three-way merge of lines, conflicts marked in the file</value>
+    <comment>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (text)</comment>
+  </data>
+  <data name="MergeBinary" xml:space="preserve">
+    <value>the branch's own version kept, the merge marked a conflict</value>
+    <comment>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (binary)</comment>
+  </data>
+  <data name="MergeUnion" xml:space="preserve">
+    <value>both sides' lines kept, no conflict marked</value>
+    <comment>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (union)</comment>
+  </data>
+  <data name="AttrText" xml:space="preserve">
+    <value>Whether Git keeps the file's line breaks as LF in the repository: set, it does; unset, never; auto, where Git takes the file for text.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (text); set, unset and auto are written as in the file.</comment>
+  </data>
+  <data name="TextAuto" xml:space="preserve">
+    <value>Git decides by the file's content whether it is text</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; text=auto.</comment>
+  </data>
+  <data name="AttrEol" xml:space="preserve">
+    <value>The line break Git writes the file with in the working tree; the file is text.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (eol).</comment>
+  </data>
+  <data name="LfBreaks" xml:space="preserve">
+    <value>LF line breaks</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; eol=lf, crlf=input.</comment>
+  </data>
+  <data name="CrlfBreaks" xml:space="preserve">
+    <value>CRLF line breaks</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; eol=crlf.</comment>
+  </data>
+  <data name="AttrBinary" xml:space="preserve">
+    <value>Git's own macro: the file is neither text, nor shown as a diff of lines, nor merged as text (-text -diff -merge).</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (binary); -text -diff -merge written as in the file.</comment>
+  </data>
+  <data name="AttrDiff" xml:space="preserve">
+    <value>How Git shows the file's changes: set, as lines; unset, as a binary file; a driver, by that driver's hunk headers or conversion.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (diff).</comment>
+  </data>
+  <data name="AttrMerge" xml:space="preserve">
+    <value>How Git merges the file: set, as text; unset, as a binary file kept as the branch has it; a driver, by that driver.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (merge).</comment>
+  </data>
+  <data name="AttrFilter" xml:space="preserve">
+    <value>A driver git's configuration declares that changes the file as it is checked in and out (Git LFS's lfs).</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (filter).</comment>
+  </data>
+  <data name="AttrTreeEncoding" xml:space="preserve">
+    <value>The encoding Git writes the file in in the working tree, the repository keeping it UTF-8.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (working-tree-encoding).</comment>
+  </data>
+  <data name="Utf16Bom" xml:space="preserve">
+    <value>UTF-16 with a byte order mark</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16.</comment>
+  </data>
+  <data name="Utf16LeBom" xml:space="preserve">
+    <value>UTF-16, little-endian, with a byte order mark</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16LE-BOM.</comment>
+  </data>
+  <data name="Utf16Be" xml:space="preserve">
+    <value>UTF-16, big-endian</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16BE.</comment>
+  </data>
+  <data name="Utf16Le" xml:space="preserve">
+    <value>UTF-16, little-endian</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16LE.</comment>
+  </data>
+  <data name="AttrIdent" xml:space="preserve">
+    <value>Git writes the file's object name into $Id$ as it checks the file out.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (ident); $Id$ written as in the file.</comment>
+  </data>
+  <data name="AttrWhitespace" xml:space="preserve">
+    <value>Which white space problems git diff and git apply point out in the file, as core.whitespace names them.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (whitespace).</comment>
+  </data>
+  <data name="BlankAtEol" xml:space="preserve">
+    <value>white space at a line's end</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=blank-at-eol.</comment>
+  </data>
+  <data name="SpaceBeforeTab" xml:space="preserve">
+    <value>a space before a tab in the indent</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=space-before-tab.</comment>
+  </data>
+  <data name="IndentWithNonTab" xml:space="preserve">
+    <value>an indent of eight spaces or more</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=indent-with-non-tab.</comment>
+  </data>
+  <data name="TabInIndent" xml:space="preserve">
+    <value>a tab in the indent</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=tab-in-indent.</comment>
+  </data>
+  <data name="BlankAtEof" xml:space="preserve">
+    <value>blank lines at the file's end</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=blank-at-eof.</comment>
+  </data>
+  <data name="TrailingSpace" xml:space="preserve">
+    <value>both blank-at-eol and blank-at-eof</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=trailing-space; blank-at-eol and blank-at-eof are values, written as in the file.</comment>
+  </data>
+  <data name="CrAtEol" xml:space="preserve">
+    <value>a CR at a line's end is no problem</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=cr-at-eol.</comment>
+  </data>
+  <data name="AttrConflictMarkerSize" xml:space="preserve">
+    <value>How long the conflict markers are that a merge writes in the file.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (conflict-marker-size).</comment>
+  </data>
+  <data name="AttrExportIgnore" xml:space="preserve">
+    <value>git archive leaves the file out.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (export-ignore).</comment>
+  </data>
+  <data name="AttrExportSubst" xml:space="preserve">
+    <value>git archive expands $Format:…$ placeholders in the file.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (export-subst); $Format:…$ written as in the file.</comment>
+  </data>
+  <data name="AttrDelta" xml:space="preserve">
+    <value>Unset, Git stores the file whole rather than as a change of another.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (delta).</comment>
+  </data>
+  <data name="AttrEncoding" xml:space="preserve">
+    <value>The encoding gitk and git gui show the file's text in.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (encoding).</comment>
+  </data>
+  <data name="AttrCrlf" xml:space="preserve">
+    <value>Older form of text and eol: set, as text; unset, as -text; input, as eol=lf.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (crlf); text, eol, -text and eol=lf written as in the file.</comment>
+  </data>
+  <data name="AttrVendored" xml:space="preserve">
+    <value>GitHub counts the file as vendored code, left out of the repository's languages.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (linguist-vendored).</comment>
+  </data>
+  <data name="Vendored" xml:space="preserve">
+    <value>vendored</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-vendored=true.</comment>
+  </data>
+  <data name="NotVendored" xml:space="preserve">
+    <value>not vendored</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-vendored=false.</comment>
+  </data>
+  <data name="AttrGenerated" xml:space="preserve">
+    <value>GitHub counts the file as generated: left out of the languages and folded in diffs.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (linguist-generated).</comment>
+  </data>
+  <data name="Generated" xml:space="preserve">
+    <value>generated</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-generated=true.</comment>
+  </data>
+  <data name="NotGenerated" xml:space="preserve">
+    <value>not generated</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-generated=false.</comment>
+  </data>
+  <data name="AttrDocumentation" xml:space="preserve">
+    <value>GitHub counts the file as documentation, left out of the repository's languages.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (linguist-documentation).</comment>
+  </data>
+  <data name="Documentation" xml:space="preserve">
+    <value>documentation</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-documentation=true.</comment>
+  </data>
+  <data name="NotDocumentation" xml:space="preserve">
+    <value>not documentation</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-documentation=false.</comment>
+  </data>
+  <data name="AttrDetectable" xml:space="preserve">
+    <value>Whether GitHub counts the file among the repository's languages.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (linguist-detectable).</comment>
+  </data>
+  <data name="Counted" xml:space="preserve">
+    <value>counted</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-detectable=true.</comment>
+  </data>
+  <data name="NotCounted" xml:space="preserve">
+    <value>not counted</value>
+    <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-detectable=false.</comment>
+  </data>
+  <data name="AttrLanguage" xml:space="preserve">
+    <value>The language GitHub colours and counts the file as, by Linguist's name for it.</value>
+    <comment>What a .gitattributes attribute does, as its hover card and completion say it (linguist-language).</comment>
+  </data>
+  <data name="EolTakes" xml:space="preserve">
+    <value>eol takes lf or crlf, not {value}</value>
+    <comment>A .gitattributes problem, as its mark and hover card say it; {value} the value written; eol, lf and crlf written as in the file.</comment>
+  </data>
+  <data name="NoDriver" xml:space="preserve">
+    <value>No {kind} driver {value}: git has none built in, and its configuration declares no [{kind} "{value}"]</value>
+    <comment>A .gitattributes problem, as its mark and hover card say it; {kind} diff, merge or filter, {value} the driver named.</comment>
+  </data>
+</root>

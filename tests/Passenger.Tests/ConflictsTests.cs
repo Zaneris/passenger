@@ -111,7 +111,7 @@ public sealed class ConflictsTests : IDisposable
         MergeWindow merge = DialogButtonsTests.Check((MergeWindow)window.Frontmost);
         MergeView view = merge.View;
         Assert.Equal("Merge Revisions for Prices.cs", merge.Title);
-        Assert.Equal(("Your version, branch main", "Changes from branch feature"), (view.Texts.Sides.LeftTitle, view.Texts.Sides.RightTitle));
+        Assert.Equal(("Your version, branch main", "Changes from branch feature"), (view.Texts.Sides.LeftTitle.English, view.Texts.Sides.RightTitle.English));
         Assert.Equal(Prices, view.ResultText);
         Assert.Equal([true, false, false], view.Changes.Select(c => c.IsConflict));
         Assert.Equal((2, 1), (view.UnresolvedChanges, view.UnresolvedConflicts));
@@ -394,8 +394,8 @@ public sealed class ConflictsTests : IDisposable
         Press(dialog, "Merge…");
         Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window");
         MergeWindow merge = (MergeWindow)window.Frontmost;
-        Assert.Equal($"Rebasing {rebased} from main", merge.View.Texts.Sides.LeftTitle);
-        Assert.Equal("Already rebased commits and commits from origin/main", merge.View.Texts.Sides.RightTitle);
+        Assert.Equal($"Rebasing {rebased} from main", merge.View.Texts.Sides.LeftTitle.English);
+        Assert.Equal("Already rebased commits and commits from origin/main", merge.View.Texts.Sides.RightTitle.English);
         Assert.Contains("short count", merge.View.Left.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Assert.Contains("long count", merge.View.Right.Document.Snapshot.ToString(), StringComparison.Ordinal);
 

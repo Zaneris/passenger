@@ -77,8 +77,8 @@ public sealed class TagDialog : IdeWindow
             PlaceholderText = "Why this commit is tagged: a release's notes, say",
         };
         TypedText.Hear(message, Lay);
-        sign = new CheckBox { Content = signing.CanSign ? $"Sign it with {signing.KeyShown}" : "Sign it", IsChecked = signing.CanSign && (signing.SignsTags || signing.Signs) };
-        ToolButtons.Grey(sign, signing.CanSign ? null : $"No key is set up to sign with: Git › {SigningFailure.SetUp} sets one up");
+        sign = new CheckBox { Content = signing.CanSign ? $"Sign it with {signing.KeyShown.English}" : "Sign it", IsChecked = signing.CanSign && (signing.SignsTags || signing.Signs) };
+        ToolButtons.Grey(sign, signing.CanSign ? null : $"No key is set up to sign with: Git › {SigningFailure.SetUp.English} sets one up");
         sign.IsCheckedChanged += (_, _) => Lay();
         push = new FormDropDown { ItemsSource = (string[])["Keep it in this repository", .. remotes.Select(r => $"Push it to {r}")], SelectedIndex = 0 };
         ToolButtons.Grey(push, start.WhyNotPush ?? (start.Remotes.Count == 0 ? "The repository has no remote to push it to" : null));
@@ -238,7 +238,7 @@ public sealed class TagDialog : IdeWindow
     {
         if (RefNames.WhyNot(TagName, "tag") is { } badName)
         {
-            return badName;
+            return badName.Shown;
         }
         if (At.Length == 0)
         {
@@ -308,7 +308,7 @@ public sealed class TagDialog : IdeWindow
         if (plan.IsAnnotated)
         {
             yield return plan.Sign
-                ? $"Keeps the message, you as its tagger and the time with it; signs it with {signing.KeyShown}, so whoever fetches it can check it is yours."
+                ? $"Keeps the message, you as its tagger and the time with it; signs it with {signing.KeyShown.English}, so whoever fetches it can check it is yours."
                 : "Keeps the message, you as its tagger and the time with it.";
         }
         if (plan.PushTo is { } remote)
