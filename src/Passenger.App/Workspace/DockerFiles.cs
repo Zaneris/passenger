@@ -582,16 +582,16 @@ public static class DockerFiles
     /// wrote for it) after the last line of its services, indented as its services are, and the build secrets they name
     /// that it does not declare after the last of its own (a block of them begun at its end where it has none), every
     /// other character as it was; null with why when it has no block of services or one of that name.</summary>
-    public static (string? Text, string? Problem) WithService(string text, string service, string made)
+    public static (string? Text, Words? Problem) WithService(string text, string service, string made)
     {
         if (ComposeText.Of(text).Entries.Any(e => e.Path.Count == 2 && e.Path[0] == "services" && e.Path[1] == service))
         {
-            return (null, $"it has a service named {service} already");
+            return (null, WorkspaceWords.ServiceNamedAlready(service));
         }
         string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         if (Inserted(text, "services", Block(made, "services"), newline) is not { } added)
         {
-            return (null, "it has no block of services");
+            return (null, WorkspaceWords.NoBlockOfServices);
         }
         HashSet<string> declared = [.. ComposeText.Of(text).Entries.Where(e => e.Path.Count == 2 && e.Path[0] == "secrets").Select(e => e.Path[1])];
         string[] secrets = Block(made, "secrets");

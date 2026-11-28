@@ -470,7 +470,7 @@ public sealed class ProjectSession : IAsyncDisposable
         // Untrusted, it ends the server and starts none.
         StartCSharp();
         IdeErrors.Observe(EndAhead());
-        IdeErrors.Observe(BackgroundWork.Run(() => ProjectHosts.EndServingAsync(folder, $"the trust of {folder} was taken back")));
+        IdeErrors.Observe(BackgroundWork.Run(() => ProjectHosts.EndServingAsync(folder, WorkspaceWords.TrustTakenBack(folder))));
         IdeErrors.Observe(Vcs.RefreshAsync());
         Web?.Untrust();
         TrustChanged?.Invoke(this, EventArgs.Empty);
@@ -810,7 +810,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             return (Workspace, null);
         }
-        (BuildChoice? choice, string? problem) = await BuildChoices.ForRunAsync(folder, now, configuration.BuildConfiguration);
+        (BuildChoice? choice, Words? problem) = await BuildChoices.ForRunAsync(folder, now, configuration.BuildConfiguration);
         // Read again after the solution was asked: a reload meanwhile is what the run reads.
         return problem is null ? ((Workspace ?? now) with { Build = choice }, null)
             : (null, LaunchWords.CannotBuildAs(configuration.Name, configuration.BuildConfiguration, problem));

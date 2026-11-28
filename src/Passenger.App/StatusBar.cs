@@ -221,8 +221,8 @@ public sealed class StatusBar
         ShowStorage(active);
         OpenDocument? textual = Textual(active);
         indentButton.IsVisible = textual is not null;
-        indent.Text = textual?.Indentation.Shown ?? "";
-        ToolTip.SetTip(indentButton, textual?.Indentation.Tip(textual.Language.Name));
+        indent[ShownWords.TextProperty] = textual?.Indentation.Shown;
+        indentButton[ShownWords.TipProperty] = textual?.Indentation.Tip(textual.Language.Name);
         ShowContext(textual);
         ShowLanguage(languageLabel);
         ShowCaret(textual is null ? null : editor);
@@ -240,8 +240,8 @@ public sealed class StatusBar
         encoding.IsVisible = active is not null;
         lineEnding.Text = active?.Separator.ToString() ?? string.Empty;
         encodingText.Text = active?.EncodingName ?? string.Empty;
-        ToolTip.SetTip(lineSeparator, active?.SeparatorTip);
-        ToolTip.SetTip(encoding, active?.EncodingTip);
+        lineSeparator[ShownWords.TipProperty] = active?.SeparatorTip;
+        encoding[ShownWords.TipProperty] = active?.EncodingTip;
     }
 
     /// <summary>The context a file in several of the server's projects is analysed in, which a click offers the others of:

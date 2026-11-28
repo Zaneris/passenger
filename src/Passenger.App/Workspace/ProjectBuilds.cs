@@ -457,7 +457,7 @@ public sealed class ProjectBuilds
             if (Path.GetDirectoryName(project) is { } place && !Directory.Exists(place)
                 && (changes.Lost || changes.Paths.Any(p => PathNames.Within(p, place) || PathNames.IsUnder(place, p))))
             {
-                host.End($"the folder of {project} was deleted under its design-time build");
+                host.End(WorkspaceWords.FolderDeletedUnderBuild(project));
                 return;
             }
         }

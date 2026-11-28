@@ -22,11 +22,11 @@ public enum SearchScopeKind
 public sealed record SearchScope(SearchScopeKind Kind, string? Project, string? Directory, bool Recursive, string? Named, string? Mask)
 {
     /// <summary>Why the scope cannot be searched as it stands, or null.</summary>
-    public string? Problem() => Kind switch
+    public Words? Problem() => Kind switch
     {
-        SearchScopeKind.Project when string.IsNullOrEmpty(Project) => "No project to search",
-        SearchScopeKind.Directory when string.IsNullOrWhiteSpace(Directory) || !System.IO.Directory.Exists(Directory) => "Directory is not found",
-        SearchScopeKind.Scope when string.IsNullOrEmpty(Named) => "No scope to search",
+        SearchScopeKind.Project when string.IsNullOrEmpty(Project) => WorkspaceWords.NoProjectToSearch,
+        SearchScopeKind.Directory when string.IsNullOrWhiteSpace(Directory) || !System.IO.Directory.Exists(Directory) => WorkspaceWords.DirectoryNotFound,
+        SearchScopeKind.Scope when string.IsNullOrEmpty(Named) => WorkspaceWords.NoScopeToSearch,
         _ => Mask is null ? null : FileMask.Problem(Mask),
     };
 }
@@ -45,9 +45,9 @@ public sealed class FileMask
     }
 
     /// <summary>Why a mask does not read, or null.</summary>
-    public static string? Problem(string mask) =>
-        mask.Trim().Length == 0 ? "Empty file mask"
-        : mask.Contains(';', StringComparison.Ordinal) ? "File masks should be comma-separated"
+    public static Words? Problem(string mask) =>
+        mask.Trim().Length == 0 ? WorkspaceWords.EmptyFileMask
+        : mask.Contains(';', StringComparison.Ordinal) ? WorkspaceWords.FileMasksCommas
         : null;
 
     /// <summary>The mask written, or null for one with nothing in it.</summary>

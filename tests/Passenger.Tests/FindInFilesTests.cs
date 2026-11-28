@@ -584,7 +584,7 @@ public sealed class FindInFilesTests : IDisposable
             SearchQuery query = new("count", WholeWords: true);
             FilesFound found = Ui.Await(window.FindInFilesAsync(query, new SearchScope(SearchScopeKind.Directory, null, folder, true, null, null), CancellationToken.None), "the search");
             Assert.Empty(Ui.Await(window.ReplaceInFilesAsync(query, "total", found), "the replace").Refused);
-            string name = FilesReplaced.Title(query, "total");
+            string name = FilesReplaced.Title(query, "total").English;
             string alphaReplaced = File.ReadAllText(alpha);
             string betaReplaced = File.ReadAllText(beta);
             Assert.NotEqual(betaBefore, betaReplaced);
@@ -634,7 +634,7 @@ public sealed class FindInFilesTests : IDisposable
             SearchQuery query = new("count", WholeWords: true);
             FilesFound found = Ui.Await(window.FindInFilesAsync(query, new SearchScope(SearchScopeKind.Directory, null, folder, true, null, null), CancellationToken.None), "the search");
             Assert.Empty(Ui.Await(window.ReplaceInFilesAsync(query, "total", found), "the replace").Refused);
-            string name = FilesReplaced.Title(query, "total");
+            string name = FilesReplaced.Title(query, "total").English;
             string alphaReplaced = open.Text.Snapshot.ToString();
             string betaReplaced = File.ReadAllText(beta);
             Assert.True(alphaReplaced != alphaBefore && betaReplaced != betaBefore, "The replace changed only one of Alpha.cs and Beta.cs");

@@ -121,7 +121,7 @@ public sealed partial class CSharpDocument
             Range = new LspRange(new LspPosition(r.At!.Line, r.At.Character), new LspPosition(r.End!.Line, r.End.Character)),
             Severity = DiagnosticSeverity.Warning,
             Source = ConfigurationDiagnosticSource,
-            Message = $"Nothing {code.Names} runs with gives the configuration key '{r.Key}': not {sources}.",
+            Message = $"Nothing {code.Names.English} runs with gives the configuration key '{r.Key}': not {sources}.",
             Data = DataOf(new ConfigurationKeyMark(r.Key, SecretKey(r.Key))),
         })];
     }

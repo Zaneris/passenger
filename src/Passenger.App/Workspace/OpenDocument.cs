@@ -85,10 +85,10 @@ public sealed class OpenDocument : Observable
     private bool closed;
 
     /// <summary>Why the asset's first decode failed, said once: its tabs close, as a file that could not be opened.</summary>
-    public event EventHandler<string>? PreviewFailed;
+    public event EventHandler<Words>? PreviewFailed;
 
     /// <summary>Why the asset's first decode failed, once it has; null while it shows or loads, and for text.</summary>
-    public string? PreviewFailure { get; private set; }
+    public Words? PreviewFailure { get; private set; }
 
     /// <summary>Whether the asset is being decoded off the UI thread: its first time (the tab says it is loading) or again.</summary>
     public bool IsDecoding => decoding is { IsCompleted: false };
@@ -121,7 +121,7 @@ public sealed class OpenDocument : Observable
             if (asset.PreviewFailure is { } failure)
             {
                 asset.Close();
-                throw new IOException(failure);
+                throw new FileRefusedException(failure);
             }
             return asset;
         }
@@ -135,9 +135,9 @@ public sealed class OpenDocument : Observable
         long length = stamp.Length;
         if (length > LargestText)
         {
-            throw new IOException($"{name} is {Sizes.Said(length)}: the editor opens a file of up to {Sizes.Said(LargestText)} as text");
+            throw new FileRefusedException(WorkspaceWords.TooLargeToOpen(name, Sizes.Words(length), Sizes.Words(LargestText)));
         }
-        FileText file = FileText.Load(path) ?? (asBytes ? FileText.Bytes(path) : throw new IOException($"{name} looks like a binary file."));
+        FileText file = FileText.Load(path) ?? (asBytes ? FileText.Bytes(path) : throw new FileRefusedException(WorkspaceWords.LooksBinary(name)));
         OpenDocument document = new(path, file, options);
         document.ReadAt(stamp);
         return document;
@@ -237,20 +237,20 @@ public sealed class OpenDocument : Observable
     {
         string path = Path;
         AssetPreview? decoded = null;
-        string? failed = null;
+        Words? failed = null;
         try
         {
             decoded = await BackgroundWork.Run(() => AssetPreview.Load(path));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            failed = error.Message;
+            failed = RefusedException.Of(error);
         }
         catch (Exception error)
         {
             // A fault of the IDE's rather than the file's: reported, and the tab never left loading for good.
             IdeErrors.Report(error);
-            failed = $"Passenger failed: {error.GetType().Name}: {error.Message}";
+            failed = WorkspaceWords.PassengerFailed(error.GetType().Name, Words.Verbatim(error.Message));
         }
         // Moved meanwhile, it is read again where it is now.
         if (closed || decodeAgain || path != Path)
@@ -273,7 +273,7 @@ public sealed class OpenDocument : Observable
         }
         else if (!shown.IsPending)
         {
-            Notice = $"Preview reload failed; showing the previous version: {failed}";
+            Notice = WorkspaceWords.PreviewReloadFailed(failed ?? Words.Verbatim(string.Empty)).Shown;
         }
         else
         {
@@ -346,12 +346,12 @@ public sealed class OpenDocument : Observable
         FollowReadOnly();
     }
 
-    private string? encodingWarning;
+    private Words? encodingWarning;
 
     /// <summary>What the editor's banner says once the text holds a character the file's encoding cannot (windows-1252
     /// has no '→'): that the next save writes the file as UTF-8, said before that save changes every other non-ASCII
     /// byte of it. Null while the encoding holds the whole text.</summary>
-    public string? EncodingWarning
+    public Words? EncodingWarning
     {
         get => encodingWarning;
         private set => Set(ref encodingWarning, value);
@@ -382,7 +382,7 @@ public sealed class OpenDocument : Observable
         {
             unheld = FileText.Unheld(Encoding, Text.Snapshot.ToString());
         }
-        EncodingWarning = unheld is null ? null : $"{EncodingName} cannot hold '{unheld}': the next save writes {Name} as UTF-8";
+        EncodingWarning = unheld is null ? null : WorkspaceWords.EncodingCannotHold(EncodingName, unheld, Name);
     }
 
     /// <summary>Raised after a save, once the file holds what it wrote, so the language server hears of it.</summary>
@@ -415,7 +415,7 @@ public sealed class OpenDocument : Observable
     /// <summary>Raised when an undo or redo of a line separator or encoding change could not write the file, or a save never
     /// landed (<see cref="Landing"/>), with what the status bar says; the file is left modified, for the next save to try
     /// again.</summary>
-    public event EventHandler<string>? WriteFailed;
+    public event EventHandler<Words>? WriteFailed;
 
     /// <summary>Colours from the in-process parser, replaced by the language server's layered over it
     /// once that is running; null for a language with neither.</summary>
@@ -1153,36 +1153,36 @@ public sealed class OpenDocument : Observable
     }
 
     /// <summary>The line separator widget's tip, with what the .editorconfig says of it.</summary>
-    public string SeparatorTip
+    public Words SeparatorTip
     {
         get
         {
-            string tip = $"Line Separator: {Separator.Escaped()}";
+            Words tip = WorkspaceWords.SeparatorTip(Separator.Escaped());
             if (Conventions.EndOfLine is not { } asked)
             {
                 return tip;
             }
-            string said = Conventions.Said("end_of_line")!.Shown;
-            return asked == Separator ? $"{tip}\nAs the .editorconfig asks: {said}"
-                : separatorChosen ? $"{tip}\nChosen over the .editorconfig's {said}"
-                : $"{tip}\nThe next save makes it {asked}, as the .editorconfig asks: {said}";
+            Words said = Conventions.Said("end_of_line")!;
+            return asked == Separator ? WorkspaceWords.AsEditorConfigAsks(tip, said)
+                : separatorChosen ? WorkspaceWords.ChosenOverEditorConfig(tip, said)
+                : WorkspaceWords.NextSaveMakesIt(tip, asked.ToString(), said);
         }
     }
 
     /// <summary>The encoding widget's tip, with what the .editorconfig says of it.</summary>
-    public string EncodingTip
+    public Words EncodingTip
     {
         get
         {
-            string tip = $"File Encoding: {EncodingName}";
+            Words tip = WorkspaceWords.EncodingTip(EncodingName);
             if (Conventions.Charset is not { } asked)
             {
                 return tip;
             }
-            string said = Conventions.Said("charset")!.Shown;
-            return asked.Name == EncodingName ? $"{tip}\nAs the .editorconfig asks: {said}"
-                : encodingChosen ? $"{tip}\nChosen over the .editorconfig's {said}"
-                : $"{tip}\nThe next save makes it {asked.Name}, as the .editorconfig asks: {said}";
+            Words said = Conventions.Said("charset")!;
+            return asked.Name == EncodingName ? WorkspaceWords.AsEditorConfigAsks(tip, said)
+                : encodingChosen ? WorkspaceWords.ChosenOverEditorConfig(tip, said)
+                : WorkspaceWords.NextSaveMakesIt(tip, asked.Name, said);
         }
     }
 
@@ -1281,7 +1281,7 @@ public sealed class OpenDocument : Observable
         }
         if (ReadOnlyWhy is { } readOnly)
         {
-            throw new IOException(readOnly.English);
+            throw new FileRefusedException(readOnly);
         }
         Stored before = Current;
         SelectionSet carets = Selections;
@@ -1362,7 +1362,7 @@ public sealed class OpenDocument : Observable
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            WriteFailed?.Invoke(this, $"{Name} could not be saved: {error.Message}");
+            WriteFailed?.Invoke(this, EditorWords.CouldNotBeSaved(Name, RefusedException.Of(error)));
         }
     }
 
@@ -1514,32 +1514,32 @@ public sealed class OpenDocument : Observable
 
     /// <summary>What a file whose tab holds no text is shown as, for what refuses its text to say; null for text.</summary>
     public Words? ShownAs => DatabaseTab is { } shown ? shown.ShownAs
-        : Asset is { Kind: AssetKind.Image } ? "an image, shown as a read-only preview"
-        : Asset is not null ? "a font, shown as a read-only preview"
-        : IsWorkbook ? "an Excel workbook, shown as its sheets' cells"
-        : IsBinary ? "a binary file, shown as its bytes' text"
-        : IsReleaseNotes ? "Passenger's release notes, shown rendered"
-        : Diff is not null ? "shown here as a diff" : null;
+        : Asset is { Kind: AssetKind.Image } ? WorkspaceWords.ShownAsImage
+        : Asset is not null ? WorkspaceWords.ShownAsFont
+        : IsWorkbook ? WorkspaceWords.ShownAsWorkbook
+        : IsBinary ? WorkspaceWords.ShownAsBytes
+        : IsReleaseNotes ? WorkspaceWords.ShownAsReleaseNotes
+        : Diff is not null ? WorkspaceWords.ShownAsDiff : null;
 
     /// <summary>What the bar over a read-only file says it is and where it came from.</summary>
-    public string Origin => Asset is { Kind: AssetKind.Image } ? "An image, shown as its pixels, read-only"
-        : Asset is not null ? "A font, shown in its own glyphs, read-only"
-        : IsWorkbook ? "An Excel workbook, shown as its sheets' cells, read-only"
-        : IsBinary ? "A binary file, shown as its bytes' text, read-only"
-        : IsReleaseNotes ? "Passenger's release notes, as the app carries them, read-only"
-        : Diff is not null ? "A diff of two versions of the file, side by side"
-        : Product.Carries(Path) ? "Passenger's own file, as the app carries it, read-only"
-        : MSBuild.MSBuildFiles.IsInstalled(Path) ? "An MSBuild file of the .NET SDK or a package, as installed, read-only"
-        : Packages.PackageFolders.PackageOf(Path) is { } package ? Refusals.PackagesFileReadOnly(package).Shown
-        : Containers.ContainerFilesPane.IsCopy(Path) ? "A copy of what a container holds, or of what the engine says of it, read-only"
-        : Endpoints.RequestLog.IsCommandCopy(Path) ? "SQL a running app issued, or an EF Core query's the debugger read, copied to read, read-only"
-        : CSharp.GeneratedCode.IsCopy(Path) ? "Code a source generator made, as the C# language server has it, read-only"
-        : Web.RemoteStylesheets.IsCopy(Path) ? "A stylesheet a page links on the web, as it was downloaded, read-only"
-        : Database.DatabaseDdl.IsCopy(Path) ? "A database object's definition, as its database gives it, read-only"
+    public Words Origin => Asset is { Kind: AssetKind.Image } ? WorkspaceWords.OriginImage
+        : Asset is not null ? WorkspaceWords.OriginFont
+        : IsWorkbook ? WorkspaceWords.OriginWorkbook
+        : IsBinary ? WorkspaceWords.OriginBytes
+        : IsReleaseNotes ? WorkspaceWords.OriginReleaseNotes
+        : Diff is not null ? WorkspaceWords.OriginDiff
+        : Product.Carries(Path) ? WorkspaceWords.OriginCarried
+        : MSBuild.MSBuildFiles.IsInstalled(Path) ? WorkspaceWords.OriginMSBuild
+        : Packages.PackageFolders.PackageOf(Path) is { } package ? Refusals.PackagesFileReadOnly(package)
+        : Containers.ContainerFilesPane.IsCopy(Path) ? WorkspaceWords.OriginContainer
+        : Endpoints.RequestLog.IsCommandCopy(Path) ? WorkspaceWords.OriginSql
+        : CSharp.GeneratedCode.IsCopy(Path) ? WorkspaceWords.OriginGenerated
+        : Web.RemoteStylesheets.IsCopy(Path) ? WorkspaceWords.OriginStylesheet
+        : Database.DatabaseDdl.IsCopy(Path) ? WorkspaceWords.OriginDatabase
         : Path.Contains("SourceLink", StringComparison.OrdinalIgnoreCase) || Path.Contains("Embedded", StringComparison.OrdinalIgnoreCase)
-        ? "Source from the library's Source Link or PDB, read-only"
-        : PathNames.IsUnder(Path, PathNames.Canonical(Xaml.LibrarySources.Folder)) ? "Decompiled code, made from the assembly, read-only"
-        : "Decompiled code: the language server made this from the assembly, so it is read-only";
+        ? WorkspaceWords.OriginSourceLink
+        : PathNames.IsUnder(Path, PathNames.Canonical(Xaml.LibrarySources.Folder)) ? WorkspaceWords.OriginDecompiled
+        : WorkspaceWords.OriginServerDecompiled;
     /// <summary>The editable text, or an empty placeholder for an asset that must never be serialized over its file.</summary>
     public TextDocument Text { get; }
 
@@ -1738,16 +1738,16 @@ public sealed class OpenDocument : Observable
         if (IsWorkbook)
         {
             // Its tab's text is no workbook's: written, it would empty the file.
-            throw new IOException($"{Name} is a workbook, shown read-only.");
+            throw new FileRefusedException(WorkspaceWords.WorkbookReadOnly(Name));
         }
         if (IsBinary)
         {
             // Its control characters are shown as signs: written, they would replace the bytes.
-            throw new IOException($"{Name} is a binary file, shown read-only.");
+            throw new FileRefusedException(WorkspaceWords.BinaryReadOnly(Name));
         }
         if (ReadOnlyWhy is { } readOnly)
         {
-            throw new IOException(readOnly.English);
+            throw new FileRefusedException(readOnly);
         }
         if (!IsModified && !overDisk)
         {
@@ -1816,7 +1816,7 @@ public sealed class OpenDocument : Observable
         {
             Text.MarkSaved(was);
             Raise(nameof(IsModified));
-            WriteFailed?.Invoke(this, $"{Name} could not be saved: {refused.Message}");
+            WriteFailed?.Invoke(this, EditorWords.CouldNotBeSaved(Name, RefusedException.Of(refused)));
         }
         return false;
     }
@@ -1840,6 +1840,13 @@ public sealed class OpenDocument : Observable
         // The file may be stored otherwise under unsaved edits (a conversion on disk).
         FollowHeld(null);
     }
+}
+
+/// <summary>A file the editor will not open or write as asked, its words kept (<see cref="IWordedFailure"/>): the window
+/// says why in the person's language, an agent and a log in English.</summary>
+public sealed class FileRefusedException(Words why, Exception? inner = null) : IOException(why.English, inner), IWordedFailure
+{
+    public Words Why { get; } = why;
 }
 
 /// <summary>A link the editor's banner offers after its notice: its words and what it does.</summary>

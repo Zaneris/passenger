@@ -76,7 +76,7 @@ public sealed class AssetPreview : IDisposable
     /// or <see cref="UnauthorizedAccessException"/> the decode would end in. Nothing of it is read here.</summary>
     public static AssetPreview Pending(string path)
     {
-        AssetKind kind = KindOf(path) ?? throw new IOException($"{System.IO.Path.GetFileName(path)} is neither an image nor a font.");
+        AssetKind kind = KindOf(path) ?? throw new FileRefusedException(WorkspaceWords.NeitherImageNorFont(System.IO.Path.GetFileName(path)));
         using FileStream file = File.OpenRead(path);
         Sized(kind, file.Length);
         return new AssetPreview(kind);
@@ -88,7 +88,7 @@ public sealed class AssetPreview : IDisposable
         long limit = kind == AssetKind.Font ? FontBytes : ImageBytes;
         if (length == 0 || length > limit)
         {
-            throw new IOException($"The {(kind == AssetKind.Font ? "font" : "image")} must be non-empty and no larger than {Sizes.Said(limit)}.");
+            throw new FileRefusedException(kind == AssetKind.Font ? WorkspaceWords.FontSizeRefused(Sizes.Words(limit)) : WorkspaceWords.ImageSizeRefused(Sizes.Words(limit)));
         }
     }
 
@@ -98,7 +98,7 @@ public sealed class AssetPreview : IDisposable
     /// until its document closes.</summary>
     public static AssetPreview Load(string path)
     {
-        AssetKind kind = KindOf(path) ?? throw new IOException($"{System.IO.Path.GetFileName(path)} is neither an image nor a font.");
+        AssetKind kind = KindOf(path) ?? throw new FileRefusedException(WorkspaceWords.NeitherImageNorFont(System.IO.Path.GetFileName(path)));
         bool font = kind == AssetKind.Font;
         using FileStream file = File.OpenRead(path);
         long length = file.Length;
@@ -108,7 +108,7 @@ public sealed class AssetPreview : IDisposable
         file.ReadExactly(bytes);
         if (font && bytes.AsSpan().StartsWith("ttcf"u8))
         {
-            throw new IOException("Font collections are not supported.");
+            throw new FileRefusedException(WorkspaceWords.FontCollection);
         }
         using MemoryStream stream = new(bytes, writable: false);
         AssetPreview asset;
@@ -118,7 +118,7 @@ public sealed class AssetPreview : IDisposable
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or NotSupportedException)
         {
-            throw new IOException($"The {(font ? "font" : "image")} could not be decoded: {error.Message}", error);
+            throw new FileRefusedException(font ? WorkspaceWords.FontUndecodedBecause(Words.Verbatim(error.Message)) : WorkspaceWords.ImageUndecodedBecause(Words.Verbatim(error.Message)), error);
         }
         asset.read = SHA256.HashData(bytes);
         return asset;
@@ -140,7 +140,7 @@ public sealed class AssetPreview : IDisposable
         {
             if (!collection.TryAddGlyphTypeface(stream, out GlyphTypeface? typeface))
             {
-                throw new IOException("The local font could not be decoded.");
+                throw new FileRefusedException(WorkspaceWords.FontUndecoded);
             }
             return new AssetPreview(typeface, collection);
         }
@@ -155,11 +155,11 @@ public sealed class AssetPreview : IDisposable
     /// refused before the bitmap is handed to the document.</summary>
     private static AssetPreview LoadImage(Stream stream)
     {
-        using SKCodec codec = SKCodec.Create(stream) ?? throw new IOException("The image could not be decoded.");
+        using SKCodec codec = SKCodec.Create(stream) ?? throw new FileRefusedException(WorkspaceWords.ImageUndecoded);
         SKImageInfo info = codec.Info;
         if (info.Width <= 0 || info.Height <= 0 || (long)info.Width * info.Height > ImagePixels)
         {
-            throw new IOException("The image must contain no more than 32 million pixels.");
+            throw new FileRefusedException(WorkspaceWords.TooManyPixels);
         }
         WriteableBitmap bitmap = new(new PixelSize(info.Width, info.Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
         try
@@ -169,7 +169,7 @@ public sealed class AssetPreview : IDisposable
                 SKImageInfo pixels = new(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
                 if (codec.GetPixels(pixels, frame.Address, frame.RowBytes, SKCodecOptions.Default) != SKCodecResult.Success)
                 {
-                    throw new IOException("The image pixel data is incomplete or invalid.");
+                    throw new FileRefusedException(WorkspaceWords.PixelsIncomplete);
                 }
             }
             return new AssetPreview(bitmap, Math.Max(1, codec.FrameCount));

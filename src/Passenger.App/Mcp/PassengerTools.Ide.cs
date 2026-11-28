@@ -315,14 +315,14 @@ public sealed partial class PassengerTools
         }
         if (done.NotReplaced(Relative) is { } refused)
         {
-            said.Add(refused);
+            said.Add(refused.English);
         }
         IReadOnlyList<SearchMatch> changed = done.Replaced(found);
         if (changed.Count == 0)
         {
             throw new InvalidOperationException($"Nothing was replaced; {string.Join("; ", said)}");
         }
-        string replaced = $"Replaced {FilesReplaced.Said(changed)}: {AgentAnswers.Named([.. changed.Select(m => m.Path).Distinct().Select(Relative)], "file", FilesOfTheChange)}";
+        string replaced = $"Replaced {FilesReplaced.Said(changed).English}: {AgentAnswers.Named([.. changed.Select(m => m.Path).Distinct().Select(Relative)], "file", FilesOfTheChange)}";
         return said.Count == 0 ? replaced : $"{replaced}; {string.Join("; ", said)}";
     });
 
@@ -483,7 +483,7 @@ public sealed partial class PassengerTools
             string named = project is not null && scope != "project" ? "project" : "directory";
             throw new ArgumentException($"{named} names what the {named} scope searches, not the {scope} scope: give scope {named}, or leave {named} out");
         }
-        return chosen.Problem() is { } problem ? throw new ArgumentException(problem) : (query, chosen);
+        return chosen.Problem() is { } problem ? throw new ArgumentException(problem.English) : (query, chosen);
     }
 
     // Local History

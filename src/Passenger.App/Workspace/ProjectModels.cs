@@ -61,7 +61,7 @@ public sealed class ProjectModels
     public int Rounds { get; private set; }
 
     /// <summary>Why the host could not evaluate the folder's projects, the last time it was asked; null when it could.</summary>
-    public string? Problem { get; private set; }
+    public Words? Problem { get; private set; }
 
     /// <summary>Why the host loaded no .NET SDK for the folder, the last time it was asked; null while it loads one.</summary>
     public MissingSdk? MissingSdk { get; private set; }
@@ -508,8 +508,8 @@ public sealed class ProjectModels
             // A folder deleted under the window, a host that would not start or ended: the projects stand as they were.
             if (mine == generation)
             {
-                Problem = error is ProjectHostFailed failed ? failed.Reason : error.Message;
-                IdeErrors.Write($"The project host could not evaluate the projects of {following}: {Problem}");
+                Problem = error is ProjectHostFailed failed ? failed.Why : Words.Verbatim(error.Message);
+                IdeErrors.Write($"The project host could not evaluate the projects of {following}: {Problem.English}");
                 if (error is ProjectHostFailed { MissingSdk: { } missing })
                 {
                     SdkVersion = null;

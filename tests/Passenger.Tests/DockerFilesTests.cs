@@ -846,8 +846,8 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         Assert.Contains("      dockerfile: Web/Dockerfile\n      secrets:\n        - nugetconfig\n        - nugetconfig-web\n", compose, StringComparison.Ordinal);
         const string Declared = "secrets:\n  nugetconfig:\n    file: NuGet.Config\n  nugetconfig-web:\n    file: Web/nuget.config\n";
         Assert.EndsWith($"\n\n{Declared}", compose, StringComparison.Ordinal);
-        (string? added, string? refused) = DockerFiles.WithService("services:\n    db:\n        image: postgres:17\nsecrets:\n    token:\n        file: ./token.txt\n", "web", compose);
-        Assert.True(refused is null, refused);
+        (string? added, Passenger.Core.Words? refused) = DockerFiles.WithService("services:\n    db:\n        image: postgres:17\nsecrets:\n    token:\n        file: ./token.txt\n", "web", compose);
+        Assert.True(refused is null, refused?.English);
         Assert.StartsWith("services:\n    db:\n        image: postgres:17\n    web:\n      build:\n", added, StringComparison.Ordinal);
         Assert.EndsWith("secrets:\n    token:\n        file: ./token.txt\n    nugetconfig:\n      file: NuGet.Config\n    nugetconfig-web:\n      file: Web/nuget.config\n",
             added, StringComparison.Ordinal);

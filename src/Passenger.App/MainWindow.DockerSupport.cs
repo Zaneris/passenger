@@ -252,10 +252,10 @@ public partial class MainWindow
         {
             FileText file = FileText.Load(compose) ?? throw new IOException($"{Path.GetFileName(compose)} is not a text file");
             string block = DockerFiles.Compose(context, [(described, described.ExistingDockerfile, BackingService.Needs(model, []))]);
-            (string? text, string? refused) = DockerFiles.WithService(file.Text, described.Service, block);
+            (string? text, Words? refused) = DockerFiles.WithService(file.Text, described.Service, block);
             if (text is null)
             {
-                return refused;
+                return refused?.Shown;
             }
             if (described.ExistingDockerfile is null)
             {

@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Languages;
 using Passenger.Text;
 
@@ -32,24 +33,24 @@ public sealed record FileIndent(IndentOptions Options, IndentSource Source, stri
     }
 
     /// <summary>The widget's words for the indentation: "Tab", "4 spaces".</summary>
-    public string Name => NameOf(Options);
+    public Words Name => NameOf(Options);
 
     /// <summary>The widget's text: the indentation and where it comes from.</summary>
-    public string Shown => Source switch
+    public Words Shown => Source switch
     {
-        IndentSource.EditorConfig => $"{Name}, from .editorconfig",
-        IndentSource.Detected => $"{Name}, detected",
-        IndentSource.Chosen => $"{Name}, chosen",
-        _ => $"{Name}, default",
+        IndentSource.EditorConfig => WorkspaceWords.IndentFromEditorConfig(Name),
+        IndentSource.Detected => WorkspaceWords.IndentDetected(Name),
+        IndentSource.Chosen => WorkspaceWords.IndentChosen(Name),
+        _ => WorkspaceWords.IndentDefault(Name),
     };
 
     /// <summary>The widget's tip, naming the .editorconfig that gives the indentation.</summary>
-    public string Tip(string language) => Source switch
+    public Words Tip(string language) => Source switch
     {
-        IndentSource.EditorConfig => $"Indent: {Name}, from {EditorConfig}",
-        IndentSource.Detected => $"Indent: {Name}, detected from the file's own lines",
-        IndentSource.Chosen => EditorConfig is null ? $"Indent: {Name}, chosen for this file" : $"Indent: {Name}, chosen over {EditorConfig}",
-        _ => $"Indent: {Name}, {language}'s default",
+        IndentSource.EditorConfig => WorkspaceWords.IndentTipFrom(Name, Words.Verbatim(EditorConfig ?? string.Empty)),
+        IndentSource.Detected => WorkspaceWords.IndentTipDetected(Name),
+        IndentSource.Chosen => EditorConfig is null ? WorkspaceWords.IndentTipChosen(Name) : WorkspaceWords.IndentTipChosenOver(Name, Words.Verbatim(EditorConfig)),
+        _ => WorkspaceWords.IndentTipDefault(Name, Words.Verbatim(language)),
     };
 
     /// <summary>What the indent widget's menu offers: a tab, then two, four and eight spaces, at the tab width in force.</summary>
@@ -57,5 +58,5 @@ public sealed record FileIndent(IndentOptions Options, IndentSource Source, stri
         [new IndentOptions(now.TabWidth, true, now.TabWidth), .. ((int[])[2, 4, 8]).Select(size => new IndentOptions(size, false, now.TabWidth))];
 
     /// <summary>The words an indentation is offered in: "Tab", "4 spaces".</summary>
-    public static string NameOf(IndentOptions options) => options.UseTabs ? "Tab" : Core.Plural.Of(options.Size, "space");
+    public static Words NameOf(IndentOptions options) => options.UseTabs ? WorkspaceWords.IndentTab : WorkspaceWords.IndentSpaces(options.Size);
 }

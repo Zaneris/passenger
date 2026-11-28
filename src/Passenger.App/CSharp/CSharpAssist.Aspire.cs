@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Aspire;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
@@ -153,10 +154,10 @@ internal sealed partial class CSharpAssist
         string path = host.Settings;
         if (secret)
         {
-            (UserSecretsFile? secrets, string? unkept) = UserSecrets.Ensure(host.AppHost, host.UserSecretsId, text);
+            (UserSecretsFile? secrets, Words? unkept) = UserSecrets.Ensure(host.AppHost, host.UserSecretsId, text);
             if (secrets is null)
             {
-                return RefactorOutcome.Refused($"{name} was not set: {unkept}");
+                return RefactorOutcome.Refused($"{name} was not set: {unkept?.English}");
             }
             path = secrets.File;
             if (secrets.Given is { } given)

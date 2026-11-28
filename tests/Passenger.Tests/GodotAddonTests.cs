@@ -734,8 +734,8 @@ public sealed class GodotAddonTests : IDisposable
         }
         Assert.True(asked.Count == before + 1 && asked[^1].StartsWith($"Write Over What Godot Holds?: {held}", StringComparison.Ordinal),
             $"The replace in {open.Name} was to ask once, saying \"{held}\"; asked: {string.Join(" | ", asked.Skip(before))}");
-        Assert.True(!changed && !open.IsModified && open.Text.Snapshot.ToString() == text && done.Refused is [(string path, string why)] && PathNames.Same(path, open.Path)
-            && why.StartsWith(held, StringComparison.Ordinal), $"The declined replace was to leave {open.Name} as it was, refused: {string.Join("; ", done.Refused.Select(r => $"{r.Path}: {r.Why}"))}");
+        Assert.True(!changed && !open.IsModified && open.Text.Snapshot.ToString() == text && done.Refused is [(string path, Words why)] && PathNames.Same(path, open.Path)
+            && why.English.StartsWith(held, StringComparison.Ordinal), $"The declined replace was to leave {open.Name} as it was, refused: {string.Join("; ", done.Refused.Select(r => $"{r.Path}: {r.Why}"))}");
 
         void Changed(object? sender, DocumentChangedEventArgs e) => changed = true;
     }

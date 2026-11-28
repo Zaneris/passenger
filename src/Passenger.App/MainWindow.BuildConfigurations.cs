@@ -91,7 +91,7 @@ public partial class MainWindow
         {
             work?.Tell(false, why);
             Say(why);
-            throw new InvalidOperationException(why);
+            throw new RefusedException(why);
         }
         string said = $"Builds, runs and tests build as {Named(configuration)} from the next build on; the editor and Problems follow it as the projects are read again";
         work?.Tell(true, said);
