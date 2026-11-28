@@ -108,5 +108,5 @@ public static partial class ChromiumBrowsers
 
     /// <summary>Why no browser is there to debug in, and how to get one: the program a setting (<paramref name="where"/>)
     /// names is not there, or none was found.</summary>
-    public static Words NoneFound(string? chosen, string where) => chosen is { Length: > 0 } named ? NoneNamedThere(where, named.Trim()) : NoneFound(where);
+    public static Words NoneFound(string? chosen, Words where) => chosen is { Length: > 0 } named ? NoneNamedThere(where, named.Trim()) : NoneFound(where);
 }

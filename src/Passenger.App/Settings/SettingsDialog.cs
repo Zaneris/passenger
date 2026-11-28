@@ -121,7 +121,10 @@ public sealed partial class SettingsDialog : IdeWindow
     public static string PlaceOfPage(string page) => PlaceOf(page).English;
 
     /// <summary>An option's row as a message sends a person to it: its page's place, then its label.</summary>
-    public static string PlaceOfRow(string page, string label) => $"{PlaceOfPage(page)} | {label}";
+    public static string PlaceOfRow(string page, string label) => PlaceOf(page, Words.Verbatim(label)).English;
+
+    /// <summary>A row's place in Settings, under its page's (<see cref="PlaceOf(string)"/>): Settings | Build, Run and Debug | Run | Browser.</summary>
+    public static Words PlaceOf(string page, Words row) => SettingsWords.PlaceUnder(PlaceOf(page), row);
 
     /// <summary>The names of <see cref="BuildResultsMode"/>'s choices, in its order.</summary>
     public static readonly Words[] BuildResultsChoices =
@@ -202,7 +205,7 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>OK and Apply, which put the options in force: greyed while an option holds a value Settings refuses.</summary>
     private readonly Button ok = DialogFooter.Default();
-    private readonly Button applyButton = new() { [ShownWords.ContentProperty] = SettingsWords.Apply };
+    private readonly Button applyButton = new() { [ShownWords.ContentProperty] = SharedWords.Apply };
 
     /// <param name="preview">An optional temporary visual overlay, released when this dialog closes.</param>
     /// <param name="agents">The agents' setup the Agents page shows: this copy's, and the window's folder.</param>

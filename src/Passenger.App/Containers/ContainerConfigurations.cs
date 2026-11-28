@@ -50,7 +50,8 @@ public static class ContainerConfigurations
                 // The first .NET service's published port, once it answers; none for an application that publishes none.
                 LaunchBrowser = true,
                 BrowserUrl = ServiceUrl,
-                Origin = $"Generated for {relative}{(files.Count > 1 ? $" with {string.Join(", ", files.Skip(1).Select(Path.GetFileName))}" : string.Empty)}",
+                Origin = files.Count > 1 ? ContainerWords.ForComposeFiles(relative, Words.Verbatim(string.Join(", ", files.Skip(1).Select(Path.GetFileName))))
+                    : ContainerWords.ForComposeFile(relative),
             });
         }
         foreach (ProjectModel project in projects.Where(p => p.Exists && p.IsRunnable))
@@ -71,7 +72,7 @@ public static class ContainerConfigurations
                     RunArguments = "-P",
                     LaunchBrowser = web,
                     BrowserUrl = web ? ServiceUrl : string.Empty,
-                    Origin = $"Generated for {project.Name}'s {Path.GetFileName(dockerfile)}",
+                    Origin = ContainerWords.ForDockerfile(project.Name, Path.GetFileName(dockerfile)),
                     Unsupported = WindowsContainer(project),
                 });
             }
@@ -85,7 +86,7 @@ public static class ContainerConfigurations
                     RunArguments = "-P",
                     LaunchBrowser = web,
                     BrowserUrl = web ? ServiceUrl : string.Empty,
-                    Origin = $"Generated for {project.Name}, whose project has the .NET SDK make its container",
+                    Origin = ContainerWords.ForSdkContainer(project.Name),
                 });
             }
         }
@@ -166,7 +167,7 @@ public static class ContainerConfigurations
             LaunchService = service,
             LaunchBrowser = browser,
             BrowserUrl = url.Length > 0 ? url : browser ? ServiceUrl : string.Empty,
-            Origin = $"Generated for the Docker Compose project {Path.GetFileName(dcproj)}",
+            Origin = ContainerWords.ForComposeProject(Path.GetFileName(dcproj)),
         };
         List<RunConfiguration> made = [own];
         foreach (LaunchProfile profile in LaunchProfile.Read(LaunchProfile.SettingsIn(folder)).Where(p => p.Is(LaunchProfile.DockerComposeCommand)))
@@ -187,7 +188,7 @@ public static class ContainerConfigurations
                 LaunchService = profile.ComposeLaunchService ?? service,
                 LaunchBrowser = action.Length > 0 ? string.Equals(action, ComposeProjectFile.LaunchBrowserAction, StringComparison.OrdinalIgnoreCase) : browser,
                 BrowserUrl = profile.ComposeLaunchUrl ?? own.BrowserUrl,
-                Origin = $"Generated from the launch profile {profile.Name} of the Docker Compose project {Path.GetFileName(dcproj)}",
+                Origin = ContainerWords.FromComposeProfile(profile.Name, Path.GetFileName(dcproj)),
             });
         }
         return made;
@@ -271,9 +272,9 @@ public static class ContainerConfigurations
 
     /// <summary>Why a project's Dockerfile cannot run here: its DockerDefaultTargetOS says it builds a Windows container,
     /// where Passenger runs Linux ones; null otherwise.</summary>
-    private static string? WindowsContainer(ProjectModel project) =>
+    private static Words? WindowsContainer(ProjectModel project) =>
         string.Equals(project.Property(CarriedProperties.DockerDefaultTargetOS), "Windows", StringComparison.OrdinalIgnoreCase)
-            ? $"{project.Name}'s Dockerfile builds a Windows container (its DockerDefaultTargetOS), and Passenger runs Linux containers"
+            ? ContainerWords.WindowsContainer(project.Name)
             : null;
 
     /// <summary>Whether a project is an ASP.NET Core app, whose container serves a page: as Add Docker Support decides its

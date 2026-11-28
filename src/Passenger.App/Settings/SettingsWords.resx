@@ -1852,10 +1852,6 @@
     <value>Settings</value>
     <comment>The Settings window's title.</comment>
   </data>
-  <data name="Apply" xml:space="preserve">
-    <value>Apply</value>
-    <comment>Settings: the button that puts the changes in force, keeping the window open.</comment>
-  </data>
   <data name="SearchSettings" xml:space="preserve">
     <value>Search settings</value>
     <comment>Settings: the search field over the pages, its accessible name and placeholder.</comment>

@@ -116,17 +116,17 @@ public sealed record LaunchProfile(
     }
 
     /// <summary>Null for a profile Passenger launches, else why it does not, for each command known.</summary>
-    public string? Unsupported => Command switch
+    public Words? Unsupported => Command switch
     {
-        null or "" => "its profile names no commandName",
+        null or "" => LaunchWords.NoCommandName,
         _ when Is(ProjectCommand) || Is(ExecutableCommand) || RunsInContainer => null,
-        _ when Is("IISExpress") => "an IIS Express profile runs under IIS Express on Windows, which Passenger does not start",
-        _ when Is("IIS") => "an IIS profile runs under IIS on Windows, which Passenger does not drive",
-        _ when Is(PackageCommand) => OperatingSystem.IsWindows() ? null : "an MSIX package profile runs a Windows app package, which runs only on Windows",
-        _ when Is("DebugRoslynComponent") => "a Roslyn component profile runs the compiler over another project, which Passenger does not",
-        _ when Is(DockerComposeCommand) => "a Docker Compose profile belongs to a Docker Compose project (.dcproj), whose configurations run it",
-        _ when Is("WSL2") => "a WSL 2 profile runs in Linux under Windows, which Passenger does not start",
-        _ => $"Passenger does not know the {Command} command",
+        _ when Is("IISExpress") => LaunchWords.IisExpressProfile,
+        _ when Is("IIS") => LaunchWords.IisProfile,
+        _ when Is(PackageCommand) => OperatingSystem.IsWindows() ? null : LaunchWords.MsixProfile,
+        _ when Is("DebugRoslynComponent") => LaunchWords.RoslynComponentProfile,
+        _ when Is(DockerComposeCommand) => LaunchWords.ComposeProfile,
+        _ when Is("WSL2") => LaunchWords.Wsl2Profile,
+        _ => LaunchWords.UnknownProfileCommand(Command),
     };
 
     /// <summary>Whether this profile runs the project's own program.</summary>

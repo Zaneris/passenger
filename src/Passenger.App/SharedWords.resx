@@ -128,4 +128,8 @@
     <value>Copied</value>
     <comment>What a button that copies words to the clipboard says once it has copied them.</comment>
   </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>A dialog's button that puts its changes in force, keeping it open: Settings', Edit Configurations'.</comment>
+  </data>
 </root>

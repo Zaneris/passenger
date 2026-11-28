@@ -102,7 +102,7 @@ public sealed partial class BuildRunController
                 starts.Add(new PartStart(part, its, null, null, start, false, notes));
                 continue;
             }
-            (RunConfiguration? configuration, string? unmade) = session.Configurations.ProjectOf(part);
+            (RunConfiguration? configuration, Words? unmade) = session.Configurations.ProjectOf(part);
             if (configuration is null)
             {
                 return LaunchWords.CannotStartPart(chosen.Name, Path.GetFileNameWithoutExtension(part.Project), unmade!);

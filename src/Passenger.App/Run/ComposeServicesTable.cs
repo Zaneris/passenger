@@ -40,7 +40,7 @@ public sealed class ComposeServicesTable : EditableTable
     public IReadOnlyList<Row> Rows => rows;
 
     /// <summary>Says why there are no rows (being read, Compose's refusal), in their place.</summary>
-    public void Say(string why)
+    public void Say(Words? why)
     {
         rows.Clear();
         Table.Children.Clear();
