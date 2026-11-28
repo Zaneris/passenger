@@ -216,11 +216,11 @@ public sealed class MauiSimulatorTests
     /// skip saying why there is none.</summary>
     private static (DeviceTarget Target, AppleTools Tools) Listed(string project)
     {
-        (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, string? problem) = Ui.Await(Waiting.Apart(() =>
+        (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, Words? problem) = Ui.Await(Waiting.Apart(() =>
             AppleSimulators.ListAsync(project, MauiApp.Ios, new Dictionary<string, string>(), CancellationToken.None)), "the iOS workload's simulators", Slow);
         if (tools is null)
         {
-            Assert.Skip($"There is nothing to run on: {problem}");
+            Assert.Skip($"There is nothing to run on: {problem?.English}");
         }
         if (Target(targets) is not { } target)
         {

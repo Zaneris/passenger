@@ -27,7 +27,7 @@ public sealed class DeviceStart : IDisposable
     private readonly TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>The last put under way or done, off the window's thread: what it answers is what is in the app.</summary>
-    private Task<(DevicePut? Put, RelaySession? Relay, string? Problem)>? putting;
+    private Task<(DevicePut? Put, RelaySession? Relay, Words? Problem)>? putting;
 
     /// <summary>The take-out under way or done, off the window's thread, which every end of the start shares.</summary>
     private Task? takingOut;
@@ -77,30 +77,30 @@ public sealed class DeviceStart : IDisposable
     /// <summary>Passenger's relay put in the installed Debug app as <see cref="DeviceLaunches"/> puts it (the inspector and
     /// the update handlers' hook beside it where given): the relay's session, else why not. Stopped partway, by
     /// <paramref name="cancel"/> or the folder's end, what it put in is out again before the cancel is thrown.</summary>
-    public async Task<(RelaySession? Relay, string? Problem)> PutRelayAsync(DeviceInspector? inspector, UpdateHandlerHook? handlers, CancellationToken cancel)
+    public async Task<(RelaySession? Relay, Words? Problem)> PutRelayAsync(DeviceInspector? inspector, UpdateHandlerHook? handlers, CancellationToken cancel)
     {
-        (_, RelaySession? relay, string? problem) = await PutAsync(relayed: true, inspector, handlers?.Device, cancel);
+        (_, RelaySession? relay, Words? problem) = await PutAsync(relayed: true, inspector, handlers?.Device, cancel);
         return (relay, problem);
     }
 
     /// <summary>Passenger's inspector put in the installed Debug app Run starts, as Debug puts it in beside the relay: why
     /// not, or null.</summary>
-    public async Task<string?> PutInspectorAsync(DeviceInspector inspector, CancellationToken cancel) =>
+    public async Task<Words?> PutInspectorAsync(DeviceInspector inspector, CancellationToken cancel) =>
         (await PutAsync(relayed: false, inspector, null, cancel)).Problem;
 
-    private async Task<(DevicePut? Put, RelaySession? Relay, string? Problem)> PutAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
+    private async Task<(DevicePut? Put, RelaySession? Relay, Words? Problem)> PutAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
         CancellationToken cancel)
     {
         using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(cancel, ending.Token);
         // Unheld: the folder's end waits for it where the window's loop may have stopped; the start holds the window meanwhile.
-        Task<(DevicePut?, RelaySession?, string?)> under = BackgroundWork.Unheld(() => App.PutInAsync(relayed, inspector, handlers, stopping.Token));
+        Task<(DevicePut?, RelaySession?, Words?)> under = BackgroundWork.Unheld(() => App.PutInAsync(relayed, inspector, handlers, stopping.Token));
         lock (gate)
         {
             putting = under;
         }
         try
         {
-            (DevicePut? Put, RelaySession? Relay, string? Problem) put = await under;
+            (DevicePut? Put, RelaySession? Relay, Words? Problem) put = await under;
             TellWatchdog();
             if (put.Put is not null && DeviceLaunches.HeldStarts is { } held)
             {

@@ -1,4 +1,5 @@
 using Passenger.App.Debugging;
+using Passenger.Core;
 
 namespace Passenger.App.Run.Devices;
 
@@ -6,7 +7,7 @@ namespace Passenger.App.Run.Devices;
 public sealed partial record AndroidApp : IDeviceApp
 {
     /// <summary>Put in through adb, the app's own shell copying in what it staged (<see cref="DeviceLaunches.PutInAsync"/>).</summary>
-    public Task<(DevicePut? Put, RelaySession? Relay, string? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
+    public Task<(DevicePut? Put, RelaySession? Relay, Words? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
         CancellationToken cancel) => DeviceLaunches.PutInAsync(this, relayed, inspector, handlers, cancel);
 
     /// <summary>Ended by force-stop and taken out by the app's own shell (<see cref="DeviceLaunches.EndAsync"/>).</summary>

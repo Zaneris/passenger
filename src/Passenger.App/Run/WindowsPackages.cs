@@ -42,32 +42,31 @@ public static partial class WindowsPackages
     private static readonly TimeSpan RegisterLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>Why this machine registers no package from a build, null where it does.</summary>
-    public static string? WhyNotRegistered() =>
-        Microsoft.Win32.Registry.GetValue(DeveloperMode, "AllowDevelopmentWithoutDevLicense", 0) is 1 ? null
-        : "Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings › System › For developers";
+    public static Words? WhyNotRegistered() =>
+        Microsoft.Win32.Registry.GetValue(DeveloperMode, "AllowDevelopmentWithoutDevLicense", 0) is 1 ? null : LaunchWords.PackagesNeedDeveloperMode;
 
     /// <summary>The build's package laid out and registered for the person: its files copied into its layout where they
     /// changed, then the layout's manifest registered (any running instance of it ended first), each step said, and for a run
     /// nobody sees (<paramref name="unseen"/>) that its windows show anyway. The package, else why not.</summary>
-    public static async Task<(WindowsPackage? Package, string? Problem)> RegisterAsync(string name, WindowsPackageLaunch launch, bool unseen, Action<string> say,
+    public static async Task<(WindowsPackage? Package, Words? Problem)> RegisterAsync(string name, WindowsPackageLaunch launch, bool unseen, Action<Words> say,
         CancellationToken cancel)
     {
         if (WhyNotRegistered() is { } off)
         {
-            return (null, $"{name} cannot run: {off}");
+            return (null, LaunchWords.CannotRun(name, off));
         }
         WindowsPackageLayout? layout = File.Exists(launch.Recipe) ? WindowsPackageLayouts.Recipe(await File.ReadAllTextAsync(launch.Recipe, cancel)) : null;
         if (layout is null)
         {
-            return (null, $"{name} cannot run: its build wrote no package layout ({Path.GetFileName(launch.Recipe)})");
+            return (null, LaunchWords.CannotRun(name, LaunchWords.NoPackageLayout(Path.GetFileName(launch.Recipe))));
         }
         WindowsPackageIdentity? identity = File.Exists(layout.Manifest) ? WindowsPackageLayouts.Identity(await File.ReadAllTextAsync(layout.Manifest, cancel)) : null;
         if (identity is not { Applications: [{ } application, ..] })
         {
-            return (null, $"{name} cannot run: its package manifest ({layout.Manifest}) names no application");
+            return (null, LaunchWords.CannotRun(name, LaunchWords.PackageNamesNoApplication(layout.Manifest)));
         }
         int copied = await BackgroundWork.Run(() => LayOut(layout), cancel);
-        say(copied == 0 ? $"{identity.Name}'s package layout is as built" : $"Laid out {Plural.Of(copied, "file")} of {identity.Name}'s package in {layout.Folder}");
+        say(copied == 0 ? LaunchWords.PackageLaidOutAsBuilt(identity.Name) : LaunchWords.PackageLaidOut(copied, identity.Name, layout.Folder));
         string manifest = Path.Combine(layout.Folder, "AppxManifest.xml");
         // A dependency the user lacks refuses it first; another layout's development registration goes; failures say one line.
         string script = $"""
@@ -88,32 +87,31 @@ public static partial class WindowsPackages
             """;
         if (Programs.Command("powershell") is not { } powerShell)
         {
-            return (null, $"{name} cannot run: Windows PowerShell, which registers its package, is not on the PATH");
+            return (null, LaunchWords.CannotRun(name, LaunchWords.NoPowerShellToRegister));
         }
         ChildResult result = await ChildProcesses.RunAsync(PowerShell(powerShell, script), limit: RegisterLimit, cancel: cancel);
         string answer = ChildResult.FirstLineOf(result.Output);
         if (result.Succeeded && answer.Split('|', 2) is ["installed", { } installed])
         {
-            return (null, $"{name} cannot run: {installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings › Apps first");
+            return (null, LaunchWords.CannotRun(name, LaunchWords.PackageInstalledOtherwise(installed)));
         }
         if (result.Succeeded && answer.Split('|') is ["lacking", { } package, { } version])
         {
-            return (null, $"{name} cannot run: its package depends on {package} {version} or newer, which is not installed for this user: "
-                + "install the Windows App Runtime of that version from Microsoft's Windows App SDK downloads");
+            return (null, LaunchWords.CannotRun(name, LaunchWords.PackageDependencyLacking(package, version)));
         }
         if (result.Succeeded && answer.Split('|', 2) is ["failed", { } refused])
         {
-            return (null, $"{name} cannot run: Windows did not register its package: {refused.Trim()}");
+            return (null, LaunchWords.CannotRun(name, LaunchWords.PackageNotRegisteredSaying(refused.Trim())));
         }
         if (!result.Succeeded || answer.Split('|') is not [{ Length: > 0 } full, { Length: > 0 } family])
         {
-            string why = answer.Length > 0 ? answer : $"Windows PowerShell ended with exit code {result.ExitCode}";
-            return (null, $"{name} cannot run: Windows did not register its package ({why})");
+            Words why = answer.Length > 0 ? answer : LaunchWords.PowerShellEnded(result.ExitCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            return (null, LaunchWords.CannotRun(name, LaunchWords.PackageNotRegistered(why)));
         }
-        say($"Registered {identity.Name} as a development package for this user, which stays registered as a deploy leaves it: Settings › Apps removes it");
+        say(LaunchWords.PackageRegistered(identity.Name));
         if (unseen)
         {
-            say($"Windows shows {name}'s windows on the desktop, where it starts a package's, though nobody sees this Passenger");
+            say(LaunchWords.PackageWindowsShown(name));
         }
         return (new WindowsPackage(full, family, application, layout.Folder), null);
     }

@@ -178,7 +178,7 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
     {
         if (OperatingSystem.IsWindows() && Passenger.App.Run.WindowsPackages.WhyNotRegistered() is { } off)
         {
-            Assert.Skip(off);
+            Assert.Skip(off.English);
         }
         using IDisposable hang = Limits.BeginHang();
         string folder = TestFolders.Create("winui-made-");

@@ -2532,4 +2532,56 @@
     <value>Save Publish Profile {profile}</value>
     <comment>The name Undo and Local History give the publish dialog's saving of a publish profile; {profile} is its name (FolderProfile).</comment>
   </data>
+  <data name="PackagesNeedDeveloperMode" xml:space="preserve">
+    <value>Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings › System › For developers</value>
+    <comment>Why a packaged Windows app cannot run from its build; Settings › System › For developers is Windows' own page, named as Windows names it in the language.</comment>
+  </data>
+  <data name="NoPackageLayout" xml:space="preserve">
+    <value>its build wrote no package layout ({file})</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {file} is the recipe its build should have written.</comment>
+  </data>
+  <data name="PackageNamesNoApplication" xml:space="preserve">
+    <value>its package manifest ({manifest}) names no application</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {manifest} is its AppxManifest.xml.</comment>
+  </data>
+  <data name="PackageLaidOutAsBuilt" xml:space="preserve">
+    <value>{package}'s package layout is as built</value>
+    <comment>A packaged Windows app's start: none of its layout's files changed; {package} is the package's name.</comment>
+  </data>
+  <data name="PackageLaidOut" xml:space="preserve">
+    <value>Laid out {count, plural, one {# file} other {# files}} of {package}'s package in {folder}</value>
+    <comment>A packaged Windows app's start: the files copied into its layout.</comment>
+  </data>
+  <data name="NoPowerShellToRegister" xml:space="preserve">
+    <value>Windows PowerShell, which registers its package, is not on the PATH</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:".</comment>
+  </data>
+  <data name="PackageInstalledOtherwise" xml:space="preserve">
+    <value>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings › Apps first</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; Settings › Apps is Windows' own page.</comment>
+  </data>
+  <data name="PackageDependencyLacking" xml:space="preserve">
+    <value>its package depends on {package} {version} or newer, which is not installed for this user: install the Windows App Runtime of that version from Microsoft's Windows App SDK downloads</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {package} and {version} are the package it depends on (Microsoft.WindowsAppRuntime.1.8 8000.616.304.0).</comment>
+  </data>
+  <data name="PackageNotRegisteredSaying" xml:space="preserve">
+    <value>Windows did not register its package: {why}</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {why} is Windows' own words.</comment>
+  </data>
+  <data name="PackageNotRegistered" xml:space="preserve">
+    <value>Windows did not register its package ({why})</value>
+    <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {why} is Windows PowerShell's line or how it ended.</comment>
+  </data>
+  <data name="PowerShellEnded" xml:space="preserve">
+    <value>Windows PowerShell ended with exit code {code}</value>
+    <comment>How Windows PowerShell ended as it registered a package, saying nothing; {code} is its exit code.</comment>
+  </data>
+  <data name="PackageRegistered" xml:space="preserve">
+    <value>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings › Apps removes it</value>
+    <comment>A run's note: a packaged Windows app was registered from its build; Settings › Apps is Windows' own page.</comment>
+  </data>
+  <data name="PackageWindowsShown" xml:space="preserve">
+    <value>Windows shows {name}'s windows on the desktop, where it starts a package's, though nobody sees this Passenger</value>
+    <comment>A run's note: a packaged Windows app's windows show though the run is one nobody sees (an agent's).</comment>
+  </data>
 </root>

@@ -104,11 +104,11 @@ public sealed class McpIosSimulatorTests : McpRig
         {
             Assert.Skip(unrestored);
         }
-        (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, string? problem) =
+        (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, Words? problem) =
             await AppleSimulators.ListAsync(project, MauiApp.Ios, new Dictionary<string, string>(), Cancel);
         if (tools is null)
         {
-            Assert.Skip($"There is nothing to run on: {problem}");
+            Assert.Skip($"There is nothing to run on: {problem?.English}");
         }
         DeviceTarget? target = targets.Where(t => t is { Platform: TargetPlatform.Ios, Kind: TargetKind.Simulator } && t.Name.StartsWith("iPhone", StringComparison.Ordinal))
             .Where(t => !shutDown || !t.Running).OrderBy(t => t.Running ? 0 : 1).FirstOrDefault();

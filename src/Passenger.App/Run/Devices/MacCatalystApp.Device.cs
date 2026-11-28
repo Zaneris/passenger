@@ -28,17 +28,17 @@ public sealed partial record MacCatalystApp : IDeviceApp
     /// <paramref name="relayed"/>) copied into <see cref="Carried"/>, the inspector then reached at its socket there, and the
     /// relay's variables, listening at its own socket there, what the start gives it (<see cref="RelaySession.Given"/>), the
     /// app's assemblies read from its bundle.</summary>
-    public async Task<(DevicePut? Put, RelaySession? Relay, string? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
+    public async Task<(DevicePut? Put, RelaySession? Relay, Words? Problem)> PutInAsync(bool relayed, DeviceInspector? inspector, UpdateHandlerHook.DeviceReach? handlers,
         CancellationToken cancel)
     {
         string? relay = relayed ? Relay() : null;
         if (relayed && relay is null)
         {
-            return (null, null, $"This Passenger carries no debug relay for {RuntimeIdentifier} ({RelayCarried()})");
+            return (null, null, DeviceWords.NoRelayCarried(RuntimeIdentifier, RelayCarried()));
         }
         if (relayed && !SocketFolders.Fits(RelaySocket))
         {
-            return (null, null, $"The debug relay's socket in {Package}'s container is too long, as {SocketFolders.TooLong(RelaySocket)}");
+            return (null, null, DeviceWords.RelaySocketTooLong(Package, SocketFolders.TooLong(RelaySocket)));
         }
         string[] files = [.. inspector?.Files ?? [], .. relay is null ? [] : (string[])[relay],
             .. relayed && Whole && File.Exists(UpdateHandlerHook.HookPath) ? (string[])[UpdateHandlerHook.HookPath] : []];
@@ -47,7 +47,7 @@ public sealed partial record MacCatalystApp : IDeviceApp
         if (CarriedIn.Copy(Carried, files) is { } uncarried)
         {
             await EndAsync(put, stop: false);
-            return (null, null, $"What {Package} loads of Passenger's could not be put in its container ({Carried}): {uncarried}");
+            return (null, null, DeviceWords.NotCarried(Package, Carried, uncarried));
         }
         inspector?.Reach(InspectorSocket);
         if (relay is null)

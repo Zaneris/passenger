@@ -8,7 +8,7 @@ public static partial class MacCatalystApps
 {
     /// <summary>A built plan's app read from its build, the plan then opening it (<see cref="Opening"/>, through
     /// <see cref="Shell"/>); a plan of no Mac Catalyst app as it is; why not, in words for the person.</summary>
-    public static async Task<(LaunchPlan? Plan, string? Problem)> ReadyAsync(LaunchPlan plan, IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
+    public static async Task<(LaunchPlan? Plan, Words? Problem)> ReadyAsync(LaunchPlan plan, IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
     {
         if (plan.MacCatalyst is not { App: null } launch || plan.Project is not { } project)
         {
@@ -22,7 +22,7 @@ public static partial class MacCatalystApps
         if (!said.Succeeded || said.Property(MSBuildNames.AppBundleDir) is not { Length: > 0 } bundle
             || said.Property(MSBuildNames.NativeExecutableName) is not { Length: > 0 } program)
         {
-            return (null, $"MSBuild did not say where {name}'s Mac Catalyst app is: {said.Said.FirstLine}");
+            return (null, DeviceWords.CatalystUnsaid(name, said.Said.FirstLine));
         }
         string folder = PathNames.Canonical(Path.Combine(Path.GetDirectoryName(project)!, bundle));
         string package = said.Property(MSBuildNames.BundleIdentifier) ?? string.Empty;
@@ -34,12 +34,12 @@ public static partial class MacCatalystApps
         };
         if (!File.Exists(app.Executable))
         {
-            return (null, $"Could not run {name}: its Mac Catalyst app {Path.GetFileName(folder)} has not been built");
+            return (null, DeviceWords.CatalystUnbuilt(name, Path.GetFileName(folder)));
         }
         bool sandboxed = await SandboxedAsync(folder, cancel);
         if (sandboxed && package.Length == 0)
         {
-            return (null, $"MSBuild did not say {name}'s bundle identifier, which names the container its sandbox keeps it in: {said.Said.FirstLine}");
+            return (null, DeviceWords.NoBundleIdentifier(name, said.Said.FirstLine));
         }
         string into;
         string pipes;
@@ -54,7 +54,7 @@ public static partial class MacCatalystApps
         }
         catch (Exception unowned) when (unowned is IOException or UnauthorizedAccessException)
         {
-            return (null, $"Could not run {name}: Passenger has no folder of its own to carry its inspector into: {unowned.Message}");
+            return (null, DeviceWords.NoOwnFolder(name, unowned.Message));
         }
         app = app with { Carried = into, Pipes = pipes, InSandbox = sandboxed };
         IReadOnlyList<string> opening = Opening(app, plan.Unseen, [.. plan.OwnArguments]);

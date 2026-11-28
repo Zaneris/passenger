@@ -46,7 +46,7 @@ public sealed partial class BuildRunController
         if (await start.PutInspectorAsync(device, work.Stopping) is { } problem)
         {
             device.Unreached(problem);
-            parts.Views.Run.Append($"{problem}; it runs uninspected\n");
+            parts.Views.Run.Append($"{problem.English}; it runs uninspected\n");
         }
     }
 
@@ -59,7 +59,7 @@ public sealed partial class BuildRunController
     {
         work.Say(LaunchWords.PuttingDebuggerForReload(start.App.Package));
         UpdateHandlerHook? handlers = HandlersOnDevice(plan);
-        (RelaySession? relay, string? unrelayed) = await start.PutRelayAsync(inspected?.Device, handlers, work.Stopping);
+        (RelaySession? relay, Words? unrelayed) = await start.PutRelayAsync(inspected?.Device, handlers, work.Stopping);
         if (relay is null)
         {
             handlers?.Dispose();
@@ -130,7 +130,7 @@ public sealed partial class BuildRunController
         // With Hot Reload, the hook that calls its update handlers after each update goes in too.
         UpdateHandlerHook? handlers = session.Debug.HotReloadOn() ? HandlersOnDevice(plan) : null;
         using DeviceStart onDevice = session.StartsOnDevice(plan.Name, app);
-        (RelaySession? relay, string? unrelayed) = await onDevice.PutRelayAsync(inspected?.Device, handlers, stopping);
+        (RelaySession? relay, Words? unrelayed) = await onDevice.PutRelayAsync(inspected?.Device, handlers, stopping);
         if (relay is null || stopping.IsCancellationRequested)
         {
             // Refused, or stopped once the relay is in: the app never starts, and what went in comes out first.

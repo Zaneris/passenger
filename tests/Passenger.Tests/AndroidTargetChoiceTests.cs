@@ -45,11 +45,11 @@ public sealed class AndroidTargetChoiceTests : IDisposable
         string avds = Directory.CreateDirectory(Path.Combine(folder, "avd")).FullName;
         Environment.SetEnvironmentVariable(AvdHome, avds);
         string project = PathNames.Canonical(TestFolders.Write(folder, "Droid/Droid.csproj", Project));
-        (IReadOnlyList<DeviceTarget> connected, AndroidTools? tools, string? unlisted) = Ui.Await(Waiting.Apart(() =>
+        (IReadOnlyList<DeviceTarget> connected, AndroidTools? tools, Words? unlisted) = Ui.Await(Waiting.Apart(() =>
             AndroidDevices.ListAsync(project, MauiApp.Android, new Dictionary<string, string>(), CancellationToken.None)), "the Android workload's devices", Slow);
         if (tools is null)
         {
-            Assert.Skip($"Android's devices cannot be listed here: {unlisted}");
+            Assert.Skip($"Android's devices cannot be listed here: {unlisted?.English}");
         }
         if (tools.Lacks is { } lacks)
         {
@@ -57,7 +57,7 @@ public sealed class AndroidTargetChoiceTests : IDisposable
         }
         if (connected.Count > 0)
         {
-            Assert.Skip($"Android has somewhere to run here, {Plural.Listed([.. connected.Select(t => t.Shown)])}, so no line says it has none");
+            Assert.Skip($"Android has somewhere to run here, {Plural.Listed([.. connected.Select(t => t.Said)])}, so no line says it has none");
         }
         string abi = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64-v8a" : "x86_64";
         // The workload names the emulator in the SDK's emulator folder.
@@ -74,7 +74,7 @@ public sealed class AndroidTargetChoiceTests : IDisposable
             Ui.WaitFor(() => window.Session.Projects.Any(p => p.IsEvaluated) && window.Configurations.Count > 0,
                 () => $"the app's project evaluated and its configuration made; it has {string.Join(", ", window.Configurations.Select(c => c.Name))}: {Ui.Said(window)}", Slow);
             string lacking = Refusals.NoAndroidTarget(tools.AvdManager).Shown;
-            string? here = OperatingSystem.IsMacOS() ? DeviceTargets.Here(TargetPlatform.MacCatalyst).Shown : null;
+            string? here = OperatingSystem.IsMacOS() ? DeviceTargets.Here(TargetPlatform.MacCatalyst).Said.Shown : null;
 
             Ui.Click(window.FindControl<Button>("RunTargetButton")!);
             Ui.WaitFor(() => window.OpenContextMenu is not null, () => $"the menu of where the app runs: {Ui.Said(window)}", Slow);
@@ -89,7 +89,7 @@ public sealed class AndroidTargetChoiceTests : IDisposable
             Assert.True(told.Contains(lacking, StringComparison.Ordinal), $"The agent was told nothing of what Android lacks: {told}");
 
             MakeAvd(avds, sdk, image, abi);
-            string shown = new DeviceTarget(TargetPlatform.Android, Avd, AvdShown, TargetKind.Emulator, Running: false).Shown;
+            string shown = new DeviceTarget(TargetPlatform.Android, Avd, AvdShown, TargetKind.Emulator, Running: false).Said.Shown;
             Ui.Click(window.FindControl<Button>("RunTargetButton")!);
             Ui.WaitFor(() => window.OpenContextMenu is not null, () => $"the menu of where the app runs, again: {Ui.Said(window)}", Slow);
             Ui.Choose(window.OpenContextMenu, "Look Again");
@@ -124,11 +124,11 @@ public sealed class AndroidTargetChoiceTests : IDisposable
     {
         string project = PathNames.Canonical(TestFolders.Write(folder, "Relisted/Relisted.csproj", StandingIn));
         TestFolders.Write(folder, "Relisted/StandIn.targets", StandIns);
-        (IReadOnlyList<DeviceTarget> stoodIn, AndroidTools? tools, string? unlisted) = Ui.Await(Waiting.Apart(() =>
+        (IReadOnlyList<DeviceTarget> stoodIn, AndroidTools? tools, Words? unlisted) = Ui.Await(Waiting.Apart(() =>
             AndroidDevices.ListAsync(project, MauiApp.Android, new Dictionary<string, string>(), CancellationToken.None)), "the Android workload's devices", Slow);
         if (tools is null)
         {
-            Assert.Skip($"Android's devices cannot be listed here: {unlisted}");
+            Assert.Skip($"Android's devices cannot be listed here: {unlisted?.English}");
         }
         DeviceTarget emulator = Assert.Single(stoodIn);
 
@@ -140,10 +140,10 @@ public sealed class AndroidTargetChoiceTests : IDisposable
             ProjectModel app = window.Session.Projects.Single();
             Ui.Click(window.FindControl<Button>("RunTargetButton")!);
             Ui.WaitFor(() => window.OpenContextMenu is not null, () => $"the menu of where the app runs: {Ui.Said(window)}", Slow);
-            string[] listed = [.. window.Session.Targets.Listed(app).Select(t => t.Shown)];
-            Assert.Contains(DeviceTargets.Here(DeviceTargets.OfThisMachine ?? TargetPlatform.Desktop).Shown, listed);
+            string[] listed = [.. window.Session.Targets.Listed(app).Select(t => t.Said.Shown)];
+            Assert.Contains(DeviceTargets.Here(DeviceTargets.OfThisMachine ?? TargetPlatform.Desktop).Said.Shown, listed);
             Assert.True(listed.Length > 1, $"Only {string.Join(", ", listed)} is listed, so a run's listing has nothing else to keep");
-            Ui.Choose(window.OpenContextMenu, emulator.Shown);
+            Ui.Choose(window.OpenContextMenu, emulator.Said.Shown);
 
             Ui.Run(window, AppActions.RunProgram);
             Ui.WaitFor(() => window.Status?.Contains($"could not be installed on {emulator.Name}", StringComparison.Ordinal) == true,

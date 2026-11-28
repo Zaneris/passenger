@@ -34,11 +34,11 @@ internal static class AvaloniaAndroidTests
         {
             Assert.Skip(unrestored);
         }
-        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, string? problem) = Ui.Await(Waiting.Apart(() =>
+        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, Words? problem) = Ui.Await(Waiting.Apart(() =>
             AndroidDevices.ListAsync(project, Android, new Dictionary<string, string>(), CancellationToken.None)), "the Android workload's devices", Slow);
         if (tools is null)
         {
-            Assert.Skip($"There is nothing to run on: {problem}");
+            Assert.Skip($"There is nothing to run on: {problem?.English}");
         }
         if (tools.Lacks is { } lacks)
         {

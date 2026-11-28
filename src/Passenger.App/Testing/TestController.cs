@@ -375,7 +375,7 @@ public sealed class TestController : IAsyncDisposable
         using CancellationTokenSource stop = Begin();
         working = Work?.Begin(AppActions.RunTests, build ? TestingWords.BuildingProjects : TestingWords.FindingTests);
         using CancellationTokenRegistration stopped = working?.Stopping.Register(stop.Cancel) ?? default;
-        Devices?.Begin(projects(), UiThread.Marshal<string>(stage => working?.Say(stage)));
+        Devices?.Begin(projects(), UiThread.Marshal<Words>(stage => working?.Say(stage)));
         // What the run came to, told as its work ends: the tally, or why it did not run.
         (bool Ran, Words Said)? came = null;
         Words? Came(Words? problem)

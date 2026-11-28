@@ -95,11 +95,11 @@ public sealed class McpAndroidDeviceTests : McpRig
     /// skipped, saying why, where there is nothing to run it on.</summary>
     private static async Task<(DeviceTarget Target, AndroidTools Tools)> TargetAsync(string project)
     {
-        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, string? problem) =
+        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, Words? problem) =
             await AndroidDevices.ListAsync(project, "net11.0-android", new Dictionary<string, string>(), Cancel);
         if (tools is null)
         {
-            Assert.Skip($"There is nothing to run on: {problem}");
+            Assert.Skip($"There is nothing to run on: {problem?.English}");
         }
         if (tools.Lacks is { } lacks)
         {

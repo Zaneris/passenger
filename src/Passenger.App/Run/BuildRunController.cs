@@ -992,7 +992,7 @@ public sealed partial class BuildRunController
         {
             ProjectSession listing = session;
             TargetPlatform platform = plan.Device.Target.Platform;
-            (LaunchPlan? installed, string? uninstalled) = await DeviceLaunches.ReadyAsync(plan, Workspace.ProjectModels.Properties(plan.Workspace, device), parts.Unseen,
+            (LaunchPlan? installed, Words? uninstalled) = await DeviceLaunches.ReadyAsync(plan, Workspace.ProjectModels.Properties(plan.Workspace, device), parts.Unseen,
                 said => work.Say(said), targets => UiThread.Post(() =>
                 {
                     if (!listing.IsEnded)
@@ -1010,7 +1010,7 @@ public sealed partial class BuildRunController
         }
         if (build && plan.MacCatalyst is { App: null } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, plan.Project!)) is { } catalyst)
         {
-            (LaunchPlan? opened, string? unopened) = await Devices.MacCatalystApps.ReadyAsync(plan, Workspace.ProjectModels.Properties(plan.Workspace, catalyst), work.Stopping);
+            (LaunchPlan? opened, Words? unopened) = await Devices.MacCatalystApps.ReadyAsync(plan, Workspace.ProjectModels.Properties(plan.Workspace, catalyst), work.Stopping);
             if (opened is null)
             {
                 await collecting.CancelAsync();
@@ -1405,8 +1405,8 @@ public sealed partial class BuildRunController
             WindowsPackage? package = null;
             if (plan.Package is { } launch && OperatingSystem.IsWindows())
             {
-                List<string> registered = [];
-                (package, string? unregistered) = await WindowsPackages.RegisterAsync(chosen.Name, launch, plan.Unseen, registered.Add, work.Stopping);
+                List<Words> registered = [];
+                (package, Words? unregistered) = await WindowsPackages.RegisterAsync(chosen.Name, launch, plan.Unseen, registered.Add, work.Stopping);
                 if (package is null)
                 {
                     return Said(unregistered!);
@@ -3011,7 +3011,7 @@ public sealed partial class BuildRunController
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private async Task<Words?> DebugPackageAsync(LaunchPlan plan, WindowsPackageLaunch launch, Working work, BuiltEdits? edits)
     {
-        (WindowsPackage? package, string? unregistered) = await WindowsPackages.RegisterAsync(plan.Name, launch, plan.Unseen, said => work.Say(said), work.Stopping);
+        (WindowsPackage? package, Words? unregistered) = await WindowsPackages.RegisterAsync(plan.Name, launch, plan.Unseen, said => work.Say(said), work.Stopping);
         if (package is null)
         {
             return unregistered;

@@ -70,7 +70,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         long began = Stopwatch.GetTimestamp();
         string name = $"{Path.GetFileNameWithoutExtension(assembly.Path)} ({assembly.Framework})";
         DeviceTestApp? ready;
-        string? unready;
+        Words? unready;
         try
         {
             (ready, unready) = await devices.ReadyAsync(assembly, cancel);
@@ -85,7 +85,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         }
         if (ready?.Android is not { } app)
         {
-            return Refused($"{name} could not start: {unready}", log);
+            return Refused($"{name} could not start: {unready?.English}", log);
         }
         Telling telling = new(assembly, asked, declared(assembly.Project.Path), outcomes);
         List<string> errors = [];

@@ -49,7 +49,7 @@ public class DeviceTargetsTests
     {
         IReadOnlyList<DeviceTarget> targets = DeviceTargets.Parse(TargetPlatform.Android, Answer(Listed));
 
-        Assert.Equal(["Pixel 9", "Tablet (not running)", "Galaxy S24"], targets.Select(t => t.Shown));
+        Assert.Equal(["Pixel 9", "Tablet (not running)", "Galaxy S24"], targets.Select(t => t.Said.English));
         Assert.Equal(["pixel", "tablet", "R5CT1234"], targets.Select(t => t.Key));
         Assert.Equal([true, false, true], targets.Select(t => t.Running));
         Assert.Equal([TargetKind.Emulator, TargetKind.Emulator, TargetKind.Device], targets.Select(t => t.Kind));
@@ -202,7 +202,7 @@ public class DeviceTargetsTests
 
     private void An_app_with_no_launcher_activity_starts_through_its_instrumentation_which_Run_and_a_test_run_run_afresh()
     {
-        (AndroidApp? app, string? refused) = AndroidApp.Read(Answer("""
+        (AndroidApp? app, Words? refused) = AndroidApp.Read(Answer("""
             {
               "Properties": { "_AndroidPackage": "com.companyname.DeviceTests", "AndroidLaunchActivity": "", "IntermediateOutputPath": "obj/Debug/net11.0-android/",
                 "AndroidInstrumentation": "com.companyname.DeviceTests.TestInstrumentation" }
@@ -214,8 +214,8 @@ public class DeviceTargetsTests
         Assert.Equal(["-s", "emulator-5554", "shell",
             "am force-stop com.companyname.DeviceTests; am instrument -w -r com.companyname.DeviceTests/com.companyname.DeviceTests.TestInstrumentation"], app.Instrument());
         Assert.Equal(app.Instrument(), app.Run());
-        (AndroidApp? none, string? why) = AndroidApp.Read(Answer("""{ "Properties": { "_AndroidPackage": "com.shop", "IntermediateOutputPath": "obj/" } }"""), "emulator-5554", "adb", "/src");
-        Assert.Equal((null, "com.shop has no launcher activity to start"), (none, why));
+        (AndroidApp? none, Words? why) = AndroidApp.Read(Answer("""{ "Properties": { "_AndroidPackage": "com.shop", "IntermediateOutputPath": "obj/" } }"""), "emulator-5554", "adb", "/src");
+        Assert.Equal((null, "com.shop has no launcher activity to start"), (none, why?.English));
     }
 
     private void An_instrumentations_lines_tell_each_tests_end_as_it_comes_and_how_the_run_ended()

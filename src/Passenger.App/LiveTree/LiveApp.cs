@@ -822,7 +822,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             UiThread.Post(() =>
             {
-                Problem = LiveTreeWords.RunsUninspected(Name, Words.Verbatim(unforwarded.Message));
+                Problem = LiveTreeWords.RunsUninspected(Name, RefusedException.Of(unforwarded));
                 Become(LiveAppState.Refused);
             });
             return null;

@@ -435,11 +435,11 @@ public sealed class TestingPlatformRunner : ITestRunner
             DeviceTestApp? onDevice = null;
             if (devices is not null && Run.Devices.DeviceTargets.RunsElsewhere(assembly.Framework))
             {
-                (onDevice, string? unready) = await devices.ReadyAsync(assembly, cancel);
+                (onDevice, Words? unready) = await devices.ReadyAsync(assembly, cancel);
                 cancel.ThrowIfCancellationRequested();
                 if (onDevice is null)
                 {
-                    throw new TestHostFailed($"{name} could not start: {unready}");
+                    throw new TestHostFailed($"{name} could not start: {unready?.English}");
                 }
             }
             using TcpListener listener = new(IPAddress.Loopback, 0);

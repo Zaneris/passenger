@@ -80,7 +80,7 @@ public class MacCatalystAppsTests
 
     private void A_start_of_an_app_whose_build_trims_dotnets_assemblies_says_what_stays_out_and_how_to_keep_them_whole()
     {
-        string said = MacCatalystApp.Trimmed("Shop");
+        string said = MacCatalystApp.Trimmed("Shop").English;
 
         Assert.StartsWith("Shop's build trims .NET's own assemblies", said, StringComparison.Ordinal);
         Assert.EndsWith("<MtouchLink>None</MtouchLink>", said, StringComparison.Ordinal);

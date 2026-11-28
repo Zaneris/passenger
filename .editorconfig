@@ -33,7 +33,7 @@ generated_code = true
 [src/Passenger.App/{Refusals.cs,RefusedException.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/Run/*.cs]
+[src/Passenger.App/Run/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/MainWindow.GodotEditorPlay.cs]
