@@ -159,7 +159,7 @@ public sealed class HotReloadEditsTests : IClassFixture<HotReloadEditsTests.Tick
                     Dap.HotReloadStateResponse state = Ui.Await(window.Debugger.Session.HotReloadStateAsync(), "what the program's runtime can take");
                     TestContext.Current.TestOutputHelper?.WriteLine($"The runtime's capabilities: {string.Join(' ', state.Capabilities ?? [])}");
                     Assert.True(state.Capabilities is { } capabilities && capabilities.Contains("Baseline") && capabilities.Contains("AddMethodToExistingType"),
-                        $"The runtime should say which edits it takes: {state.CapabilitiesUnknown}");
+                        $"The runtime should say which edits it takes: {state.CapabilitiesUnknown?.Format}");
                     Assert.Contains(state.Modules, m => m.Name == "Ticks.dll" && m.Editable);
                     Assert.Contains(state.Modules, m => m.Name == "System.Private.CoreLib.dll" && !m.Editable);
                 }

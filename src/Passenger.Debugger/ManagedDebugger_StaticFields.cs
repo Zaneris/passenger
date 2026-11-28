@@ -70,7 +70,7 @@ public partial class ManagedDebugger
             return _suppressFinalizeFunction;
         }
 
-        ModuleInfo coreLib = CoreLib ?? throw new InvalidOperationException(CoreLibNotLoaded);
+        ModuleInfo coreLib = CoreLib ?? throw new DebuggerException(CoreLibNotLoaded);
         IMetaDataImport metadata = coreLib.Module.GetMetaDataInterface<IMetaDataImport>();
         mdTypeDef gcType = metadata.FindTypeDefByNameOrNull("System.GC", mdToken.Nil) ?? throw new DebuggerException(DebuggerWords.CoreLibTypeMissing(typeof(GC).FullName!));
         mdMethodDef suppressFinalize = metadata.EnumMethodsWithName(gcType, "SuppressFinalize").SingleOrDefault();

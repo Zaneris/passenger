@@ -1742,7 +1742,7 @@ public partial class ManagedDebugger
     internal static bool IsCoreLib(ModuleInfo module) => module.ModuleName == "System.Private.CoreLib.dll";
 
     /// <summary>Why what <see cref="CoreLib"/> holds cannot be read yet.</summary>
-    internal const string CoreLibNotLoaded = "The program's runtime has not loaded its CoreLib yet";
+    internal static Core.Words CoreLibNotLoaded => DebuggerWords.CoreLibNotLoaded;
 
     internal ModuleInfo GetModuleInfoForModule(ICorDebugModule module) =>
         FindModule(module) ?? FindEvaluationModule(module) ?? throw new InvalidOperationException(ModuleWithoutMetadata);

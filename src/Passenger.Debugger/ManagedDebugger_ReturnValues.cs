@@ -560,7 +560,7 @@ public partial class ManagedDebugger
         string? primitive = MetadataTypeNames.PrimitiveOf(type.Type)?.SystemName;
         if (primitive is not null)
         {
-            ModuleInfo coreLib = CoreLib ?? throw new InvalidOperationException(CoreLibNotLoaded);
+            ModuleInfo coreLib = CoreLib ?? throw new DebuggerException(CoreLibNotLoaded);
             return (primitive, AssemblyName(coreLib));
         }
         if (type.Type is CorElementType.SZARRAY or CorElementType.ARRAY)

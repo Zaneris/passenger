@@ -1179,4 +1179,44 @@
     <value>values past its first {most, number}</value>
     <comment>What a snapshot or recorded moment left unread, said after NotReadCut: the values past those it reads.</comment>
   </data>
+  <data name="CoreLibNotLoaded" xml:space="preserve">
+    <value>The program's runtime has not loaded its CoreLib yet</value>
+    <comment>Why the debugger cannot do what was asked yet: the program's runtime has not loaded its own library; CoreLib stays as written.</comment>
+  </data>
+  <data name="LoadedBeforeAsked" xml:space="preserve">
+    <value>The module was loaded before the debugger could ask the runtime about it</value>
+    <comment>Why Hot Reload cannot change a module of the program: it loaded before the debugger could ask whether it can be edited.</comment>
+  </data>
+  <data name="CapabilitiesUnsaid" xml:space="preserve">
+    <value>The program's runtime does not say which edits it can take (its CoreLib's MetadataUpdater.GetCapabilities is not a constant)</value>
+    <comment>Why Hot Reload cannot apply changes: the program's runtime does not say which edits it takes; the names stay as written.</comment>
+  </data>
+  <data name="EditableUnsaid" xml:space="preserve">
+    <value>The runtime would not say whether {module} can be edited: {why}</value>
+    <comment>Why Hot Reload cannot change a module of the program: the runtime did not answer whether it can be edited; {module} its name, {why} the runtime's refusal.</comment>
+  </data>
+  <data name="OptimizedNotEditable" xml:space="preserve">
+    <value>{module} is optimized code, which the runtime does not let be edited</value>
+    <comment>Why Hot Reload cannot change a module of the program: it was built optimized; {module} its name.</comment>
+  </data>
+  <data name="LoadedWithoutEnc" xml:space="preserve">
+    <value>{module} was loaded without Edit and Continue: debug it with Hot Reload on</value>
+    <comment>Why Hot Reload cannot change a module of the program: it loaded without Edit and Continue; {module} its name; Hot Reload and Edit and Continue stay as Passenger names them.</comment>
+  </data>
+  <data name="AppliedAsItLoads" xml:space="preserve">
+    <value>{module} is not loaded yet: the change is applied as it loads</value>
+    <comment>What became of a change to a module the program has not loaded yet; {module} its name.</comment>
+  </data>
+  <data name="NotEditable" xml:space="preserve">
+    <value>{module} cannot be edited</value>
+    <comment>Why Hot Reload cannot change a module of the program: the runtime does not let it be edited; {module} its name.</comment>
+  </data>
+  <data name="MetadataNotGiven" xml:space="preserve">
+    <value>The runtime would not give the debugger {module}'s metadata, which an update changes</value>
+    <comment>Why Hot Reload cannot change a module of the program: the runtime did not give its metadata; {module} its name.</comment>
+  </data>
+  <data name="UpdateRefused" xml:space="preserve">
+    <value>The runtime refused the update to {module} ({why}), and may hold part of it: restart to apply changes</value>
+    <comment>Why Hot Reload stopped for the session: the runtime refused a change and may hold part of it; {module} the module's name, {why} the runtime's reason.</comment>
+  </data>
 </root>

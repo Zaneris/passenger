@@ -793,7 +793,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         }
 
         ModuleInfo module = type.Primitive is not null
-            ? debugger.CoreLib ?? throw new InvalidOperationException(ManagedDebugger.CoreLibNotLoaded)
+            ? debugger.CoreLib ?? throw new DebuggerException(ManagedDebugger.CoreLibNotLoaded)
             : type.RuntimeType?.Module ?? throw new TypeNotLoadedException(DebuggerWords.TypeUnresolved);
         MetadataReader reader = module.MetadataReader.PeMetadataReader;
         if (!reader.IsAssembly)

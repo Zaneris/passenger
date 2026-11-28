@@ -68,7 +68,7 @@ public class ModuleInfo : IDisposable
     /// when it has not.</summary>
     internal bool Editable { get; set; }
 
-    internal string? WhyNotEditable { get; set; } = "The module was loaded before the debugger could ask the runtime about it";
+    internal Core.Words? WhyNotEditable { get; set; } = Dap.DebuggerWords.LoadedBeforeAsked;
 
     /// <summary>The module's metadata as Hot Reload's updates have made it, in memory that does not move; null before any.</summary>
     internal byte[]? CurrentMetadata { get; set; }

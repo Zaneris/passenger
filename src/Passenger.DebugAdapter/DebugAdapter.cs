@@ -277,7 +277,7 @@ public sealed class DebugAdapter
             return await Locked(() =>
             {
                 bool held = arguments.Hold == true && debugger.HoldForHotReload();
-                (IReadOnlyList<string>? capabilities, string? unknown) = debugger.HotReloadCapabilities();
+                (IReadOnlyList<string>? capabilities, Core.Words? unknown) = debugger.HotReloadCapabilities();
                 return new HotReloadStateResponse
                 {
                     Held = held,

@@ -290,7 +290,7 @@ public sealed class HotReload
     {
         if (state.Capabilities is not { } capabilities)
         {
-            return new HotReloadOutcome(HotReloadResult.Failed, state.CapabilitiesUnknown is { } unknown ? Words.Verbatim(unknown) : DebuggingWords.RuntimeDidNotSay);
+            return new HotReloadOutcome(HotReloadResult.Failed, state.CapabilitiesUnknown is { } unknown ? unknown.Said : DebuggingWords.RuntimeDidNotSay);
         }
         bool paused = program.State == DebugState.Paused;
         HotReloadEmitted emitted;
@@ -303,7 +303,7 @@ public sealed class HotReload
                 [.. state.Modules.Where(m => m.Editable).Select(m => m.Mvid)],
                 [.. state.ActiveStatements.Select(s => new HotReloadActiveStatement(s.Module, s.Token, s.Version, s.ILOffset, s.Document,
                     s.StartLine, s.StartColumn, s.EndLine, s.EndColumn, s.Flags))],
-                [.. state.Modules.Where(m => !m.Editable).Select(m => new HotReloadLockedModule(m.Mvid, m.WhyNot ?? $"{m.Name} cannot be edited"))],
+                [.. state.Modules.Where(m => !m.Editable).Select(m => new HotReloadLockedModule(m.Mvid, m.WhyNot?.Format ?? $"{m.Name} cannot be edited"))],
                 Ungiven(), markup));
         }
         catch (LanguageServerFailed failed)
@@ -355,7 +355,7 @@ public sealed class HotReload
         if (applied.Modules.FirstOrDefault(m => !m.Applied) is { } refused)
         {
             await TellAsync(roslyn, HotReloadHandlers.Discard, session);
-            stopped = refused.Message is { } message ? Words.Verbatim(message) : DebuggingWords.RuntimeRefusedUpdate(refused.Name);
+            stopped = refused.Message is { } message ? message.Said : DebuggingWords.RuntimeRefusedUpdate(refused.Name);
             return new HotReloadOutcome(HotReloadResult.Failed, stopped) { Problems = problems, Took = took.Elapsed };
         }
         await TellAsync(roslyn, HotReloadHandlers.Commit, session);

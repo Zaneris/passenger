@@ -758,8 +758,8 @@ public sealed record HotReloadStateResponse
 
     public IReadOnlyList<string>? Capabilities { get; init; }
 
-    /// <summary>Why the runtime's capabilities could not be read, when they could not.</summary>
-    public string? CapabilitiesUnknown { get; init; }
+    /// <summary>Why the runtime's capabilities could not be read, in words, when they could not.</summary>
+    public DapMessage? CapabilitiesUnknown { get; init; }
 
     public IReadOnlyList<DapHotReloadModule> Modules { get; init; } = [];
 
@@ -767,8 +767,8 @@ public sealed record HotReloadStateResponse
 }
 
 /// <summary>A module loaded: its MVID, name and file, and whether its code can be edited (the runtime's Edit and Continue on
-/// for it), else why not.</summary>
-public sealed record DapHotReloadModule(Guid Mvid, string Name, string? Path, bool Editable, string? WhyNot = null);
+/// for it), else why not, in words.</summary>
+public sealed record DapHotReloadModule(Guid Mvid, string Name, string? Path, bool Editable, DapMessage? WhyNot = null);
 
 /// <summary>A statement a thread is in: its method (module, token, the version of its code the frame runs), the IL offset,
 /// its sequence point's document and place (lines and columns from zero), and Roslyn's ActiveStatementFlags.</summary>
@@ -801,4 +801,5 @@ public sealed record DapStatementUpdate(int Token, int Version, int ILOffset, in
 /// may hold part of it, so Hot Reload stops for the session.</summary>
 public sealed record ApplyChangesResponse(IReadOnlyList<DapModuleApplied> Modules);
 
-public sealed record DapModuleApplied(Guid Module, string Name, bool Applied, string? Message = null);
+/// <summary>What became of one module's update: applied, or why not, in words (or what of it waits, a module not loaded yet).</summary>
+public sealed record DapModuleApplied(Guid Module, string Name, bool Applied, DapMessage? Message = null);
