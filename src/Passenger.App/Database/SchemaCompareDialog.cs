@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
@@ -15,7 +17,7 @@ public sealed class SchemaCompareDialog : IdeWindow
 
     public SchemaCompareDialog(DatabaseSource source, string sourceDatabase, string sourceSchema, IReadOnlyList<DatabaseSource> targets)
     {
-        Title = "Compare Schemas";
+        this[ShownWords.TitleProperty] = DatabaseWords.CompareSchemasTitle;
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -23,13 +25,14 @@ public sealed class SchemaCompareDialog : IdeWindow
         target.ItemsSource = targets.Select(t => t.ToString()).ToList();
         StackPanel fields = new() { Spacing = FormRows.Between };
         FormRows.Scope(fields);
-        string from = sourceSchema.Length > 0 && sourceSchema != sourceDatabase ? $"{sourceDatabase} · {sourceSchema}" : sourceDatabase;
-        fields.Children.Add(FormRows.Of("Source", new TextBlock { Text = Containers.ContainerSecrets.InSaid($"{from} of {source.Name}") }));
-        fields.Children.Add(FormRows.Of("Target", target));
-        Grid databaseRow = FormRows.Of("Database", database);
+        Words from = sourceSchema.Length > 0 && sourceSchema != sourceDatabase ? DatabaseWords.CompareSchemaNamed(Containers.ContainerSecrets.InSaid(sourceDatabase), sourceSchema)
+            : Words.Verbatim(Containers.ContainerSecrets.InSaid(sourceDatabase));
+        fields.Children.Add(FormRows.Of(DatabaseWords.SourceLabel, new TextBlock { [ShownWords.TextProperty] = DatabaseWords.CompareSource(from, source.Name) }));
+        fields.Children.Add(FormRows.Of(DatabaseWords.TargetLabel, target));
+        Grid databaseRow = FormRows.Of(DatabaseWords.DatabaseLabel, database);
         databaseRow.IsVisible = source.Kind != DatabaseKind.Sqlite;
         fields.Children.Add(databaseRow);
-        Grid schemaRow = FormRows.Of("Schema", schema);
+        Grid schemaRow = FormRows.Of(DatabaseWords.SchemaLabel, schema);
         schemaRow.IsVisible = source.Kind is DatabaseKind.Postgres or DatabaseKind.SqlServer;
         fields.Children.Add(schemaRow);
         target.SelectionChanged += (_, _) =>
@@ -41,7 +44,7 @@ public sealed class SchemaCompareDialog : IdeWindow
         };
         schema.Text = sourceSchema;
         target.SelectedIndex = targets.Count > 1 && targets[0].Id == source.Id ? 1 : 0;
-        Button compare = DialogFooter.Default("Compare");
+        Button compare = DialogFooter.Default(DatabaseWords.CompareButton);
         compare.Name = "CompareSchemas";
         compare.Click += (_, _) =>
         {
@@ -58,7 +61,7 @@ public sealed class SchemaCompareDialog : IdeWindow
             Children =
             {
                 fields,
-                MutedText.Wrapped("The differences are written as a script into the target's console, which runs nothing until you run it."),
+                MutedText.Wrapped(DatabaseWords.CompareNote),
             },
         }, DialogFooter.OkCancel(compare, () => Close(null)));
     }

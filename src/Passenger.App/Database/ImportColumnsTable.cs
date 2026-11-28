@@ -4,6 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Containers;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
@@ -11,13 +13,10 @@ namespace Passenger.App.Database;
 /// existing table's, Skip passing it over) or, for a new table, the column's name and type, proposed from the first rows.</summary>
 public sealed class ImportColumnsTable : EditableTable
 {
-    /// <summary>The choice that passes a file's column over.</summary>
-    public const string Skip = "Skip";
-
     private readonly List<(string Name, Control Into, TextBox? Type)> rows = [];
 
     public ImportColumnsTable()
-        : base("*,*,*", ["File column", "Table column", "Type"], scrolls: true)
+        : base("*,*,*", [DatabaseWords.FileColumn, DatabaseWords.TableColumn, DatabaseWords.TypeColumn], scrolls: true)
     {
         MaxHeight = 220;
     }
@@ -26,13 +25,13 @@ public sealed class ImportColumnsTable : EditableTable
     public IReadOnlyList<ImportColumn> Columns => [.. rows.Select(r => new ImportColumn(r.Name,
         r.Into switch
         {
-            ComboBox { SelectedItem: string chosen } when chosen != Skip => chosen,
+            ComboBox { SelectedItem: string chosen } => chosen,
             TextBox { Text: { } named } when named.Trim().Length > 0 => named.Trim(),
             _ => null,
         }, r.Type?.Text?.Trim() ?? string.Empty))];
 
     /// <summary>Says why there are no rows (the file not read, or read as none), in their place.</summary>
-    public void Say(string why) => Setting(() =>
+    public void Say(Words why) => Setting(() =>
     {
         rows.Clear();
         Table.Children.Clear();
@@ -62,7 +61,7 @@ public sealed class ImportColumnsTable : EditableTable
             {
                 Classes = { StyleClasses.Cell },
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                ItemsSource = (string[])[Skip, .. table],
+                ItemsSource = (object[])[.. DatabaseExportDialog.Choices([DatabaseWords.SkipColumn]), .. table],
                 SelectedIndex = into[i] is { } at ? at + 1 : 0,
                 Name = $"ImportColumnInto{i.ToString(CultureInfo.InvariantCulture)}",
             };
@@ -75,7 +74,7 @@ public sealed class ImportColumnsTable : EditableTable
     {
         rows.Clear();
         Table.Children.Clear();
-        SayInstead(names.Count == 0 ? "The file holds no columns" : null);
+        SayInstead(names.Count == 0 ? DatabaseWords.FileHoldsNoColumns : null);
     }
 
     private void Add(string name, Control into, TextBox? type)
@@ -89,7 +88,7 @@ public sealed class ImportColumnsTable : EditableTable
         {
             TypedText.Hear(type, Tell);
         }
-        Border view = Ruled(file, into, type ?? (Control)new TextBlock { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), Text = "as the table has it" });
+        Border view = Ruled(file, into, type ?? (Control)new TextBlock { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), [ShownWords.TextProperty] = DatabaseWords.AsTableHasIt });
         rows.Add((name, into, type));
         Table.Children.Add(view);
     }

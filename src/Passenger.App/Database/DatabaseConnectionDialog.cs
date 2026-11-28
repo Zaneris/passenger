@@ -11,6 +11,7 @@ using Npgsql;
 using Passenger.App.Containers;
 using Passenger.App.Settings;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
@@ -22,41 +23,44 @@ namespace Passenger.App.Database;
 public sealed class DatabaseConnectionDialog : IdeWindow
 {
     private readonly FormDropDown provider = new() { Name = "DatabaseProvider", ItemsSource = DatabaseKinds.Offered, SelectedIndex = 1 };
-    private readonly TextBox name = new() { Name = "DatabaseConnectionName", PlaceholderText = "Local shop" };
-    private readonly TextBox host = new() { Name = "DatabaseHost", Text = "localhost" };
+    private readonly TextBox name = new() { Name = "DatabaseConnectionName", [ShownWords.PlaceholderTextProperty] = DatabaseWords.ConnectionNamePlaceholder };
+    private readonly TextBox host = new() { Name = "DatabaseHost", Text = Localhost };
     private readonly NumericUpDown port = new() { Name = "DatabasePort", Minimum = 1, Maximum = 65535, Value = 5432, FormatString = "0" };
     private readonly TextBox database = new() { Name = "DatabaseName" };
     private readonly TextBox user = new() { Name = "DatabaseUser" };
     private readonly TextBox password = new() { Name = "DatabasePassword", PasswordChar = '•', RevealPassword = false };
-    private readonly CheckBox integrated = new() { Name = "DatabaseIntegrated", Content = "Windows authentication" };
-    private readonly FormDropDown mark = new() { Name = "DatabaseMark", ItemsSource = new[] { "Read and write", "Read-only", "Production: asks before a change" }, SelectedIndex = 0 };
-    private readonly TextBox connection = new() { Name = "DatabaseConnectionString", PasswordChar = '•', RevealPassword = false, PlaceholderText = "Optional: overrides the fields above" };
+    private readonly CheckBox integrated = new() { Name = "DatabaseIntegrated", [ShownWords.ContentProperty] = DatabaseWords.WindowsAuthentication };
+    private readonly FormDropDown mark = new() { Name = "DatabaseMark", ItemsSource = Choices(DatabaseWords.ReadAndWrite, DatabaseWords.ReadOnlyAccess, DatabaseWords.ProductionAccess), SelectedIndex = 0 };
+    private readonly TextBox connection = new() { Name = "DatabaseConnectionString", PasswordChar = '•', RevealPassword = false, [ShownWords.PlaceholderTextProperty] = DatabaseWords.OptionalOverrides };
     private readonly TextBlock error = new() { Name = "DatabaseConnectionError", TextWrapping = TextWrapping.Wrap };
-    private readonly FormDropDown ssl = new() { Name = "DatabaseSsl", ItemsSource = DatabaseSsl.Titles, SelectedIndex = 0 };
-    private readonly TextBox certificate = new() { Name = "DatabaseSslCertificate", PlaceholderText = "A PEM file, to verify by" };
-    private readonly TextBox clientCertificate = new() { Name = "DatabaseSslClientCertificate", PlaceholderText = "Optional: a PEM file the server asks for" };
-    private readonly TextBox clientKey = new() { Name = "DatabaseSslClientKey", PlaceholderText = "Its key's PEM file" };
-    private readonly TextBox clientKeyPassword = new() { Name = "DatabaseSslKeyPassword", PasswordChar = '•', RevealPassword = false, PlaceholderText = "Where its key is encrypted" };
-    private readonly CheckBox tunnel = new() { Name = "DatabaseSshTunnel", Content = "Through an SSH tunnel" };
-    private readonly TextBox sshHost = new() { Name = "DatabaseSshHost", PlaceholderText = "bastion.example.com, or a Host ~/.ssh/config names" };
+    private readonly FormDropDown ssl = new() { Name = "DatabaseSsl", ItemsSource = Choices([.. DatabaseSsl.Titles]), SelectedIndex = 0 };
+    private readonly TextBox certificate = new() { Name = "DatabaseSslCertificate", [ShownWords.PlaceholderTextProperty] = DatabaseWords.PemToVerify };
+    private readonly TextBox clientCertificate = new() { Name = "DatabaseSslClientCertificate", [ShownWords.PlaceholderTextProperty] = DatabaseWords.OptionalClientCertificate };
+    private readonly TextBox clientKey = new() { Name = "DatabaseSslClientKey", [ShownWords.PlaceholderTextProperty] = DatabaseWords.KeyPemFile };
+    private readonly TextBox clientKeyPassword = new() { Name = "DatabaseSslKeyPassword", PasswordChar = '•', RevealPassword = false, [ShownWords.PlaceholderTextProperty] = DatabaseWords.WhereKeyEncrypted };
+    private readonly CheckBox tunnel = new() { Name = "DatabaseSshTunnel", [ShownWords.ContentProperty] = DatabaseWords.ThroughSshTunnel };
+    private readonly TextBox sshHost = new() { Name = "DatabaseSshHost", [ShownWords.PlaceholderTextProperty] = DatabaseWords.SshHostPlaceholder };
     private readonly NumericUpDown sshPort = new() { Name = "DatabaseSshPort", Minimum = 1, Maximum = 65535, Value = null, FormatString = "0" };
     private readonly TextBox sshUser = new() { Name = "DatabaseSshUser" };
-    private readonly TextBox sshKey = new() { Name = "DatabaseSshKey", PlaceholderText = "Optional" };
+    private readonly TextBox sshKey = new() { Name = "DatabaseSshKey", [ShownWords.PlaceholderTextProperty] = DatabaseWords.Optional };
     private readonly TextBox sshSecret = new() { Name = "DatabaseSshPassword", PasswordChar = '•', RevealPassword = false };
-    private readonly FormFold sslFold = new() { Title = "SSL" };
-    private readonly FormDropDown signIn = new() { Name = "DatabaseSignIn", ItemsSource = SignInTitles, SelectedIndex = 0 };
-    private readonly FormDropDown awsProfile = new() { Name = "DatabaseAwsProfile", ItemsSource = new[] { EnvironmentProfile }, SelectedIndex = 0 };
-    private readonly TextBox awsRegion = new() { Name = "DatabaseAwsRegion", PlaceholderText = "The one the host names, else the profile's" };
-    private readonly TextBox awsSecret = new() { Name = "DatabaseAwsSecret", PlaceholderText = "Its name or ARN" };
-    private readonly TextBox awsCluster = new() { Name = "DatabaseAwsCluster", PlaceholderText = "The host's; a serverless workgroup as workgroup/NAME" };
-    private readonly FormDropDown entraAccount = new() { Name = "DatabaseEntraAccount", ItemsSource = new[] { OnlyAccount }, SelectedIndex = 0 };
-    private readonly Button entraSignIn = new() { Name = "DatabaseEntraSignIn", Content = "Sign In…" };
-    private readonly FormDropDown entraServer = new() { Name = "DatabaseEntraServer", ItemsSource = new object[] { ServerAbove }, SelectedIndex = 0 };
-    private readonly TextBox entraTenant = new() { Name = "DatabaseEntraTenant", PlaceholderText = "The account's own" };
+    private readonly FormFold sslFold = new() { Said = DatabaseWords.SslFold };
+    private readonly FormDropDown signIn = new()
+    {
+        Name = "DatabaseSignIn", ItemsSource = Choices(DatabaseWords.PasswordAbove, DatabaseWords.AwsIam, DatabaseWords.AwsSecretChoice, DatabaseWords.EntraChoice), SelectedIndex = 0,
+    };
+    private readonly FormDropDown awsProfile = new() { Name = "DatabaseAwsProfile", ItemsSource = Choices(DatabaseWords.EnvironmentProfile), SelectedIndex = 0 };
+    private readonly TextBox awsRegion = new() { Name = "DatabaseAwsRegion", [ShownWords.PlaceholderTextProperty] = DatabaseWords.ProfileRegion };
+    private readonly TextBox awsSecret = new() { Name = "DatabaseAwsSecret", [ShownWords.PlaceholderTextProperty] = DatabaseWords.SecretNameOrArn };
+    private readonly TextBox awsCluster = new() { Name = "DatabaseAwsCluster", [ShownWords.PlaceholderTextProperty] = DatabaseWords.ClusterPlaceholder };
+    private readonly FormDropDown entraAccount = new() { Name = "DatabaseEntraAccount", ItemsSource = Choices(DatabaseWords.OnlyAccount), SelectedIndex = 0 };
+    private readonly Button entraSignIn = new() { Name = "DatabaseEntraSignIn", [ShownWords.ContentProperty] = DatabaseWords.SignInButton };
+    private readonly FormDropDown entraServer = new() { Name = "DatabaseEntraServer", ItemsSource = Choices(DatabaseWords.ServerAbove), SelectedIndex = 0 };
+    private readonly TextBox entraTenant = new() { Name = "DatabaseEntraTenant", [ShownWords.PlaceholderTextProperty] = DatabaseWords.AccountsOwnTenant };
     private readonly TextBlock entraSaid = MutedText.Wrapped(string.Empty);
-    private readonly FormFold signInFold = new() { Title = "Cloud sign-in" };
-    private readonly FormFold tunnelFold = new() { Title = "SSH tunnel" };
-    private readonly FormFold stringFold = new() { Title = "Connection string" };
+    private readonly FormFold signInFold = new() { Said = DatabaseWords.CloudSignInFold };
+    private readonly FormFold tunnelFold = new() { Said = DatabaseWords.SshTunnelFold };
+    private readonly FormFold stringFold = new() { Said = DatabaseWords.ConnectionStringFold };
     private readonly Button connect;
     private readonly string folder;
     private readonly CancellationTokenSource closing = new();
@@ -81,7 +85,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         this.folder = folder;
         bool foundOnly = initial?.Found is not null;
         Closed += (_, _) => closing.Cancel();
-        Title = initial is null ? "Add Database Connection" : foundOnly ? "Database Connection Settings" : "Edit Database Connection";
+        this[ShownWords.TitleProperty] = initial is null ? DatabaseWords.AddConnectionTitle : foundOnly ? DatabaseWords.ConnectionSettingsTitle : DatabaseWords.EditConnectionTitle;
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -89,33 +93,32 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         StackPanel fields = new() { Spacing = FormRows.Between };
         FormRows.Scope(fields);
         List<Grid> own = [];
-        own.Add(Row(fields, "Name", name));
-        own.Add(Row(fields, "Provider", provider));
-        Grid databaseRow = Row(fields, "Database", database, out TextBlock databaseLabel);
+        own.Add(Row(fields, DatabaseWords.ConnectionName, name));
+        own.Add(Row(fields, DatabaseWords.ProviderLabel, provider));
+        Grid databaseRow = Row(fields, DatabaseWords.DatabaseLabel, database, out TextBlock databaseLabel);
         own.Add(databaseRow);
-        Grid hostRow = Row(fields, "Host", host, out TextBlock hostLabel);
-        Grid portRow = Row(fields, "Port", port);
-        Grid userRow = Row(fields, "User", user, out TextBlock userLabel);
-        Grid passwordRow = Row(fields, "Password", password, out TextBlock passwordLabel);
+        Grid hostRow = Row(fields, DatabaseWords.HostLabel, host, out TextBlock hostLabel);
+        Grid portRow = Row(fields, DatabaseWords.PortLabel, port);
+        Grid userRow = Row(fields, DatabaseWords.UserLabel, user, out TextBlock userLabel);
+        Grid passwordRow = Row(fields, DatabaseWords.PasswordLabel, password, out TextBlock passwordLabel);
         Grid integratedRow = Row(fields, null, integrated);
         own.AddRange([hostRow, portRow, userRow, passwordRow, integratedRow]);
-        Row(fields, "Access", mark);
-        Row(sslFold.Rows, "Mode", ssl);
-        Grid certificateRow = Row(sslFold.Rows, "Certificate authority", BrowseRow.Of(certificate, () => BrowseAsync(certificate, "Certificate")), out TextBlock certificateLabel);
-        Grid[] client = [Row(sslFold.Rows, "Client certificate", BrowseRow.Of(clientCertificate, () => BrowseAsync(clientCertificate, "Client Certificate"))),
-            Row(sslFold.Rows, "Client key", BrowseRow.Of(clientKey, () => BrowseAsync(clientKey, "Client Key"))), Row(sslFold.Rows, "Key password", clientKeyPassword)];
-        Row(signInFold.Rows, "Sign in with", signIn);
-        Grid[] awsRows = [Row(signInFold.Rows, "AWS profile", awsProfile), Row(signInFold.Rows, "Region", awsRegion)];
-        Grid secretRow = Row(signInFold.Rows, "Secret", awsSecret);
-        Grid clusterRow = Row(signInFold.Rows, "Cluster or workgroup", awsCluster);
-        TextBlock signInNote = MutedText.Wrapped("An IAM token is made for each connection from the profile's credentials, and a secret's user and password read "
-            + "for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.");
+        Row(fields, DatabaseWords.AccessLabel, mark);
+        Row(sslFold.Rows, DatabaseWords.ModeLabel, ssl);
+        Grid certificateRow = Row(sslFold.Rows, DatabaseWords.CertificateAuthorityLabel, BrowseRow.Of(certificate, () => BrowseAsync(certificate, DatabaseWords.CertificatePicker)),
+            out TextBlock certificateLabel);
+        Grid[] client = [Row(sslFold.Rows, DatabaseWords.ClientCertificateLabel, BrowseRow.Of(clientCertificate, () => BrowseAsync(clientCertificate, DatabaseWords.ClientCertificatePicker))),
+            Row(sslFold.Rows, DatabaseWords.ClientKeyLabel, BrowseRow.Of(clientKey, () => BrowseAsync(clientKey, DatabaseWords.ClientKeyPicker))),
+            Row(sslFold.Rows, DatabaseWords.KeyPasswordLabel, clientKeyPassword)];
+        Row(signInFold.Rows, DatabaseWords.SignInWithLabel, signIn);
+        Grid[] awsRows = [Row(signInFold.Rows, DatabaseWords.AwsProfileLabel, awsProfile), Row(signInFold.Rows, DatabaseWords.RegionLabel, awsRegion)];
+        Grid secretRow = Row(signInFold.Rows, DatabaseWords.SecretLabel, awsSecret);
+        Grid clusterRow = Row(signInFold.Rows, DatabaseWords.ClusterLabel, awsCluster);
+        TextBlock signInNote = MutedText.Wrapped(DatabaseWords.AwsSignInNote);
         signInFold.Rows.Children.Add(signInNote);
-        Grid[] entraRows = [Row(signInFold.Rows, "Account", new NarrowingField(entraAccount, entraSignIn)), Row(signInFold.Rows, "Server", entraServer),
-            Row(signInFold.Rows, "Tenant", entraTenant)];
-        TextBlock entraNote = MutedText.Wrapped("A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none "
-            + "is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a "
-            + "file. The servers listed are those your subscriptions hold.");
+        Grid[] entraRows = [Row(signInFold.Rows, DatabaseWords.AccountLabel, new NarrowingField(entraAccount, entraSignIn)), Row(signInFold.Rows, DatabaseWords.ServerLabel, entraServer),
+            Row(signInFold.Rows, DatabaseWords.TenantLabel, entraTenant)];
+        TextBlock entraNote = MutedText.Wrapped(DatabaseWords.EntraSignInNote);
         signInFold.Rows.Children.Add(entraNote);
         signInFold.Rows.Children.Add(entraSaid);
         entraSignIn.IsEnabled = browse is not null;
@@ -137,12 +140,12 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
         };
         Row(tunnelFold.Rows, null, tunnel);
-        Grid[] sshRows = [Row(tunnelFold.Rows, "SSH host", sshHost), Row(tunnelFold.Rows, "SSH port", sshPort), Row(tunnelFold.Rows, "SSH user", sshUser),
-            Row(tunnelFold.Rows, "SSH key file", BrowseRow.Of(sshKey, () => BrowseAsync(sshKey, "SSH Private Key"))), Row(tunnelFold.Rows, "Password or key passphrase", sshSecret)];
-        TextBlock sshNote = MutedText.Wrapped("A host ~/.ssh/config names takes its HostName, Port, User, IdentityFile and ProxyJump; an empty port or user is its, "
-            + "else 22 and your own name. The agent's keys are tried first, and a host key ssh knows is trusted.");
+        Grid[] sshRows = [Row(tunnelFold.Rows, DatabaseWords.SshHostLabel, sshHost), Row(tunnelFold.Rows, DatabaseWords.SshPortLabel, sshPort),
+            Row(tunnelFold.Rows, DatabaseWords.SshUserLabel, sshUser), Row(tunnelFold.Rows, DatabaseWords.SshKeyFileLabel, BrowseRow.Of(sshKey, () => BrowseAsync(sshKey, DatabaseWords.SshKeyPicker))),
+            Row(tunnelFold.Rows, DatabaseWords.SshSecretLabel, sshSecret)];
+        TextBlock sshNote = MutedText.Wrapped(DatabaseWords.SshNote);
         tunnelFold.Rows.Children.Add(sshNote);
-        Row(stringFold.Rows, "Connection string", connection);
+        Row(stringFold.Rows, DatabaseWords.ConnectionStringFold, connection);
         sslFold.Opener.Name = "DatabaseSslSection";
         tunnelFold.Opener.Name = "DatabaseSshSection";
         signInFold.Opener.Name = "DatabaseSignInSection";
@@ -166,7 +169,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             TypedText.Hear(changed, () => sslChosen = true);
         }
-        connect = DialogFooter.Default(initial is null ? "Connect" : "Save and Connect");
+        connect = DialogFooter.Default(initial is null ? DatabaseWords.Connect : DatabaseWords.SaveAndConnect);
         connect.Name = "DatabaseConnectionConnect";
         connect.Click += (_, _) => IdeErrors.Observe(ConnectAsync());
         DatabaseSource? Made()
@@ -192,7 +195,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     SqliteConnectionStringBuilder sqlite = new(written);
                     if (string.IsNullOrWhiteSpace(sqlite.DataSource) || sqlite.DataSource == ":memory:" || sqlite.Mode == SqliteOpenMode.Memory)
                     {
-                        throw new ArgumentException("Choose an existing SQLite database file");
+                        throw new RefusedException(DatabaseWords.ChooseSqliteFile);
                     }
                     sqlite.DataSource = PathNames.Canonical(Path.GetFullPath(sqlite.DataSource, folder));
                     written = sqlite.ConnectionString;
@@ -212,9 +215,9 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 return initial is null ? new DatabaseSource(title, kind, folder) { ConnectionString = written, Mark = marked, SignIn = cloud }
                     : initial with { Name = title, Kind = kind, ConnectionString = written, Mark = marked, SignIn = cloud };
             }
-            catch (Exception failed) when (failed is ArgumentException or FormatException or OverflowException or IOException or UnauthorizedAccessException)
+            catch (Exception failed) when (failed is RefusedException or ArgumentException or FormatException or OverflowException or IOException or UnauthorizedAccessException)
             {
-                Say(failed.Message);
+                Say(RefusedException.Of(failed));
                 return null;
             }
         }
@@ -233,7 +236,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
             if (sshHost.Text?.Trim() is not { Length: > 0 } through)
             {
-                Say(Refusals.NoSshHost.Shown);
+                Say(Refusals.NoSshHost);
                 return;
             }
             string typed = sshSecret.Text ?? string.Empty;
@@ -250,7 +253,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             {
                 while (true)
                 {
-                    Say($"Opening the SSH tunnel through {through}…");
+                    Say(DatabaseWords.OpeningTunnel(through));
                     try
                     {
                         await BackgroundWork.Run(() => SshTunnels.CheckAsync(given, secret, closing.Token), closing.Token);
@@ -260,12 +263,8 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     {
                         error.IsVisible = false;
                         string place = asked.Port == 22 ? asked.Host : $"{asked.Host}:{asked.Port}";
-                        string question = asked.Changed
-                            ? $"{place} now gives a {asked.Kind} host key whose fingerprint is {asked.Fingerprint}, not the key trusted or known for it. Trust the new "
-                                + "key only if the server's administrator says it changed."
-                            : $"{place} gives its {asked.Kind} host key, whose fingerprint is {asked.Fingerprint}. Trust it for this connection? Compare it with the "
-                                + "fingerprint the server's administrator gives first.";
-                        ConfirmDialog trust = new("Trust SSH Host Key", question, "Trust") { EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
+                        Words question = (asked.Changed ? (Func<Words, Words, Words, Words>)DatabaseWords.HostKeyChanged : DatabaseWords.HostKeyNew)(place, asked.Kind, asked.Fingerprint);
+                        ConfirmDialog trust = new(DatabaseWords.TrustHostKey, question, DatabaseWords.Trust) { EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
                         if (!await trust.ShowDialog<bool>(this))
                         {
                             return;
@@ -276,7 +275,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
             catch (Exception failed) when (failed is IOException or OperationCanceledException)
             {
-                Say(failed.Message);
+                Say(RefusedException.Of(failed));
                 return;
             }
             finally
@@ -286,16 +285,13 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             Close(made with { Tunnel = given, TunnelSecret = typed.Length > 0 ? typed : null });
         }
 
-        void Say(string words)
+        void Say(Words words)
         {
-            error.Text = ContainerSecrets.InSaid(words);
+            ShownWords.Set(error, TextBlock.TextProperty, words.IsVerbatim ? Words.Verbatim(ContainerSecrets.InSaid(words.English)) : words);
             error.IsVisible = true;
         }
-        TextBlock about = MutedText.Wrapped(foundOnly
-            ? $"{char.ToUpperInvariant(initial!.Found![0])}{initial.Found[1..]}: its server and sign-in come from there. Its access, SSL, cloud sign-in and tunnel are "
-                + "kept for this folder."
-            : SystemCredentials.Kept ? "A connection is kept for this folder; its passwords are kept in the system's credential store, never in a file."
-            : "A connection is kept for this folder; its passwords are kept for this session alone, never in a file: this system has no credential store Passenger reaches.");
+        TextBlock about = MutedText.Wrapped(foundOnly ? DatabaseWords.FoundOnlyAbout(initial!.FoundWhere!.Capitalized())
+            : SystemCredentials.Kept ? DatabaseWords.KeptInStore : DatabaseWords.KeptForSession);
         Content = DialogFooter.Page(new StackPanel
         {
             [DialogFooter.InsetProperty] = true,
@@ -312,7 +308,10 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             TypedText.Set(certificate, had.Authority);
             TypedText.Set(clientCertificate, had.Certificate);
             TypedText.Set(clientKey, had.Key);
-            clientKeyPassword.PlaceholderText = had.Certificate is not null ? "Unchanged" : clientKeyPassword.PlaceholderText;
+            if (had.Certificate is not null)
+            {
+                ShownWords.Set(clientKeyPassword, TextBox.PlaceholderTextProperty, DatabaseWords.Unchanged);
+            }
             sslFold.IsOpen = had != new SslSettings(SslChoice.Driver);
             if (initial.SignIn is { } cloud)
             {
@@ -330,13 +329,13 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 sshPort.Value = through.Port > 0 ? through.Port : null;
                 sshUser.Text = through.User;
                 sshKey.Text = through.KeyFile;
-                sshSecret.PlaceholderText = "Unchanged";
+                ShownWords.Set(sshSecret, TextBox.PlaceholderTextProperty, DatabaseWords.Unchanged);
                 tunnelFold.IsOpen = true;
             }
             sslChosen = false;
             name.Text = initial.Name;
             mark.SelectedIndex = (int)initial.Mark;
-            password.PlaceholderText = initial.SecretKept ? "Unchanged" : null;
+            ShownWords.Set(password, TextBox.PlaceholderTextProperty, initial.SecretKept ? DatabaseWords.Unchanged : null);
             switch (initial.Kind)
             {
                 case DatabaseKind.Sqlite:
@@ -438,7 +437,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             bool remote = !DatabaseKinds.IsFile(kind);
             // Redshift's IAM sign-in, as a secret, gives the user it signs in as.
             userRow.IsVisible = remote && !foundOnly && !secretRow.IsVisible && !clusterRow.IsVisible && kind != DatabaseKind.CosmosDb;
-            user.PlaceholderText = entra ? "The account's name" : null;
+            ShownWords.Set(user, TextBox.PlaceholderTextProperty, entra ? DatabaseWords.AccountsName : null);
             passwordRow.IsVisible = remote && !foundOnly && signIn.SelectedIndex <= 0;
             if (entra && !accountsListed)
             {
@@ -452,12 +451,12 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             accountsListed = true;
             IReadOnlyList<string> names = await BackgroundWork.Run(AzureSignIn.AccountsAsync, closing.Token);
-            string[] listed = [OnlyAccount, .. names, .. choose is { Length: > 0 } && !names.Contains(choose, StringComparer.OrdinalIgnoreCase) ? [choose] : (string[])[]];
+            object[] listed = [.. Choices(DatabaseWords.OnlyAccount), .. names, .. choose is { Length: > 0 } && !names.Contains(choose, StringComparer.OrdinalIgnoreCase) ? [choose] : (string[])[]];
             relisting = true;
             try
             {
                 entraAccount.ItemsSource = listed;
-                entraAccount.SelectedIndex = choose is { Length: > 0 } ? Math.Max(0, Array.FindIndex(listed, n => string.Equals(n, choose, StringComparison.OrdinalIgnoreCase))) : 0;
+                entraAccount.SelectedIndex = choose is { Length: > 0 } ? Math.Max(0, Array.FindIndex(listed, n => string.Equals(n as string, choose, StringComparison.OrdinalIgnoreCase))) : 0;
             }
             finally
             {
@@ -469,23 +468,23 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         async Task ListServersAsync()
         {
             string account = entraAccount.SelectedIndex > 0 ? entraAccount.SelectedItem as string ?? string.Empty : string.Empty;
-            if (((string[])entraAccount.ItemsSource!).Length == 1)
+            if (entraAccount.ItemCount == 1)
             {
                 servers = [];
-                SayEntra("Sign in to list the servers your subscriptions hold.");
+                SayEntra(DatabaseWords.SignInToList);
                 ShowServers();
                 return;
             }
-            SayEntra("Listing the servers your subscriptions hold…");
+            SayEntra(DatabaseWords.ListingServers);
             try
             {
                 servers = await BackgroundWork.Run(() => AzureServers.ListAsync(account, closing.Token), closing.Token);
-                SayEntra(string.Empty);
+                SayEntra(null);
             }
             catch (IOException failed)
             {
                 servers = [];
-                SayEntra(failed.Message);
+                SayEntra(RefusedException.Of(failed));
             }
             catch (OperationCanceledException) when (closing.IsCancellationRequested)
             {
@@ -498,16 +497,16 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         async Task SignInToEntraAsync()
         {
             entraSignIn.IsEnabled = false;
-            SayEntra("Sign in on the page your browser opened…");
+            SayEntra(DatabaseWords.SignInOnPage);
             try
             {
-                string account = await AzureSignIn.SignInAsync(browse!, code => UiThread.Post(() => SayEntra($"Sign in on the page your browser opened: enter the code {code}")),
+                string account = await AzureSignIn.SignInAsync(browse!, code => UiThread.Post(() => SayEntra(DatabaseWords.EnterEntraCode(code))),
                     closing.Token);
                 await ListAccountsAsync(account);
             }
             catch (IOException failed)
             {
-                SayEntra(failed.Message);
+                SayEntra(RefusedException.Of(failed));
             }
             catch (OperationCanceledException) when (closing.IsCancellationRequested)
             {
@@ -523,7 +522,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         void ShowServers()
         {
             DatabaseKind kind = (DatabaseKind)provider.SelectedIndex;
-            object[] listed = [ServerAbove, .. servers.Where(s => s.Kind == kind)];
+            object[] listed = [serverAbove, .. servers.Where(s => s.Kind == kind)];
             if (entraServer.ItemsSource is object[] shown && shown.SequenceEqual(listed))
             {
                 return;
@@ -532,18 +531,19 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             entraServer.SelectedIndex = 0;
         }
 
-        void SayEntra(string words)
+        void SayEntra(Words? words)
         {
-            entraSaid.Text = ContainerSecrets.InSaid(words);
-            entraSaid.IsVisible = words.Length > 0 && signIn.SelectedIndex == (int)CloudSignInKind.AzureEntra + 1;
+            ShownWords.Set(entraSaid, TextBlock.TextProperty, words is { IsVerbatim: true } verbatim ? Words.Verbatim(ContainerSecrets.InSaid(verbatim.English)) : words);
+            entraSaid.IsVisible = words is { IsEmpty: false } && signIn.SelectedIndex == (int)CloudSignInKind.AzureEntra + 1;
         }
 
         async Task ListProfilesAsync()
         {
             IReadOnlyList<string> names = await BackgroundWork.Run(AwsProfiles.Names, closing.Token);
             string? kept = initial?.SignIn?.Profile;
-            awsProfile.ItemsSource = (string[])[EnvironmentProfile, .. names, .. kept is { Length: > 0 } && !names.Contains(kept, StringComparer.Ordinal) ? [kept] : (string[])[]];
-            awsProfile.SelectedIndex = kept is { Length: > 0 } ? Math.Max(0, ((string[])awsProfile.ItemsSource).ToList().IndexOf(kept)) : 0;
+            object[] listed = [.. Choices(DatabaseWords.EnvironmentProfile), .. names, .. kept is { Length: > 0 } && !names.Contains(kept, StringComparer.Ordinal) ? [kept] : (string[])[]];
+            awsProfile.ItemsSource = listed;
+            awsProfile.SelectedIndex = kept is { Length: > 0 } ? Math.Max(0, Array.IndexOf(listed, kept)) : 0;
         }
 
         // The sign-in chosen, null for the password; one the kind takes none of, or a secret not named, refused.
@@ -556,7 +556,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             CloudSignInKind chosen = (CloudSignInKind)(signIn.SelectedIndex - 1);
             if (!CloudSignIns.Signs(chosen, kind))
             {
-                throw new ArgumentException(CloudSignIns.WhyNot(chosen, kind));
+                throw new RefusedException(CloudSignIns.WhyNot(chosen, kind));
             }
             if (chosen == CloudSignInKind.AzureEntra)
             {
@@ -568,7 +568,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
             if (chosen == CloudSignInKind.AwsSecret && string.IsNullOrWhiteSpace(awsSecret.Text))
             {
-                throw new ArgumentException("Enter the secret's name or ARN");
+                throw new RefusedException(DatabaseWords.SecretNameOrArnNeeded);
             }
             return new CloudSignIn(chosen, awsProfile.SelectedIndex > 0 ? awsProfile.SelectedItem as string ?? string.Empty : string.Empty, awsRegion.Text?.Trim() ?? string.Empty)
             {
@@ -599,7 +599,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             signIn.SelectedIndex = clouds ? signIn.SelectedIndex : 0;
             sslFold.IsOpen &= DatabaseSsl.Offered(kind);
             tunnelFold.IsOpen &= Tunnels(kind);
-            certificateLabel.Text = kind == DatabaseKind.SqlServer ? "Server certificate" : "Certificate authority";
+            ShownWords.Set(certificateLabel, TextBlock.TextProperty, kind == DatabaseKind.SqlServer ? DatabaseWords.ServerCertificateLabel : DatabaseWords.CertificateAuthorityLabel);
             ShowSsl();
             ShowTunnel();
             // Reached by an account, not a host: Cosmos DB's endpoint and key, Snowflake's name, DynamoDB's region and profile.
@@ -608,22 +608,37 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             {
                 row.IsVisible = remote && !foundOnly && (row != portRow || !account) && (row != userRow || kind != DatabaseKind.CosmosDb);
             }
-            hostLabel.Text = kind switch { DatabaseKind.Snowflake => "Account", DatabaseKind.CosmosDb or DatabaseKind.DynamoDb => "Endpoint", _ => "Host" };
-            passwordLabel.Text = kind switch { DatabaseKind.CosmosDb => "Key", DatabaseKind.DynamoDb => "Secret key", _ => "Password" };
-            userLabel.Text = kind == DatabaseKind.DynamoDb ? "Profile or access key" : "User";
-            // A server's usual host is this machine, an account never.
-            host.Text = account && host.Text == "localhost" ? string.Empty
-                : !account && string.IsNullOrEmpty(host.Text) && initial is null ? "localhost" : host.Text;
-            host.PlaceholderText = kind switch
+            ShownWords.Set(hostLabel, TextBlock.TextProperty, kind switch
             {
-                DatabaseKind.Snowflake => "xy12345.eu-west-1",
-                DatabaseKind.CosmosDb => "https://myaccount.documents.azure.com:443/",
-                DatabaseKind.DynamoDb => "AWS's own, or http://localhost:8000",
+                DatabaseKind.Snowflake => DatabaseWords.AccountLabel,
+                DatabaseKind.CosmosDb or DatabaseKind.DynamoDb => DatabaseWords.EndpointLabel,
+                _ => DatabaseWords.HostLabel,
+            });
+            ShownWords.Set(passwordLabel, TextBlock.TextProperty, kind switch
+            {
+                DatabaseKind.CosmosDb => DatabaseWords.KeyLabel,
+                DatabaseKind.DynamoDb => DatabaseWords.SecretKeyLabel,
+                _ => DatabaseWords.PasswordLabel,
+            });
+            ShownWords.Set(userLabel, TextBlock.TextProperty, kind == DatabaseKind.DynamoDb ? DatabaseWords.ProfileOrAccessKeyLabel : DatabaseWords.UserLabel);
+            // A server's usual host is this machine, an account never.
+            host.Text = account && host.Text == Localhost ? string.Empty
+                : !account && string.IsNullOrEmpty(host.Text) && initial is null ? Localhost : host.Text;
+            ShownWords.Set(host, TextBox.PlaceholderTextProperty, kind switch
+            {
+                DatabaseKind.Snowflake => DatabaseWords.SnowflakePlaceholder,
+                DatabaseKind.CosmosDb => Words.Verbatim("https://myaccount.documents.azure.com:443/"),
+                DatabaseKind.DynamoDb => DatabaseWords.DynamoPlaceholder,
                 _ => null,
-            };
-            databaseLabel.Text = kind switch { DatabaseKind.DynamoDb => "Region", DatabaseKind.Cassandra => "Keyspace", _ => remote ? "Database" : "Database file" };
-            database.PlaceholderText = kind == DatabaseKind.Redis ? "0" : kind == DatabaseKind.DynamoDb ? "us-east-1" : remote ? "shop" : kind == DatabaseKind.DuckDb ? "A path from the open folder, or none for its files in memory"
-                : "Full path, or a path relative to the open folder";
+            });
+            ShownWords.Set(databaseLabel, TextBlock.TextProperty, kind switch
+            {
+                DatabaseKind.DynamoDb => DatabaseWords.RegionLabel,
+                DatabaseKind.Cassandra => DatabaseWords.KeyspaceLabel,
+                _ => remote ? DatabaseWords.DatabaseLabel : DatabaseWords.DatabaseFileLabel,
+            });
+            ShownWords.Set(database, TextBox.PlaceholderTextProperty, kind == DatabaseKind.Redis ? Words.Verbatim("0") : kind == DatabaseKind.DynamoDb ? Words.Verbatim("us-east-1")
+                : remote ? DatabaseWords.DatabasePlaceholder : kind == DatabaseKind.DuckDb ? DatabaseWords.DuckDbFilePlaceholder : DatabaseWords.SqliteFilePlaceholder);
             port.Value = DatabaseKinds.Port(kind);
             integratedRow.IsVisible = provider.SelectedIndex == (int)DatabaseKind.SqlServer && !foundOnly;
             ShowAuthentication();
@@ -638,22 +653,20 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         }
     }
 
-    /// <summary>The cloud sign-ins offered, by <see cref="CloudSignInKind"/> after the password's.</summary>
-    private static readonly string[] SignInTitles = ["The password above", "AWS IAM authentication", "AWS Secrets Manager secret", "Microsoft Entra ID"];
+    /// <summary>This machine's host, a server's usual one.</summary>
+    private const string Localhost = "localhost";
 
-    /// <summary>The Entra ID account of a connection that names none: the one signed in.</summary>
-    private const string OnlyAccount = "The one signed in";
+    /// <summary>The Azure server of a connection that names none listed: the host given above, one choice kept so the list
+    /// listed again is the same.</summary>
+    private readonly ComboBoxItem serverAbove = Choices(DatabaseWords.ServerAbove)[0];
 
-    /// <summary>The Azure server of a connection that names none listed: the host given above.</summary>
-    private const string ServerAbove = "The host above";
-
-    /// <summary>The profile the environment's keys sign in with, else AWS_PROFILE's or the default.</summary>
-    private const string EnvironmentProfile = "The environment's, else the default";
+    /// <summary>A drop-down's choices of words, said again as the language changes, chosen by their place.</summary>
+    private static ComboBoxItem[] Choices(params Words[] choices) => [.. choices.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c })];
 
     /// <summary>Adds a labelled row to a form's panel.</summary>
-    private static Grid Row(Panel panel, string? label, Control field) => Row(panel, label, field, out _);
+    private static Grid Row(Panel panel, Words? label, Control field) => Row(panel, label, field, out _);
 
-    private static Grid Row(Panel panel, string? label, Control field, out TextBlock text)
+    private static Grid Row(Panel panel, Words? label, Control field, out TextBlock text)
     {
         Grid row = FormRows.Of(label, field, out text);
         panel.Children.Add(row);
@@ -669,11 +682,11 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     };
 
     /// <summary>A file chosen in the system's own panel for a field, from the open folder.</summary>
-    private async Task BrowseAsync(TextBox field, string title)
+    private async Task BrowseAsync(TextBox field, Words title)
     {
         IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = title,
+            Title = title.Shown,
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(folder),
         });
         if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
@@ -685,15 +698,16 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private static string TitleOf(DatabaseKind kind, string written) => kind switch
     {
         DatabaseKind.Sqlite => Path.GetFileName(new SqliteConnectionStringBuilder(written).DataSource),
-        DatabaseKind.Postgres or DatabaseKind.Redshift => $"{new NpgsqlConnectionStringBuilder(written).Database} at {new NpgsqlConnectionStringBuilder(written).Host}",
-        DatabaseKind.SqlServer => $"{new SqlConnectionStringBuilder(written).InitialCatalog} at {new SqlConnectionStringBuilder(written).DataSource}",
-        DatabaseKind.MySql => $"{new MySqlConnectionStringBuilder(written).Database} at {new MySqlConnectionStringBuilder(written).Server}",
-        DatabaseKind.DuckDb => DatabaseKinds.FileOf(kind, written) is { Length: > 0 } file ? Path.GetFileName(file) : "DuckDB in memory",
-        DatabaseKind.ClickHouse => $"{DatabaseKinds.Value(written, "Database") ?? "default"} at {DatabaseKinds.Endpoint(kind, written).Host}",
-        DatabaseKind.DynamoDb => $"DynamoDB at {(DatabaseKinds.Value(written, "ServiceURL") is not null ? DatabaseKinds.Endpoint(kind, written).Host : DatabaseKinds.Value(written, "Region") ?? "us-east-1")}",
+        DatabaseKind.Postgres or DatabaseKind.Redshift => DatabaseWords.NamedAt(new NpgsqlConnectionStringBuilder(written).Database ?? string.Empty, new NpgsqlConnectionStringBuilder(written).Host ?? string.Empty).Shown,
+        DatabaseKind.SqlServer => DatabaseWords.NamedAt(new SqlConnectionStringBuilder(written).InitialCatalog ?? string.Empty, new SqlConnectionStringBuilder(written).DataSource ?? string.Empty).Shown,
+        DatabaseKind.MySql => DatabaseWords.NamedAt(new MySqlConnectionStringBuilder(written).Database ?? string.Empty, new MySqlConnectionStringBuilder(written).Server ?? string.Empty).Shown,
+        DatabaseKind.DuckDb => DatabaseKinds.FileOf(kind, written) is { Length: > 0 } file ? Path.GetFileName(file) : DatabaseWords.DuckDbInMemory.Shown,
+        DatabaseKind.ClickHouse => DatabaseWords.NamedAt(DatabaseKinds.Value(written, "Database") ?? Words.Verbatim("default"), DatabaseKinds.Endpoint(kind, written).Host).Shown,
+        DatabaseKind.DynamoDb => DatabaseWords.DynamoAt(DatabaseKinds.Value(written, "ServiceURL") is not null ? DatabaseKinds.Endpoint(kind, written).Host
+            : DatabaseKinds.Value(written, "Region") ?? Words.Verbatim("us-east-1")).Shown,
         DatabaseKind.MongoDb or DatabaseKind.CosmosDb or DatabaseKind.Redis or DatabaseKind.Cassandra =>
-            $"{new DatabaseSource(string.Empty, kind, string.Empty) { ConnectionString = written }.Database} at {DatabaseKinds.Endpoint(kind, written).Host}",
-        _ => $"{DatabaseKinds.Value(written, "db")} at {DatabaseKinds.Value(written, "account")}",
+            DatabaseWords.NamedAt(new DatabaseSource(string.Empty, kind, string.Empty) { ConnectionString = written }.Database, DatabaseKinds.Endpoint(kind, written).Host).Shown,
+        _ => DatabaseWords.NamedAt(DatabaseKinds.Value(written, "db") ?? string.Empty, DatabaseKinds.Value(written, "account") ?? string.Empty).Shown,
     };
 
     /// <summary>Whether the kind's connection may go through an SSH tunnel: a server reached at a host and port, but
@@ -713,24 +727,24 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         }
         if (kind == DatabaseKind.Snowflake && string.IsNullOrWhiteSpace(host.Text))
         {
-            throw new ArgumentException("Enter the account");
+            throw new RefusedException(DatabaseWords.EnterAccount);
         }
         if (kind == DatabaseKind.CosmosDb && !Uri.TryCreate(host.Text?.Trim(), UriKind.Absolute, out _))
         {
-            throw new ArgumentException("Enter the account's endpoint, as https://myaccount.documents.azure.com:443/");
+            throw new RefusedException(DatabaseWords.EnterEndpoint);
         }
         if (!DatabaseKinds.SpeaksSql(kind) && kind != DatabaseKind.DynamoDb && string.IsNullOrWhiteSpace(host.Text))
         {
-            throw new ArgumentException("Enter the host");
+            throw new RefusedException(DatabaseWords.EnterHost);
         }
         if (!DatabaseKinds.IsFile(kind) && kind != DatabaseKind.Snowflake && DatabaseKinds.SpeaksSql(kind)
             && (string.IsNullOrWhiteSpace(host.Text) || string.IsNullOrWhiteSpace(database.Text)))
         {
-            throw new ArgumentException("Enter the host and database name");
+            throw new RefusedException(DatabaseWords.EnterHostAndDatabase);
         }
         if (port.Value is not { } value || value != decimal.Truncate(value) || value is < 1 or > 65535)
         {
-            throw new ArgumentException("Enter a whole port number between 1 and 65535");
+            throw new RefusedException(DatabaseWords.EnterPort);
         }
         int number = decimal.ToInt32(value);
         string baseline = initial?.Kind == kind ? initial.ConnectionString : string.Empty;

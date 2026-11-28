@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Passenger.App.Tables;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
@@ -13,9 +14,6 @@ namespace Passenger.App.Database;
 /// Import closes with the choice made (<see cref="ImportChoice"/>).</summary>
 public sealed class DatabaseImportDialog : IdeWindow
 {
-    /// <summary>The choice of a table to make, first among the tables offered.</summary>
-    public const string NewTable = "A new table";
-
     /// <summary>How many of the file's rows it reads to show them and propose a new table's types.</summary>
     public const int Previewed = 100;
 
@@ -25,9 +23,12 @@ public sealed class DatabaseImportDialog : IdeWindow
     private readonly IReadOnlyList<DatabaseTable> tables;
     private readonly Func<DatabaseTable, CancellationToken, Task<DatabaseSchema>> columnsOf;
     private readonly TextBox file = new() { Name = "ImportFile" };
-    private readonly FormDropDown format = new() { Name = "ImportFormat", ItemsSource = new[] { "CSV", "JSON" }, SelectedIndex = 0 };
-    private readonly FormDropDown separator = new() { Name = "ImportSeparator", ItemsSource = DatabaseExportDialog.Separators.Select(s => s.Title).ToArray(), SelectedIndex = 0 };
-    private readonly CheckBox header = new() { Name = "ImportHeader", Content = "First row names the columns", IsChecked = true };
+    private readonly FormDropDown format = new() { Name = "ImportFormat", ItemsSource = DatabaseExportDialog.Choices([DatabaseWords.CsvFormat, DatabaseWords.JsonFormat]), SelectedIndex = 0 };
+    private readonly FormDropDown separator = new()
+    {
+        Name = "ImportSeparator", ItemsSource = DatabaseExportDialog.Choices(DatabaseExportDialog.Separators.Select(s => s.Title)), SelectedIndex = 0,
+    };
+    private readonly CheckBox header = new() { Name = "ImportHeader", [ShownWords.ContentProperty] = DatabaseWords.FirstRowNames, IsChecked = true };
     private readonly FormDropDown into = new() { Name = "ImportInto" };
     private readonly TextBox name = new() { Name = "ImportTableName" };
     private readonly ImportColumnsTable columns = new() { Name = "ImportColumns" };
@@ -61,22 +62,20 @@ public sealed class DatabaseImportDialog : IdeWindow
         this.schema = schema;
         this.tables = tables;
         this.columnsOf = columnsOf;
-        Title = "Import Data";
+        this[ShownWords.TitleProperty] = DatabaseWords.ImportDataTitle;
         Width = DialogWidths.Wide;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FormRows.Scope(this);
         problem.Classes.Add(StyleClasses.Error);
-        into.ItemsSource = (string[])[NewTable, .. tables.Select(t => t.ToString())];
+        into.ItemsSource = (object[])[.. DatabaseExportDialog.Choices([DatabaseWords.NewTableChoice]), .. tables.Select(t => t.ToString())];
         into.SelectedIndex = chosen is null ? 0 : Math.Max(0, tables.ToList().IndexOf(chosen) + 1);
-        separatorRow = FormRows.Of("Separator", separator);
+        separatorRow = FormRows.Of(DatabaseWords.SeparatorLabel, separator);
         headerRow = FormRows.Of(null, header);
-        nameRow = FormRows.Of("Table name", name);
-        holds.Text = "An empty field of a CSV is NULL and \"\" empty text; JSON's null is NULL. A binary column takes Base64 or 0x-hex; "
-            + "dates and times are read as ISO 8601 (2024-05-01 13:45:00). The rows are written in one transaction: the first the database refuses stops "
-            + "the import, and nothing is written.";
-        Button import = DialogFooter.Default("Import");
+        nameRow = FormRows.Of(DatabaseWords.TableNameLabel, name);
+        ShownWords.Set(holds, TextBlock.TextProperty, DatabaseWords.ImportHolds);
+        Button import = DialogFooter.Default(DatabaseWords.ImportButton);
         import.Name = "ImportConfirm";
         import.Click += (_, _) => Import();
         file.LostFocus += (_, _) => Reread(fromName: false);
@@ -98,19 +97,19 @@ public sealed class DatabaseImportDialog : IdeWindow
             Spacing = FormRows.Between,
             Children =
             {
-                FormRows.Of("File", BrowseRow.Of(file, BrowseAsync)),
-                FormRows.Of("Format", format),
+                FormRows.Of(DatabaseWords.FileLabel, BrowseRow.Of(file, BrowseAsync)),
+                FormRows.Of(DatabaseWords.FormatLabel, format),
                 separatorRow,
                 headerRow,
-                FormRows.Of("Into", into),
+                FormRows.Of(DatabaseWords.IntoLabel, into),
                 nameRow,
-                FormRows.Of("Columns", columns, top: true),
-                FormRows.Of("First rows", new Border { Classes = { StyleClasses.Framed }, Child = preview }, [holds], top: true),
+                FormRows.Of(DatabaseWords.ColumnsLabel, columns, top: true),
+                FormRows.Of(DatabaseWords.FirstRowsLabel, new Border { Classes = { StyleClasses.Framed }, Child = preview }, [holds], top: true),
             },
         };
-        TextBlock about = MutedText.Wrapped("Reads the rows of a CSV or JSON file into a new table or one of this database's, matching columns by name.");
-        Content = DialogFooter.Headed("Import Data", about, fields, DialogFooter.OkCancel(import, () => Close(null), problem));
-        columns.Say("Choose a file to read its columns");
+        TextBlock about = MutedText.Wrapped(DatabaseWords.ImportAbout);
+        Content = DialogFooter.Headed(DatabaseWords.ImportDataTitle, about, fields, DialogFooter.OkCancel(import, () => Close(null), problem));
+        columns.Say(DatabaseWords.ChooseFileForColumns);
         Follow();
         IdeErrors.Observe(TargetAsync());
     }
@@ -183,7 +182,7 @@ public sealed class DatabaseImportDialog : IdeWindow
         reading?.Cancel();
         CancellationTokenSource now = reading = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
         fileReading = true;
-        columns.Say("Reading the file…");
+        columns.Say(DatabaseWords.ReadingFile);
         try
         {
             if (fromName)
@@ -207,7 +206,7 @@ public sealed class DatabaseImportDialog : IdeWindow
                 return;
             }
             read = first;
-            problem.Text = string.Empty;
+            ShownWords.Set(problem, TextBlock.TextProperty, null);
             preview.Table = new TextRows(first.Columns, first.Rows);
             Fill();
         }
@@ -219,7 +218,7 @@ public sealed class DatabaseImportDialog : IdeWindow
             {
                 read = null;
                 preview.Table = null;
-                columns.Say(Containers.ContainerSecrets.InSaid(unread.Message));
+                columns.Say(Words.Verbatim(Containers.ContainerSecrets.InSaid(unread.Message)));
             }
         }
         finally
@@ -260,7 +259,7 @@ public sealed class DatabaseImportDialog : IdeWindow
                 {
                     return;
                 }
-                problem.Text = Containers.ContainerSecrets.InSaid(unread.Message);
+                ShownWords.Set(problem, TextBlock.TextProperty, DatabaseController.Failure(unread, null));
             }
             finally
             {
@@ -292,15 +291,15 @@ public sealed class DatabaseImportDialog : IdeWindow
     }
 
     /// <summary>Import: the dialog closed with the choice made; null once closed, else why not, said in it.</summary>
-    public string? Import()
+    public Words? Import()
     {
-        string? why = (File.Trim().Length == 0 ? Refusals.NoImportFile
+        Words? why = File.Trim().Length == 0 ? Refusals.NoImportFile
             : read is null || !IsNew && target?.Table != tables[into.SelectedIndex - 1] ? Refusals.ImportNotRead
             : IsNew && string.IsNullOrWhiteSpace(name.Text) ? Refusals.NoNewTableNamed
-            : columns.Columns.All(c => c.Into is null) ? Refusals.NoColumnImported : null)?.Shown;
+            : columns.Columns.All(c => c.Into is null) ? Refusals.NoColumnImported : null;
         if (why is not null)
         {
-            problem.Text = why;
+            ShownWords.Set(problem, TextBlock.TextProperty, why);
             return why;
         }
         DatabaseTable table = IsNew ? new DatabaseTable(schema, name.Text!.Trim()) : tables[into.SelectedIndex - 1];
@@ -314,8 +313,8 @@ public sealed class DatabaseImportDialog : IdeWindow
     {
         IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Import Data",
-            FileTypeFilter = [new FilePickerFileType("CSV and JSON files") { Patterns = ["*.csv", "*.tsv", "*.txt", "*.json", "*.jsonl", "*.ndjson"] }],
+            Title = DatabaseWords.ImportDataTitle.Shown,
+            FileTypeFilter = [new FilePickerFileType(DatabaseWords.CsvAndJsonFiles.Shown) { Patterns = ["*.csv", "*.tsv", "*.txt", "*.json", "*.jsonl", "*.ndjson"] }],
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(folder),
         });
         if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)

@@ -586,7 +586,7 @@ public sealed class DatabaseTests
                 Explorer(window).Choose(Explorer(window).Rows.First(r => r.Kind == DatabaseNodeKind.Group && r.Title == "Tables"));
                 Ui.ChooseFromMenu(tree, "Import Data…");
                 dialog = Dialog<DatabaseImportDialog>(window);
-                Assert.Equal(DatabaseImportDialog.NewTable, Field<ComboBox>(dialog, "ImportInto").SelectedItem);
+                Assert.Equal(DatabaseWords.NewTableChoice.English, Ui.WordsOf(Assert.IsType<ComboBoxItem>(Field<ComboBox>(dialog, "ImportInto").SelectedItem)));
                 dialog.File = Path.Combine(imports, "stock.json");
                 Ui.WaitFor(() => !dialog.IsReading && dialog.Columns.Count == 6, () => dialog.Problem);
                 Assert.Equal("stock", Field<TextBox>(dialog, "ImportTableName").Text);

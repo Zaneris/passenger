@@ -60,15 +60,15 @@ internal static class CloudSignIns
     };
 
     /// <summary>Why a kind takes no sign-in of a kind, in its own words.</summary>
-    public static string WhyNot(CloudSignInKind sign, DatabaseKind kind) =>
-        (sign == CloudSignInKind.AzureEntra ? Refusals.NoEntraSignIn(DatabaseKinds.Title(kind)) : Refusals.NoCloudSignIn(DatabaseKinds.Title(kind))).Shown;
+    public static Words WhyNot(CloudSignInKind sign, DatabaseKind kind) =>
+        sign == CloudSignInKind.AzureEntra ? Refusals.NoEntraSignIn(DatabaseKinds.Title(kind)) : Refusals.NoCloudSignIn(DatabaseKinds.Title(kind));
 
     /// <summary>The connection's string with what its sign-in gives laid over it, and SQL Server's Entra ID token apart.</summary>
     public static async Task<SignedIn> SignedInAsync(DatabaseKind kind, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
         if (!Signs(signIn.Kind, kind))
         {
-            throw new InvalidOperationException(WhyNot(signIn.Kind, kind));
+            throw new RefusedException(WhyNot(signIn.Kind, kind));
         }
         if (signIn.Kind == CloudSignInKind.AzureEntra)
         {

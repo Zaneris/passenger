@@ -219,5 +219,5 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/Godot/{GodotGame,GodotVariant,GodotSceneValues,GodotEditorLink,GodotMessages,GodotEngineApis,GodotAgent.Script,GodotAddonFiles}.cs]
 dotnet_diagnostic.PSG0016.severity = warning
 
-[src/Passenger.App/{Database/PendingEdits.cs,Database/DatabaseTableTab.cs,Database/DatabaseController.cs,Database/DatabaseExplorer.cs,Database/DatabaseDiscovery.cs,Database/SqlConsole.cs,MainWindow.Database.cs}]
+[src/Passenger.App/{Database/PendingEdits.cs,Database/DatabaseTableTab.cs,Database/DatabaseController.cs,Database/DatabaseExplorer.cs,Database/DatabaseDiscovery.cs,Database/SqlConsole.cs,Database/DatabaseConnectionDialog.cs,Database/DatabaseSsl.cs,Database/DatabaseExportDialog.cs,Database/DatabaseImportDialog.cs,Database/ImportColumnsTable.cs,Database/SchemaCompareDialog.cs,Database/SchemaDiagram.cs,MainWindow.Database.cs}]
 dotnet_diagnostic.PSG0012.severity = warning

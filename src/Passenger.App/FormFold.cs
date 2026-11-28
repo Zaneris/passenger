@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -34,6 +36,13 @@ public sealed class FormFold
     {
         get => title.Text ?? string.Empty;
         set => title.Text = value;
+    }
+
+    /// <summary>What the link says, in the person's language, said again as the language changes.</summary>
+    public Words? Said
+    {
+        get => ShownWords.Of(title, TextBlock.TextProperty);
+        set => ShownWords.Set(title, TextBlock.TextProperty, value);
     }
 
     public bool IsOpen

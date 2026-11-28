@@ -972,4 +972,616 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Only the first {count, number, integer} keys are listed: SCAN in a console reads the rest</value>
     <comment>A note of DB Deck's tree under a Redis database with more keys than it lists; SCAN is Redis's own command.</comment>
   </data>
+  <data name="ConnectionNamePlaceholder" xml:space="preserve">
+    <value>Local shop</value>
+    <comment>The connection dialog's name box, its example placeholder: a name a person might give a local database.</comment>
+  </data>
+  <data name="WindowsAuthentication" xml:space="preserve">
+    <value>Windows authentication</value>
+    <comment>The connection dialog's check box: SQL Server signs in as the Windows user.</comment>
+  </data>
+  <data name="ReadAndWrite" xml:space="preserve">
+    <value>Read and write</value>
+    <comment>The connection dialog's access choice: anything may change the database.</comment>
+  </data>
+  <data name="ReadOnlyAccess" xml:space="preserve">
+    <value>Read-only</value>
+    <comment>The connection dialog's access choice: nothing may change the database.</comment>
+  </data>
+  <data name="ProductionAccess" xml:space="preserve">
+    <value>Production: asks before a change</value>
+    <comment>The connection dialog's access choice: a change asks the person first.</comment>
+  </data>
+  <data name="OptionalOverrides" xml:space="preserve">
+    <value>Optional: overrides the fields above</value>
+    <comment>The connection dialog's connection string box, its placeholder.</comment>
+  </data>
+  <data name="PemToVerify" xml:space="preserve">
+    <value>A PEM file, to verify by</value>
+    <comment>The connection dialog's SSL certificate authority box, its placeholder.</comment>
+  </data>
+  <data name="OptionalClientCertificate" xml:space="preserve">
+    <value>Optional: a PEM file the server asks for</value>
+    <comment>The connection dialog's SSL client certificate box, its placeholder.</comment>
+  </data>
+  <data name="KeyPemFile" xml:space="preserve">
+    <value>Its key's PEM file</value>
+    <comment>The connection dialog's SSL client key box, its placeholder.</comment>
+  </data>
+  <data name="WhereKeyEncrypted" xml:space="preserve">
+    <value>Where its key is encrypted</value>
+    <comment>The connection dialog's SSL key password box, its placeholder.</comment>
+  </data>
+  <data name="ThroughSshTunnel" xml:space="preserve">
+    <value>Through an SSH tunnel</value>
+    <comment>The connection dialog's check box: the connection goes through an SSH tunnel.</comment>
+  </data>
+  <data name="SshHostPlaceholder" xml:space="preserve">
+    <value>bastion.example.com, or a Host ~/.ssh/config names</value>
+    <comment>The connection dialog's SSH host box, its placeholder; ~/.ssh/config is the file's own name.</comment>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Optional</value>
+    <comment>The connection dialog's SSH key file box, its placeholder.</comment>
+  </data>
+  <data name="ProfileRegion" xml:space="preserve">
+    <value>The one the host names, else the profile's</value>
+    <comment>The connection dialog's AWS region box, its placeholder.</comment>
+  </data>
+  <data name="SecretNameOrArn" xml:space="preserve">
+    <value>Its name or ARN</value>
+    <comment>The connection dialog's AWS Secrets Manager secret box, its placeholder.</comment>
+  </data>
+  <data name="ClusterPlaceholder" xml:space="preserve">
+    <value>The host's; a serverless workgroup as workgroup/NAME</value>
+    <comment>The connection dialog's Redshift cluster box, its placeholder; workgroup/NAME is written as is.</comment>
+  </data>
+  <data name="SignInButton" xml:space="preserve">
+    <value>Sign In…</value>
+    <comment>The connection dialog's button signing an account in to Microsoft Entra ID.</comment>
+  </data>
+  <data name="AccountsOwnTenant" xml:space="preserve">
+    <value>The account's own</value>
+    <comment>The connection dialog's Entra ID tenant box, its placeholder.</comment>
+  </data>
+  <data name="SslFold" xml:space="preserve">
+    <value>SSL</value>
+    <comment>The connection dialog's fold of SSL settings.</comment>
+  </data>
+  <data name="CloudSignInFold" xml:space="preserve">
+    <value>Cloud sign-in</value>
+    <comment>The connection dialog's fold of AWS and Entra ID sign-ins.</comment>
+  </data>
+  <data name="SshTunnelFold" xml:space="preserve">
+    <value>SSH tunnel</value>
+    <comment>The connection dialog's fold of SSH tunnel settings.</comment>
+  </data>
+  <data name="ConnectionStringFold" xml:space="preserve">
+    <value>Connection string</value>
+    <comment>The connection dialog's fold of the connection string, and its label.</comment>
+  </data>
+  <data name="AddConnectionTitle" xml:space="preserve">
+    <value>Add Database Connection</value>
+    <comment>The connection dialog's title, making one.</comment>
+  </data>
+  <data name="ConnectionSettingsTitle" xml:space="preserve">
+    <value>Database Connection Settings</value>
+    <comment>The connection dialog's title on a connection the folder's files name.</comment>
+  </data>
+  <data name="EditConnectionTitle" xml:space="preserve">
+    <value>Edit Database Connection</value>
+    <comment>The connection dialog's title, editing one made by hand.</comment>
+  </data>
+  <data name="ProviderLabel" xml:space="preserve">
+    <value>Provider</value>
+    <comment>The connection dialog's label: the kind of database.</comment>
+  </data>
+  <data name="HostLabel" xml:space="preserve">
+    <value>Host</value>
+    <comment>The connection dialog's label: the server's host.</comment>
+  </data>
+  <data name="AccountLabel" xml:space="preserve">
+    <value>Account</value>
+    <comment>The connection dialog's label: a Snowflake account's name, or the Entra ID account.</comment>
+  </data>
+  <data name="EndpointLabel" xml:space="preserve">
+    <value>Endpoint</value>
+    <comment>The connection dialog's label: Cosmos DB's or DynamoDB's endpoint.</comment>
+  </data>
+  <data name="PortLabel" xml:space="preserve">
+    <value>Port</value>
+    <comment>The connection dialog's label: the server's port.</comment>
+  </data>
+  <data name="UserLabel" xml:space="preserve">
+    <value>User</value>
+    <comment>The connection dialog's label: the user signing in.</comment>
+  </data>
+  <data name="ProfileOrAccessKeyLabel" xml:space="preserve">
+    <value>Profile or access key</value>
+    <comment>The connection dialog's label: DynamoDB's AWS profile or access key.</comment>
+  </data>
+  <data name="PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+    <comment>The connection dialog's label: the user's password.</comment>
+  </data>
+  <data name="KeyLabel" xml:space="preserve">
+    <value>Key</value>
+    <comment>The connection dialog's label: Cosmos DB's account key.</comment>
+  </data>
+  <data name="SecretKeyLabel" xml:space="preserve">
+    <value>Secret key</value>
+    <comment>The connection dialog's label: DynamoDB's secret access key.</comment>
+  </data>
+  <data name="DatabaseLabel" xml:space="preserve">
+    <value>Database</value>
+    <comment>The connection dialog's label: the database's name.</comment>
+  </data>
+  <data name="DatabaseFileLabel" xml:space="preserve">
+    <value>Database file</value>
+    <comment>The connection dialog's label: a SQLite or DuckDB file.</comment>
+  </data>
+  <data name="RegionLabel" xml:space="preserve">
+    <value>Region</value>
+    <comment>The connection dialog's label: an AWS region.</comment>
+  </data>
+  <data name="KeyspaceLabel" xml:space="preserve">
+    <value>Keyspace</value>
+    <comment>The connection dialog's label: Cassandra's keyspace.</comment>
+  </data>
+  <data name="AccessLabel" xml:space="preserve">
+    <value>Access</value>
+    <comment>The connection dialog's label: read and write, read-only or production.</comment>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>Mode</value>
+    <comment>The connection dialog's label: how SSL is used.</comment>
+  </data>
+  <data name="CertificateAuthorityLabel" xml:space="preserve">
+    <value>Certificate authority</value>
+    <comment>The connection dialog's label: the certificate SSL verifies the server by.</comment>
+  </data>
+  <data name="ServerCertificateLabel" xml:space="preserve">
+    <value>Server certificate</value>
+    <comment>The connection dialog's label: SQL Server's own certificate SSL verifies it by.</comment>
+  </data>
+  <data name="ClientCertificateLabel" xml:space="preserve">
+    <value>Client certificate</value>
+    <comment>The connection dialog's label: the certificate the client gives the server.</comment>
+  </data>
+  <data name="ClientKeyLabel" xml:space="preserve">
+    <value>Client key</value>
+    <comment>The connection dialog's label: the client certificate's key.</comment>
+  </data>
+  <data name="KeyPasswordLabel" xml:space="preserve">
+    <value>Key password</value>
+    <comment>The connection dialog's label: the client key's password.</comment>
+  </data>
+  <data name="CertificatePicker" xml:space="preserve">
+    <value>Certificate</value>
+    <comment>The title of the file picker of an SSL certificate authority.</comment>
+  </data>
+  <data name="ClientCertificatePicker" xml:space="preserve">
+    <value>Client Certificate</value>
+    <comment>The title of the file picker of an SSL client certificate.</comment>
+  </data>
+  <data name="ClientKeyPicker" xml:space="preserve">
+    <value>Client Key</value>
+    <comment>The title of the file picker of an SSL client key.</comment>
+  </data>
+  <data name="SshKeyPicker" xml:space="preserve">
+    <value>SSH Private Key</value>
+    <comment>The title of the file picker of an SSH private key.</comment>
+  </data>
+  <data name="SignInWithLabel" xml:space="preserve">
+    <value>Sign in with</value>
+    <comment>The connection dialog's label: the cloud sign-in.</comment>
+  </data>
+  <data name="AwsProfileLabel" xml:space="preserve">
+    <value>AWS profile</value>
+    <comment>The connection dialog's label: the AWS profile signing in.</comment>
+  </data>
+  <data name="SecretLabel" xml:space="preserve">
+    <value>Secret</value>
+    <comment>The connection dialog's label: the AWS Secrets Manager secret.</comment>
+  </data>
+  <data name="ClusterLabel" xml:space="preserve">
+    <value>Cluster or workgroup</value>
+    <comment>The connection dialog's label: Redshift's cluster or serverless workgroup.</comment>
+  </data>
+  <data name="ServerLabel" xml:space="preserve">
+    <value>Server</value>
+    <comment>The connection dialog's label: an Azure server the Entra ID account reaches.</comment>
+  </data>
+  <data name="TenantLabel" xml:space="preserve">
+    <value>Tenant</value>
+    <comment>The connection dialog's label: the Entra ID tenant.</comment>
+  </data>
+  <data name="AwsSignInNote" xml:space="preserve">
+    <value>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</value>
+    <comment>The connection dialog's note under the AWS sign-in.</comment>
+  </data>
+  <data name="EntraSignInNote" xml:space="preserve">
+    <value>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</value>
+    <comment>The connection dialog's note under the Entra ID sign-in.</comment>
+  </data>
+  <data name="SshHostLabel" xml:space="preserve">
+    <value>SSH host</value>
+    <comment>The connection dialog's label: the SSH tunnel's host.</comment>
+  </data>
+  <data name="SshPortLabel" xml:space="preserve">
+    <value>SSH port</value>
+    <comment>The connection dialog's label: the SSH tunnel's port.</comment>
+  </data>
+  <data name="SshUserLabel" xml:space="preserve">
+    <value>SSH user</value>
+    <comment>The connection dialog's label: the SSH tunnel's user.</comment>
+  </data>
+  <data name="SshKeyFileLabel" xml:space="preserve">
+    <value>SSH key file</value>
+    <comment>The connection dialog's label: the SSH private key's file.</comment>
+  </data>
+  <data name="SshSecretLabel" xml:space="preserve">
+    <value>Password or key passphrase</value>
+    <comment>The connection dialog's label: the SSH password, or the key's passphrase.</comment>
+  </data>
+  <data name="SshNote" xml:space="preserve">
+    <value>A host ~/.ssh/config names takes its HostName, Port, User, IdentityFile and ProxyJump; an empty port or user is its, else 22 and your own name. The agent's keys are tried first, and a host key ssh knows is trusted.</value>
+    <comment>The connection dialog's note under the SSH tunnel; HostName, Port, User, IdentityFile and ProxyJump are ssh's own keywords.</comment>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>Connect</value>
+    <comment>The connection dialog's button making a connection.</comment>
+  </data>
+  <data name="SaveAndConnect" xml:space="preserve">
+    <value>Save and Connect</value>
+    <comment>The connection dialog's button saving an edited connection.</comment>
+  </data>
+  <data name="ChooseSqliteFile" xml:space="preserve">
+    <value>Choose an existing SQLite database file</value>
+    <comment>Why the connection dialog cannot make a SQLite connection with no file.</comment>
+  </data>
+  <data name="OpeningTunnel" xml:space="preserve">
+    <value>Opening the SSH tunnel through {host}…</value>
+    <comment>The connection dialog while its SSH tunnel opens.</comment>
+  </data>
+  <data name="HostKeyChanged" xml:space="preserve">
+    <value>{place} now gives a {kind} host key whose fingerprint is {fingerprint}, not the key trusted or known for it. Trust the new key only if the server's administrator says it changed.</value>
+    <comment>The question as an SSH host gives another key than the one trusted; {kind} is the key's type (ED25519).</comment>
+  </data>
+  <data name="HostKeyNew" xml:space="preserve">
+    <value>{place} gives its {kind} host key, whose fingerprint is {fingerprint}. Trust it for this connection? Compare it with the fingerprint the server's administrator gives first.</value>
+    <comment>The question as an SSH host gives a key no one trusted yet; {kind} is the key's type (ED25519).</comment>
+  </data>
+  <data name="TrustHostKey" xml:space="preserve">
+    <value>Trust SSH Host Key</value>
+    <comment>The title of the question of an SSH host's key.</comment>
+  </data>
+  <data name="Trust" xml:space="preserve">
+    <value>Trust</value>
+    <comment>The answer that trusts an SSH host's key.</comment>
+  </data>
+  <data name="FoundOnlyAbout" xml:space="preserve">
+    <value>{where}: its server and sign-in come from there. Its access, SSL, cloud sign-in and tunnel are kept for this folder.</value>
+    <comment>The connection dialog on a connection the folder's files name; {where} says where it was found (Found in appsettings.json).</comment>
+  </data>
+  <data name="KeptInStore" xml:space="preserve">
+    <value>A connection is kept for this folder; its passwords are kept in the system's credential store, never in a file.</value>
+    <comment>The connection dialog's note where the system has a credential store.</comment>
+  </data>
+  <data name="KeptForSession" xml:space="preserve">
+    <value>A connection is kept for this folder; its passwords are kept for this session alone, never in a file: this system has no credential store Passenger reaches.</value>
+    <comment>The connection dialog's note where the system has no credential store.</comment>
+  </data>
+  <data name="Unchanged" xml:space="preserve">
+    <value>Unchanged</value>
+    <comment>A secret's box in the connection dialog where one is kept: left empty, it stays.</comment>
+  </data>
+  <data name="AccountsName" xml:space="preserve">
+    <value>The account's name</value>
+    <comment>The connection dialog's user box with Entra ID, its placeholder.</comment>
+  </data>
+  <data name="SignInToList" xml:space="preserve">
+    <value>Sign in to list the servers your subscriptions hold.</value>
+    <comment>The connection dialog's Entra ID sign-in with no account signed in.</comment>
+  </data>
+  <data name="ListingServers" xml:space="preserve">
+    <value>Listing the servers your subscriptions hold…</value>
+    <comment>The connection dialog's Entra ID sign-in while its servers are listed.</comment>
+  </data>
+  <data name="SignInOnPage" xml:space="preserve">
+    <value>Sign in on the page your browser opened…</value>
+    <comment>The connection dialog's Entra ID sign-in while the person signs in in the browser.</comment>
+  </data>
+  <data name="SecretNameOrArnNeeded" xml:space="preserve">
+    <value>Enter the secret's name or ARN</value>
+    <comment>Why the connection dialog cannot sign in with an AWS secret named by nothing.</comment>
+  </data>
+  <data name="SnowflakePlaceholder" xml:space="preserve">
+    <value>xy12345.eu-west-1</value>
+    <comment>The connection dialog's account box for Snowflake, its example placeholder.</comment>
+  </data>
+  <data name="DynamoPlaceholder" xml:space="preserve">
+    <value>AWS's own, or http://localhost:8000</value>
+    <comment>The connection dialog's endpoint box for DynamoDB, its placeholder.</comment>
+  </data>
+  <data name="DuckDbFilePlaceholder" xml:space="preserve">
+    <value>A path from the open folder, or none for its files in memory</value>
+    <comment>The connection dialog's file box for DuckDB, its placeholder.</comment>
+  </data>
+  <data name="SqliteFilePlaceholder" xml:space="preserve">
+    <value>Full path, or a path relative to the open folder</value>
+    <comment>The connection dialog's file box for SQLite, its placeholder.</comment>
+  </data>
+  <data name="DatabasePlaceholder" xml:space="preserve">
+    <value>shop</value>
+    <comment>The connection dialog's database box, its example placeholder: a database's name.</comment>
+  </data>
+  <data name="PasswordAbove" xml:space="preserve">
+    <value>The password above</value>
+    <comment>The connection dialog's sign-in choice: the password given above.</comment>
+  </data>
+  <data name="AwsIam" xml:space="preserve">
+    <value>AWS IAM authentication</value>
+    <comment>The connection dialog's sign-in choice: an IAM token.</comment>
+  </data>
+  <data name="AwsSecretChoice" xml:space="preserve">
+    <value>AWS Secrets Manager secret</value>
+    <comment>The connection dialog's sign-in choice: a Secrets Manager secret's user and password.</comment>
+  </data>
+  <data name="EntraChoice" xml:space="preserve">
+    <value>Microsoft Entra ID</value>
+    <comment>The connection dialog's sign-in choice: a Microsoft Entra ID token.</comment>
+  </data>
+  <data name="OnlyAccount" xml:space="preserve">
+    <value>The one signed in</value>
+    <comment>The connection dialog's Entra ID account choice: the one signed in, where there is one.</comment>
+  </data>
+  <data name="ServerAbove" xml:space="preserve">
+    <value>The host above</value>
+    <comment>The connection dialog's Azure server choice: the host given above.</comment>
+  </data>
+  <data name="EnvironmentProfile" xml:space="preserve">
+    <value>The environment's, else the default</value>
+    <comment>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</comment>
+  </data>
+  <data name="NamedAt" xml:space="preserve">
+    <value>{database} at {host}</value>
+    <comment>A connection's name where none is given: its database and host.</comment>
+  </data>
+  <data name="DuckDbInMemory" xml:space="preserve">
+    <value>DuckDB in memory</value>
+    <comment>A DuckDB connection's name where none is given and it names no file.</comment>
+  </data>
+  <data name="DynamoAt" xml:space="preserve">
+    <value>DynamoDB at {where}</value>
+    <comment>A DynamoDB connection's name where none is given: its endpoint's host or region.</comment>
+  </data>
+  <data name="EnterAccount" xml:space="preserve">
+    <value>Enter the account</value>
+    <comment>Why the connection dialog cannot make a Snowflake connection with no account.</comment>
+  </data>
+  <data name="EnterEndpoint" xml:space="preserve">
+    <value>Enter the account's endpoint, as https://myaccount.documents.azure.com:443/</value>
+    <comment>Why the connection dialog cannot make a Cosmos DB connection with no endpoint.</comment>
+  </data>
+  <data name="EnterHost" xml:space="preserve">
+    <value>Enter the host</value>
+    <comment>Why the connection dialog cannot make a connection with no host.</comment>
+  </data>
+  <data name="EnterHostAndDatabase" xml:space="preserve">
+    <value>Enter the host and database name</value>
+    <comment>Why the connection dialog cannot make a SQL connection with no host or database.</comment>
+  </data>
+  <data name="EnterPort" xml:space="preserve">
+    <value>Enter a whole port number between 1 and 65535</value>
+    <comment>Why the connection dialog cannot make a connection with no port.</comment>
+  </data>
+  <data name="SslAsDriver" xml:space="preserve">
+    <value>As the driver does</value>
+    <comment>The connection dialog's SSL choice: as the database's driver does by default.</comment>
+  </data>
+  <data name="SslOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>The connection dialog's SSL choice: none.</comment>
+  </data>
+  <data name="SslRequired" xml:space="preserve">
+    <value>Required, not verified</value>
+    <comment>The connection dialog's SSL choice: required, its certificate not checked.</comment>
+  </data>
+  <data name="SslVerifyAuthority" xml:space="preserve">
+    <value>Verified: its certificate</value>
+    <comment>The connection dialog's SSL choice: its certificate checked.</comment>
+  </data>
+  <data name="SslVerifyHost" xml:space="preserve">
+    <value>Verified: its certificate and host name</value>
+    <comment>The connection dialog's SSL choice: its certificate and host name checked.</comment>
+  </data>
+  <data name="CsvFormat" xml:space="preserve">
+    <value>CSV</value>
+    <comment>A file format offered by Export and Import Data: comma-separated values.</comment>
+  </data>
+  <data name="JsonFormat" xml:space="preserve">
+    <value>JSON</value>
+    <comment>A file format offered by Export and Import Data.</comment>
+  </data>
+  <data name="SqlInsertsFormat" xml:space="preserve">
+    <value>SQL inserts</value>
+    <comment>The export dialog's format: an INSERT statement a row.</comment>
+  </data>
+  <data name="CommaSeparator" xml:space="preserve">
+    <value>Comma</value>
+    <comment>A CSV's separator offered by Export and Import Data: ,</comment>
+  </data>
+  <data name="SemicolonSeparator" xml:space="preserve">
+    <value>Semicolon</value>
+    <comment>A CSV's separator offered by Export and Import Data: ;</comment>
+  </data>
+  <data name="TabSeparator" xml:space="preserve">
+    <value>Tab</value>
+    <comment>A CSV's separator offered by Export and Import Data: the tab character.</comment>
+  </data>
+  <data name="VerticalBarSeparator" xml:space="preserve">
+    <value>Vertical bar</value>
+    <comment>A CSV's separator offered by Export and Import Data: |</comment>
+  </data>
+  <data name="FirstRowNames" xml:space="preserve">
+    <value>First row names the columns</value>
+    <comment>A check box of Export and Import Data: a CSV's first row holds its columns' names.</comment>
+  </data>
+  <data name="ExportDataTitle" xml:space="preserve">
+    <value>Export Data</value>
+    <comment>The export dialog's title, and its file picker's.</comment>
+  </data>
+  <data name="SeparatorLabel" xml:space="preserve">
+    <value>Separator</value>
+    <comment>Export and Import Data's label: a CSV's separator.</comment>
+  </data>
+  <data name="IntoTableLabel" xml:space="preserve">
+    <value>Into table</value>
+    <comment>The export dialog's label: the table SQL inserts write into.</comment>
+  </data>
+  <data name="ExportButton" xml:space="preserve">
+    <value>Export</value>
+    <comment>The export dialog's button writing the file.</comment>
+  </data>
+  <data name="FormatLabel" xml:space="preserve">
+    <value>Format</value>
+    <comment>Export and Import Data's label: the file's format.</comment>
+  </data>
+  <data name="FileLabel" xml:space="preserve">
+    <value>File</value>
+    <comment>Export and Import Data's label: the file.</comment>
+  </data>
+  <data name="CsvHolds" xml:space="preserve">
+    <value>UTF-8, a row a line as RFC 4180 has it, a field holding the separator, a quote or a line break quoted. NULL is an empty field and empty text ""; binary is Base64; dates and times are ISO 8601 (2024-05-01 13:45:00).</value>
+    <comment>The export dialog's note on a CSV: how it holds the rows' values.</comment>
+  </data>
+  <data name="JsonHolds" xml:space="preserve">
+    <value>UTF-8, an array of one object a row. NULL is null; numbers, true and false are JSON's own; a JSON column's value is itself; binary is Base64 text; dates and times are ISO 8601 text (2024-05-01T13:45:00).</value>
+    <comment>The export dialog's note on JSON: how it holds the rows' values; null, true and false are JSON's own words.</comment>
+  </data>
+  <data name="InsertsHold" xml:space="preserve">
+    <value>An INSERT a row in {kind}'s SQL, which its console runs. NULL stays NULL; text is quoted as it reads it; binary is its byte literal; dates and times are text it reads (2024-05-01 13:45:00).</value>
+    <comment>The export dialog's note on SQL inserts: how they hold the rows' values; {kind} is the database's kind (PostgreSQL).</comment>
+  </data>
+  <data name="ImportDataTitle" xml:space="preserve">
+    <value>Import Data</value>
+    <comment>The import dialog's title, and its file picker's.</comment>
+  </data>
+  <data name="NewTableChoice" xml:space="preserve">
+    <value>A new table</value>
+    <comment>The import dialog's choice of a table to make, first among the tables offered.</comment>
+  </data>
+  <data name="TableNameLabel" xml:space="preserve">
+    <value>Table name</value>
+    <comment>The import dialog's label: a new table's name.</comment>
+  </data>
+  <data name="ImportHolds" xml:space="preserve">
+    <value>An empty field of a CSV is NULL and "" empty text; JSON's null is NULL. A binary column takes Base64 or 0x-hex; dates and times are read as ISO 8601 (2024-05-01 13:45:00). The rows are written in one transaction: the first the database refuses stops the import, and nothing is written.</value>
+    <comment>The import dialog's note: how a file's text becomes values.</comment>
+  </data>
+  <data name="ImportButton" xml:space="preserve">
+    <value>Import</value>
+    <comment>The import dialog's button writing the rows.</comment>
+  </data>
+  <data name="IntoLabel" xml:space="preserve">
+    <value>Into</value>
+    <comment>The import dialog's label: the table the rows go into.</comment>
+  </data>
+  <data name="ColumnsLabel" xml:space="preserve">
+    <value>Columns</value>
+    <comment>The import dialog's label: the file's columns and the table's they go into.</comment>
+  </data>
+  <data name="FirstRowsLabel" xml:space="preserve">
+    <value>First rows</value>
+    <comment>The import dialog's label: the file's first rows as read.</comment>
+  </data>
+  <data name="ImportAbout" xml:space="preserve">
+    <value>Reads the rows of a CSV or JSON file into a new table or one of this database's, matching columns by name.</value>
+    <comment>The import dialog's words under its title.</comment>
+  </data>
+  <data name="ChooseFileForColumns" xml:space="preserve">
+    <value>Choose a file to read its columns</value>
+    <comment>The import dialog's columns before a file is chosen.</comment>
+  </data>
+  <data name="ReadingFile" xml:space="preserve">
+    <value>Reading the file…</value>
+    <comment>The import dialog's columns while the file is read.</comment>
+  </data>
+  <data name="CsvAndJsonFiles" xml:space="preserve">
+    <value>CSV and JSON files</value>
+    <comment>The import dialog's file picker's kind of file.</comment>
+  </data>
+  <data name="FileColumn" xml:space="preserve">
+    <value>File column</value>
+    <comment>The import dialog's columns table's column: the file's column.</comment>
+  </data>
+  <data name="TableColumn" xml:space="preserve">
+    <value>Table column</value>
+    <comment>The import dialog's columns table's column: the table's column it goes into.</comment>
+  </data>
+  <data name="TypeColumn" xml:space="preserve">
+    <value>Type</value>
+    <comment>The import dialog's columns table's column: a new table's column's type.</comment>
+  </data>
+  <data name="SkipColumn" xml:space="preserve">
+    <value>Skip</value>
+    <comment>The import dialog's columns table's choice of no column: the file's column is not imported.</comment>
+  </data>
+  <data name="FileHoldsNoColumns" xml:space="preserve">
+    <value>The file holds no columns</value>
+    <comment>The import dialog's columns where the file holds none.</comment>
+  </data>
+  <data name="AsTableHasIt" xml:space="preserve">
+    <value>as the table has it</value>
+    <comment>The import dialog's columns table, a column's type where the table's own is kept.</comment>
+  </data>
+  <data name="CompareSchemasTitle" xml:space="preserve">
+    <value>Compare Schemas</value>
+    <comment>The Compare Schemas dialog's title.</comment>
+  </data>
+  <data name="CompareSource" xml:space="preserve">
+    <value>{schema} of {connection}</value>
+    <comment>The Compare Schemas dialog's source: the schema (or database) chosen and its connection.</comment>
+  </data>
+  <data name="CompareSchemaNamed" xml:space="preserve">
+    <value>{database} · {schema}</value>
+    <comment>The Compare Schemas dialog's source's database and schema.</comment>
+  </data>
+  <data name="SourceLabel" xml:space="preserve">
+    <value>Source</value>
+    <comment>The Compare Schemas dialog's label: the schema whose shape the target is made to have.</comment>
+  </data>
+  <data name="TargetLabel" xml:space="preserve">
+    <value>Target</value>
+    <comment>The Compare Schemas dialog's label: the connection whose schema is made as the source's.</comment>
+  </data>
+  <data name="SchemaLabel" xml:space="preserve">
+    <value>Schema</value>
+    <comment>The Compare Schemas dialog's label: the target's schema.</comment>
+  </data>
+  <data name="CompareButton" xml:space="preserve">
+    <value>Compare</value>
+    <comment>The Compare Schemas dialog's button comparing the schemas.</comment>
+  </data>
+  <data name="CompareNote" xml:space="preserve">
+    <value>The differences are written as a script into the target's console, which runs nothing until you run it.</value>
+    <comment>The Compare Schemas dialog's note under its fields.</comment>
+  </data>
+  <data name="DiagramTitle" xml:space="preserve">
+    <value>{schema} diagram · {connection}</value>
+    <comment>A schema diagram's tab title: the schema (or database) and its connection.</comment>
+  </data>
+  <data name="ReadSchemaAgain" xml:space="preserve">
+    <value>Read the Schema Again</value>
+    <comment>A schema diagram's button reading its tables again.</comment>
+  </data>
+  <data name="LayOutAgain" xml:space="preserve">
+    <value>Lay Out Again</value>
+    <comment>A schema diagram's button laying its boxes out again, forgetting where the person left them.</comment>
+  </data>
+  <data name="ColumnNotNull" xml:space="preserve">
+    <value>{type} not null</value>
+    <comment>A column's type in a schema diagram's box where it takes no NULL (SQL's word).</comment>
+  </data>
 </root>

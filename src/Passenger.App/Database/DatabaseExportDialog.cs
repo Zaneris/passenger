@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
@@ -12,14 +13,18 @@ namespace Passenger.App.Database;
 public sealed class DatabaseExportDialog : IdeWindow
 {
     /// <summary>The formats offered, in <see cref="ExportFormat"/>'s order.</summary>
-    public static readonly string[] Formats = ["CSV", "JSON", "SQL inserts"];
+    public static readonly Words[] Formats = [DatabaseWords.CsvFormat, DatabaseWords.JsonFormat, DatabaseWords.SqlInsertsFormat];
 
     /// <summary>A CSV's separators offered, with the character each is.</summary>
-    public static readonly (string Title, char Separator)[] Separators = [("Comma", ','), ("Semicolon", ';'), ("Tab", '\t'), ("Vertical bar", '|')];
+    public static readonly (Words Title, char Separator)[] Separators =
+        [(DatabaseWords.CommaSeparator, ','), (DatabaseWords.SemicolonSeparator, ';'), (DatabaseWords.TabSeparator, '\t'), (DatabaseWords.VerticalBarSeparator, '|')];
 
-    private readonly FormDropDown format = new() { Name = "ExportFormat", ItemsSource = Formats, SelectedIndex = 0 };
-    private readonly FormDropDown separator = new() { Name = "ExportSeparator", ItemsSource = Separators.Select(s => s.Title).ToArray(), SelectedIndex = 0 };
-    private readonly CheckBox header = new() { Name = "ExportHeader", Content = "First row names the columns", IsChecked = true };
+    /// <summary>A drop-down's choices of words, said again as the language changes, chosen by their place.</summary>
+    public static ComboBoxItem[] Choices(IEnumerable<Words> choices) => [.. choices.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c })];
+
+    private readonly FormDropDown format = new() { Name = "ExportFormat", ItemsSource = Choices(Formats), SelectedIndex = 0 };
+    private readonly FormDropDown separator = new() { Name = "ExportSeparator", ItemsSource = Choices(Separators.Select(s => s.Title)), SelectedIndex = 0 };
+    private readonly CheckBox header = new() { Name = "ExportHeader", [ShownWords.ContentProperty] = DatabaseWords.FirstRowNames, IsChecked = true };
     private readonly TextBox table = new() { Name = "ExportTable" };
     private readonly TextBox file = new() { Name = "ExportFile" };
     private readonly TextBlock holds = FormRows.Note();
@@ -36,7 +41,7 @@ public sealed class DatabaseExportDialog : IdeWindow
     {
         kind = source.Connection.Kind;
         this.folder = folder;
-        Title = "Export Data";
+        this[ShownWords.TitleProperty] = DatabaseWords.ExportDataTitle;
         Width = DialogWidths.Form;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -44,9 +49,9 @@ public sealed class DatabaseExportDialog : IdeWindow
         FormRows.Scope(this);
         problem.Classes.Add(StyleClasses.Error);
         table.Text = source.Into.Table;
-        separatorRow = FormRows.Of("Separator", separator);
+        separatorRow = FormRows.Of(DatabaseWords.SeparatorLabel, separator);
         headerRow = FormRows.Of(null, header);
-        tableRow = FormRows.Of("Into table", table);
+        tableRow = FormRows.Of(DatabaseWords.IntoTableLabel, table);
         if (last is not null)
         {
             format.SelectedIndex = (int)last.Format;
@@ -56,7 +61,7 @@ public sealed class DatabaseExportDialog : IdeWindow
         // Offered where the last export went, as a person exporting again most often wants.
         file.Text = Shown(Path.Combine(last is null ? folder : Path.GetDirectoryName(last.Path) ?? folder, FileNames.Safe(stem) + Extension));
         format.SelectionChanged += (_, _) => Follow(changed: true);
-        Button export = DialogFooter.Default("Export");
+        Button export = DialogFooter.Default(DatabaseWords.ExportButton);
         export.Name = "ExportConfirm";
         export.Click += (_, _) => Export();
         StackPanel fields = new()
@@ -64,15 +69,15 @@ public sealed class DatabaseExportDialog : IdeWindow
             Spacing = FormRows.Between,
             Children =
             {
-                FormRows.Of("Format", format, [holds]),
+                FormRows.Of(DatabaseWords.FormatLabel, format, [holds]),
                 separatorRow,
                 headerRow,
                 tableRow,
-                FormRows.Of("File", BrowseRow.Of(file, BrowseAsync)),
+                FormRows.Of(DatabaseWords.FileLabel, BrowseRow.Of(file, BrowseAsync)),
             },
         };
         TextBlock what = MutedText.Wrapped(source.Said);
-        Content = DialogFooter.Headed("Export Data", what, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
+        Content = DialogFooter.Headed(DatabaseWords.ExportDataTitle, what, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
         Follow(changed: false);
     }
 
@@ -103,15 +108,12 @@ public sealed class DatabaseExportDialog : IdeWindow
         separatorRow.IsVisible = csv;
         headerRow.IsVisible = csv;
         tableRow.IsVisible = Format == ExportFormat.Inserts;
-        holds.Text = Format switch
+        ShownWords.Set(holds, TextBlock.TextProperty, Format switch
         {
-            ExportFormat.Csv => "UTF-8, a row a line as RFC 4180 has it, a field holding the separator, a quote or a line break quoted. "
-                + "NULL is an empty field and empty text \"\"; binary is Base64; dates and times are ISO 8601 (2024-05-01 13:45:00).",
-            ExportFormat.Json => "UTF-8, an array of one object a row. NULL is null; numbers, true and false are JSON's own; a JSON column's value is "
-                + "itself; binary is Base64 text; dates and times are ISO 8601 text (2024-05-01T13:45:00).",
-            _ => $"An INSERT a row in {DatabaseKinds.Title(kind)}'s SQL, which its console runs. NULL stays NULL; text is quoted as it reads it; "
-                + "binary is its byte literal; dates and times are text it reads (2024-05-01 13:45:00).",
-        };
+            ExportFormat.Csv => DatabaseWords.CsvHolds,
+            ExportFormat.Json => DatabaseWords.JsonHolds,
+            _ => DatabaseWords.InsertsHold(DatabaseKinds.Title(kind)),
+        });
         if (changed && file.Text is { Length: > 0 } typed && Path.GetExtension(typed).ToLowerInvariant() is ".csv" or ".json" or ".sql")
         {
             file.Text = Path.ChangeExtension(typed, Extension);
@@ -119,14 +121,14 @@ public sealed class DatabaseExportDialog : IdeWindow
     }
 
     /// <summary>Export: the dialog closed with the choice made; null once closed, else why not, said in it.</summary>
-    public string? Export()
+    public Words? Export()
     {
         string path = file.Text?.Trim() ?? string.Empty;
-        string? why = (path.Length == 0 ? Refusals.NoExportFile
-            : Format == ExportFormat.Inserts && string.IsNullOrWhiteSpace(table.Text) ? Refusals.NoInsertTableNamed : null)?.Shown;
+        Words? why = path.Length == 0 ? Refusals.NoExportFile
+            : Format == ExportFormat.Inserts && string.IsNullOrWhiteSpace(table.Text) ? Refusals.NoInsertTableNamed : null;
         if (why is not null)
         {
-            problem.Text = why;
+            ShownWords.Set(problem, TextBlock.TextProperty, why);
             return why;
         }
         Close(new ExportChoice(Format, Separators[Math.Max(0, separator.SelectedIndex)].Separator, header.IsChecked == true, (table.Text ?? string.Empty).Trim(),
@@ -138,10 +140,10 @@ public sealed class DatabaseExportDialog : IdeWindow
     {
         IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export Data",
+            Title = DatabaseWords.ExportDataTitle.Shown,
             SuggestedFileName = Path.GetFileName(file.Text ?? string.Empty),
             DefaultExtension = Extension.TrimStart('.'),
-            FileTypeChoices = [new FilePickerFileType(Formats[(int)Format]) { Patterns = ["*" + Extension] }],
+            FileTypeChoices = [new FilePickerFileType(Formats[(int)Format].Shown) { Patterns = ["*" + Extension] }],
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(Path.GetFullPath(file.Text ?? string.Empty, folder)) ?? folder),
         });
         if (picked?.TryGetLocalPath() is { } path)

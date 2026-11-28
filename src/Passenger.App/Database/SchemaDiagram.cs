@@ -46,7 +46,7 @@ public sealed class SchemaDiagramTab : IDatabaseTab
     /// <summary>Its view, once made.</summary>
     public DiagramCanvas? Shown { get; private set; }
 
-    public string Title => Containers.ContainerSecrets.InSaid($"{(Schema.Schema.Length > 0 ? Schema.Schema : Database)} diagram · {connection.Name}");
+    public string Title => Containers.ContainerSecrets.InSaid(DatabaseWords.DiagramTitle(Schema.Schema.Length > 0 ? Schema.Schema : Database, connection.Name).Shown);
 
     public Words ShownAs => DatabaseWords.ShownAsDiagram;
 
@@ -70,8 +70,8 @@ public sealed class SchemaDiagramTab : IDatabaseTab
                 ToolButtons.Of(IconKeys.ZoomOut, ActionTips.Named(SharedWords.ZoomOut, KeyWords.Of(ZoomedPicture.ZoomOutKey)), canvas.ZoomOut),
                 ToolButtons.Of(IconKeys.ActualSize, ActionTips.Named(SharedWords.ActualSize, KeyWords.Of(ZoomedPicture.ActualSizeKey)), canvas.ActualSize),
                 ToolButtons.Of(IconKeys.ZoomFit, SharedWords.FitZoom, canvas.Fit),
-                Named(ToolButtons.Of(IconKeys.Rerun, "Read the Schema Again", () => IdeErrors.Observe(ReadAgainAsync())), "DatabaseDiagramReadAgain"),
-                Named(ToolButtons.Of(IconKeys.Rollback, "Lay Out Again", () =>
+                Named(ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadSchemaAgain, () => IdeErrors.Observe(ReadAgainAsync())), "DatabaseDiagramReadAgain"),
+                Named(ToolButtons.Of(IconKeys.Rollback, DatabaseWords.LayOutAgain, () =>
                 {
                     canvas.LayOutAgain();
                     keep(canvas.Places);
@@ -449,7 +449,7 @@ public sealed class DiagramPanel : Panel
         foreach (ColumnShape column in table.Columns)
         {
             RowIcon? key = table.PrimaryKey.Contains(column.Name) ? RowIcon.Glyph(IconKeys.DatabaseKey) : null;
-            rows.Children.Add(Row(key, new TextBlock { Text = column.Name }, MutedText.Of(column.Nullable ? column.Type : column.Type + " not null")));
+            rows.Children.Add(Row(key, new TextBlock { Text = column.Name }, MutedText.Of(column.Nullable ? Words.Verbatim(column.Type) : DatabaseWords.ColumnNotNull(column.Type))));
         }
         return new Border { Classes = { StyleClasses.Framed }, Child = rows };
     }

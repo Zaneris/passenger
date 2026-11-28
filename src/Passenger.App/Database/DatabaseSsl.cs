@@ -3,6 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.Data.SqlClient;
 using MySqlConnector;
 using Npgsql;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -29,7 +30,7 @@ public sealed record SslSettings(SslChoice Choice, string? Authority = null, str
 public static class DatabaseSsl
 {
     /// <summary>The choices' words, in <see cref="SslChoice"/>'s order.</summary>
-    public static readonly string[] Titles = ["As the driver does", "Off", "Required, not verified", "Verified: its certificate", "Verified: its certificate and host name"];
+    public static readonly Words[] Titles = [DatabaseWords.SslAsDriver, DatabaseWords.SslOff, DatabaseWords.SslRequired, DatabaseWords.SslVerifyAuthority, DatabaseWords.SslVerifyHost];
 
     /// <summary>Whether a kind of database takes a client certificate.</summary>
     public static bool TakesClientCertificate(DatabaseKind kind) => kind is DatabaseKind.Postgres or DatabaseKind.MySql;
