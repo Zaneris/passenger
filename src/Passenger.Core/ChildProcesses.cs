@@ -538,6 +538,12 @@ public static partial class ChildProcesses
         }
     }
 
+    /// <summary>Gives a program the IDE starts outside these (the terminal's shell, through its pseudo-terminal) the lineage
+    /// a child is given, in <paramref name="environment"/>, so the .NET programs it starts apart from it (a detached
+    /// orchestrator and what that runs) have their runtime files taken once they have gone, wherever their TMPDIR puts
+    /// them, on macOS and Linux.</summary>
+    public static void GiveLineage(IDictionary<string, string> environment) => Lifeline.GiveLineage(environment);
+
     /// <summary>What ends the command line of the watchdog of the IDE's process <paramref name="ide"/> (<see cref="Lifeline"/>)
     /// on macOS and Linux, which is in no process tree of the IDE's.</summary>
     public static string WatchdogOf(int ide) => Lifeline.NameOf(ide);

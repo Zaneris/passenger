@@ -127,7 +127,7 @@ internal static partial class Lifeline
     /// child starts apart from its group keeps (an orchestrator detached into a session of its own, the programs it runs):
     /// those of them that are .NET programs have their runtime files followed as a group's processes' are, never killed.</summary>
     [IdentifierHome]
-    private const string LineageVariable = "PASSENGER_LINEAGE";
+    internal const string LineageVariable = "PASSENGER_LINEAGE";
 
     /// <summary>This process's id and start, as <see cref="LineageVariable"/> gives them.</summary>
     private static readonly Lazy<string> Lineage = new(() => string.Create(System.Globalization.CultureInfo.InvariantCulture,
@@ -153,6 +153,23 @@ internal static partial class Lifeline
         lock (Gate)
         {
             Watchdog();
+        }
+    }
+
+    /// <summary>Gives a program Passenger starts in a way of its own (the terminal's shell) this process's lineage
+    /// (<see cref="LineageVariable"/>) in <paramref name="environment"/>, as a child is given it, so the .NET programs it
+    /// starts apart have their runtime files followed; and has them looked for. Nothing on Windows.</summary>
+    public static void GiveLineage(IDictionary<string, string> environment)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        environment[LineageVariable] = Lineage.Value;
+        lock (Gate)
+        {
+            Watchdog();
+            following ??= new Timer(_ => FollowRuntimeFiles(), null, TimeSpan.Zero, FollowEvery);
         }
     }
 

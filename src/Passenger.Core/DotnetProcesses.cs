@@ -609,17 +609,89 @@ public static partial class DotnetProcesses
         return found;
     }
 
-    private static readonly RuntimeFileLooks FileLooks = new(StartKey, HoldsRuntimeFiles);
+    private static readonly RuntimeFileLooks FileLooks = new(StartKey, HoldsRuntimeFiles, LineageFolderOf);
 
     /// <summary>The buffer each look lists the processes into, made larger as the machine runs more (under <see cref="FileLooks"/>).</summary>
     private static int[] listing = [];
 
-    /// <summary>Whether a process's runtime has its diagnostic socket or its debugger's pipe in the temporary folder.</summary>
-    private static bool HoldsRuntimeFiles(int id, long started)
+    /// <summary>Whether a process's runtime has its diagnostic socket or its debugger's pipe in the temporary folder, or in
+    /// <paramref name="own"/>, the one its environment names (<see cref="LineageFolderOf"/>).</summary>
+    private static bool HoldsRuntimeFiles(int id, long started, string? own)
     {
-        string folder = Path.GetTempPath();
-        return File.Exists(Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"dotnet-diagnostic-{id}-{started}-socket")))
+        return Holds(Path.GetTempPath()) || own is not null && Holds(own);
+
+        bool Holds(string folder) =>
+            File.Exists(Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"dotnet-diagnostic-{id}-{started}-socket")))
             || File.Exists(Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"clr-debug-pipe-{id}-{started}-in")));
+    }
+
+    /// <summary>What a variable of a Passenger's lineage starts with in an environment (<see cref="Lifeline.LineageVariable"/>).</summary>
+    private static readonly byte[] LineagePrefix = Encoding.UTF8.GetBytes(Lifeline.LineageVariable + "=");
+
+    private static readonly byte[] TemporaryPrefix = "TMPDIR="u8.ToArray();
+
+    /// <summary>The temporary folder a process of a Passenger's lineage names in its environment as it started (TMPDIR), where
+    /// its runtime keeps its files: null for one of no lineage or naming none, and one unreadable (another user's). Read
+    /// once for each process the looks list, so read in a buffer kept, no string made but the folder's.</summary>
+    internal static string? LineageFolderOf(int id)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(OperatingSystem.IsMacOS() ? MostStarted() : 64 * 1024);
+        try
+        {
+            int read = OperatingSystem.IsMacOS() ? MacStartedInto(id, buffer) : LinuxEnvironmentInto(id, buffer);
+            ReadOnlySpan<byte> entries = OperatingSystem.IsMacOS() ? EnvironmentIn(buffer.AsSpan(0, read)) : buffer.AsSpan(0, read);
+            return LineageFolderIn(entries);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>The folder the first TMPDIR names among <paramref name="entries"/>, an environment's variables each ending with
+    /// a NUL (up to an empty one), as <see cref="VariableOf"/> reads it, where a lineage's variable is among them too; null
+    /// otherwise.</summary>
+    internal static string? LineageFolderIn(ReadOnlySpan<byte> entries)
+    {
+        bool lineage = false;
+        ReadOnlySpan<byte> folder = default;
+        while (!entries.IsEmpty)
+        {
+            int end = entries.IndexOf((byte)0);
+            ReadOnlySpan<byte> entry = end < 0 ? entries : entries[..end];
+            if (entry.IsEmpty)
+            {
+                break;
+            }
+            lineage |= entry.StartsWith(LineagePrefix);
+            folder = folder.IsEmpty && entry.StartsWith(TemporaryPrefix) ? entry[TemporaryPrefix.Length..] : folder;
+            entries = end < 0 ? default : entries[(end + 1)..];
+        }
+        return lineage && !folder.IsEmpty ? Encoding.UTF8.GetString(folder) : null;
+    }
+
+    /// <summary>A Linux process's environment as it started, read into <paramref name="buffer"/> as far as it holds it: its
+    /// length, 0 for one gone or unreadable.</summary>
+    private static int LinuxEnvironmentInto(int id, byte[] buffer)
+    {
+        try
+        {
+            using FileStream environ = new(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/environ"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 0);
+            int read = 0;
+            for (int got; read < buffer.Length && (got = environ.Read(buffer, read, buffer.Length - read)) > 0;)
+            {
+                read += got;
+            }
+            return read;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
     }
 
     /// <summary>Every process the system lists now, on macOS and Linux, in <paramref name="into"/>, made larger where it
@@ -732,39 +804,76 @@ public static partial class DotnetProcesses
 
     /// <summary>A process's arguments and environment as it started, from KERN_PROCARGS2 (<see cref="Started"/>); none where
     /// the system gives none.</summary>
-    private static unsafe (IReadOnlyList<string> Arguments, IReadOnlyList<string> Environment) MacStarted(int id)
+    private static (IReadOnlyList<string> Arguments, IReadOnlyList<string> Environment) MacStarted(int id)
     {
-        const int CtlKern = 1;
-        const int KernArgMax = 8;
-        const int KernProcArgs2 = 49;
-        int* query = stackalloc int[3];
-        query[0] = CtlKern;
-        query[1] = KernArgMax;
-        int most = 0;
-        nuint size = sizeof(int);
-        if (SysCtl(query, 2, (byte*)&most, &size, null, 0) != 0 || most <= 0)
+        int most = MostStarted();
+        if (most <= 0)
         {
             return ([], []);
         }
         byte[] buffer = ArrayPool<byte>.Shared.Rent(most);
         try
         {
-            query[1] = KernProcArgs2;
-            query[2] = id;
-            size = (nuint)most;
-            fixed (byte* into = buffer)
-            {
-                if (SysCtl(query, 3, into, &size, null, 0) != 0)
-                {
-                    return ([], []);
-                }
-            }
-            return Started(buffer.AsSpan(0, (int)size));
+            int size = MacStartedInto(id, buffer);
+            return size <= 0 ? ([], []) : Started(buffer.AsSpan(0, size));
         }
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
         }
+    }
+
+    private const int CtlKern = 1;
+
+    /// <summary>The most bytes a record of how a process started holds (KERN_ARGMAX); 0 where the system will not say.</summary>
+    private static unsafe int MostStarted()
+    {
+        const int KernArgMax = 8;
+        int* query = stackalloc int[2];
+        query[0] = CtlKern;
+        query[1] = KernArgMax;
+        int most = 0;
+        nuint size = sizeof(int);
+        return SysCtl(query, 2, (byte*)&most, &size, null, 0) == 0 && most > 0 ? most : 0;
+    }
+
+    /// <summary>KERN_PROCARGS2's record of how a process started (<see cref="Started"/>), read into <paramref name="buffer"/>:
+    /// its length, 0 where the system gives none.</summary>
+    private static unsafe int MacStartedInto(int id, byte[] buffer)
+    {
+        const int KernProcArgs2 = 49;
+        int* query = stackalloc int[3];
+        query[0] = CtlKern;
+        query[1] = KernProcArgs2;
+        query[2] = id;
+        nuint size = (nuint)buffer.Length;
+        fixed (byte* into = buffer)
+        {
+            return buffer.Length > 0 && SysCtl(query, 3, into, &size, null, 0) == 0 ? (int)size : 0;
+        }
+    }
+
+    /// <summary>The environment's variables in a record of how a process started (<see cref="Started"/>): what follows its
+    /// executable's path, the padding and its arguments.</summary>
+    internal static ReadOnlySpan<byte> EnvironmentIn(ReadOnlySpan<byte> record)
+    {
+        if (record.Length < sizeof(int))
+        {
+            return default;
+        }
+        int count = BitConverter.ToInt32(record);
+        int at = Past(record, sizeof(int));
+        while (at < record.Length && record[at] == 0)
+        {
+            at++;
+        }
+        for (int argument = 0; argument < count && at < record.Length; argument++)
+        {
+            at = Past(record, at);
+        }
+        return record[at..];
+
+        static int Past(ReadOnlySpan<byte> record, int at) => record[at..].IndexOf((byte)0) is >= 0 and int length ? at + length + 1 : record.Length;
     }
 
     /// <summary>KERN_PROCARGS2's record of how a process started: its count of arguments, the executable's path, padding,

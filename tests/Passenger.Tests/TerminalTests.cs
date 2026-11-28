@@ -91,6 +91,43 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("stop ends a program running in the terminal and what it started", t => t.Stop_ends_a_program_running_in_the_terminal_and_what_it_started());
         Flow.StepApart<TerminalTests>("a variable a run in the terminal takes away never reaches its program", t => t.A_variable_a_run_in_the_terminal_takes_away_never_reaches_its_program());
         Flow.StepApart<TerminalTests>("a program that writes a line and ends at once has it on its tab every run", t => t.A_program_that_writes_a_line_and_ends_at_once_has_it_on_its_tab_every_run());
+        Flow.StepApart<TerminalTests>("a .NET program a command in the terminal starts apart leaves no socket or pipe once another kills it", t => t.A_dotnet_program_a_command_in_the_terminal_starts_apart_leaves_no_socket_or_pipe_once_another_kills_it());
+    }
+
+    /// <summary>#2111: a .NET program that a command typed in the terminal starts apart, in a session of its own with a
+    /// temporary folder of its own, as `aspire run`'s orchestrator runs the dashboard, and that another program kills after
+    /// it ran a while, leaves no socket or pipe of its runtime: the shell carries Passenger's lineage, by which the program
+    /// is found wherever its TMPDIR puts them.</summary>
+    private void A_dotnet_program_a_command_in_the_terminal_starts_apart_leaves_no_socket_or_pipe_once_another_kills_it()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows' runtime pipes go with their process");
+        string folder = TestFolders.Create("terminal-apart-");
+        string own = Directory.CreateDirectory(Path.Combine(TestRun.Temporary, "own")).FullName;
+        try
+        {
+            // Its parent ends at once; its child, in a session of its own and holding none of its pipes, writes its id and runs the program in its place.
+            string apart = TestFolders.Write(folder, "apart.pl", "use POSIX;\nexit if fork;\nPOSIX::setsid();\n"
+                + "open(STDIN, '<', '/dev/null'); open(STDOUT, '>', '/dev/null'); open(STDERR, '>', '/dev/null');\n"
+                + "my $to = shift;\nopen(my $f, '>', \"$to.new\") or die;\nprint $f $$;\nclose $f;\nrename(\"$to.new\", $to) or die;\nexec @ARGV or die;\n");
+            string written = Path.Combine(folder, "id");
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            Run(window, $"TMPDIR='{own}' perl '{apart}' '{written}' '{Debugging.Helpers.Debuggees.Apphost("LoopingConsoleApp")}' asleep");
+            Ui.WaitFor(() => File.Exists(written), "the program the command started apart to write its id");
+            OwnProcess program = OwnProcess.Of(int.Parse(File.ReadAllText(written), CultureInfo.InvariantCulture));
+            RuntimeFiles files = RuntimeFiles.Of(program.Id) ?? throw new InvalidOperationException($"Process {program.Id} could not be read");
+            Assert.True(Path.GetDirectoryName(files.Socket) == own, $"The program's runtime keeps its files in {Path.GetDirectoryName(files.Socket)}, not the temporary folder of its own {own}");
+            Ui.WaitFor(() => File.Exists(files.Socket), $"the program's runtime to make its socket, {files.Socket}");
+            Ui.Hold(TimeSpan.FromSeconds(3), "the program running apart a while, as a dashboard runs while its AppHost does");
+
+            program.Kill(alone: true, waited: true);
+            Ui.WaitFor(() => !files.Paths.Any(File.Exists), () => $"the files of the program started apart and killed by another to go; [{string.Join(", ", files.Paths.Where(File.Exists))}] are left");
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+            Directory.Delete(own, recursive: true);
+        }
     }
 
     /// <summary>On a Unix pseudo-terminal a program's reset gives the cursor back the shape the person set, and nothing

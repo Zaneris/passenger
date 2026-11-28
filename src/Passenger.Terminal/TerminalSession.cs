@@ -188,6 +188,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
             environment["LANG"] = "en_US.UTF-8";
         }
         WithoutOuterTerminal(environment, Environment.GetEnvironmentVariable);
+        ChildProcesses.GiveLineage(environment);
         Dictionary<string, string> inherited = Inherited().ToDictionary(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         if (marks is not null)
         {
