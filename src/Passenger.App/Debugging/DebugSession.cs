@@ -1316,7 +1316,7 @@ public sealed class DebugSession
         IEnumerable<LineBreakpoint> sending = breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled);
         // A WebAssembly app's own code never runs where its development server is debugged: none of it is sent.
         string? browser = Engine == DebugEngine.Managed ? BrowserProjectOf(path) : null;
-        string? neverHit = browser is not null && InBrowser is { } inBrowser && PathNames.Same(browser, inBrowser.Program) ? Run.LaunchPlan.NeverHitInBrowser(browser) : null;
+        Words? neverHit = browser is not null && InBrowser is { } inBrowser && PathNames.Same(browser, inBrowser.Program) ? Run.LaunchPlan.NeverHitInBrowser(browser) : null;
         List<LineBreakpoint> built = [.. sending.Where(b => neverHit is null && lines.IsBuilt(path, b.Line))];
         List<LineBreakpoint> unbuilt = [.. sending.Where(b => neverHit is not null || !lines.IsBuilt(path, b.Line))];
         List<DapSourceBreakpoint> requests = [.. built.Select(b => Request(path, b))];
@@ -1357,7 +1357,7 @@ public sealed class DebugSession
             breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
             return;
         }
-        Words unbuiltWhy = neverHit is null ? Engine == DebugEngine.GDScript ? NotLoaded : NotBuilt : Words.Verbatim(neverHit);
+        Words unbuiltWhy = neverHit ?? (Engine == DebugEngine.GDScript ? NotLoaded : NotBuilt);
         breakpoints.Report(this, path,
             [.. response.Breakpoints.Take(built.Count).Select(b => Status(path, b)), .. unbuilt.Select(_ => (BreakpointStatus.Invalid, (Words?)unbuiltWhy, (int?)null))],
             [.. built.Take(response.Breakpoints.Count), .. unbuilt]);
@@ -2010,7 +2010,7 @@ public sealed class DebugSession
         // A Blazor Web App's client code stops only where its server runs it, which the debugger cannot tell from the browser's.
         if (status != BreakpointStatus.Invalid && Engine == DebugEngine.Managed && BrowserProjectOf(path) is { } client && InBrowser is { } inBrowser)
         {
-            message = Words.Verbatim(Run.LaunchPlan.HitOnlyOnServer(client, inBrowser.Program));
+            message = Run.LaunchPlan.HitOnlyOnServer(client, inBrowser.Program);
         }
         return (status, message, line is int bound and >= 0 ? lines.ToCurrent(path, bound) : null);
     }

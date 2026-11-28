@@ -412,8 +412,8 @@ public sealed record DapVariable
     /// why, in English: said from <see cref="ValueWords"/> where the debugger gave words.</summary>
     public string Value { get => ValueWords?.Format ?? field; init; } = string.Empty;
 
-    /// <summary>Passenger's own: why the value could not be read, as words the IDE says in the person's language; null for a
-    /// value read, which is the program's.</summary>
+    /// <summary>Passenger's own: the debugger's words in the value's place (why it could not be read, a group row's count), which
+    /// the IDE says in the person's language; null for a value read, which is the program's.</summary>
     public DapMessage? ValueWords { get; init; }
     [JsonConverter(typeof(SharedNames))]
     public string? Type { get; init; }

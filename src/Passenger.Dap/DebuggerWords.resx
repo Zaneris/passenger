@@ -1447,4 +1447,104 @@
     <value>The relay sent a frame of {size} bytes, which no frame of its is</value>
     <comment>Why debugging an app on a device ended: the debugger's relay sent a message of a size it never sends; {size} its size.</comment>
   </data>
+  <data name="GodotNoInstance" xml:space="preserve">
+    <value>Godot evaluates GDScript only in a frame of a script's instance, and this one has none (a static function's)</value>
+    <comment>Godot's GDScript debugger: why an expression is not evaluated in the frame chosen.</comment>
+  </data>
+  <data name="GameNotConnected" xml:space="preserve">
+    <value>{game} did not connect to its debugger</value>
+    <comment>Godot's GDScript debugger: why debugging a game ended at its start: it never connected; {game} the game's name.</comment>
+  </data>
+  <data name="GameEndedBeforeDebugger" xml:space="preserve">
+    <value>{game} ended before its debugger could take its GDScript</value>
+    <comment>Godot's GDScript debugger: why debugging a game ended at its start: it ended first; {game} the game's name.</comment>
+  </data>
+  <data name="GameNotStartedInTerminal" xml:space="preserve">
+    <value>Could not start {game} in the terminal: {why}</value>
+    <comment>Godot's GDScript debugger: why a game did not start in a Terminal tab; {game} its name, {why} the window's refusal.</comment>
+  </data>
+  <data name="GameFrameGone" xml:space="preserve">
+    <value>That frame is of a stop the game has gone on from</value>
+    <comment>Godot's GDScript debugger: why a frame's values are not read: the game went on from that stop.</comment>
+  </data>
+  <data name="Autoloads" xml:space="preserve">
+    <value>{count, plural, one {# autoload} other {# autoloads}}</value>
+    <comment>Godot's GDScript debugger: what a game's Globals row shows: how many autoloads it has.</comment>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>{count, plural, one {# property} other {# properties}}</value>
+    <comment>Godot's GDScript debugger: what a class's row of an object's properties shows: how many it has.</comment>
+  </data>
+  <data name="GameRunningNoSet" xml:space="preserve">
+    <value>The game is running: a value is set only while it is paused</value>
+    <comment>Godot's GDScript debugger: why Set Value is refused: the game runs.</comment>
+  </data>
+  <data name="GameNoMember" xml:space="preserve">
+    <value>{expression} is no member or property of an object the game has shown here</value>
+    <comment>Godot's GDScript debugger: why Set Value is refused; {expression} as written.</comment>
+  </data>
+  <data name="GameValueUnread" xml:space="preserve">
+    <value>{value} reads as no value here: {property} takes {wanted}</value>
+    <comment>Godot's GDScript debugger: why Set Value is refused: what was typed reads as no value of the property's type; {value} as typed, {property} the property, {wanted} what it takes or why the value could not be read.</comment>
+  </data>
+  <data name="GodotSetsNoObject" xml:space="preserve">
+    <value>Godot's debugger sets no object as a value: set it to null here, or in the script</value>
+    <comment>Godot's GDScript debugger: why Set Value is refused: the value is an object.</comment>
+  </data>
+  <data name="GodotKeptValue" xml:space="preserve">
+    <value>Godot kept {property} as it was, {shown}: it takes no {type} {value} there</value>
+    <comment>Godot's GDScript debugger: why Set Value did not change a property; {property} the property, {shown} its value, {type} and {value} what was given.</comment>
+  </data>
+  <data name="PropertyGone" xml:space="preserve">
+    <value>{property} is no longer a property of the object</value>
+    <comment>Godot's GDScript debugger: why Set Value is refused: the object no longer has the property; {property} its name.</comment>
+  </data>
+  <data name="GameRunningNoRead" xml:space="preserve">
+    <value>The game is running: GDScript is read only while it is paused</value>
+    <comment>Godot's GDScript debugger: why an expression is not evaluated: the game runs.</comment>
+  </data>
+  <data name="GamePausedOutsideScripts" xml:space="preserve">
+    <value>The game is paused outside every script, where Godot evaluates no GDScript</value>
+    <comment>Godot's GDScript debugger: why an expression is not evaluated: the game stands in no script.</comment>
+  </data>
+  <data name="GameWentOn" xml:space="preserve">
+    <value>The game went on</value>
+    <comment>Godot's GDScript debugger: why an expression or a frame's values are not read: the game went on.</comment>
+  </data>
+  <data name="GameNotAtError" xml:space="preserve">
+    <value>The game did not stop at a script error</value>
+    <comment>Godot's GDScript debugger: why a stop's exception is not read: it is no script error.</comment>
+  </data>
+  <data name="WithExpressionValue" xml:space="preserve">
+    <value>with the expression's value</value>
+    <comment>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</comment>
+  </data>
+  <data name="WithItsStack" xml:space="preserve">
+    <value>with its stack</value>
+    <comment>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</comment>
+  </data>
+  <data name="WithFrameValues" xml:space="preserve">
+    <value>with the frame's values</value>
+    <comment>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</comment>
+  </data>
+  <data name="GameDidNotAnswer" xml:space="preserve">
+    <value>{game} did not answer {what} in {while}</value>
+    <comment>Godot's GDScript debugger: why a question of the game's failed: it gave no answer in time; {game} its name, {what} what was asked (WithItsStack…).</comment>
+  </data>
+  <data name="NeverHitInBrowser" xml:space="preserve">
+    <value>{project}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: only the development server that serves them runs under the debugger, so this breakpoint is never hit</value>
+    <comment>Why a breakpoint in a WebAssembly app's own code will not be hit: no browser debugs it this time; {project} the app's project name.</comment>
+  </data>
+  <data name="HitOnlyOnServer" xml:space="preserve">
+    <value>{client}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: this breakpoint stops only where {server} runs them itself, prerendering them or rendering them on the server</value>
+    <comment>What a breakpoint in a Blazor Web App's client says where no browser debugs it; {client} the client's project name, {server} the server's.</comment>
+  </data>
+  <data name="GameEnded" xml:space="preserve">
+    <value>{game} has ended</value>
+    <comment>Godot's GDScript debugger: why a question of the game's has no answer: it ended; {game} its name.</comment>
+  </data>
+  <data name="GameNamedWentOn" xml:space="preserve">
+    <value>{game} went on</value>
+    <comment>Godot's GDScript debugger: why a stop's frames are not read: the game went on; {game} its name.</comment>
+  </data>
 </root>

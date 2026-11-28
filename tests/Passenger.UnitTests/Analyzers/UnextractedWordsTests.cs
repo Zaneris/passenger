@@ -15,10 +15,10 @@ namespace Passenger.UnitTests.Analyzers;
 /// sweep asks for an exception's message or any string made Words. PSG0014 (<see cref="AgentsWords"/>), turned on in its
 /// place where agents read the words: Words made a string, given as an object or read as Shown are flagged, their English and
 /// words written in the code passing. PSG0013 (<see cref="WordsComparisons"/>), on everywhere: Words compared with a string
-/// are flagged, their English passing. PSG0015 (<see cref="WordsGivenAsObjects"/>), on everywhere: Words given to a
-/// control as an object are flagged, ShownWords' properties and what the code keeps passing. And PSG0016
-/// (<see cref="UnwordedFailures"/>), turned on where another's answer carries failures: an exception made with words written
-/// in the code is flagged, a worded failure, a message as given, an argument's exception and one only a bug reaches passing.</summary>
+/// are flagged, their English passing. PSG0015 (<see cref="WordsGivenAsObjects"/>), on everywhere: Words given to a control
+/// as an object are flagged, ShownWords' properties and what the code keeps passing. PSG0016 (<see cref="UnwordedFailures"/>):
+/// a failure made from a message written in the code is flagged, a worded one's too; words, a message as given, an
+/// argument's exception and one only a bug reaches pass.</summary>
 public class UnextractedWordsTests
 {
     [Fact]
@@ -70,6 +70,7 @@ public class UnextractedWordsTests
         ("throw new System.ArgumentOutOfRangeException(nameof(name), \"Unknown frame type\");", null, null),
         ("throw new System.Diagnostics.UnreachableException($\"The method {name} ended without ret\");", null, null),
         ("throw new Refused(Words.Verbatim(name));", null, null),
+        ("throw new Told($\"{name} has ended\");", "This Told is made with \"{} has ended\"", null),
     ], async row =>
     {
         string[] found = await FlaggedAsync(row.Code, row.Sweep);
@@ -96,6 +97,7 @@ public class UnextractedWordsTests
             }
             public interface IWordedFailure { Words Why { get; } }
             public sealed class Refused(Words why) : System.InvalidOperationException(), IWordedFailure { public Words Why { get; } = why; }
+            public sealed class Told(string message) : System.Exception(message), IWordedFailure { public Words Why => Words.Verbatim(message); }
         }
         namespace Avalonia
         {

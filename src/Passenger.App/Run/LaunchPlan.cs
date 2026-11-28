@@ -163,15 +163,11 @@ public sealed partial record LaunchPlan
 
     /// <summary>Why a breakpoint in a WebAssembly app's own code never stops it where no browser debugs it, its development
     /// server being what runs under the debugger.</summary>
-    public static string NeverHitInBrowser(string project) =>
-        $"{NameOf(project)}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: only the development server "
-        + "that serves them runs under the debugger, so this breakpoint is never hit";
+    public static Words NeverHitInBrowser(string project) => Dap.DebuggerWords.NeverHitInBrowser(NameOf(project));
 
     /// <summary>When a breakpoint in a Blazor Web App's client stops where no browser debugs it: only where its server runs
     /// the client's components itself.</summary>
-    public static string HitOnlyOnServer(string client, string server) =>
-        $"{NameOf(client)}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: this breakpoint stops only "
-        + $"where {NameOf(server)} runs them itself, prerendering them or rendering them on the server";
+    public static Words HitOnlyOnServer(string client, string server) => Dap.DebuggerWords.HitOnlyOnServer(NameOf(client), NameOf(server));
 
     private static string NameOf(string project) => System.IO.Path.GetFileNameWithoutExtension(project);
 

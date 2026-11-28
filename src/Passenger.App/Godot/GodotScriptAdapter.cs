@@ -19,7 +19,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     public const string ErrorsFilter = "gdscript-errors";
 
     /// <summary>Why a frame of a static function, or a pause outside every script, evaluates nothing.</summary>
-    public const string NoInstance = "Godot evaluates GDScript only in a frame of a script's instance, and this one has none (a static function's)";
+    public static Words NoInstance => DebuggerWords.GodotNoInstance;
 
     /// <summary>Why steps are refused at a script error.</summary>
     public static Words NoStepFromError => DebuggerWords.NoStepFromError;
@@ -178,7 +178,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (TimeoutException)
         {
-            throw new DapException(DapCommands.Attach, $"{game.Name} did not connect to its debugger");
+            throw new DapException(DapCommands.Attach, DebuggerWords.GameNotConnected(game.Name));
         }
         finally
         {
@@ -186,7 +186,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         if (game.State != LiveTree.LiveAppState.Connected)
         {
-            throw new DapException(DapCommands.Attach, $"{game.Name} ended before its debugger could take its GDScript");
+            throw new DapException(DapCommands.Attach, DebuggerWords.GameEndedBeforeDebugger(game.Name));
         }
         game.Scripts = this;
         if (game.ProcessId is int id)
@@ -201,7 +201,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     /// once the game has connected, from which its stops come here.</summary>
     private async Task<bool> LaunchAsync(LaunchArguments arguments)
     {
-        string program = arguments.Program ?? throw new DapException(DapCommands.Launch, "No program to launch");
+        string program = arguments.Program ?? throw new DapException(DapCommands.Launch, DebuggerWords.NoProgramToLaunch);
         if (arguments.Console == ConsoleKinds.IntegratedTerminal && runsInTerminal)
         {
             return await LaunchInTerminalAsync(program, arguments);
@@ -222,7 +222,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new DapException(DapCommands.Launch, $"Could not start {Path.GetFileName(start.FileName)}: {error.Message}");
+            throw new DapException(DapCommands.Launch, DebuggerWords.CouldNotStart(Path.GetFileName(start.FileName), DebuggerException.Of(error)));
         }
         Launched = process;
         // For the game's life: no wait for the IDE to be quiet waits out a game that runs until it is stopped.
@@ -249,7 +249,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (DapException refused)
         {
-            throw new DapException(DapCommands.Launch, $"Could not start {game.Name} in the terminal: {refused.Reason}");
+            throw new DapException(DapCommands.Launch, DebuggerWords.GameNotStartedInTerminal(game.Name, refused.Why));
         }
         return await AttachAsync();
     }
@@ -401,7 +401,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     {
         int level = (frameId & 0xFFF) - 1;
         return frameId >> 12 == generation % 0x10000 && level >= 0 && frames is { } stack && level < stack.Count ? level
-            : throw new DapException(command, "That frame is of a stop the game has gone on from");
+            : throw new DapException(command, DebuggerWords.GameFrameGone);
     }
 
     private async Task<ScopesResponse> ScopesAsync(int frameId)
@@ -428,7 +428,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             rows.Add(new DapVariable
             {
                 Name = "Globals",
-                Value = Plural.Of(globals.Count, "autoload"),
+                ValueWords = DebuggerWords.Autoloads(globals.Count),
                 VariablesReference = Reference(() => Task.FromResult<IReadOnlyList<DapVariable>>([.. globals.Select(v => Row(v.Name, v.Name, v.Value, v.Type, v.Hint)
                     with { Unsettable = DebuggerWords.AutoloadNotSettable })])),
                 PresentationHint = new DapPresentationHint(Kind: PresentationHintKinds.Virtual),
@@ -482,7 +482,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             rows.Add(new DapVariable
             {
                 Name = category.Key.Length > 0 ? category.Key : state.Class,
-                Value = Plural.Of(properties.Count, "property", "properties"),
+                ValueWords = DebuggerWords.Properties(properties.Count),
                 PresentationHint = new DapPresentationHint(Kind: PresentationHintKinds.Virtual),
                 VariablesReference = Reference(() => Task.FromResult<IReadOnlyList<DapVariable>>(
                     [.. properties.Select(p => Settable(Row(p.Name, $"{expression ?? $"instance_from_id({id})"}.{p.Name}", p.Value, p.Type, p.Value is GodotObjectId ? p.HintString : string.Empty),
@@ -518,11 +518,11 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     {
         if (stop is null)
         {
-            throw new DapException(DapCommands.SetExpression, "The game is running: a value is set only while it is paused");
+            throw new DapException(DapCommands.SetExpression, DebuggerWords.GameRunningNoSet);
         }
         if (!settable.TryGetValue(arguments.Expression, out (ulong Owner, string Property) target))
         {
-            throw new DapException(DapCommands.SetExpression, $"{arguments.Expression} is no member or property of an object the game has shown here");
+            throw new DapException(DapCommands.SetExpression, DebuggerWords.GameNoMember(arguments.Expression));
         }
         int level = arguments.FrameId is int frameId ? Level(frameId, DapCommands.SetExpression) : 0;
         (object? before, GodotType type) = await ReadBackAsync(target, level);
@@ -539,11 +539,11 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         });
         if (wanted is not null)
         {
-            throw new DapException(DapCommands.SetExpression, $"{arguments.Value} reads as no value here: {target.Property} takes {wanted.English}");
+            throw new DapException(DapCommands.SetExpression, DebuggerWords.GameValueUnread(arguments.Value, target.Property, wanted));
         }
         if (value is GodotObjectId or GodotObject)
         {
-            throw new DapException(DapCommands.SetExpression, "Godot's debugger sets no object as a value: set it to null here, or in the script");
+            throw new DapException(DapCommands.SetExpression, DebuggerWords.GodotSetsNoObject);
         }
         try
         {
@@ -551,15 +551,15 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (LiveTree.LiveAppException lost)
         {
-            throw new DapException(DapCommands.SetExpression, lost.Message);
+            throw new DapException(DapCommands.SetExpression, lost.Why);
         }
         variables.Clear();
         (object? after, GodotType now) = await ReadBackAsync(target, level);
         string shown = GodotScriptValues.Shown(after);
         if (shown == GodotScriptValues.Shown(before) && GodotScriptValues.Shown(value) != shown)
         {
-            throw new DapException(DapCommands.SetExpression, $"Godot kept {target.Property} as it was, {shown}: it takes no {GodotScriptValues.TypeName(GodotVariant.TypeOf(value))} "
-                + $"{GodotScriptValues.Shown(value)} there");
+            throw new DapException(DapCommands.SetExpression, DebuggerWords.GodotKeptValue(target.Property, shown, GodotScriptValues.TypeName(GodotVariant.TypeOf(value)),
+                GodotScriptValues.Shown(value)));
         }
         return new SetExpressionResponse { Value = shown, Type = GodotScriptValues.TypeName(now) };
     }
@@ -578,11 +578,11 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         {
             GodotObjectState state = await game.InspectAsync(target.Owner);
             return state.Properties.FirstOrDefault(p => p.Name == target.Property) is { } property ? (property.Value, property.Type)
-                : throw new DapException(DapCommands.SetExpression, $"{target.Property} is no longer a property of the object");
+                : throw new DapException(DapCommands.SetExpression, DebuggerWords.PropertyGone(target.Property));
         }
         catch (LiveTree.LiveAppException unread)
         {
-            throw new DapException(DapCommands.SetExpression, unread.Message);
+            throw new DapException(DapCommands.SetExpression, unread.Why);
         }
     }
 
@@ -590,11 +590,11 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     {
         if (stop is not { } stopped)
         {
-            throw new DapException(DapCommands.Evaluate, "The game is running: GDScript is read only while it is paused");
+            throw new DapException(DapCommands.Evaluate, DebuggerWords.GameRunningNoRead);
         }
         if (!stopped.HasStack)
         {
-            throw new DapException(DapCommands.Evaluate, "The game is paused outside every script, where Godot evaluates no GDScript");
+            throw new DapException(DapCommands.Evaluate, DebuggerWords.GamePausedOutsideScripts);
         }
         if (frames is null)
         {
@@ -618,7 +618,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         {
             throw new DapException(DapCommands.Evaluate, NoInstance);
         }
-        GodotBreak stopped = stop ?? throw new DapException(DapCommands.Evaluate, "The game went on");
+        GodotBreak stopped = stop ?? throw new DapException(DapCommands.Evaluate, DebuggerWords.GameWentOn);
         await asking.WaitAsync();
         List<GodotError> raised = [];
         try
@@ -630,8 +630,8 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             Task<IReadOnlyList<GodotScriptFrame>> fenced = stackAsked.Task;
             // Its errors are written out before the game reads its next question, whose answer comes after them.
             await game.SendTogetherAsync(stopped.Thread, [(GodotWords.Evaluate, [expression, (long)level]), (GodotWords.GetStackDump, [])]);
-            GodotScriptVariable answer = await Answer(answered, "with the expression's value");
-            await Answer(fenced, "with its stack");
+            GodotScriptVariable answer = await Answer(answered, DebuggerWords.WithExpressionValue);
+            await Answer(fenced, DebuggerWords.WithItsStack);
             return raised.FirstOrDefault(e => !e.Warning) is { } failed ? throw new DapException(DapCommands.Evaluate, GodotScriptValues.Failure(failed)) : answer;
         }
         finally
@@ -652,7 +652,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             BreakMode = DapBreakModes.Always,
             Details = new DapExceptionDetails { Message = stopped.Error, TypeName = "GDScript error" },
         }
-        : throw new DapException(DapCommands.ExceptionInfo, "The game did not stop at a script error");
+        : throw new DapException(DapCommands.ExceptionInfo, DebuggerWords.GameNotAtError);
 
     private async Task<bool> ResumeAsync(string command, string word, Going how)
     {
@@ -745,9 +745,9 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     /// it tells with its exit code once the game's process has gone and what it wrote has been told.</summary>
     internal void GameEnded()
     {
-        stackAsked?.TrySetException(new LiveTree.LiveAppException($"{game.Name} has ended"));
-        variablesAsked?.TrySetException(new LiveTree.LiveAppException($"{game.Name} has ended"));
-        evaluationAsked?.TrySetException(new LiveTree.LiveAppException($"{game.Name} has ended"));
+        stackAsked?.TrySetException(new LiveTree.LiveAppException(DebuggerWords.GameEnded(game.Name)));
+        variablesAsked?.TrySetException(new LiveTree.LiveAppException(DebuggerWords.GameEnded(game.Name)));
+        evaluationAsked?.TrySetException(new LiveTree.LiveAppException(DebuggerWords.GameEnded(game.Name)));
         stop = null;
         if (Launched is null)
         {
@@ -945,7 +945,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         {
             return known;
         }
-        GodotBreak stopped = stop ?? throw new LiveTree.LiveAppException($"{game.Name} went on");
+        GodotBreak stopped = stop ?? throw new LiveTree.LiveAppException(DebuggerWords.GameNamedWentOn(game.Name));
         int at = generation;
         await asking.WaitAsync();
         try
@@ -953,7 +953,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             stackAsked = Question<IReadOnlyList<GodotScriptFrame>>();
             Task<IReadOnlyList<GodotScriptFrame>> answered = stackAsked.Task;
             await game.SendToAsync(GodotWords.GetStackDump, stopped.Thread);
-            IReadOnlyList<GodotScriptFrame> stack = await Answer(answered, "with its stack");
+            IReadOnlyList<GodotScriptFrame> stack = await Answer(answered, DebuggerWords.WithItsStack);
             if (at == generation && stop == stopped)
             {
                 frames = stack;
@@ -973,7 +973,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         {
             return known;
         }
-        GodotBreak stopped = stop ?? throw new DapException(DapCommands.Variables, "The game went on");
+        GodotBreak stopped = stop ?? throw new DapException(DapCommands.Variables, DebuggerWords.GameWentOn);
         int at = generation;
         await asking.WaitAsync();
         try
@@ -982,7 +982,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
             variablesHeard = null;
             Task<IReadOnlyList<GodotScriptVariable>> answered = variablesAsked.Task;
             await game.SendToAsync(GodotWords.GetStackFrameVars, stopped.Thread, (long)level);
-            IReadOnlyList<GodotScriptVariable> read = await Answer(answered, "with the frame's values");
+            IReadOnlyList<GodotScriptVariable> read = await Answer(answered, DebuggerWords.WithFrameValues);
             if (at == generation)
             {
                 variables[level] = read;
@@ -1007,7 +1007,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     }
 
     /// <summary>A question's answer, or a refusal saying the game gave none.</summary>
-    private async Task<T> Answer<T>(Task<T> answer, string what)
+    private async Task<T> Answer<T>(Task<T> answer, Words what)
     {
         try
         {
@@ -1015,11 +1015,11 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (TimeoutException)
         {
-            throw new DapException("godot", $"{game.Name} did not answer {what} in {Durations.Said(LiveTree.LiveApp.AnswerLimit)}");
+            throw new DapException("godot", DebuggerWords.GameDidNotAnswer(game.Name, what, Durations.Words(LiveTree.LiveApp.AnswerLimit)));
         }
         catch (LiveTree.LiveAppException gone)
         {
-            throw new DapException("godot", gone.Message);
+            throw new DapException("godot", gone.Why);
         }
     }
 
@@ -1031,7 +1031,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (LiveTree.LiveAppException lost)
         {
-            throw new DapException(name, lost.Message);
+            throw new DapException(name, lost.Why);
         }
     }
 }
