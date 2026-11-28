@@ -120,4 +120,12 @@
     <value>{first}. {then}</value>
     <comment>Two sentences said one after the other: what a banner says of several needs, each its own sentence.</comment>
   </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>A button that copies words to the clipboard (each agent's setup in Settings › Agents).</comment>
+  </data>
+  <data name="CopyDone" xml:space="preserve">
+    <value>Copied</value>
+    <comment>What a button that copies words to the clipboard says once it has copied them.</comment>
+  </data>
 </root>

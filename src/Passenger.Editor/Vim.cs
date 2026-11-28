@@ -57,8 +57,8 @@ public sealed partial class Vim(VimRegisters registers)
 {
     /// <summary>The keys with Ctrl normal and visual mode take, and what each does there, which Settings may give to the
     /// keymap instead.</summary>
-    public static readonly IReadOnlyList<(string Key, string Does)> CtrlKeys =
-        [(VimKeys.CtrlR, "Redo"), (VimKeys.CtrlV, "Visual block mode"), (VimKeys.CtrlO, "Back to the place before"), (VimKeys.CtrlI, "On to the place after")];
+    public static readonly IReadOnlyList<(string Key, Words Does)> CtrlKeys =
+        [(VimKeys.CtrlR, VimWords.CtrlRDoes), (VimKeys.CtrlV, VimWords.CtrlVDoes), (VimKeys.CtrlO, VimWords.CtrlODoes), (VimKeys.CtrlI, VimWords.CtrlIDoes)];
 
     /// <summary>The most undos or redos a count asks for at once: the window queues each apart.</summary>
     private const int MostRepeated = 1000;

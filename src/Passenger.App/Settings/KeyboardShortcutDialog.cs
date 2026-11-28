@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Settings;
@@ -9,10 +10,10 @@ namespace Passenger.App.Settings;
 /// with null.</summary>
 public sealed class KeyboardShortcutDialog : ShortcutDialog
 {
-    public KeyboardShortcutDialog(string action, string where, Func<Shortcut, IReadOnlyList<(string Title, string Where)>> conflictsOf)
-        : base("Keyboard Shortcut")
+    public KeyboardShortcutDialog(Words action, Words where, Func<Shortcut, IReadOnlyList<(Words Title, Words Where)>> conflictsOf)
+        : base(SettingsWords.KeyboardShortcutTitle)
     {
-        Keys = new ShortcutPanel("Second stroke:");
+        Keys = new ShortcutPanel(SettingsWords.SecondStrokeColon);
         Keys.Changed += (_, _) => ShortcutChanged(Keys.Shortcut is { } shortcut ? conflictsOf(shortcut) : []);
         Frame(action, where, Keys);
         Opened += (_, _) => Dispatcher.UIThread.Post(() => Keys.First.Focus(), DispatcherPriority.Loaded);

@@ -9,9 +9,9 @@ using Passenger.Languages;
 namespace Passenger.App.Settings;
 
 /// <summary>Where a setting's own row stands in Settings and what finds it: its page, its label, the words a search
-/// matches beside those, and a note under its editor where what it does needs saying. Its label and note are words said in
-/// the person's language; their English names the row wherever code and agents name it.</summary>
-public sealed record SettingRow(string Page, Words Label, string Searched, Words? Note = null)
+/// matches beside those, and a note under its editor where what it does needs saying. Its label, search words and note are
+/// words said in the person's language; their English names the row wherever code and agents name it.</summary>
+public sealed record SettingRow(string Page, Words Label, Words Searched, Words? Note = null)
 {
     /// <summary>Whether its row takes effect under the settings as they stand, and why not where not: a row another greys
     /// while it is off (a line length while wrapping is off).</summary>
@@ -35,7 +35,7 @@ public sealed record EditorConfigOver(IReadOnlyList<string> Keys, Language? File
     public IReadOnlyList<string> Aliases { get; init; } = [];
 
     /// <summary>What the row's note says of them.</summary>
-    public string Words => $"A file's .editorconfig says over this by {Plural.Either(Keys)}.";
+    public Words Words => SettingsWords.EditorConfigSaysOver(Plural.Either(Passenger.Core.Words.Names(Keys)));
 
     /// <summary>What a file's .editorconfig sets of them, as "key = value", where it sets one; null where it sets none.</summary>
     public string? SetIn(Func<string, string?> conventions) =>
@@ -113,18 +113,18 @@ public sealed class ToggleSetting(Func<AppSettings, bool> get, Func<AppSettings,
 /// <paramref name="step"/>, its unit after it where it has one; one that may be left unset (<paramref name="given"/> false)
 /// shows the value in force and stays unset until changed.</summary>
 public sealed class NumberSetting(Func<AppSettings, double> get, Func<AppSettings, double, AppSettings> set, double min, double max, double step,
-    SettingRow? row = null, string? unit = null, Func<AppSettings, bool>? given = null, Func<AppSettings, string?>? refused = null,
-    (string Words, Func<AppSettings, AppSettings> Unset)? same = null) : Setting(row)
+    SettingRow? row = null, Words? unit = null, Func<AppSettings, bool>? given = null, Func<AppSettings, string?>? refused = null,
+    (Words Words, Func<AppSettings, AppSettings> Unset)? same = null) : Setting(row)
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change) =>
         same is { } follows && given is not null ? Following(now, change, follows) : unit is null ? Box(now, change) : WithUnit(Box(now, change), unit);
 
     /// <summary>The box beside a check of <paramref name="follows"/>'s words, which, checked, gives the value back to what it
     /// follows where none is given, the box greyed showing that value; unchecked, the value shown is given.</summary>
-    private NarrowingField Following(AppSettings now, Action<Func<AppSettings, AppSettings>> change, (string Words, Func<AppSettings, AppSettings> Unset) follows)
+    private NarrowingField Following(AppSettings now, Action<Func<AppSettings, AppSettings>> change, (Words Words, Func<AppSettings, AppSettings> Unset) follows)
     {
         NumericUpDown box = Box(now, change);
-        CheckBox check = new() { Content = follows.Words, IsChecked = !given!(now), VerticalAlignment = VerticalAlignment.Center };
+        CheckBox check = new() { [ShownWords.ContentProperty] = follows.Words, IsChecked = !given!(now), VerticalAlignment = VerticalAlignment.Center };
         box.IsEnabled = !check.IsChecked.Value;
         check.IsCheckedChanged += (_, _) =>
         {
@@ -136,8 +136,8 @@ public sealed class NumberSetting(Func<AppSettings, double> get, Func<AppSetting
     }
 
     /// <summary>A number box with its unit after it, the box as wide as a number's where there is room.</summary>
-    public static NarrowingField WithUnit(NumericUpDown box, string unit) =>
-        new(box, new TextBlock { Text = unit, VerticalAlignment = VerticalAlignment.Center }) { Most = OptionRow.NumberWidth };
+    public static NarrowingField WithUnit(NumericUpDown box, Words unit) =>
+        new(box, new TextBlock { [ShownWords.TextProperty] = unit, VerticalAlignment = VerticalAlignment.Center }) { Most = OptionRow.NumberWidth };
 
     /// <summary>The spin box alone, for a row the dialog builds round it.</summary>
     public NumericUpDown Box(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
@@ -224,15 +224,15 @@ public sealed class ChoiceSetting<T> : Setting where T : struct, Enum
 {
     private readonly Func<AppSettings, T> get;
     private readonly Func<AppSettings, T, AppSettings> set;
-    private readonly IReadOnlyList<(T Value, string Name)> choices;
+    private readonly IReadOnlyList<(T Value, Words Name)> choices;
     private readonly T fallback;
 
-    public ChoiceSetting(Func<AppSettings, T> get, Func<AppSettings, T, AppSettings> set, IReadOnlyList<(T Value, string Name)>? choices = null, SettingRow? row = null)
+    public ChoiceSetting(Func<AppSettings, T> get, Func<AppSettings, T, AppSettings> set, IReadOnlyList<(T Value, Words Name)>? choices = null, SettingRow? row = null)
         : base(row)
     {
         this.get = get;
         this.set = set;
-        this.choices = choices ?? [.. Enum.GetValues<T>().Select(v => (v, v.ToString()))];
+        this.choices = choices ?? [.. Enum.GetValues<T>().Select(v => (v, Words.Verbatim(v.ToString())))];
         fallback = get(new AppSettings());
     }
 
@@ -244,7 +244,7 @@ public sealed class ChoiceSetting<T> : Setting where T : struct, Enum
         T value = get(now);
         FormDropDown box = new()
         {
-            ItemsSource = choices.Select(c => c.Name).ToArray(),
+            ItemsSource = choices.Select(c => c.Name.Shown).ToArray(),
             SelectedIndex = choices.Select(c => c.Value).ToList().IndexOf(value),
         };
         box.SelectionChanged += (_, _) => change(s => set(s, choices[Math.Max(0, box.SelectedIndex)].Value));
@@ -279,12 +279,12 @@ public sealed class ChoiceSetting<T> : Setting where T : struct, Enum
 /// first choice follows the theme (naming what that gives now), then the values by the names Settings gives them. Left
 /// unchosen it stays unset, and a value this build does not know follows the theme again.</summary>
 public sealed class ThemedChoiceSetting<T>(Func<AppSettings, T?> own, Func<AppSettings, T> inForce, Func<AppSettings, T?, AppSettings> set,
-    IReadOnlyList<(T Value, string Name)> choices, SettingRow row) : Setting(row) where T : struct, Enum
+    IReadOnlyList<(T Value, Words Name)> choices, SettingRow row) : Setting(row) where T : struct, Enum
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
         T themes = inForce(set(now, null));
-        string[] names = [$"Theme default ({NameOf(themes)})", .. choices.Select(c => c.Name)];
+        string[] names = [SettingsWords.ThemeDefault(NameOf(themes)).Shown, .. choices.Select(c => c.Name.Shown)];
         FormDropDown box = new()
         {
             ItemsSource = names,
@@ -295,7 +295,7 @@ public sealed class ThemedChoiceSetting<T>(Func<AppSettings, T?> own, Func<AppSe
     }
 
     /// <summary>The name Settings gives a value.</summary>
-    public string NameOf(T value) => choices.FirstOrDefault(c => EqualityComparer<T>.Default.Equals(c.Value, value)).Name ?? value.ToString();
+    public Words NameOf(T value) => choices.FirstOrDefault(c => EqualityComparer<T>.Default.Equals(c.Value, value)).Name ?? Words.Verbatim(value.ToString());
 
     public override AppSettings Clamp(AppSettings settings) => own(settings) is { } chosen && !Enum.IsDefined(chosen) ? set(settings, null) : settings;
 
@@ -328,16 +328,16 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
 
     /// <summary>The rows alone, a key's keymap side naming what <paramref name="keymapDoes"/> says the keymap in force does
     /// with it (null to name nothing), for the dialog, which knows that keymap.</summary>
-    public StackPanel Box(AppSettings now, Action<Func<AppSettings, AppSettings>> change, Func<Keystroke, string?> keymapDoes)
+    public StackPanel Box(AppSettings now, Action<Func<AppSettings, AppSettings>> change, Func<Keystroke, Words?> keymapDoes)
     {
         StackPanel rows = new() { Spacing = Gaps.Tight };
         IReadOnlySet<string> given = Given(now);
-        foreach ((string key, string does) in Vim.CtrlKeys)
+        foreach ((string key, Words does) in Vim.CtrlKeys)
         {
             Keystroke stroke = StrokeOf(key);
             FormDropDown choice = new()
             {
-                ItemsSource = new[] { $"Vim mode: {does}", keymapDoes(stroke) is { } keymaps ? $"Keymap: {keymaps}" : "Keymap" },
+                ItemsSource = new[] { SettingsWords.VimSide(does).Shown, (keymapDoes(stroke) is { } keymaps ? SettingsWords.KeymapSide(keymaps) : SettingsWords.KeymapSideAlone).Shown },
                 SelectedIndex = given.Contains(key) ? 1 : 0,
             };
             choice.SelectionChanged += (_, _) => change(s => set(s, Joined(Given(s), key, choice.SelectedIndex == 1)));
@@ -353,8 +353,8 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
     }
 
     /// <summary>What each key does on either side, as an agent is told it: "&lt;C-r&gt; (Vim mode: Redo; keymap: …)".</summary>
-    public static string Described(Func<Keystroke, string?> keymapDoes) =>
-        string.Join(", ", Vim.CtrlKeys.Select(k => $"{k.Key} (Vim mode: {k.Does}; keymap: {keymapDoes(StrokeOf(k.Key)) ?? "its own"})"));
+    public static string Described(Func<Keystroke, Words?> keymapDoes) =>
+        string.Join(", ", Vim.CtrlKeys.Select(k => $"{k.Key} (Vim mode: {k.Does.English}; keymap: {keymapDoes(StrokeOf(k.Key))?.English ?? "its own"})"));
 
     public override AppSettings Clamp(AppSettings settings) =>
         Named(get(settings)) is var named && named.All(Keys.Contains) && named.Distinct(StringComparer.Ordinal).Count() == named.Length && get(settings) == string.Join(' ', named)
@@ -376,10 +376,10 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
 }
 
 /// <summary>A program to start and its arguments, written as one command line (<see cref="Run.CommandLine"/>), or null for
-/// the one Passenger finds, <paramref name="found"/>'s, which an empty box shows once found off the UI thread; a line naming
+/// the one Passenger finds, <paramref name="found"/>'s (or the words saying none is), which an empty box shows once found off the UI thread; a line naming
 /// no program (quotes round nothing) is refused, saying why under the box. Where it is given <paramref name="described"/>, what the line in force
 /// runs (its version, say) is said under the box as it is typed, once found off the UI thread.</summary>
-public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, Func<string> found, SettingRow row,
+public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, Func<Words> found, SettingRow row,
     Func<string?, Task<string>>? described = null) : Setting(row)
 {
     /// <summary>Why a line naming no program is refused.</summary>
@@ -402,7 +402,7 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
         return new StackPanel { Spacing = Gaps.Tight, MaxWidth = OptionRow.EditorWidth, Children = { line, problem, runs } };
 
         // The program an empty line runs, looked for off the window's thread: a search may walk every PATH folder.
-        async Task FoundAsync() => line.PlaceholderText = await BackgroundWork.Run(found);
+        async Task FoundAsync() => ShownWords.Set(line, TextBox.PlaceholderTextProperty, await BackgroundWork.Run(found));
 
         // What the line runs, the last asked winning.
         async Task DescribeAsync(string? typed)
@@ -418,7 +418,7 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
         void Said()
         {
             problem.IsVisible = Run.CommandLine.NamesNoProgram(line.Text);
-            problem.Text = problem.IsVisible ? $"This {NamesNone}" : null;
+            ShownWords.Set(problem, TextBlock.TextProperty, problem.IsVisible ? SettingsWords.ProgramNamesNone : null);
             if (described is not null && !problem.IsVisible)
             {
                 IdeErrors.Observe(DescribeAsync(string.IsNullOrWhiteSpace(line.Text) ? null : line.Text.Trim()));
@@ -465,7 +465,7 @@ public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings
 /// offers (the carried font, any choices of its own, the installed families it takes), each named in its own face, the
 /// list filled once the installed ones are found off the UI thread; null for the first choice, <paramref name="none"/>'s
 /// (the carried font where it names none). A name the fonts refuse is refused, saying why.</summary>
-public sealed class FontSetting(string property, Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, string? none,
+public sealed class FontSetting(string property, Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, Words? none,
     FontChoices fonts, SettingRow row) : Setting(row)
 {
     /// <summary>The AppSettings property it reads.</summary>
@@ -511,7 +511,7 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
         // Before the installed fonts are found, the list holds the first choice, the fonts' own and the one in force.
         void Fill(IReadOnlyList<string>? installed)
         {
-            List<Choice> choices = [none is null ? new(null, fonts.Carried, fonts.Face) : new(null, none, FontFamily.Default)];
+            List<Choice> choices = [none is null ? new(null, fonts.Carried, fonts.Face) : new(null, none.Shown, FontFamily.Default)];
             if (none is not null)
             {
                 choices.Add(new(fonts.Carried, fonts.Carried, fonts.Face));
@@ -525,7 +525,7 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
             }
             if (at < 0 && chosen is not null)
             {
-                string shown = installed is null ? chosen : $"{chosen} ({fonts.Unusable(chosen)})";
+                string shown = installed is null ? chosen : SettingsWords.FontUnusable(chosen, fonts.Unusable(chosen)).Shown;
                 choices.Insert(1, new(chosen, shown, fonts.Named(chosen) ?? FontFamily.Default));
                 at = 1;
             }
@@ -542,7 +542,7 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
 
     public override string? Refused(AppSettings was, AppSettings now) =>
         Trimmed(get(now)) is { } name && !string.Equals(name, Trimmed(get(was)), StringComparison.OrdinalIgnoreCase) && fonts.WhyNot(name) is { } why
-            ? $"{Row!.Label.English} {name} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why}"
+            ? $"{Row!.Label.English} {name} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why.English}"
             : null;
 
     private static string? Trimmed(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
@@ -581,10 +581,10 @@ public abstract class FontChoices
     public abstract FontFamily? Named(string name);
 
     /// <summary>Why a name gives no font, as words after it; null where it gives one.</summary>
-    public abstract string? WhyNot(string name);
+    public abstract Words? WhyNot(string name);
 
     /// <summary>A name it refuses, as the list says so after it: "not installed".</summary>
-    public abstract string Unusable(string name);
+    public abstract Words Unusable(string name);
 
     private sealed class CodeChoices : FontChoices
     {
@@ -596,10 +596,10 @@ public abstract class FontChoices
 
         public override FontFamily? Named(string name) => CodeFonts.Named(name);
 
-        public override string? WhyNot(string name) => CodeFonts.WhyNot(name);
+        public override Words? WhyNot(string name) => CodeFonts.WhyNot(name);
 
-        public override string Unusable(string name) => !CodeFonts.IsInstalled(name) ? "not installed"
-            : CodeFonts.IsReadable(name.Trim()) ? "not monospaced" : "unreadable";
+        public override Words Unusable(string name) => !CodeFonts.IsInstalled(name) ? SettingsWords.FontNotInstalled
+            : CodeFonts.IsReadable(name.Trim()) ? SettingsWords.FontNotMonospaced : SettingsWords.FontUnreadable;
     }
 
     private sealed class WindowChoices : FontChoices
@@ -615,8 +615,8 @@ public abstract class FontChoices
 
         public override FontFamily? Named(string name) => WindowFonts.Named(name);
 
-        public override string? WhyNot(string name) => WindowFonts.WhyNot(name);
+        public override Words? WhyNot(string name) => WindowFonts.WhyNot(name);
 
-        public override string Unusable(string name) => WindowFonts.Choice(name) is { Kind: WindowFontKind.Installed } ? "unreadable" : "not installed";
+        public override Words Unusable(string name) => WindowFonts.Choice(name) is { Kind: WindowFontKind.Installed } ? SettingsWords.FontUnreadable : SettingsWords.FontNotInstalled;
     }
 }

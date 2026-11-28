@@ -21,21 +21,21 @@ public sealed class LiveTemplatesPane : ListPane
 {
     /// <summary>The names of the places a template is offered: short in its editor's Availability, long in its
     /// Availability configuration.</summary>
-    public static readonly (TemplateAvailability Place, string Short, string Long)[] Places =
+    public static readonly (TemplateAvailability Place, Words Short, Words Long)[] Places =
     [
-        (TemplateAvailability.Statements, "C# statements", "In C# where statement is allowed"),
-        (TemplateAvailability.TypeMembers, "C# type members", "In C# where type member declaration is allowed"),
-        (TemplateAvailability.TypesAndNamespaces, "C# types and namespaces", "In C# where namespace declaration is allowed"),
-        (TemplateAvailability.Expressions, "C# expressions", "In C# where expression is allowed"),
-        (TemplateAvailability.LineStart, "At line start", "At line start"),
-        (TemplateAvailability.Everywhere, "Everywhere", "Everywhere"),
+        (TemplateAvailability.Statements, SettingsWords.PlaceStatements, SettingsWords.PlaceStatementsLong),
+        (TemplateAvailability.TypeMembers, SettingsWords.PlaceTypeMembers, SettingsWords.PlaceTypeMembersLong),
+        (TemplateAvailability.TypesAndNamespaces, SettingsWords.PlaceTypesAndNamespaces, SettingsWords.PlaceTypesAndNamespacesLong),
+        (TemplateAvailability.Expressions, SettingsWords.PlaceExpressions, SettingsWords.PlaceExpressionsLong),
+        (TemplateAvailability.LineStart, SettingsWords.PlaceLineStart, SettingsWords.PlaceLineStart),
+        (TemplateAvailability.Everywhere, SettingsWords.PlaceEverywhere, SettingsWords.PlaceEverywhere),
     ];
 
     private readonly Action<IReadOnlyList<LiveTemplate>> changed;
     private readonly List<LiveTemplate> templates;
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
     private readonly Control form;
-    private readonly EmptyState nothing = new("No template is chosen");
+    private readonly EmptyState nothing = new(SettingsWords.NoTemplateChosen);
     private readonly TextBlock mnemonicSaid = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
     private readonly TextBlock variablesSaid = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 
@@ -47,10 +47,10 @@ public sealed class LiveTemplatesPane : ListPane
         FormRows.Scope(this);
         this.templates = [.. templates];
         this.changed = changed;
-        NewButton = ToolButtons.Of(IconKeys.Add, "New Template");
-        CloneButton = ToolButtons.Of(IconKeys.Copy, "Clone And Edit Template");
-        DeleteButton = ToolButtons.Of(IconKeys.Minimize, "Delete Template");
-        RestoreButton = ToolButtons.Of(IconKeys.Rollback, "Restore Default");
+        NewButton = ToolButtons.Of(IconKeys.Add, SettingsWords.NewTemplate);
+        CloneButton = ToolButtons.Of(IconKeys.Copy, SettingsWords.CloneTemplate);
+        DeleteButton = ToolButtons.Of(IconKeys.Minimize, SettingsWords.DeleteTemplate);
+        RestoreButton = ToolButtons.Of(IconKeys.Rollback, SettingsWords.RestoreDefault);
         NewButton.Click += (_, _) => New();
         CloneButton.Click += (_, _) => Clone();
         DeleteButton.Click += (_, _) => Delete();
@@ -62,23 +62,23 @@ public sealed class LiveTemplatesPane : ListPane
         DescriptionBox = new TextBox();
         TypedText.Hear(ShortcutBox, () => Edit(t => t with { Abbreviation = ShortcutBox.Text?.Trim() ?? string.Empty }, relist: true));
         TypedText.Hear(DescriptionBox, () => Edit(t => t with { Description = DescriptionBox.Text ?? string.Empty }, relist: true));
-        ReformatBox = new CheckBox { Content = "Reformat" };
-        ToolTip.SetTip(ReformatBox, "Its lines indented as the code it goes in, a tab in its text the file's indentation; otherwise it goes in as written");
+        ReformatBox = new CheckBox { [ShownWords.ContentProperty] = SettingsWords.Reformat };
+        ShownWords.Set(ReformatBox, ToolTip.TipProperty, SettingsWords.ReformatTip);
         ReformatBox.IsCheckedChanged += (_, _) => Edit(t => t with { Reformat = ReformatBox.IsChecked == true });
         AvailabilityText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         AvailabilityButton = new Button { Content = "…", Padding = new Thickness(Gaps.Normal, 0), Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
-        ToolButtons.Tip(AvailabilityButton, "Availability configuration");
+        ToolButtons.Tip(AvailabilityButton, SettingsWords.AvailabilityTitle);
         AvailabilityButton.Click += (_, _) => IdeErrors.Observe(ConfigureAvailability());
-        GenerationButton = Use("Generation", TemplateUse.Generation);
-        SurroundButton = Use("Surround", TemplateUse.Surround);
-        BothButton = Use("Both", TemplateUse.Both);
-        MnemonicBox = new TextBox { Width = 44, [Avalonia.Automation.AutomationProperties.NameProperty] = "Mnemonic" };
+        GenerationButton = Use(SettingsWords.UseGeneration, TemplateUse.Generation);
+        SurroundButton = Use(SettingsWords.UseSurround, TemplateUse.Surround);
+        BothButton = Use(SettingsWords.UseBoth, TemplateUse.Both);
+        MnemonicBox = new TextBox { Width = 44, [ShownWords.NameProperty] = SettingsWords.Mnemonic };
         TypedText.Hear(MnemonicBox, Mnemonic);
-        EditVariablesButton = new Button { Content = "Edit variables" };
+        EditVariablesButton = new Button { [ShownWords.ContentProperty] = SettingsWords.EditVariables };
         EditVariablesButton.Click += (_, _) => IdeErrors.Observe(EditVariables());
         TextBox = new TextBox
         {
-            [Avalonia.Automation.AutomationProperties.NameProperty] = "Template text",
+            [ShownWords.NameProperty] = SettingsWords.TemplateText,
             AcceptsReturn = true,
             AcceptsTab = true,
             TextWrapping = TextWrapping.NoWrap,
@@ -92,12 +92,12 @@ public sealed class LiveTemplatesPane : ListPane
             Spacing = Gaps.Normal,
             Children =
             {
-                Row("Shortcut", ShortcutBox),
-                Row("Description", DescriptionBox),
-                Row("Options", ReformatBox),
-                Row("Availability", new DockPanel { Children = { Docked(AvailabilityButton, Dock.Right), AvailabilityText } }),
-                Row("Use in", new WrapPanel { ItemSpacing = Gaps.Group, LineSpacing = Gaps.Tight, Children = { GenerationButton, SurroundButton, BothButton } }),
-                Row("Mnemonic", new StackPanel { Orientation = Orientation.Horizontal, Children = { MnemonicBox, mnemonicSaid } }),
+                Row(SettingsWords.TemplateShortcut, ShortcutBox),
+                Row(SettingsWords.Description, DescriptionBox),
+                Row(SettingsWords.TemplateOptions, ReformatBox),
+                Row(SettingsWords.Availability, new DockPanel { Children = { Docked(AvailabilityButton, Dock.Right), AvailabilityText } }),
+                Row(SettingsWords.UseIn, new WrapPanel { ItemSpacing = Gaps.Group, LineSpacing = Gaps.Tight, Children = { GenerationButton, SurroundButton, BothButton } }),
+                Row(SettingsWords.Mnemonic, new StackPanel { Orientation = Orientation.Horizontal, Children = { MnemonicBox, mnemonicSaid } }),
                 Row(string.Empty, new DockPanel { Children = { Docked(EditVariablesButton, Dock.Left), variablesSaid } }),
             },
         };
@@ -183,14 +183,14 @@ public sealed class LiveTemplatesPane : ListPane
 
     /// <summary>The words for where a template is offered: the places' short names, the first two and a count past
     /// three, "nowhere" for none.</summary>
-    public static string Said(TemplateAvailability where)
+    public static Words Said(TemplateAvailability where)
     {
-        string[] names = [.. Places.Where(p => where.HasFlag(p.Place)).Select(p => p.Short)];
+        Words[] names = [.. Places.Where(p => where.HasFlag(p.Place)).Select(p => p.Short)];
         return names.Length switch
         {
-            0 => "nowhere",
-            <= 3 => string.Join(", ", names),
-            _ => $"{names[0]}, {names[1]}, and {Numbers.Said(names.Length - 2)} more…",
+            0 => SettingsWords.Nowhere,
+            <= 3 => names.Aggregate(SettingsWords.ThenAnother),
+            _ => SettingsWords.PlacesAndMore(names[0], names[1], names.Length - 2),
         };
     }
 
@@ -306,7 +306,7 @@ public sealed class LiveTemplatesPane : ListPane
     {
         string typed = MnemonicBox.Text?.Trim() ?? string.Empty;
         bool fits = typed.Length == 0 || typed is [char digit] && char.IsAsciiDigit(digit);
-        mnemonicSaid.Text = fits ? string.Empty : "Mnemonic could be single digit only";
+        ShownWords.Set(mnemonicSaid, TextBlock.TextProperty, fits ? null : SettingsWords.MnemonicOneDigit);
         if (fits)
         {
             Edit(t => t with { Mnemonic = typed.Length == 0 ? null : typed[0] });
@@ -344,9 +344,9 @@ public sealed class LiveTemplatesPane : ListPane
         }
     }
 
-    private RadioButton Use(string name, TemplateUse use)
+    private RadioButton Use(Words name, TemplateUse use)
     {
-        RadioButton button = new() { Content = name, GroupName = "use" + GetHashCode().ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        RadioButton button = new() { [ShownWords.ContentProperty] = name, GroupName = "use" + GetHashCode().ToString(System.Globalization.CultureInfo.InvariantCulture) };
         button.IsCheckedChanged += (_, _) =>
         {
             if (button.IsChecked == true)
@@ -400,12 +400,12 @@ public sealed class LiveTemplatesPane : ListPane
     /// <summary>What follows from a template as it stands: where it is offered, its variables, and which buttons apply.</summary>
     private void ShowState(LiveTemplate shown)
     {
-        AvailabilityText.Text = Said(LiveTemplates.Availability(shown).Availability);
+        ShownWords.Set(AvailabilityText, TextBlock.TextProperty, Said(LiveTemplates.Availability(shown).Availability));
         IReadOnlyList<TemplateVariable> variables = shown.VariablesInText();
-        variablesSaid.Text = variables.Count == 0 ? "No variables" : string.Join(", ", variables.Select(v => v.Name));
+        ShownWords.Set(variablesSaid, TextBlock.TextProperty, variables.Count == 0 ? SettingsWords.NoVariables : Words.Verbatim(string.Join(", ", variables.Select(v => v.Name))));
         EditVariablesButton.IsEnabled = variables.Count > 0;
         MnemonicBox.IsEnabled = LiveTemplates.Availability(shown).Use != TemplateUse.Generation;
-        ToolButtons.Grey(DeleteButton, shown.BuiltIn ? "A built-in template is turned off by its check box, so it can be turned on again" : null, "Delete Template");
+        ToolButtons.Grey(DeleteButton, shown.BuiltIn ? SettingsWords.BuiltInTurnedOff : null, SettingsWords.DeleteTemplate);
         RestoreButton.IsEnabled = shown.BuiltIn && LiveTemplates.BuiltIn.FirstOrDefault(t => t.Key == shown.Key) is { } shipped && !shipped.SameAs(shown);
     }
 
@@ -429,7 +429,7 @@ public sealed class LiveTemplatesPane : ListPane
             setting = true;
             enabled.IsChecked = template.Enabled;
             setting = false;
-            ToolTip.SetTip(enabled, template.Enabled ? "On: turn it off" : "Off: turn it on");
+            ShownWords.Set(enabled, ToolTip.TipProperty, template.Enabled ? SettingsWords.TemplateOnTip : SettingsWords.TemplateOffTip);
             string title = template.Abbreviation.Length > 0 ? template.Abbreviation : template.Description.Length > 0 ? template.Description : "<No Name>";
             name.Inlines!.Clear();
             name.Inlines.Add(new Avalonia.Controls.Documents.Run(title) { FontWeight = FontWeight.Bold });
@@ -467,7 +467,7 @@ public sealed class LiveTemplatesPane : ListPane
         }
     }
 
-    private static Control Row(string label, Control content) => FormRows.Of(label, content);
+    private static Control Row(Words label, Control content) => FormRows.Of(label, content);
 
     private static Control Docked(Control control, Dock dock)
     {

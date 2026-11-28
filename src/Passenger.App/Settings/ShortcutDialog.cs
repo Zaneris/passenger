@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 
+using Passenger.Core;
+using Passenger.Editor;
+
 namespace Passenger.App.Settings;
 
 /// <summary>A shortcut dialog's frame (Add Keyboard Shortcut, Add Mouse Shortcut): the action and where it is, the field the
@@ -13,9 +16,9 @@ public abstract class ShortcutDialog : IdeWindow
     private readonly StackPanel conflictsList = new() { Spacing = Gaps.Hair };
     private readonly DockPanel conflictsPanel = new() { IsVisible = false, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
 
-    protected ShortcutDialog(string title)
+    protected ShortcutDialog(Words title)
     {
-        Title = title;
+        ShownWords.Set(this, TitleProperty, title);
         Width = DialogWidths.Question;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -39,7 +42,7 @@ public abstract class ShortcutDialog : IdeWindow
         conflictsPanel.Children.Add(new StackPanel
         {
             Spacing = Gaps.Tight,
-            Children = { new TextBlock { Text = "Already assigned to:" }, new ScrollViewer { MaxHeight = 120, Content = conflictsList } },
+            Children = { new TextBlock { [ShownWords.TextProperty] = SettingsWords.AlreadyAssigned }, new ScrollViewer { MaxHeight = 120, Content = conflictsList } },
         });
     }
 
@@ -54,7 +57,7 @@ public abstract class ShortcutDialog : IdeWindow
     protected abstract object? Chosen { get; }
 
     /// <summary>Lays the dialog out: the action it is for, then the <paramref name="field"/> its shortcut is given in.</summary>
-    protected void Frame(string action, string where, Control field) => Content = DialogFooter.Page(new StackPanel
+    protected void Frame(Words action, Words where, Control field) => Content = DialogFooter.Page(new StackPanel
     {
         [DialogFooter.InsetProperty] = true,
         Spacing = FormRows.Between,
@@ -62,11 +65,11 @@ public abstract class ShortcutDialog : IdeWindow
     }, DialogFooter.OkCancel(OkButton, () => Close(null)));
 
     /// <summary>The shortcut changed: OK takes it where there is one, and the actions it is already assigned to are listed.</summary>
-    protected void ShortcutChanged(IReadOnlyList<(string Title, string Where)> conflicts)
+    protected void ShortcutChanged(IReadOnlyList<(Words Title, Words Where)> conflicts)
     {
         OkButton.IsEnabled = Chosen is not null;
         conflictsList.Children.Clear();
-        foreach ((string title, string where) in conflicts)
+        foreach ((Words title, Words where) in conflicts)
         {
             conflictsList.Children.Add(Named(title, where));
         }
@@ -75,10 +78,10 @@ public abstract class ShortcutDialog : IdeWindow
 
     /// <summary>An action as the dialog names one: its name, then where it is, greyed ("Comment in Main Menu |
     /// Code").</summary>
-    private static DockPanel Named(string title, string where)
+    private static DockPanel Named(Words title, Words where)
     {
-        TextBlock name = new() { Text = title };
-        TextBlock place = new() { Text = $" in {where}", TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock name = new() { [ShownWords.TextProperty] = title };
+        TextBlock place = new() { [ShownWords.TextProperty] = SettingsWords.InPlace(where), TextTrimming = TextTrimming.CharacterEllipsis };
         place.Classes.Add(StyleClasses.Muted);
         DockPanel.SetDock(name, Dock.Left);
         return new DockPanel { Children = { name, place } };

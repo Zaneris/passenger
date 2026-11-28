@@ -228,7 +228,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         if (Shown == Screen.Theme)
         {
             ShownWords.Set(title, TextBlock.TextProperty, WelcomeWords.WelcomeTitle);
-            Words place = Words.Verbatim(SettingsDialog.PlaceOfPage(SettingsDialog.Appearance));
+            Words place = SettingsDialog.PlaceOf(SettingsDialog.Appearance);
             ShownWords.Set(about, TextBlock.TextProperty, Themes.InHighContrast ? WelcomeWords.ChooseThemeContrast(Words.Verbatim(ThemeSource.HighContrast), place) : WelcomeWords.ChooseTheme(place));
             foreach (Look look in Looks)
             {
@@ -239,15 +239,15 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         {
             Look look = Looks.FirstOrDefault(l => l.Theme == settings.Look) ?? Looks[0];
             ShownWords.Set(title, TextBlock.TextProperty, WelcomeWords.DarkOrLight);
-            ShownWords.Set(about, TextBlock.TextProperty, WelcomeWords.ComesInBoth(Words.Verbatim(look.Name), Words.Verbatim(SettingsDialog.PlaceOfPage(SettingsDialog.Appearance))));
+            ShownWords.Set(about, TextBlock.TextProperty, WelcomeWords.ComesInBoth(Words.Verbatim(look.Name), SettingsDialog.PlaceOf(SettingsDialog.Appearance)));
             Add(Tile(WelcomeWords.Dark, null, look.Picture(dark: true), settings.Theme == ThemeChoice.Dark, () => ChooseVariant(ThemeChoice.Dark)));
             Add(Tile(WelcomeWords.Light, null, look.Picture(dark: false), settings.Theme == ThemeChoice.Light, () => ChooseVariant(ThemeChoice.Light)));
         }
         else
         {
             ShownWords.Set(title, TextBlock.TextProperty, WelcomeWords.YourKeys);
-            ShownWords.Set(about, TextBlock.TextProperty, WelcomeWords.ChooseKeys(Words.Verbatim(SettingsDialog.PlaceOfPage(SettingsDialog.KeymapPage)),
-                Words.Verbatim(SettingsDialog.PlaceOfPage(SettingsDialog.TypingPage))));
+            ShownWords.Set(about, TextBlock.TextProperty, WelcomeWords.ChooseKeys(SettingsDialog.PlaceOf(SettingsDialog.KeymapPage),
+                SettingsDialog.PlaceOf(SettingsDialog.TypingPage)));
             foreach (Passenger.Editor.KeymapPreset keymap in SettingsDialog.KeymapChoices)
             {
                 Add(Tile(KnownAs(keymap), PresetWords(keymap), null, settings.Keymap == keymap, () => ChooseKeymap(keymap), KeysOf(settings with { Keymap = keymap })));

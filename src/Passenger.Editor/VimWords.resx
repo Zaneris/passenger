@@ -128,4 +128,20 @@
     <value>Show whitespaces</value>
     <comment>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</comment>
   </data>
+  <data name="CtrlRDoes" xml:space="preserve">
+    <value>Redo</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</comment>
+  </data>
+  <data name="CtrlVDoes" xml:space="preserve">
+    <value>Visual block mode</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</comment>
+  </data>
+  <data name="CtrlODoes" xml:space="preserve">
+    <value>Back to the place before</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</comment>
+  </data>
+  <data name="CtrlIDoes" xml:space="preserve">
+    <value>On to the place after</value>
+    <comment>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</comment>
+  </data>
 </root>

@@ -110,7 +110,7 @@ public sealed class FirstTimeQuestions(Func<StateStore> store, Func<bool> unseen
             {
                 detail.Children.Add(box);
             }
-            else if (moment.Decided.TryGetValue(setting, out string? decided))
+            else if (moment.Decided.TryGetValue(setting, out Words? decided))
             {
                 detail.Children.Add(Said(decided));
             }
@@ -161,21 +161,21 @@ public sealed class FirstTimeQuestions(Func<StateStore> store, Func<bool> unseen
 
     /// <summary>The question's settings a file's .editorconfig decides (<see cref="EditorConfigOver"/>), each with the words
     /// saying so, which its question shows in place of the setting's box.</summary>
-    public static IReadOnlyDictionary<ToggleSetting, string> DecidedBy(FirstTimeQuestion question, Func<string, string?> conventions)
+    public static IReadOnlyDictionary<ToggleSetting, Words> DecidedBy(FirstTimeQuestion question, Func<string, string?> conventions)
     {
-        Dictionary<ToggleSetting, string> decided = [];
+        Dictionary<ToggleSetting, Words> decided = [];
         foreach (ToggleSetting setting in question.Settings)
         {
             if (setting.Row is { Over: { } over } row && over.SetIn(conventions) is { } set)
             {
-                decided[setting] = $"{row.Label.English}: this file's .editorconfig sets {set}, which every save follows.";
+                decided[setting] = SettingsWords.DecidedByEditorConfig(row.Label, set);
             }
         }
         return decided;
     }
 
     /// <summary>Words under a question saying why one of its settings is not its to choose.</summary>
-    private static TextBlock Said(string words)
+    private static TextBlock Said(Words words)
     {
         TextBlock said = MutedText.Of(words);
         said.TextWrapping = Avalonia.Media.TextWrapping.Wrap;

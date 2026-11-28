@@ -59,9 +59,9 @@ public static class WindowFonts
     };
 
     /// <summary>Why a name gives no typeface, as words after it; null when it gives one.</summary>
-    public static string? WhyNot(string name) => Named(name) is not null ? null
-        : Choice(name) is { Kind: WindowFontKind.Installed } ? CodeFonts.UnreadableWhy
-        : "is not a font installed on this computer";
+    public static Words? WhyNot(string name) => Named(name) is not null ? null
+        : Choice(name) is { Kind: WindowFontKind.Installed } ? FontWords.Unreadable
+        : FontWords.NotInstalled;
 
     /// <summary>How Settings names the system's own choice here: "System font (Segoe UI)".</summary>
     public static string SystemShown() => WindowFontNames.SystemShown(SystemFamily());

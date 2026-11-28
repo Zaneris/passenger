@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.CSharp;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
@@ -23,28 +25,28 @@ public sealed class TemplateVariablesDialog : IdeWindow
     public TemplateVariablesDialog(IReadOnlyList<TemplateVariable> variables)
     {
         this.variables = [.. variables];
-        Title = "Edit variables";
+        ShownWords.Set(this, TitleProperty, SettingsWords.EditVariables);
         Width = DialogWidths.Wide;
         Height = 360;
         MinWidth = 480;
         MinHeight = 260;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        Button up = ToolButtons.Of(IconKeys.ArrowUp, "Up");
-        Button down = ToolButtons.Of(IconKeys.ArrowDown, "Down");
+        Button up = ToolButtons.Of(IconKeys.ArrowUp, SettingsWords.MoveUp);
+        Button down = ToolButtons.Of(IconKeys.ArrowDown, SettingsWords.MoveDown);
         up.Click += (_, _) => Move(-1);
         down.Click += (_, _) => Move(1);
         names.SelectionChanged += (_, _) => ShowChosen();
         ParameterBox = new TextBox();
         TypedText.Hear(ParameterBox, () => Edit(v => v with { Parameter = ParameterBox.Text ?? string.Empty }));
-        EditableBox = new CheckBox { Content = "Editable" };
+        EditableBox = new CheckBox { [ShownWords.ContentProperty] = SettingsWords.Editable };
         EditableBox.IsCheckedChanged += (_, _) => Edit(v => v with { Editable = EditableBox.IsChecked == true });
-        ChangeMacroButton = new Button { Content = "Change macro" };
+        ChangeMacroButton = new Button { [ShownWords.ContentProperty] = SettingsWords.ChangeMacro };
         ChangeMacroButton.Click += (_, _) => IdeErrors.Observe(ChangeMacro());
-        DoneButton = DialogFooter.Default("Done");
+        DoneButton = DialogFooter.Default(SettingsWords.Done);
         DoneButton.Click += (_, _) => Close(true);
 
-        parameterRow = FormRows.Of("Parameter", ParameterBox, out parameterName);
+        parameterRow = FormRows.Of(SettingsWords.Parameter, ParameterBox, out parameterName);
         StackPanel chosen = new()
         {
             Spacing = Gaps.Wide,
@@ -136,7 +138,7 @@ public sealed class TemplateVariablesDialog : IdeWindow
         showing = true;
         try
         {
-            macro.Text = its?.Description ?? "No macro selected";
+            ShownWords.Set(macro, TextBlock.TextProperty, its is null ? SettingsWords.NoMacroSelected : Words.Verbatim(its.Description));
             parameterRow.IsVisible = its?.Parameter is not null;
             parameterName.Text = its?.Parameter is { } named ? char.ToUpperInvariant(named[0]) + named[1..] : string.Empty;
             TypedText.Set(ParameterBox, shown?.Parameter ?? string.Empty);
@@ -160,7 +162,7 @@ public sealed class ChooseMacroDialog : IdeWindow
 
     public ChooseMacroDialog(string current)
     {
-        Title = "Choose macro";
+        ShownWords.Set(this, TitleProperty, SettingsWords.ChooseMacro);
         Width = DialogWidths.Question;
         Height = 380;
         MinWidth = 360;

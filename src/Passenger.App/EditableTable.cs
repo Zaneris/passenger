@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -43,9 +44,9 @@ public abstract class EditableTable : Border
     protected bool IsSetting { get; private set; }
 
     /// <summary>Says why there are no rows, in their place; null says nothing.</summary>
-    protected void SayInstead(string? why)
+    protected void SayInstead(Words? why)
     {
-        said.Text = why;
+        ShownWords.Set(said, TextBlock.TextProperty, why);
         said.IsVisible = why is not null;
     }
 

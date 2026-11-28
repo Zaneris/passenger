@@ -56,34 +56,40 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>Every page under the one it sits under (none at the top), in the order the tree lists them, and, for a page
     /// listed by one with no rows of its own, what it is for: the one declaration of where a page stands, which the tree, a
     /// search and every path to a page follow.</summary>
-    private static readonly (string Page, string? Parent, string? About)[] Tree =
+    private static readonly (string Page, string? Parent, Words Name, Words? About)[] Tree =
     [
-        (Appearance, null, null), (LayoutPage, Appearance, null),
-        (AccessibilityPage, null, null),
-        (GeneralPage, null, null), (TrustPage, GeneralPage, null), (DiscordPage, GeneralPage, null), (DiagnosticsPage, GeneralPage, null),
-        (KeymapPage, null, null),
-        (EditorPage, null, null), (TypingPage, EditorPage, null), (AnalysisPage, EditorPage, null), (CodeFoldingPage, EditorPage, null),
-        (SavingPage, EditorPage, null), (CodeStylePage, EditorPage, null),
-        (CSharpCodeStylePage, CodeStylePage, "Which formatter lays C# out, and laying a statement or block out as you type it"),
-        (XamlCodeStylePage, CodeStylePage, "How Reformat Code lays out .axaml and .xaml files"),
-        (GDScriptCodeStylePage, CodeStylePage, "How Reformat Code lays out scripts, by Godot's style guide"),
-        (SqlCodeStylePage, CodeStylePage, "How Reformat Code writes SQL's keywords"),
-        (LiveTemplatesPage, EditorPage, null), (PostfixPage, EditorPage, null),
-        (ExplorerPage, null, null),
-        (TerminalPage, null, null),
-        (VersionControlPage, null, null),
-        (BuildRunDebugPage, null, null),
-        (BuildPage, BuildRunDebugPage, "When the Build window opens, and when a build's end brings it forward"),
-        (RunPage, BuildRunDebugPage, "Starting a configuration again, the browser a web app opens in, and the consoles"),
-        (DebuggerPage, BuildRunDebugPage, "What a stop does: coming to the front, its timing, the code it won't run"),
-        (HotReloadPage, BuildRunDebugPage, "Changes applied to a running program as you save, debugged or not"),
-        (TestsPage, BuildRunDebugPage, "Running again, as you save, the tests that run what you changed"),
-        (LanguagesPage, null, null),
-        (DockerPage, LanguagesPage, "Dockerfiles' image tags and checks, and on Windows the container engine"),
-        (GodotPage, LanguagesPage, "The Godot games run on, a running game's values, its tests, and Godot's editor"),
-        (WebPage, LanguagesPage, "What the web's language servers, ESLint and Prettier run on, and what may be downloaded"),
-        (EslintPage, WebPage, null), (PrettierPage, WebPage, null),
-        (AgentsPage, null, null),
+        (Appearance, null, SettingsWords.AppearancePage, null), (LayoutPage, Appearance, SettingsWords.LayoutPage, null),
+        (AccessibilityPage, null, SettingsWords.AccessibilityPage, null),
+        (GeneralPage, null, SettingsWords.GeneralPage, null),
+        (TrustPage, GeneralPage, SettingsWords.TrustPage, null),
+        (DiscordPage, GeneralPage, SettingsWords.DiscordPage, null),
+        (DiagnosticsPage, GeneralPage, SettingsWords.DiagnosticsPage, null),
+        (KeymapPage, null, SettingsWords.KeymapPage, null),
+        (EditorPage, null, SettingsWords.EditorPage, null),
+        (TypingPage, EditorPage, SettingsWords.TypingPage, null),
+        (AnalysisPage, EditorPage, SettingsWords.AnalysisPage, null),
+        (CodeFoldingPage, EditorPage, SettingsWords.CodeFoldingPage, null),
+        (SavingPage, EditorPage, SettingsWords.SavingPage, null), (CodeStylePage, EditorPage, SettingsWords.CodeStylePage, null),
+        (CSharpCodeStylePage, CodeStylePage, SettingsWords.CSharpCodeStylePage, SettingsWords.CSharpCodeStylePageAbout),
+        (XamlCodeStylePage, CodeStylePage, SettingsWords.XamlCodeStylePage, SettingsWords.XamlCodeStylePageAbout),
+        (GDScriptCodeStylePage, CodeStylePage, SettingsWords.GDScriptCodeStylePage, SettingsWords.GDScriptCodeStylePageAbout),
+        (SqlCodeStylePage, CodeStylePage, SettingsWords.SqlCodeStylePage, SettingsWords.SqlCodeStylePageAbout),
+        (LiveTemplatesPage, EditorPage, SettingsWords.LiveTemplatesPage, null), (PostfixPage, EditorPage, SettingsWords.PostfixPage, null),
+        (ExplorerPage, null, SettingsWords.ExplorerPage, null),
+        (TerminalPage, null, SettingsWords.TerminalPage, null),
+        (VersionControlPage, null, SettingsWords.VersionControlPage, null),
+        (BuildRunDebugPage, null, SettingsWords.BuildRunDebugPage, null),
+        (BuildPage, BuildRunDebugPage, SettingsWords.BuildPage, SettingsWords.BuildPageAbout),
+        (RunPage, BuildRunDebugPage, SettingsWords.RunPage, SettingsWords.RunPageAbout),
+        (DebuggerPage, BuildRunDebugPage, SettingsWords.DebuggerPage, SettingsWords.DebuggerPageAbout),
+        (HotReloadPage, BuildRunDebugPage, SettingsWords.HotReloadPage, SettingsWords.HotReloadPageAbout),
+        (TestsPage, BuildRunDebugPage, SettingsWords.TestsPage, SettingsWords.TestsPageAbout),
+        (LanguagesPage, null, SettingsWords.LanguagesPage, null),
+        (DockerPage, LanguagesPage, SettingsWords.DockerPage, SettingsWords.DockerPageAbout),
+        (GodotPage, LanguagesPage, SettingsWords.GodotPage, SettingsWords.GodotPageAbout),
+        (WebPage, LanguagesPage, SettingsWords.WebPage, SettingsWords.WebPageAbout),
+        (EslintPage, WebPage, SettingsWords.EslintPage, null), (PrettierPage, WebPage, SettingsWords.PrettierPage, null),
+        (AgentsPage, null, SettingsWords.AgentsPage, null),
     ];
 
     /// <summary>Every page, in the tree's order.</summary>
@@ -103,45 +109,53 @@ public sealed partial class SettingsDialog : IdeWindow
         return path;
     }
 
+    /// <summary>A page's name, as its row in the tree, its heading and a message show it.</summary>
+    public static Words NameOf(string page) => Tree.Single(t => t.Page == page).Name;
+
     /// <summary>A page as a message sends a person to it, by its path in the tree: "Settings | Languages and Frameworks |
     /// Web | Node.js".</summary>
-    public static string PlaceOfPage(string page) => $"Settings | {string.Join(" | ", PathOf(page))}";
+    public static Words PlaceOf(string page) =>
+        ParentOf(page) is { } above ? SettingsWords.PlaceUnder(PlaceOf(above), NameOf(page)) : SettingsWords.PlaceAtTop(NameOf(page));
+
+    /// <summary>A page's place in English (<see cref="PlaceOf"/>), as an agent's answer and a log name it.</summary>
+    public static string PlaceOfPage(string page) => PlaceOf(page).English;
 
     /// <summary>An option's row as a message sends a person to it: its page's place, then its label.</summary>
     public static string PlaceOfRow(string page, string label) => $"{PlaceOfPage(page)} | {label}";
 
     /// <summary>The names of <see cref="BuildResultsMode"/>'s choices, in its order.</summary>
-    public static readonly string[] BuildResultsChoices = ["Always", "Only with errors or warnings", "Only with errors", "Never"];
+    public static readonly Words[] BuildResultsChoices =
+        [SettingsWords.ShowBuildResultsAlwaysChoice, SettingsWords.ShowBuildResultsForWarningsOrErrorsChoice, SettingsWords.ShowBuildResultsForErrorsChoice,
+            SettingsWords.ShowBuildResultsNeverChoice];
 
     /// <summary>The names of <see cref="OpenProjectIn"/>'s choices, in its order.</summary>
-    public static readonly (OpenProjectIn Choice, string Name)[] OpenProjectChoices =
-        [(OpenProjectIn.NewWindow, "New window"), (OpenProjectIn.CurrentWindow, "Current window"), (OpenProjectIn.Ask, "Ask")];
+    public static readonly (OpenProjectIn Choice, Words Name)[] OpenProjectChoices =
+        [(OpenProjectIn.NewWindow, SettingsWords.OpenProjectInNewWindowChoice), (OpenProjectIn.CurrentWindow, SettingsWords.OpenProjectInCurrentWindowChoice),
+            (OpenProjectIn.Ask, SettingsWords.OpenProjectInAskChoice)];
 
     /// <summary>The names of <see cref="DiscordShown"/>'s choices, in its order.</summary>
-    public static readonly string[] DiscordChoices = ["Passenger only", "The solution", "The solution and the file"];
+    public static readonly Words[] DiscordChoices =
+        [SettingsWords.DiscordShowsPassengerOnlyChoice, SettingsWords.DiscordShowsSolutionChoice, SettingsWords.DiscordShowsSolutionAndFileChoice];
+
+    /// <summary>The names of <see cref="Database.SqlKeywordCase"/>'s choices, in its order.</summary>
+    public static readonly Words[] SqlKeywordCases = [SettingsWords.SqlKeywordsUpperChoice, SettingsWords.SqlKeywordsLowerChoice, SettingsWords.SqlKeywordsAsWrittenChoice];
 
     /// <summary>The names of Attributes format's choices, in <see cref="Passenger.Xaml.Features.XamlAttributeStyle"/>'s
     /// order.</summary>
-    /// <summary>The names of <see cref="Database.SqlKeywordCase"/>'s choices, in its order.</summary>
-    public static readonly string[] SqlKeywordCases = ["Upper case", "Lower case", "As written"];
-
-    public static readonly string[] AttributeStyles = ["On single line", "First attribute on single line", "Each attribute on separate lines", "Do not touch"];
+    public static readonly Words[] AttributeStyles =
+        [SettingsWords.AttributeStyleOnSingleLineChoice, SettingsWords.AttributeStyleFirstAttributeOnSingleLineChoice, SettingsWords.AttributeStyleOnDifferentLinesChoice,
+            SettingsWords.AttributeStyleDoNotTouchChoice];
 
     /// <summary>The names of Attributes indenting's choices, in <see
     /// cref="Passenger.Xaml.Features.XamlAttributeIndent"/>'s order.</summary>
-    public static readonly string[] AttributeIndents = ["Single indent", "Double indent", "Align by first attribute"];
+    public static readonly Words[] AttributeIndents =
+        [SettingsWords.AttributeIndentSingleIndentChoice, SettingsWords.AttributeIndentDoubleIndentChoice, SettingsWords.AttributeIndentAlignByFirstAttributeChoice];
 
     /// <summary>The names of an element's inside indenting, in <see
     /// cref="Passenger.Xaml.Features.XamlContentIndent"/>'s order.</summary>
-    public static readonly string[] ContentIndents = ["Do not change indenting", "One indent from parent element", "No indent from parent element", "No indent at all"];
-
-    /// <summary>The words a search finds every option of a page by, beside each option's own.</summary>
-    internal const string FoldingWords = "fold by default folding collapse collapsed open opening region";
-    internal const string XamlWords = "xaml axaml xml code style formatting reformat format layout wpf avalonia";
-    internal const string GDScriptWords = "gdscript gd godot code style formatting reformat format layout style guide";
-    internal const string EslintWords = "eslint lint linter linting javascript typescript code quality tools problems inspections";
-    internal const string PrettierWords = "prettier format formatter formatting reformat code style javascript typescript css json";
-    internal const string McpWords = "mcp model context protocol agents ai claude codex opencode attach socket";
+    public static readonly Words[] ContentIndents =
+        [SettingsWords.ContentIndentDoNotTouchChoice, SettingsWords.ContentIndentOneIndentChoice, SettingsWords.ContentIndentZeroIndentChoice,
+            SettingsWords.ContentIndentRemoveIndentChoice];
 
     /// <summary>Puts what the options changed in force: from the settings as they were applied last, to the options'.</summary>
     private readonly Action<AppSettings, AppSettings> apply;
@@ -188,7 +202,7 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>OK and Apply, which put the options in force: greyed while an option holds a value Settings refuses.</summary>
     private readonly Button ok = DialogFooter.Default();
-    private readonly Button applyButton = new() { Content = "Apply" };
+    private readonly Button applyButton = new() { [ShownWords.ContentProperty] = SettingsWords.Apply };
 
     /// <param name="preview">An optional temporary visual overlay, released when this dialog closes.</param>
     /// <param name="agents">The agents' setup the Agents page shows: this copy's, and the window's folder.</param>
@@ -207,7 +221,7 @@ public sealed partial class SettingsDialog : IdeWindow
         this.actions = actions;
         Working = current;
         applied = current;
-        Title = "Settings";
+        ShownWords.Set(this, TitleProperty, SettingsWords.SettingsTitle);
         Width = DialogWidths.Workspace;
         Height = 700;
         MinWidth = 640;
@@ -215,7 +229,7 @@ public sealed partial class SettingsDialog : IdeWindow
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         AddOptions(agents ?? Mcp.AgentSetup.Here(null, current.TerminalShell));
-        search = SearchBox.Of("Search settings");
+        search = SearchBox.Of(SettingsWords.SearchSettings);
         search.Margin = new Thickness(PagesInset.Left, PagesInset.Top, PagesInset.Right, Gaps.Small);
         TypedText.Hear(search, Filter);
         pages = new TreeList { Classes = { StyleClasses.Tree, StyleClasses.Pages }, Padding = new Thickness(PagesInset.Left, 0), ItemsSource = pageRows };
@@ -225,7 +239,7 @@ public sealed partial class SettingsDialog : IdeWindow
         heading = new TextBlock { Classes = { StyleClasses.PageTitle }, Margin = new Thickness(0, 0, Gutter, Gaps.Wide) };
         // The scroll bar shows over the scrolled page's right, so the gutter is inside it: the bar stands there, beside the rows.
         body = new StackPanel { Spacing = Gaps.Wide, Margin = new Thickness(0, 0, Gutter, 0) };
-        nothing = new EmptyState("Nothing matches") { IsVisible = false };
+        nothing = new EmptyState(SharedWords.NothingMatches) { IsVisible = false };
 
         ok.Click += (_, _) => Ok();
         applyButton.Click += (_, _) => Apply();
@@ -380,7 +394,8 @@ public sealed partial class SettingsDialog : IdeWindow
         Func<Option, bool> byShortcut = ShortcutFiltered();
         foreach (Option option in options)
         {
-            option.Kept = words.All(w => option.Searched.Contains(w, StringComparison.OrdinalIgnoreCase) || option.Shown.Shown.Contains(w, StringComparison.OrdinalIgnoreCase)
+            string shown = option.Seen();
+            option.Kept = words.All(w => option.Searched.Contains(w, StringComparison.OrdinalIgnoreCase) || shown.Contains(w, StringComparison.OrdinalIgnoreCase)
                     || option.Path.Contains(w, StringComparison.OrdinalIgnoreCase))
                 && byShortcut(option);
         }
@@ -415,7 +430,7 @@ public sealed partial class SettingsDialog : IdeWindow
     private void ShowPage()
     {
         body.Children.Clear();
-        heading.Text = Page ?? string.Empty;
+        ShownWords.Set(heading, TextBlock.TextProperty, Page is { } shown ? NameOf(shown) : null);
         pageTop.Child = Page == KeymapPage ? keymapHeader : null;
         // Only the rows the search keeps, each made as it is first shown.
         foreach (Option option in options.Where(o => o.Page == Page && o.Kept))
@@ -436,21 +451,21 @@ public sealed partial class SettingsDialog : IdeWindow
     /// search narrows the pages, the first of what the search kept of it.</summary>
     private Control PageLink(string page)
     {
-        Button go = new() { Content = page, Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Left };
+        Button go = new() { [ShownWords.ContentProperty] = NameOf(page), Tag = page, Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Left };
         go.Click += (_, _) => Page = page;
-        string? about = searching ? null : AboutOf(page);
-        string[] holds = about is not null ? [about] : [.. options.Where(o => o.Kept && PathOf(o.Page).Contains(page)).Select(o => o.Label).Distinct().Take(4)];
-        TextBlock said = new() { Text = string.Join(", ", holds), TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Muted } };
+        Words? about = searching ? null : AboutOf(page);
+        Words[] holds = about is not null ? [about] : [.. options.Where(o => o.Kept && PathOf(o.Page).Contains(page)).DistinctBy(o => o.Label).Take(4).Select(o => o.Shown)];
+        TextBlock said = new() { [ShownWords.TextProperty] = holds.Length == 0 ? null : holds.Aggregate(SettingsWords.ThenAnother), TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Muted } };
         return new StackPanel { Spacing = Gaps.Tight, Children = { go, said } };
     }
 
     /// <summary>What a page is for, as the page above it lists it where that one has no rows of its own; null for a page
     /// listed only by a search.</summary>
-    public static string? AboutOf(string page) => Tree.Single(t => t.Page == page).About;
+    public static Words? AboutOf(string page) => Tree.Single(t => t.Page == page).About;
 
     /// <summary>The pages the page chosen lists, each with the words under its link.</summary>
     public IReadOnlyList<(string Page, string Said)> Links =>
-        [.. body.Children.OfType<StackPanel>().Select(p => p.Children is [Button go, TextBlock said] && go.Classes.Contains(StyleClasses.Link) ? (go.Content as string, said.Text) : (null, null))
+        [.. body.Children.OfType<StackPanel>().Select(p => p.Children is [Button go, TextBlock said] && go.Classes.Contains(StyleClasses.Link) ? (go.Tag as string, said.Text) : (null, null))
             .Where(l => l.Item1 is not null).Select(l => (l.Item1!, l.Item2 ?? string.Empty))];
 
     /// <summary>A page's row in the tree: its chevron where pages sit under it, and its name, indented by its level.</summary>
@@ -464,7 +479,7 @@ public sealed partial class SettingsDialog : IdeWindow
             row.Margin = new Thickness(page.Depth * Gaps.Indent, 0, 0, 0);
             chevron.Expands = page.Expands;
             chevron.IsOpen = page.IsExpanded;
-            name.Text = page.Page;
+            ShownWords.Set(name, TextBlock.TextProperty, NameOf(page.Page));
         });
     }
 
@@ -502,8 +517,7 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             CheckBox merge = Check(Working.MergeMainMenuWithWindowTitle, v => Change(s => s with { MergeMainMenuWithWindowTitle = v }));
             merge.IsEnabled = TitleBars.NotOnThisDesktop is null;
-            Add(LayoutPage, "Merge main menu with window title", merge,
-                "title bar window header toolbar decorations frame caption buttons minimize maximize close system linux",
+            Add(LayoutPage, SettingsWords.MergeMainMenuWithWindowTitleLabel, merge, SettingsWords.MergeMainMenuWithWindowTitleWords,
                 TitleBars.NotOnThisDesktop ?? TitleBars.OwnFrame);
         }
         if (!OperatingSystem.IsMacOS())
@@ -532,12 +546,12 @@ public sealed partial class SettingsDialog : IdeWindow
 
         Add(Declared.DisplayLanguage);
         Add(Declared.ReopenProjectsOnStartup);
-        Add(GeneralPage, "Open project in", () =>
+        Add(GeneralPage, SettingsWords.OpenProjectInLabel, () =>
         {
             StackPanel openIn = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Group };
-            foreach ((OpenProjectIn choice, string name) in OpenProjectChoices)
+            foreach ((OpenProjectIn choice, Words name) in OpenProjectChoices)
             {
-                RadioButton radio = new() { Content = name, GroupName = "openProjectIn", IsChecked = Working.OpenProjectIn == choice };
+                RadioButton radio = new() { [ShownWords.ContentProperty] = name, GroupName = "openProjectIn", IsChecked = Working.OpenProjectIn == choice };
                 radio.IsCheckedChanged += (_, _) =>
                 {
                     if (radio.IsChecked == true)
@@ -548,7 +562,7 @@ public sealed partial class SettingsDialog : IdeWindow
                 openIn.Children.Add(radio);
             }
             return openIn;
-        }, "open solution project folder new window current window this window ask confirm where frame");
+        }, SettingsWords.OpenProjectInWords);
         Add(Declared.ConfirmBeforeClosing);
         Add(Declared.CheckForUpdates);
         AddTrust();
@@ -571,16 +585,11 @@ public sealed partial class SettingsDialog : IdeWindow
                 whenIdle.IsEnabled = v;
                 idleMinutes.IsEnabled = v && Working.DiscordIdle;
             });
-            return (discord, shows, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { whenIdle, NumberSetting.WithUnit(idleMinutes, "minutes") } });
+            return (discord, shows, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { whenIdle, NumberSetting.WithUnit(idleMinutes, SettingsWords.UnitMinutes) } });
         });
-        const string Discord = "discord rich presence activity status playing";
-        Add(DiscordPage, "Show activity in Discord", () => discordRows.Value.Discord, $"{Discord} friends share game",
-            "Discord shows Playing Passenger with its icon, what is chosen below and how long the solution has been open, to "
-            + "whoever can see your activity. Passenger tells the Discord app on this computer alone. Off, it tells Discord nothing.");
-        Add(DiscordPage, "Show", () => discordRows.Value.Shows, $"{Discord} solution project file name details visibility privacy",
-            "Passenger only: that you are using Passenger, and nothing of your work. The solution: its name too. The solution and "
-            + "the file: the name of the file you are editing as well. Whoever can see your Discord activity sees these names.");
-        Add(DiscordPage, "Only Passenger when idle for", () => discordRows.Value.Idle, $"{Discord} idle inactive away timeout minutes");
+        Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote);
+        Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => discordRows.Value.Shows, SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote);
+        Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords));
         Add(Declared.TraceProtocols);
         Add(Declared.LogEveryProgram);
 
@@ -594,10 +603,10 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(Declared.ShowNavigationBar);
         Add(Declared.ShowWhitespaces);
         Add(Declared.RainbowBraces);
-        Add(EditorPage, "Soft-wrap these files", () =>
+        Add(EditorPage, SettingsWords.SoftWrapFilesLabel, () =>
         {
-            TextBox masks = new() { Text = Working.SoftWrapFiles, PlaceholderText = "No files", IsEnabled = Working.SoftWrap };
-            ToolTip.SetTip(masks, "Use * and ? as wildcards and ; to separate patterns");
+            TextBox masks = new() { Text = Working.SoftWrapFiles, [ShownWords.PlaceholderTextProperty] = SettingsWords.NoFiles, IsEnabled = Working.SoftWrap };
+            ShownWords.Set(masks, ToolTip.TipProperty, SettingsWords.MasksTip);
             TypedText.Hear(masks, () => Change(s => s with { SoftWrapFiles = masks.Text ?? string.Empty }));
             CheckBox wrapFiles = Check(Working.SoftWrap, v =>
             {
@@ -606,7 +615,7 @@ public sealed partial class SettingsDialog : IdeWindow
             });
             DockPanel.SetDock(wrapFiles, Dock.Left);
             return new DockPanel { HorizontalSpacing = 8, MaxWidth = OptionRow.EditorWidth, Children = { wrapFiles, masks } };
-        }, "soft wrap wrapping long lines width markdown text files masks");
+        }, SettingsWords.SoftWrapFilesWords);
         Add(Declared.SoftWrapIndent);
         Add(Declared.XamlWorkspace);
 
@@ -637,7 +646,7 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(Declared.FoldXmlTags);
 
         Add(Declared.SaveOnDeactivation);
-        Add(SavingPage, "Save when idle for", () =>
+        Add(SavingPage, SettingsWords.SaveWhenIdleLabel, () =>
         {
             NumericUpDown seconds = Declared.IdleSeconds.Box(Working, Change);
             seconds.IsEnabled = Working.SaveWhenIdle;
@@ -646,8 +655,8 @@ public sealed partial class SettingsDialog : IdeWindow
                 Change(s => s with { SaveWhenIdle = v });
                 seconds.IsEnabled = v;
             });
-            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, "seconds") } };
-        }, "autosave files idle inactive seconds");
+            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, SettingsWords.UnitSeconds) } };
+        }, SettingsWords.SaveWhenIdleWords);
         Add(Declared.ReformatOnSave);
         Add(Declared.OptimizeImportsOnSave);
         Add(Declared.EnsureFinalLineBreak);
@@ -662,10 +671,10 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(Declared.GDScriptFormatOnSave);
         Add(Declared.SqlKeywords);
 
-        AddPage(PostfixPage, () => Postfix, "postfix templates completion expression dot autopopup "
-            + string.Join(' ', Languages.CSharp.PostfixTemplates.All.Select(t => $"{t.Name} {t.Description} {t.Example}")));
-        AddPage(LiveTemplatesPage, () => Templates, "live templates c# shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros "
-            + string.Join(' ', CSharp.LiveTemplates.BuiltIn.Select(t => $"{t.Abbreviation} {t.Description}")));
+        AddPage(PostfixPage, () => Postfix,
+            [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])]);
+        AddPage(LiveTemplatesPage, () => Templates,
+            [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), Words.Verbatim(t.Description)])]);
 
         Add(Declared.AlwaysSelectOpenedFile);
         Add(Declared.OpenFilesWithSingleClick);
@@ -695,10 +704,8 @@ public sealed partial class SettingsDialog : IdeWindow
             });
             return (explicitly, implicitly);
         });
-        Add(BuildPage, "Open the Build window as a build starts", () => buildWindow.Value.Explicitly,
-            "build tool window open progress view start explicitly invoked solution rebuild clean toolset presentation");
-        Add(BuildPage, "Open it too for the build before Run, Debug or Profile", () => buildWindow.Value.Implicitly,
-            "build tool window open progress view start implicitly run debug profile before launch toolset presentation");
+        Add(BuildPage, SettingsWords.OpenBuildWindowOnBuildLabel, () => buildWindow.Value.Explicitly, SettingsWords.OpenBuildWindowOnBuildWords);
+        Add(BuildPage, SettingsWords.OpenBuildWindowOnImplicitBuildLabel, () => buildWindow.Value.Implicitly, SettingsWords.OpenBuildWindowOnImplicitBuildWords);
         Add(Declared.ShowBuildResults);
 
         Add(Declared.AskBeforeRerun);
@@ -731,14 +738,16 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(Declared.GodotDebugPlays);
         Add(Declared.GodotSelectionFollows);
         Add(Declared.WebRuntime);
-        Add(WebPage, "Node interpreter", () =>
+        Add(WebPage, SettingsWords.NodeInterpreterLabel, () =>
         {
-            TextBox node = new() { Text = Working.NodeInterpreter ?? string.Empty, PlaceholderText = Passenger.Core.Programs.Node() ?? "Not found on the PATH", MaxWidth = OptionRow.EditorWidth };
+            TextBox node = new()
+            {
+                Text = Working.NodeInterpreter ?? string.Empty, [ShownWords.PlaceholderTextProperty] = Passenger.Core.Programs.Node() ?? SettingsWords.NotOnPath,
+                MaxWidth = OptionRow.EditorWidth,
+            };
             TypedText.Hear(node, () => Change(s => s with { NodeInterpreter = string.IsNullOrWhiteSpace(node.Text) ? null : node.Text.Trim() }));
             return node;
-        }, "node nodejs interpreter javascript typescript html css json language server npm path",
-            "The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, "
-            + "it is the first on the PATH, as the login shell finds it. Without one, those files keep their colours only.");
+        }, SettingsWords.NodeInterpreterWords, SettingsWords.NodeInterpreterNote);
         Add(Declared.DownloadJsonSchemas);
         Add(Declared.DownloadStylesheets);
         AddCodeQualityTools();
@@ -832,18 +841,18 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>A page that is one control of its own (the live templates' list and editor), the whole of its width, made
     /// as it is first shown, found by a search for any of its words.</summary>
-    private void AddPage(string page, Func<Control> content, string keywords) => options.Add(new Option(page, page, content, $"{page} {keywords}"));
+    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords) => options.Add(new Option(page, NameOf(page), content, keywords));
 
-    /// <summary>An option's row (<see cref="Add(string, string, Func{Control}, string, string?, string?, EditorConfigOver?, Action{OptionRow}?)"/>)
+    /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, string?, EditorConfigOver?, Action{OptionRow}?)"/>)
     /// of an editor already made.</summary>
-    private Option Add(string page, Words label, Control editor, string keywords, Words? note = null, string? action = null, EditorConfigOver? over = null) =>
+    private Option Add(string page, Words label, Control editor, Words keywords, Words? note = null, string? action = null, EditorConfigOver? over = null) =>
         Add(page, label, () => editor, keywords, note, action, over);
 
     /// <summary>An option's row: its label, what edits it, and a note under the editor when it needs saying what it
     /// does; a keymap row names its action, and one the folder's .editorconfig files may set the keys it is said over by.
     /// Found by a search from its words alone, its label's in either language, it is made, then given to
     /// <paramref name="made"/>, as its page is first shown.</summary>
-    private Option Add(string page, Words label, Func<Control> editor, string keywords, Words? note = null, string? action = null, EditorConfigOver? over = null,
+    private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, string? action = null, EditorConfigOver? over = null,
         Action<OptionRow>? made = null)
     {
         // A row an .editorconfig says over is found by the keys that do, as a person reads them in the file.
@@ -853,7 +862,7 @@ public sealed partial class SettingsDialog : IdeWindow
             OptionRow row = Row(label, editor(), note, over);
             made?.Invoke(row);
             return row;
-        }, $"{page} {label.English} {keywords}{keys}", action);
+        }, [keywords], action, keys);
         options.Add(option);
         return option;
     }
@@ -905,9 +914,10 @@ public sealed partial class SettingsDialog : IdeWindow
         return box;
     }
 
-    /// <summary>An option as a search finds it, by its page, label and words, its row made as its page is first shown
-    /// (<see cref="Row"/>); whether the search keeps it.</summary>
-    private sealed class Option(string page, Words label, Func<Control> make, string words, string? action = null)
+    /// <summary>An option as a search finds it, by its page, label and words, in English and in the person's language, and
+    /// by the .editorconfig keys that say over it, its row made as its page is first shown (<see cref="Row"/>); whether the
+    /// search keeps it.</summary>
+    private sealed class Option(string page, Words label, Func<Control> make, IReadOnlyList<Words> words, string? action = null, string keys = "")
     {
         public string Page { get; } = page;
 
@@ -920,7 +930,14 @@ public sealed partial class SettingsDialog : IdeWindow
         /// <summary>Its label as shown, which a search finds it by too.</summary>
         public Words Shown { get; } = label;
 
-        public string Searched { get; set; } = words;
+        /// <summary>The words a search finds it by beside its label and its pages' names.</summary>
+        public IReadOnlyList<Words> Words { get; set; } = words;
+
+        /// <summary>What a search finds it by in English: its page, its label, its words and the keys that say over it.</summary>
+        public string Searched => $"{Page} {Label} {string.Join(' ', Words.Select(w => w.English))}{keys}";
+
+        /// <summary>What a search finds it by in the person's language: its label, its words and its pages' names.</summary>
+        public string Seen() => string.Join(' ', [Shown.Shown, .. Words.Select(w => w.Shown), .. PathOf(Page).Select(p => NameOf(p).Shown)]);
 
         public string? Action { get; } = action;
 

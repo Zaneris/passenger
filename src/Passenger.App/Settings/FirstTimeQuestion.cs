@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Passenger.App.State;
+using Passenger.Core;
 
 namespace Passenger.App.Settings;
 
@@ -18,7 +19,7 @@ public enum QuestionScope
 /// title, its words, and its two answers. Its answer is one of three: kept by the question itself, its value until answered
 /// <see cref="Default"/> and its row in Settings <see cref="Row"/>; the settings of <see cref="Settings"/>, whose own rows show
 /// it; or, with neither, what its Yes does where it is asked (<see cref="QuestionMoment.Yes"/>).</summary>
-public sealed record FirstTimeQuestion(string Id, QuestionScope Scope, string Title, string Asked, string Yes, string No)
+public sealed record FirstTimeQuestion(string Id, QuestionScope Scope, Words Title, Words Asked, Words Yes, Words No)
 {
     /// <summary>The answer's value until it is given, where the question keeps it.</summary>
     public bool Default { get; init; }
@@ -39,13 +40,13 @@ public sealed record FirstTimeQuestion(string Id, QuestionScope Scope, string Ti
 /// with the words that say so, in place of its box), and what Yes does beyond keeping the answer.</summary>
 public sealed record QuestionMoment
 {
-    public string? Asked { get; init; }
+    public Words? Asked { get; init; }
 
-    public string? YesWords { get; init; }
+    public Words? YesWords { get; init; }
 
     public Control? Detail { get; init; }
 
-    public IReadOnlyDictionary<ToggleSetting, string> Decided { get; init; } = new Dictionary<ToggleSetting, string>();
+    public IReadOnlyDictionary<ToggleSetting, Words> Decided { get; init; } = new Dictionary<ToggleSetting, Words>();
 
     public Func<Task>? Yes { get; init; }
 }

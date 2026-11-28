@@ -59,12 +59,9 @@ public partial class MainWindow
         {
             return;
         }
-        string where = $"your global git config ({PathNames.Shown(VcsController.GlobalConfigFile, null)}) or this repository's own (.git/config)";
-        string said = key is null
-            ? $"{Declared.CommitSigning.Asked} Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… "
-                + $"signs your commits with it, set in {where}, as you choose there."
-            : $"{Declared.CommitSigning.Asked} Passenger found your {(format is SigningFormat.Ssh ? "SSH" : "GPG")} key {key.Shown}: Set Up… signs "
-                + $"your commits with it, set in {where}, as you choose there.";
+        Words where = SettingsWords.CommitSigningWhere(PathNames.Shown(VcsController.GlobalConfigFile, null));
+        Words said = key is null ? SettingsWords.CommitSigningNoKey(where)
+            : SettingsWords.CommitSigningKey(format is SigningFormat.Ssh ? "ssh" : "gpg", Words.Verbatim(key.Shown), where);
         Questions.Ask(Declared.CommitSigning, this, new QuestionMoment { Asked = said, Yes = () => ShowCommitSigningAsync((format, key?.Value)) });
     }
 

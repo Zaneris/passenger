@@ -169,7 +169,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/{Aspire/DeployLogins.cs,Aspire/DeployLoginWords.cs,Containers/RegistryLogins.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/Settings/Declared.cs]
+[src/Passenger.App/{Settings/**.cs,MainWindow.Settings.cs,MainWindow.Questions.cs,TitleBars.cs,CopyButton.cs,FilterChip.cs,EditableTable.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
 # XamlRefactoringDialogs.cs's words go with RefactoringDialog's, in CSharp/.

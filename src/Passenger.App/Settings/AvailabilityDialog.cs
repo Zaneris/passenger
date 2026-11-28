@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Passenger.App.CSharp;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
@@ -14,17 +16,17 @@ public sealed class AvailabilityDialog : IdeWindow
 
     public AvailabilityDialog(TemplateAvailability where, TemplateUse use)
     {
-        Title = "Availability configuration";
+        ShownWords.Set(this, TitleProperty, SettingsWords.AvailabilityTitle);
         Width = DialogWidths.Question;
         Height = 360;
         MinWidth = 420;
         MinHeight = 280;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         StackPanel places = new() { Spacing = Gaps.Small, [DialogFooter.InsetProperty] = true };
-        places.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "C#", Margin = new Thickness(0, 0, 0, Gaps.Tight) });
-        foreach ((TemplateAvailability place, _, string name) in LiveTemplatesPane.Places)
+        places.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = Words.Verbatim("C#"), Margin = new Thickness(0, 0, 0, Gaps.Tight) });
+        foreach ((TemplateAvailability place, _, Words name) in LiveTemplatesPane.Places)
         {
-            CheckBox box = new() { Content = name, IsChecked = where.HasFlag(place), IsEnabled = Applies(place, use) };
+            CheckBox box = new() { [ShownWords.ContentProperty] = name, IsChecked = where.HasFlag(place), IsEnabled = Applies(place, use) };
             boxes[place] = box;
             places.Children.Add(box);
         }

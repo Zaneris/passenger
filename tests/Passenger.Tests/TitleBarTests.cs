@@ -170,7 +170,7 @@ public sealed class TitleBarTests : IDisposable
         if (TitleBars.NotOnThisDesktop is { } why)
         {
             Assert.False(merge.IsEnabled, "The option can be changed on a desktop that keeps the system's title bar");
-            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == why);
+            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == why.English);
             Assert.False(window.TitleBarMerged || window.ExtendClientAreaToDecorationsHint || Find<Control>(window, "WindowButtons").IsVisible,
                 "A desktop that keeps the system's title bar has the toolbar as the title bar");
             Click(window, EmptySpace(window));
@@ -179,7 +179,7 @@ public sealed class TitleBarTests : IDisposable
             window.Close();
             return;
         }
-        Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == TitleBars.OwnFrame);
+        Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == TitleBars.OwnFrame.English);
         Assert.True(window.TitleBarMerged && window.ExtendClientAreaToDecorationsHint && Find<Control>(window, "WindowButtons").IsVisible,
             "On at first, the toolbar is not the title bar with the window's buttons");
         Click(window, EmptySpace(window));

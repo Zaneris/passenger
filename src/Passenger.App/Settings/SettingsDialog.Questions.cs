@@ -24,7 +24,7 @@ public sealed partial class SettingsDialog
         if (question.Scope == QuestionScope.Repository && questions?.Repository is null)
         {
             ToolTip.SetShowOnDisabled(box, true);
-            ToolButtons.Grey(box, "Open a folder to choose this for its repository");
+            ToolButtons.Grey(box, SettingsWords.OpenFolderToChoose);
         }
         Add(row.Page, row.Label, box, row.Searched, row.Note);
     }
