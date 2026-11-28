@@ -120,10 +120,8 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>A page's place in English (<see cref="PlaceOf"/>), as an agent's answer and a log name it.</summary>
     public static string PlaceOfPage(string page) => PlaceOf(page).English;
 
-    /// <summary>An option's row as a message sends a person to it: its page's place, then its label.</summary>
-    public static string PlaceOfRow(string page, string label) => PlaceOf(page, Words.Verbatim(label)).English;
-
-    /// <summary>A row's place in Settings, under its page's (<see cref="PlaceOf(string)"/>): Settings | Build, Run and Debug | Run | Browser.</summary>
+    /// <summary>An option's row as a message sends a person to it: its page's place (<see cref="PlaceOf(string)"/>), then its
+    /// label: Settings | Build, Run and Debug | Run | Browser.</summary>
     public static Words PlaceOf(string page, Words row) => SettingsWords.PlaceUnder(PlaceOf(page), row);
 
     /// <summary>The names of <see cref="BuildResultsMode"/>'s choices, in its order.</summary>

@@ -50,7 +50,8 @@ internal sealed class EditorConfigKnown
         foreach (Setting setting in Settings.Declared.All.Where(s => s.Row?.Over is not null))
         {
             SettingRow row = setting.Row!;
-            string said = SettingsDialog.PlaceOfRow(row.Page, row.Label.English) + (row.Note is { } note ? $". {note.English}" : string.Empty);
+            Words place = SettingsDialog.PlaceOf(row.Page, row.Label);
+            string said = (row.Note is { } note ? AssistWords.PlaceAndNote(place, note) : place).Shown;
             foreach (string key in row.Over!.Keys.Concat(row.Over.Aliases))
             {
                 string kind = setting.EditorConfigValues.Count > 0 ? EditorConfigValueKinds.Choice : setting is NumberSetting ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Text;

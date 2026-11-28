@@ -106,4 +106,8 @@
     <value>{said}; {action} starts it again</value>
     <comment>Roslyn's server that stopped, as the status bar says it, and the action that starts it again.</comment>
   </data>
+  <data name="VimModeTip" xml:space="preserve">
+    <value>Vim mode's mode, and a command typed so far ({place})</value>
+    <comment>The tip of the status bar's Vim mode: its mode and the command typed so far; the place is Vim mode's row in Settings.</comment>
+  </data>
 </root>

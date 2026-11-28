@@ -108,4 +108,8 @@
     <value>{count, plural, one {# usage} other {# usages}} of {name} found (run {action} again to remove the highlighting, {escape} to remove all highlighting)</value>
     <comment>The status bar after Highlight Usages in File where no keys run it: how many usages of {name} it highlighted; {action} is the action's title, {escape} the keys (or the key name Escape) that remove every highlight.</comment>
   </data>
+  <data name="PlaceAndNote" xml:space="preserve">
+    <value>{place}. {note}</value>
+    <comment>An .editorconfig key's card for a Passenger setting it says over: the setting's place in Settings, then its note.</comment>
+  </data>
 </root>
