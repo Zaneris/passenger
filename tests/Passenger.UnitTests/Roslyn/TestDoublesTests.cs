@@ -16,6 +16,9 @@ public sealed class TestDoublesTests
     private const string Library = "/shop/Shop/Shop.csproj";
     private const string Tests = "/shop/Shop.Tests/Shop.Tests.csproj";
 
+    /// <summary>Where Create Fake puts IClock's fake: the test project's Fakes folder, joined as the system joins paths.</summary>
+    private static readonly string FakeClockFile = Path.Combine(Path.GetDirectoryName(Tests)!, "Fakes", "FakeClock.cs");
+
     private const string Code = """
         using System;
         using System.Collections.Generic;
@@ -245,7 +248,7 @@ public sealed class TestDoublesTests
         Refactored made = await TestDoubles.CreateAsync(code, new FakeAsked(PlaceOf("interface IClock"), Tests), Cancel);
         Assert.Null(made.Problem);
         FileChange file = Assert.Single(made.Changes);
-        Assert.True(file.Created && file.Path == "/shop/Shop.Tests/Fakes/FakeClock.cs", $"the fake made at {file.Path}");
+        Assert.True(file.Created && file.Path == FakeClockFile, $"the fake made at {file.Path}");
         Assert.StartsWith("using System;", file.Edits[0].Text, StringComparison.Ordinal);
         Assert.Contains("namespace Shop.Tests.Fakes;", file.Edits[0].Text, StringComparison.Ordinal);
 
@@ -261,7 +264,7 @@ public sealed class TestDoublesTests
         DoublesOffered clock = await OfferAsync("sealed class Clock");
         DoublesOffered clocks = await OfferAsync("static class Clocks");
         Assert.Equal([("Clock", FakeSeams.Sealed), ("Clocks", FakeSeams.Static)], [(clock.Type, clock.Seam), (clocks.Type, clocks.Seam)]);
-        Assert.Equal("/shop/Shop.Tests/Fakes/FakeClock.cs", Assert.Single((await OfferAsync("interface IClock")).Fakes).File);
+        Assert.Equal(FakeClockFile, Assert.Single((await OfferAsync("interface IClock")).Fakes).File);
         foreach (string none in (string[])["struct Moment", "record Order", "class Oops"])
         {
             Assert.Null((await OfferAsync(none)).Type);
