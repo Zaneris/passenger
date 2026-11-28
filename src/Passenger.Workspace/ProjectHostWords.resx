@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="HostMissing" xml:space="preserve">
+    <value>the project host is missing from the app's folder</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; its program is missing.</comment>
+  </data>
+  <data name="NotX64" xml:space="preserve">
+    <value>{dotnet} is no x64 program, and this x64 Passenger loads MSBuild only from an x64 .NET SDK</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; on a Mac running x64 Passenger under Rosetta; {dotnet} the dotnet found.</comment>
+  </data>
+  <data name="SystemsOwnSdk" xml:space="preserve">
+    <value>{folder} holds no .NET SDK, and the .NET SDK {sdk} in {root} is the system's own processor's: this x64 Passenger loads MSBuild only from an x64 .NET SDK</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; on a Mac running x64 Passenger under Rosetta; {folder} the x64 .NET's folder, {sdk} the Arm64 SDK's version and {root} its folder.</comment>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>the project host could not start: {why}</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {why} the system's words.</comment>
+  </data>
+  <data name="EndedAsStarted" xml:space="preserve">
+    <value>the project host ended as it started ({how})</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {how} how it ended ("exit code 1", "still running", "gone").</comment>
+  </data>
+  <data name="StillRunning" xml:space="preserve">
+    <value>still running</value>
+    <comment>How the project host ended, inside parentheses: it had not ended when asked.</comment>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>gone</value>
+    <comment>How the project host ended, inside parentheses: its process was already gone.</comment>
+  </data>
+  <data name="NotWithinMinute" xml:space="preserve">
+    <value>the project host did not start within a minute</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it did not start in time.</comment>
+  </data>
+  <data name="FirstLineUnread" xml:space="preserve">
+    <value>the project host's first line does not read</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; its first line was not what Passenger reads.</comment>
+  </data>
+  <data name="NoSdkSaid" xml:space="preserve">
+    <value>the project host did not say which SDK it loaded</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it started without naming its SDK.</comment>
+  </data>
+  <data name="NoAnswerEvaluation" xml:space="preserve">
+    <value>the project host gave no answer for its evaluation</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the projects' evaluation.</comment>
+  </data>
+  <data name="NoAnswerBuilds" xml:space="preserve">
+    <value>the project host gave no answer for its builds</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the projects' design-time builds.</comment>
+  </data>
+  <data name="NoAnswerProjectEvaluation" xml:space="preserve">
+    <value>the project host gave no answer for the project's evaluation</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for one project's evaluation.</comment>
+  </data>
+  <data name="NoAnswerProperties" xml:space="preserve">
+    <value>the project host gave no answer for the project's properties</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for a project's properties.</comment>
+  </data>
+  <data name="NoAnswerSolutionBuild" xml:space="preserve">
+    <value>the project host gave no answer for the solution's build</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the solution's build.</comment>
+  </data>
+  <data name="NoAnswerInputs" xml:space="preserve">
+    <value>the project host gave no answer for what the projects' builds read</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the files the builds read.</comment>
+  </data>
+  <data name="CouldNotBeAsked" xml:space="preserve">
+    <value>the project host could not be asked: {why}</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {why} the system's words.</comment>
+  </data>
+  <data name="AnswerUnread" xml:space="preserve">
+    <value>the project host's answer could not be read ({why})</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {why} the reader's failure, its kind and words.</comment>
+  </data>
+  <data name="HasEnded" xml:space="preserve">
+    <value>the project host has ended</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it ended.</comment>
+  </data>
+  <data name="WasEnded" xml:space="preserve">
+    <value>the project host was ended: {why}</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; Passenger ended it; {why} why.</comment>
+  </data>
+  <data name="EndedHow" xml:space="preserve">
+    <value>the project host ended ({how})</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it ended by itself; {how} how ("exit code 139 (SIGSEGV)").</comment>
+  </data>
+  <data name="EndedHowSaid" xml:space="preserve">
+    <value>the project host ended ({how}): {said}</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it ended by itself; {how} how ("exit code 139 (SIGSEGV)"), {said} the first line it wrote as it crashed.</comment>
+  </data>
+  <data name="OutputClosed" xml:space="preserve">
+    <value>its output closed while it ran</value>
+    <comment>How the project host ended, inside parentheses: its output closed.</comment>
+  </data>
+  <data name="FolderDeleted" xml:space="preserve">
+    <value>{folder} has been deleted</value>
+    <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; the folder it was to read is gone; {folder} that folder.</comment>
+  </data>
+</root>
