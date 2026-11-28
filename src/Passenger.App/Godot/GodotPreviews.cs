@@ -24,25 +24,22 @@ internal static class GodotPreviews
         }
         if (PictureFiles.Is(file))
         {
-            return new FilePreview(file, res, PreviewKind.Picture, $"{res}, a picture", []);
+            return new FilePreview(file, res, PreviewKind.Picture, GodotWording.APicture(res), []);
         }
         if (PathNames.HasExtension(file, Sounds))
         {
-            return new FilePreview(file, res, PreviewKind.Sound, $"{res}, a sound", []);
+            return new FilePreview(file, res, PreviewKind.Sound, GodotWording.ASound(res), []);
         }
         if (!PathNames.HasExtension(file, [GodotFileKinds.TextScene]) || scenes.Tree(res) is not { } root)
         {
             return null;
         }
-        List<string> nodes = [Shown(root), .. root.Children.Take(MostNodes).Select(Shown)];
-        if (root.Children.Count > MostNodes)
-        {
-            nodes.Add($"and {Plural.Of(root.Children.Count - MostNodes, "more node")}");
-        }
-        string words = root.Children.Count == 0 ? $"{res}, a scene of {nodes[0]}"
-            : $"{res}, a scene of {nodes[0]} holding {string.Join(", ", nodes.Skip(1))}";
-        return new FilePreview(file, res, PreviewKind.Scene, words, nodes);
+        List<Words> nodes = [Shown(root), .. root.Children.Take(MostNodes).Select(Shown)];
+        int more = Math.Max(0, root.Children.Count - MostNodes);
+        Words words = root.Children.Count == 0 ? GodotWording.ASceneOf(res, nodes[0])
+            : GodotWording.ASceneHolding(res, nodes[0], nodes.Skip(1).Aggregate(Clauses.Beside), more);
+        return new FilePreview(file, res, PreviewKind.Scene, words, nodes) { More = more };
     }
 
-    private static string Shown(GodotTreeNode node) => $"{node.Name} ({GodotChecks.Shown(node)})";
+    private static Words Shown(GodotTreeNode node) => GodotWording.NodeOf(node.Name, GodotChecks.Shown(node));
 }

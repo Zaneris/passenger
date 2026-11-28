@@ -6,7 +6,7 @@ using Passenger.Core;
 namespace Passenger.App.LiveTree;
 
 /// <summary>What a window lends the overlays: its Run and Debug windows, its actions and the status bar.</summary>
-public sealed record OverlaysParts(ToolViews Views, ActionRegistry Actions, Action<string> Say);
+public sealed record OverlaysParts(ToolViews Views, ActionRegistry Actions, Action<Words> Say);
 
 /// <summary>Avalonia's renderer debug overlays (its FPS counter, the dirty rectangles each frame redraws, and graphs of past
 /// layout and render times) in an app Run, Debug or Profile launched with Passenger's inspector in it: the Run window's toggle
@@ -42,7 +42,7 @@ public sealed class OverlaysCommands
         }
     }
 
-    private const string NoApp = "No Avalonia app with Passenger's inspector in it is running: Run, Debug or Profile one";
+    private static Words NoApp => LiveTreeWords.NoInspectedApp;
 
     /// <summary>The window follows a session from now: the apps its launches inspect, and when they come and go.</summary>
     public void Bind(ProjectSession next)
@@ -91,7 +91,7 @@ public sealed class OverlaysCommands
 
     /// <summary>Turns an overlay on in an app, or off when it shows it; what the app shows then is the launch option from now.
     /// Null once the app has said so, else why not, which the status bar says too.</summary>
-    public async Task<string?> ToggleAsync(LiveApp? app, string name)
+    public async Task<Words?> ToggleAsync(LiveApp? app, string name)
     {
         UiThread.Check();
         if (app is null || session is not { } current)
@@ -111,13 +111,13 @@ public sealed class OverlaysCommands
             using IDisposable held = BackgroundWork.Scope();
             IReadOnlyList<AppWindow> windows = await app.SetOverlaysAsync(overlays);
             string titles = string.Join(", ", OverlaysButton.All.Where(o => overlays.Contains(o.Name)).Select(o => o.Title));
-            parts.Say(overlays.Count == 0 ? $"{app.Name} shows no debug overlays" : $"{app.Name} shows {titles} on {Plural.Of(windows.Count(w => w.Owner is null), "window")}");
+            parts.Say(overlays.Count == 0 ? LiveTreeWords.NoOverlays(app.Name) : LiveTreeWords.ShowsOverlays(app.Name, titles, windows.Count(w => w.Owner is null)));
             return null;
         }
         catch (LiveAppException failed)
         {
-            parts.Say(failed.Message);
-            return failed.Message;
+            parts.Say(failed.Why);
+            return failed.Why;
         }
     }
 }

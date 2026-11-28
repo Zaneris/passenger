@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Inspector;
 
 namespace Passenger.App.LiveTree;
@@ -13,7 +14,7 @@ public interface ILiveTreeSource
     LiveAppState State { get; }
 
     /// <summary>Why it was refused, once it was.</summary>
-    string? Problem { get; }
+    Words? Problem { get; }
 
     int? ProcessId { get; }
 
@@ -34,7 +35,7 @@ public interface ILiveTreeSource
 public interface ILiveTreeValues
 {
     /// <summary>Why a property shown cannot be set, or null when it can.</summary>
-    string? WhyNotSet(long element, PropertyValue value);
+    Words? WhyNotSet(long element, PropertyValue value);
 
     /// <summary>Sets a property of an element to the value a text gives, as its type reads it; throws a
     /// <see cref="LiveAppException"/> saying why it could not.</summary>

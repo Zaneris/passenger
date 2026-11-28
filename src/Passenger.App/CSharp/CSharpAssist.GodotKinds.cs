@@ -109,7 +109,7 @@ internal sealed partial class CSharpAssist
     private static string KindHover(GodotRead read, GodotKindRead kind)
     {
         GodotChecks.Candidates named = GodotChecks.Named(read.Scenes, kind.Kind, GodotChecks.ScriptsOf(read.Found, kind.Class), kind.Node, kind.Export, kind.Member);
-        string what = GodotChecks.What(kind.Kind);
+        string what = GodotChecks.What(kind.Kind).English;
         if (kind.Kind == GodotStringKind.Layer && kind.Member is { } layers && named.Names.FirstOrDefault(n => n.Name == kind.Name) is { } layer)
         {
             string shown = $"{GodotDefinitions.LayersShown(layers)} layer {kind.Name}";
@@ -146,7 +146,7 @@ internal sealed partial class CSharpAssist
                 {
                     Label = $"{path}/{p.Path}",
                     Kind = CompletionItemKind.Field,
-                    Detail = $"{GodotChecks.Shown(p.Node)} · {loaded.Split('/')[^1]}",
+                    Detail = $"{GodotChecks.Shown(p.Node).English} · {loaded.Split('/')[^1]}",
                     FilterText = $"{path}/{p.Path}",
                     SortText = $" {path}/{p.Path}",
                 }));
@@ -226,14 +226,14 @@ internal sealed partial class CSharpAssist
             if (named.Read.Scenes.FileOf(place.Res) is { } file && named.Read.Scenes.Defined.TextOf(place.Res) is { } text)
             {
                 places.Add(new LspLocation(DocumentUris.FromPath(file), ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(place.Start, place.End - place.Start))));
-                names.Add($"{GodotChecks.What(named.Kind)} {named.Name} in {place.Shown}");
+                names.Add($"{GodotChecks.What(named.Kind).English} {named.Name} in {place.Shown}");
             }
         }
         string none = named.Layers is { } layers && named.Candidates.Names.Any(n => n.Name == named.Name)
             ? $"{GodotDefinitions.LayersShown(layers)} layer {named.Name} has no name in project.godot's [layer_names]"
             : GodotChecks.IsTheme(named.Kind) && named.Candidates.Names.FirstOrDefault(n => n.Name == named.Name) is { } item
                 ? $"{named.Name} is {item.Detail}, which no file of the project defines"
-            : $"No {GodotChecks.What(named.Kind)} '{named.Name}' is {named.Candidates.Where}";
+            : $"No {GodotChecks.What(named.Kind).English} '{named.Name}' is {named.Candidates.Where.English}";
         return new Declared(places, none) { Names = names, Title = "Definitions" };
     }
 
@@ -257,7 +257,7 @@ internal sealed partial class CSharpAssist
     /// raw string that can't say it.</summary>
     internal static string? KindRenameProblem(KindNamed named, string name)
     {
-        string what = GodotChecks.What(named.Kind);
+        string what = GodotChecks.What(named.Kind).English;
         string old = named.Name;
         if (named.Kind == GodotStringKind.Layer)
         {
@@ -376,7 +376,7 @@ internal sealed partial class CSharpAssist
             return RefactorOutcome.Refused(refused);
         }
         List<string> left = [.. named.Places.Where(p => p.Unsure).Select(p => p.Shown)];
-        string leaving = left.Count == 0 ? string.Empty : $", leaving {Plural.Listed(left)}, which may not name the {GodotChecks.What(named.Kind)}";
+        string leaving = left.Count == 0 ? string.Empty : $", leaving {Plural.Listed(left)}, which may not name the {GodotChecks.What(named.Kind).English}";
         return placed.Outcome($"Renamed {old} to {name} in {Plural.Of(placed.Count, "file")}{leaving}");
     }
 

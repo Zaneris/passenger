@@ -45,10 +45,8 @@ public partial class MainWindow
         {
             return Refusals.HeldInGodot(said).Shown;
         }
-        bool one = paths.Count == 1;
-        return await ConfirmAsync("Write Over What Godot Holds?",
-            $"{said}. Passenger writes {(one ? "that file" : "those files")} now; Godot's editor then asks whether to keep its own version or take this one.",
-            "Write Anyway", null) ? null : $"{said}; {(one ? "it was left as it is" : "they were left as they are")}";
+        return await ConfirmAsync(GodotWording.WriteOverAsked, GodotWording.WriteOverQuestion(said, paths.Count), GodotWording.WriteAnyway, null)
+            ? null : GodotWording.WriteOverLeft(said, paths.Count).Shown;
     }
 
     /// <summary>A file Passenger wrote, from any thread: a scene Godot's editor has open and saved is read there again.</summary>

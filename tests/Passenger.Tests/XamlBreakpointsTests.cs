@@ -321,7 +321,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         tree.ShowPage(LiveTreePage.Properties);
         Ui.Settle();
         tree.PropertyList.SelectedItem = tree.PropertyRows.First(p => p.Name == property);
-        Ui.ChooseFromMenu(tree.PropertyList, LiveTreeView.BreakWhenValueChanges);
+        Ui.ChooseFromMenu(tree.PropertyList, LiveTreeView.BreakWhenValueChanges.English);
         return window.Debugger.Breakpoints.FindProperty(window.Debugger.Session!, tree.Details!.Id, property)!;
     }
 

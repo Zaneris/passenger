@@ -1,4 +1,5 @@
 using Passenger.App.LiveTree;
+using Passenger.Core;
 using Passenger.Text;
 using Passenger.Workspace;
 using Passenger.Workspace.GDScript;
@@ -27,7 +28,7 @@ public sealed record GodotBeneath(string Name, string Text, GodotSection Section
 /// change of files, one command of Undo: its line replaced, removed where the value is back to what it is unset, or added
 /// where Godot's save puts it; a value typed as text is checked as Godot's variant text first. A value moving is only shown.</summary>
 public sealed class GodotSceneValues(string path, string node, string name, string? type, Func<string, string?> textOf,
-    Func<string, IReadOnlyList<XamlFileChange>, Task<string?>> change, Func<string, IReadOnlyList<GodotSceneProperty>> read, Func<Task<GodotVariantBounds>>? bounds = null) : IGodotValues
+    Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> change, Func<string, IReadOnlyList<GodotSceneProperty>> read, Func<Task<GodotVariantBounds>>? bounds = null) : IGodotValues
 {
     /// <summary>The value types a scene's text holds that no value editor here writes.</summary>
     private static readonly HashSet<GodotType> Unwritten = [GodotType.Nil, GodotType.Object, GodotType.Array, GodotType.Dictionary, GodotType.Callable,
@@ -55,8 +56,8 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
 
     public GodotProperty? PropertyOf(long element, string property) => properties.FirstOrDefault(p => p.Property.Name == property)?.Property;
 
-    public string? WhyNotSet(long element, string property) => PropertyOf(element, property) is not { } known ? $"{name} has no {property}"
-        : Unwritten.Contains(known.Type) ? $"{property} is set in the scene's text" : null;
+    public Words? WhyNotSet(long element, string property) => PropertyOf(element, property) is not { } known ? GodotWording.HasNoProperty(name, property)
+        : Unwritten.Contains(known.Type) ? GodotWording.SetInSceneText(property) : null;
 
     public GodotTuned? TunedOf(long element, string property) => null;
 
@@ -64,7 +65,7 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
     {
         if (properties.FirstOrDefault(p => p.Property.Name == property) is not { } shown)
         {
-            throw new LiveAppException($"{name} has no {property}");
+            throw new LiveAppException(GodotWording.HasNoProperty(name, property));
         }
         if (!settles)
         {
@@ -82,7 +83,7 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
     {
         if (properties.FirstOrDefault(p => p.Property.Name == property) is not { } shown)
         {
-            throw new LiveAppException($"{name} has no {property}");
+            throw new LiveAppException(GodotWording.HasNoProperty(name, property));
         }
         string trimmed = written.Trim();
         GodotVariantBounds? project = bounds is null ? null : await bounds();
@@ -96,13 +97,13 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
 
     /// <summary>Why text is no value of Godot's variant text for a property of a scene, as Godot's reader reads it, within what
     /// the project's Godot holds it to; null where it is.</summary>
-    public static string? WhyNotText(string property, string written, GodotFile scene, GodotVariantBounds? bounds = null)
+    public static Words? WhyNotText(string property, string written, GodotFile scene, GodotVariantBounds? bounds = null)
     {
         if (written.Length == 0 || written.Contains('\n'))
         {
-            return $"{property} takes one value on its line";
+            return GodotWording.OneValueOnLine(property);
         }
-        return GodotVariantText.WhyNot(written, scene, bounds) is { } why ? $"Godot would not load it: {why}" : null;
+        return GodotVariantText.WhyNot(written, scene, bounds) is { } why ? GodotWording.GodotWouldNotLoad(Words.Verbatim(why)) : null;
     }
 
     /// <summary>Writes a property's value as text into the node's section, or set back to what it is unset
@@ -111,18 +112,18 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
     private async Task WriteAsync(GodotSceneProperty shown, string? written, object? value, bool unset)
     {
         string property = shown.Property.Name;
-        string text = textOf(path) ?? throw new LiveAppException($"{System.IO.Path.GetFileName(path)} cannot be read");
+        string text = textOf(path) ?? throw new LiveAppException(GodotWording.NotRead(System.IO.Path.GetFileName(path)));
         if (GodotKeep.NodeIn(GodotFile.Parse(text), node) is not { } section)
         {
-            throw new LiveAppException($"{System.IO.Path.GetFileName(path)} no longer writes {name}");
+            throw new LiveAppException(GodotWording.NoLongerWrites(System.IO.Path.GetFileName(path), name));
         }
         GodotEntry? entry = section.Property(property);
         string lineEnding = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         IReadOnlyList<Passenger.Text.TextEdit> edits;
         if (!unset && written is null)
         {
-            (GodotKept? kept, string? whyNot) = GodotKeep.InScene(path, text, section, property, value, shown.Property);
-            edits = kept?.Edits ?? throw new LiveAppException(whyNot ?? $"{property} cannot be written");
+            (GodotKept? kept, Words? whyNot) = GodotKeep.InScene(path, text, section, property, value, shown.Property);
+            edits = kept?.Edits ?? throw new LiveAppException(whyNot ?? GodotWording.CannotBeWritten(property));
         }
         else if (unset || written is null)
         {
@@ -154,7 +155,7 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
             string line = $"{property} = {written}{lineEnding}";
             edits = [new Passenger.Text.TextEdit(at, 0, at == text.Length && at > 0 && text[^1] != '\n' ? lineEnding + line : line)];
         }
-        if (await change($"Set {name}.{property}", [new XamlFileChange(path, now => now == text ? edits : [])]) is { } refused)
+        if (await change(GodotWording.SetCommand($"{name}.{property}"), [new XamlFileChange(path, now => now == text ? edits : [])]) is { } refused)
         {
             properties = read(textOf(path) ?? string.Empty);
             Changed?.Invoke(this, EventArgs.Empty);

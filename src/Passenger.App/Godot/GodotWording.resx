@@ -1,0 +1,1679 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NoFile" xml:space="preserve">
+    <value>No file {path} is in the Godot project</value>
+    <comment>A Godot finding in a C# file or scene: a res:// path names no file; {path} is the path.</comment>
+  </data>
+  <data name="NoFolder" xml:space="preserve">
+    <value>No folder {path} is in the Godot project</value>
+    <comment>A Godot finding in a C# file or scene: a res:// path names no folder; {path} is the path.</comment>
+  </data>
+  <data name="NoFileLoadsUid" xml:space="preserve">
+    <value>No file {path} is in the Godot project: Godot loads {uid}, {res}, by its uid</value>
+    <comment>A Godot finding in a C# file or scene: an external resource's path names no file, but its uid names one Godot loads instead; {uid} is the uid (uid://…), {res} the file it names.</comment>
+  </data>
+  <data name="UidLoadedInstead" xml:space="preserve">
+    <value>{uid} is {res}, which Godot loads in place of {path}</value>
+    <comment>A Godot finding in a C# file or scene: an external resource's uid names another file than its path; {uid} is the uid, {res} the file it names, {path} the path written.</comment>
+  </data>
+  <data name="UidGone" xml:space="preserve">
+    <value>{uid} is {res}, which is not in the Godot project</value>
+    <comment>A Godot finding in a C# file or scene: a uid names a file no longer there; {uid} is the uid, {res} the file it named.</comment>
+  </data>
+  <data name="NoFileHasUid" xml:space="preserve">
+    <value>No file of the Godot project has {uid}</value>
+    <comment>A Godot finding in a C# file or scene: no file has the uid; {uid} is the uid (uid://…).</comment>
+  </data>
+  <data name="NoExtResource" xml:space="preserve">
+    <value>No ext_resource of this file has the id "{id}"</value>
+    <comment>A Godot finding in a C# file or scene: an ExtResource("id") names no ext_resource section; ext_resource is Godot's section name, {id} the id.</comment>
+  </data>
+  <data name="NoSubResource" xml:space="preserve">
+    <value>No sub_resource of this file has the id "{id}"</value>
+    <comment>A Godot finding in a C# file or scene: a SubResource("id") names no sub_resource section; sub_resource is Godot's section name, {id} the id.</comment>
+  </data>
+  <data name="NoParent" xml:space="preserve">
+    <value>No node ''{parent}' is in the scene, so Godot leaves {node} out</value>
+    <comment>A Godot finding in a C# file or scene: a node's parent path names no node; {parent} is the path, {node} the node's name.</comment>
+  </data>
+  <data name="NoNodeInScene" xml:space="preserve">
+    <value>No node ''{path}' is in the scene</value>
+    <comment>A Godot finding in a C# file or scene: a connection's end names no node; {path} is the node path.</comment>
+  </data>
+  <data name="NoMethodOn" xml:space="preserve">
+    <value>{node}, {kind}, has no method {method}</value>
+    <comment>A Godot finding in a C# file or scene: a connection calls a method its node lacks; {node} is the node's name, {kind} what it is (a Node2D (Main.cs)), {method} the method's name.</comment>
+  </data>
+  <data name="NoSignalOn" xml:space="preserve">
+    <value>{node}, {kind}, has no signal {signal}</value>
+    <comment>A Godot finding in a C# file or scene: a connection names a signal its node lacks; {node} is the node's name, {kind} what it is (a Node2D (Main.cs)), {signal} the signal's name.</comment>
+  </data>
+  <data name="NoPropertyDropped" xml:space="preserve">
+    <value>{node}, {kind}, has no property {property}, so Godot drops its value</value>
+    <comment>A Godot finding in a C# file or scene: a scene sets a property its node lacks; {node} is the node's name, {kind} what it is (a Node2D (Main.cs)), {property} the property's name.</comment>
+  </data>
+  <data name="GivesButTakes" xml:space="preserve">
+    <value>{signal} {gives}, but {method} {takes}</value>
+    <comment>A Godot finding in a C# file or scene: a signal gives other arguments than its connected method takes; {signal} and {method} are names, {gives} is Gives's words, {takes} Takes's.</comment>
+  </data>
+  <data name="Gives" xml:space="preserve">
+    <value>{count, plural, =0 {gives no arguments} other {gives # ({types})}}</value>
+    <comment>What a Godot signal gives its handler, said inside a finding: how many arguments, and their types listed (int, String, bound for a value the connection binds).</comment>
+  </data>
+  <data name="Takes" xml:space="preserve">
+    <value>{count, plural, =0 {takes none} other {takes # ({types})}}</value>
+    <comment>What a Godot method or function takes, said inside a finding: how many arguments, and their types listed.</comment>
+  </data>
+  <data name="TakesAtLeast" xml:space="preserve">
+    <value>takes at least {count, number} ({types})</value>
+    <comment>What a GDScript function with a rest parameter takes, said inside a finding: at least how many arguments, and its parameters listed.</comment>
+  </data>
+  <data name="PropertyNamesNoNode" xml:space="preserve">
+    <value>{node}'s {property} names no node: {under} has no {child}</value>
+    <comment>A Godot finding in a C# file or scene: a scene's node path names no node; {node} is the node's name, {property} the property's, {under} the node the path last reached, {child} ChildNode's or UniqueNode's words.</comment>
+  </data>
+  <data name="ChildNode" xml:space="preserve">
+    <value>child {name}</value>
+    <comment>What a node lacks, said inside a finding (Player has no child Sprite); {name} is the child's name.</comment>
+  </data>
+  <data name="UniqueNode" xml:space="preserve">
+    <value>unique node {name}</value>
+    <comment>What a node lacks, said inside a finding (Player has no unique node Sprite): a node its scene marks unique (%Sprite); {name} is its name.</comment>
+  </data>
+  <data name="PropertyTakes" xml:space="preserve">
+    <value>{node}'s {property} takes {wanted}: ''{path}' is {target}</value>
+    <comment>A Godot finding in a C# file or scene: a node path names a node of another type than its property takes; {wanted} and {target} are Indefinite's words (a Label, a Node2D (Main.cs)), {path} the node path.</comment>
+  </data>
+  <data name="Indefinite" xml:space="preserve">
+    <value>{vowel, select, true {an {name}} other {a {name}}}</value>
+    <comment>A type or node's kind said with the indefinite article inside a finding (a Label, an Area2D, a node (main.gd)); {vowel} is true where {name} begins with a vowel letter. A language without such articles says {name} alone.</comment>
+  </data>
+  <data name="Node" xml:space="preserve">
+    <value>node</value>
+    <comment>What a Godot scene's node of no known type is called inside a finding (Main, a node, has no method …).</comment>
+  </data>
+  <data name="NodeScripted" xml:space="preserve">
+    <value>{type} ({script})</value>
+    <comment>A Godot node's kind inside a finding: its engine class and the file of its script (Node2D (Main.cs)); {type} is the class, or Node's words where it is not known.</comment>
+  </data>
+  <data name="NoNamed" xml:space="preserve">
+    <value>No {kind} ''{name}' is {where}</value>
+    <comment>A Godot finding in a C# file or scene: a string names what the project does not define; {kind} is Kind's words (input action), {name} the name, {where} where Godot looks, said by the In… and Among… words.</comment>
+  </data>
+  <data name="NoNamedLater" xml:space="preserve">
+    <value>No {kind} ''{name}' is {where}: the project is of Godot {godot}, and Godot {from} added it</value>
+    <comment>A Godot finding in a C# file or scene: as NoNamed, for a name only a later Godot defines; {godot} is the project's Godot version, {from} the version that added it.</comment>
+  </data>
+  <data name="NoNodeUnder" xml:space="preserve">
+    <value>{place} has no node ''{path}' under {node}</value>
+    <comment>A Godot finding in a C# file or scene: a GetNode path names no node; {place} is the scene's file and line (main.tscn:12), {path} the path, {node} the node the script runs on.</comment>
+  </data>
+  <data name="NoNodeUnderLacking" xml:space="preserve">
+    <value>{place} has no node ''{path}' under {node}: {under} has no {child}</value>
+    <comment>A Godot finding in a C# file or scene: as NoNodeUnder, saying which step of the path is missing; {under} is the node the path last reached, {child} ChildNode's or UniqueNode's words.</comment>
+  </data>
+  <data name="NodeIsNot" xml:space="preserve">
+    <value>''{path}' is {target} in {place}, not {wanted}</value>
+    <comment>A Godot finding in a C# file or scene: a GetNode path names a node of another type than asked; {target} and {wanted} are Indefinite's words, {place} the scene's file and line.</comment>
+  </data>
+  <data name="GetNodeOrNullGivesNull" xml:space="preserve">
+    <value>GetNodeOrNull&lt;{type}&gt; gives null: {why}</value>
+    <comment>A Godot finding in a C# file or scene: a GetNodeOrNull call will give null; {type} is the type asked for, {why} NodeIsNot's words.</comment>
+  </data>
+  <data name="ConnectsToMissing" xml:space="preserve">
+    <value>{where} connects {from}'s {signal} to {method}, which {type} has no method of</value>
+    <comment>A Godot finding in a C# file or scene: a scene connects a signal to a method the class lacks; {where} is the scene's file and line, {from} the sending node, {type} the class.</comment>
+  </data>
+  <data name="ConnectsMissingSignal" xml:space="preserve">
+    <value>{where} connects {from}'s {signal}, a signal {from} ({kind}) has none of, to {method}</value>
+    <comment>A Godot finding in a C# file or scene: a scene connects a signal its node lacks; {where} is the scene's file and line, {from} the sending node, {kind} its kind (Node2D (Main.cs)).</comment>
+  </data>
+  <data name="ConnectsMiscounted" xml:space="preserve">
+    <value>{where} connects {from}'s {signal}, which {gives}, to {method}, which {takes}</value>
+    <comment>A Godot finding in a C# file or scene: a scene connects a signal to a method of other arguments; {gives} is Gives's words, {takes} Takes's.</comment>
+  </data>
+  <data name="SetsToNoNode" xml:space="preserve">
+    <value>{where} sets {member} to ''{path}', which names no node: {under} has no {child}</value>
+    <comment>A Godot finding in a C# file or scene: a scene sets an exported node path naming no node; {where} is the scene's file and line, {member} the exported member, {under} the node the path last reached, {child} ChildNode's or UniqueNode's words.</comment>
+  </data>
+  <data name="SetsToOther" xml:space="preserve">
+    <value>{where} sets {member} to ''{path}', {target}, not {wanted}</value>
+    <comment>A Godot finding in a C# file or scene: a scene sets an exported node path naming a node of another type; {target} and {wanted} are Indefinite's words.</comment>
+  </data>
+  <data name="NoMember" xml:space="preserve">
+    <value>{on} has no {member, select, signal {signal} method {method} other {property}} ''{name}'</value>
+    <comment>A Godot finding in a C# file or scene: a string names a member a class lacks; {on} is the class, {member} what kind of member, {name} the name.</comment>
+  </data>
+  <data name="EmitGives" xml:space="preserve">
+    <value>''{name}' {takes}, but this EmitSignal gives it {given, plural, =0 {none} other {#}}</value>
+    <comment>A Godot finding in a C# file or scene: an EmitSignal gives a signal other arguments than it takes; {takes} is Takes's words, {given} how many it gives.</comment>
+  </data>
+  <data name="CallGives" xml:space="preserve">
+    <value>''{name}' {takes}, but this call gives it {given, plural, =0 {none} other {#}}</value>
+    <comment>A Godot finding in a C# file or scene: a Call gives a GDScript function other arguments than it takes; {takes} is Takes's words, {given} how many it gives.</comment>
+  </data>
+  <data name="ConnectedTakes" xml:space="preserve">
+    <value>''{signal}', which {gives}, is connected to ''{method}', which {takes}</value>
+    <comment>A Godot finding in a C# file or scene: a Connect joins a signal to a method of other arguments; {gives} is Gives's words, {takes} Takes's.</comment>
+  </data>
+  <data name="MembersHaveNo" xml:space="preserve">
+    <value>{where}, has no {member, select, signal {signal} method {method} other {property}} ''{name}'</value>
+    <comment>A Godot finding in a C# file or scene: a string names a member no script of the nodes told declares; {where} names the nodes (Player, a CharacterBody2D (player.gd)), {member} what kind of member, {name} the name.</comment>
+  </data>
+  <data name="NoAutoload" xml:space="preserve">
+    <value>No autoload ''{name}' is in project.godot's [autoload], nor is a scene's root node so named</value>
+    <comment>A Godot finding in a C# file or scene: a /root/ path names no autoload; [autoload] is project.godot's section, {name} the name.</comment>
+  </data>
+  <data name="AutoloadNoNode" xml:space="preserve">
+    <value>{place} has no node ''{path}' under {root}, the autoload {name}: {under} has no child {child}</value>
+    <comment>A Godot finding in a C# file or scene: a path under an autoload names no node; {place} is the scene's file and line, {root} its root node, {name} the autoload, {under} the node the path last reached, {child} the missing child's name.</comment>
+  </data>
+  <data name="AutoloadIsNot" xml:space="preserve">
+    <value>The autoload {name} is {script} ({file}), not {wanted}</value>
+    <comment>A Godot finding in a C# file or scene: an autoload is of another type than asked; {script} and {wanted} are Indefinite's words, {file} the script's file.</comment>
+  </data>
+  <data name="SetsMissingProperty" xml:space="preserve">
+    <value>{where} sets {property} on {node}, which {type} has no property of</value>
+    <comment>A Godot finding in a C# file or scene: a scene sets a property the class lacks; {where} is the scene's file and line, {node} the node, {type} the class.</comment>
+  </data>
+  <data name="NodeAndKind" xml:space="preserve">
+    <value>{node}, {kind}</value>
+    <comment>A node named with its kind inside a finding (Player, a CharacterBody2D (player.gd)); {kind} is Indefinite's words.</comment>
+  </data>
+  <data name="Possessive" xml:space="preserve">
+    <value>{name}'s</value>
+    <comment>A name owning what follows, inside a list of where Godot looks (Label's or Button's theme colors); {name} is a class or node's name.</comment>
+  </data>
+  <data name="Possessed" xml:space="preserve">
+    <value>{owner}'s {member}</value>
+    <comment>A node's member inside a list of where Godot looks (Sprite's material); {owner} is the node, {member} the property.</comment>
+  </data>
+  <data name="Kind" xml:space="preserve">
+    <value>{kind, select, Action {input action} Group {group} Animation {animation} Autoload {autoload} ShaderParameter {shader parameter} Layer {layer} TreeParameter {AnimationTree parameter} ShaderGlobal {global shader uniform} ThemeColor {theme color} ThemeConstant {theme constant} ThemeFont {theme font} ThemeFontSize {theme font size} ThemeIcon {theme icon} ThemeStyle {theme stylebox} other {translation}}</value>
+    <comment>What a string Godot's calls take names, inside a finding, a card or a fix (No input action 'jump' is …); AnimationTree is Godot's class.</comment>
+  </data>
+  <data name="Kinds" xml:space="preserve">
+    <value>{kind, select, ThemeColor {theme colors} ThemeConstant {theme constants} ThemeFont {theme fonts} ThemeFontSize {theme font sizes} ThemeIcon {theme icons} other {theme styleboxes}}</value>
+    <comment>Theme items of a kind, many, inside where Godot looks (among Label's theme colors in Godot's default theme).</comment>
+  </data>
+  <data name="AmongLayers" xml:space="preserve">
+    <value>among Godot's layers</value>
+    <comment>Where Godot looks for a layer's name, after No layer 'x' is.</comment>
+  </data>
+  <data name="AmongLayersOf" xml:space="preserve">
+    <value>among Godot's {layers} layers, numbered 1 to {count, number}</value>
+    <comment>Where Godot looks for a layer's name, after No layer 'x' is; {layers} is which layers (2d_physics), {count} how many.</comment>
+  </data>
+  <data name="InShaderGlobals" xml:space="preserve">
+    <value>in project.godot's [shader_globals]</value>
+    <comment>Where Godot looks for a global shader uniform, after No global shader uniform 'x' is; [shader_globals] is project.godot's section.</comment>
+  </data>
+  <data name="InInputActions" xml:space="preserve">
+    <value>in project.godot's [input], nor among Godot's own ui_ actions</value>
+    <comment>Where Godot looks for an input action, after No input action 'x' is; [input] is project.godot's section, ui_ the prefix of Godot's own.</comment>
+  </data>
+  <data name="InGroups" xml:space="preserve">
+    <value>given to a node by the project's scenes, nor added by its code</value>
+    <comment>Where Godot's groups come from, after No group 'x' is.</comment>
+  </data>
+  <data name="InAutoloads" xml:space="preserve">
+    <value>in project.godot's [autoload]</value>
+    <comment>Where Godot looks for an autoload, after No autoload 'x' is; [autoload] is project.godot's section.</comment>
+  </data>
+  <data name="InTranslations" xml:space="preserve">
+    <value>in the translations project.godot lists ({files})</value>
+    <comment>Where Godot looks for a translation's key, after No translation 'x' is; {files} lists the translation files.</comment>
+  </data>
+  <data name="InAnyAnimationLibrary" xml:space="preserve">
+    <value>in any animation library of the project's scenes</value>
+    <comment>Where Godot looks for an animation, after No animation 'x' is, where the player is not known.</comment>
+  </data>
+  <data name="InSpriteFrames" xml:space="preserve">
+    <value>in the SpriteFrames of {nodes}</value>
+    <comment>Where Godot looks for an animation, after No animation 'x' is; SpriteFrames is Godot's class, {nodes} the sprites with their scene's file and line.</comment>
+  </data>
+  <data name="InAnimationLibraries" xml:space="preserve">
+    <value>in the animation libraries of {nodes}</value>
+    <comment>Where Godot looks for an animation, after No animation 'x' is; {nodes} the players with their scene's file and line.</comment>
+  </data>
+  <data name="MadeByTree" xml:space="preserve">
+    <value>made by the tree of {nodes}</value>
+    <comment>Where an AnimationTree parameter comes from, after No AnimationTree parameter 'x' is; {nodes} the trees with their scene's file and line.</comment>
+  </data>
+  <data name="MadeByAnyTree" xml:space="preserve">
+    <value>made by any AnimationTree of the project's scenes</value>
+    <comment>Where an AnimationTree parameter comes from, after No AnimationTree parameter 'x' is, where the tree is not known.</comment>
+  </data>
+  <data name="UniformOfAny" xml:space="preserve">
+    <value>a uniform of any shader of the project</value>
+    <comment>Where a shader parameter comes from, after No shader parameter 'x' is, where the shader is not known.</comment>
+  </data>
+  <data name="UniformOf" xml:space="preserve">
+    <value>a uniform of {shaders}, the shader of {owners}</value>
+    <comment>Where a shader parameter comes from, after No shader parameter 'x' is; {shaders} lists the shaders, {owners} the nodes' material properties (Sprite's material).</comment>
+  </data>
+  <data name="AmongControls" xml:space="preserve">
+    <value>among a control's {kinds}</value>
+    <comment>Where Godot looks for a theme item, after No theme color 'x' is, where the control is not known; {kinds} is Kinds's words.</comment>
+  </data>
+  <data name="AmongTheme" xml:space="preserve">
+    <value>among {types} {kinds} in {themes, select, project {Godot's default theme or the project's themes} other {Godot's default theme}}</value>
+    <comment>Where Godot looks for a theme item, after No theme color 'x' is; {types} lists the classes (Label's or Button's), {kinds} is Kinds's words.</comment>
+  </data>
+  <data name="APicture" xml:space="preserve">
+    <value>{file}, a picture</value>
+    <comment>What a res:// path in a Godot project's code names, on its card: a picture; {file} is the path.</comment>
+  </data>
+  <data name="ASound" xml:space="preserve">
+    <value>{file}, a sound</value>
+    <comment>What a res:// path in a Godot project's code names, on its card: a sound; {file} is the path.</comment>
+  </data>
+  <data name="ASceneOf" xml:space="preserve">
+    <value>{file}, a scene of {root}</value>
+    <comment>What a res:// path in a Godot project's code names, on its card: a scene of one node; {file} is the path, {root} its root node and kind (Main (Node2D)).</comment>
+  </data>
+  <data name="ASceneHolding" xml:space="preserve">
+    <value>{file}, a scene of {root} holding {nodes}{more, plural, =0 {} one {, and # more node} other {, and # more nodes}}</value>
+    <comment>What a res:// path in a Godot project's code names, on its card: a scene; {file} is the path, {root} its root node and kind, {nodes} its root's first children, each with its kind, {more} how many more children it has.</comment>
+  </data>
+  <data name="AndMoreNodes" xml:space="preserve">
+    <value>{count, plural, one {and # more node} other {and # more nodes}}</value>
+    <comment>The last line of a scene's top nodes on its card, past those listed.</comment>
+  </data>
+  <data name="NodeOf" xml:space="preserve">
+    <value>{name} ({kind})</value>
+    <comment>A scene's node on a card: its name and its kind (Node2D (main.gd)).</comment>
+  </data>
+  <data name="ConnectionLead" xml:space="preserve">
+    <value>{scene}: {from}'s {signal} → {method}</value>
+    <comment>Where a C# handler's mark in the gutter leads: a scene's connection calling it; {scene} is the scene's file, {from} the sending node's path, {signal} the signal, {method} the handler.</comment>
+  </data>
+  <data name="MakeAutoloadGlobalAsked" xml:space="preserve">
+    <value>Make Autoload Global?</value>
+    <comment>A Godot project page's change of project.godot: the question's title, making an autoload a global its scripts name.</comment>
+  </data>
+  <data name="MakeAutoloadNodeAsked" xml:space="preserve">
+    <value>Make Autoload a Node?</value>
+    <comment>A Godot project page's change of project.godot: the question's title, making an autoload a node alone.</comment>
+  </data>
+  <data name="MakeAutoloadGlobalQuestion" xml:space="preserve">
+    <value>Make {name} ({res}) a global in {file}? Its scripts then name it as a global, as Godot's Autoload settings' Global Variable box does.</value>
+    <comment>A Godot project page's change of project.godot: the question; {name} is the autoload, {res} its res:// path, {file} project.godot; Autoload and Global Variable are Godot's settings.</comment>
+  </data>
+  <data name="MakeAutoloadNodeQuestion" xml:space="preserve">
+    <value>Make {name} ({res}) a node in {file}? Its scripts then reach it by its node's path alone.</value>
+    <comment>A Godot project page's change of project.godot: the question; {name} is the autoload, {res} its res:// path, {file} project.godot.</comment>
+  </data>
+  <data name="MakeGlobal" xml:space="preserve">
+    <value>Make Global</value>
+    <comment>A Godot project page's change of project.godot: the question's answer making an autoload a global.</comment>
+  </data>
+  <data name="MakeNode" xml:space="preserve">
+    <value>Make Node</value>
+    <comment>A Godot project page's change of project.godot: the question's answer making an autoload a node alone.</comment>
+  </data>
+  <data name="MakeAutoloadGlobalCommand" xml:space="preserve">
+    <value>Make Autoload {name} Global</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo; {name} is the autoload.</comment>
+  </data>
+  <data name="MakeAutoloadNodeCommand" xml:space="preserve">
+    <value>Make Autoload {name} a Node</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo; {name} is the autoload.</comment>
+  </data>
+  <data name="AutoloadLeft" xml:space="preserve">
+    <value>{name} was left {global, select, true {a global} other {a node}}</value>
+    <comment>A Godot project page's change of project.godot: the person said no; {name} is the autoload, {global} whether it is a global.</comment>
+  </data>
+  <data name="AutoloadAlready" xml:space="preserve">
+    <value>{name} is {global, select, true {a global} other {a node}} already, or {file} has no such autoload</value>
+    <comment>A Godot project page's change of project.godot: nothing to change; {name} is the autoload, {file} project.godot.</comment>
+  </data>
+  <data name="AutoloadMade" xml:space="preserve">
+    <value>{name} is {global, select, true {a global} other {a node}} in {file}</value>
+    <comment>A Godot project page's change of project.godot: done; {name} is the autoload, {file} project.godot.</comment>
+  </data>
+  <data name="ChangeMainSceneAsked" xml:space="preserve">
+    <value>Change Main Scene?</value>
+    <comment>A Godot project page's change of project.godot: the question's title.</comment>
+  </data>
+  <data name="ChangeMainSceneQuestion" xml:space="preserve">
+    <value>Make {scene} the main scene in {file}? The game starts there when it runs, as Godot's Run Project does.</value>
+    <comment>A Godot project page's change of project.godot: the question; {scene} is the scene's res:// path, {file} project.godot; Run Project is Godot's command.</comment>
+  </data>
+  <data name="MakeMainScene" xml:space="preserve">
+    <value>Make Main Scene</value>
+    <comment>A Godot project page's link and its question's answer, making a scene the main scene.</comment>
+  </data>
+  <data name="MakeMainSceneCommand" xml:space="preserve">
+    <value>Make {scene} the Main Scene</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo; {scene} is the scene's res:// path.</comment>
+  </data>
+  <data name="MainSceneLeft" xml:space="preserve">
+    <value>The main scene was left as it was</value>
+    <comment>A Godot project page's change of project.godot: the person said no.</comment>
+  </data>
+  <data name="MainSceneAlready" xml:space="preserve">
+    <value>{scene} is the main scene already</value>
+    <comment>A Godot project page's change of project.godot: nothing to change.</comment>
+  </data>
+  <data name="MainSceneMade" xml:space="preserve">
+    <value>{scene} is the main scene in {file}</value>
+    <comment>A Godot project page's change of project.godot: done; {file} is project.godot.</comment>
+  </data>
+  <data name="AddActionAsked" xml:space="preserve">
+    <value>Add Input Action?</value>
+    <comment>A Godot project page's change of project.godot: the question's title.</comment>
+  </data>
+  <data name="AddActionQuestion" xml:space="preserve">
+    <value>Add the input action {name} to {file}? It takes no events until some are added.</value>
+    <comment>A Godot project page's change of project.godot: the question; {name} is the action, {file} project.godot.</comment>
+  </data>
+  <data name="AddAction" xml:space="preserve">
+    <value>Add Action</value>
+    <comment>A Godot project page's change of project.godot: the question's answer adding an input action, and the page's button.</comment>
+  </data>
+  <data name="AddActionCommand" xml:space="preserve">
+    <value>Add Input Action {name}</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo.</comment>
+  </data>
+  <data name="ActionNotAdded" xml:space="preserve">
+    <value>{name} was not added</value>
+    <comment>A Godot project page's change of project.godot: the person said no.</comment>
+  </data>
+  <data name="ActionAlready" xml:space="preserve">
+    <value>{file} has an input action named {name} already</value>
+    <comment>A Godot project page's change of project.godot: nothing to change.</comment>
+  </data>
+  <data name="ActionAdded" xml:space="preserve">
+    <value>{name} is an input action in {file}</value>
+    <comment>A Godot project page's change of project.godot: done.</comment>
+  </data>
+  <data name="RemoveActionAsked" xml:space="preserve">
+    <value>Remove Input Action?</value>
+    <comment>A Godot project page's change of project.godot: the question's title.</comment>
+  </data>
+  <data name="RemoveActionQuestion" xml:space="preserve">
+    <value>Remove the input action {name} and its {count, plural, one {# event} other {# events}} from {file}? Code asking for it then finds no such action.</value>
+    <comment>A Godot project page's change of project.godot: the question; {name} is the action, {count} how many key or button events it has.</comment>
+  </data>
+  <data name="RemoveAction" xml:space="preserve">
+    <value>Remove Action</value>
+    <comment>A Godot project page's change of project.godot: the question's answer removing an input action.</comment>
+  </data>
+  <data name="RemoveActionCommand" xml:space="preserve">
+    <value>Remove Input Action {name}</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo.</comment>
+  </data>
+  <data name="ActionKept" xml:space="preserve">
+    <value>{name} was kept</value>
+    <comment>A Godot project page's change of project.godot: the person said no.</comment>
+  </data>
+  <data name="NoSuchAction" xml:space="preserve">
+    <value>{file} has no input action named {name}</value>
+    <comment>A Godot project page's change of project.godot: nothing to change.</comment>
+  </data>
+  <data name="ActionRemoved" xml:space="preserve">
+    <value>{name} is no longer an input action in {file}</value>
+    <comment>A Godot project page's change of project.godot: done.</comment>
+  </data>
+  <data name="AddEventAsked" xml:space="preserve">
+    <value>Add Input Event?</value>
+    <comment>A Godot project page's change of project.godot: the question's title.</comment>
+  </data>
+  <data name="AddEventQuestion" xml:space="preserve">
+    <value>Add {event} to the input action {name} in {file}?</value>
+    <comment>A Godot project page's change of project.godot: the question; {event} is a key or mouse button, {name} the action.</comment>
+  </data>
+  <data name="AddEvent" xml:space="preserve">
+    <value>Add Event</value>
+    <comment>A Godot project page's change of project.godot: the question's answer adding an event to an input action.</comment>
+  </data>
+  <data name="AddEventCommand" xml:space="preserve">
+    <value>Add {event} to {name}</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo; {event} is a key or mouse button, {name} the action.</comment>
+  </data>
+  <data name="EventNotAdded" xml:space="preserve">
+    <value>{event} was not added to {name}</value>
+    <comment>A Godot project page's change of project.godot: the person said no.</comment>
+  </data>
+  <data name="EventAdded" xml:space="preserve">
+    <value>{name} takes {event}</value>
+    <comment>A Godot project page's change of project.godot: done; {name} is the action, {event} the key or mouse button.</comment>
+  </data>
+  <data name="NoSuchEvent" xml:space="preserve">
+    <value>{event} is no key or mouse button the page gives</value>
+    <comment>A Godot project page's change of project.godot: why it makes no such change.</comment>
+  </data>
+  <data name="RemoveEventAsked" xml:space="preserve">
+    <value>Remove Input Event?</value>
+    <comment>A Godot project page's change of project.godot: the question's title.</comment>
+  </data>
+  <data name="RemoveEventQuestion" xml:space="preserve">
+    <value>Remove {event} from the input action {name} in {file}?</value>
+    <comment>A Godot project page's change of project.godot: the question.</comment>
+  </data>
+  <data name="RemoveEvent" xml:space="preserve">
+    <value>Remove Event</value>
+    <comment>A Godot project page's change of project.godot: the question's answer removing an event.</comment>
+  </data>
+  <data name="RemoveEventCommand" xml:space="preserve">
+    <value>Remove {event} from {name}</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo.</comment>
+  </data>
+  <data name="EventKept" xml:space="preserve">
+    <value>{name} keeps {event}</value>
+    <comment>A Godot project page's change of project.godot: the person said no.</comment>
+  </data>
+  <data name="EventGone" xml:space="preserve">
+    <value>{file} has changed: {name} has no such event now</value>
+    <comment>A Godot project page's change of project.godot: nothing to change.</comment>
+  </data>
+  <data name="EventRemoved" xml:space="preserve">
+    <value>{name} no longer takes {event}</value>
+    <comment>A Godot project page's change of project.godot: done.</comment>
+  </data>
+  <data name="Layer" xml:space="preserve">
+    <value>{kind} layer {number, number}</value>
+    <comment>A Godot project's layer named in a project page's change: its kind (2D Physics) and number.</comment>
+  </data>
+  <data name="ClearLayerNameAsked" xml:space="preserve">
+    <value>Clear Layer Name?</value>
+    <comment>A Godot project page's change of project.godot: the question's title.</comment>
+  </data>
+  <data name="NameLayerAsked" xml:space="preserve">
+    <value>Name Layer?</value>
+    <comment>A Godot project page's change of project.godot: the question's title.</comment>
+  </data>
+  <data name="ClearLayerNameQuestion" xml:space="preserve">
+    <value>Take the name of {layer} out of {file}?</value>
+    <comment>A Godot project page's change of project.godot: the question; {layer} is Layer's words.</comment>
+  </data>
+  <data name="NameLayerQuestion" xml:space="preserve">
+    <value>Name {layer} {name} in {file}?</value>
+    <comment>A Godot project page's change of project.godot: the question; {layer} is Layer's words, {name} the name.</comment>
+  </data>
+  <data name="ClearName" xml:space="preserve">
+    <value>Clear Name</value>
+    <comment>A Godot project page's change of project.godot: the question's answer clearing a layer's name.</comment>
+  </data>
+  <data name="NameLayer" xml:space="preserve">
+    <value>Name Layer</value>
+    <comment>A Godot project page's change of project.godot: the question's answer naming a layer, and the page's button.</comment>
+  </data>
+  <data name="ClearLayerNameCommand" xml:space="preserve">
+    <value>Clear the Name of {layer}</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo.</comment>
+  </data>
+  <data name="NameLayerCommand" xml:space="preserve">
+    <value>Name {layer} {name}</value>
+    <comment>A Godot project page's change of project.godot: its name in Undo.</comment>
+  </data>
+  <data name="LayerLeft" xml:space="preserve">
+    <value>{layer} was left as it was</value>
+    <comment>A Godot project page's change of project.godot: the person said no.</comment>
+  </data>
+  <data name="LayerHasNoName" xml:space="preserve">
+    <value>{layer} has no name</value>
+    <comment>A Godot project page's change of project.godot: nothing to change.</comment>
+  </data>
+  <data name="LayerNamedAlready" xml:space="preserve">
+    <value>{layer} is named {name} already</value>
+    <comment>A Godot project page's change of project.godot: nothing to change.</comment>
+  </data>
+  <data name="LayerNameCleared" xml:space="preserve">
+    <value>{layer} has no name in {file}</value>
+    <comment>A Godot project page's change of project.godot: done.</comment>
+  </data>
+  <data name="LayerNamed" xml:space="preserve">
+    <value>{layer} is named {name} in {file}</value>
+    <comment>A Godot project page's change of project.godot: done.</comment>
+  </data>
+  <data name="LayersCount" xml:space="preserve">
+    <value>{kind} layers count from 1 to {count, number}</value>
+    <comment>A Godot project page's change of project.godot: why it makes no such change: no layer of that number.</comment>
+  </data>
+  <data name="PageChoice" xml:space="preserve">
+    <value>Project</value>
+    <comment>A Godot project's page over its project.godot: the bar's segment that shows the page.</comment>
+  </data>
+  <data name="TextChoice" xml:space="preserve">
+    <value>Text</value>
+    <comment>A Godot project's page over its project.godot: the bar's segment that shows project.godot's text.</comment>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Reading…</value>
+    <comment>A Godot project's page over its project.godot: said on its bar while it reads the project.</comment>
+  </data>
+  <data name="ProjectIn" xml:space="preserve">
+    <value>Godot project in {folder}</value>
+    <comment>A Godot project's page over its project.godot: its subtitle; {folder} is the project's folder.</comment>
+  </data>
+  <data name="GodotSection" xml:space="preserve">
+    <value>Godot</value>
+    <comment>A Godot project's page over its project.godot: the heading of the section saying which Godot runs the project.</comment>
+  </data>
+  <data name="MainSceneSection" xml:space="preserve">
+    <value>Main Scene</value>
+    <comment>A Godot project's page over its project.godot: a section's heading: the scene the game starts in.</comment>
+  </data>
+  <data name="Setting" xml:space="preserve">
+    <value>Setting</value>
+    <comment>A Godot project's page over its project.godot: a link to the setting's line in project.godot.</comment>
+  </data>
+  <data name="NotThere" xml:space="preserve">
+    <value>not there · {place}</value>
+    <comment>A Godot project's page over its project.godot: beside a main scene project.godot names that is not in the project; {place} is project.godot's line.</comment>
+  </data>
+  <data name="NamesNoMainScene" xml:space="preserve">
+    <value>{file} names no main scene</value>
+    <comment>A Godot project's page over its project.godot: the main scene's section where none is set; {file} is project.godot.</comment>
+  </data>
+  <data name="AutoloadsSection" xml:space="preserve">
+    <value>Autoloads</value>
+    <comment>A Godot project's page over its project.godot: a section's heading: the project's autoloads.</comment>
+  </data>
+  <data name="NoAutoloads" xml:space="preserve">
+    <value>No autoloads</value>
+    <comment>A Godot project's page over its project.godot: the autoloads' section where there are none.</comment>
+  </data>
+  <data name="InputMapSection" xml:space="preserve">
+    <value>Input Map</value>
+    <comment>A Godot project's page over its project.godot: a section's heading: the project's input actions, as Godot's Project Settings names them.</comment>
+  </data>
+  <data name="NoInputActions" xml:space="preserve">
+    <value>No input actions of the project's own</value>
+    <comment>A Godot project's page over its project.godot: the input map's section where the project has none.</comment>
+  </data>
+  <data name="ExportPresetsSection" xml:space="preserve">
+    <value>Export Presets</value>
+    <comment>A Godot project's page over its project.godot: a section's heading: the project's export presets.</comment>
+  </data>
+  <data name="NoExportPresets" xml:space="preserve">
+    <value>No {file}: Godot's editor makes it (Project, Export)</value>
+    <comment>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project, Export is Godot's menu.</comment>
+  </data>
+  <data name="Preset" xml:space="preserve">
+    <value>{platform} · {templates}</value>
+    <comment>A Godot project's page over its project.godot: beside an export preset: its platform and whether its templates are installed (TemplatesInstalled's words).</comment>
+  </data>
+  <data name="PresetAt" xml:space="preserve">
+    <value>{platform} · {path} · {templates}</value>
+    <comment>A Godot project's page over its project.godot: beside an export preset: its platform, where it exports to, and whether its templates are installed.</comment>
+  </data>
+  <data name="ExportLink" xml:space="preserve">
+    <value>Export…</value>
+    <comment>A Godot project's page over its project.godot: an export preset's link that exports it.</comment>
+  </data>
+  <data name="TemplatesNotLookedFor" xml:space="preserve">
+    <value>templates not looked for: no Godot found runs the project</value>
+    <comment>A Godot project's page over its project.godot: beside an export preset where no Godot could say where its templates are.</comment>
+  </data>
+  <data name="TemplatesInstalled" xml:space="preserve">
+    <value>templates installed</value>
+    <comment>A Godot project's page over its project.godot: beside an export preset whose templates are installed.</comment>
+  </data>
+  <data name="DebugTemplatesMissing" xml:space="preserve">
+    <value>debug templates missing ({files})</value>
+    <comment>A Godot project's page over its project.godot: beside an export preset; {files} lists the debug templates missing.</comment>
+  </data>
+  <data name="ReleaseTemplatesMissing" xml:space="preserve">
+    <value>release templates missing ({files})</value>
+    <comment>A Godot project's page over its project.godot: beside an export preset; {files} lists the release templates missing.</comment>
+  </data>
+  <data name="TemplatesMissing" xml:space="preserve">
+    <value>templates missing ({files})</value>
+    <comment>A Godot project's page over its project.godot: beside an export preset; {files} lists the templates missing.</comment>
+  </data>
+  <data name="PluginsSection" xml:space="preserve">
+    <value>Plugins</value>
+    <comment>A Godot project's page over its project.godot: a section's heading: the plugins under addons/.</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>No plugins under addons/</value>
+    <comment>A Godot project's page over its project.godot: the plugins' section where there are none; addons/ is the folder.</comment>
+  </data>
+  <data name="ScriptEditorSection" xml:space="preserve">
+    <value>Script Editor</value>
+    <comment>A Godot project's page over its project.godot: a section's heading: whether Godot's editor opens scripts in Passenger.</comment>
+  </data>
+  <data name="LayersSection" xml:space="preserve">
+    <value>Layers</value>
+    <comment>A Godot project's page over its project.godot: a section's heading: the project's named layers.</comment>
+  </data>
+  <data name="NamesNoLayers" xml:space="preserve">
+    <value>{file} names no layers</value>
+    <comment>A Godot project's page over its project.godot: the layers' section where none is named; {file} is project.godot.</comment>
+  </data>
+  <data name="AutoloadGlobal" xml:space="preserve">
+    <value>global</value>
+    <comment>A Godot project's page over its project.godot: what an autoload is: a global its scripts name.</comment>
+  </data>
+  <data name="AutoloadNode" xml:space="preserve">
+    <value>node</value>
+    <comment>A Godot project's page over its project.godot: what an autoload is: a node alone.</comment>
+  </data>
+  <data name="SceneGameStartsIn" xml:space="preserve">
+    <value>the scene the game starts in</value>
+    <comment>A Godot project's page over its project.godot: beside the list choosing the main scene.</comment>
+  </data>
+  <data name="Events" xml:space="preserve">
+    <value>{count, plural, =0 {no events} one {# event} other {# events}}</value>
+    <comment>A Godot project's page over its project.godot: beside an input action: how many key or button events it takes.</comment>
+  </data>
+  <data name="NewActionsName" xml:space="preserve">
+    <value>New action's name</value>
+    <comment>A Godot project's page over its project.godot: the box naming an input action to add.</comment>
+  </data>
+  <data name="LayersName" xml:space="preserve">
+    <value>Layer's name</value>
+    <comment>A Godot project's page over its project.godot: the box naming a layer.</comment>
+  </data>
+  <data name="MakeMainSceneLink" xml:space="preserve">
+    <value>Make Main Scene…</value>
+    <comment>A Godot project's page over its project.godot: the link making the scene chosen the main scene.</comment>
+  </data>
+  <data name="AddActionLink" xml:space="preserve">
+    <value>Add Action…</value>
+    <comment>A Godot project's page over its project.godot: the link adding the input action named.</comment>
+  </data>
+  <data name="RemoveActionLink" xml:space="preserve">
+    <value>Remove Action…</value>
+    <comment>A Godot project's page over its project.godot: an input action's link taking it out.</comment>
+  </data>
+  <data name="AddEventLink" xml:space="preserve">
+    <value>Add Event…</value>
+    <comment>A Godot project's page over its project.godot: the link adding the key or button chosen to the action chosen.</comment>
+  </data>
+  <data name="RemoveEventLink" xml:space="preserve">
+    <value>Remove Event…</value>
+    <comment>A Godot project's page over its project.godot: an event's link taking it out of its action.</comment>
+  </data>
+  <data name="NameLayerLink" xml:space="preserve">
+    <value>Name Layer…</value>
+    <comment>A Godot project's page over its project.godot: the link naming the layer chosen.</comment>
+  </data>
+  <data name="ClearNameLink" xml:space="preserve">
+    <value>Clear Name…</value>
+    <comment>A Godot project's page over its project.godot: a layer's link taking its name out.</comment>
+  </data>
+  <data name="MakeGlobalLink" xml:space="preserve">
+    <value>Make Global…</value>
+    <comment>A Godot project's page over its project.godot: an autoload's link making it a global its scripts name.</comment>
+  </data>
+  <data name="MakeNodeLink" xml:space="preserve">
+    <value>Make Node…</value>
+    <comment>A Godot project's page over its project.godot: an autoload's link making it a node alone.</comment>
+  </data>
+  <data name="GodotFound" xml:space="preserve">
+    <value>Godot {version}{dotnet, select, true {, a .NET build} other {}}: {path}</value>
+    <comment>A Godot project's page over its project.godot: which Godot runs the project; {version} is its version, {dotnet} whether it is the .NET build, {path} its executable.</comment>
+  </data>
+  <data name="GodotFoundUnsaid" xml:space="preserve">
+    <value>Godot of a version unsaid{dotnet, select, true {, a .NET build} other {}}: {path}</value>
+    <comment>A Godot project's page over its project.godot: which Godot runs the project, one that does not say its version; {dotnet} whether it is the .NET build, {path} its executable.</comment>
+  </data>
+  <data name="NotScriptEditor" xml:space="preserve">
+    <value>Passenger cannot be Godot's script editor: {why}</value>
+    <comment>Why Godot's editor cannot open the project's scripts in Passenger, on the project's page and as Godot Script Editor's outcome.</comment>
+  </data>
+  <data name="OpensScriptsHere" xml:space="preserve">
+    <value>Godot {version}'s editor opens this project's scripts in this Passenger, at their line</value>
+    <comment>A Godot project's page over its project.godot: the script editor's section, where Godot's editor hands its scripts to this Passenger.</comment>
+  </data>
+  <data name="OpensScriptsElsewhere" xml:space="preserve">
+    <value>Godot {version}'s editor opens its scripts in another editor</value>
+    <comment>A Godot project's page over its project.godot: the script editor's section, where Godot's editor opens its scripts elsewhere.</comment>
+  </data>
+  <data name="NotSaved" xml:space="preserve">
+    <value>{file} could not be saved: {why}</value>
+    <comment>Why a change of a Godot project's file was not made: the file's unsaved edits could not be saved first.</comment>
+  </data>
+  <data name="NotRead" xml:space="preserve">
+    <value>{file} could not be read</value>
+    <comment>Why a change of a Godot project's file was not made.</comment>
+  </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>{file} could not be written: {why}</value>
+    <comment>Why a change of a Godot project's file was not made: the write was refused.</comment>
+  </data>
+  <data name="PluginAsked" xml:space="preserve">
+    <value>{enable, select, true {Enable Plugin?} other {Disable Plugin?}}</value>
+    <comment>A Godot project's page over its project.godot: the question's title before a plugin is enabled or disabled.</comment>
+  </data>
+  <data name="PluginQuestion" xml:space="preserve">
+    <value>{enable, select, true {Enable} other {Disable}} {name} ({res}) in {file}? Passenger writes the plugins it enables there; Godot's editor takes them as it next starts.</value>
+    <comment>A Godot project's page over its project.godot: the question before a plugin is enabled or disabled; {name} is the plugin, {res} its plugin.cfg, {file} project.godot.</comment>
+  </data>
+  <data name="PluginYes" xml:space="preserve">
+    <value>{enable, select, true {Enable} other {Disable}}</value>
+    <comment>A Godot project's page over its project.godot: the question's answer enabling or disabling a plugin.</comment>
+  </data>
+  <data name="PluginLeft" xml:space="preserve">
+    <value>{name} was left {enabled, select, true {enabled} other {disabled}}</value>
+    <comment>A Godot project's page over its project.godot: the person said no to enabling or disabling a plugin.</comment>
+  </data>
+  <data name="PluginCommand" xml:space="preserve">
+    <value>{enable, select, true {Enable} other {Disable}} Plugin {name}</value>
+    <comment>A Godot project's page over its project.godot: its name in Undo.</comment>
+  </data>
+  <data name="PluginSet" xml:space="preserve">
+    <value>{name} is {enable, select, true {enabled} other {disabled}} in {file}</value>
+    <comment>A Godot project's page over its project.godot: done; {file} is project.godot.</comment>
+  </data>
+  <data name="LayerKind" xml:space="preserve">
+    <value>{kind, select, d2d_render {2D render} d2d_physics {2D physics} d2d_navigation {2D navigation} d3d_render {3D render} d3d_physics {3D physics} d3d_navigation {3D navigation} other {avoidance}}</value>
+    <comment>A kind of a Godot project's layers, as its Layer Names settings group them (2D Physics); said inside a layer's words (2D physics layer 3).</comment>
+  </data>
+  <data name="ScriptEditorOffered" xml:space="preserve">
+    <value>Godot {version}'s editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. Write Settings writes these into {file}, keeping the rest; Godot's editor takes them as it next starts. {action} in the Tools menu does it later.</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question asked once as a Godot project opens; {file} is Godot's editor settings file, {action} the action's title; Write Settings is the answer's words.</comment>
+  </data>
+  <data name="FindingEditorSettings" xml:space="preserve">
+    <value>Finding Godot and its editor settings</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its first stage.</comment>
+  </data>
+  <data name="ScriptEditorAlready" xml:space="preserve">
+    <value>Godot {version}'s editor already opens its scripts in this Passenger, as {file} says</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: nothing to do; {file} is Godot's editor settings file.</comment>
+  </data>
+  <data name="SettingsUnread" xml:space="preserve">
+    <value>Godot's editor settings cannot be read ({why})</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why the values are shown to set by hand; {why} is the system's words.</comment>
+  </data>
+  <data name="EditorOpenOn" xml:space="preserve">
+    <value>Godot's editor is open on {project}, and writes its own settings as it quits: close it, then {action} in the Tools menu writes them</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it did not write; {project} is the project's folder, {action} the action's title.</comment>
+  </data>
+  <data name="AskingToWriteSettings" xml:space="preserve">
+    <value>Asking to write Godot's editor settings</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its stage while it asks.</comment>
+  </data>
+  <data name="AlsoInstallAddon" xml:space="preserve">
+    <value>Also install Passenger's addon in this project ({folder} under addons, enabled in {file}): Godot's Play then builds here, and this Passenger debugs what it plays</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: a box under its question; {folder} is the addon's folder, {file} project.godot, Play Godot's command.</comment>
+  </data>
+  <data name="MakeScriptEditorAsked" xml:space="preserve">
+    <value>Make Passenger Godot's Script Editor?</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question's title.</comment>
+  </data>
+  <data name="MakeScriptEditorQuestion" xml:space="preserve">
+    <value>Godot {version}'s editor will open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. Passenger writes these into {file}, keeping the rest; Godot's editor takes them as it next starts.</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question; {file} is Godot's editor settings file.</comment>
+  </data>
+  <data name="WriteSettings" xml:space="preserve">
+    <value>Write Settings</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question's answer writing the settings.</comment>
+  </data>
+  <data name="SettingsLeft" xml:space="preserve">
+    <value>Godot's editor settings were left as they were</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the person said no.</comment>
+  </data>
+  <data name="SettingsUnwritten" xml:space="preserve">
+    <value>{file} could not be written ({why})</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why the values are shown to set by hand; {why} is the system's words.</comment>
+  </data>
+  <data name="ScriptEditorSet" xml:space="preserve">
+    <value>Godot {version}'s editor now opens its scripts in Passenger: {settings} set in {file}; restart Godot's editor if it is open, which takes them as it starts</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: done; {settings} lists the settings written, {file} the settings file.</comment>
+  </data>
+  <data name="AddonInstalledHere" xml:space="preserve">
+    <value>Passenger's addon is installed in this project</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: said after it is done, where its addon was installed too.</comment>
+  </data>
+  <data name="ShowingValues" xml:space="preserve">
+    <value>Showing the values to set in Godot</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its stage while it shows the values to set by hand.</comment>
+  </data>
+  <data name="ByHandAsked" xml:space="preserve">
+    <value>Set Godot's Script Editor by Hand</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the title of the question showing the values to set by hand.</comment>
+  </data>
+  <data name="ByHandQuestion" xml:space="preserve">
+    <value>{why}. In Godot's editor, open Editor, Editor Settings, turn on Advanced Settings, and set these:</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; Editor, Editor Settings and Advanced Settings are Godot's.</comment>
+  </data>
+  <data name="CopyValues" xml:space="preserve">
+    <value>Copy Values</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the answer copying the values to set by hand.</comment>
+  </data>
+  <data name="SetByHand" xml:space="preserve">
+    <value>Passenger cannot write Godot's editor settings: {why}; set them in Godot's Editor Settings{copied, select, true {, the values copied} other {}}</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its outcome where the values are set by hand; {why} is why, {copied} whether the person copied the values.</comment>
+  </data>
+  <data name="VersionUnknown" xml:space="preserve">
+    <value>the version of the Godot at {path} is unknown, which names its editor settings file</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it cannot write; {path} is Godot's executable.</comment>
+  </data>
+  <data name="NoSettingsFolder" xml:space="preserve">
+    <value>no folder for Godot's editor settings is known: HOME (APPDATA on Windows) is not set</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it cannot write; HOME and APPDATA are environment variables.</comment>
+  </data>
+  <data name="ReadingAddons" xml:space="preserve">
+    <value>Reading the project's addons</value>
+    <comment>Install Passenger's Godot Addon: its first stage.</comment>
+  </data>
+  <data name="NewerAddon" xml:space="preserve">
+    <value>{folder} holds a newer Passenger's addon (version {version}), left as it is</value>
+    <comment>Install Passenger's Godot Addon: nothing to do; {folder} is the addon's folder.</comment>
+  </data>
+  <data name="AddonInstalled" xml:space="preserve">
+    <value>Passenger's addon is installed in {folder} and enabled in {file}</value>
+    <comment>Install Passenger's Godot Addon: nothing to do; {file} is project.godot.</comment>
+  </data>
+  <data name="AskingToInstallAddon" xml:space="preserve">
+    <value>Asking to install Passenger's addon</value>
+    <comment>Install Passenger's Godot Addon: its stage while it asks.</comment>
+  </data>
+  <data name="NewFile" xml:space="preserve">
+    <value>{file} (new)</value>
+    <comment>Install Passenger's Godot Addon: a file it writes, listed under its question: one it makes.</comment>
+  </data>
+  <data name="UpdatedFile" xml:space="preserve">
+    <value>{file} (updated)</value>
+    <comment>Install Passenger's Godot Addon: a file it writes, listed under its question: one it changes.</comment>
+  </data>
+  <data name="AddonEnabledIn" xml:space="preserve">
+    <value>{file} (the addon enabled)</value>
+    <comment>Install Passenger's Godot Addon: project.godot, listed under its question, where it enables the addon.</comment>
+  </data>
+  <data name="InstallAddonAsked" xml:space="preserve">
+    <value>Install Passenger's Godot Addon?</value>
+    <comment>Install Passenger's Godot Addon: the question's title.</comment>
+  </data>
+  <data name="InstallAddonQuestion" xml:space="preserve">
+    <value>{does} Passenger writes these; Godot's editor takes the addon as it next opens the project.</value>
+    <comment>Install Passenger's Godot Addon: the question; {does} is AddonDoes's words.</comment>
+  </data>
+  <data name="InstallAddonYes" xml:space="preserve">
+    <value>{updated, select, true {Update Addon} other {Install Addon}}</value>
+    <comment>Install Passenger's Godot Addon: the question's answer.</comment>
+  </data>
+  <data name="AddonNotInstalled" xml:space="preserve">
+    <value>Passenger's addon was not installed</value>
+    <comment>Install Passenger's Godot Addon: the person said no.</comment>
+  </data>
+  <data name="InstallAddonCommand" xml:space="preserve">
+    <value>{updated, select, true {Update Passenger's Godot Addon} other {Install Passenger's Godot Addon}}</value>
+    <comment>Install Passenger's Godot Addon: its name in Undo.</comment>
+  </data>
+  <data name="AddonUnwritten" xml:space="preserve">
+    <value>Passenger's addon could not be written: {why}</value>
+    <comment>Install Passenger's Godot Addon: why it failed.</comment>
+  </data>
+  <data name="AddonWritten" xml:space="preserve">
+    <value>Passenger's addon is {updated, select, true {updated} other {installed}} in {folder} and enabled in {file}: once Godot's editor opens the project again, its Play builds here and this Passenger debugs what it plays</value>
+    <comment>Install Passenger's Godot Addon: done; {file} is project.godot, Play Godot's command.</comment>
+  </data>
+  <data name="AddonDoes" xml:space="preserve">
+    <value>With Passenger's addon in {project}, Godot's Play builds the game's C# in this window, its errors in Problems; each game Play starts shows in the Live Visual Tree, its errors pinned to their lines, and this Passenger's debugger attaches to it, so a breakpoint set here stops it; Stop here lets the game go on. With Passenger closed, Godot plays as it always did.</value>
+    <comment>Install Passenger's Godot Addon: what the addon gives, said in its question; {project} is the project's folder; Play is Godot's command, Problems and Live Visual Tree Passenger's windows.</comment>
+  </data>
+  <data name="EditorConnected" xml:space="preserve">
+    <value>Godot's editor on {projects} is connected: its Play builds here, and this Passenger shows what it plays</value>
+    <comment>The status bar's words as Godot's editor with Passenger's addon connects; {projects} lists the projects' folders; Play is Godot's command.</comment>
+  </data>
+  <data name="EditorLetGo" xml:space="preserve">
+    <value>Godot's editor let go of this window</value>
+    <comment>The status bar's words as the last Godot's editor with Passenger's addon disconnects.</comment>
+  </data>
+  <data name="NoCSharpToBuild" xml:space="preserve">
+    <value>{game} has no C# project to build</value>
+    <comment>Said in Godot's editor as its Play asks Passenger to build a game of GDScript alone.</comment>
+  </data>
+  <data name="NotBuiltNothingFirst" xml:space="preserve">
+    <value>{project} was not built: its configuration builds nothing first</value>
+    <comment>Said as Godot's Play asks Passenger to build, where the game's run configuration builds nothing first.</comment>
+  </data>
+  <data name="BuildingForPlay" xml:space="preserve">
+    <value>Building {project} for Godot's Play</value>
+    <comment>The stage while Passenger builds a game as Godot's Play asks.</comment>
+  </data>
+  <data name="BuiltForPlay" xml:space="preserve">
+    <value>{project} is built for Godot's Play</value>
+    <comment>Said once Passenger built a game as Godot's Play asks.</comment>
+  </data>
+  <data name="PlayStopped" xml:space="preserve">
+    <value>Godot's Play stopped: {why}</value>
+    <comment>The status bar's words where Godot's Play stopped because the game did not build; {why} is the build's words.</comment>
+  </data>
+  <data name="RunsUndebugged" xml:space="preserve">
+    <value>{game} runs undebugged: {why}</value>
+    <comment>Said where a game Godot's Play started could not be debugged; {why} is why.</comment>
+  </data>
+  <data name="FindingSceneAtHand" xml:space="preserve">
+    <value>Finding the scene and node at hand</value>
+    <comment>Open in Godot Editor: its first stage.</comment>
+  </data>
+  <data name="NodeInScene" xml:space="preserve">
+    <value>{node} in {scene}</value>
+    <comment>Open in Godot Editor: a node of a scene it asks Godot's editor to show; {node} is the node's path, {scene} the scene's file.</comment>
+  </data>
+  <data name="AskingEditorToShow" xml:space="preserve">
+    <value>Asking Godot's editor to show {place}</value>
+    <comment>Open in Godot Editor: its stage; {place} is a scene's file or NodeInScene's words.</comment>
+  </data>
+  <data name="EditorDidNotShow" xml:space="preserve">
+    <value>Godot's editor on {project} did not show {place}: {why}</value>
+    <comment>Open in Godot Editor: why it failed; {project} is the project's folder, {why} Godot's editor's words.</comment>
+  </data>
+  <data name="EditorShows" xml:space="preserve">
+    <value>Godot's editor on {project} shows {place}</value>
+    <comment>Open in Godot Editor: done.</comment>
+  </data>
+  <data name="EditorShowsSaying" xml:space="preserve">
+    <value>Godot's editor on {project} shows {place} ({why})</value>
+    <comment>Open in Godot Editor: done, with what it adds; {why} is NoNodeAtPath's words.</comment>
+  </data>
+  <data name="AddonTooOld" xml:space="preserve">
+    <value>Passenger's addon in {project} is version {version, number}, which opens no scene as asked: {action} updates it, and Godot's editor takes it as it next opens the project</value>
+    <comment>Open in Godot Editor: why it failed; {action} is Install Passenger's Godot Addon's title.</comment>
+  </data>
+  <data name="LookingForEditor" xml:space="preserve">
+    <value>Looking for Godot's editor on the project</value>
+    <comment>Open in Godot Editor: its stage.</comment>
+  </data>
+  <data name="EditorWithoutAddon" xml:space="preserve">
+    <value>Godot's editor is open on {project} without Passenger's addon, which alone opens a scene in an editor already running (Godot's command line would start a second editor): {action}, which Godot's editor takes as it next opens the project</value>
+    <comment>Open in Godot Editor: why it failed; {action} is Install Passenger's Godot Addon's title.</comment>
+  </data>
+  <data name="EditorNotOpen" xml:space="preserve">
+    <value>Godot's editor is not open on {project}, and the folder has no configuration that opens it</value>
+    <comment>Open in Godot Editor: why it failed.</comment>
+  </data>
+  <data name="StartingEditorOn" xml:space="preserve">
+    <value>Starting Godot's editor on {scene}</value>
+    <comment>Open in Godot Editor: its stage; {scene} is the scene's file.</comment>
+  </data>
+  <data name="EditorCouldNotOpen" xml:space="preserve">
+    <value>Godot's editor could not open on {project}: {why}</value>
+    <comment>Open in Godot Editor: why it failed.</comment>
+  </data>
+  <data name="EditorOpensAt" xml:space="preserve">
+    <value>Godot's editor opens on {project} at {scene}</value>
+    <comment>Open in Godot Editor: done; {scene} is the scene's file.</comment>
+  </data>
+  <data name="EditorOpensSelecting" xml:space="preserve">
+    <value>Godot's editor opens on {project} at {scene}, where Passenger's addon selects {node} once it is up</value>
+    <comment>Open in Godot Editor: done.</comment>
+  </data>
+  <data name="EditorOpensWithoutNode" xml:space="preserve">
+    <value>Godot's editor opens on {project} at {scene}; its command line opens a scene, never a node in it, so selecting {node} there takes Passenger's addon ({action})</value>
+    <comment>Open in Godot Editor: done, saying the node is not selected; {action} is Install Passenger's Godot Addon's title.</comment>
+  </data>
+  <data name="NoSceneRuns" xml:space="preserve">
+    <value>No scene of the project runs {file}: attach it to a node in Godot's editor first</value>
+    <comment>Open in Godot Editor: why it failed; {file} is the script's file.</comment>
+  </data>
+  <data name="NoNodeAtPath" xml:space="preserve">
+    <value>no node of {scene} is at ''{path}'' from {node}, so it shows {node}</value>
+    <comment>Open in Godot Editor: said where a node path at the caret names no node; {path} is the path, {node} the node the script runs on.</comment>
+  </data>
+  <data name="AskingBaseClasses" xml:space="preserve">
+    <value>Asking which base classes to write templates for</value>
+    <comment>Write C# Script Templates for Godot: its stage while it asks.</comment>
+  </data>
+  <data name="WriteTemplatesAsked" xml:space="preserve">
+    <value>Write C# Script Templates for Godot?</value>
+    <comment>Write C# Script Templates for Godot: the question's title.</comment>
+  </data>
+  <data name="WriteTemplatesQuestion" xml:space="preserve">
+    <value>Godot's Attach Script dialog will offer "{template}" for each base class checked: a partial class {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}, indented and braced as the project's .editorconfig says, written into {folder} in the project, which {project} then leaves out of its build. Pick it once there, and Godot keeps it for that base class.</value>
+    <comment>Write C# Script Templates for Godot: the question; {template} is the template's name, {shape} the namespace it is written in, {space} the namespace's name, {folder} script_templates, {project} the C# project's file; Attach Script is Godot's dialog.</comment>
+  </data>
+  <data name="WriteTemplates" xml:space="preserve">
+    <value>Write Templates</value>
+    <comment>Write C# Script Templates for Godot: the question's answer.</comment>
+  </data>
+  <data name="TemplatesLeft" xml:space="preserve">
+    <value>The C# script templates were left as they were</value>
+    <comment>Write C# Script Templates for Godot: the person said no.</comment>
+  </data>
+  <data name="NoBaseChecked" xml:space="preserve">
+    <value>No base class was checked, so no C# script template was written</value>
+    <comment>Write C# Script Templates for Godot: nothing to write.</comment>
+  </data>
+  <data name="WriteTemplatesCommand" xml:space="preserve">
+    <value>Write C# Script Templates for Godot</value>
+    <comment>Write C# Script Templates for Godot: its name in Undo.</comment>
+  </data>
+  <data name="TemplatesUnwritten" xml:space="preserve">
+    <value>The C# script templates could not be written: {why}</value>
+    <comment>Write C# Script Templates for Godot: why it failed.</comment>
+  </data>
+  <data name="TemplatesWritten" xml:space="preserve">
+    <value>Godot's Attach Script dialog offers {template} for {bases}, {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}: pick it there once, and Godot keeps it</value>
+    <comment>Write C# Script Templates for Godot: done; {bases} lists the base classes, {shape} the namespace they are written in, {space} its name.</comment>
+  </data>
+  <data name="TemplatesUnfit" xml:space="preserve">
+    <value>Passenger's C# script templates for Godot no longer fit the project's style</value>
+    <comment>The status bar's words where the templates Passenger wrote no longer fit the project's .editorconfig.</comment>
+  </data>
+  <data name="WriteThemAgain" xml:space="preserve">
+    <value>write them again</value>
+    <comment>The status bar's link beside TemplatesUnfit's words.</comment>
+  </data>
+  <data name="LeaveTemplatesOutCommand" xml:space="preserve">
+    <value>Leave C# Script Templates Out of the Build</value>
+    <comment>Its name in Undo: the line leaving Passenger's C# script templates out of a Godot game's build written back.</comment>
+  </data>
+  <data name="TemplatesLeftOutAgain" xml:space="preserve">
+    <value>{project} was written again without leaving Passenger's C# script templates for Godot out of its build, so they are left out again</value>
+    <comment>The status bar's words where Godot wrote a game's C# project anew and Passenger left its templates out again; {project} is the project's file.</comment>
+  </data>
+  <data name="TemplatesBuilt" xml:space="preserve">
+    <value>{project} builds Passenger's C# script templates for Godot as its own code, and they could not be left out again: {why}</value>
+    <comment>The status bar's warning where a game's C# project takes Passenger's templates into its build; {project} is the project's file.</comment>
+  </data>
+  <data name="ReadingSolutions" xml:space="preserve">
+    <value>Reading the solutions Godot looks in</value>
+    <comment>Make Godot's Solution: its first stage.</comment>
+  </data>
+  <data name="NoCSharpToExport" xml:space="preserve">
+    <value>{folder} has no C# for Godot to export: Godot builds a game's C# from {project}, which is not there</value>
+    <comment>Make Godot's Solution: why it made none; {folder} is the game's folder, {project} the C# project Godot names.</comment>
+  </data>
+  <data name="ExportsFromAlready" xml:space="preserve">
+    <value>Godot exports {game}'s C# from {solution} already</value>
+    <comment>Make Godot's Solution: nothing to do; {game} is the game's C# name, {solution} the solution Godot takes.</comment>
+  </data>
+  <data name="MadeMeanwhile" xml:space="preserve">
+    <value>another program made it meanwhile</value>
+    <comment>Make Godot's Solution: why the solution was not made, said after its file's name.</comment>
+  </data>
+  <data name="SolutionMade" xml:space="preserve">
+    <value>Made {solution}, which Godot's exports of {game} take its C# from</value>
+    <comment>Make Godot's Solution: done.</comment>
+  </data>
+  <data name="SolutionNotMade" xml:space="preserve">
+    <value>{solution} could not be made: {why}</value>
+    <comment>Make Godot's Solution: why it failed.</comment>
+  </data>
+  <data name="ReadingArchive" xml:space="preserve">
+    <value>Reading {file}…</value>
+    <comment>Install Godot's export templates: its first stage; {file} is the .tpz picked.</comment>
+  </data>
+  <data name="TemplatesNotInstallable" xml:space="preserve">
+    <value>The templates cannot be installed: {why}</value>
+    <comment>Install Godot's export templates: why not; {why} is why no Godot exports the project.</comment>
+  </data>
+  <data name="ArchiveUnread" xml:space="preserve">
+    <value>{file} could not be read: {why}</value>
+    <comment>Install Godot's export templates: the archive picked could not be read.</comment>
+  </data>
+  <data name="NotTemplatesArchive" xml:space="preserve">
+    <value>{file} is not an archive of Godot's export templates</value>
+    <comment>Install Godot's export templates: the archive picked holds none.</comment>
+  </data>
+  <data name="TemplatesOfOtherGodot" xml:space="preserve">
+    <value>{file} holds the templates of Godot {held}, and the Godot found is {version}</value>
+    <comment>Install Godot's export templates: the archive's templates are of another Godot.</comment>
+  </data>
+  <data name="AskingToInstallTemplates" xml:space="preserve">
+    <value>Asking to install the templates</value>
+    <comment>Install Godot's export templates: its stage while it asks.</comment>
+  </data>
+  <data name="InstallTemplatesAsked" xml:space="preserve">
+    <value>Install Export Templates?</value>
+    <comment>Install Godot's export templates: the question's title.</comment>
+  </data>
+  <data name="InstallTemplatesQuestion" xml:space="preserve">
+    <value>Passenger installs {templates} ({size}) from {file} into {folder}, where Godot {version} finds its export templates{needed, select, true {: those the project's presets take} other {}}.</value>
+    <comment>Install Godot's export templates: the question; {templates} lists them, {size} their size, {file} the archive, {folder} where they go, {needed} whether only those the project's presets take are installed.</comment>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Install</value>
+    <comment>Install Godot's export templates: the question's answer.</comment>
+  </data>
+  <data name="TemplatesLeftAsWere" xml:space="preserve">
+    <value>The export templates were left as they were</value>
+    <comment>Install Godot's export templates: the person said no.</comment>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>stopped</value>
+    <comment>Why Godot's export templates were not installed: the person stopped it.</comment>
+  </data>
+  <data name="TemplatesNotInstalled" xml:space="preserve">
+    <value>The export templates were not installed: {why}</value>
+    <comment>Install Godot's export templates: why it failed.</comment>
+  </data>
+  <data name="TemplatesInstalledInto" xml:space="preserve">
+    <value>Installed {count, plural, one {# export template} other {# export templates}} of Godot {version} into {folder}</value>
+    <comment>Install Godot's export templates: done.</comment>
+  </data>
+  <data name="WriteOverAsked" xml:space="preserve">
+    <value>Write Over What Godot Holds?</value>
+    <comment>The question's title before Passenger writes files Godot's editor holds unsaved.</comment>
+  </data>
+  <data name="WriteOverQuestion" xml:space="preserve">
+    <value>{held}. Passenger writes {count, plural, one {that file} other {those files}} now; Godot's editor then asks whether to keep its own version or take this one.</value>
+    <comment>The question before Passenger writes files Godot's editor holds unsaved; {held} says what Godot holds of each.</comment>
+  </data>
+  <data name="WriteAnyway" xml:space="preserve">
+    <value>Write Anyway</value>
+    <comment>The answer that writes files Godot's editor holds unsaved.</comment>
+  </data>
+  <data name="WriteOverLeft" xml:space="preserve">
+    <value>{held}; {count, plural, one {it was left as it is} other {they were left as they are}}</value>
+    <comment>Why a write did not happen: the person kept what Godot's editor holds; {held} says what Godot holds of each file.</comment>
+  </data>
+  <data name="DrawsInOwnWindow" xml:space="preserve">
+    <value>{game} draws in a window of its own: {why}</value>
+    <comment>The status bar's words where a Godot game is not drawn in the Game window; {why} is why.</comment>
+  </data>
+  <data name="KeysBackByClick" xml:space="preserve">
+    <value>Only a click in Passenger takes the keys back from {game}: {why}</value>
+    <comment>The status bar's words where the game in the Game window did not hear the keys to give back; {why} is why.</comment>
+  </data>
+  <data name="ShowsAsDrawn" xml:space="preserve">
+    <value>{game} shows in the Game window as its project draws it: {why}</value>
+    <comment>The status bar's words where Passenger could not scale a game to the Game window; {why} is why.</comment>
+  </data>
+  <data name="ReadingStyle" xml:space="preserve">
+    <value>Reading the project's style</value>
+    <comment>Write C# Script Templates for Godot: its first stage, reading the project's .editorconfig.</comment>
+  </data>
+  <data name="KeptOnThatLine" xml:space="preserve">
+    <value>another value is kept on that line of {file}</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: two values would be written on one line.</comment>
+  </data>
+  <data name="InNoScene" xml:space="preserve">
+    <value>{node} is in no scene of the project's: the game made it as it ran, so no scene keeps its values</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the node is not in a scene.</comment>
+  </data>
+  <data name="NotWrittenIn" xml:space="preserve">
+    <value>{node} is not written in {file}: the game made it as it ran, so no scene keeps its values</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the node is not written in its scene's file.</comment>
+  </data>
+  <data name="ResourceMadeAsRan" xml:space="preserve">
+    <value>its resource was made as the game ran, so no file of the project's keeps its values</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the resource is not in a file.</comment>
+  </data>
+  <data name="NotProjectsFile" xml:space="preserve">
+    <value>{path} is not a file of the project's</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the resource's file is outside the project.</comment>
+  </data>
+  <data name="NoResourceSection" xml:space="preserve">
+    <value>{file} has no [resource] section to keep it in</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the resource file has no [resource] section, Godot's name.</comment>
+  </data>
+  <data name="NoResourceWritten" xml:space="preserve">
+    <value>{file} writes no resource {id} to keep it in</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the scene writes no sub_resource of that id.</comment>
+  </data>
+  <data name="HoldsValueNotWritten" xml:space="preserve">
+    <value>{property} holds a value a scene does not write as text</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the property's value cannot be written in a scene.</comment>
+  </data>
+  <data name="HoldsTypeNotWritten" xml:space="preserve">
+    <value>{property} holds a {type} a scene does not write as text</value>
+    <comment>Why a value set in a running Godot game cannot be kept in the project: the property's value of a Godot type ({type}) cannot be written in a scene.</comment>
+  </data>
+  <data name="ChooseResource" xml:space="preserve">
+    <value>Choose a Resource</value>
+    <comment>A Godot resource property's chooser: its title and its search box's name.</comment>
+  </data>
+  <data name="FilterClasses" xml:space="preserve">
+    <value>Filter {classes}</value>
+    <comment>A Godot resource property's chooser: its search box, naming the resource classes it lists.</comment>
+  </data>
+  <data name="FilterResources" xml:space="preserve">
+    <value>Filter resources</value>
+    <comment>A Godot resource property's chooser: its search box.</comment>
+  </data>
+  <data name="LookingForResources" xml:space="preserve">
+    <value>Looking for the project's resources…</value>
+    <comment>A Godot resource property's chooser while it lists the project's files.</comment>
+  </data>
+  <data name="NoResourceToTake" xml:space="preserve">
+    <value>The project has no resource it may take</value>
+    <comment>A Godot resource property's chooser with nothing to offer.</comment>
+  </data>
+  <data name="NoResourceMatches" xml:space="preserve">
+    <value>No resource's path has those letters</value>
+    <comment>A Godot resource property's chooser whose search matches nothing.</comment>
+  </data>
+  <data name="LineAdded" xml:space="preserve">
+    <value>{place}, a line added</value>
+    <comment>Keeping values set in a running Godot game: the preview of a write: a line added at the file and line.</comment>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Keeping values set in a running Godot game: the preview's button that writes the values.</comment>
+  </data>
+  <data name="KeepAllLink" xml:space="preserve">
+    <value>Keep All…</value>
+    <comment>Keeping values set in a running Godot game: the list of a game's values not kept: the button keeping them all.</comment>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Discard</value>
+    <comment>Keeping values set in a running Godot game: the list of a game's values not kept: the button letting them go.</comment>
+  </data>
+  <data name="DiscardTip" xml:space="preserve">
+    <value>Let go of these values, writing none of them</value>
+    <comment>Keeping values set in a running Godot game: the Discard button's tip.</comment>
+  </data>
+  <data name="EndedUnkept" xml:space="preserve">
+    <value>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them:</value>
+    <comment>Keeping values set in a running Godot game: over the list of a game's values not kept.</comment>
+  </data>
+  <data name="EndedUnkeptNext" xml:space="preserve">
+    <value>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them: {next} come next.</value>
+    <comment>Keeping values set in a running Godot game: over the list of a game's values not kept; {next} lists the other games' values waiting (Main's and Level's).</comment>
+  </data>
+  <data name="KeepLink" xml:space="preserve">
+    <value>Keep…</value>
+    <comment>Keeping values set in a running Godot game: a value's link keeping it.</comment>
+  </data>
+  <data name="KeepValue" xml:space="preserve">
+    <value>Keep {value}</value>
+    <comment>Keeping values set in a running Godot game: the name of a value's keeping in Undo and its preview's title; {value} is the node and property (Player.speed).</comment>
+  </data>
+  <data name="KeepAllCounted" xml:space="preserve">
+    <value>Keep All ({count, number})…</value>
+    <comment>Keeping values set in a running Godot game: the link keeping all of a node's changed values.</comment>
+  </data>
+  <data name="KeepAllOf" xml:space="preserve">
+    <value>Keep All of {name}</value>
+    <comment>Keeping values set in a running Godot game: the name of keeping all values in Undo and its preview's title; {name} is the node or the game.</comment>
+  </data>
+  <data name="EndedUnkeptListed" xml:space="preserve">
+    <value>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept: the Live Visual Tree lists them to keep</value>
+    <comment>Keeping values set in a running Godot game: the status bar's words as a game ends with values not kept.</comment>
+  </data>
+  <data name="NotKept" xml:space="preserve">
+    <value>{value} is not kept: {why}</value>
+    <comment>Keeping values set in a running Godot game: why a value cannot be kept; {value} is the node and property.</comment>
+  </data>
+  <data name="KeptOne" xml:space="preserve">
+    <value>Kept {property} in {place}</value>
+    <comment>Keeping values set in a running Godot game: done; {place} is the file and line.</comment>
+  </data>
+  <data name="KeptMany" xml:space="preserve">
+    <value>Kept {count, plural, one {# value} other {# values}} in {files}</value>
+    <comment>Keeping values set in a running Godot game: done; {files} lists the files written.</comment>
+  </data>
+  <data name="EditorHoldsLoop" xml:space="preserve">
+    <value>Godot's editor holds {game}'s loop and its picking: pause, step and pick nodes in its Game view</value>
+    <comment>Why the Live Visual Tree's game tools are greyed for a game Godot's editor plays; Game view is Godot's.</comment>
+  </data>
+  <data name="NoPicture" xml:space="preserve">
+    <value>Godot took no picture of {game}: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is Godot's words.</comment>
+  </data>
+  <data name="HelperFailed" xml:space="preserve">
+    <value>Passenger's helper in {game} failed: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is Godot's words; the helper is the node Passenger adds to the game.</comment>
+  </data>
+  <data name="GivenUp" xml:space="preserve">
+    <value>{game} did not answer within the {while} an agent's call on it has, waiting {what}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: an agent's call ran out of time; {what} is what it waited for (WaitingTo…'s words).</comment>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>{game} is not connected</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the game is not connected.</comment>
+  </data>
+  <data name="WaitingToTell" xml:space="preserve">
+    <value>to tell it {messages} behind another message that its connection had not taken</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words; {messages} names Godot's messages.</comment>
+  </data>
+  <data name="WaitingToTake" xml:space="preserve">
+    <value>for its connection to take {messages}, which it would not: Passenger let go of the connection</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</comment>
+  </data>
+  <data name="CouldNotBeTold" xml:space="preserve">
+    <value>{game} could not be told: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</comment>
+  </data>
+  <data name="PausedBeforeScene" xml:space="preserve">
+    <value>{game} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_continue</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_continue is an agent's tool.</comment>
+  </data>
+  <data name="NoSceneOpened" xml:space="preserve">
+    <value>{game} has opened no scene in the {while} since it connected, and Passenger's helper comes into the game beside one</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no scene opened in time.</comment>
+  </data>
+  <data name="PausedBeforeHelper" xml:space="preserve">
+    <value>{game} is paused in a script before Passenger's helper came into it, which it does once the game runs on</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: paused before the helper came in.</comment>
+  </data>
+  <data name="StoppedBeforeHelper" xml:space="preserve">
+    <value>{game} stopped under the debugger before Passenger's helper came into it, which it does once the game runs on: debug_state says where</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_state is an agent's tool.</comment>
+  </data>
+  <data name="WaitingForLoop" xml:space="preserve">
+    <value>for it to run its loop, before which Passenger's helper cannot come into its tree</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</comment>
+  </data>
+  <data name="RanNoLoop" xml:space="preserve">
+    <value>{game} ran no loop in {while}, its tree setting nodes up all that time (a node's _ready running, or a script stopped in one), where Godot adds no node: Passenger's helper comes in once the game has run its loop</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: _ready is Godot's method.</comment>
+  </data>
+  <data name="StoppedBeforeAnswer" xml:space="preserve">
+    <value>{game} stopped under the debugger before it answered{with, select, true { {what}} other {}}, as it ran what it was asked: debug_state says where, and it answers once it runs on</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {what} is what it was asked for (WithItsPicture's words).</comment>
+  </data>
+  <data name="WaitingToAnswer" xml:space="preserve">
+    <value>for it to answer{with, select, true { {what}} other {}}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</comment>
+  </data>
+  <data name="PausedAnswersLater" xml:space="preserve">
+    <value>{game} is paused, and answers once it runs</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: paused in the debugger.</comment>
+  </data>
+  <data name="StoppedInEditor" xml:space="preserve">
+    <value>{game} is stopped at a GDScript breakpoint in Godot's editor, and answers once it goes on there</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: stopped in Godot's editor.</comment>
+  </data>
+  <data name="DidNotAnswerIn" xml:space="preserve">
+    <value>{game} did not answer{with, select, true { {what}} other {}} in {while}{heard, select, true {, though it went on sending its other messages, the last {ago} ago} other {, and sent nothing else meanwhile}}{raised, select, true {; the last error it raised meanwhile: {error}} other {}}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no answer in time; {what} is what it was asked for, {ago} how long since it last sent anything, {error} Godot's words for its last error.</comment>
+  </data>
+  <data name="WithItsPicture" xml:space="preserve">
+    <value>with its picture</value>
+    <comment>What a Godot game was asked for, said after did not answer.</comment>
+  </data>
+  <data name="WithItsSceneTree" xml:space="preserve">
+    <value>with its scene tree</value>
+    <comment>What a Godot game was asked for, said after did not answer.</comment>
+  </data>
+  <data name="WithNodesProperties" xml:space="preserve">
+    <value>with the node's properties</value>
+    <comment>What a Godot game was asked for, said after did not answer.</comment>
+  </data>
+  <data name="HelpersCall" xml:space="preserve">
+    <value>Passenger's helper's {call}</value>
+    <comment>What a Godot game was asked for, said after did not answer: a call of Passenger's helper; {call} is its name.</comment>
+  </data>
+  <data name="PictureNotRead" xml:space="preserve">
+    <value>{game}'s picture was not read: its answer named {path}, {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the picture's file was refused; {why} says why.</comment>
+  </data>
+  <data name="PictureUnread" xml:space="preserve">
+    <value>{game}'s picture could not be read from {path}: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</comment>
+  </data>
+  <data name="NoSceneUnderRoot" xml:space="preserve">
+    <value>{game} has no scene open once under its root, beside which Passenger's helper comes into the game</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no scene for the helper.</comment>
+  </data>
+  <data name="HelperUnwritten" xml:space="preserve">
+    <value>Passenger's helper could not be written for {game}: {why}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</comment>
+  </data>
+  <data name="HelperSaidNotWhy" xml:space="preserve">
+    <value>Passenger's helper in {game} did not say why it could not</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the helper refused without words.</comment>
+  </data>
+  <data name="HelperFreed" xml:space="preserve">
+    <value>{game} freed Passenger's helper before it answered its {call}: the next call brings it in again</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: the game freed the helper's node.</comment>
+  </data>
+  <data name="HelperValuesUnread" xml:space="preserve">
+    <value>Passenger's helper in {game} answered with values Passenger could not read</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: unreadable values.</comment>
+  </data>
+  <data name="HelperNoObject" xml:space="preserve">
+    <value>Passenger's helper in {game} said no object for {property}</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no object held by the property.</comment>
+  </data>
+  <data name="NoCollisionShape" xml:space="preserve">
+    <value>no collision shape at this point: a headless game picks only nodes with one</value>
+    <comment>Why Select Element picked nothing in a game drawing nothing.</comment>
+  </data>
+  <data name="ShapeNotTaken" xml:space="preserve">
+    <value>{node}'s shape is at this point, which Godot's pick did not take</value>
+    <comment>Why Select Element picked nothing in a game drawing nothing: a node's collision shape is there.</comment>
+  </data>
+  <data name="LoopRunsHoldIt" xml:space="preserve">
+    <value>{game}'s loop runs: hold it to step it a frame</value>
+    <comment>Why Next Frame did nothing.</comment>
+  </data>
+  <data name="HelperNoFrame" xml:space="preserve">
+    <value>Passenger's helper in {game} said no frame count</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: no frame count.</comment>
+  </data>
+  <data name="NoProjectScript" xml:space="preserve">
+    <value>A node with no script of the project's</value>
+    <comment>The Live Visual Tree's details of a Godot node with no script of the project's.</comment>
+  </data>
+  <data name="GettersRan" xml:space="preserve">
+    <value>Godot runs a script's getters to read its node: {getters} ran as this was read, and run again on each read</value>
+    <comment>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</comment>
+  </data>
+  <data name="NotAPropertyRead" xml:space="preserve">
+    <value>{property} is not one of the node's properties as last read</value>
+    <comment>Why a Godot node's property cannot be set.</comment>
+  </data>
+  <data name="SetThroughScene" xml:space="preserve">
+    <value>{property} is set through its scene, which {class} is in none of</value>
+    <comment>Why a Godot node's resource property cannot be set: the node is in no scene.</comment>
+  </data>
+  <data name="NotSetFromHere" xml:space="preserve">
+    <value>{property} is a {type}{readOnly, select, true {, read-only} other {}}, which is not set from here</value>
+    <comment>Why a Godot node's property cannot be set; {type} is Godot's type.</comment>
+  </data>
+  <data name="PropertyTakesValue" xml:space="preserve">
+    <value>{property} takes {wanted}</value>
+    <comment>Why a value typed for a Godot property was refused; {wanted} says what it takes (a whole number).</comment>
+  </data>
+  <data name="NodeHasLeft" xml:space="preserve">
+    <value>{node}'s node has left {game}</value>
+    <comment>Why a Godot node's value could not be set: the node is gone.</comment>
+  </data>
+  <data name="HeadlessOnXvfb" xml:space="preserve">
+    <value>{game} runs headless, and Godot draws nothing for a headless game, so there is no picture of it: an agent's own Passenger draws its games on Linux on an X server of its own that shows nowhere, Xvfb, {xvfb, select, missing {which is not installed here: install it (the xvfb package), then run the game again} other {which did not start here (Passenger's log says why)}}</value>
+    <comment>Why a Godot game has no picture, for an agent's Passenger on Linux; Xvfb is the X server's name.</comment>
+  </data>
+  <data name="HeadlessUnseen" xml:space="preserve">
+    <value>{game} runs headless, as every Godot game a Passenger nobody sees starts does (an agent's own, a test's, a screenshot's), and Godot draws nothing for a headless game, so there is no picture of it: a person's Passenger runs it with a window</value>
+    <comment>Why a Godot game has no picture.</comment>
+  </data>
+  <data name="HeadlessByArgument" xml:space="preserve">
+    <value>{game} runs headless (--headless among its arguments), and Godot draws nothing for a headless game, so there is no picture of it: run it without --headless to take one</value>
+    <comment>Why a Godot game has no picture; --headless is Godot's argument.</comment>
+  </data>
+  <data name="OrGdscript" xml:space="preserve">
+    <value>{wanted}, or GDScript that reads as one ({error})</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): its type's value, or GDScript the paused game reads; {error} is Godot's words.</comment>
+  </data>
+  <data name="TrueOrFalse" xml:space="preserve">
+    <value>true or false</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a bool's words, written as GDScript writes them.</comment>
+  </data>
+  <data name="AWholeNumber" xml:space="preserve">
+    <value>a whole number</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): an int's.</comment>
+  </data>
+  <data name="ANumber" xml:space="preserve">
+    <value>a number</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a float's.</comment>
+  </data>
+  <data name="NotSetFromText" xml:space="preserve">
+    <value>a {type} is not set from text</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text sets; {type} is Godot's type.</comment>
+  </data>
+  <data name="NumbersApart" xml:space="preserve">
+    <value>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</comment>
+  </data>
+  <data name="AQuotedString" xml:space="preserve">
+    <value>a quoted string</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a string's.</comment>
+  </data>
+  <data name="ATypeCall" xml:space="preserve">
+    <value>a {type}(…)</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a value written as its type's constructor; {type} is Godot's type.</comment>
+  </data>
+  <data name="NotReadFromText" xml:space="preserve">
+    <value>a {type} is not read from text</value>
+    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text reads; {type} is Godot's type.</comment>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>No entries</value>
+    <comment>A Godot value's editor in the properties pane: an empty dictionary's list.</comment>
+  </data>
+  <data name="NoItems" xml:space="preserve">
+    <value>No items</value>
+    <comment>A Godot value's editor in the properties pane: an empty array's list.</comment>
+  </data>
+  <data name="AddEntry" xml:space="preserve">
+    <value>Add Entry</value>
+    <comment>A Godot value's editor in the properties pane: a dictionary's button adding an entry.</comment>
+  </data>
+  <data name="AddItem" xml:space="preserve">
+    <value>Add Item</value>
+    <comment>A Godot value's editor in the properties pane: an array's button adding an item.</comment>
+  </data>
+  <data name="RemoveItem" xml:space="preserve">
+    <value>Remove item {index, number}</value>
+    <comment>A Godot value's editor in the properties pane: an array item's remove button's tip.</comment>
+  </data>
+  <data name="RemoveEntry" xml:space="preserve">
+    <value>Remove {key}</value>
+    <comment>A Godot value's editor in the properties pane: a dictionary entry's remove button's tip; {key} is the entry's key.</comment>
+  </data>
+  <data name="OwnPropertiesTip" xml:space="preserve">
+    <value>{name}: its own properties, read and set in the game</value>
+    <comment>A Godot value's editor in the properties pane: the tip of an object item's button.</comment>
+  </data>
+  <data name="ItemsTip" xml:space="preserve">
+    <value>{name}: its items, set in the game</value>
+    <comment>A Godot value's editor in the properties pane: the tip of an array or dictionary item's button.</comment>
+  </data>
+  <data name="KeyTakes" xml:space="preserve">
+    <value>A key of {name} takes {wanted}</value>
+    <comment>A Godot value's editor in the properties pane: a typed key was refused; {wanted} is what it takes.</comment>
+  </data>
+  <data name="KeyAlready" xml:space="preserve">
+    <value>{key} is a key of {name} already</value>
+    <comment>A Godot value's editor in the properties pane: a typed key was refused.</comment>
+  </data>
+  <data name="NoNewKey" xml:space="preserve">
+    <value>No new {type} key can be made for {name}</value>
+    <comment>A Godot value's editor in the properties pane: Add Entry found no key to make.</comment>
+  </data>
+  <data name="NotSetBecause" xml:space="preserve">
+    <value>{name} was not set: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a value was refused by the game.</comment>
+  </data>
+  <data name="ReadingProperties" xml:space="preserve">
+    <value>Reading {property}'s properties…</value>
+    <comment>A Godot value's editor in the properties pane: a resource's own properties being read.</comment>
+  </data>
+  <data name="PropertiesUnread" xml:space="preserve">
+    <value>{property}'s properties could not be read: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a resource's own properties could not be read.</comment>
+  </data>
+  <data name="NoPropertiesToShow" xml:space="preserve">
+    <value>It has no properties to show</value>
+    <comment>A Godot value's editor in the properties pane: a resource with no properties to show.</comment>
+  </data>
+  <data name="ResourceUnreadAgain" xml:space="preserve">
+    <value>The resource's properties could not be read again: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a resource's own properties could not be read again.</comment>
+  </data>
+  <data name="KeepTip" xml:space="preserve">
+    <value>Write this value where it comes from: its node's line in its scene, or its default in the C# that exports it</value>
+    <comment>A Godot value's editor in the properties pane: the tip of a changed value's Keep link.</comment>
+  </data>
+  <data name="ChangedFrom" xml:space="preserve">
+    <value>Changed from {value}</value>
+    <comment>A Godot value's editor in the properties pane: under a value changed in the game.</comment>
+  </data>
+  <data name="ChangedTip" xml:space="preserve">
+    <value>{property} was {before} before it was set; it is {now} now</value>
+    <comment>A Godot value's editor in the properties pane: the tip under a value changed in the game.</comment>
+  </data>
+  <data name="RangeTip" xml:space="preserve">
+    <value>From {min} to {max}{more, select, true {, or more as typed} other {}}</value>
+    <comment>A Godot value's editor in the properties pane: a slider's tip: its range, each with its unit.</comment>
+  </data>
+  <data name="PickColourGame" xml:space="preserve">
+    <value>Pick a colour: the game takes each one as the pointer moves</value>
+    <comment>A Godot value's editor in the properties pane: a colour swatch's tip in a running game.</comment>
+  </data>
+  <data name="PickColourScene" xml:space="preserve">
+    <value>Pick a colour: the scene is written once one is chosen</value>
+    <comment>A Godot value's editor in the properties pane: a colour swatch's tip in a scene.</comment>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>A Godot value's editor in the properties pane: a resource's link opening its own properties.</comment>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+    <comment>A Godot value's editor in the properties pane: a resource property holding nothing.</comment>
+  </data>
+  <data name="ChooseAnother" xml:space="preserve">
+    <value>{path}: choose another of the project's</value>
+    <comment>A Godot value's editor in the properties pane: a resource's button's tip.</comment>
+  </data>
+  <data name="ChooseOne" xml:space="preserve">
+    <value>Choose one of the project's</value>
+    <comment>A Godot value's editor in the properties pane: an empty resource's button's tip.</comment>
+  </data>
+  <data name="ResourcePropertiesTip" xml:space="preserve">
+    <value>Its own properties, read and set in the game: a resource several nodes hold changes in each</value>
+    <comment>A Godot value's editor in the properties pane: the tip of a resource's Properties link.</comment>
+  </data>
+  <data name="EntriesTip" xml:space="preserve">
+    <value>{count, plural, one {# entry} other {# entries}}: set its keys and values</value>
+    <comment>A Godot value's editor in the properties pane: a dictionary's button's tip.</comment>
+  </data>
+  <data name="ItemsCountTip" xml:space="preserve">
+    <value>{count, plural, one {# item} other {# items}}: set them</value>
+    <comment>A Godot value's editor in the properties pane: an array's button's tip.</comment>
+  </data>
+  <data name="ValueNotSet" xml:space="preserve">
+    <value>The value was not set: {why}</value>
+    <comment>A Godot value's editor in the properties pane: a value was refused by the game.</comment>
+  </data>
+  <data name="HasNoProperty" xml:space="preserve">
+    <value>{node} has no {property}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: the node lacks the property.</comment>
+  </data>
+  <data name="SetInSceneText" xml:space="preserve">
+    <value>{property} is set in the scene's text</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why a property is not set from the pane.</comment>
+  </data>
+  <data name="OneValueOnLine" xml:space="preserve">
+    <value>{property} takes one value on its line</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why typed text was refused.</comment>
+  </data>
+  <data name="GodotWouldNotLoad" xml:space="preserve">
+    <value>Godot would not load it: {why}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why typed text was refused; {why} says where it does not read.</comment>
+  </data>
+  <data name="NoLongerWrites" xml:space="preserve">
+    <value>{file} no longer writes {node}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: the node is gone from the scene's file.</comment>
+  </data>
+  <data name="CannotBeWritten" xml:space="preserve">
+    <value>{property} cannot be written</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: why a value was not written.</comment>
+  </data>
+  <data name="SetCommand" xml:space="preserve">
+    <value>Set {property}</value>
+    <comment>A Godot scene's node's properties pane, set as the scene's text: its name in Undo; {property} is the node and property (Player.speed).</comment>
+  </data>
+  <data name="Monitors" xml:space="preserve">
+    <value>{fps, number, integer} FPS · {process} ms process · {memory} · {objects, number, integer} objects · {nodes, number, integer} nodes</value>
+    <comment>A running Godot game's monitors in a line, in the Live Visual Tree: frames a second, a frame's process time in milliseconds, its static memory, how many objects and nodes.</comment>
+  </data>
+  <data name="TreeUnread" xml:space="preserve">
+    <value>{game} sent a scene tree Passenger could not read</value>
+    <comment>Why a running Godot game's tree could not be shown: Passenger could not read it.</comment>
+  </data>
+</root>

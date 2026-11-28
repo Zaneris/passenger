@@ -188,7 +188,7 @@ public sealed class ScrubField : DockPanel
             Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.SizeWestEast),
         };
-        ToolTip.SetTip(label, $"Drag left or right to change it: {KeyWords.Held(Faster)} for faster, {KeyWords.Held(Finer)} for finer");
+        label[ShownWords.TipProperty] = LiveTreeWords.DragToChange(KeyWords.Held(Faster), KeyWords.Held(Finer));
         SetDock(label, Dock.Left);
         box = new ValueField();
         Children.Add(label);

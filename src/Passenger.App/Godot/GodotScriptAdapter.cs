@@ -526,7 +526,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         int level = arguments.FrameId is int frameId ? Level(frameId, DapCommands.SetExpression) : 0;
         (object? before, GodotType type) = await ReadBackAsync(target, level);
-        (object? value, string? wanted) = await GodotVariant.ReadAsync(type, arguments.Value, async text =>
+        (object? value, Words? wanted) = await GodotVariant.ReadAsync(type, arguments.Value, async text =>
         {
             try
             {
@@ -539,7 +539,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         });
         if (wanted is not null)
         {
-            throw new DapException(DapCommands.SetExpression, $"{arguments.Value} reads as no value here: {target.Property} takes {wanted}");
+            throw new DapException(DapCommands.SetExpression, $"{arguments.Value} reads as no value here: {target.Property} takes {wanted.English}");
         }
         if (value is GodotObjectId or GodotObject)
         {

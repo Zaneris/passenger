@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.App.Godot;
@@ -16,12 +17,6 @@ namespace Passenger.App.Godot;
 /// and the layers' names changed from their rows (<see cref="GodotPageEdits"/>).</summary>
 public sealed class GodotPageViewer
 {
-    /// <summary>The words of the segment that shows the page.</summary>
-    public const string PageChoice = "Project";
-
-    /// <summary>The words of the segment that shows the text.</summary>
-    public const string TextChoice = "Text";
-
     /// <summary>The page or the text, the page's key true.</summary>
     private readonly Segments<bool> shows = new();
     private readonly TextBlock said = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -31,8 +26,8 @@ public sealed class GodotPageViewer
 
     public GodotPageViewer()
     {
-        shows.Add(true, PageChoice, "ShowGodotPage");
-        shows.Add(false, TextChoice, "ShowGodotText");
+        shows.Add(true, GodotWording.PageChoice, "ShowGodotPage");
+        shows.Add(false, GodotWording.TextChoice, "ShowGodotText");
         Bar = ToolWindows.ToolBars.OverEditor(new DockPanel
         {
             Margin = new Thickness(Gaps.Normal, 0),
@@ -122,7 +117,7 @@ public sealed class GodotPageViewer
         Bar.IsVisible = true;
         Body.IsVisible = file.ShowsPage;
         shows.Choice = file.ShowsPage;
-        said.Text = file.IsReading ? "Reading…" : string.Empty;
+        ShownWords.Set(said, TextBlock.TextProperty, file.IsReading ? GodotWording.Reading : null);
         if (file.Facts is { } facts && !ReferenceEquals(facts, painted))
         {
             painted = facts;
@@ -149,40 +144,40 @@ public sealed class GodotPageViewer
             Children =
             {
                 new TextBlock { Classes = { StyleClasses.NotesTitle }, Text = facts.Name ?? Path.GetFileName(facts.Folder), TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Classes = { StyleClasses.NotesSubtitle }, Text = $"Godot project in {PathNames.Shown(facts.Folder, null)}", TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Classes = { StyleClasses.NotesSubtitle }, [ShownWords.TextProperty] = GodotWording.ProjectIn(PathNames.Shown(facts.Folder, null)), TextWrapping = TextWrapping.Wrap },
             },
         });
 
-        Section("Godot", [Row(Words(facts.Godot), null, null)]);
+        Section(GodotWording.GodotSection, [Row(Said(facts.Godot), null, null)]);
 
         // A main scene project.godot names by its uid is shown by its res:// path.
-        Section("Main Scene", [facts.MainScene is ({ } res, int line, { } scene)
-            ? Row(Link(facts.Scenes.FirstOrDefault(s => s.Uid == res)?.Res ?? res, () => pages.Open(scene)), Muted($"{GodotProject.FileName}:{line + 1}"),
-                Link("Setting", () => pages.GoTo(project, line)))
+        Section(GodotWording.MainSceneSection, [facts.MainScene is ({ } res, int line, { } scene)
+            ? Row(Link(facts.Scenes.FirstOrDefault(s => s.Uid == res)?.Res ?? res, () => pages.Open(scene)), Muted(Core.Words.Verbatim($"{GodotProject.FileName}:{line + 1}")),
+                Link(GodotWording.Setting, () => pages.GoTo(project, line)))
             : facts.MainScene is ({ } missing, int at, null)
-                ? Row(Words(missing), Muted($"not there · {GodotProject.FileName}:{at + 1}"), Link("Setting", () => pages.GoTo(project, at)))
-                : Empty($"{GodotProject.FileName} names no main scene"), .. MainSceneChoice(facts)]);
+                ? Row(Said(missing), Muted(GodotWording.NotThere($"{GodotProject.FileName}:{at + 1}")), Link(GodotWording.Setting, () => pages.GoTo(project, at)))
+                : Empty(GodotWording.NamesNoMainScene(GodotProject.FileName)), .. MainSceneChoice(facts)]);
 
-        Section("Autoloads", facts.Autoloads.Count == 0 ? [Empty("No autoloads")]
+        Section(GodotWording.AutoloadsSection, facts.Autoloads.Count == 0 ? [Empty(GodotWording.NoAutoloads)]
             : [.. facts.Autoloads.Select(a => Row(Link(a.Name, () => pages.GoTo(project, a.Line)), Autoload(facts.Folder, a),
                 a.File is { } loaded ? Link(a.Res!, () => pages.Open(loaded)) : Muted(a.Res ?? string.Empty)))]);
 
-        Section("Input Map", [.. facts.Actions.Count == 0 ? [Empty("No input actions of the project's own")] : facts.Actions.SelectMany(a => Action(facts.Folder, project, a)),
+        Section(GodotWording.InputMapSection, [.. facts.Actions.Count == 0 ? [Empty(GodotWording.NoInputActions)] : facts.Actions.SelectMany(a => Action(facts.Folder, project, a)),
             .. ActionMaking(facts)]);
 
-        Section("Export Presets", facts.Presets.Count == 0 ? [Empty($"No {GodotExports.FileName}: Godot's editor makes it (Project, Export)")]
+        Section(GodotWording.ExportPresetsSection, facts.Presets.Count == 0 ? [Empty(GodotWording.NoExportPresets(GodotExports.FileName))]
             : [.. facts.Presets.Select(p => Row(Link(p.Preset.Name, () => pages.GoTo(presets, p.Preset.Line)),
-                Muted($"{p.Preset.Platform}{(p.Preset.ExportPath is { } path ? $" · {path}" : string.Empty)} · {Templates(p)}"),
+                Muted(p.Preset.ExportPath is { } path ? GodotWording.PresetAt(p.Preset.Platform, path, Templates(p)) : GodotWording.Preset(p.Preset.Platform, Templates(p))),
                 Link(ExportWords, () => pages.Export(facts.Folder, p.Preset.Name))))]);
 
-        Section("Plugins", facts.Plugins.Count == 0 ? [Empty("No plugins under addons/")]
-            : [.. facts.Plugins.Select(p => Row(Plugin(facts.Folder, p), Muted(string.Join(" · ", new[] { p.Version, p.Author }.OfType<string>())),
-                Link("plugin.cfg", () => pages.Open(p.File))))]);
+        Section(GodotWording.PluginsSection, facts.Plugins.Count == 0 ? [Empty(GodotWording.NoPlugins)]
+            : [.. facts.Plugins.Select(p => Row(Plugin(facts.Folder, p), Muted(Core.Words.Verbatim(string.Join(" · ", new[] { p.Version, p.Author }.OfType<string>()))),
+                Link(GodotPlugins.ConfigName, () => pages.Open(p.File))))]);
 
-        Section("Script Editor", [Row(Words(facts.HandOff), null, facts.HandedOff ? null : Link(pages.TitleOf(AppActions.GodotScriptEditor), () => pages.Run(AppActions.GodotScriptEditor)))]);
+        Section(GodotWording.ScriptEditorSection, [Row(Said(facts.HandOff), null, facts.HandedOff ? null : Link(pages.TitleOf(AppActions.GodotScriptEditor), () => pages.Run(AppActions.GodotScriptEditor)))]);
 
-        Section("Layers", [.. facts.Layers.Count == 0 ? [Empty($"{GodotProject.FileName} names no layers")]
-            : facts.Layers.Select(l => Row(Link(l.Name, () => pages.GoTo(project, l.Line)), Muted($"{l.Kind} layer {l.Number}"),
+        Section(GodotWording.LayersSection, [.. facts.Layers.Count == 0 ? [Empty(GodotWording.NamesNoLayers(GodotProject.FileName))]
+            : facts.Layers.Select(l => Row(Link(l.Name, () => pages.GoTo(project, l.Line)), Muted(GodotWording.Layer(l.Kind, l.Number)),
                 Link(ClearLayerWords, () => Ask(facts.Folder, GodotPageEdits.NameLayer(l.Written, l.Number, string.Empty))))),
             LayerNaming(facts)]);
         Body.Offset = scrolled;
@@ -193,18 +188,18 @@ public sealed class GodotPageViewer
     }
 
     /// <summary>The words of a preset's link to its export.</summary>
-    public const string ExportWords = "Export…";
+    public static Words ExportWords => GodotWording.ExportLink;
 
     /// <summary>Whether a preset's templates are there, in words: those of each kind it lacks named.</summary>
-    private static string Templates(GodotPagePreset preset) => !preset.Checked ? "templates not looked for: no Godot found runs the project" : (preset.MissingRelease, preset.MissingDebug) switch
+    private static Words Templates(GodotPagePreset preset) => !preset.Checked ? GodotWording.TemplatesNotLookedFor : (preset.MissingRelease, preset.MissingDebug) switch
     {
-        ([], []) => "templates installed",
-        ([], var debug) => $"debug templates missing ({Plural.Listed(debug)})",
-        (var release, []) => $"release templates missing ({Plural.Listed(release)})",
-        (var release, var debug) => $"templates missing ({Plural.Listed([.. release.Union(debug)])})",
+        ([], []) => GodotWording.TemplatesInstalled,
+        ([], var debug) => GodotWording.DebugTemplatesMissing(Plural.Listed(Core.Words.Names(debug))),
+        (var release, []) => GodotWording.ReleaseTemplatesMissing(Plural.Listed(Core.Words.Names(release))),
+        (var release, var debug) => GodotWording.TemplatesMissing(Plural.Listed(Core.Words.Names(release.Union(debug)))),
     };
 
-    private void Section(string title, IReadOnlyList<Control> rows)
+    private void Section(Words title, IReadOnlyList<Control> rows)
     {
         StackPanel list = new();
         list.Children.AddRange(rows);
@@ -212,7 +207,7 @@ public sealed class GodotPageViewer
         {
             Spacing = Gaps.Small,
             Margin = new Thickness(0, Gaps.Normal, 0, 0),
-            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = title }, new Border { Classes = { StyleClasses.Framed }, Child = list } },
+            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title }, new Border { Classes = { StyleClasses.Framed }, Child = list } },
         });
     }
 
@@ -240,30 +235,30 @@ public sealed class GodotPageViewer
         return row;
     }
 
-    private static Button Link(string words, Action follow)
+    private static Button Link(Words words, Action follow)
     {
-        Button link = new() { Classes = { StyleClasses.Link }, Content = words };
+        Button link = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = words };
         link.Click += (_, _) => follow();
         return link;
     }
 
-    private static TextBlock Words(string words) => new() { Text = words, TextWrapping = TextWrapping.Wrap };
+    private static TextBlock Said(Words words) => new() { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
 
-    private static TextBlock Muted(string words)
+    private static TextBlock Muted(Words words)
     {
-        TextBlock muted = new() { Classes = { StyleClasses.Muted }, Text = words, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock muted = new() { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = words, TextTrimming = TextTrimming.CharacterEllipsis };
         // Words cut short at the row's end are read whole over it.
-        ToolTip.SetTip(muted, words);
+        muted[ShownWords.TipProperty] = words;
         return muted;
     }
 
-    private static Control Empty(string words) => new EmptyState(words);
+    private static Control Empty(Words words) => new EmptyState(words);
 
     /// <summary>What an autoload is (a global the scripts name, or a node), and a link that asks to make it the other.</summary>
     private Control Autoload(string folder, GodotPageAutoload autoload)
     {
         StackPanel said = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Wide };
-        said.Children.Add(Muted(autoload.Global ? "global" : "node"));
+        said.Children.Add(Muted(autoload.Global ? GodotWording.AutoloadGlobal : GodotWording.AutoloadNode));
         said.Children.Add(Link(autoload.Global ? MakeNodeWords : MakeGlobalWords, () => Ask(folder, GodotPageEdits.Autoload(autoload, !autoload.Global))));
         return said;
     }
@@ -285,9 +280,9 @@ public sealed class GodotPageViewer
             yield break;
         }
         string? main = facts.MainScene?.Res;
-        ComboBox scenes = Choice(MainSceneName, facts.Scenes, facts.Scenes.FirstOrDefault(s => s.Res == main || s.Uid == main), s => s.Res);
+        ComboBox scenes = Choice(MainSceneName, facts.Scenes, facts.Scenes.FirstOrDefault(s => s.Res == main || s.Uid == main), s => Core.Words.Verbatim(s.Res));
         bool byUid = main?.StartsWith(GodotUids.Scheme, StringComparison.Ordinal) == true;
-        yield return Row(scenes, Muted("the scene the game starts in"), Link(MakeMainWords, () =>
+        yield return Row(scenes, Muted(GodotWording.SceneGameStartsIn), Link(MakeMainWords, () =>
         {
             if (scenes.SelectedItem is GodotPageScene scene)
             {
@@ -300,7 +295,7 @@ public sealed class GodotPageViewer
     private IEnumerable<Control> Action(string folder, string project, GodotPageAction action)
     {
         GodotProjectPages pages = file!.Pages;
-        yield return Row(Link(action.Name, () => pages.GoTo(project, action.Line)), Muted(action.Events.Count == 0 ? "no events" : Plural.Of(action.Events.Count, "event")),
+        yield return Row(Link(action.Name, () => pages.GoTo(project, action.Line)), Muted(GodotWording.Events(action.Events.Count)),
             Link(RemoveActionWords, () => Ask(folder, GodotPageEdits.RemoveAction(action))));
         for (int i = 0; i < action.Events.Count; i++)
         {
@@ -313,14 +308,14 @@ public sealed class GodotPageViewer
     /// <summary>The rows that add an action by the name typed, and an event chosen to an action chosen.</summary>
     private IEnumerable<Control> ActionMaking(GodotPageFacts facts)
     {
-        TextBox named = new() { Name = NewActionName, PlaceholderText = "New action's name", [Avalonia.Automation.AutomationProperties.NameProperty] = "New action's name" };
+        TextBox named = new() { Name = NewActionName, [ShownWords.PlaceholderTextProperty] = GodotWording.NewActionsName, [ShownWords.NameProperty] = GodotWording.NewActionsName };
         yield return Row(named, null, Link(AddActionWords, () => Ask(facts.Folder, GodotPageEdits.AddAction(named.Text ?? string.Empty))));
         if (facts.Actions.Count == 0)
         {
             yield break;
         }
-        ComboBox actions = Choice(EventActionName, facts.Actions, null, a => a.Name);
-        ComboBox events = Choice(NewEventName, GodotInputEvents.Givable, null, e => e);
+        ComboBox actions = Choice(EventActionName, facts.Actions, null, a => Core.Words.Verbatim(a.Name));
+        ComboBox events = Choice(NewEventName, GodotInputEvents.Givable, null, e => Core.Words.Verbatim(e));
         events.MinWidth = 180;
         yield return Row(actions, events, Link(AddEventWords, () =>
         {
@@ -334,8 +329,8 @@ public sealed class GodotPageViewer
     /// <summary>The row that names a layer chosen by kind and number, its numbers as many as the kind has.</summary>
     private Control LayerNaming(GodotPageFacts facts)
     {
-        ComboBox kinds = Choice(LayerKindName, GodotDefinitions.LayerKinds, null, GodotDefinitions.LayersShown);
-        ComboBox numbers = Choice(LayerNumberName, Numbers(GodotDefinitions.LayerKinds[0]), null, n => n);
+        ComboBox kinds = Choice(LayerKindName, GodotDefinitions.LayerKinds, null, GodotChecks.LayersOf);
+        ComboBox numbers = Choice(LayerNumberName, Numbers(GodotDefinitions.LayerKinds[0]), null, n => Core.Words.Verbatim(n));
         kinds.SelectionChanged += (_, _) =>
         {
             if (kinds.SelectedItem is string kind && (numbers.ItemsSource as IReadOnlyList<string>)?.Count != GodotDefinitions.LayerCount(kind))
@@ -344,7 +339,7 @@ public sealed class GodotPageViewer
                 numbers.SelectedIndex = 0;
             }
         };
-        TextBox named = new() { Name = LayerNameName, PlaceholderText = "Layer's name", MinWidth = 180, [Avalonia.Automation.AutomationProperties.NameProperty] = "Layer's name" };
+        TextBox named = new() { Name = LayerNameName, [ShownWords.PlaceholderTextProperty] = GodotWording.LayersName, MinWidth = 180, [ShownWords.NameProperty] = GodotWording.LayersName };
         return Row(kinds, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { numbers, named } }, Link(NameLayerWords, () =>
         {
             if (kinds.SelectedItem is string kind && numbers.SelectedItem is string number)
@@ -357,14 +352,14 @@ public sealed class GodotPageViewer
     }
 
     /// <summary>A list to choose from, of rows made once, the item given (else the first) chosen.</summary>
-    private static ComboBox Choice<T>(string name, IReadOnlyList<T> items, T? chosen, Func<T, string> shown)
+    private static ComboBox Choice<T>(string name, IReadOnlyList<T> items, T? chosen, Func<T, Words> shown)
         where T : class
     {
         ComboBox box = new ToolDropDown { Name = name, MaxDropDownHeight = 320 };
         ReusedRows.Use(box, () =>
         {
             TextBlock row = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            return row.Showing<T>(item => row.Text = shown(item));
+            return row.Showing<T>(item => ShownWords.Set(row, TextBlock.TextProperty, shown(item)));
         });
         box.ItemsSource = items;
         box.SelectedItem = chosen ?? items.FirstOrDefault();
@@ -376,19 +371,27 @@ public sealed class GodotPageViewer
         LayerKindName = "GodotLayerKind", LayerNumberName = "GodotLayerNumber", LayerNameName = "GodotLayerName";
 
     /// <summary>The words of the main scene's link that makes the scene chosen the main scene.</summary>
-    public const string MakeMainWords = "Make Main Scene…";
+    public static Words MakeMainWords => GodotWording.MakeMainSceneLink;
 
     /// <summary>The words of the links that add an input action and an event to one, and take each out.</summary>
-    public const string AddActionWords = "Add Action…", RemoveActionWords = "Remove Action…", AddEventWords = "Add Event…", RemoveEventWords = "Remove Event…";
+    public static Words AddActionWords => GodotWording.AddActionLink;
+
+    public static Words RemoveActionWords => GodotWording.RemoveActionLink;
+
+    public static Words AddEventWords => GodotWording.AddEventLink;
+
+    public static Words RemoveEventWords => GodotWording.RemoveEventLink;
 
     /// <summary>The words of the links that name a layer and take a layer's name out.</summary>
-    public const string NameLayerWords = "Name Layer…", ClearLayerWords = "Clear Name…";
+    public static Words NameLayerWords => GodotWording.NameLayerLink;
+
+    public static Words ClearLayerWords => GodotWording.ClearNameLink;
 
     /// <summary>The words of an autoload's link that makes it a global the project's scripts name.</summary>
-    public const string MakeGlobalWords = "Make Global…";
+    public static Words MakeGlobalWords => GodotWording.MakeGlobalLink;
 
     /// <summary>The words of an autoload's link that makes it a node alone.</summary>
-    public const string MakeNodeWords = "Make Node…";
+    public static Words MakeNodeWords => GodotWording.MakeNodeLink;
 
     /// <summary>A plugin's box, checked while the project enables it; a click asks to enable or disable it, the box left as
     /// the file says until it is written.</summary>

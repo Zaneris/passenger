@@ -87,7 +87,7 @@ internal sealed partial class CSharpAssist
             if (read.Scenes.Texts.TryGetValue(place.Res, out string? text))
             {
                 TextSnapshot script = TextSnapshot.From(text);
-                lines.Add($"{script.GetLineText(script.GetLineFromOffset(place.Start)).Trim().TrimEnd(':')}\n{place.Shown}, on {members.Where}");
+                lines.Add($"{script.GetLineText(script.GetLineFromOffset(place.Start)).Trim().TrimEnd(':')}\n{place.Shown}, on {members.Where.English}");
             }
         }
         return lines.Count == 0 ? null : string.Join("\n", lines.Distinct());
@@ -158,7 +158,7 @@ internal sealed partial class CSharpAssist
                 {
                     Label = path,
                     Kind = CompletionItemKind.Field,
-                    Detail = $"{GodotChecks.Shown(target)} · {Path.GetFileName(scene)}",
+                    Detail = $"{GodotChecks.Shown(target).English} · {Path.GetFileName(scene)}",
                     FilterText = path,
                     SortText = " " + path,
                 };
@@ -267,7 +267,7 @@ internal sealed partial class CSharpAssist
             foreach ((string scene, GodotTreeNode node) in read.Found.Classes[call.Class].Scripts.SelectMany(read.Scenes.RunsOf))
             {
                 GodotResolved resolved = GodotScenes.Resolve(node, call.Path);
-                lines.Add(resolved.Found is { } target ? $"{GodotChecks.Shown(target)} '{target.Path}' in {GodotChecks.Place(read.Scenes, target.Declared.Scene, target)}"
+                lines.Add(resolved.Found is { } target ? $"{GodotChecks.Shown(target).English} '{target.Path}' in {GodotChecks.Place(read.Scenes, target.Declared.Scene, target)}"
                     : resolved.Unknown ? $"Not known from {Path.GetFileName(scene)}: the path leaves what it holds" : $"No node in {Path.GetFileName(scene)}");
             }
             return (lines.Count == 0 ? null : string.Join('\n', [$"'{call.Path}' from {read.Found.Classes[call.Class].Name}:", .. lines.Distinct()]), lines.Count > 0);
@@ -371,7 +371,7 @@ internal sealed partial class CSharpAssist
                 && !places.Any(p => PathNames.Same(p.Path, file) && p.Position.Line == target.Declared.Node.Section.Line))
             {
                 places.Add((file, new TextPosition(target.Declared.Node.Section.Line, 0)));
-                names.Add($"{GodotChecks.Shown(target)} {target.Name} in {GodotChecks.Place(read.Scenes, target.Declared.Scene, target)}");
+                names.Add($"{GodotChecks.Shown(target).English} {target.Name} in {GodotChecks.Place(read.Scenes, target.Declared.Scene, target)}");
             }
         }
         return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), $"No scene of {read.Found.Classes[call.Class].Name}'s has a node '{call.Path}'")
@@ -428,7 +428,7 @@ internal sealed partial class CSharpAssist
             return null;
         }
         return scripts.Length > 1
-            ? (file, 0, $"'{named.Name}' on {members.Where} is declared by {Plural.Listed([.. scripts.Select(GodotDefinitions.Shown)])}: rename it in its script")
+            ? (file, 0, $"'{named.Name}' on {members.Where.English} is declared by {Plural.Listed([.. scripts.Select(GodotDefinitions.Shown)])}: rename it in its script")
             : (file, places[0].Start, null);
     }
 

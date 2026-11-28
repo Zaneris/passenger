@@ -91,7 +91,7 @@ public sealed partial class AvaloniaLibraryProgramsTests : IClassFixture<Restore
 
             string frame = RunToItsEnd(window, "Frame");
             Assert.True(Ran(frame, "Shapes", 7), $"Shapes run through a program of the system's by Frame's RunCommand did not run to its own end with its own output:\n{frame}");
-            Assert.True(window.Session.RunApp?.Problem?.Contains("Avalonia.Controls", StringComparison.Ordinal) == true,
+            Assert.True(window.Session.RunApp?.Problem?.English.Contains("Avalonia.Controls", StringComparison.Ordinal) == true,
                 $"The inspector in Shapes did not say why it could not serve it, where the app tools and the Live Visual Tree would show it: {window.Session.RunApp?.Problem}");
         }
         finally

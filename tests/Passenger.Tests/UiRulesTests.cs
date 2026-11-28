@@ -933,7 +933,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         {
         }
 
-        public void Say(string words)
+        public void Say(Passenger.Core.Words words)
         {
         }
     }

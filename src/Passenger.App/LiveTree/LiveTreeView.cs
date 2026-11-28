@@ -79,13 +79,13 @@ public sealed class LiveTreeView : DockPanel
 
     public LiveTreeView()
     {
-        SelectElement = ToolButtons.Toggle(IconKeys.SelectElement, "Select Element: point at a control in the app, or a node in the game, and click it");
+        SelectElement = ToolButtons.Toggle(IconKeys.SelectElement, LiveTreeWords.SelectElementTip);
         SelectElement.Click += (_, _) => PickRequested?.Invoke(this, SelectElement.IsChecked == true);
-        Button refresh = ToolButtons.Of(AppActions.LiveTreeRefresh, IconKeys.Rerun, "Refresh", _ => RefreshRequested?.Invoke(this, EventArgs.Empty));
+        Button refresh = ToolButtons.Of(AppActions.LiveTreeRefresh, IconKeys.Rerun, LiveTreeWords.Refresh, _ => RefreshRequested?.Invoke(this, EventArgs.Empty));
         status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         sources = new ToolDropDown { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0), IsVisible = false };
-        AutomationProperties.SetName(sources, "Running game");
-        ToolTip.SetTip(sources, "The running game whose nodes are shown");
+        sources[ShownWords.NameProperty] = LiveTreeWords.RunningGame;
+        sources[ShownWords.TipProperty] = LiveTreeWords.RunningGameTip;
         sources.SelectionChanged += (_, _) =>
         {
             if (!choosingSource && sources.SelectedIndex >= 0)
@@ -94,8 +94,8 @@ public sealed class LiveTreeView : DockPanel
             }
         };
         PickIn = new ToolDropDown { ItemsSource = PickKinds, SelectedIndex = 0, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
-        AutomationProperties.SetName(PickIn, "Select Element picks in");
-        ToolTip.SetTip(PickIn, "What Select Element picks in the game: its 2D nodes and controls, or its 3D nodes");
+        PickIn[ShownWords.NameProperty] = LiveTreeWords.PicksIn;
+        PickIn[ShownWords.TipProperty] = LiveTreeWords.PicksInTip;
         PickIn.SelectionChanged += (_, _) =>
         {
             if (!showingPickIn && PickIn.SelectedIndex >= 0)
@@ -107,7 +107,7 @@ public sealed class LiveTreeView : DockPanel
         ActionTips.Set(PauseLoop, AppActions.PauseGameLoop, PauseLoopTip);
         PauseLoop.IsVisible = false;
         PauseLoop.Click += (_, _) => LoopRequested?.Invoke(this, AppActions.PauseGameLoop);
-        NextFrame = ToolButtons.Of(AppActions.NextFrame, IconKeys.NextFrame, "Next Frame: run one frame of the game's loop paused", action => LoopRequested?.Invoke(this, action));
+        NextFrame = ToolButtons.Of(AppActions.NextFrame, IconKeys.NextFrame, LiveTreeWords.NextFrameTip, action => LoopRequested?.Invoke(this, action));
         NextFrame.IsVisible = false;
         DockPanel top = new() { Margin = new Thickness(Gaps.Small, 0) };
         StackPanel buttons = new()
@@ -124,8 +124,8 @@ public sealed class LiveTreeView : DockPanel
 
         // One line however narrow the window, its words whole in its tip, so what lies under it never moves as they change.
         monitors = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        ChartsLink = new Button { Classes = { StyleClasses.Link, StyleClasses.Caption }, Content = ShowChartsWords, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
-        ToolTip.SetTip(ChartsLink, ChartsTip);
+        ChartsLink = new Button { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = LiveTreeWords.ShowCharts, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+        ChartsLink[ShownWords.TipProperty] = LiveTreeWords.ChartsTip;
         ChartsLink.Click += (_, _) => ChartsRequested?.Invoke(this, EventArgs.Empty);
         DockPanel.SetDock(ChartsLink, Dock.Right);
         monitorsRow = new DockPanel { [DockProperty] = Dock.Top, Margin = new Thickness(ListRow.TextStart, Gaps.Tight), IsVisible = false, Children = { ChartsLink, monitors } };
@@ -167,11 +167,11 @@ public sealed class LiveTreeView : DockPanel
             tabs.Add(page, page.ToString());
         }
         tabs.Chosen += (_, page) => ShowPage(page);
-        filter = SearchBox.Of("Filter properties");
+        filter = SearchBox.Of(LiveTreeWords.FilterProperties);
         filter.Margin = new Thickness(0, 0, Gaps.Small, 0);
         TypedText.Hear(filter, ShowProperties);
-        defaults = Segments.Toggle("Defaults");
-        ToolTip.SetTip(defaults, "Show the properties at their default values too");
+        defaults = Segments.Toggle(LiveTreeWords.Defaults);
+        defaults[ShownWords.TipProperty] = LiveTreeWords.DefaultsTip;
         defaults.Click += (_, _) => ShowProperties();
         DockPanel filterRow = new() { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Hair, Gaps.Normal, Gaps.Small) };
         DockPanel.SetDock(defaults, Dock.Right);
@@ -327,7 +327,7 @@ public sealed class LiveTreeView : DockPanel
     private Action? headingRun;
 
     /// <summary>A link after the chosen element's heading (Keep All), or none for null words.</summary>
-    public void ShowHeadingLink(string? words, Action? run)
+    public void ShowHeadingLink(Words? words, Action? run)
     {
         headingRun = run;
         if (words is null)
@@ -347,7 +347,7 @@ public sealed class LiveTreeView : DockPanel
         {
             heading.Children.Add(headingLink);
         }
-        headingLink.Content = words;
+        headingLink[ShownWords.ContentProperty] = words;
         headingLink.IsVisible = Details is not null;
     }
 
@@ -378,7 +378,7 @@ public sealed class LiveTreeView : DockPanel
     public Control? Aside => aside;
 
     /// <summary>Why a property's value cannot be typed here, or null when it can (a Godot game's).</summary>
-    public Func<PropertyValue, string?>? WhyNotEdit { get; set; }
+    public Func<PropertyValue, Words?>? WhyNotEdit { get; set; }
 
     /// <summary>A value typed for a property and taken with Enter.</summary>
     public event EventHandler<PropertySet>? ValueSet;
@@ -426,7 +426,7 @@ public sealed class LiveTreeView : DockPanel
     }
 
     /// <summary>A property could not be edited, saying why.</summary>
-    public event EventHandler<string>? NotEdited;
+    public event EventHandler<Words>? NotEdited;
 
     /// <summary>The box a property's value is being typed in, while one is.</summary>
     public TextBox? Editing { get; private set; }
@@ -450,7 +450,7 @@ public sealed class LiveTreeView : DockPanel
     public Func<PropertyValue, bool>? Watched { get; set; }
 
     /// <summary>Why no property breakpoint can be set now, or null when one can.</summary>
-    public Func<string?>? WhyNotBreak { get; set; }
+    public Func<Words?>? WhyNotBreak { get; set; }
 
     /// <summary>The Properties page's list, whose rows' menu offers Break When Value Changes.</summary>
     public ListBox PropertyList => properties;
@@ -479,11 +479,11 @@ public sealed class LiveTreeView : DockPanel
         {
             return [];
         }
-        string? whyNot = WhyNotBreak?.Invoke();
+        Words? whyNot = WhyNotBreak?.Invoke();
         MenuItem watch = ToolWindows.ListMenus.Toggle(BreakWhenValueChanges, Watched?.Invoke(value) == true, _ => BreakRequested?.Invoke(this, value), whyNot);
         if (whyNot is null)
         {
-            ToolTip.SetTip(watch, "Stop the app wherever this property of this control is changed: a style, a binding, code or an animation");
+            watch[ShownWords.TipProperty] = LiveTreeWords.BreakWhenValueChangesTip;
         }
         List<Control> items = [watch];
         if (value.Place is { } place)
@@ -497,7 +497,7 @@ public sealed class LiveTreeView : DockPanel
     private event Action? PropertiesRefreshed;
 
     /// <summary>The menu item's words.</summary>
-    public const string BreakWhenValueChanges = "Break When Value Changes";
+    public static Words BreakWhenValueChanges => LiveTreeWords.BreakWhenValueChanges;
 
     /// <summary>Select Element, pressed while it is on.</summary>
     public ToggleButton SelectElement { get; }
@@ -530,7 +530,7 @@ public sealed class LiveTreeView : DockPanel
     /// <summary>What Select Element picks chosen in <see cref="PickIn"/>: true for a game's 3D nodes.</summary>
     public event EventHandler<bool>? PickInChosen;
 
-    private const string PauseLoopTip = "Pause Game Loop: hold the game at its frame, the debugger not breaking in";
+    private static Words PauseLoopTip => LiveTreeWords.PauseLoopTip;
 
     /// <summary>Pause Game Loop, pressed while the game's loop is held: shown while a game is followed.</summary>
     public ToggleButton PauseLoop { get; }
@@ -567,34 +567,28 @@ public sealed class LiveTreeView : DockPanel
 
     /// <summary>What the window says while it has no tree (nothing debugged, the app not up, refused, ended), or atop the
     /// tree (paused); and the status bar's line beside the buttons.</summary>
-    public void ShowStatus(string? message, string? line)
+    public void ShowStatus(Words? message, Words? line)
     {
-        placeholder.Text = message ?? string.Empty;
+        placeholder.Say(message ?? Words.Verbatim(string.Empty));
         placeholder.IsVisible = message is not null && rows.Count == 0 && aside is null;
-        status.Text = line ?? string.Empty;
+        ShownWords.Set(status, TextBlock.TextProperty, line ?? Words.Verbatim(string.Empty));
     }
 
     /// <summary>A running game's performance monitors, on a line of their own under the buttons; none for null. While a game's
     /// first are still to come (<paramref name="coming"/>) the line holds its room saying so, its charts' link greyed, so the
     /// tree and properties under it stay where a person aims as they come.</summary>
-    public void ShowMonitors(string? text, bool coming = false)
+    public void ShowMonitors(Words? text, bool coming = false)
     {
         monitorsText = text;
-        monitors.Text = text ?? (coming ? MonitorsComing : null);
-        ToolTip.SetTip(monitors, text);
+        ShownWords.Set(monitors, TextBlock.TextProperty, text ?? (coming ? LiveTreeWords.MonitorsComing : null));
+        monitors[ShownWords.TipProperty] = text;
         monitorsRow.IsVisible = text is not null || coming;
-        ToolButtons.Grey(ChartsLink, text is null ? "The game's monitors have not come yet" : null, ChartsTip);
+        ToolButtons.Grey(ChartsLink, text is null ? LiveTreeWords.NoMonitorsYet : null, LiveTreeWords.ChartsTip);
         charts.IsVisible = text is not null && charts.Content is not null;
     }
 
     /// <summary>The game's monitors as last shown, null while none have come.</summary>
-    private string? monitorsText;
-
-    private const string MonitorsComing = "Waiting for the game's monitors…";
-
-    private const string ChartsTip = "The game's frame time, frames a second and its own monitors over the last minutes, read while they show";
-
-    private const string ShowChartsWords = "Show charts";
+    private Words? monitorsText;
 
     private readonly DockPanel monitorsRow;
     private readonly ContentControl charts;
@@ -610,7 +604,7 @@ public sealed class LiveTreeView : DockPanel
     {
         charts.Content = chart;
         charts.IsVisible = chart is not null && monitorsText is not null;
-        ChartsLink.Content = chart is null ? ShowChartsWords : "Hide charts";
+        ChartsLink[ShownWords.ContentProperty] = chart is null ? LiveTreeWords.ShowCharts : LiveTreeWords.HideCharts;
     }
 
     /// <summary>The monitors' charts shown, while they are.</summary>
@@ -648,10 +642,10 @@ public sealed class LiveTreeView : DockPanel
     public event EventHandler<int>? SourceChosen;
 
     /// <summary>The game's monitors as shown, while they are.</summary>
-    public string? MonitorsLine => monitorsText;
+    public string? MonitorsLine => monitorsText?.Shown;
 
     /// <summary>A note over the tree that what it shows is not live (the app paused), or none.</summary>
-    public void ShowBanner(string? text)
+    public void ShowBanner(Words? text)
     {
         banner.Say(text);
     }
@@ -703,7 +697,7 @@ public sealed class LiveTreeView : DockPanel
     /// <summary>Shows the chosen control's details, or why there are none, or nothing. The same details again (the tree asked
     /// again as the app's other controls come and go) leave what is shown as it is, so a link or row under the person's
     /// pointer is never swapped for its copy between press and release, which would lose the click.</summary>
-    public void ShowDetails(ElementDetails? details, string? problem)
+    public void ShowDetails(ElementDetails? details, Words? problem)
     {
         if (details is not null && Details is not null && Same(details, Details))
         {
@@ -720,7 +714,7 @@ public sealed class LiveTreeView : DockPanel
             {
                 headingLink.IsVisible = false;
             }
-            heading.Children.Add(new TextBlock { Text = problem ?? "Choose a control in the tree, or with Select Element in the app.", Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap });
+            heading.Children.Add(new TextBlock { [ShownWords.TextProperty] = problem ?? LiveTreeWords.ChooseControl, Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap });
             PropertyRows.Clear();
             pages.IsVisible = false;
             foreach (ToggleButton tab in tabs.Toggles)
@@ -749,7 +743,7 @@ public sealed class LiveTreeView : DockPanel
         }
         if (details.TemplatedParent is { } parent)
         {
-            heading.Children.Add(new TextBlock { Text = $"A part of {parent}'s template", Classes = { StyleClasses.Muted, StyleClasses.Caption } });
+            heading.Children.Add(new TextBlock { [ShownWords.TextProperty] = LiveTreeWords.TemplatePart(parent), Classes = { StyleClasses.Muted, StyleClasses.Caption } });
         }
         if (details.Source is { } source)
         {
@@ -774,7 +768,7 @@ public sealed class LiveTreeView : DockPanel
         }
         if (details.Styles.Count == 0)
         {
-            styles.Children.Add(new TextBlock { Text = "No style could apply to it.", Classes = { StyleClasses.Muted } });
+            styles.Children.Add(new TextBlock { [ShownWords.TextProperty] = LiveTreeWords.NoStyleApplies, Classes = { StyleClasses.Muted } });
         }
         ShowLayout(details.Layout);
     }
@@ -786,16 +780,16 @@ public sealed class LiveTreeView : DockPanel
     public IReadOnlyList<string> FailuresShown => [.. failures.Children.OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
 
     /// <summary>Shows the binding failures of the control chosen, none for one with no failure.</summary>
-    public void ShowFailures(IReadOnlyList<string> failed)
+    public void ShowFailures(IReadOnlyList<Words> failed)
     {
-        if (FailuresShown.SequenceEqual(failed))
+        if (FailuresShown.SequenceEqual(failed.Select(f => f.Shown)))
         {
             return;
         }
         failures.Children.Clear();
-        foreach (string message in failed)
+        foreach (Words message in failed)
         {
-            failures.Children.Add(Colored(new TextBlock { Classes = { StyleClasses.Caption }, Text = message, TextWrapping = TextWrapping.Wrap }, TokenKeys.Error));
+            failures.Children.Add(Colored(new TextBlock { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = message, TextWrapping = TextWrapping.Wrap }, TokenKeys.Error));
         }
     }
 
@@ -806,9 +800,9 @@ public sealed class LiveTreeView : DockPanel
     public string? ReadShown => read.IsVisible ? read.Text : null;
 
     /// <summary>Says what reading the chosen node ran of the game's code; null for nothing.</summary>
-    public void ShowRead(string? ran)
+    public void ShowRead(Words? ran)
     {
-        read.Text = ran;
+        ShownWords.Set(read, TextBlock.TextProperty, ran);
         read.IsVisible = ran is not null;
     }
 
@@ -912,8 +906,8 @@ public sealed class LiveTreeView : DockPanel
         TextBlock type = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock name = Colored(new TextBlock { Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }, TokenKeys.Syntax_Field);
         TextBlock classes = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        TextBlock deeper = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Text = "… more inside, not read" };
-        ToolTip.SetTip(deeper, $"The tree is read {Numbers.Said(Element.DeepestNesting)} levels deep");
+        TextBlock deeper = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, [ShownWords.TextProperty] = LiveTreeWords.MoreInside };
+        deeper[ShownWords.TipProperty] = LiveTreeWords.ReadLevelsDeep(Element.DeepestNesting);
         StackPanel line = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Children = { chevron, type, name, classes, deeper } };
         return line.Showing<LiveTreeRow>(row =>
         {
@@ -995,8 +989,8 @@ public sealed class LiveTreeView : DockPanel
             label.Text = value.Name;
             // A breakpoint's dot before a property that stops the app when it changes.
             dot.IsVisible = Watched?.Invoke(value) == true;
-            ToolTip.SetTip(dot, dot.IsVisible ? $"The app stops wherever {value.Name} is changed" : null);
-            ToolTip.SetTip(label, $"{value.Name} ({value.Type}, from {value.Owner})");
+            dot[ShownWords.TipProperty] = dot.IsVisible ? LiveTreeWords.StopsWhereChanged(value.Name) : null;
+            label[ShownWords.TipProperty] = LiveTreeWords.PropertyOf(value.Name, value.Type, value.Owner);
             shown.Text = value.Value;
             ToolTip.SetTip(shown, value.Value);
             bool typing = editing == value.Name;
@@ -1042,7 +1036,7 @@ public sealed class LiveTreeView : DockPanel
             if (value.Place is { } place)
             {
                 linked.Text = $"{from} · {Placed(place)}";
-                ToolTip.SetTip(link, $"Go to {place.File}{(place.Line > 0 ? $":{place.Line}" : string.Empty)}");
+                link[ShownWords.TipProperty] = LiveTreeWords.GoTo(place.Line > 0 ? $"{place.File}:{place.Line}" : place.File);
             }
             else
             {
@@ -1065,7 +1059,7 @@ public sealed class LiveTreeView : DockPanel
         top.Children.Add(selector);
         block.Children.Add(top);
         block.Children.Add(new TextBlock { Text = $"{style.Kind} · {style.Origin}", Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap });
-        TextBlock state = new() { Classes = { StyleClasses.Caption }, Text = style.Applies ? "Applies" : $"Does not apply: {style.WhyNot}", TextWrapping = TextWrapping.Wrap };
+        TextBlock state = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = style.Applies ? LiveTreeWords.Applies : LiveTreeWords.DoesNotApply(Words.Verbatim(style.WhyNot ?? string.Empty)), TextWrapping = TextWrapping.Wrap };
         Colored(state, style.Applies ? TokenKeys.Test_Passed : TokenKeys.TextMuted);
         block.Children.Add(state);
         foreach (SetterReport setter in style.Setters)
@@ -1093,7 +1087,7 @@ public sealed class LiveTreeView : DockPanel
         line.Children.Add(setter.Place is { } place ? Link(text, place) : text);
         if (AppPlaces.OverriddenBy(setter) is { } by)
         {
-            line.Children.Add(new TextBlock { Text = $"overridden by {by}", Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide, 0, 0, Gaps.Hair) });
+            line.Children.Add(new TextBlock { [ShownWords.TextProperty] = LiveTreeWords.OverriddenBy(by), Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide, 0, 0, Gaps.Hair) });
         }
         return line;
     }
@@ -1106,22 +1100,22 @@ public sealed class LiveTreeView : DockPanel
         double width = Math.Max(0, info.Bounds.Width - inside.Left - inside.Right);
         double height = Math.Max(0, info.Bounds.Height - inside.Top - inside.Bottom);
         Control content = Centered($"{Number(width)} × {Number(height)}");
-        Control padded = info.Padding is { } padding ? Boxed("padding", padding, content) : content;
-        Control bordered = info.Border is { } border ? Boxed("border", border, padded) : padded;
-        layout.Children.Add(Boxed("margin", info.Margin, bordered));
+        Control padded = info.Padding is { } padding ? Boxed(LiveTreeWords.Padding, padding, content) : content;
+        Control bordered = info.Border is { } border ? Boxed(LiveTreeWords.Border, border, padded) : padded;
+        layout.Children.Add(Boxed(LiveTreeWords.Margin, info.Margin, bordered));
         Box where = info.InWindow ?? info.Bounds;
-        layout.Children.Add(Fact("Size", $"{Number(info.Bounds.Width)} × {Number(info.Bounds.Height)}"));
-        layout.Children.Add(Fact("In its window", $"{Number(where.X)}, {Number(where.Y)}"));
-        layout.Children.Add(Fact("In its parent", $"{Number(info.Bounds.X)}, {Number(info.Bounds.Y)}"));
-        layout.Children.Add(Fact("Desired size", $"{Number(info.DesiredWidth)} × {Number(info.DesiredHeight)}"));
-        layout.Children.Add(Fact("Alignment", $"{info.HorizontalAlignment}, {info.VerticalAlignment}"));
+        layout.Children.Add(Fact(LiveTreeWords.Size, $"{Number(info.Bounds.Width)} × {Number(info.Bounds.Height)}"));
+        layout.Children.Add(Fact(LiveTreeWords.InItsWindow, $"{Number(where.X)}, {Number(where.Y)}"));
+        layout.Children.Add(Fact(LiveTreeWords.InItsParent, $"{Number(info.Bounds.X)}, {Number(info.Bounds.Y)}"));
+        layout.Children.Add(Fact(LiveTreeWords.DesiredSize, $"{Number(info.DesiredWidth)} × {Number(info.DesiredHeight)}"));
+        layout.Children.Add(Fact(LiveTreeWords.Alignment, $"{info.HorizontalAlignment}, {info.VerticalAlignment}"));
     }
 
     /// <summary>One of the layout's boxes: its name in its corner, its four sides' sizes around what it holds.</summary>
-    private static Control Boxed(string label, Edges edges, Control inner)
+    private static Control Boxed(Words label, Edges edges, Control inner)
     {
         Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), RowDefinitions = new RowDefinitions("Auto,*,Auto") };
-        TextBlock name = new() { Text = label, Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Tight, Gaps.Hair) };
+        TextBlock name = new() { [ShownWords.TextProperty] = label, Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Tight, Gaps.Hair) };
         grid.Children.Add(name);
         grid.Children.Add(Side(edges.Top, 0, 1));
         grid.Children.Add(Side(edges.Left, 1, 0));
@@ -1154,10 +1148,10 @@ public sealed class LiveTreeView : DockPanel
         return content;
     }
 
-    private static Control Fact(string name, string value)
+    private static Control Fact(Words name, string value)
     {
         Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("140,*") };
-        TextBlock label = new() { Text = name, Classes = { StyleClasses.Muted } };
+        TextBlock label = new() { [ShownWords.TextProperty] = name, Classes = { StyleClasses.Muted } };
         TextBlock shown = new TextBlock { Classes = { StyleClasses.Code }, Text = value, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(shown, 1);
         grid.Children.Add(label);
@@ -1187,7 +1181,7 @@ public sealed class LiveTreeView : DockPanel
     private Button Link(Control content, SourcePlace place)
     {
         Button link = new() { Classes = { StyleClasses.Link }, Content = content, HorizontalAlignment = HorizontalAlignment.Left };
-        ToolTip.SetTip(link, $"Go to {place.File}{(place.Line > 0 ? $":{place.Line}" : string.Empty)}");
+        link[ShownWords.TipProperty] = LiveTreeWords.GoTo(place.Line > 0 ? $"{place.File}:{place.Line}" : place.File);
         link.Click += (_, _) => GoToRequested?.Invoke(this, place);
         return link;
     }

@@ -38,7 +38,7 @@ public partial class MainWindow
             return;
         }
         sceneProperties ??= new GodotSceneProperties((popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))),
-            () => popups.Close(), words => status.Text = words);
+            () => popups.Close(), words => status.Text = words.Shown);
         view.Details = sceneProperties;
         row = NodeOf(view.Rows, row);
         if (row is not { Kind: SymbolRow.NodeKind } || !PathNames.Same(row.Path, scene) || Editors.TextOf(scene)?.ToString() is not { } text
@@ -76,7 +76,7 @@ public partial class MainWindow
         string? scriptName = script is null ? null : Path.GetFileName(script);
         IReadOnlyList<GodotBeneath> beneath = Beneath(scenes, res, tree);
         GodotEngineApis apis = session.GodotApis;
-        sceneProperties.Show(new GodotSceneValues(scene, path, node.Name, type, file => Editors.TextOf(file)?.ToString(), async (name, changes) => (await Assist.ApplyFileChangesAsync(name, changes))?.English,
+        sceneProperties.Show(new GodotSceneValues(scene, path, node.Name, type, file => Editors.TextOf(file)?.ToString(), async (name, changes) => await Assist.ApplyFileChangesAsync(name, changes),
             now => GodotKeep.NodeIn(GodotFile.Parse(now), path) is { } section ? GodotSceneValues.Of(scene, now, section, type, classes, exports, scriptName, beneath) : [],
             async () => BoundsOf(folder, await apis.ApiAsync())));
     }

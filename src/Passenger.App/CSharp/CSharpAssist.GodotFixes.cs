@@ -104,7 +104,7 @@ internal sealed partial class CSharpAssist
                 GodotStringKind.Autoload => $"Add autoload '{define.Name}' of {define.Value} to project.godot…",
                 _ => $"Add group '{define.Name}' to {define.NodeName} in {define.File.Split('/')[^1]}…",
             };
-            return new EditorFix(title, $"a {GodotChecks.What(define.Kind)} the Godot project lacks", range, string.Empty)
+            return new EditorFix(title, $"a {GodotChecks.What(define.Kind).English} the Godot project lacks", range, string.Empty)
             {
                 Again = _ => Now(message, range) is ({ } current, _, { } offer) && offer.Defines.Contains(define) ? DefineFix(current, message, define) : null,
                 Confirms = new FixConfirmed(() => DefineQuestionAsync(file, define), "Add", _ => DefineAsync(file, define)),
@@ -169,14 +169,14 @@ internal sealed partial class CSharpAssist
         {
             return RefactorOutcome.Refused($"'{define.Name}' was not added: {define.File.Split('/')[^1]} defines it already, or has no place for it");
         }
-        string title = $"Add {GodotChecks.What(define.Kind)} '{define.Name}'";
+        string title = $"Add {GodotChecks.What(define.Kind).English} '{define.Name}'";
         if (await actions.ApplyFileChangesAsync(title, [new XamlFileChange(path, now => Written(now, define) is { } then && then != now ? [TextEdit.Between(now, then)] : [])]) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
         context.CSharp?.For(file)?.RefreshDiagnostics();
         string where = define.Kind == GodotStringKind.Group ? $"{define.NodeName} in {Path.GetFileName(path)}" : $"project.godot's [{define.Section}]";
-        return new RefactorOutcome($"Added {GodotChecks.What(define.Kind)} '{define.Name}' to {where}", null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
+        return new RefactorOutcome($"Added {GodotChecks.What(define.Kind).English} '{define.Name}' to {where}", null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
     }
 
     /// <summary>The file a definition is written in, its text as the editor has it when open, and the text it becomes; null

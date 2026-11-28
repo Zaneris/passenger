@@ -31,7 +31,7 @@ internal static class DiagnosticMarks
         {
             return null;
         }
-        Marker marker = Editor.Marker.Coded(range, k, diagnostic.Code, diagnostic.Message);
+        Marker marker = Editor.Marker.Coded(range, k, diagnostic.Code, diagnostic.Message) with { Worded = diagnostic.Worded };
         return k is not MarkerKind.Unnecessary && !diagnostic.CodeIsNumber && diagnostic.Code is { } code && RoslynNames.UnusedLocals.Contains(code)
             ? marker with { Faded = true }
             : marker;
@@ -93,6 +93,7 @@ internal static class DiagnosticMarks
                 CodeDescription = diagnostic.CodeDescription,
                 Source = diagnostic.Source,
                 Message = diagnostic.Message,
+                Worded = diagnostic.Worded,
                 Tags = diagnostic.Tags,
                 Data = diagnostic.Data,
             };

@@ -1,4 +1,5 @@
 using Passenger.App.Godot;
+using Passenger.Core;
 using GodotType = Passenger.Workspace.GodotType;
 
 namespace Passenger.UnitTests.Godot;
@@ -197,7 +198,7 @@ public class GodotProtocolTests
 
     private void A_typed_value_reads_as_its_type_does(GodotType type, string text, string shown)
     {
-        (object? value, string? whyNot) = GodotVariant.Parse(type, text);
+        (object? value, Words? whyNot) = GodotVariant.Parse(type, text);
         Assert.True(whyNot is null && GodotVariant.Shown(value) == shown, $"'{text}' as a {type} read as {GodotVariant.Shown(value)} ({whyNot})");
     }
 
@@ -220,7 +221,7 @@ public class GodotProtocolTests
     {
         Assert.Equal(written, GodotText.Number(value, single));
         Assert.Equal(written, single ? GodotVariant.Shown((float)value) : GodotVariant.Shown(value));
-        (object? read, string? whyNot) = GodotVariant.Parse(GodotType.Float, written);
+        (object? read, Words? whyNot) = GodotVariant.Parse(GodotType.Float, written);
         Assert.True(whyNot is null && read is double back && (double.IsNaN(value) ? double.IsNaN(back) : single ? (float)back == (float)value : back == value),
             $"{written} read back as {read} ({whyNot}), not {value}");
     }
@@ -235,8 +236,8 @@ public class GodotProtocolTests
 
     private async Task A_typed_value_reads_one_way_in_the_tree_and_in_Variables_its_type_first_a_strings_literal_as_it_says(GodotType type, string text, string shown)
     {
-        (object? value, string? whyNot) = await GodotVariant.ReadAsync(type, text, script: null);
-        (object? paused, string? pausedWhyNot) = await GodotVariant.ReadAsync(type, text, _ => Task.FromResult<(object?, string?)>((null, "no GDScript was to be read")));
+        (object? value, Words? whyNot) = await GodotVariant.ReadAsync(type, text, script: null);
+        (object? paused, Words? pausedWhyNot) = await GodotVariant.ReadAsync(type, text, _ => Task.FromResult<(object?, string?)>((null, "no GDScript was to be read")));
         Assert.True(whyNot is null && pausedWhyNot is null && GodotVariant.Shown(value) == shown && GodotVariant.Shown(paused) == shown,
             $"'{text}' as a {type} read as {GodotVariant.Shown(value)} ({whyNot}) in the tree and {GodotVariant.Shown(paused)} ({pausedWhyNot}) in Variables, not {shown}");
     }

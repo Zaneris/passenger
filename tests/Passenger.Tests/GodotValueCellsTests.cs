@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App.Godot;
 using Passenger.App.LiveTree;
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -62,7 +63,7 @@ public sealed class GodotValueCellsTests
         {
         }
 
-        public void Say(string words) => Said.Add(words);
+        public void Say(Words words) => Said.Add(words.English);
     }
 
     private static GodotItemsEditor Form(object? value, GodotHint hint, Sends sends, Tuner tuner, GodotType type = GodotType.Array)
@@ -173,7 +174,7 @@ public sealed class GodotValueCellsTests
 
         public GodotProperty? PropertyOf(long element, string name) => properties.FirstOrDefault(p => p.Name == name);
 
-        public string? WhyNotSet(long element, string name) => null;
+        public Words? WhyNotSet(long element, string name) => null;
 
         public Task SetValueAsync(long element, string name, object? value, bool settles)
         {

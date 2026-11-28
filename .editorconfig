@@ -205,4 +205,9 @@ dotnet_diagnostic.PSG0016.severity = warning
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{MainWindow.Run.cs,MainWindow.RunAnything.cs,MainWindow.RunHere.cs,MainWindow.RunMarks.cs,MainWindow.RunTargets.cs,MainWindow.Publish.cs,MainWindow.ServiceSetup.cs,MainWindow.DockerSupport.cs,MainWindow.AspireConfigurations.cs,MainWindow.AspireContainers.cs,MainWindow.AspireOrchestration.cs,MainWindow.AspireTools.cs,MainWindow.Certificate.cs,MainWindow.Coverage.cs,MainWindow.Session.cs}]
+
+[src/Passenger.App/{Godot/GodotChecks,Godot/GodotPreviews,Godot/GodotBeside,Godot/GodotPageEdits,Godot/GodotPageViewer,Godot/GodotProjectPages,Godot/GodotSceneMarks,MainWindow.GodotProject,MainWindow.GodotEditor,MainWindow.GodotAddon,MainWindow.GodotTemplates,MainWindow.GodotExport,MainWindow.GodotOpenInEditor,MainWindow.GodotHolds,MainWindow.GamePane}.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{LiveTree/LiveApp,LiveTree/OverlaysCommands,LiveTree/ValueControls,LiveTree/LiveTreeView,LiveTree/LiveTreeController,LiveTree/LiveTreeController.Tuning,LiveTree/ILiveTreeSource,Godot/GodotGame,Godot/GodotKeep,Godot/GodotPopups,Godot/GodotValueEditors,Godot/GodotValueCells,Godot/GodotSceneValues,Godot/GodotSceneProperties,Godot/GodotVariant,Godot/GodotMessages,MainWindow.LiveTree,MainWindow.GodotSceneProperties}.cs]
 dotnet_diagnostic.PSG0012.severity = warning

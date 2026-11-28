@@ -14,8 +14,8 @@ namespace Passenger.App.LiveTree;
 /// <summary>What a window lends its Live Visual Tree: the tool windows' frame, the window's actions, the status bar, going to
 /// a place in a file, the editors, whose text the app's XAML places are read in, a change of files as one command of Undo
 /// (a Godot value kept; null once made, else why not), and a popup beside a control of the window's.</summary>
-public sealed record LiveTreeParts(DockHost Dock, ActionRegistry Actions, Action<string> Say, Action<string, TextPosition> Navigate, EditorArea Editors,
-    Func<string, IReadOnlyList<Passenger.Xaml.Features.XamlFileChange>, Task<string?>> Change, Action<Avalonia.Controls.Control, Avalonia.Controls.Control> ShowPopup,
+public sealed record LiveTreeParts(DockHost Dock, ActionRegistry Actions, Action<Words> Say, Action<string, TextPosition> Navigate, EditorArea Editors,
+    Func<Words, IReadOnlyList<Passenger.Xaml.Features.XamlFileChange>, Task<Words?>> Change, Action<Avalonia.Controls.Control, Avalonia.Controls.Control> ShowPopup,
     Action ClosePopup);
 
 /// <summary>The window's Live Visual Tree, over the session it has: it follows the Avalonia or WPF app of the Debug tab chosen,
@@ -53,10 +53,10 @@ public sealed partial class LiveTreeController
 
     /// <summary>The window's view once it is first shown or asked for, and what it shows, kept until then.</summary>
     private LiveTreeView? view;
-    private (string? Message, string? Line) status;
-    private string? banner;
+    private (Words? Message, Words? Line) status;
+    private Words? banner;
     private AppTree? tree;
-    private (ElementDetails? Details, string? Problem) details;
+    private (ElementDetails? Details, Words? Problem) details;
     private bool picking;
 
     /// <summary>The splits the person dragged, for each kind of source, and where a drag is kept once the window keeps its
@@ -85,7 +85,7 @@ public sealed partial class LiveTreeController
         parts.Actions.Add(new IdeAction(AppActions.SelectIn3D, ActionTitles.SelectIn3D, ActionGroups.Debug, context => IdeErrors.Observe(PickInAsync(!pickIn3D)))
         {
             IsChecked = _ => pickIn3D,
-            WhyNot = _ => app is Godot.GodotGame game ? game.EditorHolds : "Select Element picks among 3D nodes in a Godot game: Run or Debug one",
+            WhyNot = _ => app is Godot.GodotGame game ? game.EditorHolds : LiveTreeWords.PickIn3DNeedsGame,
         });
         parts.Actions.Add(new IdeAction(AppActions.PauseGameLoop, ActionTitles.PauseGameLoop, ActionGroups.Debug, context => IdeErrors.Observe(HoldLoopAsync()))
         {
@@ -96,7 +96,7 @@ public sealed partial class LiveTreeController
         });
         parts.Actions.Add(new IdeAction(AppActions.NextFrame, ActionTitles.NextFrame, ActionGroups.Debug, context => IdeErrors.Observe(StepAsync()))
         {
-            WhyNot = _ => WhyNotLoop() ?? (app is Godot.GodotGame { LoopHeld: false } game ? $"{game.Name}'s loop runs: Pause Game Loop holds it first" : null),
+            WhyNot = _ => WhyNotLoop() ?? (app is Godot.GodotGame { LoopHeld: false } game ? LiveTreeWords.LoopRuns(game.Name) : null),
             Words = ["Step Frame"],
         });
         ShowState();
@@ -139,15 +139,15 @@ public sealed partial class LiveTreeController
         {
             if (parts.Actions.Run(AppActions.LiveTreeRefresh) is { } why)
             {
-                parts.Say(why.Shown);
+                parts.Say(why);
             }
         };
         made.GoToRequested += (_, place) => GoTo(place);
         made.BreakRequested += (_, value) => ToggleBreak(value);
         made.Watched = value => details.Details is { } shown && Debugged() is { } debugged && session!.Debug.Breakpoints.FindProperty(debugged, shown.Id, value.Name) is not null;
-        made.WhyNotBreak = () => app is not LiveApp ? "Break When Value Changes watches an Avalonia or WPF app's properties"
-            : Debugged() is { State: not DebugState.Ended } ? null : "Break When Value Changes needs the app debugged";
-        made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : "Only a Godot game's properties are set here";
+        made.WhyNotBreak = () => app is not LiveApp ? LiveTreeWords.BreakWatchesApps
+            : Debugged() is { State: not DebugState.Ended } ? null : LiveTreeWords.BreakNeedsDebugger;
+        made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGodotSets;
         made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
         made.NotEdited += (_, why) => parts.Say(why);
         made.PropertiesAlone = app is Godot.GodotGame;
@@ -178,7 +178,7 @@ public sealed partial class LiveTreeController
         {
             if (parts.Actions.Run(action) is { } why)
             {
-                parts.Say(why.Shown);
+                parts.Say(why);
             }
         };
         made.SourceChosen += (_, at) =>
@@ -192,16 +192,16 @@ public sealed partial class LiveTreeController
         return made;
     }
 
-    private void ShowStatus(string? message, string? line)
+    private void ShowStatus(Words? message, Words? line)
     {
         status = (message, line);
         view?.ShowStatus(message, line);
     }
 
     /// <summary>The game's monitors as last shown, or null.</summary>
-    private string? monitorsShown;
+    private Words? monitorsShown;
 
-    private void ShowMonitors(string? text)
+    private void ShowMonitors(Words? text)
     {
         monitorsShown = text;
         view?.ShowMonitors(text, MonitorsComing);
@@ -210,7 +210,7 @@ public sealed partial class LiveTreeController
     /// <summary>Whether a game followed is still to send its first monitors, which come a second after it connects.</summary>
     private bool MonitorsComing => monitorsShown is null && app is Godot.GodotGame { State: LiveAppState.Waiting or LiveAppState.Connected };
 
-    private void ShowBanner(string? text)
+    private void ShowBanner(Words? text)
     {
         banner = text;
         view?.ShowBanner(text);
@@ -226,7 +226,7 @@ public sealed partial class LiveTreeController
         view?.ShowTree(shown);
     }
 
-    private void ShowDetails(ElementDetails? shown, string? problem)
+    private void ShowDetails(ElementDetails? shown, Words? problem)
     {
         details = (shown, problem);
         view?.ShowDetails(shown, problem);
@@ -246,19 +246,19 @@ public sealed partial class LiveTreeController
     /// element is written (the editor's line, as its details have it), each saying what it binds, as the Debug console
     /// says a failure it stops on (<see cref="BindingErrors.Stopped"/>); then what the last XAML Hot Reload said in its
     /// start tag's lines.</summary>
-    private IReadOnlyList<string> FailuresOf(ElementDetails? shown)
+    private IReadOnlyList<Words> FailuresOf(ElementDetails? shown)
     {
         if (shown?.Source is not { Line: > 0 } source || app is not LiveApp live)
         {
             return [];
         }
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(parts.Editors);
-        List<string> failed = [.. live.Bindings.Where(failure => failure.Place is { } place && Path.GetFileName(place.File) == Path.GetFileName(source.File)
-            && AppPlaces.InEditor(place, texts) is { } at && at.Line == source.Line && PathNames.Same(at.File, source.File)).Select(failure => BindingErrors.Stopped(failure).Shown)];
+        List<Words> failed = [.. live.Bindings.Where(failure => failure.Place is { } place && Path.GetFileName(place.File) == Path.GetFileName(source.File)
+            && AppPlaces.InEditor(place, texts) is { } at && at.Line == source.Line && PathNames.Same(at.File, source.File)).Select(BindingErrors.Stopped)];
         if (reloadProblems.Count > 0 && TagLines(source, texts) is (int first, int last))
         {
             failed.AddRange(reloadProblems.Where(p => PathNames.Same(p.Path!, source.File) && p.Position.Line >= first && p.Position.Line <= last)
-                .Select(p => $"XAML Hot Reload {(p.Severity == Run.ProblemSeverity.Error ? "error" : "warning")}: {p.Message}"));
+                .Select(p => LiveTreeWords.XamlHotReloadProblem(p.Severity == Run.ProblemSeverity.Error ? "error" : "warning", p.Worded ?? Words.Verbatim(p.Message))));
         }
         return failed;
     }
@@ -400,7 +400,7 @@ public sealed partial class LiveTreeController
             return;
         }
         PropertyBreakpoint added = store.AddProperty(debugged, shown.Id, shown.Name is { Length: > 0 } name ? $"{shown.Type}#{name}" : shown.Type, value.Name);
-        parts.Say($"Break When Value Changes: the app stops where {added.Location} is changed");
+        parts.Say(LiveTreeWords.BreakSet(added.Location));
     }
 
     /// <summary>The chosen element's rows marked again when its property breakpoints changed.</summary>
@@ -520,7 +520,7 @@ public sealed partial class LiveTreeController
             {
                 if (session == current && !current.IsEnded && current.Debug.SessionOf(live) == debugged)
                 {
-                    parts.Say($"Break When Value Changes on {breakpoint.Location}: {error.Message}");
+                    parts.Say(LiveTreeWords.BreakFailed(breakpoint.Location, error.Why));
                 }
             }
         }
@@ -606,7 +606,7 @@ public sealed partial class LiveTreeController
                 ShowStatus(NothingShown, null);
                 break;
             case { State: LiveAppState.Waiting }:
-                ShowStatus($"Waiting for {app.Name} to show its windows…", null);
+                ShowStatus(LiveTreeWords.WaitingForWindows(app.Name), null);
                 break;
             case { State: LiveAppState.Refused }:
                 ShowMonitors(null);
@@ -618,19 +618,19 @@ public sealed partial class LiveTreeController
                 ShowBanner(null);
                 ShowMonitors(null);
                 Picking(false);
-                ShowStatus($"{Ended()}.", null);
+                ShowStatus(LiveTreeWords.Sentence(Ended()), null);
                 break;
             default:
-                ShowStatus(null, $"{app.Name} · {app.Framework}");
+                ShowStatus(null, Words.Verbatim($"{app.Name} · {app.Framework}"));
                 break;
         }
     }
 
     /// <summary>What the details say while no element is chosen: a game's are its nodes, chosen in the tree alone.</summary>
-    private string? NoneChosen => app is Godot.GodotGame ? "Choose a node in the tree." : null;
+    private Words? NoneChosen => app is Godot.GodotGame ? LiveTreeWords.ChooseNode : null;
 
     /// <summary>What the window says while it follows nothing.</summary>
-    public const string NothingShown = "Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.";
+    public static Words NothingShown => LiveTreeWords.NothingShown;
 
     /// <summary>Whether the person asked for the game's monitors charted (<see cref="LiveTreeView.ChartsLink"/>).</summary>
     private bool charting;
@@ -649,7 +649,7 @@ public sealed partial class LiveTreeController
                 IdeErrors.Observe(game.NameMonitorsAsync());
             }
             monitorCharts ??= new Telemetry.MetricsPane();
-            monitorCharts.ShowFed(game.Name, $"Waiting for {game.Name}'s monitors, which it sends every second");
+            monitorCharts.ShowFed(game.Name, LiveTreeWords.WaitingForMonitors(game.Name));
         }
         else
         {
@@ -703,18 +703,21 @@ public sealed partial class LiveTreeController
 
     /// <summary>A game's line under the buttons: its frames run once counted (held at one while its loop is paused), then its
     /// monitors; null for none.</summary>
-    private static string? MonitorsOf(Godot.GodotGame? game)
+    private static Words? MonitorsOf(Godot.GodotGame? game)
     {
         if (game is null || (game.Monitors is null && game.Frame is null))
         {
             return null;
         }
-        string? frame = game.Frame is long count ? $"{(game.LoopHeld ? "Paused at frame" : "Frame")} {Counted(count)}" : game.LoopHeld ? "Paused" : null;
-        return string.Join(" · ", new[] { frame, game.Monitors?.Said }.OfType<string>());
+        Words? frame = game.Frame is long count ? LiveTreeWords.Frame(game.LoopHeld ? "true" : "false", count) : game.LoopHeld ? LiveTreeWords.Paused : null;
+        return (frame, game.Monitors?.Said) switch
+        {
+            ({ } at, { } monitors) => LiveTreeWords.FrameAndMonitors(at, monitors),
+            ({ } at, null) => at,
+            (null, { } monitors) => monitors,
+            _ => null,
+        };
     }
-
-    /// <summary>A count of frames as the window writes one: 1,234.</summary>
-    private static string Counted(long frames) => frames.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The game's loop was held or let go, or its frames counted: its tools and line show it.</summary>
     private void OnLoopChanged(object? sender, EventArgs e)
@@ -728,14 +731,14 @@ public sealed partial class LiveTreeController
 
     /// <summary>Why the game's loop cannot be paused or stepped now: no game followed, not up, gone, paused in the debugger, or
     /// held by the Godot editor that plays it.</summary>
-    private string? WhyNotLoop() => app switch
+    private Words? WhyNotLoop() => app switch
     {
         Godot.GodotGame { EditorHolds: { } held } => held,
-        Godot.GodotGame { State: LiveAppState.Waiting } game => $"{game.Name} has not connected to Passenger yet",
-        Godot.GodotGame { State: LiveAppState.Ended } game => $"{game.Name} has ended",
-        Godot.GodotGame game when Paused => $"{game.Name} is paused in the debugger, which holds its loop already",
+        Godot.GodotGame { State: LiveAppState.Waiting } game => LiveTreeWords.NotConnectedYet(game.Name),
+        Godot.GodotGame { State: LiveAppState.Ended } game => LiveTreeWords.HasEnded(game.Name),
+        Godot.GodotGame game when Paused => LiveTreeWords.PausedInDebugger(game.Name),
         Godot.GodotGame => null,
-        _ => "No Godot game is running: Run or Debug one to pause its loop",
+        _ => LiveTreeWords.NoGameRunning,
     };
 
     /// <summary>Pause Game Loop: the game's loop held at its frame, or let go on where it is held; the status bar (and an agent's
@@ -747,7 +750,7 @@ public sealed partial class LiveTreeController
             return;
         }
         bool hold = !game.LoopHeld;
-        using Working? work = parts.Actions.Work.Begin(AppActions.PauseGameLoop, hold ? $"Pausing {game.Name}'s loop…" : $"Resuming {game.Name}'s loop…", stoppable: false);
+        using Working? work = parts.Actions.Work.Begin(AppActions.PauseGameLoop, hold ? LiveTreeWords.PausingLoop(game.Name) : LiveTreeWords.ResumingLoop(game.Name), stoppable: false);
         long? frame;
         try
         {
@@ -755,13 +758,12 @@ public sealed partial class LiveTreeController
         }
         catch (LiveAppException failed)
         {
-            work?.Tell(false, $"Pause Game Loop: {failed.Message}");
-            parts.Say($"Pause Game Loop: {failed.Message}");
+            work?.Tell(false, LiveTreeWords.Titled(ActionTitles.PauseGameLoop, failed.Why));
+            parts.Say(LiveTreeWords.Titled(ActionTitles.PauseGameLoop, failed.Why));
             return;
         }
-        string at = frame is long count ? $" at frame {Counted(count)}" : string.Empty;
-        string said = hold ? $"{game.Name}'s loop is paused{at}: Next Frame runs one frame, and Resume Game Loop lets it go on"
-            : $"{game.Name}'s loop runs on{(frame is long from ? $" from frame {Counted(from)}" : string.Empty)}";
+        Words said = hold ? frame is long count ? LiveTreeWords.LoopPausedAt(game.Name, count) : LiveTreeWords.LoopPaused(game.Name)
+            : frame is long from ? LiveTreeWords.LoopRunsFrom(game.Name, from) : LiveTreeWords.LoopRunsOn(game.Name);
         work?.Tell(true, said);
         parts.Say(said);
     }
@@ -774,18 +776,18 @@ public sealed partial class LiveTreeController
         {
             return;
         }
-        using Working? work = parts.Actions.Work.Begin(AppActions.NextFrame, $"Running one frame of {game.Name}…", stoppable: false);
+        using Working? work = parts.Actions.Work.Begin(AppActions.NextFrame, LiveTreeWords.RunningOneFrame(game.Name), stoppable: false);
         try
         {
             long frame = await game.StepAsync();
-            string said = $"{game.Name} ran one frame, and is paused at frame {Counted(frame)}";
+            Words said = LiveTreeWords.RanOneFrame(game.Name, frame);
             work?.Tell(true, said);
             parts.Say(said);
         }
         catch (LiveAppException failed)
         {
-            work?.Tell(false, $"Next Frame: {failed.Message}");
-            parts.Say($"Next Frame: {failed.Message}");
+            work?.Tell(false, LiveTreeWords.Titled(ActionTitles.NextFrame, failed.Why));
+            parts.Say(LiveTreeWords.Titled(ActionTitles.NextFrame, failed.Why));
         }
     }
 
@@ -822,7 +824,7 @@ public sealed partial class LiveTreeController
         if (chosen is long id && !View.Choose(id))
         {
             Choose(null);
-            ShowDetails(null, "The node chosen has left the game.");
+            ShowDetails(null, LiveTreeWords.NodeLeft);
         }
     }
 
@@ -841,10 +843,10 @@ public sealed partial class LiveTreeController
         }
         catch (LiveAppException error)
         {
-            parts.Say($"{element}'s {value.Name} was not set: {error.Message}");
+            parts.Say(LiveTreeWords.NotSet(element, value.Name, error.Why));
             return;
         }
-        parts.Say($"{element}'s {value.Name} set to {text}");
+        parts.Say(LiveTreeWords.SetTo(element, value.Name, text));
         await ShowDetailsAsync(shown.Id);
     }
 
@@ -962,7 +964,7 @@ public sealed partial class LiveTreeController
             ShowState();
         }
         bool paused = Paused && app is { State: LiveAppState.Connected };
-        ShowBanner(paused ? $"{app!.Name} is paused: its tree and values are as it last ran, and are asked again once it runs." : null);
+        ShowBanner(paused ? LiveTreeWords.AppPaused(app!.Name) : null);
         if (!paused && stale)
         {
             IdeErrors.Observe(RefreshAsync());
@@ -976,16 +978,16 @@ public sealed partial class LiveTreeController
 
     /// <summary>What the window says of an app whose inspector has gone: that its connection closed while the session debugging
     /// it runs on, else that the app has ended.</summary>
-    private string Ended() => (app is LiveApp && Debugged() is { State: not DebugState.Ended } ? Refusals.InspectorGone(app.Name) : $"{app!.Name} has ended").Shown;
+    private Words Ended() => app is LiveApp && Debugged() is { State: not DebugState.Ended } ? Refusals.InspectorGone(app.Name) : LiveTreeWords.HasEnded(app!.Name);
 
     /// <summary>Why the window cannot ask the app now: nothing inspected, not up yet, refused, gone, or paused.</summary>
-    private string? WhyNotAsk() => app switch
+    private Words? WhyNotAsk() => app switch
     {
-        null => "No Avalonia, WPF or WinUI app is being debugged, nor a Godot game running",
-        { State: LiveAppState.Waiting } => $"{app.Name} has not shown its windows yet",
+        null => LiveTreeWords.NothingDebugged,
+        { State: LiveAppState.Waiting } => LiveTreeWords.NoWindowsYet(app.Name),
         { State: LiveAppState.Refused } => app.Problem,
         { State: LiveAppState.Ended } => Ended(),
-        _ when Paused => $"{app.Name} is paused",
+        _ when Paused => LiveTreeWords.IsPaused(app.Name),
         _ => null,
     };
 
@@ -1036,7 +1038,7 @@ public sealed partial class LiveTreeController
             else
             {
                 Choose(null);
-                ShowDetails(null, "The control chosen has left the app.");
+                ShowDetails(null, LiveTreeWords.ControlLeft);
             }
         }
     }
@@ -1127,7 +1129,7 @@ public sealed partial class LiveTreeController
         {
             if (details.Details?.Id != id)
             {
-                ShowDetails(null, $"{live.Name} is paused: a control's properties show once it runs again.");
+                ShowDetails(null, LiveTreeWords.PropertiesWhenRunning(live.Name));
             }
             return;
         }
@@ -1161,7 +1163,7 @@ public sealed partial class LiveTreeController
         if (WhyNotAsk() is { } why)
         {
             Picking(false);
-            parts.Say($"Select Element: {why}");
+            parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, why));
             return;
         }
         if (app is Godot.GodotGame game)
@@ -1181,12 +1183,12 @@ public sealed partial class LiveTreeController
         catch (LiveAppException error)
         {
             Picking(false);
-            parts.Say($"Select Element: {error.Message}");
+            parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
             return;
         }
         if (on)
         {
-            parts.Say($"Select Element: point at a control in {live.Name} and click it, or press {KeyWords.Of(Avalonia.Input.Key.Escape)} there");
+            parts.Say(LiveTreeWords.PointAtControl(live.Name, KeyWords.Of(Avalonia.Input.Key.Escape)));
         }
     }
 
@@ -1222,7 +1224,7 @@ public sealed partial class LiveTreeController
     private async Task PickInGameAsync(Godot.GodotGame game, bool on)
     {
         Godot.GodotPicking kind = !on ? Godot.GodotPicking.Off : pickIn3D ? Godot.GodotPicking.In3D : Godot.GodotPicking.In2D;
-        using Working? work = parts.Actions.Work.Begin(AppActions.SelectElement, on ? $"Telling {game.Name} to pick a node…" : $"Telling {game.Name} to take its input again…", stoppable: false);
+        using Working? work = parts.Actions.Work.Begin(AppActions.SelectElement, on ? LiveTreeWords.TellingToPick(game.Name) : LiveTreeWords.TellingToTakeInput(game.Name), stoppable: false);
         try
         {
             await game.PickAsync(kind, Outline());
@@ -1230,14 +1232,14 @@ public sealed partial class LiveTreeController
         catch (LiveAppException error)
         {
             Picking(false);
-            work?.Tell(false, $"Select Element: {error.Message}");
-            parts.Say($"Select Element: {error.Message}");
+            work?.Tell(false, LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
+            parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
             return;
         }
-        string among = kind == Godot.GodotPicking.In3D ? "3D nodes (in a game drawing nothing, those with a collision shape alone)" : "2D nodes and controls";
-        string said = !on ? $"Select Element is off: {game.Name} takes its own input again"
-            : game.Headless ? $"Select Element: {game.Name} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among} there"
-            : $"Select Element: click a node in {game.Name}'s window, which picks among its {among}";
+        string among = kind == Godot.GodotPicking.In3D ? "in3D" : "in2D";
+        Words said = !on ? LiveTreeWords.SelectElementOff(game.Name)
+            : game.Headless ? LiveTreeWords.PickHeadless(game.Name, among)
+            : LiveTreeWords.PickInWindow(game.Name, among);
         work?.Tell(true, said);
         parts.Say(said);
     }
@@ -1252,7 +1254,7 @@ public sealed partial class LiveTreeController
         }
         if (picked is null)
         {
-            string said = $"Select Element: {game.Name} has no node there that Godot picks";
+            Words said = LiveTreeWords.NoNodePicked(game.Name);
             parts.Say(said);
             if (game.Picking == Godot.GodotPicking.In3D)
             {
@@ -1268,11 +1270,11 @@ public sealed partial class LiveTreeController
     }
 
     /// <summary>What a 3D pick that found nothing says once the helper looked at the point: why, where it can say.</summary>
-    private async Task SayMissedAsync(Godot.GodotGame game, string said)
+    private async Task SayMissedAsync(Godot.GodotGame game, Words said)
     {
         if (await game.MissedAsync() is { } missed && app == game)
         {
-            parts.Say($"{said}: {missed}");
+            parts.Say(LiveTreeWords.Why(said, missed));
         }
     }
 
@@ -1325,7 +1327,7 @@ public sealed partial class LiveTreeController
         string path = PathNames.Canonical(place.File);
         if (!File.Exists(path))
         {
-            parts.Say($"{place.File} is not on this machine");
+            parts.Say(LiveTreeWords.NotOnThisMachine(place.File));
             return;
         }
         TextPosition at = place.Line > 0 ? new TextPosition(place.Line - 1, Math.Max(0, place.Column - 1)) : RootElement(CSharp.ServerPlaces.TextOf(parts.Editors, path));

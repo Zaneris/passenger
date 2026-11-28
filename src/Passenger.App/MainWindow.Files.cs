@@ -823,7 +823,7 @@ public partial class MainWindow
     /// <summary>As <see cref="ChangeFileAsync(IReadOnlyCollection{string}, Func{string?}, CommandHistory.Recording?)"/>, part
     /// of the command given, else one command of its own Undo takes back whole, named <paramref name="title"/>, all it did
     /// taken back first once it is refused partway (<see cref="CommandHistory.Recording.TakenBackAsync"/>).</summary>
-    private async Task<string?> ChangeFileAsync(string title, IReadOnlyCollection<string> paths, Func<string?> write, CommandHistory.Recording? into = null)
+    private async Task<string?> ChangeFileAsync(Words title, IReadOnlyCollection<string> paths, Func<string?> write, CommandHistory.Recording? into = null)
     {
         if (into is not null)
         {

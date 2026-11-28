@@ -21,7 +21,7 @@ public partial class MainWindow
 
     private Godot.GamePane MakeGamePane()
     {
-        Godot.GamePane pane = new(Refusals.NoGameInWindow(Actions.Shortcut(AppActions.GameKeys) ?? "Give the Keys to the Game").Shown);
+        Godot.GamePane pane = new(Refusals.NoGameInWindow(Actions.Shortcut(AppActions.GameKeys) is { } keys ? Words.Verbatim(keys) : ActionTitles.GameKeys).Shown);
         pane.KeysAsked += (_, _) => TakeKeysFromGame();
         // A layered game hears every key but those that take its keys back.
         pane.Keeps = e => AppActions.Keymap().ShortcutsFor(AppActions.KeysIn(AppActions.GameKeys))
@@ -66,7 +66,7 @@ public partial class MainWindow
         if (holds == Godot.GamePaneHolds.Nothing)
         {
             GamePane.Refused((why ?? Refusals.GameNotEmbeddedHere).Shown);
-            status.Text = $"{plan.Name} draws in a window of its own: {why}";
+            status.Text = Godot.GodotWording.DrawsInOwnWindow(plan.Name, why ?? Words.Verbatim(string.Empty)).Shown;
             return plan;
         }
         // The game's own placing of its window, which the pane's place stands for, is left out of its arguments, up to its own.
@@ -137,7 +137,7 @@ public partial class MainWindow
         }
         catch (LiveAppException unheard)
         {
-            status.Text = $"Only a click in Passenger takes the keys back from {game.Name}: {unheard.Message}";
+            status.Text = Godot.GodotWording.KeysBackByClick(game.Name, RefusedException.Of(unheard)).Shown;
         }
     }
 
@@ -152,7 +152,7 @@ public partial class MainWindow
         }
         catch (LiveAppException unheard)
         {
-            status.Text = $"{game.Name} shows in the Game window as its project draws it: {unheard.Message}";
+            status.Text = Godot.GodotWording.ShowsAsDrawn(game.Name, RefusedException.Of(unheard)).Shown;
         }
     }
 

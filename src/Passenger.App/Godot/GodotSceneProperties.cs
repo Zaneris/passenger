@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Passenger.App.LiveTree;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Inspector;
 
@@ -20,11 +21,11 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
     private readonly Action<Control, Control> showPopup;
     private readonly Action closePopup;
-    private readonly Action<string> say;
+    private readonly Action<Words> say;
     private GodotValueCells? cells;
     private event Action? Refreshed;
 
-    public GodotSceneProperties(Action<Control, Control> showPopup, Action closePopup, Action<string> say)
+    public GodotSceneProperties(Action<Control, Control> showPopup, Action closePopup, Action<Words> say)
     {
         this.showPopup = showPopup;
         this.closePopup = closePopup;
@@ -89,7 +90,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
         }
         catch (LiveAppException refused)
         {
-            say($"{property} was not set: {refused.Message}");
+            say(GodotWording.NotSetBecause(property, refused.Why));
         }
     }
 
@@ -212,7 +213,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
         void Show(GodotSceneProperty row)
         {
             label.Text = row.Property.Name;
-            ToolTip.SetTip(label, $"{row.Property.Name} ({GodotVariant.TypeName(row.Property.Type)}, {row.Property.Category})");
+            label[ShownWords.TipProperty] = Words.Verbatim($"{row.Property.Name} ({GodotVariant.TypeName(row.Property.Type)}, {row.Property.Category})");
             text.Text = row.Text;
             ToolTip.SetTip(text, row.Text);
             source.Text = row.Source;
@@ -263,5 +264,5 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
 
     void IGodotTuner.ClosePopup() => closePopup();
 
-    void IGodotTuner.Say(string words) => say(words);
+    void IGodotTuner.Say(Words words) => say(words);
 }

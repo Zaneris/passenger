@@ -1,4 +1,5 @@
 using Passenger.App.Godot;
+using Passenger.Core;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -131,8 +132,8 @@ public class GodotTuningTests
 
     private void A_value_the_scene_sets_is_kept_on_its_line_there_shown_as_it_reads_now_and_as_it_will()
     {
-        (GodotKept? kept, string? why) = GodotKeep.Plan(Main, "speed", 4.5, Property("speed", GodotType.Float), Files(("res://main.tscn", Scene), ("res://Main.cs", Code)), _ => CSharpParsing.Default);
-        Assert.True(kept is not null, why);
+        (GodotKept? kept, Words? why) = GodotKeep.Plan(Main, "speed", 4.5, Property("speed", GodotType.Float), Files(("res://main.tscn", Scene), ("res://Main.cs", Code)), _ => CSharpParsing.Default);
+        Assert.True(kept is not null, why?.English);
         Assert.Equal(("/game/main.tscn", 6, "speed = 2.0", "speed = 4.5", false), (kept.File, kept.Line, kept.Before, kept.After, kept.InCode));
         Assert.Equal(Scene.Replace("speed = 2.0", "speed = 4.5", StringComparison.Ordinal), Applied(kept));
 
@@ -144,9 +145,9 @@ public class GodotTuningTests
 
     private void A_value_only_the_code_gives_is_kept_as_its_Export_members_default_an_initializer_replaced_or_given()
     {
-        (GodotKept? tint, string? why) = GodotKeep.Plan(Main, "Tint", new GodotMath(GodotType.Color, [1, 0, 0, 1]), Property("Tint", GodotType.Color),
+        (GodotKept? tint, Words? why) = GodotKeep.Plan(Main, "Tint", new GodotMath(GodotType.Color, [1, 0, 0, 1]), Property("Tint", GodotType.Color),
             Files(("res://main.tscn", Scene), ("res://Main.cs", Code)), _ => CSharpParsing.Default);
-        Assert.True(tint is not null, why);
+        Assert.True(tint is not null, why?.English);
         Assert.True(tint.InCode, $"{tint.File} keeps Tint, not Main.cs");
         Assert.Equal(("    public Color Tint { get; set; } = Colors.White;", "    public Color Tint { get; set; } = new Color(1f, 0f, 0f, 1f);"), (tint.Before, tint.After));
         Assert.Equal(5, tint.Line);
@@ -199,17 +200,17 @@ public class GodotTuningTests
         Assert.Equal(("/game/enemy.tscn", "scale = Vector2(3, 3)"), (inOwn!.File, inOwn.After));
 
         GodotNodePlace made = new([("Main", "res://main.tscn"), ("Bullet", string.Empty)], null);
-        (GodotKept? none, string? why) = GodotKeep.Plan(made, "speed", 1.0, Property("speed", GodotType.Float), Files(("res://main.tscn", Scene)), _ => CSharpParsing.Default);
+        (GodotKept? none, Words? why) = GodotKeep.Plan(made, "speed", 1.0, Property("speed", GodotType.Float), Files(("res://main.tscn", Scene)), _ => CSharpParsing.Default);
         Assert.Null(none);
-        Assert.Equal("Bullet is not written in main.tscn: the game made it as it ran, so no scene keeps its values", why);
+        Assert.Equal("Bullet is not written in main.tscn: the game made it as it ran, so no scene keeps its values", why?.English);
     }
 
     private void A_resource_is_kept_by_the_scenes_external_resource_of_its_path_or_one_added_with_the_load_steps_counted()
     {
         GodotProperty texture = Property("texture", GodotType.Object, GodotHints.ResourceType, "Texture2D");
         GodotNodePlace sprite = new([("Main", "res://main.tscn"), ("Sprite", string.Empty)], null);
-        (GodotKept? kept, string? why) = GodotKeep.Plan(sprite, "texture", "res://icon.png", texture, Files(("res://main.tscn", Scene)), _ => CSharpParsing.Default);
-        Assert.True(kept is not null, why);
+        (GodotKept? kept, Words? why) = GodotKeep.Plan(sprite, "texture", "res://icon.png", texture, Files(("res://main.tscn", Scene)), _ => CSharpParsing.Default);
+        Assert.True(kept is not null, why?.English);
         string written = Applied(kept);
         Assert.Contains("[gd_scene load_steps=3 format=3]", written, StringComparison.Ordinal);
         string id = written.Split("path=\"res://icon.png\" id=\"")[1].Split('"')[0];
@@ -221,7 +222,7 @@ public class GodotTuningTests
 
     private static readonly GodotNodePlace Sprite = new([("Main", "res://main.tscn"), ("Sprite", string.Empty)], null);
 
-    private static (GodotKept? Kept, string? WhyNot) KeepTexture(GodotKeeping keeping, string property, string path) =>
+    private static (GodotKept? Kept, Words? WhyNot) KeepTexture(GodotKeeping keeping, string property, string path) =>
         keeping.Add(read => GodotKeep.Plan(Sprite, property, path, Property(property, GodotType.Object, GodotHints.ResourceType, "Texture2D"), read, _ => CSharpParsing.Default));
 
     private void Values_kept_together_in_a_scene_and_in_code_leave_each_file_with_its_own()

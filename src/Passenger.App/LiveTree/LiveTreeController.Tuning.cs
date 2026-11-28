@@ -32,7 +32,7 @@ public sealed partial class LiveTreeController : IGodotTuner
     {
         if (TuningOf(tuned) is { } tuning)
         {
-            IdeErrors.Observe(KeepAsync($"Keep {tuned.NodeName}.{tuned.Name}", tuning, [tuned], from));
+            IdeErrors.Observe(KeepAsync(GodotWording.KeepValue($"{tuned.NodeName}.{tuned.Name}"), tuning, [tuned], from));
         }
     }
 
@@ -41,7 +41,7 @@ public sealed partial class LiveTreeController : IGodotTuner
 
     public void ClosePopup() => parts.ClosePopup();
 
-    public void Say(string words) => parts.Say(words);
+    public void Say(Words words) => parts.Say(words);
 
     /// <summary>The tuning a value set belongs to: the game followed's, or that of a game whose unkept values are held.</summary>
     private GodotTuning? TuningOf(GodotTuned tuned) =>
@@ -65,11 +65,11 @@ public sealed partial class LiveTreeController : IGodotTuner
         }
         if (app is GodotGame game && details.Details is { } shown && game.Tuning.UnkeptOf((ulong)shown.Id) is { Count: > 0 } values)
         {
-            view.ShowHeadingLink($"Keep All ({Numbers.Said(values.Count)})…", () =>
+            view.ShowHeadingLink(GodotWording.KeepAllCounted(values.Count), () =>
             {
                 if (view.HeadingLink is { } link)
                 {
-                    IdeErrors.Observe(KeepAsync($"Keep All of {values[0].NodeName}", game.Tuning, game.Tuning.UnkeptOf((ulong)shown.Id), link));
+                    IdeErrors.Observe(KeepAsync(GodotWording.KeepAllOf(values[0].NodeName), game.Tuning, game.Tuning.UnkeptOf((ulong)shown.Id), link));
                 }
             });
         }
@@ -111,7 +111,7 @@ public sealed partial class LiveTreeController : IGodotTuner
         game.Tuning.Changed += OnUnkeptChanged;
         ShowUnkept();
         ShowWindow();
-        parts.Say($"{game.Name} ended with {Plural.Of(values.Count, "value")} changed and not kept: the Live Visual Tree lists them to keep");
+        parts.Say(GodotWording.EndedUnkeptListed(game.Name, values.Count));
     }
 
     /// <summary>The first held game's values listed, and the games waiting behind it named; nothing over the tree for none.</summary>
@@ -127,7 +127,7 @@ public sealed partial class LiveTreeController : IGodotTuner
         if (unkept?.Of != game.Tuning)
         {
             unkept = new GodotUnkeptPanel(game.Name, game.Tuning, Keep,
-                from => IdeErrors.Observe(KeepAsync($"Keep All of {game.Name}", game.Tuning, game.Tuning.Unkept, from)),
+                from => IdeErrors.Observe(KeepAsync(GodotWording.KeepAllOf(game.Name), game.Tuning, game.Tuning.Unkept, from)),
                 () => game.Tuning.Discard());
             view?.ShowAside(unkept);
         }
@@ -147,15 +147,15 @@ public sealed partial class LiveTreeController : IGodotTuner
     /// <summary>Values kept where each comes from, planned together (<see cref="GodotKeeping"/>): what each write will be is
     /// shown first, beside what asked, with why any cannot be kept; Keep writes them as one command of Undo, and once written
     /// each is the value its changes are marked against. The status bar says what came of it.</summary>
-    private async Task KeepAsync(string title, GodotTuning tuning, IReadOnlyList<GodotTuned> values, Control from)
+    private async Task KeepAsync(Words title, GodotTuning tuning, IReadOnlyList<GodotTuned> values, Control from)
     {
         UiThread.Check();
         GodotKeeping keeping = new(res => Read(tuning, res));
         List<(GodotTuned Tuned, GodotKept Kept)> made = [];
-        List<string> refused = [];
+        List<Words> refused = [];
         foreach (GodotTuned tuned in values)
         {
-            (GodotKept? kept, string? whyNot) = keeping.Add(read => tuned.Resource is { } resource
+            (GodotKept? kept, Words? whyNot) = keeping.Add(read => tuned.Resource is { } resource
                 ? GodotKeep.InResource(resource, tuned.Name, tuned.Value, tuned.Property, read)
                 : GodotKeep.Plan(tuned.Place, tuned.Name, tuned.Value, tuned.Property, read, parts.Editors.ParseOptions));
             if (kept is not null)
@@ -164,7 +164,7 @@ public sealed partial class LiveTreeController : IGodotTuner
             }
             else
             {
-                refused.Add($"{tuned.NodeName}.{tuned.Name} is not kept: {whyNot}");
+                refused.Add(GodotWording.NotKept($"{tuned.NodeName}.{tuned.Name}", whyNot ?? Words.Verbatim(string.Empty)));
             }
         }
         if (made.Count == 0 && refused.Count == 1)
@@ -197,7 +197,7 @@ public sealed partial class LiveTreeController : IGodotTuner
         List<XamlFileChange> changes = [.. keeping.Files.Select(file => new XamlFileChange(file.File, now => now == file.Was ? [TextEdit.Between(file.Was, file.Now)] : []))];
         if (await parts.Change(title, changes) is { } why)
         {
-            parts.Say($"{title}: {why}");
+            parts.Say(LiveTreeWords.Titled(title, why));
             return;
         }
         foreach ((GodotTuned tuned, _) in made)
@@ -205,8 +205,8 @@ public sealed partial class LiveTreeController : IGodotTuner
             tuning.Kept(tuned);
         }
         parts.Say(made.Count == 1
-            ? $"Kept {made[0].Tuned.Name} in {Path.GetFileName(made[0].Kept.File)}:{made[0].Kept.Line + 1}"
-            : $"Kept {Plural.Of(made.Count, "value")} in {Plural.Listed([.. made.Select(m => Path.GetFileName(m.Kept.File)).Distinct()])}");
+            ? GodotWording.KeptOne(made[0].Tuned.Name, $"{Path.GetFileName(made[0].Kept.File)}:{made[0].Kept.Line + 1}")
+            : GodotWording.KeptMany(made.Count, Plural.Listed(Words.Names(made.Select(m => Path.GetFileName(m.Kept.File)).Distinct()))));
     }
 
     /// <summary>What Keep is showing before it writes, while it is.</summary>
