@@ -252,7 +252,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public void Say(Words message) => Message?.Invoke(this, message.Shown);
 
     /// <summary>Says in the status bar why a command got nothing from the server.</summary>
-    public void Failed(string what, LanguageServerFailed failed) => Say($"{what} failed: {failed.Reason}");
+    public void Failed(string what, LanguageServerFailed failed) => Say(SharedWords.Failed(what, failed.Why));
 
     /// <summary>A place to go: a file and a line and column (from zero).</summary>
     public void Navigate((string Path, TextPosition Position) place) => Navigated?.Invoke(this, place);

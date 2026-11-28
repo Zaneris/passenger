@@ -254,7 +254,7 @@ public sealed partial class CodeEditor
             }
             lastLine[kind] = line;
             StripeMark mark = new(kind switch { 0 => StripeMarkKind.Info, 1 => StripeMarkKind.Warning, _ => StripeMarkKind.Error }, RowOf(line), 1, marker.Range.Start,
-                marker.Message, Line: line);
+                marker.Shown, Line: line);
             if (kind == 0)
             {
                 Mark(ref count, mark);
@@ -300,13 +300,14 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
+            string shown = marker.Shown;
             if (first is null)
             {
-                first = marker.Message;
+                first = shown;
             }
-            else if (marker.Message != first && all?.Contains(marker.Message) != true)
+            else if (shown != first && all?.Contains(shown) != true)
             {
-                (all ??= [first]).Add(marker.Message);
+                (all ??= [first]).Add(shown);
             }
         }
         return all is null ? first ?? mark.Message : string.Join('\n', all);

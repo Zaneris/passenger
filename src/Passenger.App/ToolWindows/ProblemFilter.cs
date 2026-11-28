@@ -32,9 +32,10 @@ public sealed record ProblemFilter(bool Errors = true, bool Warnings = true, boo
     /// <summary>Whether a problem is shown.</summary>
     public bool Passes(Problem problem) => Shows(problem.Severity) && Holds(problem);
 
-    /// <summary>Whether a problem's message, code or file name holds the text, whatever its severity.</summary>
+    /// <summary>Whether a problem's message (as shown, or in English), code or file name holds the text, whatever its severity.</summary>
     public bool Holds(Problem problem) =>
         Text.Length == 0
+        || problem.Shown.Contains(Text, StringComparison.OrdinalIgnoreCase)
         || problem.Message.Contains(Text, StringComparison.OrdinalIgnoreCase)
         || problem.Code?.Contains(Text, StringComparison.OrdinalIgnoreCase) == true
         || (problem.Path is { } path && Path.GetFileName(path.AsSpan()).Contains(Text, StringComparison.OrdinalIgnoreCase));

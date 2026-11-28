@@ -259,7 +259,7 @@ internal sealed partial class CodeActions
         }
         catch (LanguageServerFailed failed)
         {
-            return RefactorOutcome.Refused(SharedWords.Failed(name, Words.Verbatim(failed.Reason)));
+            return RefactorOutcome.Refused(SharedWords.Failed(name, failed.Why));
         }
         catch (WorkspaceEditFailed failed)
         {
@@ -278,7 +278,7 @@ internal sealed partial class CodeActions
         }
         catch (LanguageServerFailed failed)
         {
-            return RefactorOutcome.Refused(SharedWords.Failed(name, Words.Verbatim(failed.Reason)));
+            return RefactorOutcome.Refused(SharedWords.Failed(name, failed.Why));
         }
         catch (WorkspaceEditFailed failed)
         {

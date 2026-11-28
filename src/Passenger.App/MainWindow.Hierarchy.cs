@@ -110,7 +110,7 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            return (null, Said($"{what} failed: {failed.Reason}"));
+            return (null, Said(SharedWords.Failed(what, failed.Why)));
         }
     }
 
@@ -131,7 +131,7 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            return Said($"Inspect This failed: {failed.Reason}");
+            return Said(SharedWords.Failed(ActionTitles.InspectThis.TrimmedEnd('…'), failed.Why));
         }
     }
 
@@ -219,7 +219,7 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            return (null, Said($"{what} failed: {failed.Reason}"));
+            return (null, Said(SharedWords.Failed(what, failed.Why)));
         }
     }
 

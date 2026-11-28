@@ -62,7 +62,7 @@ public partial class MainWindow
                     }, engine.Member) : null;
             if (item is null)
             {
-                Told(false, Refusals.NoGodotDocumentation.Shown);
+                Told(false, Refusals.NoGodotDocumentation);
                 return;
             }
             string? version = (await BackgroundWork.Run(() => GodotLaunch.Found(godot)))?.Version;
@@ -72,10 +72,10 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            Told(false, failed.Message);
+            Told(false, failed.Said);
         }
 
-        void Told(bool succeeded, string said)
+        void Told(bool succeeded, Words said)
         {
             Say(said);
             ActionWork.Tell(succeeded, said);

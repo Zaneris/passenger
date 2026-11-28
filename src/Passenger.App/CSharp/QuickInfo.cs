@@ -161,21 +161,13 @@ internal sealed class QuickInfo
         foreach (Marker marker in Editor.Markers.Where(m => m.Range.Start <= line.End && (m.Range.End > line.Start || m.Range.Start == line.Start)).OrderBy(m => m.Range.Start))
         {
             int start = Math.Clamp(marker.Range.Start, line.Start, line.End);
-            words.AddText($"{KindOf(marker.Kind)} at line {line.Line + 1}, column {start - line.Start + 1}: {marker.Message}");
+            words.AddText(marker.ToldAt(line.Line + 1, start - line.Start + 1));
         }
         if (context.Editors.Active is { } shown)
         {
             await context.Languages.HoverAsync(words, shown, offset, cancel);
         }
         return words.Text;
-
-        static string KindOf(MarkerKind kind) => kind switch
-        {
-            MarkerKind.Error => "Error",
-            MarkerKind.Warning => "Warning",
-            MarkerKind.Unnecessary => "Unnecessary code",
-            _ => "Note",
-        };
     }
 
     /// <summary>The card for an offset, hung at a point's left; told to a screen reader where a key asked for it.</summary>
@@ -222,7 +214,7 @@ internal sealed class QuickInfo
         side = over;
         foreach (Marker marker in (over?.Editor ?? Editor).MarkersAt(offset))
         {
-            hoverCard.AddText(marker.Message, marker.Kind switch
+            hoverCard.AddText(marker.Shown, marker.Kind switch
             {
                 MarkerKind.Error => InfoCard.Brush(TokenKeys.Error),
                 MarkerKind.Warning => InfoCard.Brush(TokenKeys.Warning),

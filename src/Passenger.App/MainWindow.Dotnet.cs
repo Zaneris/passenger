@@ -286,7 +286,7 @@ public partial class MainWindow
             }
             catch (DotnetInstallFailed failed)
             {
-                Told(installing, false, failed.Message);
+                Told(installing, false, failed.Why);
                 return;
             }
             catch (OperationCanceledException) when (installing.IsStopped)

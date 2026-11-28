@@ -1003,6 +1003,14 @@
     <value>{old} was not renamed: {why}</value>
     <comment>Why a rename renamed nothing: why, said as a clause.</comment>
   </data>
+  <data name="UsagesUnread" xml:space="preserve">
+    <value>The usages of {name} could not be read: {why}</value>
+    <comment>Why a signpost's usages were not listed: the C# language server could not read them; {name} the symbol's name, {why} the server's failure, as a clause.</comment>
+  </data>
+  <data name="InspectionNotRun" xml:space="preserve">
+    <value>{rule} could not be run: {why}</value>
+    <comment>Why a code inspection did not run: the C# language server failed; {rule} the inspection's id (CA1822), {why} the failure, as a clause.</comment>
+  </data>
   <data name="HeldInGodot" xml:space="preserve">
     <value>{held}, which only the person may choose to write over: save it in Godot first</value>
     <comment>A change an agent asked for that would write over what the person's Godot editor holds of a file (GodotHolds), which only the person may choose to.</comment>

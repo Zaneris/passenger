@@ -212,4 +212,8 @@
     <value>{name} ({kind}): uses {uses, plural, one {# node} other {# nodes}}, used by {used, plural, one {# node} other {# nodes}}</value>
     <comment>A node's tip in the picture.</comment>
   </data>
+  <data name="CaretCodeNotFound" xml:space="preserve">
+    <value>The dependency map could not find the code at the caret: {why}</value>
+    <comment>Why the dependency map shows nothing of the caret's code: the C# language server failed; {why} the failure, as a clause.</comment>
+  </data>
 </root>
