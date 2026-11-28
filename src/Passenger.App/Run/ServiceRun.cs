@@ -1,5 +1,6 @@
 using Passenger.App.Containers;
 using Passenger.App.Debugging;
+using Passenger.Core;
 
 namespace Passenger.App.Run;
 
@@ -214,7 +215,7 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     /// <summary>Makes a service the run left unstarted one it starts from now, its next restart starting it (held once for the
     /// profiler, when <paramref name="profiled"/>, besides the hold chosen), and Stop, Rerun and its restarts taking it as any
     /// other of the run's: null once so, else why not (its build not there to run).</summary>
-    public virtual string? StartLater(IRunService service, bool profiled) => $"{Name} does not start {service.Name}";
+    public virtual Words? StartLater(IRunService service, bool profiled) => LaunchWords.DoesNotStart(Name, service.Name);
 
     /// <summary>Ends what reaches services of the run from here (every one, given none): their debugging sessions (in a tab
     /// or for Hot Reload) and the profiler's recording, its snapshot read; done once they have. Stop's order for every stop of
@@ -308,7 +309,7 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     /// their projects built again first where <paramref name="build"/> asks it and the kind builds between their stop and
     /// their start (an Aspire service, whose files a build cannot write while it runs on Windows): null once done, else why
     /// not. The run's Stop ends it.</summary>
-    public abstract Task<string?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false);
+    public abstract Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false);
 
     /// <summary>A service's program once its run has started it (null when the run ended without it), for the debugger or
     /// the profiler to reach; <paramref name="up"/> is the run's start under way, done once it has ended. Throws a

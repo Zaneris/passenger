@@ -159,18 +159,18 @@ public static class ContainerPlans
             files = [.. configuration.ComposeFiles];
             if (files.Count == 0)
             {
-                throw new LaunchException($"{configuration.Name} cannot run: it names no compose file");
+                throw new LaunchException(LaunchWords.NoComposeFile(configuration.Name));
             }
             if (files.FirstOrDefault(f => !File.Exists(f)) is { } missing)
             {
-                throw new LaunchException($"{configuration.Name} cannot run: its compose file {missing} is not there");
+                throw new LaunchException(LaunchWords.ComposeFileMissing(configuration.Name, missing));
             }
             runsIn = Path.GetDirectoryName(files[0])!;
         }
         else
         {
             single = projects.FirstOrDefault(p => PathNames.Same(p.Path, configuration.Project))
-                ?? throw new LaunchException($"{configuration.Name} cannot run: its project {Path.GetFileName(configuration.Project)} is not loaded in the open folder");
+                ?? throw new LaunchException(LaunchWords.ProjectNotLoaded(configuration.Name, Path.GetFileName(configuration.Project)));
             properties = await LaunchPlan.EvaluateAsync(single, LaunchPlan.FrameworkOf(configuration.Framework, single),
                 [
                     CarriedProperties.TargetPath, MSBuildNames.TargetDir, MSBuildNames.AssemblyName, CarriedProperties.DockerfileContext, CarriedProperties.DockerfileFile,
@@ -274,7 +274,7 @@ public static class ContainerPlans
         // up given no service would start them all, those marked Don't start among them.
         if (start.Count == 0 && (configuration.Services.Count > 0 || dontStarts))
         {
-            throw new LaunchException($"{configuration.Name} starts nothing: every service it would start is marked Don't start (Run > Edit Configurations)");
+            throw new LaunchException(LaunchWords.StartsNothing(configuration.Name));
         }
         List<string> touched = start.Count == 0 ? [.. model.Services.Select(s => s.Name)] : Needed(model, start);
         List<string> backing = [.. model.Services.Select(s => s.Name).Where(s => !dotnetNames.Contains(s))];
@@ -310,7 +310,7 @@ public static class ContainerPlans
         ContainerTelemetry? telemetry = configuration.Telemetry ? ContainerTelemetry.New() : null;
         if (telemetry is not null && model[ContainerTelemetry.Service] is not null)
         {
-            throw new LaunchException($"{configuration.Name} cannot collect logs and traces: a service of its own is named {ContainerTelemetry.Service}, Passenger's dashboard's name");
+            throw new LaunchException(LaunchWords.DashboardNameTaken(configuration.Name, ContainerTelemetry.Service));
         }
         string overrideFile = Path.Combine(state, $"{file}.override.yaml");
         compose.InsertRange(compose.IndexOf("--project-directory"), ["-f", overrideFile]);
@@ -463,7 +463,7 @@ public static class ContainerPlans
             string dockerfile = configuration.Dockerfile.Length > 0 ? configuration.Dockerfile
                 : properties.GetValueOrDefault(CarriedProperties.DockerfileFile) is { Length: > 0 } file ? Path.GetFullPath(Path.Combine(project.Folder, file))
                 : ContainerConfigurations.Dockerfile(project)
-                    ?? throw new LaunchException($"{configuration.Name} cannot run: {project.Name} has no Dockerfile");
+                    ?? throw new LaunchException(LaunchWords.NoDockerfile(configuration.Name, project.Name));
             string context = configuration.Context.Length > 0 ? configuration.Context
                 : properties.GetValueOrDefault(CarriedProperties.DockerfileContext) is { Length: > 0 } given ? Path.GetFullPath(Path.Combine(project.Folder, given))
                 : workspace.Solution is { } solution ? Path.GetDirectoryName(solution.Path)! : workspace.Folder;
@@ -890,7 +890,7 @@ public static class ContainerPlans
 }
 
 /// <summary>Compose would not read a configuration's files: what it said, for Problems' Containers tab.</summary>
-public sealed class ComposeModelException(string name, string said) : LaunchException($"{name} cannot run: Compose could not read its files: {said}")
+public sealed class ComposeModelException(string name, string said) : LaunchException(LaunchWords.ComposeUnread(name, said))
 {
     public string Said { get; } = said;
 }
@@ -1122,7 +1122,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
 
     /// <summary>A service it left unstarted started from now by its next restart (<c>up --detach --no-deps</c>, its image built
     /// first as deployed): the plan runs it from Passenger's build, which in fast mode must be there to run.</summary>
-    public override string? StartLater(IRunService service, bool profiled)
+    public override Words? StartLater(IRunService service, bool profiled)
     {
         DotnetService dotnet = Dotnet(service);
         if (!LeftUnstarted(service))
@@ -1135,7 +1135,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         }
         if (Plan.Mode == ContainerMode.Fast && !File.Exists(Path.Combine(dotnet.Output, dotnet.Assembly + ".dll")))
         {
-            return $"Could not start {service.Name}: {dotnet.Assembly}.dll has not been built in {dotnet.Output}";
+            return LaunchWords.ServiceNotBuiltToStart(service.Name, dotnet.Assembly + ".dll", dotnet.Output);
         }
         Plan = Plan.StartingLater([service.Name]);
         startedLater.Add(service.Name);
@@ -1546,11 +1546,11 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     /// (<paramref name="why"/>, else that their build changed). A service whose container was made held, or unheld, other
     /// than as it is now chosen is made anew from the override, as are all of them in images mode, from an image built again
     /// from its Dockerfile.</summary>
-    public override Task<string?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false) =>
+    public override Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false) =>
         Restarting(() => RestartNowAsync(services, cancel, why));
 
     /// <summary>A restart, known to be under way until it ends (<see cref="StillUpAsync"/> waits it out).</summary>
-    private async Task<string?> Restarting(Func<Task<string?>> restart)
+    private async Task<Words?> Restarting(Func<Task<Words?>> restart)
     {
         TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         restarts.Add(ended.Task);
@@ -1584,7 +1584,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     /// (RFC 3339), after the run's log ended while its services ran.</summary>
     public IReadOnlyList<string> LogsSince(string since) => [.. Plan.Compose, "logs", "--follow", "--no-color", "--since", since, .. Logged];
 
-    private async Task<string?> RestartNowAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why)
+    private async Task<Words?> RestartNowAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why)
     {
         if (services.Count == 0)
         {
@@ -1604,12 +1604,12 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         // Stop of the run ends its restart too, whoever asked for it.
         using CancellationTokenSource restartEnding = CancellationTokenSource.CreateLinkedTokenSource(cancel, ending.Token);
         HashSet<string> succeeded = new(StringComparer.Ordinal);
-        string? failed = await RestartEachAsync(restartEnding.Token);
+        Words? failed = await RestartEachAsync(restartEnding.Token);
         // Only those restarted run the build they have now: one whose restart failed, or another's that changed meanwhile, is still Rerun's.
         Stamp(services.Select(Dotnet).Where(d => succeeded.Contains(d.Service)));
         return failed;
 
-        async Task<string?> RestartEachAsync(CancellationToken stop)
+        async Task<Words?> RestartEachAsync(CancellationToken stop)
         {
             foreach ((List<string> named, IReadOnlyList<string> words, bool up) in ((List<string>, IReadOnlyList<string>, bool)[])[
                 (kept, [.. Plan.Compose, "restart", "--", .. kept], false),
@@ -1623,7 +1623,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
                 ChildResult restarted = up ? await UpCommandAsync(words, stop) : await StreamAsync(words, stop);
                 if (!restarted.Succeeded)
                 {
-                    return $"{Plan.Name}'s services did not restart: docker compose {words[Plan.Compose.Count]} ended with {ExitCodes.Said(restarted.ExitCode)}";
+                    return LaunchWords.ServicesDidNotRestart(Plan.Name, words[Plan.Compose.Count], ExitCodes.Words(restarted.ExitCode));
                 }
                 foreach (string service in named)
                 {
@@ -1655,12 +1655,12 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
 
     /// <summary>Restarts services the run does not build (its backing services) as they are, saying so in the console;
     /// null once done, else why not. Stop of the run ends it.</summary>
-    public Task<string?> RestartOthersAsync(IReadOnlyList<string> services, CancellationToken cancel) => services.Count == 0 ? Task.FromResult<string?>(null)
+    public Task<Words?> RestartOthersAsync(IReadOnlyList<string> services, CancellationToken cancel) => services.Count == 0 ? Task.FromResult<Words?>(null)
         : Restarting(async () =>
         {
             using CancellationTokenSource restartEnding = CancellationTokenSource.CreateLinkedTokenSource(cancel, ending.Token);
             ChildResult restarted = await StreamAsync([.. Plan.Compose, "restart", "--", .. services], restartEnding.Token);
-            return restarted.Succeeded ? null : $"{Plan.Name}'s services did not restart: docker compose restart ended with {ExitCodes.Said(restarted.ExitCode)}";
+            return restarted.Succeeded ? null : LaunchWords.ServicesDidNotRestart(Plan.Name, Words.Verbatim("restart"), ExitCodes.Words(restarted.ExitCode));
         });
 
     /// <summary>The services' state as the engine says it now, for an agent.</summary>
@@ -1739,7 +1739,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
 
     /// <summary>The SDK's image made, as deployed: <c>dotnet publish -t:PublishContainer</c> into the engine, its words in the
     /// console; null once the image is there, else why not.</summary>
-    public async Task<string?> PublishAsync(CancellationToken cancel)
+    public async Task<Words?> PublishAsync(CancellationToken cancel)
     {
         if (Plan.Publish is not { } words)
         {
@@ -1753,7 +1753,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         }
         using CancellationTokenSource publishEnding = CancellationTokenSource.CreateLinkedTokenSource(cancel, ending.Token);
         ChildResult published = await StreamAsync(start, publishEnding.Token);
-        return published.Succeeded ? null : $"{Plan.Name} could not be made as deployed: dotnet publish ended with {ExitCodes.Said(published.ExitCode)}; the Run window has what it said";
+        return published.Succeeded ? null : LaunchWords.NotMadeAsDeployed(Plan.Name, ExitCodes.Words(published.ExitCode));
     }
 
     /// <summary>A command run into the run's console (<see cref="ConsoleCommand"/>), its words first, its secrets masked as

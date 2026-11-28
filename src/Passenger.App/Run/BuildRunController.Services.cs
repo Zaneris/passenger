@@ -255,7 +255,7 @@ public sealed partial class BuildRunController
                     await run.HoldAsync(service, null, CancellationToken.None);
                 }
                 string names = string.Join(", ", stuck.Select(s => s.Name));
-                string? unheld = await run.RestartAsync(stuck, CancellationToken.None, "to run without the debugger, which could not attach");
+                Words? unheld = await run.RestartAsync(stuck, CancellationToken.None, "to run without the debugger, which could not attach");
                 return unheld is null ? LaunchWords.RestartedUnheld(unattached!, names) : LaunchWords.NotRestartedUnheld(unattached!, names, unheld);
             }
             return unattached;
@@ -372,7 +372,7 @@ public sealed partial class BuildRunController
             {
                 return null;
             }
-            string? unheld = await run.RestartAsync([service], CancellationToken.None, "to run without the profiler, which could not attach");
+            Words? unheld = await run.RestartAsync([service], CancellationToken.None, "to run without the profiler, which could not attach");
             return unheld is null ? LaunchWords.RestartedUnrecorded(unrecorded, service.Name) : LaunchWords.NotRestartedUnheld(unrecorded, service.Name, unheld);
         }
         finally

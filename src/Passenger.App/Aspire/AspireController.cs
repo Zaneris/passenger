@@ -1822,7 +1822,7 @@ public sealed class AspireAppRun : ServiceRun
     /// <summary>Restarts services through the AppHost, one after another, each waited for until its next start has started
     /// and been attached to (a held one) as it started; built between its stop and its start when asked, the replicas of a
     /// project given together stopped before its one build, so none runs over the files it writes.</summary>
-    public override async Task<string?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false)
+    public override async Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false)
     {
         List<AspireResourceRun> starts = [];
         foreach (IRunService service in services)
@@ -1830,7 +1830,7 @@ public sealed class AspireAppRun : ServiceRun
             // The start given, whose program its ended session may have ended with it, else the newest of its name.
             if ((service as AspireResourceRun ?? ServiceNamed(service.Name)) is not AspireResourceRun running)
             {
-                return Refusals.NotRunning(service.Name, Name).Shown;
+                return Refusals.NotRunning(service.Name, Name);
             }
             starts.Add(running);
         }
@@ -1851,12 +1851,12 @@ public sealed class AspireAppRun : ServiceRun
                 {
                     if (await next.WaitAsync(limit, cancel) is { } failed)
                     {
-                        return $"{name} did not start again: {failed}";
+                        return LaunchWords.DidNotStartAgain(name, failed);
                     }
                 }
                 catch (TimeoutException)
                 {
-                    return $"{name} did not start again within {Durations.Said(limit)} of its restart";
+                    return LaunchWords.DidNotStartAgainWithin(name, Durations.Words(limit));
                 }
             }
         }
