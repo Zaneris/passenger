@@ -98,3 +98,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.Dap/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.Workspace/Gherkin/StepLibrary.cs]
+dotnet_diagnostic.PSG0012.severity = warning

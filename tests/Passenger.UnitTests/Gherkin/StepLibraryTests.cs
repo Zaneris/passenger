@@ -59,7 +59,7 @@ public sealed class StepLibraryTests
             IReadOnlyList<StepHook> listed = StepLibrary.Hooks([Project("Specs", [], [after, before, earlier]), Project("Steps", [], [run, before])]);
             Assert.Equal(["Start", "Warm", "Ready", "Done"], listed.Select(h => h.Method));
             Assert.Equal(["@calc"], StepLibrary.TagsOf(before.Scopes));
-            Assert.Equal("Before each scenario", StepLibrary.HookWords(before.Kind));
+            Assert.Equal("Before each scenario", StepLibrary.HookWords(before.Kind).English);
         }),
         ("the filter keeps what holds every word and is scoped to every tag", () => Cases.Each(
         [
