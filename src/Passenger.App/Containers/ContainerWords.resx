@@ -100,4 +100,8 @@
     <value>Start {container} to open a shell in it</value>
     <comment>Open Shell refused: the container is not running.</comment>
   </data>
+  <data name="NoDockerLogin" xml:space="preserve">
+    <value>No docker login for {registry} was found in {file}: run docker login {registry} in a terminal, then publish again</value>
+    <comment>A push to a registry found no login in docker's configuration file ({file}).</comment>
+  </data>
 </root>

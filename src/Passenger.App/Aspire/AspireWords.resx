@@ -172,4 +172,24 @@
     <value>{service} of {apphost} runs without the debugger, which could not attach: {why}; func was started again, its worker not held for one</value>
     <comment>An Azure Functions service held for a debugger runs on without it, func started again unheld, and why the debugger could not attach.</comment>
   </data>
+  <data name="NeedsAzureCli" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and no az is on PATH: install the Azure CLI, then run az login in the Terminal</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need the Azure CLI, which is not installed.</comment>
+  </data>
+  <data name="NeedsAzureLogin" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and az has none here ({profile} lists no account): run az login in the Terminal</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need an Azure login; {profile} is the Azure CLI's profile, which lists none.</comment>
+  </data>
+  <data name="NeedsHelm" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} Helm, and no helm is on PATH: install Helm, then deploy again</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need Helm, which is not installed.</comment>
+  </data>
+  <data name="NeedsKubernetesContext" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} a Kubernetes context, and {files} sets none: choose one with kubectl config use-context in the Terminal</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need a Kubernetes context; {files} are kubectl's configuration files, which set none.</comment>
+  </data>
+  <data name="NeedsEngine" xml:space="preserve">
+    <value>{steps} {count, plural, one {needs} other {need}} a container engine that answers: {why}</value>
+    <comment>Deploy steps of an AppHost ({steps}, {count} of them) that need a container engine, which does not answer, and why.</comment>
+  </data>
 </root>

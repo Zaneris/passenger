@@ -12,11 +12,11 @@ namespace Passenger.App.Aspire;
 public sealed record AppHostStepsRead(IReadOnlyList<AppHostStep> Steps, string? Problem);
 
 /// <summary>A deploy step Publish offers: its name and words as the AppHost declares them, what it needs, and what is missing
-/// here for it to run, a login ("needs the Azure CLI's login, …"); null when nothing is.</summary>
-public sealed record DeployStep(string Name, string? Description, DeployNeeds Needs, string? Missing)
+/// here for it to run, a login; null when nothing is.</summary>
+public sealed record DeployStep(string Name, string? Description, DeployNeeds Needs, DeployMissing? Missing)
 {
     /// <summary>Why it cannot run here, its name first; null when it can.</summary>
-    public string? WhyNot => Missing is null ? null : $"{Name} {Missing}";
+    public Words? WhyNot => Missing is null ? null : DeployLoginWords.Of([Name], Missing);
 }
 
 /// <summary>The deploy steps Publish offers for an AppHost, or why it offers none.</summary>

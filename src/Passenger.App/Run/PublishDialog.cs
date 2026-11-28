@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Passenger.App.Containers;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Host;
 using Passenger.Workspace;
 
@@ -602,10 +603,12 @@ public sealed class PublishDialog : IdeWindow
         string repository = ImageName.Trim() is { Length: > 0 } named ? named : repositoryBox.PlaceholderText ?? string.Empty;
         string[] tags = Several(ImageTag) is { Length: > 0 } given ? given.Split(';') : ["latest"];
         string[] platforms = Several(Runtimes) is { Length: > 0 } runtimes ? runtimes.Split(';') : [];
-        string made = Plural.Listed([.. tags.Select(tag => $"{repository}:{tag}")]) + (platforms.Length > 0 ? $" for {Plural.Listed(platforms)}" : string.Empty);
-        imageSaid.Text = Registry.Trim() is { Length: > 0 } registry
-            ? $"Pushes {RegistryLogins.HostOf(registry)}/{made} {RegistryLogins.With(registry)}"
-            : $"Makes {made} in the engine on this machine";
+        Words images = Plural.Listed(Words.Names(tags.Select(tag => $"{repository}:{tag}")));
+        Words made = platforms.Length > 0 ? BuildWords.ImagesFor(images, Plural.Listed(Words.Names(platforms))) : images;
+        ShownWords.Set(imageSaid, TextBlock.TextProperty, Registry.Trim() is { Length: > 0 } registry
+            ? RegistryLogins.GivenLogin() is { } login ? BuildWords.PushesWithLogin(RegistryLogins.HostOf(registry), made, login.User, login.Password)
+            : BuildWords.PushesWithDockerLogin(RegistryLogins.HostOf(registry), made)
+            : BuildWords.MakesInEngine(made));
         command.Text = $"dotnet publish {ChildProcesses.Quote(System.IO.Path.GetRelativePath(open, project.Path))} {string.Join(' ', request.Command().Select(ChildProcesses.Quote))}";
         if (folderNamed)
         {

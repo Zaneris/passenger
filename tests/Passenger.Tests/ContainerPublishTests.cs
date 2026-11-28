@@ -333,8 +333,9 @@ public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisp
             Assert.True(dialog.Steps.Select(s => s.Name).SequenceEqual(["publish", "deploy", "deploy-api"]),
                 $"The dialog offers {string.Join(", ", dialog.Steps.Select(s => s.Name))}, not publish, deploy and the Azure environment's last step: {dialog.StepsSaid}");
             Assert.Null(dialog.Steps[0].WhyNot);
-            foreach ((string name, string? why) in dialog.Steps.Skip(1))
+            foreach ((string name, Words? refused) in dialog.Steps.Skip(1))
             {
+                string? why = refused?.English;
                 Assert.True(why is not null && why.StartsWith(name, StringComparison.Ordinal) && why.Contains("the Azure CLI's login", StringComparison.Ordinal)
                     && why.Contains("az login", StringComparison.Ordinal),
                     $"{name}, which runs Azure's login step, was not refused naming the Azure CLI's missing login: {why ?? "offered"}");

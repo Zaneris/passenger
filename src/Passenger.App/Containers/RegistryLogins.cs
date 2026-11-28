@@ -20,10 +20,10 @@ public static class RegistryLogins
 
     /// <summary>Why a push to a registry would find no login, saying how to make one; null where the SDK would find one. The
     /// files are read off the window's thread.</summary>
-    public static Task<string?> WhyNotAsync(string registry, CancellationToken cancel)
+    public static Task<string?> LookedInAsync(string registry, CancellationToken cancel)
     {
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return BackgroundWork.Run(() => WhyNot(registry, Environment.GetEnvironmentVariable, home, Read), cancel);
+        return BackgroundWork.Run(() => LookedIn(registry, Environment.GetEnvironmentVariable, home, Read), cancel);
     }
 
     /// <summary>Whether a registry answers an anonymous request for its API with 401, as a push's first request would.</summary>
@@ -68,9 +68,9 @@ public static class RegistryLogins
         return answer.StatusCode == HttpStatusCode.Unauthorized;
     }
 
-    /// <summary>As <see cref="WhyNotAsync"/>, in the variables and folder given, <paramref name="read"/> giving a file's text,
+    /// <summary>As <see cref="LookedInAsync"/>, in the variables and folder given, <paramref name="read"/> giving a file's text,
     /// or null for one not there or not read.</summary>
-    public static string? WhyNot(string registry, Func<string, string?> variable, string home, Func<string, string?> read)
+    public static string? LookedIn(string registry, Func<string, string?> variable, string home, Func<string, string?> read)
     {
         if (Given(variable) is not null)
         {
@@ -78,14 +78,11 @@ public static class RegistryLogins
         }
         string host = HostOf(registry);
         IReadOnlyList<string> files = ConfigFiles(variable, home);
-        return files.Any(file => read(file) is { } text && Answers(text, host)) ? null
-            : $"No docker login for {host} was found in {PathNames.Shown(files[^1], null)}: run docker login {host} in a terminal, then publish again";
+        return files.Any(file => read(file) is { } text && Answers(text, host)) ? null : PathNames.Shown(files[^1], null);
     }
 
-    /// <summary>How a push to a registry logs in, as Publish says it.</summary>
-    public static string With(string registry) => Given(Environment.GetEnvironmentVariable) is { } pair
-        ? $"with the login {pair.User} and {pair.Password} give"
-        : $"with docker's login for {HostOf(registry)}, if it asks for one (docker login)";
+    /// <summary>The variables a push takes its login from, as Publish names them; null where it takes docker's own login.</summary>
+    public static (string User, string Password)? GivenLogin() => Given(Environment.GetEnvironmentVariable);
 
     /// <summary>The first pair of variables a push reads a login from whose name and password are both set, its values never
     /// looked at again.</summary>
