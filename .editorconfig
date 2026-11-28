@@ -133,9 +133,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Terminal/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/Containers/ContainerRun.cs]
-dotnet_diagnostic.PSG0012.severity = warning
-
 [src/Passenger.App/MainWindow.Clipboard.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
@@ -205,4 +202,7 @@ dotnet_diagnostic.PSG0016.severity = none
 dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/{Run/ServiceRun.cs,Containers/ContainerTools.cs,Containers/ContainerProcesses.cs}]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{Containers/**.cs,Aspire/**.cs,Profiling/**.cs}]
 dotnet_diagnostic.PSG0012.severity = warning

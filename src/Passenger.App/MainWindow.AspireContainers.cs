@@ -48,7 +48,7 @@ public partial class MainWindow
         }
         else
         {
-            Say("The Aspire container is no longer available in the current engine");
+            Say(Passenger.App.Aspire.AspireWords.ContainerGone);
         }
     }
 }

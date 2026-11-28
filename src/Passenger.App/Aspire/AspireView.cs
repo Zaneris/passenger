@@ -67,19 +67,19 @@ public sealed class AspireView : DockPanel, IDisposable
     public AspireView(AspireModel model)
     {
         this.model = model;
-        AppSelector = new ToolDropDown("No AppHost running") { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
-        AutomationProperties.SetName(AppSelector, "Aspire AppHost");
-        ToolTip.SetTip(AppSelector, "Running AppHost (every request uses its absolute project path)");
+        AppSelector = new ToolDropDown(AspireWords.NoAppHostRunning) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
+        ShownWords.Set(AppSelector, AutomationProperties.NameProperty, AspireWords.AppHostSelector);
+        ShownWords.Set(AppSelector, ToolTip.TipProperty, AspireWords.AppHostSelectorTip);
         ToolFlow bar = RunWindowFrame.Tools(AppSelector);
         // Its Refresh, then the service actions (titled once bound), then the resource's own.
-        foreach ((string action, string icon, string tip) in (ReadOnlySpan<(string, string, string)>)[
-            (AppActions.AspireDiscover, IconKeys.Search, "Discover running Aspire AppHosts"),
-            (AppActions.AspireRefresh, IconKeys.Rerun, "Refresh resources"),
-            .. RunWindows.ServiceActions.Select(service => (service.Action, service.Icon, service.Action)),
-            (AppActions.AspireCommand, IconKeys.Menu, "The chosen resource's commands"),
-            (AppActions.AspireOpenLink, IconKeys.Endpoints, "Open one of the chosen resource's addresses"),
-            (AppActions.AspireSource, IconKeys.DocumentText, "Open the chosen resource's source"),
-            (AppActions.AspireContainer, IconKeys.Containers, "Show the chosen resource's container in Containers")])
+        foreach ((string action, string icon, Words tip) in (ReadOnlySpan<(string, string, Words)>)[
+            (AppActions.AspireDiscover, IconKeys.Search, AspireWords.DiscoverTip),
+            (AppActions.AspireRefresh, IconKeys.Rerun, AspireWords.RefreshTip),
+            .. RunWindows.ServiceActions.Select(service => (service.Action, service.Icon, Words.Verbatim(service.Action))),
+            (AppActions.AspireCommand, IconKeys.Menu, AspireWords.CommandsTip),
+            (AppActions.AspireOpenLink, IconKeys.Endpoints, AspireWords.OpenLinkTip),
+            (AppActions.AspireSource, IconKeys.DocumentText, AspireWords.SourceTip),
+            (AppActions.AspireContainer, IconKeys.Containers, AspireWords.ContainerTip)])
         {
             Button button = ToolButtons.Of(action, icon, tip, Request);
             tools.Add((button, action));
@@ -94,7 +94,7 @@ public sealed class AspireView : DockPanel, IDisposable
             Classes = { StyleClasses.Tree },
         };
         RunRows.Use<AspireRow>(ResourceList, Row, row => this.model.Toggle(row), uri => Browse?.Invoke(uri), "aspireUrl");
-        AutomationProperties.SetName(ResourceList, "Aspire resources");
+        ShownWords.Set(ResourceList, AutomationProperties.NameProperty, AspireWords.ResourcesName);
         ResourceList.SelectionChanged += (_, _) =>
         {
             if (!updating && !this.model.Filling)
@@ -107,7 +107,7 @@ public sealed class AspireView : DockPanel, IDisposable
         ListMenus.Attach(ResourceList, RowMenu);
         AppSelector.SelectionChanged += (_, _) =>
         {
-            ToolTip.SetTip(AppSelector, AppSelector.SelectedItem?.ToString() ?? "Choose a running AppHost");
+            ShownWords.Set(AppSelector, ToolTip.TipProperty, AppSelector.SelectedItem?.ToString() is { } app ? Words.Verbatim(app) : AspireWords.ChooseAppHost);
             if (!updating)
             {
                 this.model.ChooseApp(AppSelector.SelectedItem as AspireApp);
@@ -286,7 +286,7 @@ public sealed class AspireView : DockPanel, IDisposable
         {
             updating = false;
         }
-        ToolTip.SetTip(AppSelector, model.SelectedApp?.ToString() ?? "Choose a running AppHost");
+        ShownWords.Set(AppSelector, ToolTip.TipProperty, model.SelectedApp?.ToString() is { } app ? Words.Verbatim(app) : AspireWords.ChooseAppHost);
     }
 
     private void ShowRows(bool reveal)
@@ -419,7 +419,7 @@ public sealed class AspireView : DockPanel, IDisposable
         {
             string? whyNot = (model.Executing ? Refusals.CommandRunning
                 : !command.Enabled ? Refusals.CommandDisabled
-                : command.HasArguments && model.ArgumentCommand is null ? "This command needs an argument form. Use the Aspire CLI; Passenger will not send incomplete arguments."
+                : command.HasArguments && model.ArgumentCommand is null ? AspireWords.CommandNeedsArguments
                 : null)?.Shown;
             MenuItem item = ListMenus.Item(command.DisplayName, () => model.AskCommand(selected, command.Name, () => requestAction?.Invoke(AppActions.AspireCommand)), whyNot);
             if (whyNot is null)
@@ -473,7 +473,7 @@ public sealed class AspireView : DockPanel, IDisposable
             StopConsole();
             consoleLive = true;
             Console.Clear();
-            consoleStatus.Text = "Live · retained output is bounded";
+            ShownWords.Set(consoleStatus, TextBlock.TextProperty, AspireWords.LiveBounded);
         }
         HashSet<string> named = shown.Select(resource => resource.Name).ToHashSet(StringComparer.Ordinal);
         foreach ((string name, (string generation, CancellationTokenSource cancel)) in consoleStreams.ToArray())
@@ -565,7 +565,7 @@ public sealed class AspireView : DockPanel, IDisposable
     {
         if (disposed || model.IsDisposed || !model.IsDisplayed || model.ShownPage != StatsTab || model.Selection is not { } selected)
         {
-            Metrics.Show(null, null, model.ShownPage == StatsTab && model.Items.Count > 0 ? "Choose a resource to chart its metrics" : null);
+            Metrics.Show(null, null, model.ShownPage == StatsTab && model.Items.Count > 0 ? AspireWords.ChooseToChart : null);
             return;
         }
         AspireResource resource = selected.Resource;

@@ -232,4 +232,148 @@
     <value>{service} did not start under the profiler within {within} of its AppHost asking for it</value>
     <comment>An AppHost's service the profiler waited for that did not start in time; {within} is the wait (2 minutes).</comment>
   </data>
+  <data name="GraphNodeTip" xml:space="preserve">
+    <value>{name}: {state}. Choose its row</value>
+    <comment>The tip of a resource's box in the Aspire window's graph: its name and state (Running), then what a click does.</comment>
+  </data>
+  <data name="GraphNodeTipUnknown" xml:space="preserve">
+    <value>{name}: unknown state. Choose its row</value>
+    <comment>The tip of a resource's box in the Aspire window's graph whose state the AppHost has not said.</comment>
+  </data>
+  <data name="TerminalUnsupported" xml:space="preserve">
+    <value>Terminal interactions are not supported in Passenger. Use the Aspire dashboard to open this terminal.</value>
+    <comment>An AppHost's interaction that asks for a terminal, which Passenger does not open.</comment>
+  </data>
+  <data name="OpenLink" xml:space="preserve">
+    <value>Open link</value>
+    <comment>The button of an AppHost's notification with a link that names no words of its own.</comment>
+  </data>
+  <data name="ChooseFile" xml:space="preserve">
+    <value>Choose file…</value>
+    <comment>The button of an AppHost's prompt that asks for a file.</comment>
+  </data>
+  <data name="ReplaceUploadedFile" xml:space="preserve">
+    <value>Replace uploaded file…</value>
+    <comment>The button of an AppHost's prompt for a file, once one was uploaded.</comment>
+  </data>
+  <data name="LoadingOptions" xml:space="preserve">
+    <value>Loading options…</value>
+    <comment>Under an AppHost prompt's input while its choices load.</comment>
+  </data>
+  <data name="FilesUploaded" xml:space="preserve">
+    <value>{count, plural, one {{count, number} file uploaded} other {{count, number} files uploaded}}</value>
+    <comment>The button of an AppHost's prompt for files, once they were uploaded.</comment>
+  </data>
+  <data name="InteractionFailed" xml:space="preserve">
+    <value>The AppHost interaction request failed.</value>
+    <comment>An AppHost's interaction whose answer could not be sent.</comment>
+  </data>
+  <data name="AddOrchestrationTitle" xml:space="preserve">
+    <value>Add Aspire Orchestration</value>
+    <comment>The title of the dialog that adds an AppHost and ServiceDefaults to a solution's services.</comment>
+  </data>
+  <data name="NewProject" xml:space="preserve">
+    <value>New {name}</value>
+    <comment>A choice of the Add Aspire Orchestration dialog: make a new project of that name (Shop.AppHost).</comment>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+    <comment>The Add Aspire Orchestration dialog's button.</comment>
+  </data>
+  <data name="InstallTemplates" xml:space="preserve">
+    <value>Install Aspire templates…</value>
+    <comment>The Add Aspire Orchestration dialog's button that installs Aspire's project templates.</comment>
+  </data>
+  <data name="AppHostLabel" xml:space="preserve">
+    <value>AppHost</value>
+    <comment>The Add Aspire Orchestration dialog's label for the AppHost project to use or make.</comment>
+  </data>
+  <data name="ServiceDefaultsLabel" xml:space="preserve">
+    <value>ServiceDefaults</value>
+    <comment>The Add Aspire Orchestration dialog's label for the ServiceDefaults project to use or make.</comment>
+  </data>
+  <data name="ServiceProjects" xml:space="preserve">
+    <value>Service projects</value>
+    <comment>The Add Aspire Orchestration dialog's label over the projects to orchestrate.</comment>
+  </data>
+  <data name="NoServiceProjects" xml:space="preserve">
+    <value>No C# project runs as a service: test projects and AppHosts are not services</value>
+    <comment>The Add Aspire Orchestration dialog with no project to orchestrate.</comment>
+  </data>
+  <data name="ProfileServiceTitle" xml:space="preserve">
+    <value>Profile Aspire Service</value>
+    <comment>The title of the dialog that chooses an AppHost's service to profile.</comment>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Profile</value>
+    <comment>The Profile Aspire Service dialog's button.</comment>
+  </data>
+  <data name="ChooseRunningService" xml:space="preserve">
+    <value>Choose a running .NET service</value>
+    <comment>The Profile Aspire Service dialog's heading.</comment>
+  </data>
+  <data name="NoAppHostRunning" xml:space="preserve">
+    <value>No AppHost running</value>
+    <comment>The Aspire window's AppHost drop-down with no AppHost running.</comment>
+  </data>
+  <data name="AppHostSelector" xml:space="preserve">
+    <value>Aspire AppHost</value>
+    <comment>The accessible name of the Aspire window's AppHost drop-down.</comment>
+  </data>
+  <data name="AppHostSelectorTip" xml:space="preserve">
+    <value>Running AppHost (every request uses its absolute project path)</value>
+    <comment>The tip of the Aspire window's AppHost drop-down.</comment>
+  </data>
+  <data name="DiscoverTip" xml:space="preserve">
+    <value>Discover running Aspire AppHosts</value>
+    <comment>The Aspire window's tool button that looks for running AppHosts.</comment>
+  </data>
+  <data name="RefreshTip" xml:space="preserve">
+    <value>Refresh resources</value>
+    <comment>The Aspire window's tool button that reads the resources again.</comment>
+  </data>
+  <data name="CommandsTip" xml:space="preserve">
+    <value>The chosen resource's commands</value>
+    <comment>The Aspire window's tool button that opens the chosen resource's commands.</comment>
+  </data>
+  <data name="OpenLinkTip" xml:space="preserve">
+    <value>Open one of the chosen resource's addresses</value>
+    <comment>The Aspire window's tool button that opens an address of the chosen resource.</comment>
+  </data>
+  <data name="SourceTip" xml:space="preserve">
+    <value>Open the chosen resource's source</value>
+    <comment>The Aspire window's tool button that opens the chosen resource's source.</comment>
+  </data>
+  <data name="ContainerTip" xml:space="preserve">
+    <value>Show the chosen resource's container in Containers</value>
+    <comment>The Aspire window's tool button that shows the chosen resource's container.</comment>
+  </data>
+  <data name="ResourcesName" xml:space="preserve">
+    <value>Aspire resources</value>
+    <comment>The accessible name of the Aspire window's list of resources.</comment>
+  </data>
+  <data name="ChooseAppHost" xml:space="preserve">
+    <value>Choose a running AppHost</value>
+    <comment>The tip of the Aspire window's AppHost drop-down while none is chosen.</comment>
+  </data>
+  <data name="CommandNeedsArguments" xml:space="preserve">
+    <value>This command needs an argument form. Use the Aspire CLI; Passenger will not send incomplete arguments.</value>
+    <comment>Why a resource's command that asks for arguments is greyed in the Aspire window's menu.</comment>
+  </data>
+  <data name="LiveBounded" xml:space="preserve">
+    <value>Live · retained output is bounded</value>
+    <comment>The Aspire window's console status while it follows a resource's output live.</comment>
+  </data>
+  <data name="ChooseToChart" xml:space="preserve">
+    <value>Choose a resource to chart its metrics</value>
+    <comment>The Aspire window's Stats tab with no resource chosen.</comment>
+  </data>
+  <data name="ContainerGone" xml:space="preserve">
+    <value>The Aspire container is no longer available in the current engine</value>
+    <comment>Show in Containers for an Aspire resource whose container the engine no longer has.</comment>
+  </data>
+  <data name="NothingToDeploy" xml:space="preserve">
+    <value>its code adds nothing to deploy to (AddDockerComposeEnvironment, an Azure environment or AddKubernetesEnvironment adds one)</value>
+    <comment>Why an AppHost offers no deploy step.</comment>
+  </data>
 </root>

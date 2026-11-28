@@ -65,12 +65,12 @@ public static partial class ComposeFixes
         }
         if (references.FirstOrDefault(r => r.Under == "depends_on") is { } depended && Remove(read, text, depended) is { } removal)
         {
-            fixes.Add(new EditorFix($"Remove {fault.Name} from depends_on", $"the file has no service {fault.Name}", removal, string.Empty));
+            fixes.Add(new EditorFix(ContainerWords.RemoveFromDependsOn(fault.Name), ContainerWords.NoServiceNamed(fault.Name), removal, string.Empty));
         }
         ComposeReference first = references[0];
         foreach (string near in Near(read, fault))
         {
-            fixes.Add(new EditorFix($"Change to {near}", $"a {fault.Kind} the file declares", first.Name, near));
+            fixes.Add(new EditorFix(ContainerWords.ChangeTo(near), ContainerWords.DeclaredKind(fault.Kind), first.Name, near));
         }
         return [.. fixes.Select(f => f with { Again = now => For(now, fault).FirstOrDefault(again => again.Title.Equals(f.Title)) })];
     }

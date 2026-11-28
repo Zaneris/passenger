@@ -124,4 +124,128 @@
     <value>Copying Passenger's container tools into {container}</value>
     <comment>The stage of copying Passenger's container tools into a container to debug or profile its program.</comment>
   </data>
+  <data name="RemoveFromDependsOn" xml:space="preserve">
+    <value>Remove {name} from depends_on</value>
+    <comment>A compose file's fix: remove a service its depends_on names but the file does not declare.</comment>
+  </data>
+  <data name="NoServiceNamed" xml:space="preserve">
+    <value>the file has no service {name}</value>
+    <comment>Why the fix RemoveFromDependsOn is offered.</comment>
+  </data>
+  <data name="ChangeTo" xml:space="preserve">
+    <value>Change to {name}</value>
+    <comment>A compose file's fix: change a name the file does not declare to a near one it does.</comment>
+  </data>
+  <data name="DeclaredKind" xml:space="preserve">
+    <value>{kind, select, service {a service the file declares} network {a network the file declares} volume {a volume the file declares} secret {a secret the file declares} config {a config the file declares} other {a {kind} the file declares}}</value>
+    <comment>Why the fix ChangeTo is offered: the name it changes to is one of the file's ({kind}: service, network, volume, secret, config).</comment>
+  </data>
+  <data name="PodmanNoBuildKit" xml:space="preserve">
+    <value>Dockerfiles are not checked with BuildKit: Podman has none (it builds with Buildah), and Passenger starts no BuildKit container for its checks</value>
+    <comment>Said where a Dockerfile's problems are, with Podman as the container engine.</comment>
+  </data>
+  <data name="ListingRoot" xml:space="preserve">
+    <value>Listing /…</value>
+    <comment>The Containers window's Files tab while it lists a container's top folder.</comment>
+  </data>
+  <data name="FolderEmpty" xml:space="preserve">
+    <value>The folder is empty</value>
+    <comment>The Containers window's Files tab where a container's folder holds nothing.</comment>
+  </data>
+  <data name="Timestamps" xml:space="preserve">
+    <value>Timestamps</value>
+    <comment>The Containers window's Log tab's toggle that shows each line's time.</comment>
+  </data>
+  <data name="WaitingForReading" xml:space="preserve">
+    <value>Waiting for the engine's first reading…</value>
+    <comment>The Containers window's Stats tab before the engine's first figures come.</comment>
+  </data>
+  <data name="ReadingEngine" xml:space="preserve">
+    <value>Reading what the engine holds…</value>
+    <comment>The Containers window while it first reads the engine.</comment>
+  </data>
+  <data name="ChooseToSeeLog" xml:space="preserve">
+    <value>Choose a container or a Compose project to see its log and stats</value>
+    <comment>The Containers window's pane with nothing chosen.</comment>
+  </data>
+  <data name="EngineHoldsNothing" xml:space="preserve">
+    <value>The engine holds no containers, images, volumes or networks</value>
+    <comment>The Containers window where the engine holds nothing.</comment>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>A container command stopped before it ended, said after its words (docker stop web failed: Stopped).</comment>
+  </data>
+  <data name="CommandDone" xml:space="preserve">
+    <value>{command}: done</value>
+    <comment>A container command that succeeded, by its words (docker stop web).</comment>
+  </data>
+  <data name="CommandFailed" xml:space="preserve">
+    <value>{command} failed: {why}</value>
+    <comment>A container command that failed, by its words, and why.</comment>
+  </data>
+  <data name="NotStartedTip" xml:space="preserve">
+    <value>Not started: {why}; {startsIt}</value>
+    <comment>The tip of a service its run left unstarted in the Containers window: why, and what starts it.</comment>
+  </data>
+  <data name="UseImage" xml:space="preserve">
+    <value>Use {image}</value>
+    <comment>A Dockerfile's fix: use the base image Docker Scout recommends.</comment>
+  </data>
+  <data name="ScoutRecommends" xml:space="preserve">
+    <value>The base image Docker Scout recommends in place of {image}</value>
+    <comment>Why the fix UseImage is offered.</comment>
+  </data>
+  <data name="NotMadeTitle" xml:space="preserve">
+    <value>{count, plural, one {A container Passenger did not make for this folder} other {Containers Passenger did not make for this folder}}</value>
+    <comment>The title of the question before a run replaces containers of its Compose project Passenger did not make.</comment>
+  </data>
+  <data name="WouldReplace" xml:space="preserve">
+    <value>{count, plural, one {{configuration} would replace {containers} of the Compose project {project}: Compose makes it again with Passenger's settings for this run.} other {{configuration} would replace {containers} of the Compose project {project}: Compose makes them again with Passenger's settings for this run.}}</value>
+    <comment>The question's first paragraph: {containers} lists the containers, {count} how many.</comment>
+  </data>
+  <data name="ReplaceThenRun" xml:space="preserve">
+    <value>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</value>
+    <comment>The question's second paragraph, on what each answer does.</comment>
+  </data>
+  <data name="NothingAtAllChosen" xml:space="preserve">
+    <value>No container, project, image, volume or network is chosen in the Containers window</value>
+    <comment>A container action refused: nothing is chosen.</comment>
+  </data>
+  <data name="ComposeFilesElsewhere" xml:space="preserve">
+    <value>{project}'s compose files are not on this computer</value>
+    <comment>Pull refused for a Compose project whose files are not here.</comment>
+  </data>
+  <data name="NamelessImage" xml:space="preserve">
+    <value>An image with no name has nothing to pull</value>
+    <comment>Pull refused for an image with no name.</comment>
+  </data>
+  <data name="KindCannot" xml:space="preserve">
+    <value>A {kind} cannot {action}</value>
+    <comment>A container action refused for what is chosen; {kind} is the engine's (image, volume, network), {action} the engine's command (start, stop, pause).</comment>
+  </data>
+  <data name="Doing" xml:space="preserve">
+    <value>{action, select, start {Starting {name}…} stop {Stopping {name}…} restart {Restarting {name}…} pause {Pausing {name}…} unpause {Unpausing {name}…} remove {Removing {name}…} pull {Pulling {name}…} other {{action} {name}…}}</value>
+    <comment>A container action's stage while it runs; {name} is the container, the project or (pull) the image.</comment>
+  </data>
+  <data name="PruneWhat" xml:space="preserve">
+    <value>{kind, select, image {every dangling image} volume {every volume no container uses} network {every network no container uses} other {every stopped container}}</value>
+    <comment>What a prune removes, said in PruneAsks.</comment>
+  </data>
+  <data name="NoDockerfileAdds" xml:space="preserve">
+    <value>no Dockerfile: Docker Support adds one</value>
+    <comment>A project in the Add Docker Support dialog that has no Dockerfile yet.</comment>
+  </data>
+  <data name="ImageFor" xml:space="preserve">
+    <value>{image}, for {projects}</value>
+    <comment>A backing service in the Add Docker Support dialog: its image and the projects that use it.</comment>
+  </data>
+  <data name="PuttingBack" xml:space="preserve">
+    <value>Putting {name} back: copying it from another disk…</value>
+    <comment>Undo of setting up container files where the folder is on another disk than the Trash.</comment>
+  </data>
+  <data name="SettingAside" xml:space="preserve">
+    <value>Setting {name} aside: copying it to another disk…</value>
+    <comment>Setting a folder aside where it is on another disk than the Trash.</comment>
+  </data>
 </root>

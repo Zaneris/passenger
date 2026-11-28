@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.App.Aspire;
@@ -13,7 +15,7 @@ public sealed class AspireOrchestrationDialog : IdeWindow
     public AspireOrchestrationDialog(string solutionName, IReadOnlyList<ProjectModel> projects)
     {
         FormRows.Scope(this);
-        Title = "Add Aspire Orchestration";
+        ShownWords.Set(this, TitleProperty, AspireWords.AddOrchestrationTitle);
         Width = DialogWidths.Form;
         Height = 480;
         MinWidth = 380;
@@ -28,17 +30,17 @@ public sealed class AspireOrchestrationDialog : IdeWindow
             .OrderByDescending(p => p.Name.EndsWith("ServiceDefaults", StringComparison.OrdinalIgnoreCase)).ThenBy(p => p.Name)];
         AppHost = new FormDropDown
         {
-            ItemsSource = hosts.Select(p => p?.Name ?? $"New {solutionName}.AppHost").ToList(),
+            ItemsSource = hosts.Select(p => p?.Name ?? AspireWords.NewProject(Words.Verbatim($"{solutionName}.AppHost")).Shown).ToList(),
             SelectedIndex = 0,
         };
         ServiceDefaults = new FormDropDown
         {
-            ItemsSource = defaults.Select(p => p?.Name ?? $"New {solutionName}.ServiceDefaults").ToList(),
+            ItemsSource = defaults.Select(p => p?.Name ?? AspireWords.NewProject(Words.Verbatim($"{solutionName}.ServiceDefaults")).Shown).ToList(),
             SelectedIndex = 0,
         };
-        Add = DialogFooter.Default("Add");
+        Add = DialogFooter.Default(AspireWords.Add);
         Add.IsEnabled = false;
-        InstallTemplates = new Button { Content = "Install Aspire templates…" };
+        InstallTemplates = new Button { [ShownWords.ContentProperty] = AspireWords.InstallTemplates };
         Problem = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         foreach (CheckChoice choice in choices)
         {
@@ -54,8 +56,8 @@ public sealed class AspireOrchestrationDialog : IdeWindow
             Margin = new Thickness(0, FormRows.Between, 0, 0),
             Children =
             {
-                FormRows.Of("AppHost", AppHost),
-                FormRows.Of("ServiceDefaults", ServiceDefaults),
+                FormRows.Of(AspireWords.AppHostLabel, AppHost),
+                FormRows.Of(AspireWords.ServiceDefaultsLabel, ServiceDefaults),
                 FormRows.Of(null, InstallTemplates),
             },
         };
@@ -68,11 +70,11 @@ public sealed class AspireOrchestrationDialog : IdeWindow
         Content = DialogFooter.Page(new DockPanel
         {
             [DialogFooter.InsetProperty] = true,
-            Children = { options, FormRows.Of("Service projects", rows, top: true) },
+            Children = { options, FormRows.Of(AspireWords.ServiceProjects, rows, top: true) },
         }, DialogFooter.OkCancel(Add, () => Close(null)));
         if (choices.Count == 0)
         {
-            Problem.Text = "No C# project runs as a service: test projects and AppHosts are not services";
+            ShownWords.Set(Problem, TextBlock.TextProperty, AspireWords.NoServiceProjects);
         }
     }
 

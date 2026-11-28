@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Containers;
 
@@ -71,7 +72,7 @@ public sealed class ContainerFilesPane : DockPanel
         open.Add("/");
         list.ItemsSource = null;
         said.IsVisible = next is not null;
-        said.Text = "Listing /…";
+        ShownWords.Set(said, TextBlock.TextProperty, ContainerWords.ListingRoot);
         if (next is not null)
         {
             IdeErrors.Observe(ListAsync("/"));
@@ -161,7 +162,7 @@ public sealed class ContainerFilesPane : DockPanel
         list.ItemsSource = rows;
         list.SelectedItem = chosen is ContainerFile was ? rows.FirstOrDefault(r => r.Path == was.Path) : null;
         said.IsVisible = rows.Count == 0;
-        said.Text = "The folder is empty";
+        ShownWords.Set(said, TextBlock.TextProperty, ContainerWords.FolderEmpty);
 
         void Add(string folder)
         {

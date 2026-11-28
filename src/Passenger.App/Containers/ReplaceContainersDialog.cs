@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Passenger.Core;
 
 namespace Passenger.App.Containers;
 
@@ -16,13 +17,10 @@ public sealed class ReplaceContainersDialog : IdeWindow
         CancelButton = DialogFooter.Cancel(() => Close(false));
         ReplaceButton.Click += (_, _) => Close(true);
 
-        bool one = containers.Count == 1;
-        DialogFooter.Question(this, one ? "A container Passenger did not make for this folder" : "Containers Passenger did not make for this folder",
+        DialogFooter.Question(this, ContainerWords.NotMadeTitle(containers.Count),
         [
-            DialogFooter.Paragraph($"{configuration} would replace {string.Join(", ", containers)} of the Compose project {project}: Compose makes "
-                + $"{(one ? "it" : "them")} again with Passenger's settings for this run."),
-            DialogFooter.Paragraph($"Replace Them runs it, and {(one ? "the container is" : "the containers are")} then the run's: Stop removes "
-                + $"{(one ? "it" : "them")}. Cancel runs nothing and leaves {(one ? "it" : "them")} as {(one ? "it is" : "they are")}."),
+            DialogFooter.Paragraph(ContainerWords.WouldReplace(containers.Count, configuration, Plural.Listed(Words.Names(containers)), project)),
+            DialogFooter.Paragraph(ContainerWords.ReplaceThenRun(containers.Count)),
         ], DialogFooter.Answers(ReplaceButton, CancelButton));
     }
 

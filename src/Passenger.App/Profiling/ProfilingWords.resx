@@ -196,4 +196,293 @@
     <value>{run} started no .NET service to profile</value>
     <comment>Why a container run configuration's Profile recorded nothing: it started no .NET service.</comment>
   </data>
+  <data name="FlameTip" xml:space="preserve">
+    <value>{name}
+{total} ms ({share}), {own} ms in itself</value>
+    <comment>The tip of a flame graph's bar: the method, then its time in all and its share of the run, and its own time.</comment>
+  </data>
+  <data name="ControlColumn" xml:space="preserve">
+    <value>Control</value>
+    <comment>The Frames table's column of controls laid out.</comment>
+  </data>
+  <data name="OwnTimeColumn" xml:space="preserve">
+    <value>Own time</value>
+    <comment>A profiler table's column of time spent in the row itself.</comment>
+  </data>
+  <data name="MeasuresColumn" xml:space="preserve">
+    <value>Measures</value>
+    <comment>The Frames table's column counting a control's measures.</comment>
+  </data>
+  <data name="MeasureTimeColumn" xml:space="preserve">
+    <value>Measure time</value>
+    <comment>The Frames table's column of time in a control's measures.</comment>
+  </data>
+  <data name="ArrangesColumn" xml:space="preserve">
+    <value>Arranges</value>
+    <comment>The Frames table's column counting a control's arranges.</comment>
+  </data>
+  <data name="ArrangeTimeColumn" xml:space="preserve">
+    <value>Arrange time</value>
+    <comment>The Frames table's column of time in a control's arranges.</comment>
+  </data>
+  <data name="FrameLinkTip" xml:space="preserve">
+    <value>The call tree of the frame alone, both languages together, its costliest function chosen</value>
+    <comment>The tip of the Godot frames view's link to a frame's calls.</comment>
+  </data>
+  <data name="FunctionColumn" xml:space="preserve">
+    <value>Function</value>
+    <comment>The Godot frames table's column of functions.</comment>
+  </data>
+  <data name="TimeInAllColumn" xml:space="preserve">
+    <value>Time in all</value>
+    <comment>The Godot frames table's column of time in a function and what it calls.</comment>
+  </data>
+  <data name="CallsColumn" xml:space="preserve">
+    <value>Calls</value>
+    <comment>The Godot frames table's column counting calls.</comment>
+  </data>
+  <data name="InGodotApiColumn" xml:space="preserve">
+    <value>In Godot's API</value>
+    <comment>The Godot frames table's column of time spent in Godot's own API.</comment>
+  </data>
+  <data name="OpenFrameCalls" xml:space="preserve">
+    <value>Open frame {frame}'s calls in the call tree</value>
+    <comment>The Godot frames view's link to the chosen frame's calls.</comment>
+  </data>
+  <data name="OpenSlowestFrameCalls" xml:space="preserve">
+    <value>Open the slowest frame's calls in the call tree (frame {frame}, {ms} ms)</value>
+    <comment>The Godot frames view's link to the slowest frame's calls, with none chosen.</comment>
+  </data>
+  <data name="RemoveSnapshot" xml:space="preserve">
+    <value>Remove Snapshot</value>
+    <comment>The menu item that removes a memory snapshot from the Memory tab's list.</comment>
+  </data>
+  <data name="TypeColumn" xml:space="preserve">
+    <value>Type</value>
+    <comment>The Memory tab's column of types.</comment>
+  </data>
+  <data name="ObjectsColumn" xml:space="preserve">
+    <value>Objects</value>
+    <comment>A Memory tab table's column counting objects.</comment>
+  </data>
+  <data name="BytesColumn" xml:space="preserve">
+    <value>Bytes</value>
+    <comment>A Memory tab table's column of objects' own sizes.</comment>
+  </data>
+  <data name="RetainedBytesColumn" xml:space="preserve">
+    <value>Retained bytes</value>
+    <comment>A Memory tab table's column of what the objects keep alive.</comment>
+  </data>
+  <data name="ObjectsDeltaColumn" xml:space="preserve">
+    <value>Objects delta</value>
+    <comment>The Memory tab's comparison column of the change in a type's objects.</comment>
+  </data>
+  <data name="BytesDeltaColumn" xml:space="preserve">
+    <value>Bytes delta</value>
+    <comment>The Memory tab's comparison column of the change in a type's bytes.</comment>
+  </data>
+  <data name="NewObjectsColumn" xml:space="preserve">
+    <value>New objects</value>
+    <comment>The Memory tab's comparison column of objects made since the older snapshot.</comment>
+  </data>
+  <data name="NewBytesColumn" xml:space="preserve">
+    <value>New bytes</value>
+    <comment>The Memory tab's comparison column of the new objects' bytes.</comment>
+  </data>
+  <data name="DeadObjectsColumn" xml:space="preserve">
+    <value>Dead objects</value>
+    <comment>The Memory tab's comparison column of objects collected since the older snapshot.</comment>
+  </data>
+  <data name="DeadBytesColumn" xml:space="preserve">
+    <value>Dead bytes</value>
+    <comment>The Memory tab's comparison column of the dead objects' bytes.</comment>
+  </data>
+  <data name="SurvivedObjectsColumn" xml:space="preserve">
+    <value>Survived objects</value>
+    <comment>The Memory tab's comparison column of objects in both snapshots.</comment>
+  </data>
+  <data name="ObjectColumn" xml:space="preserve">
+    <value>Object</value>
+    <comment>The Memory tab's column of objects.</comment>
+  </data>
+  <data name="PathColumn" xml:space="preserve">
+    <value>Path</value>
+    <comment>The Memory tab's column of the paths that keep objects alive.</comment>
+  </data>
+  <data name="KeyPathColumn" xml:space="preserve">
+    <value>Key retention path</value>
+    <comment>The Memory tab's column of the paths that keep most of a set of objects alive.</comment>
+  </data>
+  <data name="GetMemorySnapshotFirst" xml:space="preserve">
+    <value>Get Memory Snapshot while a program is profiled to see what its heap holds</value>
+    <comment>The Memory tab with no snapshot.</comment>
+  </data>
+  <data name="SnapshotSummary" xml:space="preserve">
+    <value>{objects} objects, {bytes} live, in {types} types; taken at {time} in {took} ({phases})</value>
+    <comment>A memory snapshot's summary: how many objects, their size, how many types, when it was taken (14:02:11), how long it took and its phases.</comment>
+  </data>
+  <data name="SnapshotGone" xml:space="preserve">
+    <value>{gone}: its types are listed, its objects no longer open</value>
+    <comment>After a memory snapshot's summary where its heap is no longer kept: {gone} says why.</comment>
+  </data>
+  <data name="CompareWith" xml:space="preserve">
+    <value>Compare with…</value>
+    <comment>The Memory tab's button that compares a snapshot with another of the run.</comment>
+  </data>
+  <data name="CompareTip" xml:space="preserve">
+    <value>Compare this snapshot with another of the run: its new, dead and survived objects</value>
+    <comment>The tip of the Memory tab's Compare with… button.</comment>
+  </data>
+  <data name="ComparisonSummary" xml:space="preserve">
+    <value>{new} new, {dead} dead and {survived} survived objects from {older} to {newer}</value>
+    <comment>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</comment>
+  </data>
+  <data name="ComparisonInexact" xml:space="preserve">
+    <value>{inexact}: some objects may show as dead and new though they survived.</value>
+    <comment>After a comparison's summary where objects could not be matched exactly: {inexact} says why.</comment>
+  </data>
+  <data name="OpenNewObjects" xml:space="preserve">
+    <value>Open New Objects</value>
+    <comment>The Memory tab's button that lists a comparison's new objects.</comment>
+  </data>
+  <data name="OpenDeadObjects" xml:space="preserve">
+    <value>Open Dead Objects</value>
+    <comment>The Memory tab's button that lists a comparison's dead objects.</comment>
+  </data>
+  <data name="OpenSurvivedObjects" xml:space="preserve">
+    <value>Open Survived Objects</value>
+    <comment>The Memory tab's button that lists a comparison's survived objects.</comment>
+  </data>
+  <data name="SetSummary" xml:space="preserve">
+    <value>{count, plural, one {{count, number} object, {bytes}, retained {retained}, in {snapshot}} other {{count, number} objects, {bytes}, retained {retained}, in {snapshot}}}</value>
+    <comment>A set of objects opened in the Memory tab: how many, their bytes, what they retain, and the snapshot.</comment>
+  </data>
+  <data name="SnapshotRow" xml:space="preserve">
+    <value>{time} · {objects} objects · {bytes}</value>
+    <comment>A memory snapshot's line in the Memory tab's list, under its name.</comment>
+  </data>
+  <data name="ProfilePlaceholder" xml:space="preserve">
+    <value>The chosen configuration runs under the profiler; Get Snapshot shows where its time went</value>
+    <comment>The Profiler window before anything is profiled.</comment>
+  </data>
+  <data name="ProfileOffer" xml:space="preserve">
+    <value>Profile</value>
+    <comment>The Profiler window's offer to profile the chosen configuration.</comment>
+  </data>
+  <data name="GetSnapshot" xml:space="preserve">
+    <value>Get Snapshot</value>
+    <comment>The Profiler window's button that ends the recording and shows its snapshot.</comment>
+  </data>
+  <data name="Kill" xml:space="preserve">
+    <value>Kill</value>
+    <comment>The Profiler window's button that ends the profiled program.</comment>
+  </data>
+  <data name="CallTreeTab" xml:space="preserve">
+    <value>Call Tree</value>
+    <comment>A Profiler window's tab.</comment>
+  </data>
+  <data name="HotSpotsTab" xml:space="preserve">
+    <value>Hot Spots</value>
+    <comment>A Profiler window's tab.</comment>
+  </data>
+  <data name="FlameGraphTab" xml:space="preserve">
+    <value>Flame Graph</value>
+    <comment>A Profiler window's tab.</comment>
+  </data>
+  <data name="FramesTab" xml:space="preserve">
+    <value>Frames</value>
+    <comment>A Profiler window's tab.</comment>
+  </data>
+  <data name="AllocationsTab" xml:space="preserve">
+    <value>Allocations</value>
+    <comment>A Profiler window's tab.</comment>
+  </data>
+  <data name="GcTab" xml:space="preserve">
+    <value>GC</value>
+    <comment>A Profiler window's tab, of garbage collections.</comment>
+  </data>
+  <data name="MemoryTab" xml:space="preserve">
+    <value>Memory</value>
+    <comment>A Profiler window's tab.</comment>
+  </data>
+  <data name="SnapshotsTab" xml:space="preserve">
+    <value>Snapshots</value>
+    <comment>A Profiler window's tab.</comment>
+  </data>
+  <data name="OpenSnapshot" xml:space="preserve">
+    <value>Open Snapshot</value>
+    <comment>The Profiler window's tool button that opens a kept snapshot.</comment>
+  </data>
+  <data name="GetMemorySnapshot" xml:space="preserve">
+    <value>Get Memory Snapshot</value>
+    <comment>The Profiler window's button that takes a memory snapshot of the profiled program.</comment>
+  </data>
+  <data name="ProfilingFor" xml:space="preserve">
+    <value>Profiling {name}: {elapsed}</value>
+    <comment>The Profiler window's status while a program is profiled, and for how long so far.</comment>
+  </data>
+  <data name="NoSnapshotsKept" xml:space="preserve">
+    <value>No snapshots yet. Each run's is kept in {folder}, the newest {kept, number}.</value>
+    <comment>The Profiler window's Snapshots tab with none kept.</comment>
+  </data>
+  <data name="SnapshotsKept" xml:space="preserve">
+    <value>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go.}}</value>
+    <comment>The Profiler window's Snapshots tab: how many are kept and where.</comment>
+  </data>
+  <data name="StartingUnder" xml:space="preserve">
+    <value>Starting {name} under the profiler…</value>
+    <comment>The Profiler window's status while a program starts.</comment>
+  </data>
+  <data name="ProfilingUntilSnapshot" xml:space="preserve">
+    <value>Profiling {name}. Get Snapshot when it has done what is to be measured.</value>
+    <comment>The Profiler window's middle while a program is profiled.</comment>
+  </data>
+  <data name="ReadingStretch" xml:space="preserve">
+    <value>{snapshot}: reading {from} to {to} ms…</value>
+    <comment>The Profiler window's status while a stretch of a snapshot is read.</comment>
+  </data>
+  <data name="FramesAloneSummary" xml:space="preserve">
+    <value>{snapshot}: {duration}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}} as Godot's profiler measured them; no samples, as a game of GDScript alone runs no .NET code</value>
+    <comment>The Profiler window's status over a Godot game's snapshot of frames alone.</comment>
+  </data>
+  <data name="SnapshotRunSummary" xml:space="preserve">
+    <value>{snapshot}: {duration}, {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}, {samples} samples{cut, select, cut {, its trace cut short} other {}}</value>
+    <comment>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</comment>
+  </data>
+  <data name="StretchSummary" xml:space="preserve">
+    <value>{snapshot}: {from} to {to} ms of {whole}, {samples} samples</value>
+    <comment>The Profiler window's status over a stretch of a run's snapshot.</comment>
+  </data>
+  <data name="NoCollections" xml:space="preserve">
+    <value>No garbage collections ran</value>
+    <comment>The Profiler window's GC tab where none ran.</comment>
+  </data>
+  <data name="CollectionsSummary" xml:space="preserve">
+    <value>{count} collections ({generations}), the program paused {paused} ms in all, {longest} ms at the longest</value>
+    <comment>The Profiler window's GC tab: how many collections, how many of each generation, and the pauses.</comment>
+  </data>
+  <data name="OfGeneration" xml:space="preserve">
+    <value>{count} of generation {generation}</value>
+    <comment>How many garbage collections were of one generation, in the GC tab's summary.</comment>
+  </data>
+  <data name="CollectionNumbered" xml:space="preserve">
+    <value>#{number}  generation {generation}</value>
+    <comment>A garbage collection's row in the GC tab: its number and generation.</comment>
+  </data>
+  <data name="CollectionAt" xml:space="preserve">
+    <value>at {ms} ms</value>
+    <comment>When a garbage collection ran, in the GC tab's row.</comment>
+  </data>
+  <data name="CollectionPaused" xml:space="preserve">
+    <value>paused {ms} ms</value>
+    <comment>How long a garbage collection paused the program, in the GC tab's row.</comment>
+  </data>
+  <data name="SpotOwn" xml:space="preserve">
+    <value>{share}  {ms} ms</value>
+    <comment>A hot spot's own time: its share of the run and its milliseconds, padded to line up.</comment>
+  </data>
+  <data name="SpotTotal" xml:space="preserve">
+    <value>{ms} ms in all</value>
+    <comment>A hot spot's time with what it calls, padded to line up.</comment>
+  </data>
 </root>

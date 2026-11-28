@@ -138,8 +138,8 @@ public sealed class ContainersView : DockPanel
             new Separator(),
             Item(AppActions.ContainerRemove),
         ]);
-        empty = new EmptyState { Text = "Reading what the engine holds…" };
-        nothingChosen = new EmptyState { Text = NothingChosen };
+        empty = new EmptyState(ContainerWords.ReadingEngine);
+        nothingChosen = new EmptyState(ContainerWords.ChooseToSeeLog);
 
         tabs = RunWindowFrame.Build(this, tools, new Panel { Children = { list, empty } }, new Panel { Children = { detail, nothingChosen } }, Pages, PageAction,
             "containers", Request);
@@ -461,7 +461,7 @@ public sealed class ContainersView : DockPanel
             Snapshot = Snapshot with { Containers = [.. Snapshot.Containers.Concat(elsewhere).OrderBy(c => c.Name, StringComparer.Ordinal)] };
         }
         HasRead = true;
-        empty.Text = state.Problem ?? problem ?? "The engine holds no containers, images, volumes or networks";
+        empty.Say(state.Problem ?? (problem is null ? ContainerWords.EngineHoldsNothing : Words.Verbatim(problem)));
         Fill();
         if (revealing is { } project && Choose(r => r.Key == project))
         {
@@ -616,7 +616,6 @@ public sealed class ContainersView : DockPanel
         }
     }
 
-    private const string NothingChosen = "Choose a container or a Compose project to see its log and stats";
 
     /// <summary>How a service its run left unstarted is said, in an AppHost's words.</summary>
     public const string NotStarted = Aspire.AspireAppRun.NotStarted;
@@ -672,7 +671,7 @@ public sealed class ContainersView : DockPanel
         }
         tabs[LogTab].IsVisible = !image;
         tabs[StatsTab].IsVisible = !image;
-        nothingChosen.Text = row is { LeftUnstarted: true } ? ContainerCommands.NotStarted(row) : NothingChosen;
+        nothingChosen.Say(row is { LeftUnstarted: true } ? ContainerCommands.NotStarted(row) : ContainerWords.ChooseToSeeLog);
         TelemetrySource? telemetry = (row?.Project?.Name ?? row?.Container?.Project) is { } project ? TelemetryOf?.Invoke(project) : null;
         tabs[FilesTab].IsVisible = container;
         tabs[DetailsTab].IsVisible = detailed;
@@ -827,10 +826,10 @@ public sealed class ContainersView : DockPanel
     public async Task<Words?> ActAsync(string id, string action, ContainerRow row, IReadOnlyList<string>? given = null)
     {
         UiThread.Check();
-        (IReadOnlyList<string>? words, string? whyNot) = given is null ? ContainerCommands.For(action, row, EngineOf(row).Known) : (given, null);
+        (IReadOnlyList<string>? words, Words? whyNot) = given is null ? ContainerCommands.For(action, row, EngineOf(row).Known) : (given, null);
         if (words is null)
         {
-            return whyNot ?? $"{row.Name} cannot {action}";
+            return whyNot ?? ContainerWords.Cannot(row.Name, action);
         }
         if (parts.Work.Begin(id, ContainerCommands.Stage(action, row)) is not { } working)
         {
@@ -839,23 +838,23 @@ public sealed class ContainersView : DockPanel
         using (working)
         {
             ContainerEngine engine = EngineOf(row);
-            string? problem = await BackgroundWork.Run(async () =>
+            Words? problem = await BackgroundWork.Run(async () =>
             {
                 try
                 {
                     Core.ChildResult result = await engine.RunAsync(words, ContainerEngine.AskLimit * 15, working.Stopping);
-                    return result.Succeeded ? null : ContainerEngine.Said(result);
+                    return result.Succeeded ? null : Words.Verbatim(ContainerEngine.Said(result));
                 }
                 catch (OperationCanceledException)
                 {
-                    return "Stopped";
+                    return ContainerWords.Stopped;
                 }
                 catch (Exception failed) when (ChildFailures.Of(failed))
                 {
-                    return failed.Message;
+                    return Words.Verbatim(failed.Message);
                 }
             });
-            parts.Say(problem is null ? $"{ContainerEngine.Words(words)}: done" : $"{ContainerEngine.Words(words)} failed: {problem}");
+            parts.Say(problem is null ? ContainerWords.CommandDone(ContainerEngine.Words(words)) : ContainerWords.CommandFailed(ContainerEngine.Words(words), problem));
             if (shown)
             {
                 await RefreshAsync();
@@ -883,7 +882,7 @@ public sealed class ContainersView : DockPanel
             Expands = row.Expands,
             Expanded = row.Expanded,
             State = runs ? StateOf(containers) : RunState.None,
-            StateTip = row.LeftUnstarted ? $"{NotStarted}: {Refusals.DontStart}; {ContainerRun.StartsService}" : string.Join(", ", containers.Select(c => $"{c.Name}: {c.Status}")),
+            StateTip = row.LeftUnstarted ? ContainerWords.NotStartedTip(Refusals.DontStart, ContainerRun.StartsService).Shown : string.Join(", ", containers.Select(c => $"{c.Name}: {c.Status}")),
             Health = serves ? containers.Select(c => c.Health).FirstOrDefault(h => h is not null) : null,
             Links = serves ? [.. containers.SelectMany(c => c.Ports).Distinct().Take(3).Select(port =>
                 new RunLink(port.ToString(), containers.Any(c => c.IsRunning) ? port.LinkOn(State?.Endpoint) : null))] : [],

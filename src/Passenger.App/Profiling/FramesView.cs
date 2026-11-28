@@ -57,8 +57,8 @@ public sealed class FramesView : DockPanel
         summary = FramesTable.Muted(string.Empty);
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
         summary.TextWrapping = TextWrapping.Wrap;
-        ColumnTitles titles = ColumnTitles.OfNumbers(("Control", 0), ("Own time", NumberWidth), ("Measures", NumberWidth), ("Measure time", NumberWidth),
-            ("Arranges", NumberWidth), ("Arrange time", NumberWidth + 16));
+        ColumnTitles titles = ColumnTitles.OfNumbers((ProfilingWords.ControlColumn, 0), (ProfilingWords.OwnTimeColumn, NumberWidth), (ProfilingWords.MeasuresColumn, NumberWidth),
+            (ProfilingWords.MeasureTimeColumn, NumberWidth), (ProfilingWords.ArrangesColumn, NumberWidth), (ProfilingWords.ArrangeTimeColumn, NumberWidth + 16));
         table = FramesTable.Table(rows, () => RowOf(titles));
         TreeKeys.Attach<LayoutRow>(table, Toggle, OpenControl);
         shown = new BandOverTable(new StackPanel { Children = { legend, strip, summary } }, titles, table);

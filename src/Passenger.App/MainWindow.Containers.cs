@@ -305,7 +305,7 @@ public partial class MainWindow
     private async Task PruneAsync(ContainerRow? chosen)
     {
         ContainerEngine engine = Engine;
-        (string what, IReadOnlyList<string> words) pruning;
+        (Words what, IReadOnlyList<string> words) pruning;
         Task<bool> answer;
         using (Working? reading = BeginWork(AppActions.ContainerPrune, LaunchWords.AskingEngine))
         {

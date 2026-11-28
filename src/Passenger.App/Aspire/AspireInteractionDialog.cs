@@ -9,6 +9,7 @@ using Avalonia.Platform.Storage;
 using Grpc.Core;
 using Passenger.App.Aspire.Protocol;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Aspire;
 
@@ -122,26 +123,22 @@ public sealed class AspireInteractionDialog : IdeWindow
             Dictionary<string, InteractionInput> previous = new(inputs, StringComparer.Ordinal);
             interaction = update.Clone();
             Title = update.Title;
-            message.Text = update.Message;
-            if (update.PromptTerminal is not null)
-            {
-                message.Text = "Terminal interactions are not supported in Passenger. Use the Aspire dashboard to open this terminal.";
-            }
+            ShownWords.Set(message, TextBlock.TextProperty, update.PromptTerminal is not null ? AspireWords.TerminalUnsupported : Words.Verbatim(update.Message));
             AutomationProperties.SetName(message, message.Text);
             MessageIntent severity = update.MessageBox?.Intent ?? update.Notification?.Intent ?? MessageIntent.None;
             intent.Text = severity.ToString();
             intent.IsVisible = severity != MessageIntent.None;
             bool notificationConfirmation = update.Notification?.Intent == MessageIntent.Confirmation;
             Primary.IsCancel = update.PromptTerminal is not null;
-            Primary.Content = string.IsNullOrEmpty(update.PrimaryButtonText) ? "OK" : update.PrimaryButtonText;
+            ShownWords.Set(Primary, ContentProperty, string.IsNullOrEmpty(update.PrimaryButtonText) ? SharedWords.Ok : Words.Verbatim(update.PrimaryButtonText));
             Primary.IsVisible = (update.PromptProgress is null || !string.IsNullOrEmpty(update.PrimaryButtonText))
                 && (update.Notification is null || !string.IsNullOrEmpty(update.PrimaryButtonText) || notificationConfirmation);
-            Secondary.Content = string.IsNullOrEmpty(update.SecondaryButtonText) ? "Cancel" : update.SecondaryButtonText;
+            ShownWords.Set(Secondary, ContentProperty, string.IsNullOrEmpty(update.SecondaryButtonText) ? SharedWords.Cancel : Words.Verbatim(update.SecondaryButtonText));
             Secondary.IsVisible = update.ShowSecondaryButton && update.PromptProgress is null
                 && (update.Notification is null || !string.IsNullOrEmpty(update.SecondaryButtonText) || notificationConfirmation);
             if (update.PromptTerminal is not null)
             {
-                Primary.Content = "Close";
+                ShownWords.Set(Primary, ContentProperty, SharedWords.Close);
                 Primary.IsVisible = true;
                 Secondary.IsVisible = false;
             }
@@ -174,7 +171,7 @@ public sealed class AspireInteractionDialog : IdeWindow
             }
             if (update.Notification is { LinkUrl.Length: > 0 } notification)
             {
-                Button link = new() { Content = string.IsNullOrEmpty(notification.LinkText) ? "Open link" : notification.LinkText };
+                Button link = new() { [ShownWords.ContentProperty] = string.IsNullOrEmpty(notification.LinkText) ? AspireWords.OpenLink : Words.Verbatim(notification.LinkText) };
                 link.Click += (_, _) => IdeErrors.Observe(RunActionAsync(() =>
                 {
                     if (!Uri.TryCreate(notification.LinkUrl, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("https" or "http"))
@@ -292,7 +289,7 @@ public sealed class AspireInteractionDialog : IdeWindow
                 }
                 break;
             case InputType.File:
-                Button file = new() { Content = input.Value.Length == 0 ? "Choose file…" : "Replace uploaded file…" };
+                Button file = new() { [ShownWords.ContentProperty] = input.Value.Length == 0 ? AspireWords.ChooseFile : AspireWords.ReplaceUploadedFile };
                 file.Click += (_, _) => IdeErrors.Observe(RunActionAsync(async () =>
                 {
                     int version = inputGeneration;
@@ -322,7 +319,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         }
         if (input.Loading)
         {
-            notes.Add(FormRows.Note("Loading options…"));
+            notes.Add(FormRows.Note(AspireWords.LoadingOptions));
         }
         fields.Children.Add(FormRows.Of(input.InputType == InputType.Boolean ? null : label, control, notes));
     }
@@ -349,7 +346,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         Changed(latest, JsonSerializer.Serialize(references));
         if (controls[latest.Name] is Button currentFile)
         {
-            currentFile.Content = $"{Numbers.Said(files.Count)} file(s) uploaded";
+            ShownWords.Set(currentFile, ContentProperty, AspireWords.FilesUploaded(files.Count));
         }
     }
 
@@ -467,7 +464,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         }
         catch (RpcException)
         {
-            Problem.Text = "The AppHost interaction request failed.";
+            ShownWords.Set(Problem, TextBlock.TextProperty, AspireWords.InteractionFailed);
         }
         catch (Exception refused) when (refused is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException)
         {

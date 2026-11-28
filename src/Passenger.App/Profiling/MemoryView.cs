@@ -115,7 +115,7 @@ public sealed class MemoryView : DockPanel
         });
         ListMenus.Attach(snapshotList, () => snapshotList.SelectedItem is not SnapshotRow { Snapshot: var chosen } ? [] :
         [
-            ListMenus.Remove("Remove Snapshot", () => Remove(chosen)),
+            ListMenus.Remove(ProfilingWords.RemoveSnapshot, () => Remove(chosen)),
         ]);
         Border left = new() { [DockProperty] = Dock.Left, Width = 230, Child = snapshotList, BorderThickness = Hairlines.After };
         left.Bind(Border.BorderBrushProperty, left.GetResourceObservable(TokenKeys.Divider));
@@ -130,7 +130,8 @@ public sealed class MemoryView : DockPanel
         summary.TextWrapping = TextWrapping.Wrap;
         Border top = ToolBars.Top(new StackPanel { Children = { head, summary } });
 
-        ColumnTitles typeTable = ColumnTitles.OfNumbers(("Type", 0), ("Objects", NumberWidth), ("Bytes", NumberWidth), ("Retained bytes", NumberWidth + 16));
+        ColumnTitles typeTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.BytesColumn, NumberWidth),
+            (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         types = List(() =>
         {
             (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(3));
@@ -143,8 +144,9 @@ public sealed class MemoryView : DockPanel
         ListKeys.Act(types, new ListActs { Open = OpenType });
         typePage = Framed(typeTable.Sorting(SortTypes), types);
 
-        ColumnTitles deltaTable = ColumnTitles.OfNumbers(("Type", 0), ("Objects delta", NumberWidth), ("Bytes delta", NumberWidth), ("New objects", NumberWidth),
-            ("New bytes", NumberWidth), ("Dead objects", NumberWidth), ("Dead bytes", NumberWidth), ("Survived objects", NumberWidth + 16));
+        ColumnTitles deltaTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsDeltaColumn, NumberWidth), (ProfilingWords.BytesDeltaColumn, NumberWidth),
+            (ProfilingWords.NewObjectsColumn, NumberWidth), (ProfilingWords.NewBytesColumn, NumberWidth), (ProfilingWords.DeadObjectsColumn, NumberWidth),
+            (ProfilingWords.DeadBytesColumn, NumberWidth), (ProfilingWords.SurvivedObjectsColumn, NumberWidth + 16));
         deltas = List(() =>
         {
             (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(7));
@@ -158,7 +160,7 @@ public sealed class MemoryView : DockPanel
         ListKeys.Act(deltas, new ListActs { Open = () => OpenDelta(Kind.New) });
         deltaPage = Framed(deltaTable.Sorting(SortDeltas), deltas);
 
-        ColumnTitles objectTable = ColumnTitles.OfNumbers(("Object", 0), ("Bytes", NumberWidth), ("Retained bytes", NumberWidth + 16));
+        ColumnTitles objectTable = ColumnTitles.OfNumbers((ProfilingWords.ObjectColumn, 0), (ProfilingWords.BytesColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         objects = List(() =>
         {
             Avalonia.Controls.Documents.Run type = new();
@@ -171,7 +173,7 @@ public sealed class MemoryView : DockPanel
             return objectTable.Row([name, .. numbers]).Showing<HeapObject>(item =>
             {
                 type.Text = item.Type;
-                address.Text = $"  0x{item.Address:x}";
+                address.Text = "  0x" + item.Address.ToString("x", System.Globalization.CultureInfo.InvariantCulture);
                 ToolTip.SetTip(name, item.Type);
                 Put(numbers, Sizes.Said(item.Bytes), Sizes.Said(item.RetainedBytes));
             });
@@ -179,7 +181,7 @@ public sealed class MemoryView : DockPanel
         ListKeys.Act(objects, new ListActs { Open = OpenObject });
         objectsPage = Framed(objectTable, objects);
 
-        ColumnTitles pathTable = ColumnTitles.OfNumbers(("Path", 0), ("Objects", NumberWidth), ("Retained bytes", NumberWidth + 16));
+        ColumnTitles pathTable = ColumnTitles.OfNumbers((ProfilingWords.PathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         paths = List<TreeList>(() =>
         {
             TextBlock[] numbers = Numbers(2);
@@ -189,7 +191,7 @@ public sealed class MemoryView : DockPanel
         TreeKeys.Attach<RetentionRow>(paths, Toggle);
         pathsPage = Framed(pathTable, paths);
 
-        ColumnTitles keyTable = ColumnTitles.OfNumbers(("Key retention path", 0), ("Objects", NumberWidth), ("Retained bytes", NumberWidth + 16));
+        ColumnTitles keyTable = ColumnTitles.OfNumbers((ProfilingWords.KeyPathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         keyPaths = List(() =>
         {
             (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(2));
@@ -394,31 +396,31 @@ public sealed class MemoryView : DockPanel
         deltaPage.IsVisible = page is ComparisonPage;
         setPage.IsVisible = page is SetPage;
         waiting.IsVisible = page is null;
-        waiting.Text = page is null ? "Get Memory Snapshot while a program is profiled to see what its heap holds" : string.Empty;
+        waiting.Say(page is null ? ProfilingWords.GetMemorySnapshotFirst : null);
         switch (page)
         {
             case SnapshotPage { Snapshot: var snapshot }:
-                summary.Text = $"{Core.Numbers.Said(snapshot.Objects)} objects, {Sizes.Said(snapshot.Bytes)} live, in {Core.Numbers.Said(snapshot.Types.Count)} types; taken at "
-                    + $"{snapshot.Taken:HH:mm:ss} in {Durations.Said(snapshot.Took)} ({snapshot.Phases})"
-                    + (snapshot.Lacks is { } lacks ? $". {lacks}" : string.Empty)
-                    + (snapshot.Gone is { } gone ? $". {gone}: its types are listed, its objects no longer open" : string.Empty);
+                Words taken = ProfilingWords.SnapshotSummary(Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes), Core.Numbers.Words(snapshot.Types.Count),
+                    snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Durations.Words(snapshot.Took), snapshot.Phases);
+                taken = snapshot.Lacks is { } lacks ? SharedWords.Sentences(taken, lacks) : taken;
+                ShownWords.Set(summary, TextBlock.TextProperty, snapshot.Gone is { } gone ? SharedWords.Sentences(taken, ProfilingWords.SnapshotGone(gone)) : taken);
                 types.ItemsSource = snapshot.Types;
                 types.SelectedIndex = snapshot.Types.Count > 0 ? 0 : -1;
-                Button compare = Action("Compare with…", () => ShowCompareMenu(snapshot));
-                ToolButtons.Grey(compare, snapshots.Count > 1 ? null : Refusals.NoOtherSnapshot, "Compare this snapshot with another of the run: its new, dead and survived objects");
+                Button compare = Action(ProfilingWords.CompareWith, () => ShowCompareMenu(snapshot));
+                ToolButtons.Grey(compare, snapshots.Count > 1 ? null : Refusals.NoOtherSnapshot, ProfilingWords.CompareTip);
                 break;
             case ComparisonPage { Comparison: var comparison }:
-                summary.Text = $"{Core.Numbers.Said(comparison.NewObjects)} new, {Core.Numbers.Said(comparison.DeadObjects)} dead and {Core.Numbers.Said(comparison.SurvivedObjects)} survived objects "
-                    + $"from {comparison.Older.Name} to {comparison.Newer.Name}"
-                    + (comparison.Inexact is { } inexact ? $". {inexact}: some objects may show as dead and new though they survived." : string.Empty);
+                Words compared = ProfilingWords.ComparisonSummary(Core.Numbers.Words(comparison.NewObjects), Core.Numbers.Words(comparison.DeadObjects),
+                    Core.Numbers.Words(comparison.SurvivedObjects), comparison.Older.Name, comparison.Newer.Name);
+                ShownWords.Set(summary, TextBlock.TextProperty, comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
                 deltas.ItemsSource = comparison.Types;
                 deltas.SelectedIndex = comparison.Types.Count > 0 ? 0 : -1;
-                Action("Open New Objects", () => OpenDelta(Kind.New));
-                Action("Open Dead Objects", () => OpenDelta(Kind.Dead));
-                Action("Open Survived Objects", () => OpenDelta(Kind.Survived));
+                Action(ProfilingWords.OpenNewObjects, () => OpenDelta(Kind.New));
+                Action(ProfilingWords.OpenDeadObjects, () => OpenDelta(Kind.Dead));
+                Action(ProfilingWords.OpenSurvivedObjects, () => OpenDelta(Kind.Survived));
                 break;
             case SetPage set:
-                summary.Text = $"{Core.Numbers.Said(set.Set.Count)} {Core.Plural.Noun(set.Set.Count, "object")}, {Sizes.Said(set.Set.Bytes)}, retained {Sizes.Said(set.Set.RetainedBytes)}, in {set.Set.Snapshot.Name}";
+                ShownWords.Set(summary, TextBlock.TextProperty, ProfilingWords.SetSummary(set.Set.Count, Sizes.Words(set.Set.Bytes), Sizes.Words(set.Set.RetainedBytes), set.Set.Snapshot.Name));
                 objects.ItemsSource = set.Set.Objects;
                 objects.SelectedIndex = set.Set.Count > 0 ? 0 : -1;
                 ShowPaths(set.Paths);
@@ -426,7 +428,7 @@ public sealed class MemoryView : DockPanel
                 ShowTab(set.Tab);
                 break;
             default:
-                summary.Text = string.Empty;
+                ShownWords.Set(summary, TextBlock.TextProperty, null);
                 break;
         }
     }
@@ -603,9 +605,9 @@ public sealed class MemoryView : DockPanel
         deltas.ItemsSource = deltaSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
     }
 
-    private Button Action(string label, Action run)
+    private Button Action(Words label, Action run)
     {
-        Button button = new() { Content = label, VerticalAlignment = VerticalAlignment.Center };
+        Button button = new() { [ShownWords.ContentProperty] = label, VerticalAlignment = VerticalAlignment.Center };
         button.Click += (_, _) => run();
         actions.Children.Add(button);
         return button;
@@ -668,7 +670,7 @@ public sealed class MemoryView : DockPanel
             MemorySnapshot snapshot = listed.Snapshot;
             name.Text = snapshot.Name;
             letGo.IsVisible = listed.Gone is not null;
-            said.Text = $"{snapshot.Taken:HH:mm:ss} · {Core.Numbers.Said(snapshot.Objects)} objects · {Sizes.Said(snapshot.Bytes)}";
+            ShownWords.Set(said, TextBlock.TextProperty, ProfilingWords.SnapshotRow(snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes)));
             ToolTip.SetTip(row, listed.Gone);
         });
     }

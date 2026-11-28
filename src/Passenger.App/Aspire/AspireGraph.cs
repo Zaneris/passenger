@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Aspire;
 
@@ -117,7 +118,7 @@ public sealed class AspireGraph : Canvas
             rows[column] = row + 1;
             Button node = new() { Content = resource.DisplayName, Width = NodeWidth, Height = NodeHeight, Name = "aspireGraphNode" };
             AutomationProperties.SetName(node, resource.DisplayName);
-            ToolTip.SetTip(node, $"{resource.DisplayName}: {resource.State ?? "unknown state"}. Choose its row");
+            ShownWords.Set(node, ToolTip.TipProperty, resource.State is { } state ? AspireWords.GraphNodeTip(resource.DisplayName, state) : AspireWords.GraphNodeTipUnknown(resource.DisplayName));
             string name = resource.Name;
             node.Click += (_, _) => choose(name);
             SetLeft(node, Inset + (column * (NodeWidth + ColumnGap)));

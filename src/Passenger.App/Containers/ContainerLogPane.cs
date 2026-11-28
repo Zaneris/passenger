@@ -34,7 +34,7 @@ public sealed class ContainerLogPane : DockPanel
     public ContainerLogPane(Func<ContainerEngine> engine)
     {
         this.engine = engine;
-        timestamps = Segments.Toggle("Timestamps");
+        timestamps = Segments.Toggle(ContainerWords.Timestamps);
         timestamps.Name = "containerTimestamps";
         timestamps.IsCheckedChanged += (_, _) => Restart();
         log = new MergedLog("containerLogFind", timestamps);

@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
@@ -192,7 +193,7 @@ public sealed class FlameGraph : Control
             return;
         }
         tipped = node;
-        ToolTip.SetTip(this, node is null ? null : $"{node.Name}\n{Numbers.Fixed(node.Total * SampleMs, 0)} ms ({Percent(node)}), {Numbers.Fixed(node.Self * SampleMs, 0)} ms in itself");
+        ShownWords.Set(this, ToolTip.TipProperty, node is null ? null : ProfilingWords.FlameTip(node.Name, Numbers.Fixed(node.Total * SampleMs, 0), Percent(node), Numbers.Fixed(node.Self * SampleMs, 0)));
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

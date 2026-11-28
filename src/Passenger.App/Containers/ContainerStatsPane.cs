@@ -50,7 +50,7 @@ public sealed class ContainerStatsPane : DockPanel
     private readonly StackPanel table = new() { Margin = new Thickness(Gaps.Normal, Gaps.Small) };
     private readonly Sparkline cpu = new(Kept, fromZero: true, fromRight: false, TokenKeys.Link);
     private readonly Sparkline memory = new(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed);
-    private readonly EmptyState waiting = new("Waiting for the engine's first reading…");
+    private readonly EmptyState waiting = new(ContainerWords.WaitingForReading);
     private readonly Dictionary<string, ContainerStatsSample> latest = new(StringComparer.Ordinal);
     private Process? streaming;
 
@@ -98,7 +98,7 @@ public sealed class ContainerStatsPane : DockPanel
         }
         Stop();
         key = next;
-        waiting.Text = (row is null ? string.Empty : running.Length == 0 ? Refusals.NotRunning(row.Name) : "Waiting for the engine's first reading…").Shown;
+        waiting.Say(row is null ? Words.Verbatim(string.Empty) : running.Length == 0 ? Refusals.NotRunning(row.Name) : ContainerWords.WaitingForReading);
         waiting.IsVisible = true;
         if (next is null)
         {

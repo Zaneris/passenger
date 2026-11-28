@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Passenger.Editor;
 
 namespace Passenger.App.Aspire;
 
@@ -7,7 +8,7 @@ public sealed class AspireServiceDialog : IdeWindow
 {
     public AspireServiceDialog(IReadOnlyList<AspireSelection> services)
     {
-        Title = "Profile Aspire Service";
+        ShownWords.Set(this, TitleProperty, AspireWords.ProfileServiceTitle);
         Width = DialogWidths.Form;
         Height = 360;
         MinWidth = 400;
@@ -19,11 +20,11 @@ public sealed class AspireServiceDialog : IdeWindow
             TextBlock name = new() { TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
             return name.Showing<AspireSelection>(selection => name.Text = selection.Resource.ToString());
         });
-        Profile = DialogFooter.Default("Profile");
+        Profile = DialogFooter.Default(AspireWords.Profile);
         Profile.IsEnabled = false;
         Services.SelectionChanged += (_, _) => Profile.IsEnabled = Services.SelectedItem is AspireSelection;
         Profile.Click += (_, _) => Close(Services.SelectedItem as AspireSelection);
-        TextBlock heading = new() { Text = "Choose a running .NET service", Classes = { StyleClasses.Muted }, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
+        TextBlock heading = new() { [ShownWords.TextProperty] = AspireWords.ChooseRunningService, Classes = { StyleClasses.Muted }, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
         DockPanel page = new() { [DialogFooter.InsetProperty] = true };
         DockPanel.SetDock(heading, Dock.Top);
         page.Children.Add(heading);

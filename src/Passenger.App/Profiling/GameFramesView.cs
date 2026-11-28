@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
@@ -88,7 +89,7 @@ public sealed class GameFramesView : DockPanel
         joining.TextWrapping = TextWrapping.Wrap;
         // On the legend's line, so the table under the band keeps its room in a short panel.
         frameLink = new Button { Classes = { StyleClasses.Link }, Margin = new Thickness(Gaps.Wide, Gaps.Hair, Gaps.Wide, 0), HorizontalAlignment = HorizontalAlignment.Right };
-        ToolTip.SetTip(frameLink, "The call tree of the frame alone, both languages together, its costliest function chosen");
+        ShownWords.Set(frameLink, ToolTip.TipProperty, ProfilingWords.FrameLinkTip);
         frameLink.Click += (_, _) =>
         {
             if (Opened is { } frame)
@@ -96,8 +97,8 @@ public sealed class GameFramesView : DockPanel
                 FrameOpened?.Invoke(this, frame);
             }
         };
-        ColumnTitles titles = ColumnTitles.OfNumbers(("Function", 0), ("Own time", NumberWidth), ("Time in all", NumberWidth), ("Calls", NumberWidth),
-            ("In Godot's API", NumberWidth + 16));
+        ColumnTitles titles = ColumnTitles.OfNumbers((ProfilingWords.FunctionColumn, 0), (ProfilingWords.OwnTimeColumn, NumberWidth), (ProfilingWords.TimeInAllColumn, NumberWidth),
+            (ProfilingWords.CallsColumn, NumberWidth), (ProfilingWords.InGodotApiColumn, NumberWidth + 16));
         table = FramesTable.Table(rows, () => RowOf(titles));
         TreeKeys.Attach<GameRow>(table, Toggle, OpenRow);
         shown = new BandOverTable(new StackPanel { Children = { new DockPanel { Children = { legend, frameLink } }, strip, summary, joining } }, titles, table);
@@ -203,9 +204,9 @@ public sealed class GameFramesView : DockPanel
         IReadOnlyList<GameFrame> over = Chosen is { } frame ? [frame] : frames;
         GameJoin within = Chosen is not null ? join(over) : joined;
         summary.Text = Said(game, over, within);
-        frameLink.Content = Opened is not { } opened ? null
-            : Chosen is not null ? $"Open frame {opened.Number}'s calls in the call tree"
-            : $"Open the slowest frame's calls in the call tree (frame {opened.Number}, {Numbers.Fixed(opened.FrameMs, 1)} ms)";
+        ShownWords.Set(frameLink, ContentControl.ContentProperty, Opened is not { } opened ? null
+            : Chosen is not null ? ProfilingWords.OpenFrameCalls(opened.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            : ProfilingWords.OpenSlowestFrameCalls(opened.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), Numbers.Fixed(opened.FrameMs, 1)));
         frameLink.IsVisible = Opened is not null;
         foreach (GameRow kind in Kinds(game, over, within))
         {

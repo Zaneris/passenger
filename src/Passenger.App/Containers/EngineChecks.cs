@@ -577,7 +577,7 @@ internal sealed class DockerfileCheck(EngineChecks owner, OpenDocument document,
             return [];
         }
         string image = $"{at.Repository}:{tag}";
-        return [new CSharp.EditorFix($"Use {image}", $"The base image Docker Scout recommends in place of {at.Image}", at.Range, image)];
+        return [new CSharp.EditorFix(ContainerWords.UseImage(image), ContainerWords.ScoutRecommends(at.Image), at.Range, image)];
     }
 
     /// <summary>BuildKit's checks of the text: its rules' warnings and a build error it should say.</summary>

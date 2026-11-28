@@ -99,7 +99,7 @@ public sealed partial class PassengerTools
             "restart" => AppActions.ContainerRestart,
             _ => AppActions.ContainerRemove,
         };
-        AgentCall.Say(ContainerCommands.Stage(action, row));
+        AgentCall.Say(ContainerCommands.Stage(action, row).English);
         return await window.ContainerActAsync(id, action, row) is { } problem
             ? throw new InvalidOperationException($"{action} {row.Name} failed: {problem.English}")
             : $"{row.Name}: {action} done";
