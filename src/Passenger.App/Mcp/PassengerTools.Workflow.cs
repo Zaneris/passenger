@@ -776,11 +776,11 @@ public sealed partial class PassengerTools
         // A program paused in the debugger ends its recording only as it goes on, which the agent waiting here cannot ask for.
         if (window.LetGoHeldProfile() is { } held)
         {
-            throw new InvalidOperationException(held);
+            throw new InvalidOperationException(held.English);
         }
         SnapshotRead read = await window.SnapshotAsync();
         CheckProfileTarget(snapshotCompleted: true);
-        Passenger.Profiler.Snapshot snapshot = read.Snapshot ?? throw new InvalidOperationException(read.Message);
+        Passenger.Profiler.Snapshot snapshot = read.Snapshot ?? throw new InvalidOperationException(read.Message.English);
         List<ProfileFrame> path = [];
         if (snapshot.Threads.FirstOrDefault() is { } busiest)
         {
@@ -806,7 +806,7 @@ public sealed partial class PassengerTools
             heap)
         {
             HeapNote = heapNote,
-            CutShort = snapshot.CutShort is null ? null : read.Message,
+            CutShort = snapshot.CutShort is null ? null : read.Message.English,
             Frames = snapshot.Place is { } elsewhere && Passenger.Profiler.UiFrames.RanAvalonia(snapshot.HotSpots)
                 ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = Profiling.FramesView.InContainer(elsewhere.Where) }
                 : UiFramesOf(snapshot.UiFrames, Math.Clamp(top, 1, 200), inspected),

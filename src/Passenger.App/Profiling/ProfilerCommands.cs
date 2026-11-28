@@ -24,7 +24,7 @@ public sealed record ProfilerParts(
     DockHost Dock,
     ActionRegistry Actions,
     OutputView RunConsole,
-    Action<string> Say,
+    Action<Words> Say,
     Func<string> StateFolder,
     Func<Task<string?>> PickSnapshot,
     Action<string, TextPosition> Navigate,
@@ -47,12 +47,12 @@ public sealed record ProfilerParts(
 /// ended with its folder. A UI-thread object of the window.</summary>
 public sealed class ProfilerCommands
 {
-    private const string NothingRunning = "Nothing is running to profile: Run or Debug a configuration first, or Profile one";
+    private static Words NothingRunning => ProfilingWords.NothingRunning;
 
     /// <summary>What Attach Profiler says when its choice among the containers' programs was closed with none chosen.</summary>
-    private const string NoneChosen = "Attach Profiler chose no program: Run or Debug a configuration first, or start a .NET program in a container";
+    private static Words NoneChosen => ProfilingWords.NoneChosen;
 
-    private const string NoneProfiling = "A memory snapshot needs a program being profiled";
+    private static Words NoneProfiling => ProfilingWords.NoneProfiling;
 
     /// <summary>What Attach Profiler, Get Memory Snapshot and Get Snapshot do, as a refusal for the debugger's pause names
     /// them (<see cref="Refusals.PausedInDebugger"/>).</summary>
@@ -119,7 +119,7 @@ public sealed class ProfilerCommands
         {
             if (parts.Actions.Run(action) is { } why)
             {
-                parts.Say(why.Shown);
+                parts.Say(why);
             }
         };
         made.KillRequested += (_, _) =>
@@ -170,7 +170,7 @@ public sealed class ProfilerCommands
         snapshotting = null;
         if (view is not null && (view.IsFollowing || view.CanKill))
         {
-            view.Stopped($"Profiling {profilingName} ended with its folder");
+            view.Stopped(ProfilingWords.EndedWithFolder(profilingName));
         }
         view?.ForgetMemory();
     }
@@ -230,8 +230,8 @@ public sealed class ProfilerCommands
         {
             return await aspire(chosen, arguments);
         }
-        string name = (configuration ?? profiled.Configurations.Chosen)?.Name ?? "the program";
-        if (parts.Actions.Work.Begin(AppActions.Profile, $"Working out how to profile {name}…") is not { } work)
+        Words name = (configuration ?? profiled.Configurations.Chosen)?.Name is { } chosenName ? Words.Verbatim(chosenName) : ProfilingWords.TheProgram;
+        if (parts.Actions.Work.Begin(AppActions.Profile, ProfilingWords.WorkingOut(name)) is not { } work)
         {
             return ActionWork.Busy(parts.Actions.Work.Of(AppActions.Profile)!);
         }
@@ -264,27 +264,27 @@ public sealed class ProfilerCommands
 
     /// <summary>Why Profile cannot start another program: the one it started last goes on after its snapshot, and Kill, Stop
     /// and the folder's end reach one such program at a time.</summary>
-    private static string? GoesOn(ProjectSession folder) =>
-        folder.Profiled is { Run.HasExited: false } program ? $"{program.Name} goes on after its snapshot: Kill it first, or Attach Profiler to profile it again" : null;
+    private static Words? GoesOn(ProjectSession folder) =>
+        folder.Profiled is { Run.HasExited: false } program ? ProfilingWords.GoesOn(program.Name) : null;
 
     /// <summary>Why Profile cannot start a program now: the Run console it writes to is another configuration's program's,
     /// running or about to, whose output it would clear and whose typing it would take. What runs of the configuration
     /// profiled is ended first (<see cref="BuildRunController.EndRunningAsync"/>).</summary>
-    private string? RunConsoleTaken(ProjectSession folder, RunConfiguration? chosen) =>
-        (parts.Actions.Work.Of(AppActions.RunProgram) is { } running ? ActionWork.Busy(running)
-        : folder.Runner.IsRunning && (chosen is null || !parts.Builds().RunsOwnProgram(chosen.Name)) ? "Run's program uses the Run console: stop it first, or Attach Profiler to profile it"
-        : null)?.Shown;
+    private Words? RunConsoleTaken(ProjectSession folder, RunConfiguration? chosen) =>
+        parts.Actions.Work.Of(AppActions.RunProgram) is { } running ? ActionWork.Busy(running)
+        : folder.Runner.IsRunning && (chosen is null || !parts.Builds().RunsOwnProgram(chosen.Name)) ? ProfilingWords.RunConsoleTaken
+        : null;
 
     /// <summary>Why Profile cannot start now, or null when it can.</summary>
-    private string? WhyNotProfile(ProjectSession folder, RunConfiguration? configuration = null)
+    private Words? WhyNotProfile(ProjectSession folder, RunConfiguration? configuration = null)
     {
         RunConfiguration? chosen = configuration ?? folder.Configurations.Chosen;
         if (folder.Folder is not null && !folder.Trusted)
         {
-            return Refusals.Untrusted.Shown;
+            return Refusals.Untrusted;
         }
-        return (Busy(folder) ?? (chosen is not null && folder.Aspire.IsAspire(chosen) ? null
-            : GoesOn(folder) ?? (chosen?.Console == ConsoleKind.Terminal ? null : RunConsoleTaken(folder, chosen))))?.Shown;
+        return Busy(folder) ?? (chosen is not null && folder.Aspire.IsAspire(chosen) ? null
+            : GoesOn(folder) ?? (chosen?.Console == ConsoleKind.Terminal ? null : RunConsoleTaken(folder, chosen)));
     }
 
     private async Task<Words?> LaunchAsync(ProjectSession profiled, string? arguments, Working work, RunConfiguration? configuration)
@@ -314,8 +314,8 @@ public sealed class ProfilerCommands
             : plan.WhyNot("profile")) is { } why)
         {
             plan?.Dashboard?.Dispose();
-            View.Stopped(why.Shown);
-            return why.Shown;
+            View.Stopped(why);
+            return why;
         }
         // Its logs and traces' dashboard, ended with the program once it runs, else with this start.
         Telemetry.RunDashboard? dashboard = plan!.Dashboard;
@@ -329,7 +329,7 @@ public sealed class ProfilerCommands
         using CancellationTokenSource stop = new();
         // The toolbar's Stop ends the start as the window's Kill does.
         using CancellationTokenRegistration toolbarStop = work.Stopping.Register(stop.Cancel);
-        work.Say($"Starting {chosen.Name} under the profiler…");
+        work.Say(ProfilingWords.Starting(chosen.Name));
         try
         {
             ProfileTarget target = new(launched.Program, launched.Arguments, launched.WorkingDirectory, launched.Environment)
@@ -396,7 +396,7 @@ public sealed class ProfilerCommands
             {
                 // Its folder was left as it started: it ends with the folder's other programs.
                 program.Kill();
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             profilingName = chosen.Name;
             if (!inTerminal)
@@ -404,9 +404,9 @@ public sealed class ProfilerCommands
                 run.Input = input;
             }
             View.Running(chosen.Name, () => running.Elapsed);
-            string said = !running.Samples ? FramesAloneSaid(chosen.Name)
-                : inTerminal ? string.Join("; ", [$"Profiling {chosen.Name} in a tab of the Terminal window", .. plan!.Notes])
-                : $"Profiling {chosen.Name}";
+            Words said = !running.Samples ? FramesAloneSaid(chosen.Name)
+                : inTerminal ? plan!.Notes.Count == 0 ? ProfilingWords.ProfilingInTerminal(chosen.Name) : ProfilingWords.ProfilingInTerminalNoted(chosen.Name, string.Join("; ", plan.Notes))
+                : ProfilingWords.Profiling(chosen.Name);
             parts.Say(said);
             work.Tell(true, said);
             return null;
@@ -423,10 +423,10 @@ public sealed class ProfilerCommands
                 {
                     View.Stopped();
                 }
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             profiled.Profiling = null;
-            string stopped = $"Profiling {chosen.Name} was stopped as it started";
+            Words stopped = ProfilingWords.StoppedAsStarted(chosen.Name);
             View.Stopped(stopped);
             parts.Say(stopped);
             return stopped;
@@ -436,7 +436,7 @@ public sealed class ProfilerCommands
             inspected?.Dispose();
             game?.Dispose();
             profiled.Profiling = null;
-            View.Stopped(error.Message);
+            View.Stopped(RefusedException.Of(error));
             return RefusedException.Of(error);
         }
         finally
@@ -533,7 +533,7 @@ public sealed class ProfilerCommands
         Words? why = failed ?? (recorded ? null : NoneProfiled(chosen.Name, profiled.ContainerRun));
         if (why is not null && !recorded)
         {
-            View.Stopped(why.Shown);
+            View.Stopped(why);
         }
         return why;
     }
@@ -552,7 +552,7 @@ public sealed class ProfilerCommands
         profilingName = name;
         View.Running(name, () => running.Elapsed, killable);
         parts.Dock.Show(ToolWindowIds.Profiler);
-        parts.Say(running.Samples ? $"Profiling {name} from now: Get Snapshot when it has done what is to be measured" : FramesAloneSaid(name));
+        parts.Say(running.Samples ? ProfilingWords.ProfilingFromNow(name) : FramesAloneSaid(name));
         IdeErrors.Observe(running.ExitedAsync().ContinueWith(_ => UiThread.Post(() =>
         {
             if (profiled.Profiling == running && profiled == Session)
@@ -570,15 +570,14 @@ public sealed class ProfilerCommands
     /// <summary>What the status says of a snapshot read: what it holds, and that it is kept among the Snapshots page's, which
     /// names their folder, deep in Passenger's state, with a button that shows it. One whose trace was cut short says so,
     /// as its program's end where the program has <paramref name="ended"/>.</summary>
-    public static string SnapshotSaid(string name, Snapshot snapshot, bool ended = false) => snapshot.FramesAlone
-        ? $"Snapshot of {name}: {Plural.Of(snapshot.GameFrames.Count, "frame")} as Godot's profiler measured them, no samples (GDScript alone), kept on the Performance Profiler's Snapshots page"
+    public static Words SnapshotSaid(string name, Snapshot snapshot, bool ended = false) => snapshot.FramesAlone
+        ? ProfilingWords.SnapshotOfFrames(name, snapshot.GameFrames.Count)
         : snapshot.CutShort is { } cut
-        ? $"{(ended ? $"{name} ended before its trace was whole" : $"The trace of {name} was cut short ({cut.TrimEnd('.')})")}: its snapshot holds what was written before, {Numbers.Said(snapshot.Samples)} samples, kept on the Performance Profiler's Snapshots page"
-        : $"Snapshot of {name}: {Numbers.Said(snapshot.Samples)} samples, kept on the Performance Profiler's Snapshots page";
+        ? ended ? ProfilingWords.SnapshotEndedEarly(name, snapshot.Samples) : ProfilingWords.SnapshotCutShort(name, cut.TrimEnd('.'), snapshot.Samples)
+        : ProfilingWords.SnapshotOf(name, snapshot.Samples);
 
     /// <summary>What Profile says of a Godot game of GDScript alone it runs, whose run is Godot's own frames.</summary>
-    public static string FramesAloneSaid(string name) =>
-        $"Profiling {name} with Godot's own profiler: a game of GDScript alone runs no .NET code, so its run is its frames and scripts as Godot measures them, with no samples";
+    public static Words FramesAloneSaid(string name) => ProfilingWords.FramesAlone(name);
 
     /// <summary>A Godot game's own frame profile recorded beside the run's samples, ended as the run is read.</summary>
     private static void Record(ProfilingSession running, Godot.GodotGame game)
@@ -667,7 +666,7 @@ public sealed class ProfilerCommands
         // Profile's own start (a container configuration's) is under way as its held service is recorded: that is no other.
         if (profiled.Profiling is not null || asItRuns && launching is not null)
         {
-            return Refusals.Profiling.Shown;
+            return Refusals.Profiling;
         }
         string name = run.NameOf(service);
         bool ours = launching is null;
@@ -688,12 +687,12 @@ public sealed class ProfilerCommands
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
-            View.Stopped($"Profiling {name} was stopped as it started");
+            View.Stopped(ProfilingWords.StoppedAsStarted(name));
             throw;
         }
         catch (Exception refused) when (refused is ProfilingException or System.ComponentModel.Win32Exception || DiagnosticsFailures.Of(refused))
         {
-            string why = $"Could not profile {service.Name}: {refused.Message}";
+            Words why = ProfilingWords.CouldNotProfile(service.Name, refused.Message);
             if (profiled == Session && !profiled.IsEnded)
             {
                 View.Stopped(why);
@@ -711,8 +710,8 @@ public sealed class ProfilerCommands
         {
             // Its run, or its folder, ended as the recording began, or another took the window meanwhile: read by no one.
             await recording.DisposeAsync();
-            return (profiled != Session || profiled.IsEnded ? Refusals.SolutionClosed
-                : run.IsStopped ? $"{run.Name} was stopped as {service.Name}'s recording began" : Refusals.Profiling).Shown;
+            return profiled != Session || profiled.IsEnded ? Refusals.SolutionClosed
+                : run.IsStopped ? ProfilingWords.StoppedAsRecordingBegan(run.Name, service.Name) : Refusals.Profiling;
         }
         Follow(profiled, recording, name, killable: false);
         run.Profiled = service;
@@ -726,7 +725,7 @@ public sealed class ProfilerCommands
         ProjectSession profiled = Session;
         if (Busy(profiled) is { } busy)
         {
-            return busy.Shown;
+            return busy;
         }
         launching = profiled;
         string snapshotFolder = SnapshotFolder;
@@ -737,7 +736,7 @@ public sealed class ProfilerCommands
                 DotnetProcess? chosen = await parts.ChooseInContainer();
                 if (profiled != Session || profiled.IsEnded)
                 {
-                    return Refusals.SolutionClosed.Shown;
+                    return Refusals.SolutionClosed;
                 }
                 if (chosen is null)
                 {
@@ -761,9 +760,9 @@ public sealed class ProfilerCommands
     private async Task<Words?> AttachTargetAsync(ProjectSession profiled, AttachTarget target, string snapshotFolder)
     {
         parts.Dock.Show(ToolWindowIds.Profiler);
-        if (parts.Actions.Work.Begin(AppActions.AttachProfiler, $"Attaching the profiler to {target.Name}…") is not { } work)
+        if (parts.Actions.Work.Begin(AppActions.AttachProfiler, ProfilingWords.Attaching(target.Name)) is not { } work)
         {
-            return ActionWork.Busy(parts.Actions.Work.Of(AppActions.AttachProfiler)!).Shown;
+            return ActionWork.Busy(parts.Actions.Work.Of(AppActions.AttachProfiler)!);
         }
         using (work)
         {
@@ -772,7 +771,7 @@ public sealed class ProfilerCommands
                 int? started = await BackgroundWork.Run(() => DotnetProcesses.Under(target.ProcessId).FirstOrDefault(p => p.Program.Equals(app, StringComparison.OrdinalIgnoreCase))?.Id);
                 if (started is not int process)
                 {
-                    string why = $"{target.Name} runs under dotnet watch, which has yet to start {app}: Attach Profiler once it runs";
+                    Words why = ProfilingWords.WatchYetToStart(target.Name, app);
                     if (profiled == Session && !profiled.IsEnded)
                     {
                         View.Stopped(why);
@@ -783,7 +782,7 @@ public sealed class ProfilerCommands
             }
             if (profiled.IsEnded || profiled != Session)
             {
-                return Refusals.SolutionClosed.Shown;
+                return Refusals.SolutionClosed;
             }
             if (Paused(target) is { } paused)
             {
@@ -805,7 +804,7 @@ public sealed class ProfilerCommands
             }
             catch (Exception failed) when (failed is ProfilingException || failed is OperationCanceledException && work.IsStopped)
             {
-                string why = failed is ProfilingException ? failed.Message : $"Profiling {target.Name} was stopped as it started";
+                Words why = failed is ProfilingException ? RefusedException.Of(failed) : ProfilingWords.StoppedAsStarted(target.Name);
                 if (profiled == Session && !profiled.IsEnded)
                 {
                     View.Stopped(why);
@@ -819,7 +818,7 @@ public sealed class ProfilerCommands
             if (profiled.IsEnded || profiled != Session || profiled.Profiling is not null)
             {
                 await running.DisposeAsync();
-                return (profiled.IsEnded || profiled != Session ? Refusals.SolutionClosed : Refusals.Profiling).Shown;
+                return profiled.IsEnded || profiled != Session ? Refusals.SolutionClosed : Refusals.Profiling;
             }
             if (game is not null)
             {
@@ -832,12 +831,12 @@ public sealed class ProfilerCommands
     }
 
     /// <summary>Why a program cannot be profiled now: the debugger holds it paused.</summary>
-    private string? Paused(AttachTarget target) => Paused(target.ProcessId, target.Elsewhere?.Container, target.Name, ToProfile);
+    private Words? Paused(AttachTarget target) => Paused(target.ProcessId, target.Elsewhere?.Container, target.Name, ToProfile);
 
     /// <summary>Why a program (of this machine, or of a container by its id there) cannot be profiled or have its heap read
     /// now, <paramref name="doing"/> it: the debugger holds it paused.</summary>
-    private string? Paused(int processId, string? container, string name, string doing) =>
-        (Session.Debug.Debugging(processId, container) is { State: DebugState.Paused } ? Refusals.PausedInDebugger(name, doing) : null)?.Shown;
+    private Words? Paused(int processId, string? container, string name, string doing) =>
+        Session.Debug.Debugging(processId, container) is { State: DebugState.Paused } ? Refusals.PausedInDebugger(name, doing) : null;
 
     /// <summary>Has a wait for a program's runtime say, while the debugger pauses that program, that it waits for it to go on,
     /// and its own stage again once it does, until the returned action ends it.</summary>
@@ -878,7 +877,7 @@ public sealed class ProfilerCommands
         {
             (DotnetProcess found, ProfilePlace place) = await parts.InContainer(target.Elsewhere!, target.Paths ?? ContainerPaths.None,
                 UiThread.Marshal<string>(said => work.Say(said)), work.Stopping);
-            work.Say($"Recording {target.Name}…");
+            work.Say(ProfilingWords.Recording(target.Name));
             return await ProfilingSession.AttachAsync(found.Id, target.File, snapshotFolder, place, target.Resume, work.Stopping);
         }
         catch (OperationCanceledException) when (work.IsStopped)
@@ -986,7 +985,7 @@ public sealed class ProfilerCommands
         }
         else if (!revealed)
         {
-            parts.Say($"{control.Label} was made in code, or by XAML compiled without source information");
+            parts.Say(ProfilingWords.MadeInCode(control.Label));
         }
     }
 
@@ -1014,23 +1013,23 @@ public sealed class ProfilerCommands
             Session.Profiling = null;
             snapshotting = ReadSnapshotAsync(Session, run);
         }
-        return snapshotting ?? Task.FromResult(new SnapshotRead(null, "Nothing has been profiled"));
+        return snapshotting ?? Task.FromResult(new SnapshotRead(null, ProfilingWords.NothingProfiled));
     }
 
     /// <summary>Why the run's program cannot be acted on now, <paramref name="doing"/> it: the debugger holds it paused.</summary>
-    private string? Held(string doing) =>
+    private Words? Held(string doing) =>
         Session.Profiling is { HasExited: false } run ? Paused(run.ProcessId, run.Place?.Where, profilingName, doing) : null;
 
     /// <summary>An agent's end of a run whose program the debugger holds paused, which cannot be read until it goes on: the
     /// run let go unread, the program going on as it was, so that another may begin; and why. Null when it is not held.</summary>
-    public string? LetGoHeld()
+    public Words? LetGoHeld()
     {
         if (Session.Profiling is not { } run || Held(ToProfile) is not { } paused)
         {
             return null;
         }
         Session.Profiling = null;
-        string why = $"{paused} (its run so far was let go unread)";
+        Words why = ProfilingWords.LetGoUnread(paused);
         View.Stopped(why);
         parts.Say(why);
         // A program Profile started goes on, Kill's to end, and is put away once it has ended.
@@ -1045,13 +1044,13 @@ public sealed class ProfilerCommands
         CancellationToken closing = profiled.Aspire.ClosingToken;
         string name = profilingName;
         string kept = SnapshotFolder;
-        parts.Say($"Reading the snapshot of {name}…");
+        parts.Say(ProfilingWords.ReadingSnapshot(name));
         using IDisposable held = BackgroundWork.Scope();
         try
         {
             // Held by the scope, and back on no thread of the window's, which may be gone by then.
             Snapshot snapshot = await BackgroundWork.Unheld(() => run.StopAsync()).ConfigureAwait(false);
-            string read = SnapshotSaid(name, snapshot, Ended(run));
+            Words read = SnapshotSaid(name, snapshot, Ended(run));
             if (closing.IsCancellationRequested)
             {
                 // Its folder was left as it was read: it is that folder's to list when it opens again.
@@ -1084,9 +1083,7 @@ public sealed class ProfilerCommands
         }
         catch (Exception error) when (error is InvalidOperationException or TimeoutException || TraceFailures.Of(error))
         {
-            string unread = TraceFailures.Broken(error) && Ended(run)
-                ? $"{name} ended before its trace was whole, so it has no snapshot: {error.Message}"
-                : $"The snapshot could not be read: {error.Message}";
+            Words unread = TraceFailures.Broken(error) && Ended(run) ? ProfilingWords.EndedBeforeWhole(name, error.Message) : ProfilingWords.SnapshotUnread(error.Message);
             if (!closing.IsCancellationRequested)
             {
                 try
@@ -1155,19 +1152,19 @@ public sealed class ProfilerCommands
         if (Held(ToTakeHeap) is { } paused)
         {
             parts.Say(paused);
-            return (null, paused);
+            return (null, paused.English);
         }
         if (run.WhyNoHeap is { } none)
         {
-            parts.Say($"No memory snapshot: {none}");
+            parts.Say(ProfilingWords.NoMemorySnapshot(none));
             return (null, none);
         }
         string name = profilingName;
-        if (parts.Actions.Work.Begin(AppActions.MemorySnapshot, $"Taking a memory snapshot of {name}…") is not { } work)
+        if (parts.Actions.Work.Begin(AppActions.MemorySnapshot, ProfilingWords.TakingMemorySnapshot(name)) is not { } work)
         {
-            string busy = ActionWork.Busy(parts.Actions.Work.Of(AppActions.MemorySnapshot)!).Shown;
+            Words busy = ActionWork.Busy(parts.Actions.Work.Of(AppActions.MemorySnapshot)!);
             parts.Say(busy);
-            return (null, busy);
+            return (null, busy.English);
         }
         using IDisposable held = BackgroundWork.Scope();
         using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(cancel, work.Stopping);
@@ -1184,7 +1181,7 @@ public sealed class ProfilerCommands
             {
                 if (ask && !await parts.Confirm("Get Memory Snapshot", $"{only.Message}. Take it anyway?", "Take Snapshot"))
                 {
-                    string declined = $"No memory snapshot of {name}: its output would carry createdump's lines";
+                    Words declined = ProfilingWords.HeapDeclined(name);
                     parts.Say(declined);
                     work.Tell(false, declined);
                     return (null, only.Message);
@@ -1194,7 +1191,8 @@ public sealed class ProfilerCommands
                 heap = await run.TakeMemorySnapshotAsync(intoOutput: true, stopping.Token);
             }
             View.ShowMemory(heap);
-            string taken = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{heap.Name} of {name}: {heap.Objects:N0} objects, {Sizes.Said(heap.Bytes)}{(heap.Lacks is null ? string.Empty : ", read from its runtime's GC heap dump")}");
+            Words taken = heap.Lacks is null ? ProfilingWords.HeapTaken(heap.Name, name, heap.Objects, Sizes.Said(heap.Bytes))
+                : ProfilingWords.HeapTakenFromDump(heap.Name, name, heap.Objects, Sizes.Said(heap.Bytes));
             parts.Say(taken);
             work.Tell(true, taken);
             return (heap, note ?? heap.Lacks);
@@ -1203,15 +1201,15 @@ public sealed class ProfilerCommands
         {
             if (error is not OperationCanceledException && await EndedAsync(run))
             {
-                string ended = $"{name} ended before its memory snapshot";
+                Words ended = ProfilingWords.EndedBeforeHeap(name);
                 parts.Say(ended);
                 work.Tell(false, ended);
-                return (null, ended);
+                return (null, ended.English);
             }
-            string why = error is OperationCanceledException ? "it was stopped" : error.Message;
-            parts.Say($"No memory snapshot: {why}");
-            work.Tell(false, $"No memory snapshot: {why}");
-            return (null, why);
+            Words why = error is OperationCanceledException ? ProfilingWords.ItWasStopped : RefusedException.Of(error);
+            parts.Say(ProfilingWords.NoMemorySnapshot(why));
+            work.Tell(false, ProfilingWords.NoMemorySnapshot(why));
+            return (null, why.English);
         }
         finally
         {
@@ -1235,19 +1233,20 @@ public sealed class ProfilerCommands
     public async Task<Snapshot?> OpenSnapshotAsync(string path)
     {
         parts.Dock.Show(ToolWindowIds.Profiler);
-        parts.Say($"Reading {Path.GetFileName(path)}…");
+        parts.Say(ProfilingWords.ReadingFile(Path.GetFileName(path)));
         try
         {
             Snapshot snapshot = await BackgroundWork.Run(() => Snapshot.Read(path));
             shownProcess = null;
             Show(snapshot, Path.GetFileNameWithoutExtension(path));
             ShowKill();
-            parts.Say($"{Path.GetFileName(path)}: {Numbers.Said(snapshot.Samples)} samples{(snapshot.CutShort is { } cut ? $", its trace cut short ({cut.TrimEnd('.')})" : string.Empty)}");
+            parts.Say(snapshot.CutShort is { } cut ? ProfilingWords.FileSamplesCutShort(Path.GetFileName(path), snapshot.Samples, cut.TrimEnd('.'))
+                : ProfilingWords.FileSamples(Path.GetFileName(path), snapshot.Samples));
             return snapshot;
         }
         catch (Exception error) when (error is InvalidOperationException || TraceFailures.Of(error))
         {
-            parts.Say($"{Path.GetFileName(path)} is not a snapshot Passenger can read: {error.Message}");
+            parts.Say(ProfilingWords.NotASnapshot(Path.GetFileName(path), error.Message));
             return null;
         }
     }
@@ -1264,7 +1263,7 @@ public sealed class ProfilerCommands
     {
         if (await ProfileAsync() is { } problem)
         {
-            parts.Say(problem.Shown);
+            parts.Say(problem);
         }
     }
 
@@ -1272,7 +1271,7 @@ public sealed class ProfilerCommands
     {
         if (await AttachAsync(choose: true) is { } problem)
         {
-            parts.Say(problem.Shown);
+            parts.Say(problem);
         }
     }
 
@@ -1284,7 +1283,7 @@ public sealed class ProfilerCommands
             : function.File;
         if (!File.Exists(file))
         {
-            parts.Say($"{function.Name}'s script {function.File} is not among the game's files");
+            parts.Say(ProfilingWords.ScriptNotAmongFiles(function.Name, function.File));
             return;
         }
         parts.Navigate(PathNames.Canonical(file), new TextPosition(Math.Max(0, function.Line - 1), 0));
@@ -1315,7 +1314,7 @@ public sealed class ProfilerCommands
     {
         if (FrameName.Of(method) is not { } split || Session.CSharp?.Session is not { IsLoaded: true } server)
         {
-            parts.Say($"{method} is not in the open code");
+            parts.Say(ProfilingWords.NotInOpenCode(method));
             return;
         }
         string name = split.Method;
@@ -1333,12 +1332,12 @@ public sealed class ProfilerCommands
         }
         catch (Lsp.LanguageServerFailed failed)
         {
-            parts.Say($"{method} could not be looked for: {failed.Reason}");
+            parts.Say(ProfilingWords.NotLookedFor(method, failed.Reason));
             return;
         }
         if (found.FirstOrDefault(s => s.Name.StartsWith(query, StringComparison.Ordinal) && InType(s.Owner, typeName))?.Location is not { } location)
         {
-            parts.Say($"{method} is not in the open code");
+            parts.Say(ProfilingWords.NotInOpenCode(method));
             return;
         }
         parts.NavigateToServer(Lsp.DocumentUris.ToPath(location.Uri), location.Range.Start);
@@ -1355,7 +1354,7 @@ public sealed class ProfilerCommands
 
 /// <summary>A profiled run's snapshot as read at its end, or none, and what the person is told of it: the profiler window
 /// and the status bar say the same.</summary>
-public sealed record SnapshotRead(Snapshot? Snapshot, string Message);
+public sealed record SnapshotRead(Snapshot? Snapshot, Words Message);
 
 /// <summary>A program Profile started: its run, which records it until Get Snapshot or its end and holds it after; its
 /// configuration's name, as the window says it, and its program's, as its snapshots' files are named; and its end, done

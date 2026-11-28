@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NothingRunning" xml:space="preserve">
+    <value>Nothing is running to profile: Run or Debug a configuration first, or Profile one</value>
+    <comment>Attach Profiler found no program of the folder's running.</comment>
+  </data>
+  <data name="NoneChosen" xml:space="preserve">
+    <value>Attach Profiler chose no program: Run or Debug a configuration first, or start a .NET program in a container</value>
+    <comment>Attach Profiler's choice among the containers' programs was closed with none chosen.</comment>
+  </data>
+  <data name="NoneProfiling" xml:space="preserve">
+    <value>A memory snapshot needs a program being profiled</value>
+    <comment>Get Memory Snapshot refused: nothing is profiled.</comment>
+  </data>
+  <data name="EndedWithFolder" xml:space="preserve">
+    <value>Profiling {program} ended with its folder</value>
+    <comment>The Performance Profiler window once its folder closed under a run.</comment>
+  </data>
+  <data name="TheProgram" xml:space="preserve">
+    <value>the program</value>
+    <comment>A program named no other way, in Profile's stage.</comment>
+  </data>
+  <data name="WorkingOut" xml:space="preserve">
+    <value>Working out how to profile {program}…</value>
+    <comment>Profile's first stage.</comment>
+  </data>
+  <data name="GoesOn" xml:space="preserve">
+    <value>{program} goes on after its snapshot: Kill it first, or Attach Profiler to profile it again</value>
+    <comment>Profile refused: the program it started last still runs after its snapshot.</comment>
+  </data>
+  <data name="RunConsoleTaken" xml:space="preserve">
+    <value>Run's program uses the Run console: stop it first, or Attach Profiler to profile it</value>
+    <comment>Profile refused: the Run console is another program's.</comment>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Starting {program} under the profiler…</value>
+    <comment>Profile's stage as the program starts.</comment>
+  </data>
+  <data name="ProfilingInTerminal" xml:space="preserve">
+    <value>Profiling {program} in a tab of the Terminal window</value>
+    <comment>Profile started a program that uses the terminal.</comment>
+  </data>
+  <data name="ProfilingInTerminalNoted" xml:space="preserve">
+    <value>Profiling {program} in a tab of the Terminal window; {notes}</value>
+    <comment>Profile started a program that uses the terminal, with what its start noted.</comment>
+  </data>
+  <data name="Profiling" xml:space="preserve">
+    <value>Profiling {program}</value>
+    <comment>Profile started the program.</comment>
+  </data>
+  <data name="StoppedAsStarted" xml:space="preserve">
+    <value>Profiling {program} was stopped as it started</value>
+    <comment>A profiled start was stopped before it ran.</comment>
+  </data>
+  <data name="ProfilingFromNow" xml:space="preserve">
+    <value>Profiling {program} from now: Get Snapshot when it has done what is to be measured</value>
+    <comment>Attach Profiler began recording a running program.</comment>
+  </data>
+  <data name="FramesAlone" xml:space="preserve">
+    <value>Profiling {program} with Godot's own profiler: a game of GDScript alone runs no .NET code, so its run is its frames and scripts as Godot measures them, with no samples</value>
+    <comment>Profile on a Godot game of GDScript alone.</comment>
+  </data>
+  <data name="CouldNotProfile" xml:space="preserve">
+    <value>Could not profile {service}: {why}</value>
+    <comment>Recording a service of a run failed, and why.</comment>
+  </data>
+  <data name="StoppedAsRecordingBegan" xml:space="preserve">
+    <value>{run} was stopped as {service}'s recording began</value>
+    <comment>A service's recording ended unread: its run stopped as it began.</comment>
+  </data>
+  <data name="Attaching" xml:space="preserve">
+    <value>Attaching the profiler to {program}…</value>
+    <comment>Attach Profiler's stage.</comment>
+  </data>
+  <data name="WatchYetToStart" xml:space="preserve">
+    <value>{program} runs under dotnet watch, which has yet to start {app}: Attach Profiler once it runs</value>
+    <comment>Attach Profiler refused: dotnet watch has not started the program yet.</comment>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>Recording {program}…</value>
+    <comment>Attach Profiler's stage once it reaches the program.</comment>
+  </data>
+  <data name="NothingProfiled" xml:space="preserve">
+    <value>Nothing has been profiled</value>
+    <comment>Get Snapshot refused: no run was profiled.</comment>
+  </data>
+  <data name="LetGoUnread" xml:space="preserve">
+    <value>{why} (its run so far was let go unread)</value>
+    <comment>An agent's end of a run the debugger holds paused ({why}): the run is let go unread.</comment>
+  </data>
+  <data name="ReadingSnapshot" xml:space="preserve">
+    <value>Reading the snapshot of {program}…</value>
+    <comment>The status bar while a run's snapshot is read.</comment>
+  </data>
+  <data name="EndedBeforeWhole" xml:space="preserve">
+    <value>{program} ended before its trace was whole, so it has no snapshot: {why}</value>
+    <comment>A run's snapshot could not be read: its program ended mid-write.</comment>
+  </data>
+  <data name="SnapshotUnread" xml:space="preserve">
+    <value>The snapshot could not be read: {why}</value>
+    <comment>A run's snapshot could not be read, and why.</comment>
+  </data>
+  <data name="SnapshotOfFrames" xml:space="preserve">
+    <value>Snapshot of {program}: {frames, plural, one {# frame} other {# frames}} as Godot's profiler measured them, no samples (GDScript alone), kept on the Performance Profiler's Snapshots page</value>
+    <comment>A Godot game of GDScript alone's snapshot read: its frames.</comment>
+  </data>
+  <data name="SnapshotEndedEarly" xml:space="preserve">
+    <value>{program} ended before its trace was whole: its snapshot holds what was written before, {samples, number} samples, kept on the Performance Profiler's Snapshots page</value>
+    <comment>A snapshot read whose program ended before its trace was whole.</comment>
+  </data>
+  <data name="SnapshotCutShort" xml:space="preserve">
+    <value>The trace of {program} was cut short ({why}): its snapshot holds what was written before, {samples, number} samples, kept on the Performance Profiler's Snapshots page</value>
+    <comment>A snapshot read whose trace was cut short, and why.</comment>
+  </data>
+  <data name="SnapshotOf" xml:space="preserve">
+    <value>Snapshot of {program}: {samples, number} samples, kept on the Performance Profiler's Snapshots page</value>
+    <comment>A run's snapshot read: how many samples it holds.</comment>
+  </data>
+  <data name="NoMemorySnapshot" xml:space="preserve">
+    <value>No memory snapshot: {why}</value>
+    <comment>Get Memory Snapshot took none, and why.</comment>
+  </data>
+  <data name="TakingMemorySnapshot" xml:space="preserve">
+    <value>Taking a memory snapshot of {program}…</value>
+    <comment>Get Memory Snapshot's stage.</comment>
+  </data>
+  <data name="HeapDeclined" xml:space="preserve">
+    <value>No memory snapshot of {program}: its output would carry createdump's lines</value>
+    <comment>Get Memory Snapshot's question about createdump's lines was answered no.</comment>
+  </data>
+  <data name="ItWasStopped" xml:space="preserve">
+    <value>it was stopped</value>
+    <comment>Why Get Memory Snapshot took none: Stop ended it.</comment>
+  </data>
+  <data name="EndedBeforeHeap" xml:space="preserve">
+    <value>{program} ended before its memory snapshot</value>
+    <comment>Get Memory Snapshot took none: the program ended first.</comment>
+  </data>
+  <data name="MadeInCode" xml:space="preserve">
+    <value>{control} was made in code, or by XAML compiled without source information</value>
+    <comment>A frame's control has no place in the source to go to.</comment>
+  </data>
+  <data name="HeapTaken" xml:space="preserve">
+    <value>{heap} of {program}: {objects, plural, one {# object} other {# objects}}, {size}</value>
+    <comment>Get Memory Snapshot's outcome: the snapshot's name, how many objects and how much memory the heap holds.</comment>
+  </data>
+  <data name="HeapTakenFromDump" xml:space="preserve">
+    <value>{heap} of {program}: {objects, plural, one {# object} other {# objects}}, {size}, read from its runtime's GC heap dump</value>
+    <comment>Get Memory Snapshot's outcome, read from the runtime's dump: the snapshot's name, how many objects and how much memory the heap holds.</comment>
+  </data>
+  <data name="ReadingFile" xml:space="preserve">
+    <value>Reading {file}…</value>
+    <comment>The status bar while a snapshot file opens.</comment>
+  </data>
+  <data name="FileSamples" xml:space="preserve">
+    <value>{file}: {samples, number} samples</value>
+    <comment>A snapshot file opened: how many samples it holds.</comment>
+  </data>
+  <data name="FileSamplesCutShort" xml:space="preserve">
+    <value>{file}: {samples, number} samples, its trace cut short ({why})</value>
+    <comment>A snapshot file opened whose trace was cut short.</comment>
+  </data>
+  <data name="NotASnapshot" xml:space="preserve">
+    <value>{file} is not a snapshot Passenger can read: {why}</value>
+    <comment>A file opened as a snapshot could not be read.</comment>
+  </data>
+  <data name="ScriptNotAmongFiles" xml:space="preserve">
+    <value>{function}'s script {script} is not among the game's files</value>
+    <comment>A Godot frame's script could not be opened.</comment>
+  </data>
+  <data name="NotLookedFor" xml:space="preserve">
+    <value>{method} could not be looked for: {why}</value>
+    <comment>A profiled method could not be looked for in the code.</comment>
+  </data>
+  <data name="NotInOpenCode" xml:space="preserve">
+    <value>{method} is not in the open code</value>
+    <comment>A profiled method is in no file of the open folder.</comment>
+  </data>
+</root>

@@ -780,12 +780,12 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Assert.Null(view.Memory);
             Task<Passenger.App.Profiling.SnapshotRead> unread = window.SnapshotAsync();
             Assert.True(unread.IsCompleted, "Get Snapshot waited on the program the debugger holds");
-            Assert.Equal("Waits is paused in the debugger: continue it to get its snapshot", Ui.Await(unread, "Get Snapshot's refusal").Message);
+            Assert.Equal("Waits is paused in the debugger: continue it to get its snapshot", Ui.Await(unread, "Get Snapshot's refusal").Message.English);
             Assert.True(window.Profiling is { HasExited: false }, "Get Snapshot of the program the debugger holds ended its run unread");
 
             Resume(window);
             Passenger.App.Profiling.SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the attached run's snapshot once the program went on", TimeSpan.FromMinutes(2));
-            Assert.True(read.Snapshot is not null, read.Message);
+            Assert.True(read.Snapshot is not null, read.Message.English);
             Assert.True(window.Debugger.IsDebugging, "The program debugged ended with the profiler's snapshot");
             Assert.Null(window.Actions.WhyNot(AppActions.AttachProfiler, window.Actions.Context())?.Shown);
         }
@@ -874,7 +874,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.WaitFor(() => Shows(run, "waiting"), "the program to wait on its input");
 
             Passenger.App.Profiling.SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the snapshot", TimeSpan.FromMinutes(2));
-            Assert.True(read.Snapshot is not null, read.Message);
+            Assert.True(read.Snapshot is not null, read.Message.English);
             Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
             Assert.True(Processes.IsRunning(program), "The program Profile started ended with its snapshot");
             Assert.True(view.CanKill, "Kill went with the snapshot, though the program Profile started goes on");
@@ -900,7 +900,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.PumpUntil(() => (program = Programs(pids).FirstOrDefault(p => p != first)) > 0, "the program profiled again to start", TimeSpan.FromMinutes(2));
             own.Add(OwnProcess.Of(program));
             Passenger.App.Profiling.SnapshotRead again = Ui.Await(window.SnapshotAsync(), "the second snapshot", TimeSpan.FromMinutes(2));
-            Assert.True(again.Snapshot is not null, again.Message);
+            Assert.True(again.Snapshot is not null, again.Message.English);
             Assert.True(Processes.IsRunning(program), "The program profiled again ended with its snapshot");
             Assert.Null(window.CloseSolution());
             Assert.True(Processes.Gone(program), $"Closing the folder left the program Profile started running after its snapshot: {Processes.Describe(program)}");
@@ -1149,7 +1149,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Assert.Equal(inTerminal, window.Profiling?.ProcessId);
             Ui.Hold(TimeSpan.FromSeconds(1), "the attached profiler to sample the spinning program");
             Passenger.App.Profiling.SnapshotRead terminal = Ui.Await(window.SnapshotAsync(), "the terminal program's snapshot", TimeSpan.FromMinutes(2));
-            Assert.True(terminal.Snapshot?.HotSpots.Any(h => h.Name.StartsWith("Work.Spin", StringComparison.Ordinal)) == true, terminal.Message);
+            Assert.True(terminal.Snapshot?.HotSpots.Any(h => h.Name.StartsWith("Work.Spin", StringComparison.Ordinal)) == true, terminal.Message.English);
             Ui.Run(window, AppActions.Stop);
             Assert.True(Processes.Gone(inTerminal), $"Stop left the program in the terminal running: {Processes.Describe(inTerminal)}");
             Ui.WaitFor(() => !window.IsRunning, "the terminal's program to end");
@@ -1164,7 +1164,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Assert.True(profiled == app, $"Attach Profiler profiled {Processes.Describe(profiled)}, not the app dotnet watch runs, {Processes.Describe(app)}");
             Ui.Hold(TimeSpan.FromSeconds(1), "the attached profiler to sample the spinning app");
             Passenger.App.Profiling.SnapshotRead watched = Ui.Await(window.SnapshotAsync(), "the app's snapshot", TimeSpan.FromMinutes(2));
-            Assert.True(watched.Snapshot?.HotSpots.Any(h => h.Name.StartsWith("Work.Spin", StringComparison.Ordinal)) == true, watched.Message);
+            Assert.True(watched.Snapshot?.HotSpots.Any(h => h.Name.StartsWith("Work.Spin", StringComparison.Ordinal)) == true, watched.Message.English);
         }
         finally
         {
