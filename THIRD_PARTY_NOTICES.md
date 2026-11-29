@@ -194,6 +194,12 @@ carrying dotnet/roslyn#86130 makes Visual Studio Telemetry's default session and
 other method of the server's assemblies makes or starts a session, but the two the tool names: ServiceHub's, which the
 server never runs, and Razor's reporter, whose session nothing starts.
 
+Passenger's Roslyn extension uses the MIT-licensed code metrics implementation from
+[dotnet/roslyn at d82b7f7](https://github.com/dotnet/roslyn/tree/d82b7f7dc6c203f66c41a23207e10bf462af896f/src/RoslynAnalyzers/Utilities/Compiler/CodeMetrics),
+Copyright (c) .NET Foundation and Contributors.
+Its license is in `src/Passenger.Roslyn.Extension/ReferenceMetrics/LICENSE.txt`. The imported source is private to the
+extension and uses the server's compilation and metadata lookup in place of the Analyzer.Utilities helpers.
+
 ### Inside `web/`
 
 The language servers of JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML, npm packages of plain JavaScript

@@ -1684,6 +1684,10 @@
     <value>Fill Arguments with Doubles</value>
     <comment>The title of the action app.code.fillArgumentsWithDoubles, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="CalculateCodeMetrics" xml:space="preserve">
+    <value>Calculate Code Metrics</value>
+    <comment>The project and solution action that opens the Code Metrics report.</comment>
+  </data>
   <data name="ShowDependencyMap" xml:space="preserve">
     <value>Show Dependency Map</value>
     <comment>The title of the action app.showDependencyMap, as the menus, Find Action and its tips show it.</comment>

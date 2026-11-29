@@ -445,6 +445,10 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         CancellationToken cancel = default) =>
         ExtensionAsync<Roslyn.Extension.DependenciesFound>(Roslyn.Extension.Handlers.Dependencies, new Roslyn.Extension.DependenciesAsked(of, frameworks, rules), cancel);
 
+    /// <summary>Code metrics for the projects requested, in the framework chosen for each.</summary>
+    public Task<Roslyn.Extension.CodeMetricsReport> CodeMetricsAsync(IReadOnlyList<string> projects, IReadOnlyDictionary<string, string> frameworks, CancellationToken cancel) =>
+        ExtensionAsync<Roslyn.Extension.CodeMetricsReport>(Roslyn.Extension.Handlers.CodeMetrics, new Roslyn.Extension.CodeMetricsRequest(projects, frameworks), cancel);
+
     /// <summary>What the symbols declared at places the server named are in (Passenger's extension's <see
     /// cref="Roslyn.Extension.ContainersAsked"/>), in order, as <see cref="SymbolsNamedAsync"/> names a symbol's container: a
     /// member's type, a type's namespace; null when the server has no extension to ask.</summary>

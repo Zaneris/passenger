@@ -498,7 +498,7 @@ public partial class MainWindow
         }
         else if (node.Kind is NodeKind.Project or NodeKind.Solution && !node.IsShared)
         {
-            entries.Add(Sub("Tools", [Item(A.ShowDependencyMap)]));
+            entries.Add(Sub("Tools", [Item(A.ShowDependencyMap), Item(A.CalculateCodeMetrics)]));
         }
         bool histories = node.Kind is NodeKind.File or NodeKind.Folder or NodeKind.Project or NodeKind.Solution && node.Path is not null && !node.IsSolutionItem;
         if (histories)

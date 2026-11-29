@@ -134,6 +134,20 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
         return unchosen;
     }
 
+    /// <summary>The C# projects of a solution, one compiler project per project file.</summary>
+    internal static Dictionary<string, Project> CSharpProjects(Solution solution, IReadOnlySet<ProjectId> unchosen)
+    {
+        Dictionary<string, Project> projects = new(PathNames.Comparer);
+        foreach (Project project in solution.Projects)
+        {
+            if (project is { Language: LanguageNames.CSharp, FilePath: { } path } && !unchosen.Contains(project.Id))
+            {
+                projects.TryAdd(path, project);
+            }
+        }
+        return projects;
+    }
+
     /// <summary>Whether a project is a multi-targeted project's build for a framework, as the server names it ("Lib (net10.0)").</summary>
     private static bool Targets(Project project, string framework) =>
         string.Equals(project.State.NameAndFlavor.flavor, framework, StringComparison.OrdinalIgnoreCase);

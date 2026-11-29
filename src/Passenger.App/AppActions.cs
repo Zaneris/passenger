@@ -486,6 +486,7 @@ public static class AppActions
     // key of Rider's.
     public const string RestartCSharpServer = "app.restartCSharpServer";
     public const string ShowDebug = "app.showDebug";
+    public const string ShowCodeMetrics = "app.showCodeMetrics";
     public const string HideToolWindow = "app.hideToolWindow";
     public const string CloseToolWindow = "app.closeToolWindow";
     public const string DockToolWindow = "app.dockToolWindow";
@@ -771,6 +772,7 @@ public static class AppActions
 
     // The Dependency Map window at the caret, the Explorer's row or the solution, which Rider's keymaps give no keys.
     public const string ShowDependencyMap = "app.showDependencyMap";
+    public const string CalculateCodeMetrics = "app.code.calculateCodeMetrics";
     public const string ShowStructure = "app.showStructure";
     public const string ShowSyntaxTree = "app.showSyntaxTree";
 

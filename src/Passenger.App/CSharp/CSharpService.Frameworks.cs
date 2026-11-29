@@ -88,6 +88,9 @@ public sealed partial class CSharpService
     internal Task<Roslyn.Extension.DependenciesFound> DependenciesAsync(string? of) =>
         session is { } running ? running.DependenciesAsync(of, AnalysedFrameworks(), Layers) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
 
+    internal Task<Roslyn.Extension.CodeMetricsReport> CodeMetricsAsync(IReadOnlyList<string> projects, CancellationToken cancel) =>
+        session is { } running ? running.CodeMetricsAsync(projects, AnalysedFrameworks(), cancel) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
+
     /// <summary>Solution-wide analysis made to follow the frameworks chosen: the reports of a framework no longer chosen let
     /// go of at once, and the pulls asked again with the choices as they stand, the new framework's reports coming as the
     /// server analyses it.</summary>
