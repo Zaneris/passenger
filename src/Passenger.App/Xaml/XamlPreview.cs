@@ -469,9 +469,10 @@ public sealed class XamlPreview : IDisposable
     /// that holds the library's assembly beside the program's runtime configuration, and that copy; null where none does.
     /// Read off the window's thread.</summary>
     internal static (string Program, string Library)? Hosted(ProjectInputs inputs, IReadOnlyList<string> programs) =>
-        programs.Where(p => File.Exists(p) && File.Exists(Path.ChangeExtension(p, ".runtimeconfig.json")) && File.Exists(Path.ChangeExtension(p, ".deps.json"))
+        programs.Where(p => File.Exists(p) && File.Exists(Path.ChangeExtension(p, ".deps.json"))
                 && File.Exists(Path.Combine(Path.GetDirectoryName(p)!, inputs.AssemblyName + ".dll")))
-            .OrderByDescending(File.GetLastWriteTimeUtc).Select(p => ((string, string)?)(p, Path.Combine(Path.GetDirectoryName(p)!, inputs.AssemblyName + ".dll"))).FirstOrDefault();
+            .OrderByDescending(File.GetLastWriteTimeUtc).Where(CanRun)
+            .Select(p => ((string, string)?)(p, Path.Combine(Path.GetDirectoryName(p)!, inputs.AssemblyName + ".dll"))).FirstOrDefault();
 
     /// <summary>Says the project has no build to draw (<see cref="Unbuilt(ProjectInputs)"/>), which Build for XAML Preview makes;
     /// of a library, that the program running it has none (<paramref name="programs"/>, the first of which that builds).</summary>
@@ -522,10 +523,9 @@ public sealed class XamlPreview : IDisposable
     /// <summary>The file's path in its project's assembly, as Avalonia's previewer reads it (<c>/Views/MainWindow.axaml</c>).</summary>
     internal string ProjectPath() => "/" + XamlProject.PathIn(document.Loading.Folder, document.Document.Path);
 
-    /// <summary>The project's newest build output that can run: its assembly with its dependencies beside it, and its runtime
-    /// configuration when <paramref name="configured"/> (a class library has none), where MSBuild's evaluation says its
-    /// build puts it, under its own bin/ or under an artifacts folder above it; of a multi-targeted project, the build of
-    /// the framework chosen alone (<see cref="ProjectInputs.ChosenFramework"/>), however the others' builds finished.</summary>
+    /// <summary>The project's newest build of the chosen framework, in the evaluated output path, its own bin/ or an
+    /// artifacts folder above it. Requires a dependencies file, plus a runtime configuration and a .NET entry point
+    /// when <paramref name="configured"/>.</summary>
     public static string? Output(ProjectInputs inputs, bool configured = true)
     {
         string name = inputs.AssemblyName + ".dll";
@@ -549,10 +549,13 @@ public sealed class XamlPreview : IDisposable
                 break;
             }
         }
-        return found.Where(f => (!configured || File.Exists(Path.ChangeExtension(f, ".runtimeconfig.json"))) && File.Exists(Path.ChangeExtension(f, ".deps.json"))
+        return found.Where(f => File.Exists(Path.ChangeExtension(f, ".deps.json"))
                 && !f.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(f => !configured || CanRun(f));
     }
+
+    private static bool CanRun(string assembly) =>
+        File.Exists(Path.ChangeExtension(assembly, ".runtimeconfig.json")) && AssemblyFacts.Read(assembly)?.HasEntryPoint == true;
 
     /// <summary>What the pane says of a project with no build to preview (<see cref="Output"/>): of a multi-targeted one,
     /// that the framework chosen has none.</summary>
