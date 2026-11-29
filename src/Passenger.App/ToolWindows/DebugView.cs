@@ -129,6 +129,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         variables.MarksWhyNot = () => model.MarksWhyNot();
         variables.DataBreakpointRequested += (_, node) => model.ToggleDataBreakpoint(node);
         variables.TextOpened += (_, node) => model.OpenText(node);
+        variables.OpenTable = node => model.OpenTable?.Invoke(node);
         Memory = new DebugMemoryView(model);
         variables.MemoryRequested += (_, request) =>
         {

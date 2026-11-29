@@ -142,12 +142,13 @@ public static class JsonRecords
 }
 
 /// <summary>Rows of text as a file of rows gave them, under its columns' names: a preview's, no value shown as NULL.</summary>
-public sealed class TextRows(IReadOnlyList<string> columns, IReadOnlyList<string?[]> rows) : Table
+public sealed class TextRows(IReadOnlyList<string> columns, IReadOnlyList<string?[]> rows, int start = 0) : Table
 {
     public override int RowCount => rows.Count;
 
     public override int ColumnCount => columns.Count;
 
+    public override int RowNumber(int row) => start + base.RowNumber(row);
     public override string Header(int column) => columns[column];
 
     public override string Cell(int row, int column) => column < rows[row].Length ? rows[row][column] ?? "NULL" : "NULL";

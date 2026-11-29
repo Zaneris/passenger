@@ -1555,4 +1555,8 @@
     <value>{game} went on</value>
     <comment>Godot's GDScript debugger: why a stop's frames are not read: the game went on; {game} its name.</comment>
   </data>
+  <data name="TableUnavailable" xml:space="preserve">
+    <value>This value is unavailable as a table at the current stop</value>
+    <comment>Refusal when the debugger can no longer read a table for a variable.</comment>
+  </data>
 </root>

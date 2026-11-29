@@ -196,6 +196,7 @@ public sealed class DebugModel
 
     /// <summary>A query's SQL, read, to open whole in a read-only editor tab.</summary>
     public event EventHandler<VariableNode>? TextOpened;
+    internal Action<VariableNode>? OpenTable { get; set; }
 
     /// <summary>A link in a session's console was clicked.</summary>
     public event EventHandler<LinkTarget>? ConsoleLinkClicked;

@@ -129,6 +129,8 @@ public sealed class VariableNode(string name, string value, string? type, int re
     public int Reference { get; } = reference;
     public int Depth { get; } = depth;
     public VariableRole Role { get; } = role;
+    public int? TableReference { get; init; }
+
     public bool HasChildren => Reference > 0;
 
     bool ITreeRow.Expands => HasChildren;
@@ -163,6 +165,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             Unsettable = variable.Unsettable?.Said,
             Mark = variable.Mark,
             MemoryReference = variable.MemoryReference,
+            TableReference = variable.TableReference,
             Failure = variable.ValueWords?.Said,
         };
 
@@ -172,6 +175,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             read is not null && read.PresentationHint?.Has(DapAttributes.FailedEvaluation) != true ? VariableRole.Value : VariableRole.Error)
         {
             Parent = lazy.Parent,
+            Captured = lazy.Captured,
             EvaluateName = lazy.EvaluateName,
             IsVirtual = lazy.IsVirtual,
             IsCopy = lazy.IsCopy,
@@ -179,6 +183,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             NeedsThreads = SaysNeedsThreads(read?.PresentationHint),
             Mark = read?.Mark,
             MemoryReference = read?.MemoryReference,
+            TableReference = read?.TableReference,
             Failure = read is null ? refused ?? DebuggingWords.ReadNothing : read.ValueWords?.Said,
         };
 
@@ -194,6 +199,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             NeedsThreads = SaysNeedsThreads(read.PresentationHint),
             Mark = read.Mark,
             MemoryReference = read.MemoryReference,
+            TableReference = read.TableReference,
             Failure = read.ResultWords?.Said,
         };
 }

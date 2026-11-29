@@ -149,6 +149,8 @@ public sealed class DebugAdapter
             return new VariablesResponse([.. variables.Select(variable => ToProtocol(variable, memoryReferences))]);
         });
         connection.Handle<ReadMemoryArguments, ReadMemoryResponse>(DapCommands.ReadMemory, ReadMemory);
+        connection.Handle<VariableTableArguments, VariableTableResponse>(DapCommands.VariableTable,
+            request => Read(() => debugger.ReadVariableTableAsync(request)));
         connection.Handle<ResolveMemoryArguments, ResolveMemoryResponse>(DapCommands.ResolveMemory, async arguments =>
         {
             try
@@ -208,6 +210,7 @@ public sealed class DebugAdapter
                 ResultWords = value.Failure,
                 Type = value.Type,
                 MemoryReference = memoryReferences ? value.MemoryReference : null,
+                TableReference = value.TableReference,
                 VariablesReference = value.VariablesReference,
                 PresentationHint = ToProtocol(value.PresentationHint),
                 PassedOver = value.PassedOver,
@@ -866,6 +869,7 @@ public sealed class DebugAdapter
         PresentationHint = ToProtocol(variable.PresentationHint),
         VariablesReference = variable.VariablesReference,
         MemoryReference = memory ? variable.MemoryReference : null,
+        TableReference = variable.TableReference,
         Mark = variable.Mark,
     };
 

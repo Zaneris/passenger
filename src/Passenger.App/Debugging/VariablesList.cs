@@ -86,6 +86,8 @@ public sealed class VariablesList : TreeList
     /// <summary>A query's SQL to open whole in a read-only editor tab (a double-click, Enter or its menu's Open in Editor).</summary>
     public event EventHandler<VariableNode>? TextOpened;
 
+    internal Action<VariableNode>? OpenTable { get; set; }
+
     /// <summary>The menu's item that opens a query's SQL in a tab.</summary>
     public static Words OpenInEditor => DebuggingWords.OpenInEditor;
 
@@ -208,6 +210,10 @@ public sealed class VariablesList : TreeList
         if (PinRequested is not null)
         {
             items.Add(ListMenus.Item(DebugController.PinToLineTitle, () => PinRequested?.Invoke(this, node), node.NoExpression));
+        }
+        if (OpenTable is { } openTable && node is { Captured: false, TableReference: not null })
+        {
+            items.Add(ListMenus.Item(DebuggingWords.ViewAsTable, () => openTable(node)));
         }
         if (MemoryRequested is not null && node is { Captured: false, MemoryReference: { } address } && CanReadMemory())
         {

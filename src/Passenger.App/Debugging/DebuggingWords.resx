@@ -1117,4 +1117,24 @@
     <value>Passenger's 32-bit debugger</value>
     <comment>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</comment>
   </data>
+  <data name="ViewAsTable" xml:space="preserve">
+    <value>View as Table</value>
+    <comment>Menu item that shows a debug variable as a table.</comment>
+  </data>
+  <data name="VariableTableTitle" xml:space="preserve">
+    <value>Table — {name}</value>
+    <comment>Debugger table window title. {name} is the name of the variable or expression.</comment>
+  </data>
+  <data name="VariableTableRows" xml:space="preserve">
+    <value>Rows {first}–{last} of {total}</value>
+    <comment>Table page status. {first} and {last} are the first and last row shown, {total} is the total number of rows.</comment>
+  </data>
+  <data name="VariableTableEmpty" xml:space="preserve">
+    <value>No rows</value>
+    <comment>Table page status for an empty collection or table.</comment>
+  </data>
+  <data name="VariableTableValue" xml:space="preserve">
+    <value>Value</value>
+    <comment>Column heading for a table of simple values.</comment>
+  </data>
 </root>

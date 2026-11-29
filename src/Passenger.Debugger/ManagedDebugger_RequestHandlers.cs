@@ -1238,7 +1238,7 @@ public partial class ManagedDebugger
             return new VariableInfo { Name = named, Value = DapRows.RanWithNoValue, Type = "void", VariablesReference = 0 };
         }
         VariableInfo row = await ValueRow(named, named, result.Value!, threadId, frameStackDepth, result.Declared);
-        if (row.VariablesReference != 0)
+        if (row.KeepsValue)
         {
             result.RelinquishResultHandleOwnership();
         }

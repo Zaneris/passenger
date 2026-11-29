@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Dap;
@@ -651,6 +652,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         {
             t.A_value_set_on_an_element_listed_under_a_range_is_the_one_the_program_goes_on_with();
             OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("collections and a data table open as read-only pages from variables, watches and the hover", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            try
+            {
+                t.Collections_and_a_data_table_open_as_read_only_pages();
+            }
+            finally
+            {
+                OpenWindows.CloseAll();
+            }
             return Task.CompletedTask;
         });
         await Flow.StepApartLivedAsync<DebuggerTests>("a value set on a hidden base field changes that field and not the one hiding it", () => new DebuggerTests(sum, sleeper, folders), t =>
@@ -2687,6 +2700,81 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"The program wrote {window.BottomPanel.Debug.Console.Document.Snapshot}, where place's X set to 10 writes place 2 10");
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
+    }
+
+    private void Collections_and_a_data_table_open_as_read_only_pages()
+    {
+        string program = """
+            using System.Data;
+            List<Order> orders = [];
+            for (int i = 0; i < 15; i++) orders.Add(new Order(i + 1, "Paid"));
+            int[] numbers = [7, 9];
+            int[] empty = [];
+            DataTable table = new();
+            table.Columns.Add("Order", typeof(int));
+            table.Columns.Add("Status");
+            table.Rows.Add(17, "Sent");
+            Console.WriteLine(orders.Count + numbers.Length + empty.Length + table.Rows.Count);
+
+            record Order(int Id, string Status);
+            """;
+        Write("Program.cs", program);
+        MainWindow window = Open();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Selections = SelectionSet.Single(program.IndexOf("Console.WriteLine", StringComparison.Ordinal));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        StartDebugging(window);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Row(window, "table") is not null,
+            "the collection and table variables to be listed");
+
+        VariablesList variables = window.DebugWindow.VariablesList;
+        (Window list, CellGrid grid) = OpenTable(variables, Row(window, "orders"), VariableTableArguments.PageSize);
+        AssertRow(grid.Table!, ["Id", "Status"], ["1", "Paid"]);
+        Assert.False(grid.Table!.IsEditable(0, 0));
+        Ui.Click(PageButton(list, "NextDebugRows"));
+        Ui.WaitFor(() => grid.Table is { RowCount: 3 } page && page.RowNumber(0) == 13, "the next page of the list");
+        Assert.Equal("13", grid.Table!.Cell(0, 0));
+        Ui.Click(PageButton(list, "PreviousDebugRows"));
+        Ui.WaitFor(() => grid.Table is { RowCount: VariableTableArguments.PageSize } page && page.RowNumber(0) == 1, "the first page again");
+        list.Close();
+
+        VariablesList hover = DebuggerHoverTests.Hover(window, "numbers.Length");
+        (_, CellGrid numbers) = OpenTable(hover, Assert.Single(hover.Tree.Rows), 2);
+        Assert.Equal("7", numbers.Table!.Cell(0, 0));
+        Assert.Equal("9", numbers.Table.Cell(1, 0));
+        OpenTable(variables, Row(window, "empty"), 0).Viewer.Close();
+
+        variables.SelectedItem = Row(window, "table");
+        Ui.ChooseFromMenu(variables, "Add to Watches");
+        VariableNode? Watch() => variables.Tree.Rows.FirstOrDefault(row => row.Name == "table" && row.Role == VariableRole.Watch);
+        Ui.WaitFor(() => Watch()?.TableReference is not null, "the watch of the DataTable");
+        (Window data, CellGrid dataGrid) = OpenTable(variables, Watch(), 1);
+        AssertRow(dataGrid.Table!, ["Order", "Status"], ["17", "Sent"]);
+
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to finish");
+        Assert.False(data.IsVisible);
+        window.Close();
+
+        (Window Viewer, CellGrid Grid) OpenTable(VariablesList from, VariableNode? row, int count)
+        {
+            from.SelectedItem = Assert.IsType<VariableNode>(row);
+            Ui.ChooseFromMenu(from, DebuggingWords.ViewAsTable.English);
+            Window owned = Assert.Single(window.OwnedWindows, candidate => candidate.IsVisible
+                && candidate.GetVisualDescendants().OfType<CellGrid>().Any(table => table.Name == "DebugVariableTable"));
+            CellGrid cells = Assert.Single(owned.GetVisualDescendants().OfType<CellGrid>());
+            Ui.WaitFor(() => cells.Table?.RowCount == count, () => $"the table of {row!.Name} with {count} rows");
+            return (owned, cells);
+        }
+
+        static Button PageButton(Window viewer, string name) =>
+            viewer.GetVisualDescendants().OfType<Button>().Single(button => button.Name == name);
+
+        static void AssertRow(Table table, string[] columns, string[] row)
+        {
+            Assert.Equal(columns, Enumerable.Range(0, table.ColumnCount).Select(table.Header));
+            Assert.Equal(row, Enumerable.Range(0, table.ColumnCount).Select(column => table.Cell(0, column)));
+        }
     }
 
     /// <summary>The row reached by opening the frame's value named first, then each row named after it under the one before.</summary>

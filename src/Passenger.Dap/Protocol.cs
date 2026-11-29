@@ -150,7 +150,14 @@ public sealed record DapTypePresentation
 
     /// <summary>The full name of an attribute whose members are listed first.</summary>
     public string? First { get; init; }
+
+    /// <summary>How to read this value as a table, where the client supplies a table presentation.</summary>
+    public DapTablePresentation? Table { get; init; }
 }
+
+/// <summary>Expressions on the value for a table's dimensions, column name and row array. The indexed expressions
+/// take their zero-based index in place of {0}.</summary>
+public sealed record DapTablePresentation(string ColumnCount, string ColumnName, string RowCount, string Row);
 
 /// <summary>A row a <see cref="DapTypePresentation"/> opens its value to: its name and the C# on the value it shows.</summary>
 public sealed record DapPresentedRow(string Name, string Expression);
@@ -415,6 +422,13 @@ public sealed record VariablesArguments(int VariablesReference);
 
 public sealed record VariablesResponse(IReadOnlyList<DapVariable> Variables);
 
+public sealed record VariableTableArguments(int VariablesReference, int Start)
+{
+    public const int PageSize = 12;
+}
+
+public sealed record VariableTableResponse(IReadOnlyList<string> Columns, int Count, IReadOnlyList<string?[]> Rows);
+
 public sealed record ReadMemoryArguments(string MemoryReference, int Count, long? Offset = null);
 
 public sealed record ReadMemoryResponse(string Address, byte[] Data, int? UnreadableBytes = null, int PointerSize = 8, bool LittleEndian = true);
@@ -426,6 +440,7 @@ public sealed record ResolveMemoryResponse(string Address);
 public sealed record DapVariable
 {
     public string? MemoryReference { get; init; }
+    public int? TableReference { get; init; }
     public string Name { get; init; } = string.Empty;
 
     /// <summary>The value as the debugger shows it, or, where it could not be read (<see cref="DapAttributes.FailedEvaluation"/>),
@@ -468,6 +483,7 @@ public sealed record EvaluateArguments(string Expression, int? FrameId = null,
 public sealed record EvaluateResponse
 {
     public string? MemoryReference { get; init; }
+    public int? TableReference { get; init; }
 
     /// <summary>The value as the debugger shows it, or, where the evaluation failed (<see cref="DapAttributes.FailedEvaluation"/>),
     /// why, in English: said from <see cref="ResultWords"/> where the debugger gave words.</summary>

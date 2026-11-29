@@ -34,6 +34,17 @@ public sealed class DebugSession
     /// <summary>How many of the adapter's last lines on standard error go to the IDE's log when it dies.</summary>
     private const int ErrorLines = 40;
 
+    private static readonly IReadOnlyList<DapTypePresentation> TypePresentations =
+    [
+        .. Godot.GodotValues.Presentations,
+        new()
+        {
+            Type = "System.Data.DataTable",
+            Assembly = "System.Data.Common",
+            Table = new("Columns.Count", "Columns[{0}].ColumnName", "Rows.Count", "Rows[{0}].ItemArray"),
+        },
+    ];
+
     /// <summary>Why a breakpoint on a line written since the build is not sent: the program has no code of it.</summary>
     private static Words NotBuilt => DebuggingWords.LineNotBuilt;
 
@@ -511,7 +522,7 @@ public sealed class DebugSession
             JustMyCode = justMyCode,
             StopAtEntry = false,
             HotReload = hotReload,
-            Presentations = Godot.GodotValues.Presentations,
+            Presentations = TypePresentations,
             Carried = Carried,
             Own = own,
             Unseen = plan.OnOwnDesktop ? true : null,
@@ -530,7 +541,7 @@ public sealed class DebugSession
             place is null ? $"process {processId}" : $"process {processId} in {place.Where}", DapCommands.Attach,
             new AttachArguments
             {
-                ProcessId = processId, JustMyCode = justMyCode, HotReload = hotReload ? true : null, Presentations = Godot.GodotValues.Presentations, Carried = Carried,
+                ProcessId = processId, JustMyCode = justMyCode, HotReload = hotReload ? true : null, Presentations = TypePresentations, Carried = Carried,
                 Own = own,
             },
             breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet);
@@ -547,7 +558,7 @@ public sealed class DebugSession
             new AttachArguments
             {
                 Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token, JustMyCode = justMyCode, HotReload = hotReload ? true : null,
-                Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own,
+                Presentations = TypePresentations, Carried = Carried, Own = own,
             },
             breakpoints, lines, log, output, null, columns, starting, elsewhere: true, place: null, quiet);
 
@@ -1263,6 +1274,9 @@ public sealed class DebugSession
     /// <summary>Assigns a value (a C# expression) to what an expression names, in a frame.</summary>
     public Task<SetExpressionResponse> SetExpressionAsync(string expression, string value, int frameId) =>
         connection.RequestAsync<SetExpressionResponse>(DapCommands.SetExpression, new SetExpressionArguments(expression, value, frameId));
+
+    internal Task<VariableTableResponse> ReadVariableTableAsync(int reference, int start, CancellationToken cancellation) =>
+        connection.RequestAsync<VariableTableResponse>(DapCommands.VariableTable, new VariableTableArguments(reference, start), cancellation);
 
     internal Task<ReadMemoryResponse> ReadMemoryAsync(string address, int count) =>
         connection.RequestAsync<ReadMemoryResponse>(DapCommands.ReadMemory, new ReadMemoryArguments(address, count));

@@ -783,7 +783,7 @@ public partial class ManagedDebugger
                     (string Interface, string Member)? implemented = propertyName.Contains('.') ? ExplicitOf(declaringType, propertyName) : null;
                     row.Member = implemented?.Member ?? propertyName;
                     row.Interface = implemented?.Interface;
-                    retainReturnValue = row.VariablesReference != 0;
+                    retainReturnValue = row.KeepsValue;
                     result.Add(row);
                 }
                 finally
@@ -952,6 +952,16 @@ public partial class ManagedDebugger
         DeclaredType? declared = null, bool displayed = false, bool namesPointee = true, Func<ICorDebugValue>? opens = null)
     {
         (string type, string shown, ICorDebugValue? proxy, bool failed, string? displayName) = await GetDisplayedValueAsync(value, threadId, stackDepth, true);
+        ICorDebugValue opened = opens?.Invoke() ?? value;
+        int reference = GetVariablesReference(opened, threadId, stackDepth, proxy, namesPointee ? name : null, declared, expression);
+        int? table = null;
+        if (!failed && SupportsTable(opened))
+        {
+            // An empty array opens to no children but still has a table.
+            table = reference == 0
+                ? GenerateUniqueVariableReference(opened, threadId, stackDepth, proxy, declared, expression)
+                : reference;
+        }
         return new VariableInfo
         {
             Name = displayed ? (displayName ?? name) : name,
@@ -959,7 +969,8 @@ public partial class ManagedDebugger
             Value = shown,
             Type = type,
             PresentationHint = failed ? FailedHint(shown) : null,
-            VariablesReference = GetVariablesReference(opens?.Invoke() ?? value, threadId, stackDepth, proxy, namesPointee ? name : null, declared, expression),
+            VariablesReference = reference,
+            TableReference = table,
             MemoryReference = !failed && ReferencedMemoryAddress(value) is ulong address && address != 0 ? Address(address) : null,
             Mark = MarkOf(value),
         };

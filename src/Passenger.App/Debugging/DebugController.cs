@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -180,6 +181,7 @@ public sealed partial class DebugController : IDisposable
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
+        view.OpenTable = OpenTable;
         Breakpoints.DataChanged += (_, _) => TellRefusedData();
         view.WatchRemoved += unwatched;
         view.SessionChosen += tabChosen;
@@ -207,6 +209,7 @@ public sealed partial class DebugController : IDisposable
             view.MarkRequested -= marked;
             view.ReadAgainRequested -= readAgain;
             view.TextOpened -= textOpened;
+            view.OpenTable = null;
             view.WatchRemoved -= unwatched;
         };
         view.ShowMuted(Breakpoints.Muted);
@@ -2818,6 +2821,13 @@ public sealed partial class DebugController : IDisposable
         list.SetValueRequested += (_, request) => IdeErrors.Observe(SetHoveredAsync(request.Node, request.Value));
         list.RunWithThreadsRequested += (_, node) => IdeErrors.Observe(RunWithThreadsAsync(node, tree, at));
         list.TextOpened += (_, node) => TextOpened?.Invoke(this, node.Value);
+        list.OpenTable = node =>
+        {
+            if (stop == shown && session == Session)
+            {
+                OpenTable(node);
+            }
+        };
         if (pinTo is { } line)
         {
             list.PinRequested += (_, node) => Breakpoints.Pins.Pin(line.Path, line.Line, node.Expression!);
@@ -2832,6 +2842,7 @@ public sealed partial class DebugController : IDisposable
             EvaluateName = expression,
             NeedsThreads = VariableNode.SaysNeedsThreads(read.PresentationHint),
             Mark = read.Mark,
+            TableReference = read.TableReference,
         };
 
         async Task SetHoveredAsync(VariableNode node, string typed)
@@ -3749,6 +3760,7 @@ public sealed partial class DebugController : IDisposable
                 NeedsThreads = VariableNode.SaysNeedsThreads(value.PresentationHint),
                 Mark = value.Mark,
                 MemoryReference = value.MemoryReference,
+                TableReference = value.TableReference,
                 EvaluateName = role == VariableRole.Watch ? null : expression,
             };
         }
@@ -3960,6 +3972,20 @@ public sealed partial class DebugController : IDisposable
         }
         await ShowVariables();
         return set;
+    }
+
+    private void OpenTable(VariableNode node)
+    {
+        if (node.TableReference is not int reference || Session is not { Engine: DebugEngine.Managed, State: DebugState.Paused } session
+            || TopLevel.GetTopLevel(editors) is not Window owner)
+        {
+            return;
+        }
+        owner.OwnedWindows.OfType<VariableTableWindow>().FirstOrDefault()?.Close();
+        VariableTableWindow opened = new(node.Name, (start, cancellation) => session.ReadVariableTableAsync(reference, start, cancellation));
+        CancellationTokenRegistration gone = stopShown.Token.Register(opened.Close);
+        opened.Closed += (_, _) => gone.Dispose();
+        opened.Show(owner);
     }
 
     /// <summary>A new stop shown, or none: what the last one's requests bring back is dropped, and what still shows of it goes.</summary>

@@ -82,7 +82,7 @@ public partial class ManagedDebugger
                     return;
                 }
                 VariableInfo shown = await ValueRow(row.Name, RowExpressions.Called(opened.Expression, row.Expression), evaluated.Value, opened.ThreadId, opened.FrameStackDepth, evaluated.Declared);
-                if (shown.VariablesReference != 0)
+                if (shown.KeepsValue)
                 {
                     evaluated.RelinquishResultHandleOwnership();
                 }
