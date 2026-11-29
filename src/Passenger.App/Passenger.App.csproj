@@ -276,6 +276,8 @@
     </PropertyGroup>
     <ItemGroup>
       <NoticePackage Include="@(RuntimeCopyLocalItems->'%(NuGetPackageId)/%(NuGetPackageVersion)');@(NativeCopyLocalItems->'%(NuGetPackageId)/%(NuGetPackageVersion)');@(ResourceCopyLocalItems->'%(NuGetPackageId)/%(NuGetPackageVersion)');@(RuntimeTargetsCopyLocalItems->'%(NuGetPackageId)/%(NuGetPackageVersion)')" />
+      <!-- Carried with the Roslyn extension as content, outside the app's runtime references. -->
+      <NoticePackage Include="@(PackageVersion->WithMetadataValue('Identity', 'Microsoft.CodeAnalysis.AnalyzerUtilities')->'%(Identity)/%(Version)')" />
       <!-- The runtime a self-contained app carries, from its runtime pack. -->
       <NoticePackage Include="@(RuntimePackAsset->'%(NuGetPackageId)/%(NuGetPackageVersion)')" Condition="'$(SelfContained)' == 'true'" />
       <NoticeDebuggerDeps Include="$(DebugAdapterFolder)*.deps.json" />

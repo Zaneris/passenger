@@ -29,6 +29,14 @@ public sealed class CodeMetricsTests(CodeMetricsTests.Solution solution) : IClas
             Assert.Equal(dock[ToolWindowIds.Debug].Anchor, metrics.Anchor);
             Assert.Equal(dock[ToolWindowIds.NuGet].Anchor, metrics.Anchor);
             Control view = metrics.Content;
+            ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
+            Assert.Equal(11, titles.Titles.Count);
+            Assert.All(titles.Titles.Skip(1), title => Assert.False(string.IsNullOrWhiteSpace(ToolTip.GetTip(title) as string), title.Text));
+            TextBlock maintainability = Assert.Single(titles.Titles, title => title.Text == "Maintainability");
+            Assert.Contains("0–100", Assert.IsType<string>(ToolTip.GetTip(maintainability)), StringComparison.Ordinal);
+            Ui.Hover(maintainability);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(maintainability), "the Maintainability Index explanation");
+            ToolTip.SetIsOpen(maintainability, false);
 
             int[] catalog = Values(view, "Catalog");
             int[] reports = Values(view, "Reports");

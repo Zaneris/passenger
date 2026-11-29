@@ -1,3 +1,0 @@
-# Roslyn's imported reference implementation keeps its upstream code style.
-[*.cs]
-generated_code = true

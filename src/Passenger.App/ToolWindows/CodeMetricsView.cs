@@ -12,17 +12,26 @@ namespace Passenger.App.ToolWindows;
 /// <summary>A project or solution report, with the physical source breakdown beside the compiler-based metrics.</summary>
 internal sealed class CodeMetricsView : Panel
 {
-    private const string Columns = "*,118,140,134,96,116,140,65,88,66,102";
     private const double TableWidth = 1220;
+    private static readonly (string Width, Words Title, Words Tip, Func<CodeMetricsValues, long> Value)[] Metrics =
+    [
+        ("118", CodeMetricsWords.Maintainability, CodeMetricsWords.MaintainabilityTip, values => values.Maintainability),
+        ("140", CodeMetricsWords.CyclomaticComplexity, CodeMetricsWords.CyclomaticComplexityTip, values => values.Complexity),
+        ("134", CodeMetricsWords.InheritanceDepth, CodeMetricsWords.InheritanceDepthTip, values => values.Inheritance),
+        ("96", CodeMetricsWords.ClassCoupling, CodeMetricsWords.ClassCouplingTip, values => values.Coupling),
+        ("116", CodeMetricsWords.SourceLines, CodeMetricsWords.SourceLinesTip, values => values.SourceLines),
+        ("140", CodeMetricsWords.ExecutableLines, CodeMetricsWords.ExecutableLinesTip, values => values.ExecutableLines),
+        ("65", CodeMetricsWords.Code, CodeMetricsWords.CodeTip, values => values.Physical.Code),
+        ("88", CodeMetricsWords.Comments, CodeMetricsWords.CommentsTip, values => values.Physical.Comments),
+        ("66", CodeMetricsWords.Blank, CodeMetricsWords.BlankTip, values => values.Physical.Blank),
+        ("102", CodeMetricsWords.PhysicalTotal, CodeMetricsWords.PhysicalTotalTip, values => values.Physical.Total),
+    ];
 
     private readonly TextBlock scopeName = new() { Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
     private readonly EmptyState placeholder = new();
-    private readonly ColumnTitles titles = ColumnTitles.Of(Columns,
-        [CodeMetricsWords.Scope, CodeMetricsWords.Maintainability, CodeMetricsWords.CyclomaticComplexity,
-         CodeMetricsWords.InheritanceDepth, CodeMetricsWords.ClassCoupling, CodeMetricsWords.SourceLines,
-         CodeMetricsWords.ExecutableLines, CodeMetricsWords.Code, CodeMetricsWords.Comments, CodeMetricsWords.Blank,
-         CodeMetricsWords.PhysicalTotal], numbers: true);
+    private readonly ColumnTitles titles = ColumnTitles.Of("*," + string.Join(",", Metrics.Select(metric => metric.Width)),
+        [CodeMetricsWords.Scope, .. Metrics.Select(metric => metric.Title)], numbers: true);
     private readonly StackPanel rows = new();
     private readonly DockPanel results;
 
@@ -45,9 +54,12 @@ internal sealed class CodeMetricsView : Panel
         };
         results = new DockPanel { Children = { context, table } };
         Children.AddRange([results, placeholder]);
-        ToolTip.SetTip(titles.Titles[5], CodeMetricsWords.SourceLinesTip.Shown);
-        ToolTip.SetTip(titles.Titles[6], CodeMetricsWords.ExecutableLinesTip.Shown);
-        ToolTip.SetTip(titles.Titles[10], CodeMetricsWords.PhysicalTotalTip.Shown);
+        for (int i = 0; i < Metrics.Length; i++)
+        {
+            TextBlock title = titles.Titles[i + 1];
+            title.HorizontalAlignment = HorizontalAlignment.Stretch;
+            ShownWords.Set(title, ToolTip.TipProperty, Metrics[i].Tip);
+        }
         Clear();
     }
 
@@ -94,9 +106,7 @@ internal sealed class CodeMetricsView : Panel
         {
             ToolTip.SetTip(label, tip);
         }
-        long[] counts = [values.Maintainability, values.Complexity, values.Inheritance, values.Coupling, values.SourceLines,
-            values.ExecutableLines, values.Physical.Code, values.Physical.Comments, values.Physical.Blank, values.Physical.Total];
-        rows.Children.Add(titles.Ruled([label, .. counts.Select(count => Cell(Numbers.Words(count), bold, TextAlignment.Right))]));
+        rows.Children.Add(titles.Ruled([label, .. Metrics.Select(metric => Cell(Numbers.Words(metric.Value(values)), bold, TextAlignment.Right))]));
     }
 
     private static TextBlock Cell(Words text, bool bold, TextAlignment align = TextAlignment.Left)

@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CodeMetrics;
 using Microsoft.CodeAnalysis.Extensions;
 using Passenger.Core;
-using Passenger.Roslyn.Extension.ReferenceMetrics;
 
 namespace Passenger.Roslyn.Extension;
 

@@ -81,6 +81,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `NVorbis` | a Godot game's Ogg Vorbis sounds decoded to WAV for the system's player | MIT | Copyright © Andrew Ward 2021 (its LICENSE file: Copyright (c) 2020 Andrew Ward) |
 | `NLayer` | a Godot game's MP3 sounds decoded to WAV for the system's player | MIT | © Mark Heath 2026 |
 | `Microsoft.CodeAnalysis.CSharp`, `Microsoft.CodeAnalysis.Common` | Roslyn: colour before the server answers, and the debugger's expressions | MIT | © Microsoft Corporation. All rights reserved. |
+| `Microsoft.CodeAnalysis.AnalyzerUtilities` | Code Metrics, computed against the language server's compilations under `roslyn-extension/` | MIT | © Microsoft Corporation. All rights reserved. |
 | `Tint` | TextMate grammar tokenization and colour mapping | MIT | Copyright (c) 2026 Sébastien Ros |
 | `GregsEx` | Tint's managed Oniguruma-compatible regular expressions | MIT | Copyright (c) 2026 Sébastien Ros |
 | `Gherkin` | a .feature file read in every language Gherkin's keywords are written in | MIT | Copyright © Cucumber Ltd, Gaspar Nagy |
@@ -193,12 +194,6 @@ carrying dotnet/roslyn#86130 makes Visual Studio Telemetry's default session and
 `--telemetryLevel` says, which would load RemoteControl and keep files under the user's folder. The build fails if any
 other method of the server's assemblies makes or starts a session, but the two the tool names: ServiceHub's, which the
 server never runs, and Razor's reporter, whose session nothing starts.
-
-Passenger's Roslyn extension uses the MIT-licensed code metrics implementation from
-[dotnet/roslyn at d82b7f7](https://github.com/dotnet/roslyn/tree/d82b7f7dc6c203f66c41a23207e10bf462af896f/src/RoslynAnalyzers/Utilities/Compiler/CodeMetrics),
-Copyright (c) .NET Foundation and Contributors.
-Its license is in `src/Passenger.Roslyn.Extension/ReferenceMetrics/LICENSE.txt`. The imported source is private to the
-extension and uses the server's compilation and metadata lookup in place of the Analyzer.Utilities helpers.
 
 ### Inside `web/`
 
