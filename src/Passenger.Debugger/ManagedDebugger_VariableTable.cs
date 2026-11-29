@@ -118,7 +118,12 @@ public partial class ManagedDebugger
             foreach (mdProperty property in metadata.EnumProperties(type.Token))
             {
                 (string name, _, _, nint signature, int length, _, _, _, _, mdMethodDef getter, _, _) = metadata.GetPropertyProps(property);
-                if (getter != 0 && property.IsPublic(metadata) && !property.IsStatic(metadata)
+                if (getter.IsNil)
+                {
+                    continue;
+                }
+                CorMethodAttr attributes = metadata.GetMethodProps(getter).pdwAttr;
+                if (attributes.IsMdPublic() && !attributes.IsMdStatic()
                     && !TakesParameters(signature, length) && BrowsableOf(metadata, property) is not System.Diagnostics.DebuggerBrowsableState.Never
                     && (SyntaxFacts.IsValidIdentifier(name) || SyntaxFacts.GetKeywordKind(name) is not SyntaxKind.None) && seen.Add(name))
                 {

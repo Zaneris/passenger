@@ -67,9 +67,12 @@ internal sealed class VariableTableWindow : IdeWindow
         {
             return;
         }
-        catch (DapException error) when (!cancellation.IsCancellationRequested)
+        catch (DapException error)
         {
-            ShownWords.Set(status, TextBlock.TextProperty, error.Why);
+            if (!cancellation.IsCancellationRequested)
+            {
+                ShownWords.Set(status, TextBlock.TextProperty, error.Why);
+            }
         }
         if (!cancellation.IsCancellationRequested)
         {
