@@ -55,8 +55,12 @@ public sealed class ColumnTitles : Border
     /// <summary>A tree list's titles: its first column a name, taking the width the others leave, the rest numbers of the
     /// widths given.</summary>
     public static ColumnTitles OfNumbers(params (Words Title, double Width)[] columns) =>
-        new(string.Join(",", columns.Select((c, i) => i == 0 ? "*" : c.Width.ToString(System.Globalization.CultureInfo.InvariantCulture))),
-            [.. columns.Select(c => c.Title)], OverList, cell: 0, numbers: true);
+        OfNumbers(columns, OverList, cell: 0);
+
+    /// <summary>A numeric table's titles with the same inset and padding as its rows.</summary>
+    internal static ColumnTitles OfNumbers(IReadOnlyList<(Words Title, double Width)> columns, double inset, double cell) =>
+        Of(string.Join(",", columns.Select((c, i) => i == 0 ? "*" : c.Width.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+            [.. columns.Select(c => c.Title)], inset, cell, numbers: true);
 
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;

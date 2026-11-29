@@ -1,7 +1,9 @@
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
@@ -31,11 +33,21 @@ public sealed class CodeMetricsTests(CodeMetricsTests.Solution solution) : IClas
             Control view = metrics.Content;
             ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
             Assert.Equal(11, titles.Titles.Count);
-            Assert.All(titles.Titles.Skip(1), title => Assert.False(string.IsNullOrWhiteSpace(ToolTip.GetTip(title) as string), title.Text));
+            Assert.All(titles.Titles.Skip(1), title =>
+            {
+                ToolTip tip = Assert.IsType<ToolTip>(ToolTip.GetTip(title));
+                Assert.False(string.IsNullOrWhiteSpace(tip.Content as string), title.Text);
+                Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(title));
+            });
             TextBlock maintainability = Assert.Single(titles.Titles, title => title.Text == "Maintainability");
-            Assert.Contains("0–100", Assert.IsType<string>(ToolTip.GetTip(maintainability)), StringComparison.Ordinal);
+            ToolTip explanation = Assert.IsType<ToolTip>(ToolTip.GetTip(maintainability));
             Ui.Hover(maintainability);
-            Ui.WaitFor(() => ToolTip.GetIsOpen(maintainability), "the Maintainability Index explanation");
+            Ui.WaitFor(() => explanation.IsEffectivelyVisible && explanation.Bounds.Height > 0, "the Maintainability Index explanation");
+            TextBlock words = Assert.Single(explanation.GetVisualDescendants().OfType<TextBlock>());
+            Assert.Contains("0–100", words.Text, StringComparison.Ordinal);
+            Assert.Equal(TextAlignment.Left, words.TextAlignment);
+            Point bottom = explanation.TranslatePoint(new Point(0, explanation.Bounds.Height), window)!.Value;
+            Assert.True(bottom.Y <= maintainability.TranslatePoint(default, window)!.Value.Y, "The tooltip covers the heading or values");
             ToolTip.SetIsOpen(maintainability, false);
 
             int[] catalog = Values(view, "Catalog");

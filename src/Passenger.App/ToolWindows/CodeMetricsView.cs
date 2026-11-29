@@ -13,25 +13,25 @@ namespace Passenger.App.ToolWindows;
 internal sealed class CodeMetricsView : Panel
 {
     private const double TableWidth = 1220;
-    private static readonly (string Width, Words Title, Words Tip, Func<CodeMetricsValues, long> Value)[] Metrics =
+    private static readonly (double Width, Words Title, Words Tip, Func<CodeMetricsValues, long> Value)[] Metrics =
     [
-        ("118", CodeMetricsWords.Maintainability, CodeMetricsWords.MaintainabilityTip, values => values.Maintainability),
-        ("140", CodeMetricsWords.CyclomaticComplexity, CodeMetricsWords.CyclomaticComplexityTip, values => values.Complexity),
-        ("134", CodeMetricsWords.InheritanceDepth, CodeMetricsWords.InheritanceDepthTip, values => values.Inheritance),
-        ("96", CodeMetricsWords.ClassCoupling, CodeMetricsWords.ClassCouplingTip, values => values.Coupling),
-        ("116", CodeMetricsWords.SourceLines, CodeMetricsWords.SourceLinesTip, values => values.SourceLines),
-        ("140", CodeMetricsWords.ExecutableLines, CodeMetricsWords.ExecutableLinesTip, values => values.ExecutableLines),
-        ("65", CodeMetricsWords.Code, CodeMetricsWords.CodeTip, values => values.Physical.Code),
-        ("88", CodeMetricsWords.Comments, CodeMetricsWords.CommentsTip, values => values.Physical.Comments),
-        ("66", CodeMetricsWords.Blank, CodeMetricsWords.BlankTip, values => values.Physical.Blank),
-        ("102", CodeMetricsWords.PhysicalTotal, CodeMetricsWords.PhysicalTotalTip, values => values.Physical.Total),
+        (118, CodeMetricsWords.Maintainability, CodeMetricsWords.MaintainabilityTip, values => values.Maintainability),
+        (140, CodeMetricsWords.CyclomaticComplexity, CodeMetricsWords.CyclomaticComplexityTip, values => values.Complexity),
+        (134, CodeMetricsWords.InheritanceDepth, CodeMetricsWords.InheritanceDepthTip, values => values.Inheritance),
+        (96, CodeMetricsWords.ClassCoupling, CodeMetricsWords.ClassCouplingTip, values => values.Coupling),
+        (116, CodeMetricsWords.SourceLines, CodeMetricsWords.SourceLinesTip, values => values.SourceLines),
+        (140, CodeMetricsWords.ExecutableLines, CodeMetricsWords.ExecutableLinesTip, values => values.ExecutableLines),
+        (65, CodeMetricsWords.Code, CodeMetricsWords.CodeTip, values => values.Physical.Code),
+        (88, CodeMetricsWords.Comments, CodeMetricsWords.CommentsTip, values => values.Physical.Comments),
+        (66, CodeMetricsWords.Blank, CodeMetricsWords.BlankTip, values => values.Physical.Blank),
+        (102, CodeMetricsWords.PhysicalTotal, CodeMetricsWords.PhysicalTotalTip, values => values.Physical.Total),
     ];
 
     private readonly TextBlock scopeName = new() { Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
     private readonly EmptyState placeholder = new();
-    private readonly ColumnTitles titles = ColumnTitles.Of("*," + string.Join(",", Metrics.Select(metric => metric.Width)),
-        [CodeMetricsWords.Scope, .. Metrics.Select(metric => metric.Title)], numbers: true);
+    private readonly ColumnTitles titles = ColumnTitles.OfNumbers(
+        [(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))], inset: 0, cell: Gaps.Normal);
     private readonly StackPanel rows = new();
     private readonly DockPanel results;
 
@@ -58,7 +58,11 @@ internal sealed class CodeMetricsView : Panel
         {
             TextBlock title = titles.Titles[i + 1];
             title.HorizontalAlignment = HorizontalAlignment.Stretch;
-            ShownWords.Set(title, ToolTip.TipProperty, Metrics[i].Tip);
+            ToolTip tip = new() { [ShownWords.ContentProperty] = Metrics[i].Tip };
+            TextBlock.SetTextAlignment(tip, TextAlignment.Left);
+            ToolTip.SetTip(title, tip);
+            ToolTip.SetPlacement(title, PlacementMode.Top);
+            ToolTip.SetVerticalOffset(title, -Gaps.Tight);
         }
         Clear();
     }
@@ -113,13 +117,13 @@ internal sealed class CodeMetricsView : Panel
     {
         TextBlock cell = new()
         {
+            [ShownWords.TextProperty] = text,
             VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = align,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(Gaps.Normal, 0),
         };
         cell.Classes.Set(StyleClasses.Strong, bold);
-        ShownWords.Set(cell, TextBlock.TextProperty, text);
         return cell;
     }
 }
