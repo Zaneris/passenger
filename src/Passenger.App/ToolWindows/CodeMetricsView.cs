@@ -103,12 +103,12 @@ internal sealed class CodeMetricsView : Panel
     {
         TextBlock cell = new()
         {
-            FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal,
             VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = align,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(Gaps.Normal, 0),
         };
+        cell.Classes.Set(StyleClasses.Strong, bold);
         ShownWords.Set(cell, TextBlock.TextProperty, text);
         return cell;
     }
