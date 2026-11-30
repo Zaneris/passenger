@@ -683,6 +683,10 @@ a new name, and `just site-shots` retakes its images.
   window comes in front (settings.json, vimrc, `ProjectTemplates.LookAgain`, the open folder's and Git's watchers through
   `MainWindow.AddLookingAgain`). FSEvents also falls minutes behind for every stream, saying nothing: `WatchLag`'s beat
   has the watchers look for themselves meanwhile, and the folder's watcher takes the IDE's own saves as they land.
+- **FSEvents keeps a file's made flag on its later changes until fseventsd flushes its history** (tens of seconds apart),
+  so a file written soon after it was made is said made again: only `WatchedTree.WrittenThoughMade` takes it as written
+  (its record held it, a file now, nothing else of it in the batch, made before the watch began or handed over as come),
+  and a renamed path standing there is moved in whatever its flags (`FolderEvents.Read`) (#2450).
 - **macOS's "damaged" dialog** comes from reading or starting a Passenger.app whose seal no longer holds: a mounted disk
   image whose file was replaced (`just package-mac` ejects one first) or a bundle written into (#450). Tests never start
   a program inside an unsigned bundle, and a run's folder ends in `.noindex`, so Spotlight reads none of it.
