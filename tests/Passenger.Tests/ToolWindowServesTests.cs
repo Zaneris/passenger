@@ -42,6 +42,7 @@ public sealed class ToolWindowServesTests
         [ToolWindowIds.DependencyMap] = ToolWindowServes.EveryFolder,
         [ToolWindowIds.Database] = ToolWindowServes.EveryFolder,
         [ToolWindowIds.Clones] = ToolWindowServes.EveryFolder,
+        [ToolWindowIds.CodeMetrics] = ToolWindowServes.EveryFolder,
         [ToolWindowIds.Endpoints] = ToolWindowServes.WebRequests,
         [ToolWindowIds.Requests] = ToolWindowServes.WebApps,
         [ToolWindowIds.LiveTree] = ToolWindowServes.InspectedApps,
