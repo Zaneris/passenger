@@ -3882,7 +3882,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         ScriptErrorBreakpoint scripts = Session.Debug.Breakpoints.ScriptErrors;
         // One whose scenarios leave it never stopping is inactive, whatever a debugger said of it, in Suspend If's words.
         return [.. Session.Debug.Breakpoints.Exceptions.Select(b => new BreakpointInfo(null, null, b.Enabled, b.Inactive is null ? b.Status.ToString().ToLowerInvariant() : "inactive",
-                b.Condition, b.HitCondition, b.LogMessage, b.Suspend, b.Inactive ?? b.Message?.English, b.Location, ExceptionScenarioNames.Of(b.Scenarios))),
+                b.Condition, b.HitCondition, b.LogMessage, b.Suspend, b.Inactive?.English ?? b.Message?.English, b.Location, ExceptionScenarioNames.Of(b.Scenarios))),
             new BreakpointInfo(null, null, bindings.Enabled, bindings.Status.ToString().ToLowerInvariant(), bindings.Condition, bindings.HitCondition, bindings.LogMessage,
                 bindings.Suspend, bindings.Message?.English, BindingErrors: true),
             new BreakpointInfo(null, null, scripts.Enabled, scripts.Status.ToString().ToLowerInvariant(), scripts.Condition, scripts.HitCondition, scripts.LogMessage,

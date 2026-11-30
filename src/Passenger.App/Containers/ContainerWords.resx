@@ -734,4 +734,8 @@
     <value>Docker Scout: {image} has {counts}; Scout recommends {recommended}</value>
     <comment>A warning on a Dockerfile's FROM line whose image has critical or high vulnerabilities: its counts by severity (1 critical, 1 high, 1 medium), then the image with the tag Docker Scout recommends in its place.</comment>
   </data>
+  <data name="RowHasNoTab" xml:space="preserve">
+    <value>{row} has no {tab} tab in the Containers window</value>
+    <comment>A Containers window tab's action refused: the row chosen (a project, an image, a volume…) has no such tab.</comment>
+  </data>
 </root>

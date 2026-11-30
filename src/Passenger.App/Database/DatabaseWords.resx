@@ -2004,4 +2004,128 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>collection</value>
     <comment>A console's completion item's detail, beside its name: a MongoDB collection of the console's database.</comment>
   </data>
+  <data name="ShellGetCollectionNames" xml:space="preserve">
+    <value>the collections</value>
+    <comment>A MongoDB console's completion item's detail, beside getCollectionNames(): what it gives or does.</comment>
+  </data>
+  <data name="ShellGetCollection" xml:space="preserve">
+    <value>a collection by its name</value>
+    <comment>A MongoDB console's completion item's detail, beside getCollection(""): what it gives or does.</comment>
+  </data>
+  <data name="ShellRunCommand" xml:space="preserve">
+    <value>a command</value>
+    <comment>A MongoDB console's completion item's detail, beside runCommand({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellCreateCollection" xml:space="preserve">
+    <value>makes a collection</value>
+    <comment>A MongoDB console's completion item's detail, beside createCollection(""): what it gives or does.</comment>
+  </data>
+  <data name="ShellDropDatabase" xml:space="preserve">
+    <value>drops the database</value>
+    <comment>A MongoDB console's completion item's detail, beside dropDatabase(): what it gives or does.</comment>
+  </data>
+  <data name="ShellFind" xml:space="preserve">
+    <value>the documents a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside find({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellFindOne" xml:space="preserve">
+    <value>the first document a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside findOne({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellAggregate" xml:space="preserve">
+    <value>a pipeline's documents</value>
+    <comment>A MongoDB console's completion item's detail, beside aggregate([ ]): what it gives or does.</comment>
+  </data>
+  <data name="ShellCountDocuments" xml:space="preserve">
+    <value>how many documents a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside countDocuments({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellEstimatedDocumentCount" xml:space="preserve">
+    <value>how many documents, from the collection's metadata</value>
+    <comment>A MongoDB console's completion item's detail, beside estimatedDocumentCount(): what it gives or does.</comment>
+  </data>
+  <data name="ShellDistinct" xml:space="preserve">
+    <value>a field's values</value>
+    <comment>A MongoDB console's completion item's detail, beside distinct("", { }): what it gives or does.</comment>
+  </data>
+  <data name="ShellInsertOne" xml:space="preserve">
+    <value>adds a document</value>
+    <comment>A MongoDB console's completion item's detail, beside insertOne({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellInsertMany" xml:space="preserve">
+    <value>adds documents</value>
+    <comment>A MongoDB console's completion item's detail, beside insertMany([ ]): what it gives or does.</comment>
+  </data>
+  <data name="ShellUpdateOne" xml:space="preserve">
+    <value>changes the first document a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside updateOne({ }, { $set: { } }): what it gives or does.</comment>
+  </data>
+  <data name="ShellUpdateMany" xml:space="preserve">
+    <value>changes the documents a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside updateMany({ }, { $set: { } }): what it gives or does.</comment>
+  </data>
+  <data name="ShellReplaceOne" xml:space="preserve">
+    <value>replaces the first document a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside replaceOne({ }, { }): what it gives or does.</comment>
+  </data>
+  <data name="ShellDeleteOne" xml:space="preserve">
+    <value>deletes the first document a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside deleteOne({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellDeleteMany" xml:space="preserve">
+    <value>deletes the documents a filter takes</value>
+    <comment>A MongoDB console's completion item's detail, beside deleteMany({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellCreateIndex" xml:space="preserve">
+    <value>makes an index</value>
+    <comment>A MongoDB console's completion item's detail, beside createIndex({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellDropIndex" xml:space="preserve">
+    <value>drops an index</value>
+    <comment>A MongoDB console's completion item's detail, beside dropIndex(""): what it gives or does.</comment>
+  </data>
+  <data name="ShellGetIndexes" xml:space="preserve">
+    <value>the indexes</value>
+    <comment>A MongoDB console's completion item's detail, beside getIndexes(): what it gives or does.</comment>
+  </data>
+  <data name="ShellDrop" xml:space="preserve">
+    <value>drops the collection</value>
+    <comment>A MongoDB console's completion item's detail, beside drop(): what it gives or does.</comment>
+  </data>
+  <data name="ShellSort" xml:space="preserve">
+    <value>orders the documents</value>
+    <comment>A MongoDB console's completion item's detail, beside sort({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellLimit" xml:space="preserve">
+    <value>reads at most so many</value>
+    <comment>A MongoDB console's completion item's detail, beside limit(): what it gives or does.</comment>
+  </data>
+  <data name="ShellSkip" xml:space="preserve">
+    <value>passes over so many first</value>
+    <comment>A MongoDB console's completion item's detail, beside skip(): what it gives or does.</comment>
+  </data>
+  <data name="ShellProjection" xml:space="preserve">
+    <value>the fields each holds</value>
+    <comment>A MongoDB console's completion item's detail, beside projection({ }): what it gives or does.</comment>
+  </data>
+  <data name="ShellCount" xml:space="preserve">
+    <value>how many there are</value>
+    <comment>A MongoDB console's completion item's detail, beside count(): what it gives or does.</comment>
+  </data>
+  <data name="ShellToArray" xml:space="preserve">
+    <value>every document</value>
+    <comment>A MongoDB console's completion item's detail, beside toArray(): what it gives or does.</comment>
+  </data>
+  <data name="ShellDb" xml:space="preserve">
+    <value>the console's database</value>
+    <comment>A MongoDB console's completion item's detail, beside db: what it gives.</comment>
+  </data>
+  <data name="ShellShowCollections" xml:space="preserve">
+    <value>the collections</value>
+    <comment>A MongoDB console's completion item's detail, beside show collections: what it gives.</comment>
+  </data>
+  <data name="ShellShowDbs" xml:space="preserve">
+    <value>the databases</value>
+    <comment>A MongoDB console's completion item's detail, beside show dbs: what it gives.</comment>
+  </data>
 </root>

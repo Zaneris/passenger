@@ -497,4 +497,12 @@
     <value>Take Snapshot</value>
     <comment>The button taking a memory snapshot that the program's runtime writes into its output.</comment>
   </data>
+  <data name="ComparingSnapshots" xml:space="preserve">
+    <value>Comparing snapshots…</value>
+    <comment>The Memory tab while it compares two memory snapshots.</comment>
+  </data>
+  <data name="BuildingPathsToRoots" xml:space="preserve">
+    <value>Building the shortest paths to roots…</value>
+    <comment>The Memory tab while it works out the shortest paths from the GC roots to the objects chosen.</comment>
+  </data>
 </root>

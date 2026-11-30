@@ -72,7 +72,7 @@ public sealed class AspireModel : IDisposable
     public AspireSelection? Selection => SelectedApp is { } app && SelectedResource is { } resource ? new(app.AppHostPath, resource) : null;
 
     /// <summary>What the window says of its AppHost and resources, beside its toolbar and in the list's place while it is empty.</summary>
-    public string Status { get; private set; } = "Choose a running Aspire AppHost, or refresh to discover one.";
+    public Words Status { get; private set; } = AspireWords.ChooseAppHostOrRefresh;
 
     public IReadOnlyList<AspireResource> ResourceSnapshots => resources;
 
@@ -390,7 +390,7 @@ public sealed class AspireModel : IDisposable
             return;
         }
         (int version, CancellationToken cancel) = BeginRead();
-        Say("Checking Aspire CLI and discovering running AppHosts…");
+        Say(AspireWords.CheckingCli);
         await WorkAsync(version, cancel, async () =>
         {
             AspireAvailability available = await client.ProbeAsync(cancel);
@@ -405,7 +405,7 @@ public sealed class AspireModel : IDisposable
                 SetApps(found);
                 if (found.Count == 0)
                 {
-                    Say("No running AppHosts. Start an AppHost with Aspire, then refresh AppHosts.");
+                    Say(AspireWords.NoRunningAppHosts);
                 }
             });
         });
@@ -425,7 +425,7 @@ public sealed class AspireModel : IDisposable
         (int version, CancellationToken cancel) = BeginRead();
         int resourceUpdates = resourceUpdateVersion;
         string? selectedName = SelectedResource?.Name;
-        Say("Refreshing resource snapshot…");
+        Say(AspireWords.RefreshingSnapshot);
         Reading?.Invoke(this, EventArgs.Empty);
         await WorkAsync(version, cancel, async () =>
         {
@@ -440,7 +440,7 @@ public sealed class AspireModel : IDisposable
                 resources = found;
                 Fill(selectedName);
                 liveResources = live;
-                Say(live ? $"Live · {Core.Plural.Of(resources.Count, "resource")}" : $"Snapshot · {Core.Plural.Of(resources.Count, "resource")} · {DateTime.Now:T} · Refresh to update");
+                Say(live ? AspireWords.LiveResources(resources.Count) : AspireWords.SnapshotResources(resources.Count, DateTimeOffset.Now));
                 StreamsDue?.Invoke(this, EventArgs.Empty);
                 ResourceSelectionChanged?.Invoke(this, Selection);
             });
@@ -457,7 +457,7 @@ public sealed class AspireModel : IDisposable
         (int version, _) = BeginRead();
         CancellationToken cancel = commandLifetime.Token;
         executing = true;
-        Say("Executing advertised resource command…");
+        Say(AspireWords.ExecutingCommand);
         try
         {
             if ((liveResources && argumentCommand is not null)
@@ -513,7 +513,7 @@ public sealed class AspireModel : IDisposable
         Fill(old?.Name);
         liveResources = true;
         resourceUpdateVersion++;
-        Say($"Live · {Core.Plural.Of(resources.Count, "resource")}");
+        Say(AspireWords.LiveResources(resources.Count));
         AspireResource? selected = SelectedResource;
         if (old?.Name != selected?.Name || old?.Generation != selected?.Generation)
         {
@@ -545,7 +545,7 @@ public sealed class AspireModel : IDisposable
         }
         catch (Exception error) when (Expected(error))
         {
-            string message = SafeError(error);
+            Words message = SafeError(error);
             await ApplyAsync(version, () => Say(message));
         }
     }
@@ -579,10 +579,10 @@ public sealed class AspireModel : IDisposable
         collapsed.Clear();
         Fill(null);
         AppReset?.Invoke(this, EventArgs.Empty);
-        Say(SelectedApp is null ? "No AppHost selected." : "AppHost selected. Refreshing…");
+        Say(SelectedApp is null ? AspireWords.NoAppHostChosen : AspireWords.AppHostChosen);
     }
 
-    private void Say(string words)
+    private void Say(Words words)
     {
         Status = words;
         StatusChanged?.Invoke(this, EventArgs.Empty);
@@ -686,9 +686,9 @@ public sealed class AspireModel : IDisposable
     internal static bool Expected(Exception error) => error is IOException or InvalidDataException or InvalidOperationException or TimeoutException
         or ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception;
 
-    private static string SafeError(Exception error) => error is InvalidDataException or TimeoutException or NotSupportedException
+    private static Words SafeError(Exception error) => error is InvalidDataException or TimeoutException or NotSupportedException
         || error is InvalidOperationException && error.Message.StartsWith("Aspire", StringComparison.Ordinal)
-        ? error.Message : "Aspire data is unavailable. Check the AppHost, advertised command state, CLI installation, and certificate trust, then refresh.";
+        ? RefusedException.Of(error) : AspireWords.DataUnavailable;
 
     /// <summary>Ends what it reads and runs: a session's model, made anew with the next.</summary>
     public void Dispose()

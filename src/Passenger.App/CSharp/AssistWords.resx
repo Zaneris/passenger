@@ -2803,4 +2803,9 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>{file}: {said}</value>
     <comment>A warning on code reading a connection string a compose file's service never sets: the compose file and what its check says.</comment>
   </data>
+  <data name="ComplexityTip" xml:space="preserve">
+    <value>Cognitive complexity of {function}: {score, number}
+Click to toggle the increments at the ends of lines</value>
+    <comment>The card over a function's cognitive complexity above its first line: its name and score, then that a click shows or hides what adds to it at the ends of its lines.</comment>
+  </data>
 </root>

@@ -163,11 +163,11 @@ internal sealed class Signposts
     }
 
     /// <summary>What a rest over a signpost's word shows.</summary>
-    public static string? HoverOf(RowAboveWord word) => word.Data switch
+    public static Words? HoverOf(RowAboveWord word) => word.Data switch
     {
         SignpostWord { Kind: SignpostKind.Authors, Commit: { IsCommitted: true } commit } =>
-            $"{commit.Short} {commit.Summary}\n{commit.Author}, {commit.Time.ToLocalTime():f}",
-        ComplexityWord complexity => $"Cognitive complexity of {complexity.Function.Name}: {complexity.Function.Score}\nClick to toggle the increments at the ends of lines",
+            Words.Verbatim($"{commit.Short} {commit.Summary}\n{commit.Author}, {commit.Time.ToLocalTime():f}"),
+        ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Function.Name), complexity.Function.Score),
         _ => null,
     };
 

@@ -4,7 +4,7 @@ using Passenger.Core;
 
 namespace Passenger.App.Aspire;
 
-public sealed record AspireAvailability(bool Available, string Message);
+public sealed record AspireAvailability(bool Available, Words Message);
 
 public sealed record AspireSelection(string AppHostPath, AspireResource Resource);
 

@@ -27,7 +27,7 @@ public sealed class AspireClient(string? program = null)
     {
         if (Executable() is null)
         {
-            return new(false, $"Aspire CLI was not found on PATH. Install Aspire {SupportedVersion}.");
+            return new(false, AspireWords.CliNotFound(Words.Verbatim(SupportedVersion)));
         }
         try
         {
@@ -38,17 +38,18 @@ public sealed class AspireClient(string? program = null)
                 .OfType<Version>().ToArray();
             if (versions.Length != 1)
             {
-                return new(false, $"Aspire CLI did not report one valid stable version token. Aspire {SupportedVersion} is required.");
+                return new(false, AspireWords.CliVersionUnread(Words.Verbatim(SupportedVersion)));
             }
             Version actual = versions[0];
             bool supported = actual.Major == 13 && actual >= new Version(13, 6, 0) || actual.Major == 17;
-            return new(supported, supported ? $"Aspire CLI {actual}" : actual.Major > 13
-                ? $"Aspire CLI {actual} uses an unverified protocol major. This view supports {SupportedVersion}."
-                : $"Aspire CLI {actual} is below the minimum supported version 13.6.0 (protocol major 13).");
+            Words shown = Words.Verbatim(actual.ToString());
+            return new(supported, supported ? AspireWords.CliVersion(shown) : actual.Major > 13
+                ? AspireWords.CliUnverifiedMajor(shown, Words.Verbatim(SupportedVersion))
+                : AspireWords.CliTooOld(shown, Words.Verbatim("13.6.0")));
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            return new(false, $"Aspire CLI could not report its version: {SanitizeDiagnostic(error.Message)}");
+            return new(false, AspireWords.CliVersionFailed(Words.Verbatim(SanitizeDiagnostic(error.Message))));
         }
     }
 

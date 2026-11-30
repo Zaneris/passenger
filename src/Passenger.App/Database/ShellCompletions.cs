@@ -9,27 +9,27 @@ namespace Passenger.App.Database;
 /// collection's fields.</summary>
 public static class ShellCompletions
 {
-    private static readonly (string Name, string Said)[] OnDatabase =
+    private static readonly (string Name, Words Said)[] OnDatabase =
     [
-        ("getCollectionNames()", "the collections"), ("getCollection(\"\")", "a collection by its name"), ("runCommand({ })", "a command"),
-        ("createCollection(\"\")", "makes a collection"), ("dropDatabase()", "drops the database"),
+        ("getCollectionNames()", DatabaseWords.ShellGetCollectionNames), ("getCollection(\"\")", DatabaseWords.ShellGetCollection), ("runCommand({ })", DatabaseWords.ShellRunCommand),
+        ("createCollection(\"\")", DatabaseWords.ShellCreateCollection), ("dropDatabase()", DatabaseWords.ShellDropDatabase),
     ];
 
-    private static readonly (string Name, string Said)[] OnCollection =
+    private static readonly (string Name, Words Said)[] OnCollection =
     [
-        ("find({ })", "the documents a filter takes"), ("findOne({ })", "the first document a filter takes"), ("aggregate([ ])", "a pipeline's documents"),
-        ("countDocuments({ })", "how many documents a filter takes"), ("estimatedDocumentCount()", "how many documents, from the collection's metadata"),
-        ("distinct(\"\", { })", "a field's values"), ("insertOne({ })", "adds a document"), ("insertMany([ ])", "adds documents"),
-        ("updateOne({ }, { $set: { } })", "changes the first document a filter takes"), ("updateMany({ }, { $set: { } })", "changes the documents a filter takes"),
-        ("replaceOne({ }, { })", "replaces the first document a filter takes"), ("deleteOne({ })", "deletes the first document a filter takes"),
-        ("deleteMany({ })", "deletes the documents a filter takes"), ("createIndex({ })", "makes an index"), ("dropIndex(\"\")", "drops an index"),
-        ("getIndexes()", "the indexes"), ("drop()", "drops the collection"),
+        ("find({ })", DatabaseWords.ShellFind), ("findOne({ })", DatabaseWords.ShellFindOne), ("aggregate([ ])", DatabaseWords.ShellAggregate),
+        ("countDocuments({ })", DatabaseWords.ShellCountDocuments), ("estimatedDocumentCount()", DatabaseWords.ShellEstimatedDocumentCount),
+        ("distinct(\"\", { })", DatabaseWords.ShellDistinct), ("insertOne({ })", DatabaseWords.ShellInsertOne), ("insertMany([ ])", DatabaseWords.ShellInsertMany),
+        ("updateOne({ }, { $set: { } })", DatabaseWords.ShellUpdateOne), ("updateMany({ }, { $set: { } })", DatabaseWords.ShellUpdateMany),
+        ("replaceOne({ }, { })", DatabaseWords.ShellReplaceOne), ("deleteOne({ })", DatabaseWords.ShellDeleteOne),
+        ("deleteMany({ })", DatabaseWords.ShellDeleteMany), ("createIndex({ })", DatabaseWords.ShellCreateIndex), ("dropIndex(\"\")", DatabaseWords.ShellDropIndex),
+        ("getIndexes()", DatabaseWords.ShellGetIndexes), ("drop()", DatabaseWords.ShellDrop),
     ];
 
-    private static readonly (string Name, string Said)[] OnCursor =
+    private static readonly (string Name, Words Said)[] OnCursor =
     [
-        ("sort({ })", "orders the documents"), ("limit()", "reads at most so many"), ("skip()", "passes over so many first"),
-        ("projection({ })", "the fields each holds"), ("count()", "how many there are"), ("toArray()", "every document"),
+        ("sort({ })", DatabaseWords.ShellSort), ("limit()", DatabaseWords.ShellLimit), ("skip()", DatabaseWords.ShellSkip),
+        ("projection({ })", DatabaseWords.ShellProjection), ("count()", DatabaseWords.ShellCount), ("toArray()", DatabaseWords.ShellToArray),
     ];
 
     private static readonly string[] Operators =
@@ -82,13 +82,13 @@ public static class ShellCompletions
             items.AddRange(Operators.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, DatabaseWords.CompletionOperator)));
             return (start, items);
         }
-        items.Add(new SqlCompletions.Candidate("db", "db", SqlCompletions.Kind.Keyword, Words.Verbatim("the console's database")));
-        items.Add(new SqlCompletions.Candidate("show collections", "show collections", SqlCompletions.Kind.Keyword, Words.Verbatim("the collections")));
-        items.Add(new SqlCompletions.Candidate("show dbs", "show dbs", SqlCompletions.Kind.Keyword, Words.Verbatim("the databases")));
+        items.Add(new SqlCompletions.Candidate("db", "db", SqlCompletions.Kind.Keyword, DatabaseWords.ShellDb));
+        items.Add(new SqlCompletions.Candidate("show collections", "show collections", SqlCompletions.Kind.Keyword, DatabaseWords.ShellShowCollections));
+        items.Add(new SqlCompletions.Candidate("show dbs", "show dbs", SqlCompletions.Kind.Keyword, DatabaseWords.ShellShowDbs));
         return (start, items);
 
-        static SqlCompletions.Candidate Call((string Name, string Said) call) =>
-            new(call.Name[..call.Name.IndexOf('(', StringComparison.Ordinal)], call.Name, SqlCompletions.Kind.Keyword, Words.Verbatim(call.Said));
+        static SqlCompletions.Candidate Call((string Name, Words Said) call) =>
+            new(call.Name[..call.Name.IndexOf('(', StringComparison.Ordinal)], call.Name, SqlCompletions.Kind.Keyword, call.Said);
     }
 
     /// <summary>The last word of a text.</summary>

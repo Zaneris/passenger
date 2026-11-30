@@ -372,8 +372,8 @@ public sealed class ContainersView : DockPanel
     }
 
     /// <summary>Why a detail tab cannot be shown now, or null: the row chosen (or none) has no such tab.</summary>
-    public string? WhyNotTab(string name) => tabs[name].IsVisible ? null
-        : Chosen is { } row ? $"{row.Name} has no {name} tab in the Containers window" : $"Nothing chosen in the Containers window has a {name} tab";
+    public Words? WhyNotTab(string name) => tabs[name].IsVisible ? null
+        : Chosen is { } row ? ContainerWords.RowHasNoTab(Words.Verbatim(row.Name), RunWindows.TitleOf(name)) : ContainerWords.NoTab(RunWindows.TitleOf(name));
 
     /// <summary>Shows a detail tab.</summary>
     public void ShowTab(string name)

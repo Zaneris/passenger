@@ -234,8 +234,9 @@ public sealed class BreakpointProperties : UserControl
     /// <summary>Says that an exception breakpoint with no box of a row checked never stops.</summary>
     private void CheckScenarios()
     {
-        inactive.Text = ExceptionBreakpoint.InactiveIn(Chosen());
-        inactive.IsVisible = inactive.Text is not null;
+        Words? never = ExceptionBreakpoint.InactiveIn(Chosen());
+        ShownWords.Set(inactive, TextBlock.TextProperty, never);
+        inactive.IsVisible = never is not null;
     }
 
     private void CheckHitCount()

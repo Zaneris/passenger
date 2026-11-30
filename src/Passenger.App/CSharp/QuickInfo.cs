@@ -85,7 +85,7 @@ internal sealed class QuickInfo
     public Func<int, IReadOnlyList<string>?>? GutterWords { get; set; }
 
     /// <summary>What a word of a row above a line says more of (a commit's), null where it says nothing.</summary>
-    public Func<RowAboveWord, string?>? AboveWords { get; set; }
+    public Func<RowAboveWord, Words?>? AboveWords { get; set; }
 
     /// <summary>Whether the card shown is in use (<see cref="InfoCard.InUse"/>): its keys, a menu of its, a value typed in it.</summary>
     public bool InUse => hoverCard.IsVisible && hoverCard.InUse;
@@ -505,12 +505,12 @@ internal sealed class QuickInfo
         hovering?.Cancel();
         ForgetValues();
         hoverCard.Clear();
-        if (AboveWords?.Invoke(word) is not { Length: > 0 } words || completing())
+        if (AboveWords?.Invoke(word) is not { IsEmpty: false } words || completing())
         {
             hoverCard.IsVisible = false;
             return;
         }
-        hoverCard.AddText(words);
+        hoverCard.AddText(words.Shown);
         hoverCard.IsVisible = true;
         popups.Place(hoverCard, new Point(point.X, point.Y - (Editor.LineHeight / 2)), above: false);
     }

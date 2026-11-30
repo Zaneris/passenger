@@ -336,7 +336,7 @@ public sealed class MemoryView : DockPanel
             ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(why));
             return;
         }
-        int load = Begin("Comparing snapshots…");
+        int load = Begin(ProfilingWords.ComparingSnapshots);
         SnapshotComparison comparison = await BackgroundWork.Run(() => shown.CompareWith(other));
         if (load == loading)
         {
@@ -347,9 +347,9 @@ public sealed class MemoryView : DockPanel
     private Page? Current => trail.Count == 0 ? null : trail[^1];
 
     /// <summary>Work for a page begun: the page gives way to what is under way, and a later page's work supersedes it.</summary>
-    private int Begin(string what)
+    private int Begin(Words what)
     {
-        waiting.Text = what;
+        waiting.Say(what);
         foreach (Control page in new Control[] { typePage, deltaPage, setPage })
         {
             page.IsVisible = false;
@@ -486,7 +486,7 @@ public sealed class MemoryView : DockPanel
     private async Task OpenSetAsync(Func<ObjectSet> find, int tab)
     {
         List<Page> from = [.. trail];
-        int load = Begin("Building the shortest paths to roots…");
+        int load = Begin(ProfilingWords.BuildingPathsToRoots);
         (SetPage? page, string? gone) = await BackgroundWork.Run(() =>
         {
             ObjectSet set;

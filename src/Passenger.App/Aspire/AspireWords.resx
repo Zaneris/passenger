@@ -560,4 +560,80 @@
     <value>No health report</value>
     <comment>A resource's health in its row's tip where Aspire reports none.</comment>
   </data>
+  <data name="CliNotFound" xml:space="preserve">
+    <value>Aspire CLI was not found on PATH. Install Aspire {versions}.</value>
+    <comment>The Aspire window's status where no aspire program is on the PATH: then the versions it supports (13.x (13.6.0 or newer) or 17.x).</comment>
+  </data>
+  <data name="CliVersionUnread" xml:space="preserve">
+    <value>Aspire CLI did not report one valid stable version token. Aspire {versions} is required.</value>
+    <comment>The Aspire window's status where aspire --version said no one version: then the versions it supports.</comment>
+  </data>
+  <data name="CliVersion" xml:space="preserve">
+    <value>Aspire CLI {version}</value>
+    <comment>The Aspire CLI's version where it is one the window supports.</comment>
+  </data>
+  <data name="CliUnverifiedMajor" xml:space="preserve">
+    <value>Aspire CLI {version} uses an unverified protocol major. This view supports {versions}.</value>
+    <comment>The Aspire window's status where the Aspire CLI is of a major version newer than it knows.</comment>
+  </data>
+  <data name="CliTooOld" xml:space="preserve">
+    <value>Aspire CLI {version} is below the minimum supported version {least} (protocol major 13).</value>
+    <comment>The Aspire window's status where the Aspire CLI is older than it supports.</comment>
+  </data>
+  <data name="CliVersionFailed" xml:space="preserve">
+    <value>Aspire CLI could not report its version: {problem}</value>
+    <comment>The Aspire window's status where aspire --version failed: then what failed.</comment>
+  </data>
+  <data name="ChooseAppHostOrRefresh" xml:space="preserve">
+    <value>Choose a running Aspire AppHost, or refresh to discover one.</value>
+    <comment>The Aspire window's status before an AppHost is chosen.</comment>
+  </data>
+  <data name="CheckingCli" xml:space="preserve">
+    <value>Checking Aspire CLI and discovering running AppHosts…</value>
+    <comment>The Aspire window's status while it asks the Aspire CLI which AppHosts run.</comment>
+  </data>
+  <data name="NoRunningAppHosts" xml:space="preserve">
+    <value>No running AppHosts. Start an AppHost with Aspire, then refresh AppHosts.</value>
+    <comment>The Aspire window's status where the Aspire CLI lists no running AppHost.</comment>
+  </data>
+  <data name="RefreshingSnapshot" xml:space="preserve">
+    <value>Refreshing resource snapshot…</value>
+    <comment>The Aspire window's status while it reads the chosen AppHost's resources again.</comment>
+  </data>
+  <data name="LiveResources" xml:space="preserve">
+    <value>{count, plural, one {Live · # resource} other {Live · # resources}}</value>
+    <comment>The Aspire window's status while it hears the chosen AppHost's resources as they change: how many it lists.</comment>
+  </data>
+  <data name="SnapshotResources" xml:space="preserve">
+    <value>{count, plural, one {Snapshot · # resource · {at, time, medium} · Refresh to update} other {Snapshot · # resources · {at, time, medium} · Refresh to update}}</value>
+    <comment>The Aspire window's status where it read the chosen AppHost's resources once: how many, when, and that Refresh reads them again.</comment>
+  </data>
+  <data name="ExecutingCommand" xml:space="preserve">
+    <value>Executing advertised resource command…</value>
+    <comment>The Aspire window's status while a resource's command it advertises runs.</comment>
+  </data>
+  <data name="NoAppHostChosen" xml:space="preserve">
+    <value>No AppHost selected.</value>
+    <comment>The Aspire window's status where no AppHost is chosen.</comment>
+  </data>
+  <data name="AppHostChosen" xml:space="preserve">
+    <value>AppHost selected. Refreshing…</value>
+    <comment>The Aspire window's status as an AppHost is chosen and its resources read.</comment>
+  </data>
+  <data name="DataUnavailable" xml:space="preserve">
+    <value>Aspire data is unavailable. Check the AppHost, advertised command state, CLI installation, and certificate trust, then refresh.</value>
+    <comment>The Aspire window's status where reading the AppHost failed in a way it does not say.</comment>
+  </data>
+  <data name="ConsoleEnded" xml:space="preserve">
+    <value>Live console ended. Refresh to reconnect.</value>
+    <comment>Under a resource's console in the Aspire window, where its stream ended.</comment>
+  </data>
+  <data name="ConsoleStopped" xml:space="preserve">
+    <value>Live console stopped. Refresh the resource to reconnect.</value>
+    <comment>Under a resource's console in the Aspire window, where its stream was stopped.</comment>
+  </data>
+  <data name="ConsoleUnavailable" xml:space="preserve">
+    <value>Live console unavailable. Refresh the resource and check its connection.</value>
+    <comment>Under a resource's console in the Aspire window, where its stream failed.</comment>
+  </data>
 </root>

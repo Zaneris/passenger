@@ -577,7 +577,7 @@ public sealed class CodeAssist
     }
 
     /// <summary>What a rest over a word of a row above a line says (<see cref="QuickInfo.AboveWords"/>).</summary>
-    public Func<RowAboveWord, string?>? AboveWords
+    public Func<RowAboveWord, Words?>? AboveWords
     {
         get => quickInfo.AboveWords;
         set => quickInfo.AboveWords = value;

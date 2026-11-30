@@ -313,14 +313,14 @@ public sealed class AspireView : DockPanel, IDisposable
     /// <summary>What the window says of its AppHost and resources: beside the toolbar, and in the list's place while it is empty.</summary>
     private void ShowStatus()
     {
-        status.Text = model.Status;
-        ToolTip.SetTip(status, model.Status);
+        ShownWords.Set(status, TextBlock.TextProperty, model.Status);
+        ShownWords.Set(status, ToolTip.TipProperty, model.Status);
         ShowEmpty();
     }
 
     private void ShowEmpty()
     {
-        empty.Text = model.Status;
+        empty.Say(model.Status);
         empty.IsVisible = model.Items.Count == 0;
     }
 
@@ -509,7 +509,7 @@ public sealed class AspireView : DockPanel, IDisposable
     private async Task ReadConsoleAsync(IAsyncEnumerable<IReadOnlyList<AspireConsoleLog>> stream, int version,
         AspireSelection selected, CancellationToken cancel)
     {
-        string ended = "Live console ended. Refresh to reconnect.";
+        Words ended = AspireWords.ConsoleEnded;
         int? lastLineNumber = null;
         try
         {
@@ -538,11 +538,11 @@ public sealed class AspireView : DockPanel, IDisposable
         }
         catch (OperationCanceledException)
         {
-            ended = "Live console stopped. Refresh the resource to reconnect.";
+            ended = AspireWords.ConsoleStopped;
         }
         catch (Exception error) when (AspireModel.Expected(error))
         {
-            ended = "Live console unavailable. Refresh the resource and check its connection.";
+            ended = AspireWords.ConsoleUnavailable;
         }
         if (!cancel.IsCancellationRequested)
         {
@@ -550,7 +550,7 @@ public sealed class AspireView : DockPanel, IDisposable
             {
                 if (!disposed && !cancel.IsCancellationRequested && version == consoleGeneration)
                 {
-                    ShownWords.Set(consoleStatus, TextBlock.TextProperty, Words.Verbatim(ended));
+                    ShownWords.Set(consoleStatus, TextBlock.TextProperty, ended);
                 }
             });
         }

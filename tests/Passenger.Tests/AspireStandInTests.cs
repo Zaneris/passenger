@@ -2896,7 +2896,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 FindAction(window, "Discover Aspire AppHosts");
                 Ui.WaitFor(() => refusal is null
                     ? window.Aspire.Apps.Any(app => PathNames.Same(app.AppHostPath, PathNames.Canonical(project.ProjectFile)))
-                    : window.Aspire.Status.Contains(refusal, StringComparison.Ordinal) && window.AspireWindow.AppSelector.Items.Count == 0,
+                    : window.Aspire.Status.Shown.Contains(refusal, StringComparison.Ordinal) && window.AspireWindow.AppSelector.Items.Count == 0,
                     $"Discover with aspire {version} ({window.Aspire.Status})");
             }
         }
@@ -2957,9 +2957,9 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
             File.WriteAllText(Path.Combine(folder, "failure"), "Configuration failed: Password=synthetic-password; Authorization=Bearer synthetic-token");
             FindAction(window, "Refresh Aspire Resources");
-            Ui.WaitFor(() => window.Aspire.Status.Contains("Configuration failed", StringComparison.Ordinal), $"the CLI's failure said ({window.Aspire.Status})");
-            Assert.DoesNotContain("synthetic-password", window.Aspire.Status, StringComparison.Ordinal);
-            Assert.DoesNotContain("synthetic-token", window.Aspire.Status, StringComparison.Ordinal);
+            Ui.WaitFor(() => window.Aspire.Status.Shown.Contains("Configuration failed", StringComparison.Ordinal), $"the CLI's failure said ({window.Aspire.Status})");
+            Assert.DoesNotContain("synthetic-password", window.Aspire.Status.Shown, StringComparison.Ordinal);
+            Assert.DoesNotContain("synthetic-token", window.Aspire.Status.Shown, StringComparison.Ordinal);
         }
         finally
         {
