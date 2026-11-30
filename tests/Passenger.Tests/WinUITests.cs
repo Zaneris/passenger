@@ -160,6 +160,15 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             Assert.True(caption.Problem.Path is { } at && PathNames.Same(at, xaml) && caption.Problem.Position.Line == bound,
                 $"The failed binding is placed at {caption.Problem.Path}:{caption.Problem.Position}, not the caption's Greting on MainWindow.xaml's line {bound + 1}");
 
+            // A XAML edit cannot reach the app, whose build compiled its XAML into it: Hot Reload says so, never applying nothing unsaid.
+            window.OpenFile(xaml);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Content=\"Go");
+            window.KeyTextInput("!");
+            HotReloadInfo reload = Ui.Await(agent.HotReload(), "an agent's Hot Reload of a XAML edit", Slow);
+            string compiled = Refusals.XamlCompiledIntoApp("MainWindow.xaml", window.LiveApp!.Name).English;
+            Assert.True(reload is { Result: "failed" } && reload.Said.Contains(compiled, StringComparison.Ordinal),
+                $"Hot Reload of a XAML edit came to {reload.Result}, saying {reload.Said}, not that it cannot reach the app: {compiled}");
+
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debug session to end once stopped", TimeSpan.FromMinutes(1));
         }

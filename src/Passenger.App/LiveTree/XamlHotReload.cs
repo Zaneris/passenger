@@ -34,11 +34,12 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     /// <summary>How many edits each file had when its text went into a .NET MAUI app's update.</summary>
     private readonly Dictionary<string, int> sent = new(PathNames.Comparer);
 
-    /// <summary>Whether it is a file of the app's framework: an Avalonia app's .axaml (or .xaml), a WPF or .NET MAUI app's .xaml,
-    /// a Windows Forms app's designer code (.Designer.cs); none of a WinUI app's, whose XAML is compiled into it.</summary>
+    /// <summary>Whether it is a file of the app's framework: an Avalonia app's .axaml (or .xaml), a WPF, .NET MAUI or WinUI
+    /// app's .xaml (a WinUI app's said never to reach it, <see cref="Compiled"/>), a Windows Forms app's designer code
+    /// (.Designer.cs).</summary>
     public bool Takes(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {
-        ".xaml" => app.Kind is LiveAppKind.Avalonia or LiveAppKind.Wpf or LiveAppKind.Maui,
+        ".xaml" => app.Kind is LiveAppKind.Avalonia or LiveAppKind.Wpf or LiveAppKind.Maui or LiveAppKind.WinUI,
         ".axaml" or ".paml" => app.Kind == LiveAppKind.Avalonia,
         ".cs" => app.Kind == LiveAppKind.WinForms && IsDesigner(path),
         _ => false,
@@ -56,6 +57,10 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     /// with the program's C# update and patched into its open pages by MAUI's own XAML Incremental Hot Reload.</summary>
     public bool ThroughCode => app.Kind == LiveAppKind.Maui;
 
+    /// <summary>Whether its build compiles its XAML into it, as a WinUI app's is: an edit reaches it only built and run again,
+    /// which its apply says.</summary>
+    private bool Compiled => app.Kind == LiveAppKind.WinUI;
+
     /// <summary>Whether a XAML file has been edited since the app last took it.</summary>
     public bool Changed => edited.Count > 0;
 
@@ -71,7 +76,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     public async Task KeepBuiltAsync(IReadOnlyList<string> files)
     {
         UiThread.Check();
-        List<string> taken = [.. files.Where(Takes)];
+        List<string> taken = Compiled ? [] : [.. files.Where(Takes)];
         List<(string Path, string? Text)> read = await BackgroundWork.Run(() => taken.Select(f => (f, EditorArea.Read(f)?.ToString())).ToList());
         foreach ((string path, string? text) in read)
         {
@@ -122,6 +127,11 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         Words named = Words.Names([.. files.Select(f => Path.GetFileName(f))]).Aggregate(Clauses.Beside);
         string changes = Changes(files);
+        if (Compiled)
+        {
+            files.ForEach(f => edited.Remove(f));
+            return new HotReloadOutcome(HotReloadResult.Failed, Refusals.XamlCompiledIntoApp(named, app.Name));
+        }
         if (ThroughCode)
         {
             return new HotReloadOutcome(HotReloadResult.Failed, LiveTreeWords.ChangesThroughCode(changes, named, app.Name));
