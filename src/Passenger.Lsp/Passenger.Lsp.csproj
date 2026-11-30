@@ -37,6 +37,7 @@
     <Compile Include="../Passenger.Roslyn.Extension/ProjectMessages.cs" Link="ProjectMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/HotReloadMessages.cs" Link="HotReloadMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/DependencyMessages.cs" Link="DependencyMessages.cs" />
+    <Compile Include="../Passenger.Roslyn.Extension/CodeMetricsMessages.cs" Link="CodeMetricsMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/TestDoubleMessages.cs" Link="TestDoubleMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/LayerRules.cs" Link="LayerRules.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/CompletionPriorities.cs" Link="CompletionPriorities.cs" />
@@ -109,9 +110,9 @@
       <Output TaskParameter="TargetOutputs" ItemName="RoslynExtensionAssembly" />
     </MSBuild>
     <ItemGroup>
-      <RoslynExtensionFile Include="@(RoslynExtensionAssembly->'%(RootDir)%(Directory)%(Filename).dll');@(RoslynExtensionAssembly->'%(RootDir)%(Directory)%(Filename).pdb')" />
+      <RoslynExtensionFile Include="@(RoslynExtensionAssembly);@(RoslynExtensionAssembly->'%(RootDir)%(Directory)%(Filename).pdb')" />
       <None Include="@(RoslynExtensionFile)" Link="roslyn-extension/%(RoslynExtensionFile.Filename)%(RoslynExtensionFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>
 </Project>

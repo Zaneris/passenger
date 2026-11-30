@@ -917,6 +917,7 @@ public partial class MainWindow : IdeWindow
             ActionTitle = ActionTitles.ShowDebug,
             Tools = () => debugView?.HeaderTools,
         });
+        AddCodeMetrics();
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Modules, ToolWindowTitles.Modules, IconKeys.Modules, MakeModules, Docking.ToolAnchor.BottomLeft)
         {
             Serves = ToolWindowServes.EveryFolder,

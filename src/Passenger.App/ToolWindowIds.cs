@@ -34,6 +34,7 @@ public static class ToolWindowIds
     public const string Modules = "modules";
     public const string IlViewer = "ilViewer";
     public const string DependencyMap = "dependencyMap";
+    public const string CodeMetrics = "codeMetrics";
     public const string Database = "database";
     public const string Clones = "clones";
     public const string Toolbox = "toolbox";

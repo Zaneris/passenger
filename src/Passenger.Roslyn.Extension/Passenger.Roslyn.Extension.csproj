@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Passenger's extension to Roslyn's language server, loaded into the server's process: message handlers over the
        solution the server has open, and the server's projects loaded from Passenger's project host. It is compiled against
-       the very assemblies the shipped server carries, never a package of its own, so it calls the API the server runs; it
-       carries none of them, since the server's must be the ones it uses. -->
+       the very Roslyn assemblies the shipped server carries, so it calls the API the server runs. -->
   <PropertyGroup>
     <!-- The server's: the extension runs in its process, on whichever runtime runs it. -->
     <TargetFramework>net10.0</TargetFramework>

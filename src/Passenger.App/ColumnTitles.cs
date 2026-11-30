@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -55,14 +57,18 @@ public sealed class ColumnTitles : Border
     /// <summary>A tree list's titles: its first column a name, taking the width the others leave, the rest numbers of the
     /// widths given.</summary>
     public static ColumnTitles OfNumbers(params (Words Title, double Width)[] columns) =>
-        new(string.Join(",", columns.Select((c, i) => i == 0 ? "*" : c.Width.ToString(System.Globalization.CultureInfo.InvariantCulture))),
-            [.. columns.Select(c => c.Title)], OverList, cell: 0, numbers: true);
+        OfNumbers(columns, cell: 0);
+
+    /// <summary>A numeric table's titles with the same inset and padding as its rows.</summary>
+    internal static ColumnTitles OfNumbers(IReadOnlyList<(Words Title, double Width)> columns, double cell) =>
+        Of(string.Join(",", columns.Select((c, i) => i == 0 ? "*" : c.Width.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+            [.. columns.Select(c => c.Title)], OverList, cell, numbers: true);
 
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;
 
-    /// <summary>Each title a button that sorts the table by its column.</summary>
-    public ColumnTitles Sorting(Action<int> sort)
+    /// <summary>Each title a button that sorts the table by its column, with an explanation above it when given.</summary>
+    public ColumnTitles Sorting(Action<int> sort, Func<int, Words?>? tipForColumn = null)
     {
         for (int i = 0; i < titles.Length; i++)
         {
@@ -76,6 +82,18 @@ public sealed class ColumnTitles : Border
             button.Click += (_, _) => sort(column);
             Grid.SetColumn(button, column);
             grid.Children.Add(button);
+            if (tipForColumn?.Invoke(column) is { } tip)
+            {
+                ToolTip.SetTip(button, new TextBlock
+                {
+                    [ShownWords.TextProperty] = tip,
+                    TextAlignment = TextAlignment.Left,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 340,
+                });
+                ToolTip.SetPlacement(button, PlacementMode.Top);
+                ToolTip.SetVerticalOffset(button, -Gaps.Tight);
+            }
         }
         return this;
     }

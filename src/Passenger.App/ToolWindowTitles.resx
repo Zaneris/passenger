@@ -128,6 +128,10 @@
     <value>Compiled Code</value>
     <comment>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action. The open method's IL and low-level C#.</comment>
   </data>
+  <data name="CodeMetrics" xml:space="preserve">
+    <value>Code Metrics</value>
+    <comment>The window that reports code metrics for a project or solution.</comment>
+  </data>
   <data name="DependencyMap" xml:space="preserve">
     <value>Dependency Map</value>
     <comment>A tool window's name on its header, tab and stripe button, in View › Tool Windows and in Find Action.</comment>

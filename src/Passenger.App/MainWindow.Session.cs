@@ -330,6 +330,7 @@ public partial class MainWindow
         BindDebug(next);
         BindModules(next);
         BindClones(next);
+        ResetCodeMetrics();
         ReadLayers();
         profiler?.Rebind();
         liveTree?.Bind(next);

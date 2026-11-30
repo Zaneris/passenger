@@ -194,21 +194,18 @@ internal static class DependencyMap
 
     /// <summary>The solution's projects the map shows: its C# projects, each multi-targeted one's in the framework chosen for
     /// it (else its first), by their files, and which of them builds each assembly.</summary>
-    private sealed class Chosen(Solution solution)
+    private sealed class Chosen(Solution solution, Dictionary<string, Project> byPath)
     {
-        public Dictionary<string, Project> ByPath { get; } = new(PathNames.Comparer);
+        public Dictionary<string, Project> ByPath { get; } = byPath;
 
         public Dictionary<string, string> PathOfAssembly { get; } = new(StringComparer.Ordinal);
 
         public static Chosen Of(Solution solution, IReadOnlySet<ProjectId> unchosen)
         {
-            Chosen chosen = new(solution);
-            foreach (Project project in solution.Projects)
+            Chosen chosen = new(solution, CSharpProjects.ByPath(solution, unchosen));
+            foreach ((string path, Project project) in chosen.ByPath)
             {
-                if (project.Language == LanguageNames.CSharp && project.FilePath is { } path && !unchosen.Contains(project.Id) && chosen.ByPath.TryAdd(path, project))
-                {
-                    chosen.PathOfAssembly.TryAdd(project.AssemblyName, path);
-                }
+                chosen.PathOfAssembly.TryAdd(project.AssemblyName, path);
             }
             return chosen;
         }
