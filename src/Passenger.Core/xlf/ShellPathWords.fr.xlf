@@ -4,22 +4,22 @@
     <body>
       <trans-unit id="PutsFirstOnUserPath">
         <source>puts {root} first on your user Path and sets your DOTNET_ROOT to it, for the programs you start from now on</source>
-        <target state="new">puts {root} first on your user Path and sets your DOTNET_ROOT to it, for the programs you start from now on</target>
+        <target state="translated" state-qualifier="leveraged-mt">place {root} en tête de votre variable utilisateur Path et y fait pointer votre DOTNET_ROOT, pour les programmes que vous démarrerez désormais</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on Windows, for an installed .NET; {root} its folder; Path and DOTNET_ROOT are variables' names.</note>
       </trans-unit>
       <trans-unit id="AddsLinesFirst">
         <source>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {root} first on the PATH of the shells you start from now on</source>
-        <target state="new">adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {root} first on the PATH of the shells you start from now on</target>
+        <target state="translated" state-qualifier="leveraged-mt">ajoute {count, plural, one {# ligne} many {# de lignes} other {# lignes}} à la fin de {file}, pour placer {root} en tête du PATH des shells que vous démarrerez désormais</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on macOS and Linux, for an installed .NET; {count} how many lines, {file} the shell's startup file, {root} the .NET folder.</note>
       </trans-unit>
       <trans-unit id="AddsToUserPath">
         <source>adds {folder} to the end of your user Path, for the programs you start from now on</source>
-        <target state="new">adds {folder} to the end of your user Path, for the programs you start from now on</target>
+        <target state="translated" state-qualifier="leveraged-mt">ajoute {folder} à la fin de votre variable utilisateur Path, pour les programmes que vous démarrerez désormais</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on Windows, for a command's folder; {folder} that folder; Path is a variable's name.</note>
       </trans-unit>
       <trans-unit id="AddsLinesOn">
         <source>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {folder} on the PATH of the shells you start from now on</source>
-        <target state="new">adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {folder} on the PATH of the shells you start from now on</target>
+        <target state="translated" state-qualifier="leveraged-mt">ajoute {count, plural, one {# ligne} many {# de lignes} other {# lignes}} à la fin de {file}, pour mettre {folder} dans le PATH des shells que vous démarrerez désormais</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on macOS and Linux, for a command's folder; {count} how many lines, {file} the shell's startup file, {folder} the command's folder.</note>
       </trans-unit>
     </body>
