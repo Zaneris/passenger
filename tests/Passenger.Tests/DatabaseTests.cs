@@ -741,7 +741,7 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");
                 Assert.Equal(DatabaseMark.Production, window.Database.Sources.Single(s => s.Name == "Shop").Mark);
             });
-            Flow.Step("a connection made by hand is kept for the folder, its password in the credential store and never in the state", () =>
+            Flow.Step("a connection made by hand and renamed is kept for the folder, its password in the credential store and never in the state", () =>
             {
                 Assert.True(window.Perform(AppActions.DatabaseAdd), "New Database Connection did not run");
                 Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), "the connection dialog");
@@ -776,6 +776,13 @@ public sealed class DatabaseTests
                 DatabaseSource reports = window.Database.Sources.Single(s => s.Name == "Reports");
                 Assert.Contains("kept-elsewhere-secret", SystemCredentials.Read(DatabaseController.CredentialService, reports.Account), StringComparison.Ordinal);
                 Assert.DoesNotContain("kept-elsewhere-secret", window.Database.Said.English, StringComparison.Ordinal);
+                // Renamed from its row's menu in the naming popup every rename of a name in place takes.
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Reports"));
+                Ui.ChooseFromMenu(Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree"), "Rename Database Connection…");
+                Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup).Text = string.Empty;
+                window.KeyTextInput("Monthly Reports");
+                Ui.Press(window, "ENTER");
+                Assert.Equal("Monthly Reports", window.Database.Find(reports.Id)?.Name);
                 // A password written inside a MongoDB URI or a Redis configuration is kept apart as one in a field of its own.
                 foreach ((DatabaseKind kind, string name, string written) in (ReadOnlySpan<(DatabaseKind, string, string)>)[
                     (DatabaseKind.MongoDb, "Docs", "mongodb://app:kept-in-uri@127.0.0.1:9/shop"), (DatabaseKind.Redis, "Keys", "127.0.0.1:9,password=kept-in-configuration")])
@@ -803,7 +810,7 @@ public sealed class DatabaseTests
                 window = Open(folder, settings);
                 window.ShowToolWindow(ToolWindowIds.Database);
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
-                Assert.Equal(["Reports", "Docs", "Keys"], window.Database.Sources.Take(3).Select(s => s.Name));
+                Assert.Equal(["Monthly Reports", "Docs", "Keys"], window.Database.Sources.Take(3).Select(s => s.Name));
                 Assert.True(window.Database.Sources[0].SecretKept);
                 Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"),
                     () => $"{window.Database.Said} [{string.Join(", ", window.Database.Sources.Select(s => s.Name))}] of {window.Session.Projects.Count} projects");

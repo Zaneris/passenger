@@ -608,17 +608,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Rename Database Connection</value>
     <comment>The title of the question renaming a connection.</comment>
   </data>
-  <data name="RenameConnectionAsked" xml:space="preserve">
-    <value>A name for this connection:</value>
-    <comment>The question renaming a connection.</comment>
-  </data>
   <data name="ConnectionName" xml:space="preserve">
     <value>Name</value>
     <comment>The label of a connection's name, renaming it.</comment>
-  </data>
-  <data name="Rename" xml:space="preserve">
-    <value>Rename</value>
-    <comment>The answer that renames a connection.</comment>
   </data>
   <data name="RemoveConnectionTitle" xml:space="preserve">
     <value>Remove Database Connection</value>
