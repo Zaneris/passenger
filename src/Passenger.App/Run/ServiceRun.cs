@@ -307,7 +307,7 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     }
 
     /// <summary>Says a line of the IDE's about a service (what a Hot Reload apply to it came to) where its output is shown.</summary>
-    public abstract void Say(IRunService service, string line, bool error);
+    public abstract void Say(IRunService service, Words line, bool error);
 
     /// <summary>Makes the holds chosen take effect at each service's next start (a container run's override written again).</summary>
     protected abstract Task HoldsChangedAsync(CancellationToken cancel);
@@ -316,7 +316,7 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     /// their projects built again first where <paramref name="build"/> asks it and the kind builds between their stop and
     /// their start (an Aspire service, whose files a build cannot write while it runs on Windows): null once done, else why
     /// not. The run's Stop ends it.</summary>
-    public abstract Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false);
+    public abstract Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, Words? why = null, bool build = false);
 
     /// <summary>A service's program once its run has started it (null when the run ended without it), for the debugger or
     /// the profiler to reach; <paramref name="up"/> is the run's start under way, done once it has ended. Throws a

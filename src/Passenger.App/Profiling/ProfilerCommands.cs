@@ -342,7 +342,7 @@ public sealed class ProfilerCommands
                 run.Clear();
                 foreach (Words note in plan!.Notes)
                 {
-                    run.Append($"{note.English}\n");
+                    run.Say(note);
                 }
                 builds.ShowInRun(dashboard);
             }
@@ -383,7 +383,7 @@ public sealed class ProfilerCommands
                 }
                 else
                 {
-                    run.Append($"{said}\n");
+                    run.Say(said);
                 }
             });
             dashboard = null;

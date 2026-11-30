@@ -43,8 +43,11 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         client = new DashboardService.DashboardServiceClient(channel);
     }
 
-    public event EventHandler<string>? Failed;
-    public string? Failure { get; private set; }
+    /// <summary>The interactions' stream failed, saying why; on the UI thread.</summary>
+    public event EventHandler<Words>? Failed;
+
+    /// <summary>Why the interactions' stream failed, once it has.</summary>
+    public Words? Failure { get; private set; }
     public IReadOnlyList<AspireInteractionDialog> OpenDialogs
     {
         get
@@ -89,13 +92,13 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         {
             connection?.Dispose();
             channel.Dispose();
-            throw new IOException($"The AppHost's resource service did not answer within {Durations.Said(limit)} of its start");
+            throw new AspireConnectionException(AspireWords.InteractionsUnanswered(Durations.Words(limit)));
         }
         catch (RpcException error)
         {
             connection?.Dispose();
             channel.Dispose();
-            throw new IOException($"The AppHost resource service connection failed ({error.StatusCode}): {AspireClient.SanitizeDiagnostic(error.Status.Detail, apiKey).English}");
+            throw new AspireConnectionException(AspireWords.InteractionsConnectionFailed(error.StatusCode.ToString(), AspireClient.SanitizeDiagnostic(error.Status.Detail, apiKey)));
         }
         catch
         {
@@ -125,15 +128,14 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
             }
             if (!lifetime.IsCancellationRequested)
             {
-                throw new IOException("The AppHost interaction stream ended.");
+                throw new AspireConnectionException(AspireWords.InteractionsStreamEnded);
             }
         }
         catch (Exception error) when (error is RpcException or OperationCanceledException or IOException or InvalidDataException or NotSupportedException)
         {
             if (!lifetime.IsCancellationRequested)
             {
-                string message = error is RpcException rpc
-                    ? $"The AppHost interaction connection failed ({rpc.StatusCode})." : error.Message;
+                Words message = error is RpcException rpc ? AspireWords.InteractionsFailedStatus(rpc.StatusCode.ToString()) : RefusedException.Of(error);
                 using IDisposable held = BackgroundWork.Scope();
                 await UiThread.InvokeAsync(() =>
                 {
@@ -331,7 +333,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         }
         catch (RpcException error)
         {
-            throw new IOException($"The AppHost resource command failed ({error.StatusCode}).");
+            throw new AspireConnectionException(AspireWords.ResourceCommandFailed(error.StatusCode.ToString()));
         }
         finally
         {

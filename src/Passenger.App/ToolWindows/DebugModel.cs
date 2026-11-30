@@ -49,7 +49,7 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
 
     bool IHotReloadTarget.Quiet => false;
 
-    void IHotReloadTarget.Say(string line, bool error) => Console.Append($"{line}\n", error);
+    void IHotReloadTarget.Say(Words line, bool error) => Console.Say(line, error);
 
     /// <summary>Its program as an Avalonia or WPF app with Passenger's inspector in it, from its launch until the tab goes
     /// (ended with its session, its failed bindings kept while the tab is); null for any other program.</summary>

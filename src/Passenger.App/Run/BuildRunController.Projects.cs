@@ -246,7 +246,7 @@ public sealed partial class BuildRunController
                         if (launched.Plan?.Dashboard == dashboards[i])
                         {
                             // Debug's own Stop of the session takes it down (DebugController.StopAsync).
-                            Keep(Take(ref dashboards[i]), ended, () => false, said => launched.Console.Append($"{said}\n"));
+                            Keep(Take(ref dashboards[i]), ended, () => false, said => launched.Console.Say(said));
                         }
                     }
                 }
@@ -490,7 +490,7 @@ public sealed partial class BuildRunController
         UiThread.Check();
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.Restarting(part.Name)) is not { } work)
         {
-            part.Console.Append($"{ActionWork.Busy(parts.Work.Of(AppActions.RunProgram)!).Shown}\n", error: true);
+            part.Console.Say(ActionWork.Busy(parts.Work.Of(AppActions.RunProgram)!), error: true);
             return false;
         }
         using (work)
@@ -534,7 +534,7 @@ public sealed partial class BuildRunController
             }
             if (refused is not null)
             {
-                part.Console.Append($"{LaunchWords.PartNotRestarted(part.Name, refused).Shown}\n", error: true);
+                part.Console.Say(LaunchWords.PartNotRestarted(part.Name, refused), error: true);
                 part.Set(PartState.Ended);
                 return false;
             }
@@ -746,7 +746,7 @@ public sealed partial class BuildRunController
                 Words? refused = await LaunchDebuggedAsync(configuration, plan with { Name = name, Copy = new GameCopy(profile.Name, place) }, work, Take(ref edits), copies: profile.Name);
                 if (refused is null && session.Debug.Tabs.FirstOrDefault(t => t.Name == name && t.Plan?.Dashboard == plan.Dashboard) is { } tab)
                 {
-                    Keep(plan.Dashboard, DebugEnded(session.Debug.SessionNamed(name)), () => false, said => tab.Console.Append($"{said}\n"));
+                    Keep(plan.Dashboard, DebugEnded(session.Debug.SessionNamed(name)), () => false, said => tab.Console.Say(said));
                 }
                 else
                 {

@@ -32,7 +32,7 @@ internal interface IHotReloadTarget
     bool Quiet { get; }
 
     /// <summary>Says a line of what an apply came to, where the program's own output is.</summary>
-    void Say(string line, bool error);
+    void Say(Words line, bool error);
 }
 
 /// <summary>A program's build as Hot Reload checks it against the code the language server reads: the program (as its

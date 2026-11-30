@@ -203,7 +203,7 @@ public sealed partial class BuildRunController
     /// <paramref name="build"/> asks it of a kind that builds then, and attaches again to those held for the debugger and those
     /// attached to as they ran. Null once done, else why not: a failure its kind says (a command refused, a time limit) is
     /// said as the restart's refusal, whoever asked.</summary>
-    private async Task<Words?> RestartServicesAsync(ServiceRun run, IReadOnlyList<IRunService> services, Working work, string? why = null, bool build = false)
+    private async Task<Words?> RestartServicesAsync(ServiceRun run, IReadOnlyList<IRunService> services, Working work, Words? why = null, bool build = false)
     {
         List<IRunService> held = run.AttachesItsStarts ? [] : [.. run.Held.Where(h => services.Any(s => run.KeyOf(s) == run.KeyOf(h)))];
         List<IRunService> running = [.. services.Where(s => run.AttachedRunning.Contains(run.KeyOf(s)) && run.HeldFor(s) is null)];
@@ -255,7 +255,7 @@ public sealed partial class BuildRunController
                     await run.HoldAsync(service, null, CancellationToken.None);
                 }
                 string names = string.Join(", ", stuck.Select(s => s.Name));
-                Words? unheld = await run.RestartAsync(stuck, CancellationToken.None, "to run without the debugger, which could not attach");
+                Words? unheld = await run.RestartAsync(stuck, CancellationToken.None, LaunchWords.RestartUnattached);
                 return unheld is null ? LaunchWords.RestartedUnheld(unattached!, names) : LaunchWords.NotRestartedUnheld(unattached!, names, unheld);
             }
             return unattached;
@@ -329,7 +329,7 @@ public sealed partial class BuildRunController
     /// starts), containers of it Passenger did not make for the folder asked about first, then started held as chosen (once
     /// for the profiler when <paramref name="profiled"/>) and attached to where held; the run's from then on (Stop takes it
     /// down, Rerun keeps it started). Null once started, else why not.</summary>
-    private async Task<Words?> StartLaterAsync(ServiceRun run, IRunService service, Working work, string why, bool profiled = false)
+    private async Task<Words?> StartLaterAsync(ServiceRun run, IRunService service, Working work, Words why, bool profiled = false)
     {
         if (run.WhyNotStartedLater(service) is { } unfit)
         {
@@ -372,7 +372,7 @@ public sealed partial class BuildRunController
             {
                 return null;
             }
-            Words? unheld = await run.RestartAsync([service], CancellationToken.None, "to run without the profiler, which could not attach");
+            Words? unheld = await run.RestartAsync([service], CancellationToken.None, LaunchWords.RestartUnprofiled);
             return unheld is null ? LaunchWords.RestartedUnrecorded(unrecorded, service.Name) : LaunchWords.NotRestartedUnheld(unrecorded, service.Name, unheld);
         }
         finally
@@ -399,8 +399,8 @@ public sealed partial class BuildRunController
         parts.Views.Debug.ShowTab(console: true);
         // One the run left unstarted is started now, held.
         return run.LeftUnstarted(service)
-            ? Done(await StartLaterAsync(run, service, work, "to debug it from its start"), LaunchWords.DebuggingFromStartNow(name, run.Name))
-            : Done(await RestartServicesAsync(run, [service], work, "to debug it from its start"),
+            ? Done(await StartLaterAsync(run, service, work, LaunchWords.RestartToDebugFromStart), LaunchWords.DebuggingFromStartNow(name, run.Name))
+            : Done(await RestartServicesAsync(run, [service], work, LaunchWords.RestartToDebugFromStart),
                 NextRun(LaunchWords.DebuggingFromStart(run.ReplicaOf(service) ?? name, run.Name), run, service, debug: true));
     }, start);
 
@@ -491,7 +491,7 @@ public sealed partial class BuildRunController
         await run.HoldAsync(service, null, work.Stopping);
         if (run.LeftUnstarted(service))
         {
-            return Done(await StartLaterAsync(run, service, work, "to run it"), LaunchWords.StartedUndebugged(name, run.Name));
+            return Done(await StartLaterAsync(run, service, work, LaunchWords.RestartToRun), LaunchWords.StartedUndebugged(name, run.Name));
         }
         string said = run.ReplicaOf(service) ?? name;
         if (!held && !debugged)
@@ -501,7 +501,7 @@ public sealed partial class BuildRunController
         // A program Hot Reload changed is restarted: its runtime, which lets no debugger go then, would hold it for good.
         if (run.RestartsToRunWithoutDebugger || changed)
         {
-            return Done(await RestartServicesAsync(run, [service], work, "to run without the debugger"),
+            return Done(await RestartServicesAsync(run, [service], work, LaunchWords.RestartUndebugged),
                 NextRun(changed && !run.RestartsToRunWithoutDebugger ? LaunchWords.RestartedUndebuggedChanged(said, run.Name) : LaunchWords.RestartedUndebugged(said, run.Name),
                     run, service, debug: false));
         }
@@ -516,14 +516,14 @@ public sealed partial class BuildRunController
     /// restarted (held again where it is debugged), and attached to again; one the run left unstarted started. The start
     /// given (a replica its window chose), else the service of that name. Null once done, else why not.</summary>
     public Task<Words?> RestartServiceAsync(ServiceRun? run, string name, IRunService? start = null) => OnServiceAsync(run, name, AppActions.ContainerRestart, async (run, service, work) => run.LeftUnstarted(service)
-            ? Done(await StartLaterAsync(run, service, work, "started from its window"), LaunchWords.StartedService(run.Name, name))
-            : Done(await RestartServicesAsync(run, [service], work, "restarted from its window"), LaunchWords.RestartedService(run.Name, name)), start);
+            ? Done(await StartLaterAsync(run, service, work, LaunchWords.RestartFromWindow), LaunchWords.StartedService(run.Name, name))
+            : Done(await RestartServicesAsync(run, [service], work, LaunchWords.RestartedFromWindow), LaunchWords.RestartedService(run.Name, name)), start);
 
     /// <summary>Profile of one .NET service of a run as it runs: its program where its kind runs it, recorded by the one
     /// recording of a service (<see cref="BuildRunParts.ProfileService"/>), which Stop, a restart and Rerun read first; one
     /// the run left unstarted started now, held for the profiler until it records. The start given, else the service of that
     /// name. Null once it records, else why not (said).</summary>
-    public Task<Words?> ProfileServiceAsync(ServiceRun? run, string name, IRunService? start = null) => OnServiceAsync(run, name, AppActions.ServiceProfile, async (run, service, work) => await (run.LeftUnstarted(service) ? StartLaterAsync(run, service, work, "to profile it from its start", profiled: true)
+    public Task<Words?> ProfileServiceAsync(ServiceRun? run, string name, IRunService? start = null) => OnServiceAsync(run, name, AppActions.ServiceProfile, async (run, service, work) => await (run.LeftUnstarted(service) ? StartLaterAsync(run, service, work, LaunchWords.RestartToProfileFromStart, profiled: true)
             : AttachAsync(run, service, Task.CompletedTask, [], work.Stopping, RunStart.Profile, asItRuns: true)) is { } refused
             ? Said(refused) : null, start);
 

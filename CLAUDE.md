@@ -126,7 +126,7 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
   words, which another program's own words, a command line, code or a name pass only where `[VerbatimWords(why)]` marks
   the place keeping them); a control's words only through `ShownWords` (in
   markup `editor:ShownWords.Tip="{x:Static app:WindowWords.Minimize}"`, held by UiRulesTests), words kept in state through
-  `KeptWords`, a failure a person reads a `RefusedException` or `IWordedFailure`, words crossing a process keyed (the
+  `KeptWords`, a console's own line through `OutputView.Say` (an agent reads it in English, `ForAgents`), a failure a person reads a `RefusedException` or `IWordedFailure`, words crossing a process keyed (the
   debugger's `DapMessage`, the extension's `Wording`). An ICU message writes a literal apostrophe beside a brace as `''`:
   a single `'` before `{` quotes the argument into text.
 - **An identifier is named from its home** (`[IdentifierHome]`: action and tool window ids, DAP and LSP names,

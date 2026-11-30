@@ -25,13 +25,16 @@ public static partial class BindingErrors
     /// <summary>A failure as a console says it, its problem's place first (relative to the open folder when inside it), and
     /// how many times it has failed when it comes again: "MainWindow.axaml(10,26): binding error: TextBlock#Caption.Text to
     /// Nmae: Could not find ... Did you mean Name? (×3)".</summary>
-    public static string Line(BindingProblem problem, string? folder)
+    public static Words Line(BindingProblem problem, string? folder)
     {
         (BindingFailure failure, Problem at) = (problem.Failure, problem.Problem);
-        string place = at.Path is { } file ? $"{PathNames.Shown(file, folder)}({at.Position.Line + 1},{at.Position.Column + 1}): " : string.Empty;
-        string again = failure.Count > 1 ? $" (×{Numbers.Said(failure.Count)})" : string.Empty;
-        return $"{place}binding error: {failure.Control}.{failure.Property} to {failure.Path}: {Message(failure).English}{again}\n";
+        return LiveTreeWords.BindingErrorLine(Place(at, folder), $"{failure.Control}.{failure.Property}", failure.Path, Message(failure), failure.Count);
     }
+
+    /// <summary>A problem's place as a console line begins with it, as a compiler's message does: "MainWindow.axaml(10,26): ",
+    /// nothing where it has none.</summary>
+    private static string Place(Problem at, string? folder) =>
+        at.Path is { } file ? $"{PathNames.Shown(file, folder)}({at.Position.Line + 1},{at.Position.Column + 1}): " : string.Empty;
 
     /// <summary>What an app could not tell of its failed bindings, as Problems' Bindings says it under them: the failures it
     /// counted past the bindings it lists, and the messages its inspector left out; nothing when it told all.</summary>
@@ -48,8 +51,7 @@ public static partial class BindingErrors
     }
 
     /// <summary>A console's line as an app first counts failures past the bindings it lists, which it no longer writes there.</summary>
-    public static string UntoldLine(LiveApp app) =>
-        $"binding errors past the first {Numbers.Said(app.Bindings.Count)} failed bindings are counted, not listed: Problems' Bindings says how many\n";
+    public static Words UntoldLine(LiveApp app) => LiveTreeWords.BindingErrorsUntold(app.Bindings.Count);
 
     /// <summary>The framework's message, and the nearest members when the path named one its source's type does not have.</summary>
     public static Words Message(BindingFailure failure) => failure.Nearest.Count == 0
@@ -59,12 +61,7 @@ public static partial class BindingErrors
     /// <summary>A failure the debugger stopped at (Avalonia Binding Errors), as the Debug console says it, its place first so
     /// the console links it: "MainWindow.axaml(10,26): paused on a binding error: TextBlock#Caption.Text to Nmae (DataContext
     /// MainViewModel): Could not find ... Did you mean Name?".</summary>
-    public static string StopLine(BindingProblem problem, string? folder)
-    {
-        Problem at = problem.Problem;
-        string place = at.Path is { } file ? $"{PathNames.Shown(file, folder)}({at.Position.Line + 1},{at.Position.Column + 1}): " : string.Empty;
-        return $"{place}paused on a binding error: {Stopped(problem.Failure).English}\n";
-    }
+    public static Words StopLine(BindingProblem problem, string? folder) => LiveTreeWords.BindingStopLine(Place(problem.Problem, folder), Stopped(problem.Failure));
 
     /// <summary>What a failure the debugger stopped at binds, the part of its path that failed when not the whole, its
     /// control's DataContext and why: "TextBlock#Caption.Text to Person.Nmae at Nmae (DataContext MainViewModel): Could not

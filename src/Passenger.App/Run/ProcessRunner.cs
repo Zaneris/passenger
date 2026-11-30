@@ -184,6 +184,10 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         return console.Document.Snapshot;
     }
 
+    /// <summary>What the console holds of the process now as an agent reads it, the IDE's own lines in English
+    /// (<see cref="OutputView.ForAgents"/>).</summary>
+    public TextSnapshot ForAgents() => console.ForAgents();
+
     /// <summary>From the start until <see cref="Exited"/> is raised, so nothing starts again before whoever waits hears the end.</summary>
     public bool IsRunning => running;
 
@@ -213,7 +217,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         }
         catch (FileNotFoundException missing)
         {
-            console.Append($"{missing.Message}\n", error: true);
+            console.Say(RefusedException.Of(missing), error: true);
             return RefusedException.Of(missing);
         }
         KeepNodesEnd(start);
@@ -234,7 +238,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         }
         catch (FileNotFoundException missing)
         {
-            console.Append($"{missing.Message}\n", error: true);
+            console.Say(RefusedException.Of(missing), error: true);
             return Task.FromResult<Words?>(RefusedException.Of(missing));
         }
         return StartAsync(start, environment);
@@ -396,7 +400,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     private Words Refused(ProcessStartInfo start, Exception error)
     {
         Words problem = WhyNotStarted(start, error);
-        console.Append($"{problem.English}\n", error: true);
+        console.Say(problem, error: true);
         return problem;
     }
 
@@ -475,7 +479,8 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
                     Line?.Invoke(this, partialLine.ToString());
                     partialLine.Clear();
                 }
-                console.Append($"\nProcess finished with {ExitCodes.Said(code)}.\n");
+                console.Append("\n");
+                console.Say(LaunchWords.ProcessFinished(ExitCodes.Words(code)));
                 running = false;
                 ending.TrySetResult(code);
                 Exited?.Invoke(this, code);

@@ -2840,4 +2840,60 @@
     <value>Spectre.Console's {what}</value>
     <comment>What a program run with a console of pipes needs a terminal for, as the offer to run it in the Terminal names it: something of Spectre.Console's ({what}, in its own words: selection prompt, live display) that cannot show without one.</comment>
   </data>
+  <data name="ProcessFinished" xml:space="preserve">
+    <value>Process finished with {code}.</value>
+    <comment>A Run, Build or Debug console's last line once its program ended, {code} its exit code as the system writes it.</comment>
+  </data>
+  <data name="ServicesFollowedAgain" xml:space="preserve">
+    <value>{run}'s services still run: following their log again</value>
+    <comment>The Run console of a container run whose log stopped while its services still run, as Passenger follows it again.</comment>
+  </data>
+  <data name="RunsUninspected" xml:space="preserve">
+    <value>{problem}; it runs uninspected</value>
+    <comment>The Run console of an app on a device the Live Visual Tree's inspector could not be put in: why, and that it runs without it.</comment>
+  </data>
+  <data name="ScriptReloadKeeps" xml:space="preserve">
+    <value>Hot Reload: Godot reloads a saved GDScript file in place: each node running it keeps its members' values and runs the new code from its next call; _init and _ready do not run again, and a member the edit adds starts as null, its initializer unrun</value>
+    <comment>A Godot game's console, once, as Hot Reload first reloads a saved script in it: what Godot's reload keeps and what it does not (_init, _ready and null are GDScript's own words).</comment>
+  </data>
+  <data name="RestartUnattached" xml:space="preserve">
+    <value>to run without the debugger, which could not attach</value>
+    <comment>Why a service of a run is restarted, as its console says after its name: the debugger could not attach to it.</comment>
+  </data>
+  <data name="RestartUnprofiled" xml:space="preserve">
+    <value>to run without the profiler, which could not attach</value>
+    <comment>Why a service of a run is restarted, as its console says after its name: the profiler could not attach to it.</comment>
+  </data>
+  <data name="RestartToDebugFromStart" xml:space="preserve">
+    <value>to debug it from its start</value>
+    <comment>Why a service of a run is started or restarted, as its console says after its name.</comment>
+  </data>
+  <data name="RestartToRun" xml:space="preserve">
+    <value>to run it</value>
+    <comment>Why a service of a run left unstarted is started, as its console says after its name.</comment>
+  </data>
+  <data name="RestartFromWindow" xml:space="preserve">
+    <value>started from its window</value>
+    <comment>Why a service of a run left unstarted is started, as its console says after its name: the person started it from the Aspire or Containers window.</comment>
+  </data>
+  <data name="RestartToProfileFromStart" xml:space="preserve">
+    <value>to profile it from its start</value>
+    <comment>Why a service of a run is started or restarted, as its console says after its name.</comment>
+  </data>
+  <data name="RestartUndebugged" xml:space="preserve">
+    <value>to run without the debugger</value>
+    <comment>Why a service of a run is restarted, as its console says after its name.</comment>
+  </data>
+  <data name="RestartFromContainers" xml:space="preserve">
+    <value>restarted from the Containers window</value>
+    <comment>Why a container run's .NET services are restarted, as its console says after their names.</comment>
+  </data>
+  <data name="RestartCodeChanged" xml:space="preserve">
+    <value>its code changed</value>
+    <comment>Why an AppHost's service is rebuilt and restarted, as its console says after its name.</comment>
+  </data>
+  <data name="RestartedFromWindow" xml:space="preserve">
+    <value>restarted from its window</value>
+    <comment>Why a service of a run is restarted, as its console says after its name: the person restarted it from the Aspire or Containers window.</comment>
+  </data>
 </root>

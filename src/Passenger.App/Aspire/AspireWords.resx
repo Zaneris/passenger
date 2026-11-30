@@ -772,4 +772,48 @@
     <value>No diagnostic output was returned.</value>
     <comment>Aspire's CLI or a resource service failed saying nothing.</comment>
   </data>
+  <data name="ServiceRestarting" xml:space="preserve">
+    <value>Restarting {name}</value>
+    <comment>An AppHost's console as a service it runs restarts.</comment>
+  </data>
+  <data name="ServiceRestartingWhy" xml:space="preserve">
+    <value>Restarting {name}: {why}</value>
+    <comment>An AppHost's console as a service it runs restarts, and why (to debug it from its start, its code changed).</comment>
+  </data>
+  <data name="ContainersElsewhere" xml:space="preserve">
+    <value>{apphost}'s orchestrator made {count, plural, one {# container} other {# containers}} on an engine Passenger reaches neither through docker nor through the runtime it was told or would find ({runtimes}), so Passenger cannot list, follow or remove them: set {variable} to the engine docker or podman reaches, or docker's context to DCP's</value>
+    <comment>An AppHost's console and the status bar: Aspire's orchestrator (DCP) made containers on an engine Passenger cannot reach; {runtimes} the container runtimes it tried, {variable} the environment variable that names the runtime.</comment>
+  </data>
+  <data name="InteractionsFailed" xml:space="preserve">
+    <value>Aspire interactions: {message}</value>
+    <comment>An AppHost's console: the stream of the AppHost's interactions (its questions and notifications) failed, {message} why.</comment>
+  </data>
+  <data name="InteractionsUnanswered" xml:space="preserve">
+    <value>The AppHost's resource service did not answer within {limit} of its start</value>
+    <comment>An AppHost's interactions could not be followed: its resource service did not answer in time.</comment>
+  </data>
+  <data name="InteractionsConnectionFailed" xml:space="preserve">
+    <value>The AppHost resource service connection failed ({status}): {detail}</value>
+    <comment>An AppHost's interactions could not be followed: {status} the gRPC status code (a name such as Unavailable), {detail} the service's own words, secrets masked.</comment>
+  </data>
+  <data name="InteractionsStreamEnded" xml:space="preserve">
+    <value>The AppHost interaction stream ended.</value>
+    <comment>An AppHost's interactions stream ended while the AppHost ran.</comment>
+  </data>
+  <data name="InteractionsFailedStatus" xml:space="preserve">
+    <value>The AppHost interaction connection failed ({status}).</value>
+    <comment>An AppHost's interactions stream failed, {status} the gRPC status code (a name such as Unavailable).</comment>
+  </data>
+  <data name="ResourceCommandFailed" xml:space="preserve">
+    <value>The AppHost resource command failed ({status}).</value>
+    <comment>A command on an AppHost's resource (Start, Stop, Restart) failed, {status} the gRPC status code (a name such as Unavailable).</comment>
+  </data>
+  <data name="PortTakenAgain" xml:space="preserve">
+    <value>Port {port}, chosen for the AppHost's resource service, was taken by another program as the AppHost started ({why}): it is started again on another port.</value>
+    <comment>An AppHost's console as Passenger starts it again: the port it chose for the AppHost's resource service was taken, {why} what the AppHost said.</comment>
+  </data>
+  <data name="ResourceConnectionEnded" xml:space="preserve">
+    <value>The AppHost's resource connection has ended.</value>
+    <comment>An AppHost's resources could not be read: its connection to the AppHost ended.</comment>
+  </data>
 </root>

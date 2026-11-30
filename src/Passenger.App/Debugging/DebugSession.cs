@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
@@ -184,7 +185,7 @@ public sealed class DebugSession
         return start;
     }
 
-    private DebugSession(AdapterEnd adapter, BreakpointStore breakpoints, BuiltLines lines, Action<string> log, Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns,
+    private DebugSession(AdapterEnd adapter, BreakpointStore breakpoints, BuiltLines lines, Action<Words> log, Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns,
         bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed)
     {
         Engine = engine;
@@ -198,10 +199,10 @@ public sealed class DebugSession
         this.adapter = adapter;
         // What the adapter and the conversation say goes to the debugger's log as well as the console, so it outlives the session.
         string name = adapter.Name;
-        Action<string> console = log;
+        Action<Words> console = log;
         log = line =>
         {
-            IdeLog.Write(IdeLog.Debugger, $"[{name}] {line}");
+            IdeLog.Write(IdeLog.Debugger, $"[{name}] {line.English}");
             console(line);
         };
         errorsHeard = adapter.HearErrors(line =>
@@ -214,11 +215,11 @@ public sealed class DebugSession
                     errors.Dequeue();
                 }
             }
-            log(line);
+            log(Words.Verbatim(line));
         });
         IdeErrors.Observe(errorsHeard);
         IdeErrors.Observe(HearEndAsync(log));
-        connection = new DapConnection(adapter.FromAdapter, adapter.ToAdapter, log) { Name = name };
+        connection = new DapConnection(adapter.FromAdapter, adapter.ToAdapter, line => log(Words.Verbatim(line))) { Name = name };
         connection.EventReceived += (name, body) =>
         {
             if (name == DapEvents.Output)
@@ -455,7 +456,7 @@ public sealed class DebugSession
 
     /// <summary>Why the program ended with the place it ran in, when it did ("web-1 stopped": its container stopped, taking
     /// the adapter there with it), rather than of itself or by the debugger.</summary>
-    public string? Gone { get; private set; }
+    public Words? Gone { get; private set; }
 
     public string Program { get; private set; } = string.Empty;
 
@@ -497,7 +498,7 @@ public sealed class DebugSession
     /// to <paramref name="output"/> on the connection's thread, in order; with <paramref name="runInTerminal"/> it runs in the
     /// terminal it starts, its output there. <paramref name="starting"/> is handed the session as it begins, so Stop can end
     /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine.</summary>
-    public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<string> log, Action<OutputEvent> output,
+    public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null, Func<string, int, string?, int?, int?>? columns = null, bool hotReload = false,
         Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
         IReadOnlyList<string>? symbolServers = null)
@@ -525,7 +526,7 @@ public sealed class DebugSession
     /// <paramref name="starting"/> is handed the session as it begins. With <paramref name="hotReload"/> it was started held
     /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug, so its code may change as a launch's may; with <paramref name="elsewhere"/> it
     /// is not on this machine, and with <paramref name="place"/> the adapter runs where it is (a container's).</summary>
-    public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<string> log, Action<OutputEvent> output,
+    public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
         bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
@@ -542,7 +543,7 @@ public sealed class DebugSession
     /// store's breakpoints (none where <paramref name="quiet"/>, Run's for Hot Reload alone); <paramref name="starting"/> is
     /// handed the session as it begins.</summary>
     public static Task<DebugSession> AttachThroughRelayAsync(string program, Run.Devices.RelaySession relay, BreakpointStore breakpoints, IReadOnlyList<string> own,
-        BuiltLines lines, Action<string> log,
+        BuiltLines lines, Action<Words> log,
         Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool quiet = false,
         bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
         StartAsync(OwnAdapter(null, elsewhere: true, x86: false, x86Host: null), program, DapCommands.Attach,
@@ -558,7 +559,7 @@ public sealed class DebugSession
     /// own connection, <paramref name="engine"/> saying which files' breakpoints it takes), with the store's breakpoints;
     /// <paramref name="starting"/> is handed the session as it begins.</summary>
     public static Task<DebugSession> AttachInProcessAsync(InProcessEnd adapter, DebugEngine engine, string program, BreakpointStore breakpoints, BuiltLines lines,
-        Action<string> log, Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null) =>
+        Action<Words> log, Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null) =>
         StartAsync(() => Task.FromResult<AdapterEnd>(adapter), program, DapCommands.Attach, new AttachArguments(), breakpoints, lines, log, output, null, columns, starting,
             elsewhere: false, place: null, engine: engine);
 
@@ -567,7 +568,7 @@ public sealed class DebugSession
     /// saying which files' breakpoints it takes, with the store's breakpoints; <paramref name="starting"/> is handed the
     /// session as it begins.</summary>
     public static Task<DebugSession> LaunchInProcessAsync(InProcessEnd adapter, DebugEngine engine, Run.LaunchPlan plan, BreakpointStore breakpoints, BuiltLines lines,
-        Action<string> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null,
+        Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null) =>
         StartAsync(() => Task.FromResult<AdapterEnd>(adapter), plan.Program, DapCommands.Launch, new LaunchArguments
         {
@@ -589,7 +590,7 @@ public sealed class DebugSession
     /// exception to stop at), then configurationDone, whose answer waits for the program's runtime however long it takes. A
     /// session stopped meanwhile ends the start at once, failing it with <see cref="StoppedStarting"/>.</summary>
     private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, string program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
-        Action<string> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
+        Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
         Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed)
     {
         UiThread.Check();
@@ -925,7 +926,7 @@ public sealed class DebugSession
 
     /// <summary>Hears the adapter's end after the last of its error stream (or 2 s of waiting for it), so a crash's own
     /// words reach the console and the log before its end.</summary>
-    private async Task HearEndAsync(Action<string> log)
+    private async Task HearEndAsync(Action<Words> log)
     {
         int code = await adapter.Exited.ConfigureAwait(false);
         await Task.WhenAny(errorsHeard, Task.Delay(TimeSpan.FromSeconds(2))).ConfigureAwait(false);
@@ -934,7 +935,7 @@ public sealed class DebugSession
 
     /// <summary>The adapter's process ended: with exit code 0 as asked, or killed when it would not go; any other end is
     /// a crash, written to the IDE's log with its last words, and told in the console while the session lived.</summary>
-    private void OnAdapterExited(int code, Action<string> log)
+    private void OnAdapterExited(int code, Action<Words> log)
     {
         if (code != 0 && !killed && place?.Running is { } running)
         {
@@ -947,7 +948,7 @@ public sealed class DebugSession
 
     /// <summary>An adapter elsewhere that ended with a failure no one asked for: when its place has stopped (its container),
     /// that took docker exec and the adapter with the program, which has ended, said so; else the debugger's own end.</summary>
-    private async Task PlaceEndedAsync(Func<Task<bool>> running, int code, Action<string> log)
+    private async Task PlaceEndedAsync(Func<Task<bool>> running, int code, Action<Words> log)
     {
         using IDisposable held = BackgroundWork.Scope();
         bool stopped;
@@ -969,15 +970,15 @@ public sealed class DebugSession
         IdeLog.Write(IdeLog.Debugger, $"[{adapter.Name}] ended with {ExitCodes.Said(code)} as {place!.Where} stopped, debugging {Program}");
         if (State != DebugState.Ended && !programEnded)
         {
-            Gone = $"{place.Where} stopped";
-            log($"{place.Where} stopped, and {Program} with it");
+            Gone = DebuggingWords.PlaceStopped(place.Where);
+            log(DebuggingWords.PlaceStoppedWithProgram(place.Where, Program));
         }
         EndLaunched(log);
         IdeErrors.Observe(EndAfterTerminal());
     }
 
     /// <summary>The adapter's process ended, its end read as <see cref="OnAdapterExited"/> says.</summary>
-    private void AdapterExited(int code, Action<string> log)
+    private void AdapterExited(int code, Action<Words> log)
     {
         if (code != 0 && !killed)
         {
@@ -991,12 +992,12 @@ public sealed class DebugSession
             if (State != DebugState.Ended && !programEnded)
             {
                 Failure = DebuggingWords.DebuggerItselfStopped(ExitCodes.Words(code));
-                log($"Passenger's debugger stopped unexpectedly with {ExitCodes.Said(code)}");
+                log(DebuggingWords.DebuggerStoppedUnexpectedly(ExitCodes.Words(code)));
             }
             else if (State != DebugState.Ended)
             {
                 // Its debugging library can crash tearing down after the program has gone, whose end was told already.
-                log($"Passenger's debugger stopped with {ExitCodes.Said(code)} after the program ended");
+                log(DebuggingWords.DebuggerStoppedAfterEnd(ExitCodes.Words(code)));
             }
         }
         EndLaunched(log);
@@ -1017,12 +1018,12 @@ public sealed class DebugSession
     /// <summary>Ends a launched program the adapter left running as it went (a crash, a kill), which nothing else would end
     /// before the IDE did: frozen at its stop or running on, holding its port and its files. Its tree on Windows; on macOS
     /// and Linux the adapter's process group too, which holds what the program started.</summary>
-    private void EndLaunched(Action<string> log)
+    private void EndLaunched(Action<Words> log)
     {
         // Gone unasked (a crash): asked, the program has ended on its own or Stop ends it.
         if (disconnected is null && Terminal is { IsRunning: true } terminal)
         {
-            log($"{terminal.Name} (process {terminal.ProcessId}) was left running in the terminal by the debugger, and is ended with it");
+            log(DebuggingWords.EndedLeftInTerminal(terminal.Name, terminal.ProcessId.ToString(CultureInfo.InvariantCulture)));
             terminal.Stop();
         }
         if (launched is not { } program)
@@ -1068,7 +1069,7 @@ public sealed class DebugSession
     }
 
     /// <summary>What the session's console says as the IDE ends a launched program its adapter left running.</summary>
-    public static string EndedLeftRunning(string program, int processId) => $"{program} (process {processId}) was left running by the debugger, and is ended with it";
+    public static Words EndedLeftRunning(string program, int processId) => DebuggingWords.EndedLeftRunning(program, processId.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>A launched program's process, its handle opened at once on Windows so its id is never another's while held;
     /// null when it has gone already.</summary>

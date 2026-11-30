@@ -1163,8 +1163,8 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     public override bool BuildsAsItRestarts => Plan.Mode == ContainerMode.Images;
 
     /// <summary>In the run's console, beside the services' logs, named for the service.</summary>
-    public override void Say(IRunService service, string line, bool error) =>
-        console.Write($"{service.Name}: {line}\n", error ? ConsoleStream.Error : ConsoleStream.Output);
+    public override void Say(IRunService service, Words line, bool error) =>
+        console.Write($"{service.Name}: {line.Shown}\n", error ? ConsoleStream.Error : ConsoleStream.Output);
 
     public override bool Refused(Exception failure) => failure is IOException or UnauthorizedAccessException or ContainerToolsException or ContainerCommandException
         or TimeoutException;
@@ -1205,7 +1205,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
             if (unreachedSaid.GetValueOrDefault(service.Name) != said)
             {
                 unreachedSaid[service.Name] = said;
-                Say(service, unreached.Shown, error: false);
+                Say(service, unreached, error: false);
             }
         }
         ContainerPaths paths = Plan.Mode == ContainerMode.Images ? dotnet.Paths : ContainerPaths.None;
@@ -1250,7 +1250,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
             if (!Updates.ReleaseAssets.IsProgress(said) && said.English != told)
             {
                 told = said.English;
-                Say(service, said.Shown, error: false);
+                Say(service, said, error: false);
             }
         }
     }
@@ -1541,7 +1541,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     /// (<paramref name="why"/>, else that their build changed). A service whose container was made held, or unheld, other
     /// than as it is now chosen is made anew from the override, as are all of them in images mode, from an image built again
     /// from its Dockerfile.</summary>
-    public override Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false) =>
+    public override Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, Words? why = null, bool build = false) =>
         Restarting(() => RestartNowAsync(services, cancel, why));
 
     /// <summary>A restart, known to be under way until it ends (<see cref="StillUpAsync"/> waits it out).</summary>
@@ -1579,7 +1579,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     /// (RFC 3339), after the run's log ended while its services ran.</summary>
     public IReadOnlyList<string> LogsSince(string since) => [.. Plan.Compose, "logs", "--follow", "--no-color", "--since", since, .. Logged];
 
-    private async Task<Words?> RestartNowAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why)
+    private async Task<Words?> RestartNowAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, Words? why)
     {
         if (services.Count == 0)
         {
@@ -1587,7 +1587,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
             return null;
         }
         console.Write($"{(services.All(s => unmade.Contains(s.Name)) ? "Starting" : "Restarting")} {string.Join(", ", services.Select(s => s.Name))}: "
-            + $"{why ?? Plural.Agreeing(services.Count, "its build changed", "their builds changed")}\n");
+            + $"{why?.English ?? Plural.Agreeing(services.Count, "its build changed", "their builds changed")}\n");
         // One started later has no container yet: made, as one whose hold changed since it was made is made anew.
         List<string> made = [.. services.Select(s => s.Name).Where(s => Plan.Mode == ContainerMode.Images || unmade.Contains(s)
             || madeHeld.Contains(s) != (HeldFor(s) is not null || heldOnce.Contains(s)))];

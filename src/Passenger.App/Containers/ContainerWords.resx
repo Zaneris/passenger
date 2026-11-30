@@ -838,4 +838,8 @@
     <value>{file} is not there</value>
     <comment>Why a run configuration's compose services cannot be read: its compose file, {file}, is gone.</comment>
   </data>
+  <data name="LogUnfollowed" xml:space="preserve">
+    <value>{container}: {why}</value>
+    <comment>The Containers window's log of several containers: one container's log could not be followed, its name, then why.</comment>
+  </data>
 </root>

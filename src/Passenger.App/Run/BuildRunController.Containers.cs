@@ -266,9 +266,9 @@ public sealed partial class BuildRunController
             // Stopped as dev-certs checked, made or exported it, or as the person was asked.
             return Said(Canceled(work, chosen.Name));
         }
-        foreach (string line in https.Said)
+        foreach (Words line in https.Said)
         {
-            parts.Views.Run.Append($"{line}\n", error: true);
+            parts.Views.Run.Say(line, error: true);
         }
         (DevelopmentCertificate.Exported? certificate, Words? overHttp, bool unexported) = (https.Certificate, https.OverHttp, https.Failed);
         if (Checkpoint(work, chosen.Name) is { } certified)
@@ -510,7 +510,7 @@ public sealed partial class BuildRunController
             RunLogEnded(code);
             return;
         }
-        parts.Views.Run.Append($"{run.Plan.Name}'s services still run: following their log again\n");
+        parts.Views.Run.Say(LaunchWords.ServicesFollowedAgain(run.Plan.Name));
         followedAgainAt = Stopwatch.GetTimestamp();
         if (Started(session.Runner.Start(cli, run.LogsSince(since), run.Plan.Folder, ContainerEngine.Variables)) is not null)
         {
@@ -562,7 +562,7 @@ public sealed partial class BuildRunController
                 return Said(refused);
             }
             Words one = LaunchWords.DetachedService(service.Name, of.Name);
-            parts.Views.Run.Append($"{one.English}\n");
+            parts.Views.Run.Say(one);
             parts.Say(one, StatusPlace.Window(parts.Dock, ToolWindowIds.Run));
             return null;
         }
@@ -572,7 +572,7 @@ public sealed partial class BuildRunController
         }
         run.LetGo();
         session.RunsLetGo.Add(run);
-        parts.Views.Run.Append($"{LetGoSaid(run.Name).English}\n");
+        parts.Views.Run.Say(LetGoSaid(run.Name));
         // Its log's end is said as the run's (RunLogEnded): what Detach did.
         session.Runner.Stop();
         RunningChanged?.Invoke(this, EventArgs.Empty);
@@ -668,7 +668,7 @@ public sealed partial class BuildRunController
             {
                 return Said(StoppedRestarting(run.Plan.Name));
             }
-            return Done(await RestartServicesAsync(run, dotnet, work, "restarted from the Containers window"), LaunchWords.RestartedItsServices(run.Plan.Name));
+            return Done(await RestartServicesAsync(run, dotnet, work, LaunchWords.RestartFromContainers), LaunchWords.RestartedItsServices(run.Plan.Name));
         }
     }
 }

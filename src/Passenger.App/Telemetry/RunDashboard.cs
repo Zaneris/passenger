@@ -80,7 +80,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
     }
 
     /// <summary>What a run says of its kept dashboard as its program ends by itself.</summary>
-    public string KeptSaid => $"{Name}'s logs and traces stay in its Telemetry tab until Stop or its next run";
+    public Words KeptSaid => TelemetryWords.KeptUntilStop(Name);
 
     /// <summary>How long a dashboard come up may take to answer before its run goes on without it.</summary>
     private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(30);

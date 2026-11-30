@@ -20,7 +20,8 @@ namespace Passenger.App.ToolWindows;
 /// colours, as the terminal draws them), a build's error and warning lines in their severities' colours, and what a
 /// person types goes to the program's <see cref="Input"/> a line at a time, in the input colour. It keeps a cycle buffer of
 /// text, the oldest lines dropped past it. Its file locations, web addresses and the folder a publish landed in are links
-/// (<see cref="Links"/>).</summary>
+/// (<see cref="Links"/>). The IDE's own lines are in the person's language, an agent reading them in English
+/// (<see cref="Say"/>, <see cref="ForAgents"/>).</summary>
 public sealed class OutputView : DockPanel, IOwnKeys
 {
     /// <summary>The cycle buffer a console keeps by default: 1024 KB of text.</summary>
@@ -96,6 +97,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
                 if (change.Edits.Any(e => e.Length > 0))
                 {
                     colours.Clear();
+                    ForgetSaid(all: true);
                 }
                 typedFrom = Document.Snapshot.Length;
             }
@@ -372,10 +374,74 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// <summary>The console's menu while it is open.</summary>
     public ContextMenu? Menu { get; private set; }
 
-    /// <summary>Adds the IDE's own words (a command line, how a run ended, why it could not start, what Hot Reload did) after
-    /// everything written before them, at once, beginning a line of their own where a program's line is unfinished; in the
-    /// error colour when they say what went wrong.</summary>
+    /// <summary>Adds text the IDE writes as it stands (a command line, a program's or a tool's own words) after everything
+    /// written before it, at once, beginning a line of its own where a program's line is unfinished; in the error colour
+    /// when it says what went wrong. Words the IDE says of itself go through <see cref="Say"/>.</summary>
     public void Append(string text, bool error = false) => Put(text, error, ownLine: true);
+
+    /// <summary>The lines the IDE said of itself (<see cref="Say"/>), in order: where each stands, its words, and the text
+    /// shown for them, which an agent reads in English while the console still shows it so (<see cref="ForAgents"/>).</summary>
+    private readonly List<(AnchoredRange At, Words Said, string Shown)> said = [];
+
+    /// <summary>Adds a line of the IDE's own words (how a run ended, why it could not start, what Hot Reload did) as
+    /// <see cref="Append"/> adds text, in the person's language, an agent reading it in English (<see cref="ForAgents"/>).</summary>
+    public void Say(Words line, bool error = false) => Say([line], error);
+
+    /// <summary>Adds lines of the IDE's own words in one change of the console, as <see cref="Say(Words, bool)"/> adds one:
+    /// a burst of them (an app's failed bindings as its window opens).</summary>
+    public void Say(IReadOnlyList<Words> lines, bool error = false)
+    {
+        string[] shown = [.. lines.Select(line => line.Shown)];
+        StringBuilder text = new();
+        foreach (string line in shown)
+        {
+            text.Append(line).Append('\n');
+        }
+        Put(text.ToString(), error, ownLine: true);
+        int start = typedFrom - text.Length;
+        for (int i = 0; i < shown.Length; start += shown[i++].Length + 1)
+        {
+            if (!lines[i].IsVerbatim && shown[i].Length > 0 && start >= 0)
+            {
+                said.Add((Document.RangeAt(new TextRange(start, shown[i].Length), AnchorGravity.After, AnchorGravity.Before), lines[i], shown[i]));
+            }
+        }
+    }
+
+    /// <summary>The console's text as an agent reads it, what is on its way taken in first: each line the IDE said
+    /// (<see cref="Say"/>) in English where it still reads as it was shown, the rest as written.</summary>
+    public TextSnapshot ForAgents()
+    {
+        Flush();
+        TextSnapshot text = Document.Snapshot;
+        List<TextEdit> english = [];
+        foreach ((AnchoredRange at, Words words, string shown) in said)
+        {
+            TextRange range = at.Range;
+            if (range.Length != shown.Length || text.GetText(range.Start, range.Length) != shown)
+            {
+                continue;
+            }
+            string written = words.English;
+            if (written != shown)
+            {
+                english.Add(new TextEdit(range.Start, range.Length, written));
+            }
+        }
+        return english.Count == 0 ? text : text.Apply(english);
+    }
+
+    /// <summary>Lets go of the lines said whose text is gone: all of them where the console was emptied, else those its
+    /// oldest lines took with them, which lead the list.</summary>
+    private void ForgetSaid(bool all)
+    {
+        int gone = 0;
+        while (gone < said.Count && (all || said[gone].At.Range.Length < said[gone].Shown.Length))
+        {
+            said[gone++].At.Remove();
+        }
+        said.RemoveRange(0, gone);
+    }
 
     /// <summary>Adds text the IDE shows after everything written before it, at once: a line of its own where
     /// <paramref name="ownLine"/>, else straight after what stands before it, as the person's end of input ends the line
@@ -756,6 +822,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         Edit(0, cut, string.Empty);
         colours.Trim(cut);
         typedFrom -= cut;
+        ForgetSaid(all: false);
     }
 
     private void Edit(int start, int length, string text)

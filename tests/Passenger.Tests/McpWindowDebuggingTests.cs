@@ -30,9 +30,9 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
         : base(folders) => restored = folders;
 
     /// <summary>An attached agent's debugging as one flow, each step one test's check in an instance of its own: a
-    /// project file's diagnostics from its own checks while a build runs, the person asked once before the agent first
-    /// runs, sets a breakpoint, evaluates or types into a program in the terminal, and the window taking keys while the
-    /// agent finds ten thousand usages.</summary>
+    /// project file's diagnostics from its own checks while a build runs (whose console's end the agent reads in English),
+    /// the person asked once before the agent first runs, sets a breakpoint, evaluates or types into a program in the
+    /// terminal, and the window taking keys while the agent finds ten thousand usages.</summary>
     [AvaloniaFact]
     public void An_attached_agents_debugging_asks_the_person_once_and_its_work_leaves_the_window_its_keys()
     {
@@ -71,6 +71,7 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             Assert.Contains("Missing.props", missing.GetProperty("message").GetString(), StringComparison.Ordinal);
             // The build's step sleeps two minutes, so an answer that waited for the build comes after it.
             Assert.True(window.IsBuilding, "The build ended before the agent's diagnostics were answered: they waited for it");
+            ConsoleEndInEachReadersLanguage(window, client, step);
         }
         finally
         {
@@ -79,6 +80,30 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             Ui.PumpUntil(() => !window.IsBuilding, "the build to stop", TimeSpan.FromMinutes(1));
             Gone(client);
             window.Close();
+        }
+    }
+
+    /// <summary>In the pseudo-locale the Build console says the stopped build's end in the person's language, while the
+    /// agent's output of the build reads that line in English.</summary>
+    private void ConsoleEndInEachReadersLanguage(MainWindow window, McpClient client, OwnProcess step)
+    {
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            window.Perform(AppActions.Stop);
+            step.Kill();
+            Ui.PumpUntil(() => !window.IsBuilding, "the build to stop", TimeSpan.FromMinutes(1));
+            string ended = LaunchWords.ProcessFinished(Words.Verbatim("\0")).Shown;
+            string shown = ended[..ended.IndexOf('\0', StringComparison.Ordinal)];
+            Assert.True(window.BottomPanel.Build.Document.Snapshot.ToString().Contains(shown, StringComparison.Ordinal),
+                $"The Build console did not say the build's end in the person's language ({shown}): {window.BottomPanel.Build.Document.Snapshot}");
+            string read = Unasked(window, client, McpTools.Output, new() { ["of"] = "build" }).GetString()!;
+            Assert.True(read.Contains("Process finished with ", StringComparison.Ordinal) && !read.Contains(shown, StringComparison.Ordinal),
+                $"The agent read the Build console's own line otherwise than in English: {read}");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
         }
     }
 

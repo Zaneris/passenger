@@ -222,7 +222,7 @@ public sealed partial class BuildRunController
             Words? refused = await AttachStartAsync(app, service, purpose, notes, stop);
             foreach (Words note in notes)
             {
-                app.Console.Append($"{note.English}\n");
+                app.Console.Say(note);
             }
             // What the start says of itself (a service its runtime's diagnostics keep from the debugger, which runs on) is said.
             if (notes.Count > 0 && !session.IsEnded)
@@ -690,9 +690,9 @@ public sealed partial class BuildRunController
     {
         if (session.Builder.IsRunning)
         {
-            string which = running.Count == 1 ? $"build of {Path.GetFileNameWithoutExtension(running[0])}" : $"builds of {Numbers.Said(running.Count)} projects";
-            parts.Views.Build.Append($"Waiting for the design-time {which} to end\n");
-            buildWork?.Say(running.Count == 1 ? BuildWords.WaitingForDesignTime(Path.GetFileNameWithoutExtension(running[0])) : BuildWords.WaitingForDesignTimes(running.Count));
+            Words waiting = running.Count == 1 ? BuildWords.WaitingForDesignTime(Path.GetFileNameWithoutExtension(running[0])) : BuildWords.WaitingForDesignTimes(running.Count);
+            parts.Views.Build.Say(waiting);
+            buildWork?.Say(waiting);
         }
     }, stop);
 
@@ -1074,7 +1074,7 @@ public sealed partial class BuildRunController
 
     /// <summary>A run's dashboard handed to its program's end: taken down where the IDE ended the program (<paramref name="stopped"/>,
     /// the folder's end), else kept, its records read on, the run saying so through <paramref name="say"/>.</summary>
-    public void Keep(RunDashboard? dashboard, Task ended, Func<bool> stopped, Action<string> say)
+    public void Keep(RunDashboard? dashboard, Task ended, Func<bool> stopped, Action<Words> say)
     {
         if (dashboard is null)
         {
@@ -1226,7 +1226,7 @@ public sealed partial class BuildRunController
             {
                 Words said = UpToDateSaid([.. projects.Select(project => Path.GetFileNameWithoutExtension(project))]);
                 parts.Views.Build.Clear();
-                parts.Views.Build.Append($"{said.English}\n");
+                parts.Views.Build.Say(said);
                 parts.Say(said);
                 return new BuildOutcome(BuildStatus.Succeeded, said);
             }
@@ -1540,7 +1540,7 @@ public sealed partial class BuildRunController
             parts.Dock.Show(ToolWindowIds.Run);
             foreach (Words note in plan.Notes)
             {
-                parts.Views.Run.Append($"{note.English}\n");
+                parts.Views.Run.Say(note);
             }
             if (plan is { MacCatalyst.App.Whole: false, Project: { } trimmed })
             {
@@ -1570,7 +1570,7 @@ public sealed partial class BuildRunController
             EndWith(game, notStarted is null ? session.Runner.Ended : Task.CompletedTask);
             if (notStarted is null)
             {
-                Keep(Take(ref dashboard), session.Runner.Ended, () => session.Runner.WasStopped, said => parts.Views.Run.Append($"{said}\n"));
+                Keep(Take(ref dashboard), session.Runner.Ended, () => session.Runner.WasStopped, said => parts.Views.Run.Say(said));
             }
             if (onDevice is not null)
             {
@@ -2026,7 +2026,7 @@ public sealed partial class BuildRunController
         work.Say(LaunchWords.AttachingForHotReload(name));
         Words? refused = await session.Debug.AttachForHotReloadAsync(processId, name, (line, error) =>
         {
-            console?.Append($"{line}\n", error);
+            console?.Say(line, error);
             parts.Say(line);
         }, cancellation: work.Stopping, edits: edits, handlers: handlers, app: app, builds: builds);
         if (refused is null)
@@ -2608,7 +2608,7 @@ public sealed partial class BuildRunController
                     foreach ((AspireAppRun app, List<AspireResourceRun> changes) in services.Where(s => s.Changed.Count > 0))
                     {
                         // Sessions first, held again, each stopped before its build.
-                        if (await RestartServicesAsync(app, changes, work, "its code changed", build: true) is { } failed)
+                        if (await RestartServicesAsync(app, changes, work, LaunchWords.RestartCodeChanged, build: true) is { } failed)
                         {
                             return Said(failed);
                         }
@@ -2775,7 +2775,7 @@ public sealed partial class BuildRunController
             if (refused is null && session.Debug.Tabs.FirstOrDefault(t => t.Name == plan.Name && t.Plan?.Dashboard == dashboard) is { } tab)
             {
                 // Debug's own Stop of the session takes it down (DebugController.StopAsync).
-                Keep(Take(ref dashboard), DebugEnded(session.Debug.SessionNamed(plan.Name)), () => false, said => tab.Console.Append($"{said}\n"));
+                Keep(Take(ref dashboard), DebugEnded(session.Debug.SessionNamed(plan.Name)), () => false, said => tab.Console.Say(said));
             }
             return refused;
         }
@@ -3092,10 +3092,6 @@ public sealed partial class BuildRunController
         return refused;
     }
 
-    /// <summary>What Godot's reload of a saved script keeps and what it does not, said once a game in its console.</summary>
-    public const string ScriptReloadKeeps = "Godot reloads a saved GDScript file in place: each node running it keeps its members' values and runs "
-        + "the new code from its next call; _init and _ready do not run again, and a member the edit adds starts as null, its initializer unrun";
-
     /// <summary>Has each Godot game that runs with Hot Reload (Run's with it on, Debug's while Hot Reload while debugging is)
     /// reload a GDScript file of its project just saved, through its debugger's <c>reload_scripts</c>: the GDScript sessions'
     /// breakpoints follow the file's lines as saved. Said in the status bar, and once a game in its console what the reload keeps.</summary>
@@ -3127,7 +3123,7 @@ public sealed partial class BuildRunController
             {
                 game.ToldReload = true;
                 OutputView console = game.Debugged is { } debugged && session.Debug.TabOf(debugged) is { } tab ? tab.Console : parts.Views.Run;
-                console.Append($"Hot Reload: {ScriptReloadKeeps}\n");
+                console.Say(LaunchWords.ScriptReloadKeeps);
             }
         }
         if (reloaded.Count > 0)
@@ -3234,12 +3230,12 @@ public sealed partial class BuildRunController
         {
             return;
         }
-        StringBuilder said = new();
+        List<Words> said = [];
         bool due = false;
         bool untoldSaid = false;
         app.BindingFailed += (_, failed) =>
         {
-            said.Append(BindingErrors.Line(Placed(app, failed.Failure), session.Folder));
+            said.Add(BindingErrors.Line(Placed(app, failed.Failure), session.Folder));
             Show();
         };
         app.UntoldChanged += (_, _) =>
@@ -3247,7 +3243,7 @@ public sealed partial class BuildRunController
             if (app.Untold.Bindings > 0 && !untoldSaid)
             {
                 untoldSaid = true;
-                said.Append(BindingErrors.UntoldLine(app));
+                said.Add(BindingErrors.UntoldLine(app));
             }
             Show();
         };
@@ -3266,9 +3262,9 @@ public sealed partial class BuildRunController
                 {
                     return;
                 }
-                if (said.Length > 0)
+                if (said.Count > 0)
                 {
-                    console?.Append(said.ToString(), error: true);
+                    console?.Say(said, error: true);
                     said.Clear();
                 }
                 ShowBindings();

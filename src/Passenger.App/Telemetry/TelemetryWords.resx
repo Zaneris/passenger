@@ -152,4 +152,8 @@
     <value>its dashboard's ports could not be read ({said})</value>
     <comment>Why a run's logs and traces are not collected: docker compose port failed, {said} what it said; a clause after the run's name.</comment>
   </data>
+  <data name="KeptUntilStop" xml:space="preserve">
+    <value>{name}'s logs and traces stay in its Telemetry tab until Stop or its next run</value>
+    <comment>A run's console, or the status bar, as its program ends by itself: the dashboard its run collected logs and traces in is kept.</comment>
+  </data>
 </root>

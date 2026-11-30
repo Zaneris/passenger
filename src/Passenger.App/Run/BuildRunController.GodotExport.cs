@@ -206,7 +206,7 @@ public sealed partial class BuildRunController
         if (code == 0 && unbuilt is null && (File.Exists(plan.Output) || Directory.Exists(plan.Output)))
         {
             string landed = PathNames.Canonical(plan.Output);
-            parts.Views.Run.Append($"Exported {request.Preset} to {landed}\n");
+            parts.Views.Run.Say(BuildWords.Exported(request.Preset, landed));
             return new BuildOutcome(BuildStatus.Succeeded, BuildWords.Exported(request.Preset, PathNames.Shown(landed, session.Folder))) { Published = Path.GetDirectoryName(landed) };
         }
         string? first = unbuilt ?? said.FirstOrDefault(l => GodotConsoleFold.IsHeader(l) && !l.Contains("no default was given", StringComparison.Ordinal));

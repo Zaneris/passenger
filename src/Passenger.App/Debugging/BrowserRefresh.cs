@@ -57,7 +57,7 @@ public sealed class BrowserRefresh : IDisposable
     }
 
     /// <summary>Says a line where the program's output is: what each change came to in the browser; set by the session's tab.</summary>
-    public Action<string, bool>? Says { get; set; }
+    public Action<Words, bool>? Says { get; set; }
 
     /// <summary>The refresh for a web app's plan and the plan that loads the SDK's middleware into it, read off the window's
     /// thread; or, where the browser cannot be kept up, null and why (the SDK with no browser refresh, a build that made no
@@ -378,7 +378,7 @@ public sealed class BrowserRefresh : IDisposable
         }
     }
 
-    private void Say(Words line, bool error) => UiThread.Post(() => Says?.Invoke(line.Shown, error));
+    private void Say(Words line, bool error) => UiThread.Post(() => Says?.Invoke(line, error));
 
     /// <summary>A message sent to every page connected: how many it reached.</summary>
     private async Task<int> SendAsync<T>(T message)

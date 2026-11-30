@@ -6,7 +6,7 @@ namespace Passenger.App.Run;
 /// exported for its containers (<see cref="Certificate"/>), with this machine's own (neither that nor <see cref="OverHttp"/>),
 /// or over HTTP for this run, <see cref="OverHttp"/> saying what and why; <see cref="Failed"/> when a step of dev-certs
 /// failed, and <see cref="Said"/> what it said worth reading, for the run's console.</summary>
-public sealed record HttpsChoice(DevelopmentCertificate.Exported? Certificate, Words? OverHttp, bool Failed, IReadOnlyList<string> Said)
+public sealed record HttpsChoice(DevelopmentCertificate.Exported? Certificate, Words? OverHttp, bool Failed, IReadOnlyList<Words> Said)
 {
     /// <summary>A run that serves no HTTPS, of which nothing was asked.</summary>
     public static readonly HttpsChoice None = new(null, null, false, []);
@@ -35,7 +35,7 @@ public sealed partial class BuildRunController
         }
         string named = string.Join(", ", serving);
         DotnetWords dotnet = parts.DevCertificates ?? DevelopmentCertificate.Machine;
-        List<string> said = [];
+        List<Words> said = [];
         work.Say(LaunchWords.CheckingCertificate);
         (DevelopmentCertificate.Standing standing, string checkSaid, string? thumbprint) =
             await BackgroundWork.Run(() => DevelopmentCertificate.CheckAsync(dotnet, folder, work.Stopping));
@@ -76,7 +76,7 @@ public sealed partial class BuildRunController
         }
         else if (standing == DevelopmentCertificate.Standing.Unknown)
         {
-            said.Add($"dotnet dev-certs https --check: {checkSaid}");
+            said.Add(Words.Verbatim($"dotnet dev-certs https --check: {checkSaid}"));
         }
         if (!export)
         {
@@ -90,7 +90,7 @@ public sealed partial class BuildRunController
 
         HttpsChoice Unmade(Words why)
         {
-            said.Add(LaunchWords.ServesHttp(count: serving.Count, services: named, why: why).Shown);
+            said.Add(LaunchWords.ServesHttp(count: serving.Count, services: named, why: why));
             return new HttpsChoice(null, LaunchWords.OverHttp(named, why), true, said);
         }
     }

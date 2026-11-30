@@ -1773,7 +1773,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (builds.Containers is { } running)
         {
             // Its services are up once Run answers: what an agent wants is how each stands and what they said.
-            return new RunResult(true, null, await ServicesAsync(running, cancel), Tail(Session.Runner.Shown(), 200));
+            return new RunResult(true, null, await ServicesAsync(running, cancel), Tail(Session.Runner.ForAgents(), 200));
         }
         Task<int> ended = builds.RunEnd;
         LiveTree.LiveApp? app = Session.RunApp;
@@ -1882,7 +1882,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A terminal's screen raises nothing an agent's wait can hear: looked at every 50 ms.
         await Until(() => each.All(e => e.Run.Ended.IsCompleted || e.Serving.Serves() || GameUpIn(e.Run)), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         IEnumerable<string> stands = each.Select(e => Stands(e.Run, e.Serving, GameUpIn(e.Run)));
-        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40) : Tail(((PartRun)e.Run).Runner.Shown(), 40))}"));
+        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40) : Tail(((PartRun)e.Run).Runner.ForAgents(), 40))}"));
         string games = each.Any(e => GameUpIn(e.Run)) ? $". {GameUp}, each game by its name as app" : string.Empty;
         return new RunResult(each.Any(e => !e.Run.Ended.IsCompleted), null,
             $"{BuildRunController.ProjectsStarted(name, debugged, [.. ran.Select(r => r.Name)], [.. ran.Select(r => r is TerminalRun)])}. {string.Join("; ", stands)}{games}{string.Concat(notes.Select(n => $"\nNote: {n}"))}", output);
@@ -1917,7 +1917,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         switch (of ?? (debugged ? "debug" : "run"))
         {
             case "build":
-                return Tail(Session.Builder.Shown(), lines);
+                return Tail(Session.Builder.ForAgents(), lines);
             case "debug":
                 return DebugOutput(lines, session);
             case "terminal":
@@ -1933,7 +1933,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             if (PartNamed(resource) is { } part)
             {
-                return $"{part.Name} ({part.Said}):\n{Tail(part.Runner.Shown(), lines)}";
+                return $"{part.Name} ({part.Said}):\n{Tail(part.Runner.ForAgents(), lines)}";
             }
             if (await ComposeTargetAsync(resource, null, starts: false, cancel) is { } compose)
             {
@@ -1942,8 +1942,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             Aspire.AspireSelection target = (await window.ResolveOwnedAspireResourceAsync(resource, null, cancel))!;
             Aspire.AspireResourceRun service = Session.Aspire.FindService(target)
                 ?? throw new InvalidOperationException($"{resource} is no .NET service Passenger runs for its AppHost; telemetry reads its logs");
-            service.Console.Flush();
-            return Tail(service.Console.Document.Snapshot, lines);
+            return Tail(service.Console.ForAgents(), lines);
         }
         if (AppHostOutput(lines) is { } appHost)
         {
@@ -1965,7 +1964,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         AgentCall.Follow(window.Actions.Work, AppActions.RunProgram, AppActions.Build);
         if (!await builds.RestartPartAsync(part).WaitAsync(cancel))
         {
-            throw new InvalidOperationException($"{part.Name} could not restart: {Tail(part.Runner.Shown(), 5)}");
+            throw new InvalidOperationException($"{part.Name} could not restart: {Tail(part.Runner.ForAgents(), 5)}");
         }
         HeardServing serving = new(() => part, () => null, part.Runner.Shown);
         // A part's console raises nothing an agent's wait can hear as a whole: looked at every 50 ms.
@@ -1973,7 +1972,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         Task<int> ended = part.Ended;
         string stands = ended.IsCompletedSuccessfully ? BuildRunController.RunEnded(part.Name, await ended) : serving.Said is { } said ? $"{part.Name}, {said}" : $"{part.Name}, running";
         return new RunResult(!ended.IsCompleted, ended.IsCompletedSuccessfully ? await ended : null, $"Restarted {part.Name}, its run's other parts running on. {stands}",
-            Tail(part.Runner.Shown(), 40));
+            Tail(part.Runner.ForAgents(), 40));
     }
 
     /// <summary>The last lines of the console of the AppHost the chosen configuration runs (or ran last), which Run's own
@@ -1985,8 +1984,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return null;
         }
-        console.Flush();
-        return Tail(console.Document.Snapshot, lines);
+        return Tail(console.ForAgents(), lines);
     }
 
     /// <summary>output's run: the console's last lines under a line naming the program Run last started and how it stands,
@@ -3259,7 +3257,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         ToolWindows.DebugTab? tab = TabFor(session);
         DebugSession? debugged = tab?.Session;
-        string output = debugged?.Terminal is { } inTerminal ? Tail(inTerminal.Session, lines) : Tail(Session.Debug.Output(debugged), lines);
+        string output = debugged?.Terminal is { } inTerminal ? Tail(inTerminal.Session, lines) : Tail(Session.Debug.OutputForAgents(debugged), lines);
         return tab is not null ? $"{tab.Name}, debugged, {StateOf(tab)}:\n{output}"
             : output.Length > 0 ? output
             : "Nothing has been debugged yet, so the Debug console is empty: debug_start starts a configuration under the debugger";
@@ -4711,7 +4709,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>The last lines of what Run's program wrote, where it runs: its tab of the terminal, else the Run console.</summary>
-    private string RunOutput(int lines) => Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines) : Tail(Session.Runner.Shown(), lines);
+    private string RunOutput(int lines) => Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines) : Tail(Session.Runner.ForAgents(), lines);
 
     /// <summary>A console's last lines, masked.</summary>
     private string Tail(TextSnapshot text, int lines)

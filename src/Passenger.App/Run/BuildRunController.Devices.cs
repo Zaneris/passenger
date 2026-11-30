@@ -46,7 +46,7 @@ public sealed partial class BuildRunController
         if (await start.PutInspectorAsync(device, work.Stopping) is { } problem)
         {
             device.Unreached(problem);
-            parts.Views.Run.Append($"{problem.English}; it runs uninspected\n");
+            parts.Views.Run.Say(LaunchWords.RunsUninspected(problem));
         }
     }
 
@@ -90,7 +90,7 @@ public sealed partial class BuildRunController
         work.Say(LaunchWords.AttachingOnDevice(name));
         Words? refused = await session.Debug.AttachForHotReloadThroughRelayAsync(relay, name, (line, error) =>
         {
-            console?.Append($"{line}\n", error);
+            console?.Say(line, error);
             parts.Say(line);
         }, work.Stopping, edits, app, builds, handlers);
         if (refused is null)

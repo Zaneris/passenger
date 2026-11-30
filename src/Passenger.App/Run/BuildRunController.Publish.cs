@@ -239,7 +239,7 @@ public sealed partial class BuildRunController
                 : publish.Image ?? publish.Name;
             int images = image.Split(", ").Length;
             Words said = publish.Registry is null ? BuildWords.PublishedIntoEngine(publish.Shown, images, image) : BuildWords.PublishedPushed(publish.Shown, images, image);
-            parts.Views.Build.Append($"{said.English}\n");
+            parts.Views.Build.Say(said);
             if (publish.Profile is { } kept)
             {
                 session.Publishing.Published(publish.Project, kept);
@@ -249,10 +249,11 @@ public sealed partial class BuildRunController
         string? folder = publish.Folder is { } named && Directory.Exists(named) ? PathNames.Canonical(named) : null;
         if (folder is not null)
         {
-            string line = $"Published {publish.Shown} to {folder}";
-            parts.Views.Build.Append($"{line}\n");
+            Words landedIn = BuildWords.PublishedTo(publish.Shown, folder);
+            parts.Views.Build.Say(landedIn);
             // The folder is the IDE's own word, not a path a program's output printed: a click shows it in the file manager.
-            parts.Views.Build.Links.Claim(line, line.Length - folder.Length, folder.Length, new FolderLink(folder));
+            string line = landedIn.Shown;
+            parts.Views.Build.Links.Claim(line, Math.Max(0, line.LastIndexOf(folder, StringComparison.Ordinal)), folder.Length, new FolderLink(folder));
         }
         if (publish.Profile is { } profile)
         {
@@ -294,8 +295,9 @@ public sealed partial class BuildRunController
             foreach (string path in landed.Written)
             {
                 // A console's line stays as written, in the language of the moment, its path linked wherever the words put it.
-                string line = BuildWords.WroteFile(Words.Verbatim(path)).Shown;
-                parts.Views.Build.Append($"{line}\n");
+                Words wrote = BuildWords.WroteFile(Words.Verbatim(path));
+                parts.Views.Build.Say(wrote);
+                string line = wrote.Shown;
                 parts.Views.Build.Links.Claim(line, Math.Max(0, line.IndexOf(path, StringComparison.Ordinal)), path.Length, new FileLink(path, new TextPosition(0, 0)));
             }
             session.Publishing.PublishedTo(publish.Project, folder);
