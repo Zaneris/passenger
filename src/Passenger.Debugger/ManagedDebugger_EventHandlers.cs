@@ -39,9 +39,10 @@ public partial class ManagedDebugger
         {
             return;
         }
-        string code = $"0x{error.ErrorHR:X8}{(error.ErrorCode == 0 ? "" : $", code {error.ErrorCode}")}";
+        string hr = $"0x{error.ErrorHR:X8}";
+        Words code = error.ErrorCode == 0 ? Words.Verbatim(hr) : DebuggerWords.ErrorWithCode(hr, error.ErrorCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Failure = DebuggerWords.DebuggingFailed(code);
-        OnConsole?.Invoke($"The runtime's debugging of the program failed ({code}): it can be debugged no further, "
+        OnConsole?.Invoke($"The runtime's debugging of the program failed ({code.English}): it can be debugged no further, "
             + (_launched ? "so it is ended.\n" : "and it is left as the failure left it, which may hold it.\n"));
         if (_launch is { } launch)
         {

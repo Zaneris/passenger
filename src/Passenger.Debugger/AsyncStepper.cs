@@ -94,7 +94,7 @@ internal sealed partial class AsyncStepper
         {
             if (ManagedDebugger.HoldsAsyncSteps)
             {
-                await _debugger.HoldForInput(thread, "the step out's ask of its builder");
+                await _debugger.HoldForInput(thread, DebuggerWords.HeldStepOutAsk);
             }
             ICorDebugObjectValue objectValue = builder.UnwrapDebugValueToObject();
 
@@ -443,7 +443,7 @@ internal sealed partial class AsyncStepper
         {
             try
             {
-                await _debugger.HoldForInput(thread, "the question of which run resumed");
+                await _debugger.HoldForInput(thread, DebuggerWords.HeldWhichRunResumed);
             }
             catch (Exception error) when (error is ManagedDebugger.EvalException || Failures.OfRuntime(error))
             {

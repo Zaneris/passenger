@@ -28,7 +28,7 @@ public partial class ManagedDebugger
             await AddClosureChainMembers(classContainingHoistedLocalsValue, threadId, stackDepth, result, inScope);
         }
         ICorDebugILFrame corDebugIlFrame = GetIlFrameForThreadIdAndStackDepth(threadId, stackDepth);
-        (ICorDebugValue?[]? locals, string? unread) = LocalsOf(corDebugIlFrame);
+        (ICorDebugValue?[]? locals, Words? unread) = LocalsOf(corDebugIlFrame);
         int currentIlOffset = corDebugIlFrame.IP.pnOffset;
         int? version = module.MetadataReader.VersionOf(corDebugIlFrame);
         if (locals is null)

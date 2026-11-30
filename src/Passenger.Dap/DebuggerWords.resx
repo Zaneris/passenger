@@ -1583,4 +1583,64 @@
     <value>Not kept: the program could not make the box it is kept in. {why}</value>
     <comment>The value row of a struct a call returned whose box the program could not make: {why} the reason.</comment>
   </data>
+  <data name="RelayShortOfResult" xml:space="preserve">
+    <value>it answered a call with {bytes, number} bytes, short of its HRESULT</value>
+    <comment>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: a call's answer too short to hold the call's result.</comment>
+  </data>
+  <data name="RelayRoomMisfit" xml:space="preserve">
+    <value>it answered a room of {size, number} bytes, in {left, number} left of its answer, where {asked, number} were asked for</value>
+    <comment>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: a room of a size other than asked, or longer than what is left of the answer.</comment>
+  </data>
+  <data name="RelayObjectsMisfit" xml:space="preserve">
+    <value>it answered {count, number} objects, in {left, number} bytes left of its answer, where room was made for {room, number}</value>
+    <comment>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: more objects than room was made for, or than what is left of the answer holds.</comment>
+  </data>
+  <data name="RelayShortOfCount" xml:space="preserve">
+    <value>its answer ends at byte {at, number}, short of a count</value>
+    <comment>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: an answer that ends before a count it should hold.</comment>
+  </data>
+  <data name="HeldStepOutAsk" xml:space="preserve">
+    <value>the step out's ask of its builder</value>
+    <comment>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: an async step out asking the method's builder for its task.</comment>
+  </data>
+  <data name="HeldWhichRunResumed" xml:space="preserve">
+    <value>the question of which run resumed</value>
+    <comment>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: an async step asking which run of the method resumed.</comment>
+  </data>
+  <data name="HeldTheBox" xml:space="preserve">
+    <value>the box</value>
+    <comment>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: the box a returned value is read through.</comment>
+  </data>
+  <data name="ThisValue" xml:space="preserve">
+    <value>this value</value>
+    <comment>A value whose type could not be read, in place of its type's name in why it has no text (Only the program's own ToString writes this value...).</comment>
+  </data>
+  <data name="NoStringMaker" xml:space="preserve">
+    <value>Not evaluated: the program's runtime makes a string only through a String.Ctor, and has none taking ({parameters})</value>
+    <comment>Why an expression making a string was not evaluated: the program's runtime has no String.Ctor of the constructor's parameters; {parameters} their types, as written.</comment>
+  </data>
+  <data name="ErrorWithCode" xml:space="preserve">
+    <value>{hr}, code {code}</value>
+    <comment>The runtime's error a failure of its debugging gave, in why debugging ended: {hr} its HRESULT (0x80004005), {code} the runtime's own code, as written.</comment>
+  </data>
+  <data name="LocalsNotRead" xml:space="preserve">
+    <value>Not read: {why}</value>
+    <comment>A frame's locals the debugger could not read, as each local's value says; {why} the runtime's words.</comment>
+  </data>
+  <data name="MarkCollected" xml:space="preserve">
+    <value>The object marked {label} has been collected</value>
+    <comment>Why an object's mark reads nothing: the object it marked ({label}, the mark's name) is gone.</comment>
+  </data>
+  <data name="QueryStringThrew" xml:space="preserve">
+    <value>ToQueryString() threw {type}: {message}</value>
+    <comment>Why an EF Core query's SQL row has no value: its ToQueryString() threw; {type} the exception's type, {message} its own words.</comment>
+  </data>
+  <data name="QueryStringThrewBare" xml:space="preserve">
+    <value>ToQueryString() threw {type}</value>
+    <comment>Why an EF Core query's SQL row has no value: its ToQueryString() threw, saying nothing; {type} the exception's type.</comment>
+  </data>
+  <data name="MoreUnlisted" xml:space="preserve">
+    <value>{count, number} more, not listed while the program's code may not run</value>
+    <comment>The value of a row standing for the members of a list kept by the program that are not listed: listing them runs the program's code, which may not run now.</comment>
+  </data>
 </root>

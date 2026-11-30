@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
@@ -108,13 +109,13 @@ public partial class ManagedDebugger
     }
 
     /// <summary>What an exception ToQueryString() threw says, from the message it was made with, read with no more code run.</summary>
-    private string Threw(ICorDebugObjectValue thrown, VariablesReference query)
+    private Words Threw(ICorDebugObjectValue thrown, VariablesReference query)
     {
         string type = GetCorDebugTypeFriendlyName(thrown.ExactType);
         type = type[(type.LastIndexOf('.') + 1)..];
         ICorDebugValue? message = thrown.GetClassFieldValue(GetIlFrameForThreadIdAndStackDepth(query.ThreadId, query.FrameStackDepth), "_message");
         return message?.UnwrapDebugValue() is ICorDebugStringValue { String: { Length: > 0 } said }
-            ? $"ToQueryString() threw {type}: {said}"
-            : $"ToQueryString() threw {type}";
+            ? DebuggerWords.QueryStringThrew(type, said)
+            : DebuggerWords.QueryStringThrewBare(type);
     }
 }

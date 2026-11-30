@@ -133,10 +133,12 @@ public partial class ManagedDebugger
         }
         if (stored.Count > listed)
         {
+            Core.Words unlisted = DebuggerWords.MoreUnlisted(stored.Count - listed);
             result.Add(new VariableInfo
             {
                 Name = "…",
-                Value = $"{Core.Numbers.Said(stored.Count - listed)} more, not listed while the program's code may not run",
+                Value = unlisted.English,
+                Failure = unlisted,
                 Type = null,
                 VariablesReference = 0,
                 PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual },
