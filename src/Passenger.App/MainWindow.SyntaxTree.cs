@@ -40,7 +40,7 @@ public partial class MainWindow
         {
             if (followed.Show(next))
             {
-                view?.Say(next is null ? SyntaxTreeView.NoSource : "Reading C# syntax…");
+                view?.Say(next is null ? SyntaxTreeView.NoSource : ToolWindowWords.ReadingSyntax);
             }
         }
 

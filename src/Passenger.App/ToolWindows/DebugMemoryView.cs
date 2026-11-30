@@ -8,7 +8,9 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App.Debugging;
+using Passenger.Core;
 using Passenger.Dap;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -16,13 +18,13 @@ namespace Passenger.App.ToolWindows;
 public sealed class DebugMemoryView : DockPanel
 {
     private const int PageSize = 256;
-    private const string AddressPrompt = "Enter a hexadecimal address or an address expression";
+    private static Words AddressPrompt => ToolWindowWords.AddressPrompt;
     private readonly DebugModel model;
-    private readonly TextBox address = new() { Name = "memoryAddress", PlaceholderText = "0x… or an address expression", VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button go = new() { Content = "Go" };
-    private readonly CheckBox follow = new() { Content = "Follow", IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button previous = ToolButtons.Of(IconKeys.ArrowUp, "Previous 256 bytes");
-    private readonly Button next = ToolButtons.Of(IconKeys.ArrowDown, "Next 256 bytes");
+    private readonly TextBox address = new() { Name = "memoryAddress", [ShownWords.PlaceholderTextProperty] = ToolWindowWords.AddressPlaceholder, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button go = new() { [ShownWords.ContentProperty] = ToolWindowWords.GoToAddress };
+    private readonly CheckBox follow = new() { [ShownWords.ContentProperty] = ToolWindowWords.FollowAddress, IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button previous = ToolButtons.Of(IconKeys.ArrowUp, ToolWindowWords.PreviousBytes(PageSize));
+    private readonly Button next = ToolButtons.Of(IconKeys.ArrowDown, ToolWindowWords.NextBytes(PageSize));
     private readonly TextBlock status = new() { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Tight), TextWrapping = TextWrapping.Wrap };
     private readonly EmptyState empty = new();
     private readonly MemoryByteGrid grid = new();
@@ -40,8 +42,8 @@ public sealed class DebugMemoryView : DockPanel
     public DebugMemoryView(DebugModel model)
     {
         this.model = model;
-        AutomationProperties.SetName(address, "Memory address");
-        ToolTip.SetTip(follow, "Resolve the address expression again when the program stops");
+        ShownWords.Set(address, AutomationProperties.NameProperty, ToolWindowWords.MemoryAddress);
+        ShownWords.Set(follow, ToolTip.TipProperty, ToolWindowWords.FollowTip);
         address.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
@@ -61,7 +63,7 @@ public sealed class DebugMemoryView : DockPanel
         previous.Click += (_, _) => IdeErrors.Observe(MoveAsync(-PageSize));
         next.Click += (_, _) => IdeErrors.Observe(MoveAsync(PageSize));
         ToolFlow fields = new() { Margin = new Thickness(Gaps.Small, Gaps.Tight), Spacing = Gaps.Small };
-        fields.Children.AddRange([new TextBlock { Text = "Address", VerticalAlignment = VerticalAlignment.Center }, address,
+        fields.Children.AddRange([new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.AddressLabel, VerticalAlignment = VerticalAlignment.Center }, address,
             go, follow, ToolBars.Rule(), previous, next]);
         ToolFlow.SetFills(address, new ToolLayout.Fills(140));
         Children.Add(ToolBars.Top(fields));
@@ -85,7 +87,7 @@ public sealed class DebugMemoryView : DockPanel
         model.FrameChosen += (_, selected) => FrameShown(selected.Id);
         AttachedToVisualTree += (_, _) => UiThread.Post(UpdateStop);
         empty.ActionRequested += (_, action) => model.Request(action);
-        Say(Refusals.NothingDebugged.Shown, offersDebug: true);
+        Say(Refusals.NothingDebugged, offersDebug: true);
     }
 
     internal void FocusAddress()
@@ -129,7 +131,7 @@ public sealed class DebugMemoryView : DockPanel
                 chosen.StateChanged += OnSessionChanged;
             }
         }
-        string? unavailable = Unavailable;
+        Words? unavailable = Unavailable;
         address.IsEnabled = go.IsEnabled = follow.IsEnabled = unavailable is null;
         if (unavailable is not null)
         {
@@ -150,7 +152,7 @@ public sealed class DebugMemoryView : DockPanel
         bool resolve = ShouldResolve();
         if (resolve && frame.Stop != session!.Stops)
         {
-            Say("Reading the current stack frame…");
+            Say(ToolWindowWords.ReadingFrame);
             return;
         }
         if (automatic != StopKey(resolve))
@@ -171,10 +173,10 @@ public sealed class DebugMemoryView : DockPanel
 
     /// <summary>Why the chosen program's memory is not read now, as every action of a stop says it, the debugger's kind
     /// known once it has started.</summary>
-    private string? Unavailable => (model.NotLive()
+    private Words? Unavailable => model.NotLive()
         ?? (session is { State: not DebugState.Starting, ReadsMemory: false } ? Refusals.MemoryOfDotnet : null)
         ?? model.NotPaused()
-        ?? (model.ShownSnapshot is null ? null : Refusals.PastMemory))?.Shown;
+        ?? (model.ShownSnapshot is null ? null : Refusals.PastMemory);
 
     private bool ShouldResolve() => location is { Input: { Length: > 0 } input } current && !IsLiteral(input) && (current.Follow || current.Page is null);
 
@@ -220,7 +222,7 @@ public sealed class DebugMemoryView : DockPanel
         }
         int asked = ++version;
         int stop = paused.Stops;
-        Say("Reading memory…");
+        Say(ToolWindowWords.ReadingMemory);
         try
         {
             string? input = current.Input;
@@ -228,7 +230,7 @@ public sealed class DebugMemoryView : DockPanel
             {
                 if (frame.Stop != stop || frame.Id is not int id || input is null)
                 {
-                    Say(Refusals.NoFrameToResolve.Shown);
+                    Say(Refusals.NoFrameToResolve);
                     return;
                 }
                 input = (await paused.ResolveMemoryAsync(input, id)).Address;
@@ -241,7 +243,7 @@ public sealed class DebugMemoryView : DockPanel
                 : MemoryAddresses.TryParse(input, out ulong parsed) ? parsed : null;
             if (origin is not ulong at)
             {
-                Say((input is { Length: > 0 } written ? Refusals.NotAnAddress(written) : AddressPrompt).Shown);
+                Say(input is { Length: > 0 } written ? Refusals.NotAnAddress(written) : AddressPrompt);
                 return;
             }
             if (current.Origin != at || current.Page is null)
@@ -261,7 +263,7 @@ public sealed class DebugMemoryView : DockPanel
             next.IsEnabled = MemoryAddresses.TryOffset(page, PageSize, out _);
             if (reply.Data.Length == 0)
             {
-                Say(Refusals.MemoryUnread(reference).Shown, leavePaging: true);
+                Say(Refusals.MemoryUnread(reference), leavePaging: true);
                 return;
             }
             shown = reply;
@@ -270,10 +272,11 @@ public sealed class DebugMemoryView : DockPanel
             grid.Show(page, reply.Data, changed, current.Selected);
             empty.IsVisible = false;
             data.IsVisible = true;
-            string unread = reply.UnreadableBytes is > 0 ? $" · {reply.UnreadableBytes} unreadable bytes" : string.Empty;
             int differences = changed.Count(value => value);
-            string changes = differences > 0 ? $" · {differences} changed since the previous stop" : string.Empty;
-            status.Text = $"Resolved {MemoryAddresses.Show(at)}{changes}{unread}";
+            Words resolved = ToolWindowWords.Resolved(MemoryAddresses.Show(at));
+            resolved = differences > 0 ? ToolWindowWords.PartsApart(resolved, ToolWindowWords.BytesChanged(differences)) : resolved;
+            resolved = reply.UnreadableBytes is int unread and > 0 ? ToolWindowWords.PartsApart(resolved, ToolWindowWords.BytesUnreadable(unread)) : resolved;
+            ShownWords.Set(status, TextBlock.TextProperty, resolved);
             status.IsVisible = true;
             Inspect();
         }
@@ -281,7 +284,7 @@ public sealed class DebugMemoryView : DockPanel
         {
             if (StillCurrent())
             {
-                Say(error.Reason);
+                Say(error.Why);
             }
         }
 
@@ -298,11 +301,11 @@ public sealed class DebugMemoryView : DockPanel
 
     /// <summary>Says words in place of the bytes, and offers Debug where the chosen program is not debugged, as the
     /// Debugger tab does.</summary>
-    private void Say(string words, bool leavePaging = false, bool offersDebug = false)
+    private void Say(Words words, bool leavePaging = false, bool offersDebug = false)
     {
         shown = null;
-        empty.Text = words;
-        empty.Offer(offersDebug ? AppActions.Debug : null, "Debug");
+        empty.Say(words);
+        empty.Offer(offersDebug ? AppActions.Debug : null, ActionTitles.Debug);
         empty.IsVisible = true;
         data.IsVisible = status.IsVisible = false;
         if (!leavePaging)

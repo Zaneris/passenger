@@ -53,14 +53,14 @@ public sealed class StructureView : DockPanel
         list.Tapped += (_, _) => GoToChosen();
         ListKeys.Act(list, new ListActs { Open = GoToChosen, Source = GoToChosen });
         placeholder = new EmptyState();
-        placeholder.SayWithKeys(AppActions.GoToFile, keys => $"The open file's outline shows here: open one with {ActionTips.Named("Go to File", keys)}");
+        placeholder.SayWithKeys(AppActions.GoToFile, keys => ToolWindowWords.OutlineShowsHere(ActionTips.Named(ActionTitles.GoToFile, keys)));
         unoutlined = new EmptyState { IsVisible = false };
         settle = new Debounce(Editors.TypingPauses.Structure, Refresh);
         ListMenus.Attach(list, () => list.SelectedItem is not SymbolRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen)),
-            ListMenus.Item("Find Usages", () => UsagesRequested?.Invoke(this, chosen)),
-            ListMenus.Item("Copy Name", () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name))),
+            ListMenus.Item(ActionTitles.FindUsages, () => UsagesRequested?.Invoke(this, chosen)),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name))),
         ]);
         HairlineDivider split = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1, IsVisible = false };
         details = new ContentControl { IsVisible = false, [Grid.RowProperty] = 2 };
@@ -198,7 +198,7 @@ public sealed class StructureView : DockPanel
         (string Path, string Name, int CaretLine)? active = source?.Invoke();
         if (active is not { } now || outlineOf?.Invoke() is not { } file)
         {
-            Show(Outline<SymbolRow>.Empty, null, (active is { } shownFile ? Refusals.NoOutline(shownFile.Name) : null)?.Shown);
+            Show(Outline<SymbolRow>.Empty, null, active is { } shownFile ? Refusals.NoOutline(shownFile.Name) : null);
             return;
         }
         CancellationTokenSource mine = asking = new CancellationTokenSource();
@@ -212,7 +212,7 @@ public sealed class StructureView : DockPanel
             {
                 return;
             }
-            Show(made, now.Path, made.Rows.Count == 0 ? $"{now.Name} has nothing to outline" : null);
+            Show(made, now.Path, made.Rows.Count == 0 ? ToolWindowWords.NothingToOutline(now.Name) : null);
             Choose(source?.Invoke() is { } shown && shown.Path == now.Path ? shown.CaretLine : now.CaretLine);
         }
         catch (OperationCanceledException)
@@ -234,7 +234,7 @@ public sealed class StructureView : DockPanel
 
     /// <summary>A file's outline listed (none for <paramref name="path"/> null), the list handed its rows only when they are
     /// not those it has, and why it lists none when it says.</summary>
-    private void Show(Outline<SymbolRow> rows, string? path, string? why)
+    private void Show(Outline<SymbolRow> rows, string? path, Words? why)
     {
         outlined = path;
         if (!ReferenceEquals(rows, outline))
@@ -242,7 +242,7 @@ public sealed class StructureView : DockPanel
             outline = rows;
             list.ItemsSource = rows.Rows;
         }
-        unoutlined.Text = why;
+        unoutlined.Say(why);
         unoutlined.IsVisible = why is not null;
         placeholder.IsVisible = path is null && why is null;
     }
@@ -295,7 +295,7 @@ public sealed class StructureView : DockPanel
         }
         // Roslyn's server gives a constructor a method's kind, its name with no type after it as every method of its has.
         SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor : symbol.Kind;
-        return new SymbolRow(name, type is null ? null : $": {type}", null, kind, path,
+        return new SymbolRow(name, type is null ? null : Words.Verbatim($": {type}"), null, kind, path,
             lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), depth, lines.Text.GetLineFromOffset(lines.OffsetOf(symbol.Range.End)));
     }
 }

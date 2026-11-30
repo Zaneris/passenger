@@ -273,7 +273,7 @@ public sealed class GodotLiveValuesTests : IClassFixture<GodotLiveValuesTests.Ga
     }
 
     /// <summary>A line's (from zero) hint as the file shows it, or null.</summary>
-    private static string? Hint(OpenDocument document, int line) => document.LiveValues.Where(a => a.Line == line).Select(a => a.Text).FirstOrDefault();
+    private static string? Hint(OpenDocument document, int line) => document.LiveValues.Where(a => a.Line == line).Select(a => a.Text.English).FirstOrDefault();
 
     private static string Hints(OpenDocument document) => string.Join("; ", document.LiveValues.Select(a => $"line {a.Line + 1}: {a.Text}"));
 

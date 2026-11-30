@@ -347,9 +347,10 @@ public sealed partial class CodeEditor
             bool error = ground || annotation.Look == LineAnnotationLook.Error;
             // A chip's label is a folded placeholder's, in its colour upright.
             int style = chip ? -8 : error ? -4 : -3;
-            if (!labels.TryGet((annotation.Text, style), out TextLine? text))
+            string said = annotation.Text.Shown;
+            if (!labels.TryGet((said, style), out TextLine? text))
             {
-                text = labels.Add((annotation.Text, style), Format(annotation.Text, [], chip ? RunWith(palette.Annotation) : error ? annotationRuns.Error : annotationRuns.Value));
+                text = labels.Add((said, style), Format(said, [], chip ? RunWith(palette.Annotation) : error ? annotationRuns.Error : annotationRuns.Value));
             }
             double top = y + (metrics.LineHeight - text.Height) / 2;
             if (ground)

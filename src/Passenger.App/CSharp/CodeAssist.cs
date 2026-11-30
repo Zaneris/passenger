@@ -1151,7 +1151,7 @@ public sealed record UsagesFound(string Title, IReadOnlyList<LspLocation> Usages
 
 /// <summary>What the debugger's hover card says of what the pointer rests on: its value as code, and what went wrong reading
 /// it (a binding that failed), said first in the error colour; a value with members as its row instead (<see cref="Values"/>).</summary>
-public sealed record DebuggerHover(string Code, string? Problem = null)
+public sealed record DebuggerHover(string Code, Words? Problem = null)
 {
     /// <summary>A value with members as its row of a stop's values, which opens in the card as the Variables view's rows do.</summary>
     public Debugging.VariablesList? Values { get; init; }

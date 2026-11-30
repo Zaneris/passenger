@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Passenger.App.Run;
 using Passenger.App.Telemetry;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -27,8 +29,8 @@ public sealed class RunPane : DockPanel
     public RunPane(OutputView console)
     {
         Console = console;
-        tabs.Add(false, "Console", name: "runConsoleTab");
-        tabs.Add(true, RunWindows.TelemetryTab, name: "runTelemetryTab");
+        tabs.Add(false, ToolWindowWords.ConsoleTab, name: "runConsoleTab");
+        tabs.Add(true, RunWindows.TitleOf(RunWindows.TelemetryTab), name: "runTelemetryTab");
         tabs.Choice = false;
         tabs.Chosen += (_, telemetry) => Show(telemetry);
         tabBar = ToolBars.Top(tabs);
@@ -69,7 +71,7 @@ public sealed class RunPane : DockPanel
         foreach (PartRun part in shown)
         {
             parts.Add(part);
-            TextBlock state = new() { Text = part.Said, Classes = { StyleClasses.Muted } };
+            TextBlock state = new() { [ShownWords.TextProperty] = StateOf(part), Classes = { StyleClasses.Muted } };
             partTabs.Add(part, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { new TextBlock { Text = part.Name }, state } },
                 name: $"runPart{part.Place}Tab");
             part.StateChanged += OnStateChanged;
@@ -113,9 +115,18 @@ public sealed class RunPane : DockPanel
     {
         if (sender is PartRun part && parts.Contains(part) && partTabs[part].Content is StackPanel { Children: [_, TextBlock state] })
         {
-            state.Text = part.Said;
+            ShownWords.Set(state, TextBlock.TextProperty, StateOf(part));
         }
     }
+
+    /// <summary>A part's tab's words beside its name: where it stands, its exit code once it has ended.</summary>
+    private static Words StateOf(PartRun part) => part.State switch
+    {
+        PartState.Waiting => ToolWindowWords.PartWaiting,
+        PartState.Starting => ToolWindowWords.PartStarting,
+        PartState.Running => ToolWindowWords.PartRunning,
+        _ => part.ExitCode is { } code ? ToolWindowWords.PartEndedWith(code.ToString(System.Globalization.CultureInfo.InvariantCulture)) : ToolWindowWords.PartEnded,
+    };
 
     public OutputView Console { get; }
 

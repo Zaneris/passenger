@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App.Debugging;
 using Passenger.App.Telemetry;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
 
@@ -63,18 +64,18 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ReusedRows.Use(sessions, SessionTab);
         HeaderTools = sessions;
 
-        threads = new ToolDropDown("No paused threads")
+        threads = new ToolDropDown(ToolWindowWords.NoPausedThreads)
         {
             [DockProperty] = Dock.Top,
             Margin = new Thickness(Gaps.Small, Gaps.Small, Gaps.Small, Gaps.Tight),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = model.Threads,
         };
-        Avalonia.Automation.AutomationProperties.SetName(threads, "Threads");
+        ShownWords.Set(threads, Avalonia.Automation.AutomationProperties.NameProperty, ToolWindowWords.Threads);
         ReusedRows.Use(threads, () =>
         {
             TextBlock label = new();
-            return label.Showing<DapThread>(thread => label.Text = ThreadLabel(thread));
+            return label.Showing<DapThread>(thread => ShownWords.Set(label, TextBlock.TextProperty, ThreadLabel(thread)));
         });
         threads.SelectionChanged += (_, _) =>
         {
@@ -112,11 +113,11 @@ public sealed class DebugView : DockPanel, IOwnKeys
         evaluate = new TextBox
         {
             [DockProperty] = Dock.Top,
-            [Avalonia.Automation.AutomationProperties.NameProperty] = "Evaluate expression",
+            [ShownWords.NameProperty] = ToolWindowWords.EvaluateField,
             Margin = new Thickness(Gaps.Small, Gaps.Small, Gaps.Small, Gaps.Tight),
         };
         string enter = KeyWords.Of(Key.Enter);
-        ActionTips.SetWords(evaluate, AppActions.AddToWatches, keys => keys is null ? $"Evaluate expression ({enter})" : $"Evaluate expression ({enter}) or add a watch ({keys})");
+        ActionTips.SetWords(evaluate, AppActions.AddToWatches, keys => keys is null ? ToolWindowWords.EvaluateWithKey(enter) : ToolWindowWords.EvaluateOrWatch(enter, keys));
         evaluate.AddHandler(KeyDownEvent, OnEvaluateKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // The debugger the model has now asked, whichever folder's it is: each folder's sets it as it is made.
         variables = new VariablesList(model.Tree) { DataWatch = node => model.DataWatch!(node) };
@@ -161,8 +162,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
 
         // The frames a third of the window and the variables the rest, so a narrow window narrows both.
         PaneSplit split = new(framesPane, variablesPane, "*,1,2*");
-        placeholder = new EmptyState("Not debugging");
-        placeholder.Offer(AppActions.Debug, "Debug");
+        placeholder = new EmptyState(ToolWindowWords.NotDebugging);
+        placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
         placeholder.ActionRequested += (_, action) => model.Request(action);
         // Over the frames and values, what the chosen program's console offers: a terminal, for one stopped needing it.
         offerLink = offer.Link(null, () => model.Console.TakeOffer());
@@ -189,10 +190,10 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ListMenus.Attach(snapshots, () => snapshots.SelectedItem is not TakenSnapshot chosen ? [] :
         [
             ListMenus.Open(ShowAsStop, () => model.Choose(chosen)),
-            ListMenus.Item("Copy Stack", () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', chosen.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{f.Line}" : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', chosen.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{f.Line}" : f.Name))))),
         ]);
-        noSnapshots = new EmptyState(Refusals.NoSnapshots.Shown);
-        noSnapshots.Offer(AppActions.ToggleSnapshotPoint, "Toggle Snapshot Point");
+        noSnapshots = new EmptyState(Refusals.NoSnapshots);
+        noSnapshots.Offer(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint);
         noSnapshots.ActionRequested += (_, action) => model.Request(action);
         snapshotsPane = new Panel { IsVisible = false, Children = { snapshots, noSnapshots } };
         model.Snapshots.CollectionChanged += (_, _) => noSnapshots.IsVisible = model.Snapshots.Count == 0;
@@ -212,20 +213,20 @@ public sealed class DebugView : DockPanel, IOwnKeys
             },
         });
         ListMenus.Attach(moments, () => moments.SelectedItem is not DapMoment chosen ? [] : [ListMenus.Open(ShowAsStop, () => model.Choose(chosen))]);
-        noMoments = new EmptyState(Refusals.NothingRecorded.Shown);
-        noMoments.Offer(AppActions.RecordCalls, "Record Calls");
+        noMoments = new EmptyState(Refusals.NothingRecorded);
+        noMoments.Offer(AppActions.RecordCalls, ActionTitles.RecordCalls);
         noMoments.ActionRequested += (_, action) => model.Request(action);
         timelineSaid = new TextBlock { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         timelineSaid.Classes.Add(StyleClasses.Muted);
         timelinePane = new DockPanel { IsVisible = false, Children = { timelineSaid, new Panel { Children = { moments, noMoments } } } };
         model.TimelineChanged += (_, _) => ShowTimeline();
 
-        tabs.Add(DebuggerTab, DebuggerTab);
-        tabs.Add(ConsoleTab, ConsoleTab);
-        tabs.Add(MemoryTab, MemoryTab, name: "debugMemoryTab");
-        tabs.Add(RunWindows.TelemetryTab, RunWindows.TelemetryTab, name: "debugTelemetryTab").IsVisible = false;
-        tabs.Add(SnapshotsTab, SnapshotsTab, name: "debugSnapshotsTab");
-        tabs.Add(TimelineTab, TimelineTab, name: "debugTimelineTab");
+        tabs.Add(DebuggerTab, ToolWindowWords.DebuggerTab);
+        tabs.Add(ConsoleTab, ToolWindowWords.ConsoleTab);
+        tabs.Add(MemoryTab, ToolWindowWords.MemoryTab, name: "debugMemoryTab");
+        tabs.Add(RunWindows.TelemetryTab, RunWindows.TitleOf(RunWindows.TelemetryTab), name: "debugTelemetryTab").IsVisible = false;
+        tabs.Add(SnapshotsTab, ToolWindowWords.SnapshotsTab, name: "debugSnapshotsTab");
+        tabs.Add(TimelineTab, ToolWindowWords.TimelineTab, name: "debugTimelineTab");
         tabs.Choice = DebuggerTab;
         tabs.Chosen += (_, tab) =>
         {
@@ -251,8 +252,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
             }
         };
         // Pressed while the programs debugged record their calls.
-        record = ToolButtons.Toggle(IconKeys.RecordCalls, "Record Calls");
-        ActionTips.Set(record, AppActions.RecordCalls, "Record Calls");
+        record = ToolButtons.Toggle(IconKeys.RecordCalls, ActionTitles.RecordCalls);
+        ActionTips.Set(record, AppActions.RecordCalls, ActionTitles.RecordCalls);
         record.Click += (_, _) =>
         {
             model.Request(AppActions.RecordCalls);
@@ -260,8 +261,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         };
 
         // Pressed while steps and stops keep to the user's own code, the setting's.
-        justMyCode = ToolButtons.Toggle(IconKeys.Filter, "Just My Code");
-        ActionTips.Set(justMyCode, AppActions.JustMyCode, "Just My Code");
+        justMyCode = ToolButtons.Toggle(IconKeys.Filter, ActionTitles.JustMyCode);
+        ActionTips.Set(justMyCode, AppActions.JustMyCode, ActionTitles.JustMyCode);
         justMyCode.Click += (_, _) =>
         {
             model.Request(AppActions.JustMyCode);
@@ -275,16 +276,16 @@ public sealed class DebugView : DockPanel, IOwnKeys
             {
                 tabs,
                 new Border { Width = 12 },
-                Tool(AppActions.StepOver, IconKeys.StepOver, "Step Over"),
-                Tool(AppActions.StepInto, IconKeys.StepInto, "Step Into"),
-                Tool(AppActions.SmartStepInto, IconKeys.SmartStepInto, "Smart Step Into"),
-                Tool(AppActions.StepOut, IconKeys.StepOut, "Step Out"),
+                Tool(AppActions.StepOver, IconKeys.StepOver, ActionTitles.StepOver),
+                Tool(AppActions.StepInto, IconKeys.StepInto, ActionTitles.StepInto),
+                Tool(AppActions.SmartStepInto, IconKeys.SmartStepInto, ActionTitles.SmartStepInto),
+                Tool(AppActions.StepOut, IconKeys.StepOut, ActionTitles.StepOut),
                 justMyCode,
                 record,
-                Tool(AppActions.StepBack, IconKeys.StepBack, "Step Back"),
-                Tool(AppActions.StepForward, IconKeys.StepForward, "Step Forward"),
-                Tool(AppActions.RunToCursor, IconKeys.RunToCursor, "Run to Cursor"),
-                Tool(AppActions.Evaluate, IconKeys.Evaluate, "Evaluate Expression"),
+                Tool(AppActions.StepBack, IconKeys.StepBack, ActionTitles.StepBack),
+                Tool(AppActions.StepForward, IconKeys.StepForward, ActionTitles.StepForward),
+                Tool(AppActions.RunToCursor, IconKeys.RunToCursor, ActionTitles.RunToCursor),
+                Tool(AppActions.Evaluate, IconKeys.Evaluate, ActionTitles.Evaluate.TrimmedEnd('…')),
                 new Border { Width = 12 },
                 model.Overlays,
                 model.GameAudio,
@@ -293,8 +294,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         Border topBar = ToolBars.Top(top);
 
         // Under the program's own buttons: pressed while every breakpoint is muted.
-        mute = ToolButtons.Toggle(IconKeys.MuteBreakpoints, "Mute Breakpoints");
-        ActionTips.Set(mute, AppActions.MuteBreakpoints, "Mute Breakpoints");
+        mute = ToolButtons.Toggle(IconKeys.MuteBreakpoints, ActionTitles.MuteBreakpoints);
+        ActionTips.Set(mute, AppActions.MuteBreakpoints, ActionTitles.MuteBreakpoints);
         mute.Click += (_, _) =>
         {
             model.Request(AppActions.MuteBreakpoints);
@@ -302,14 +303,14 @@ public sealed class DebugView : DockPanel, IOwnKeys
         };
 
         Border leftBar = ToolBars.Side(
-            Tool(AppActions.Rerun, IconKeys.Rerun, "Rerun"),
-            Tool(AppActions.Resume, IconKeys.Resume, "Resume Program"),
-            Tool(AppActions.Pause, IconKeys.Pause, "Pause Program"),
-            Tool(AppActions.Stop, IconKeys.Stop, "Stop"),
-            Tool(AppActions.Detach, IconKeys.Detach, "Detach"),
+            Tool(AppActions.Rerun, IconKeys.Rerun, ActionTitles.Rerun),
+            Tool(AppActions.Resume, IconKeys.Resume, ActionTitles.Resume),
+            Tool(AppActions.Pause, IconKeys.Pause, ActionTitles.Pause),
+            Tool(AppActions.Stop, IconKeys.Stop, ActionTitles.Stop),
+            Tool(AppActions.Detach, IconKeys.Detach, ActionTitles.Detach),
             HotReloadTool(),
             ToolBars.Gap(),
-            Tool(AppActions.ViewBreakpoints, IconKeys.Breakpoints, "View Breakpoints and Exceptions"),
+            Tool(AppActions.ViewBreakpoints, IconKeys.Breakpoints, ActionTitles.ViewBreakpoints.TrimmedEnd('…')),
             mute);
 
         Children.Add(leftBar);
@@ -331,13 +332,13 @@ public sealed class DebugView : DockPanel, IOwnKeys
     }
 
     /// <summary>The link over Variables that reads the frame's values anew once every thread ran in an evaluation.</summary>
-    public const string ReadAgain = "Read Again";
+    public static Words ReadAgain => ToolWindowWords.ReadAgain;
 
     /// <summary>The link over a snapshot's values back to the list of snapshots.</summary>
-    public const string BackToSnapshots = "All Snapshots";
+    public static Words BackToSnapshots => ToolWindowWords.AllSnapshots;
 
     /// <summary>The link over a recorded moment's values back to the live stop.</summary>
-    public const string BackToLive = "Live Stop";
+    public static Words BackToLive => ToolWindowWords.LiveStop;
 
     /// <summary>The tab of the chosen program's recorded moments.</summary>
     public const string TimelineTab = "Timeline";
@@ -349,7 +350,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
     public string? TimelineWords => timelineSaid.Text;
 
     /// <summary>A snapshot's menu item that shows it as a past stop, as Enter does.</summary>
-    public const string ShowAsStop = "Show Frames and Values";
+    public static Words ShowAsStop => ToolWindowWords.ShowFramesAndValues;
 
     private const string DebuggerTab = "Debugger";
 
@@ -363,10 +364,10 @@ public sealed class DebugView : DockPanel, IOwnKeys
     public ListBox SnapshotsList => snapshots;
 
     /// <summary>What Variables says over a snapshot's values shown as a past stop, null while it shows none.</summary>
-    private string? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said).Shown : shown.Said.Shown : null;
+    private Words? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said) : shown.Said : null;
 
     /// <summary>What Variables says over a recorded moment's values shown as a past stop, null while it shows none.</summary>
-    private string? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said).Shown : shown.Said.Shown : null;
+    private Words? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said) : shown.Said : null;
 
     /// <summary>A recorded moment's row: what happened, indented by the recorded calls it ran in, then where and when, muted.</summary>
     private Control MomentRow()
@@ -396,7 +397,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         {
             moments.ItemsSource = model.Moments;
         }
-        timelineSaid.Text = model.TimelineSaid;
+        ShownWords.Set(timelineSaid, TextBlock.TextProperty, model.TimelineSaid);
         timelineSaid.IsVisible = model.TimelineSaid is not null;
         noMoments.IsVisible = model.Moments.Count == 0;
         DapMoment? shown = model.MomentShown is { } moment ? model.Moments.FirstOrDefault(m => m.Index == moment.Index) : null;
@@ -422,7 +423,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         return row.Showing<TakenSnapshot>(snapshot =>
         {
             point.Text = $"{snapshot.Point} #{snapshot.Number}";
-            when.Text = $"{snapshot.Time} · {snapshot.Program} · {snapshot.ThreadName.Shown} · held {Core.Durations.Said(snapshot.Paused)}";
+            ShownWords.Set(when, TextBlock.TextProperty, ToolWindowWords.SnapshotTaken(snapshot.Time, snapshot.Program, snapshot.ThreadName, Core.Durations.Words(snapshot.Paused)));
         });
     }
 
@@ -447,7 +448,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
             {
                 model.Close(shown);
             }
-        }, "Close Session");
+        }, ToolWindowWords.CloseSession);
         button.Click += (_, _) =>
         {
             if (button.DataContext is DebugTab shown)
@@ -577,27 +578,30 @@ public sealed class DebugView : DockPanel, IOwnKeys
         DapStackFrame? chosen = frames.SelectedItem as DapStackFrame;
         return
         [
-            ListMenus.Item("Copy Stack", () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{model.LineOf(f)}" : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{model.LineOf(f)}" : f.Name))))),
             ListMenus.Source(() => model.GoToFrame(chosen!), chosen is null ? Refusals.NoFrameChosen : chosen.Source is null ? Refusals.FrameUnplaced : null),
         ];
     }
 
     private IReadOnlyList<Control> ThreadsMenu() =>
-        threads.SelectedItem is DapThread thread ? [ListMenus.Item("Copy Name", () => IdeErrors.Observe(ListMenus.CopyAsync(this, ThreadLabel(thread))))] : [];
+        threads.SelectedItem is DapThread thread ? [ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, ThreadLabel(thread).Shown)))] : [];
 
     /// <summary>Apply Hot Reload Changes, a flame: shown while the session has Hot Reload.</summary>
     private Button HotReloadTool()
     {
-        Button button = Tool(AppActions.ApplyHotReloadChanges, IconKeys.HotReload, "Apply Hot Reload Changes");
+        Button button = Tool(AppActions.ApplyHotReloadChanges, IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges);
         ((PathIcon)button.Content!).Bind(PathIcon.ForegroundProperty, button.GetResourceObservable(TokenKeys.HotReload));
         button.IsVisible = false;
         return button;
     }
 
-    private Button Tool(string action, string icon, string tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
+    private Button Tool(string action, string icon, Words tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
 
-    private static string ThreadLabel(DapThread thread) =>
-        string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? $"Thread {thread.Id}" : $"{thread.Name} ({thread.Id})";
+    private static Words ThreadLabel(DapThread thread) =>
+        string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? DebuggingWords.ThreadNumbered(Id(thread.Id)).Capitalized()
+            : DebuggingWords.ThreadNamed(thread.Name, Id(thread.Id));
+
+    private static string Id(int id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Says again the place each frame's row names, whose code an edit made while paused may have moved.</summary>
     private void ShowPlacesAgain()

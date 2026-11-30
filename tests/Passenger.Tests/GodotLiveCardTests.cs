@@ -84,7 +84,7 @@ public sealed class GodotLiveCardTests
     private static Rect In(MainWindow window, Control control) => new(control.TranslatePoint(default, window) ?? default, control.Bounds.Size);
 
     /// <summary>The member's hint as the file shows it, or null.</summary>
-    private static string? Hint(OpenDocument document) => document.LiveValues.Where(a => a.Line == Member).Select(a => a.Text).FirstOrDefault();
+    private static string? Hint(OpenDocument document) => document.LiveValues.Where(a => a.Line == Member).Select(a => a.Text.English).FirstOrDefault();
 
     /// <summary>The pointer rested on the start of the member's hint as it is drawn now, the part a narrow editor shows: the
     /// middle of what of it the pointer finds the editor at, short of the divider's grab laid over the editor's edge.</summary>

@@ -104,7 +104,7 @@ public sealed class GherkinEditingTests : FileColoursFolder
         [
             ("Calculator", "Feature", 0), ("Add two numbers", "Scenario", 1), ("Add numbers", "Scenario Outline", 1), ("Examples", "", 2),
         ];
-        Ui.WaitFor(() => structure.Rows.Select(r => (r.Name, r.Detail ?? "", r.Depth)).SequenceEqual(expected),
+        Ui.WaitFor(() => structure.Rows.Select(r => (r.Name, r.Detail?.English ?? "", r.Depth)).SequenceEqual(expected),
             () => $"The feature's parts in Structure: {string.Join(", ", structure.Rows.Select(r => $"{r.Name} ({r.Detail}) {r.Depth}"))}");
 
         editor.Focus();

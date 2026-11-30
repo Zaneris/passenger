@@ -21,7 +21,7 @@ public partial class MainWindow
         {
             hierarchy = new HierarchyView();
             hierarchy.GoToRequested += (_, node) => NavigateTo(node.Path, node.Where);
-            hierarchy.Failed += (_, why) => status.Text = why;
+            hierarchy.Failed += (_, why) => status.Text = why.Shown;
             return hierarchy;
         }, Docking.ToolAnchor.RightTop)
         {
@@ -125,8 +125,8 @@ public partial class MainWindow
             HierarchyItem root = ItemOf(value);
             HierarchyNode top = (await NodesAsync([(root, root.SelectionRange)]))[0];
             ShowToolWindow(ToolWindowIds.Hierarchy);
-            await Hierarchy.ShowAsync($"Value of {name}", top, new HierarchyDirection("Origins", of => ValueLevelAsync(of, origins: true)),
-                new HierarchyDirection("Destinations", of => ValueLevelAsync(of, origins: false)), first: !destinations);
+            await Hierarchy.ShowAsync(ToolWindowWords.ValueOf(name), top, new HierarchyDirection(ToolWindowWords.Origins, of => ValueLevelAsync(of, origins: true)),
+                new HierarchyDirection(ToolWindowWords.Destinations, of => ValueLevelAsync(of, origins: false)), first: !destinations);
             return null;
         }
         catch (LanguageServerFailed failed)
@@ -173,9 +173,9 @@ public partial class MainWindow
             return why;
         }
         ShowToolWindow(ToolWindowIds.Hierarchy);
-        await Hierarchy.ShowAsync($"Calls of {top.Item.Name}", top, new HierarchyDirection("Callers", async of =>
+        await Hierarchy.ShowAsync(ToolWindowWords.CallsOf(top.Item.Name), top, new HierarchyDirection(ToolWindowWords.Callers, async of =>
             await NodesAsync([.. (await Running().IncomingCallsAsync(of)).Select(call => (call.From, call.FromRanges.FirstOrDefault() ?? call.From.SelectionRange))])),
-            new HierarchyDirection("Callees", async of => await NodesAsync([.. (await Running().OutgoingCallsAsync(of)).Select(call => (call.To, call.To.SelectionRange))])), first: !callees);
+            new HierarchyDirection(ToolWindowWords.Callees, async of => await NodesAsync([.. (await Running().OutgoingCallsAsync(of)).Select(call => (call.To, call.To.SelectionRange))])), first: !callees);
         return null;
     }
 
@@ -189,9 +189,9 @@ public partial class MainWindow
             return why;
         }
         ShowToolWindow(ToolWindowIds.Hierarchy);
-        await Hierarchy.ShowAsync($"Hierarchy of {top.Item.Name}", top,
-            new HierarchyDirection("Supertypes", async of => await NodesAsync([.. (await Running().Server.SupertypesAsync(of)).Select(t => (t, t.SelectionRange))])),
-            new HierarchyDirection("Subtypes", async of => await NodesAsync([.. (await Running().Server.SubtypesAsync(of)).Select(t => (t, t.SelectionRange))])), first: !subtypes);
+        await Hierarchy.ShowAsync(ToolWindowWords.HierarchyOf(top.Item.Name), top,
+            new HierarchyDirection(ToolWindowWords.Supertypes, async of => await NodesAsync([.. (await Running().Server.SupertypesAsync(of)).Select(t => (t, t.SelectionRange))])),
+            new HierarchyDirection(ToolWindowWords.Subtypes, async of => await NodesAsync([.. (await Running().Server.SubtypesAsync(of)).Select(t => (t, t.SelectionRange))])), first: !subtypes);
         return null;
     }
 

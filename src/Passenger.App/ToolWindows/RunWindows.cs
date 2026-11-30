@@ -1,3 +1,4 @@
+using Passenger.Core;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>What the two windows that list a run's services (Containers, Aspire) share of their layout, decided once: one
@@ -23,6 +24,19 @@ public static class RunWindows
 
     /// <summary>An AppHost's own console, its program's.</summary>
     public const string AppHostLogTab = "AppHost Log";
+
+    /// <summary>A tab's words, as its strip shows them; the tab's name itself where it is none of these.</summary>
+    public static Words TitleOf(string tab) => tab switch
+    {
+        LogTab => ToolWindowWords.LogTab,
+        StatsTab => ToolWindowWords.StatsTab,
+        FilesTab => ToolWindowWords.FilesTab,
+        DetailsTab => ToolWindowWords.DetailsTab,
+        GraphTab => ToolWindowWords.GraphTab,
+        TelemetryTab => ToolWindowWords.TelemetryTab,
+        AppHostLogTab => ToolWindowWords.AppHostLogTab,
+        _ => Words.Verbatim(tab),
+    };
 
     /// <summary>Every tab either window has, in the order each shows those it has.</summary>
     public static IReadOnlyList<string> Tabs { get; } = [LogTab, StatsTab, FilesTab, DetailsTab, GraphTab, TelemetryTab, AppHostLogTab];

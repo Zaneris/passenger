@@ -418,10 +418,10 @@ public sealed class DebugSession
     }
 
     /// <summary>Why the session's debugger tells of no modules, where it cannot; null where it does.</summary>
-    public string? ModulesUnlisted => Engine switch
+    public Words? ModulesUnlisted => Engine switch
     {
-        DebugEngine.GDScript => "Godot's GDScript debugger loads scripts, not .NET modules: a C# game's own session lists its modules",
-        DebugEngine.WebAssembly => "The browser's .NET debugger tells of no modules",
+        DebugEngine.GDScript => DebuggingWords.GdscriptHasNoModules,
+        DebugEngine.WebAssembly => DebuggingWords.BrowserHasNoModules,
         _ => null,
     };
 

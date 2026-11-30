@@ -39,13 +39,13 @@ public sealed class BookmarksView : DockPanel
             },
         });
         placeholder = new EmptyState();
-        placeholder.SayWithKeys(AppActions.ToggleBookmark, keys => $"{ActionTips.Named("Toggle Bookmark", keys)} marks the caret's line");
+        placeholder.SayWithKeys(AppActions.ToggleBookmark, keys => ToolWindowWords.BookmarksHere(ActionTips.Named(ActionTitles.ToggleBookmark, keys)));
         Children.Add(new Panel { Children = { list, placeholder } });
         store.Changed += OnChanged;
         ListMenus.Attach(list, () => list.SelectedItem is not Bookmark chosen ? [] :
         [
             ListMenus.Source(Go),
-            ListMenus.Remove("Remove Bookmark", () => store.Remove(chosen)),
+            ListMenus.Remove(ToolWindowWords.RemoveBookmark, () => store.Remove(chosen)),
         ]);
         Refresh();
     }

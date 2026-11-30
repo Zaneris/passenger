@@ -370,7 +370,7 @@ public sealed partial class PassengerTools
     {
         Outline<Navigation.SymbolRow> outline = Xaml.XamlOutline.Of(xaml.File.Tree, TextSnapshot.From(xaml.File.Text), xaml.Document.Path);
         return outline.Rows.Count == 0 ? "The file has no elements"
-            : string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{row.Detail} (line {row.Position.Line + 1})"));
+            : string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{row.Detail?.English} (line {row.Position.Line + 1})"));
     }
 
     /// <summary>What a scene with no fix at a place says: its fixes are its marks', a line at a time.</summary>

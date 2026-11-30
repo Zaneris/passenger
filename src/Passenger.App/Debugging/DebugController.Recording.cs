@@ -22,7 +22,7 @@ public sealed partial class DebugController
     public TakenSnapshot? ShownPast => view.ShownSnapshot;
 
     /// <summary>What a timeline keeps, let go and cost, as the Timeline tab says it.</summary>
-    public string TimelineWords(TimelineResponse read) => DebugModel.Said(read);
+    public string TimelineWords(TimelineResponse read) => DebugModel.Said(read).English;
 
     /// <summary>Turns recording on or off for every program debugged now and those started after.</summary>
     public void SetRecording(bool on)

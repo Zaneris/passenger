@@ -26,8 +26,8 @@ public sealed partial class CodeEditor
         return null;
     }
 
-    /// <summary>Where a row on screen drew an annotation of a line (from zero) that says <paramref name="text"/>, in the
-    /// control; null where none drew it.</summary>
+    /// <summary>Where a row on screen drew an annotation of a line (from zero) that says <paramref name="text"/> in the
+    /// language in force, in the control; null where none drew it.</summary>
     public Rect? AnnotationBox(int line, string text)
     {
         foreach (RowSlot slot in slots)
@@ -38,7 +38,7 @@ public sealed partial class CodeEditor
             }
             foreach ((LineAnnotation annotation, Rect box) in slot.Annotations)
             {
-                if (annotation.Line == line && string.Equals(annotation.Text, text, StringComparison.Ordinal))
+                if (annotation.Line == line && string.Equals(annotation.Text.Shown, text, StringComparison.Ordinal))
                 {
                     return box.Translate(new Vector(0, -scroll.Y));
                 }

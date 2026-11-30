@@ -530,7 +530,7 @@ public sealed class GodotAddonTests : IDisposable
             Ui.WaitFor(() => File.Exists(Ready) && window.Session.Game is { Relayed: true, State: Passenger.App.LiveTree.LiveAppState.Connected },
                 () => $"the played game to be relayed here ({Games(window)}; Godot said: {Said()})", TimeSpan.FromMinutes(2));
 
-            Ui.WaitFor(() => script.LiveValues.Any(v => v.Line == frames - 1 && v.Text.StartsWith("frames: ", StringComparison.Ordinal)),
+            Ui.WaitFor(() => script.LiveValues.Any(v => v.Line == frames - 1 && v.Text.English.StartsWith("frames: ", StringComparison.Ordinal)),
                 () => $"the frame count's value at its line ({string.Join("; ", script.LiveValues.Select(v => $"line {v.Line + 1}: {v.Text}"))}; the last read: {window.GodotValues.Unread ?? "answered"}; "
                     + $"IDE: {string.Join(" | ", Ui.Shared(IdeLog.PathOf(IdeLog.Ide)).Split('\n').Where(l => l.Contains("Godot:", StringComparison.Ordinal) || l.Contains("xception", StringComparison.Ordinal)).TakeLast(10))}; Godot said: {Said()})", TimeSpan.FromMinutes(1));
             // Its monitors, its own custom one among them, charted as one Passenger starts has them.

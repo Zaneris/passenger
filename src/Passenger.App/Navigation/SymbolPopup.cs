@@ -11,8 +11,9 @@ using Passenger.Text;
 namespace Passenger.App.Navigation;
 
 /// <summary>A place a symbol popup offers: a type, a member, a file. <see cref="Depth"/> indents it under its
-/// container (File Structure's members under their type).</summary>
-public sealed record SymbolRow(string Name, string? Detail, string? Where, SymbolKind Kind, string Path, TextPosition Position, int Depth = 0, int? EndLine = null)
+/// container (File Structure's members under their type); its detail (": int", a scene's part) said in each reader's
+/// language.</summary>
+public sealed record SymbolRow(string Name, Words? Detail, string? Where, SymbolKind Kind, string Path, TextPosition Position, int Depth = 0, int? EndLine = null)
 {
     /// <summary>Whether a line (from zero) is inside the declaration: the caret's member is chosen when File
     /// Structure opens.</summary>
@@ -186,9 +187,9 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
             where.Text = symbol.Where ?? string.Empty;
             where.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
             name.Text = symbol.Name;
-            detail.Text = symbol.Detail ?? string.Empty;
+            ShownWords.Set(detail, TextBlock.TextProperty, symbol.Detail);
             detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
-            detail.Margin = new Thickness(symbol.Detail?.StartsWith(':') == true ? 0 : Gaps.Normal, 0, 0, 0);
+            detail.Margin = new Thickness(symbol.Detail?.Shown.StartsWith(':') == true ? 0 : Gaps.Normal, 0, 0, 0);
             row.Margin = new Thickness(symbol.Depth * Gaps.Indent, 0, 0, 0);
         });
     }

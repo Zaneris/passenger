@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Passenger.Core;
 
 namespace Passenger.App.ToolWindows;
 
@@ -20,7 +21,7 @@ public sealed class MergedLog : DockPanel
     public MergedLog(string findName, params Control[] own)
     {
         Console = new OutputView(toolbar: false);
-        Button finding = ToolButtons.Of(IconKeys.Search, "Find in the log", OpenFind);
+        Button finding = ToolButtons.Of(IconKeys.Search, ToolWindowWords.FindInLog, OpenFind);
         finding.Name = findName;
         finding.VerticalAlignment = VerticalAlignment.Center;
         StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight, [DockProperty] = Dock.Right, Children = { finding } };
@@ -67,7 +68,7 @@ public sealed class MergedLog : DockPanel
         sources.Children.Clear();
         foreach ((string key, string words) in offered)
         {
-            ToggleButton toggle = Segments.Toggle(words);
+            ToggleButton toggle = Segments.Toggle(Words.Verbatim(words));
             toggle.IsChecked = !hidden.Contains(key);
             toggle.IsCheckedChanged += (_, _) =>
             {

@@ -3,6 +3,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -22,7 +24,7 @@ public sealed class ToolColumn : Panel
     public ToolColumn()
     {
         ClipToBounds = true;
-        more = ToolButtons.Of(IconKeys.More, "More", ShowMore);
+        more = ToolButtons.Of(IconKeys.More, ToolWindowWords.More, ShowMore);
         Children.Add(more);
     }
 
@@ -89,8 +91,10 @@ public sealed class ToolColumn : Panel
         foreach (Button button in Overflowing)
         {
             // Named as a screen reader names the button, its action's keys in the menu's column; greyed, its tip says why.
-            string name = AutomationProperties.GetName(button) ?? ToolTip.GetTip(button) as string ?? string.Empty;
-            string? whyNot = button.IsEffectivelyEnabled ? null : ToolTip.GetTip(button) as string ?? name;
+            Words name = ShownWords.Of(button, AutomationProperties.NameProperty) ?? ShownWords.Of(button, ToolTip.TipProperty)
+                ?? Words.Verbatim(AutomationProperties.GetName(button) ?? ToolTip.GetTip(button) as string ?? string.Empty);
+            Words? whyNot = button.IsEffectivelyEnabled ? null
+                : ShownWords.Of(button, ToolTip.TipProperty) ?? (ToolTip.GetTip(button) is string tip ? Words.Verbatim(tip) : name);
             void Press() => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             string? action = ActionTips.ActionOf(button);
             MenuItem item = button is ToggleButton toggle ? ListMenus.Toggle(name, toggle.IsChecked == true, _ => Press(), whyNot, action: action)

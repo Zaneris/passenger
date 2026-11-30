@@ -1574,7 +1574,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document.Text, () => Session.FeatureProjectFolder(feature.Document.Path))
                     .ReadAsync(feature.Document.Path, null, cancel);
                 return parts.Rows.Count == 0 ? "The file has no feature"
-                    : string.Join('\n', parts.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Detail ?? row.Name}: {row.Name} (line {row.Position.Line + 1})"));
+                    : string.Join('\n', parts.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Detail?.English ?? row.Name}: {row.Name} (line {row.Position.Line + 1})"));
         }
         ServerServed server = (ServerServed)served;
         Outline<Navigation.SymbolRow> symbols = await Navigation.FileOutline.Served(server.Lsp).ReadAsync(server.Document.Path, null, cancel);
@@ -1584,7 +1584,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>An outline's rows as an agent reads them: each indented by its depth, its type after its name, with its kind
     /// and line.</summary>
     private static string SymbolLines(Outline<Navigation.SymbolRow> outline) =>
-        string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{(row.Detail is { } detail ? " " + detail : string.Empty)} ({SymbolKinds.Name(row.Kind)}, line {row.Position.Line + 1})"));
+        string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{(row.Detail is { } detail ? " " + detail.English : string.Empty)} ({SymbolKinds.Name(row.Kind)}, line {row.Position.Line + 1})"));
 
     /// <summary>A scene's outline as Structure shows it: each node by its name and class at its line, its script's and
     /// instance's files, and its signals' connections with the method each calls.</summary>
@@ -1598,7 +1598,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             text.Append(' ', row.Depth * 2).Append(row.Name);
             if (row.Detail is { } detail)
             {
-                text.Append(' ').Append(detail);
+                text.Append(' ').Append(detail.English);
             }
             bool here = PathNames.Same(row.Path, scene.Document.Path);
             text.Append(row.Kind switch
@@ -2955,7 +2955,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugSession debugged = await Debugged(session);
         if (debugged.ModulesUnlisted is { } why)
         {
-            throw new InvalidOperationException(why);
+            throw new RefusedException(why);
         }
         return Held([.. debugged.Modules.OrderBy(m => m.IsUserCode != true).Select(m => new ModuleListing(m.Name, m.Version, m.SymbolStatus ?? DapSymbolStatus.None,
             m.IsUserCode == true, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");
@@ -3742,7 +3742,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // Looked at every 50 ms: the binding values' reads raise nothing as they end.
         await Until(() => !values.IsReading, BindingValuesLimit, CancellationToken.None);
         List<string> shown = [.. Editors.Groups.Select(g => g.Active).OfType<OpenDocument>().Distinct()
-            .SelectMany(d => d.LiveValues.OrderBy(a => a.Line).Select(a => $"{Relative(d.Path)}:{a.Line + 1}: {a.Text}"))];
+            .SelectMany(d => d.LiveValues.OrderBy(a => a.Line).Select(a => $"{Relative(d.Path)}:{a.Line + 1}: {a.Text.English}"))];
         return shown.Count == 0 ? null : shown;
     }
 

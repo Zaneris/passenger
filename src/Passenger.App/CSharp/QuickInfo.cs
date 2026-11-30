@@ -314,7 +314,7 @@ internal sealed class QuickInfo
         }
         if (value.Problem is { } problem)
         {
-            hoverCard.AddText(problem, InfoCard.Brush(TokenKeys.Error));
+            hoverCard.AddText(problem.Shown, InfoCard.Brush(TokenKeys.Error));
         }
         if (value.Values is { } rows)
         {

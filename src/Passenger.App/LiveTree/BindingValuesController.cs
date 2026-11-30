@@ -432,7 +432,7 @@ public sealed class BindingValuesController
         List<LineAnnotation> shown = [];
         if (read.Problem is { } problem && wanted.FirstOrDefault() is { } first)
         {
-            shown.Add(new LineAnnotation(first.EndLine, LiveTreeWords.ValuesAfterLine(problem.Short).Shown, LineAnnotationLook.Muted));
+            shown.Add(new LineAnnotation(first.EndLine, LiveTreeWords.ValuesAfterLine(problem.Short), LineAnnotationLook.Muted));
         }
         HashSet<(int, int)> counted = [];
         foreach (XamlBinding binding in bindings)
@@ -446,7 +446,7 @@ public sealed class BindingValuesController
             {
                 if (element.Instances > 1 && counted.Add(spot))
                 {
-                    shown.Add(new LineAnnotation(binding.EndLine, LiveTreeWords.MadeTimesChoose(label, element.Instances).Shown, LineAnnotationLook.Muted));
+                    shown.Add(new LineAnnotation(binding.EndLine, LiveTreeWords.MadeTimesChoose(label, element.Instances), LineAnnotationLook.Muted));
                 }
                 continue;
             }
@@ -457,11 +457,11 @@ public sealed class BindingValuesController
             if (bound.Failure is { } failure)
             {
                 Words failed = bound.FailedAt is { } step ? LiveTreeWords.BindingFailedAtAfterLine(label, step, Cut(failure)) : LiveTreeWords.BindingFailedAfterLine(label, Cut(failure));
-                shown.Add(new LineAnnotation(binding.EndLine, failed.Shown, LineAnnotationLook.Error));
+                shown.Add(new LineAnnotation(binding.EndLine, failed, LineAnnotationLook.Error));
             }
             else if (bound.Value is { } value)
             {
-                string said = bound.Unbound == true ? LiveTreeWords.ValueSetSince(label, Cut(value.Text)).Shown : $"{label}: {Cut(value.Text)}";
+                Words said = bound.Unbound == true ? LiveTreeWords.ValueSetSince(label, Cut(value.Text)) : Words.Verbatim($"{label}: {Cut(value.Text)}");
                 shown.Add(new LineAnnotation(binding.EndLine, said, LineAnnotationLook.Muted));
             }
         }
@@ -481,13 +481,13 @@ public sealed class BindingValuesController
         }
         if (Spot(document, binding) is not { } spot || !read.Elements.TryGetValue(spot, out ElementValues? element))
         {
-            return read.Problem is { } problem ? new DebuggerHover(string.Empty, LiveTreeWords.ValuesHover(problem.Full).Shown) : null;
+            return read.Problem is { } problem ? new DebuggerHover(string.Empty, LiveTreeWords.ValuesHover(problem.Full)) : null;
         }
         string label = Label(binding.Property);
         if (element.Bindings.FirstOrDefault(b => b.Property == binding.Property) is not { } bound)
         {
             return element.Instances > 1
-                ? new DebuggerHover(string.Empty, LiveTreeWords.MadeTimesHover(element.Instances).Shown)
+                ? new DebuggerHover(string.Empty, LiveTreeWords.MadeTimesHover(element.Instances))
                 : null;
         }
         List<string> lines = [$"{element.Control}.{label} = {Typed(bound.Value)}"];
@@ -502,7 +502,7 @@ public sealed class BindingValuesController
         Words? why = bound.Failure is { } failure
             ? bound.FailedAt is { } at ? LiveTreeWords.BindingFailedAtHover(at, failure) : LiveTreeWords.BindingFailedHover(failure)
             : bound.Unbound == true ? LiveTreeWords.NoBindingNow : null;
-        return new DebuggerHover(string.Join('\n', lines), why?.Shown);
+        return new DebuggerHover(string.Join('\n', lines), why);
     }
 
     /// <summary>A value with its type before it: <c>{string} "Ada"</c>.</summary>

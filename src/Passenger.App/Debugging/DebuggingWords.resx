@@ -1249,4 +1249,20 @@
     <value>The debug adapter has ended</value>
     <comment>A message to the debug adapter after it ended.</comment>
   </data>
+  <data name="GdscriptHasNoModules" xml:space="preserve">
+    <value>Godot's GDScript debugger loads scripts, not .NET modules: a C# game's own session lists its modules</value>
+    <comment>Why the Modules window and an agent's debug_state list no modules of a GDScript session.</comment>
+  </data>
+  <data name="BrowserHasNoModules" xml:space="preserve">
+    <value>The browser's .NET debugger tells of no modules</value>
+    <comment>Why the Modules window and an agent's debug_state list no modules of a WebAssembly session.</comment>
+  </data>
+  <data name="ValuesMayHaveMoved" xml:space="preserve">
+    <value>Every thread ran while {expression} was evaluated, so the values read before it may have moved</value>
+    <comment>Over the Debug window's values after an evaluation that ran every thread; {expression} is what was evaluated.</comment>
+  </data>
+  <data name="ValuesMayHaveMovedImplicitOff" xml:space="preserve">
+    <value>Every thread ran while {expression} was evaluated, so the values read before it may have moved, and implicit evaluation stays off until the program runs on</value>
+    <comment>Over the Debug window's values after an evaluation that ran every thread, which turned implicit evaluation off; {expression} is what was evaluated.</comment>
+  </data>
 </root>

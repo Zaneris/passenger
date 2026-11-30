@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -13,7 +15,7 @@ namespace Passenger.App.ToolWindows;
 public sealed record HierarchyNode(HierarchyItem Item, string Path, TextPosition Where);
 
 /// <summary>One of a hierarchy's two directions: its toggle's label and how a node's next level is found.</summary>
-public sealed record HierarchyDirection(string Label, Func<HierarchyItem, Task<IReadOnlyList<HierarchyNode>>> Load);
+public sealed record HierarchyDirection(Words Label, Func<HierarchyItem, Task<IReadOnlyList<HierarchyNode>>> Load);
 
 /// <summary>A row of the tree: a node at its depth, open or not, its next level found the first time it opens.</summary>
 public sealed class HierarchyRow(HierarchyNode node, int depth) : Observable, ITreeRow
@@ -80,8 +82,8 @@ public sealed class HierarchyView : DockPanel
     public HierarchyView()
     {
         title = new TextBlock { Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        ways.Add(true, string.Empty);
-        ways.Add(false, string.Empty);
+        ways.Add(true, Words.Verbatim(string.Empty));
+        ways.Add(false, Words.Verbatim(string.Empty));
         ways.Chosen += (_, first) => IdeErrors.Observe(ChooseAsync(first));
         DockPanel top = new();
         DockPanel.SetDock(ways, Dock.Right);
@@ -104,12 +106,12 @@ public sealed class HierarchyView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not HierarchyRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node)),
-            ListMenus.Item("Copy Name", () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Item.Name))),
-            ListMenus.Item("Copy Path", () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Path))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Item.Name))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Path))),
         ]);
         placeholder = new EmptyState();
-        placeholder.SayWithKeys(keys =>
-            $"{ActionTips.Named("Call Hierarchy", keys(AppActions.CallHierarchy))}, {ActionTips.Named("Type Hierarchy", keys(AppActions.TypeHierarchy))} and {ActionTips.Named("Inspect This", keys(AppActions.InspectThis))} show the symbol at the caret here");
+        placeholder.SayWithKeys(keys => ToolWindowWords.HierarchyShowsHere(ActionTips.Named(ActionTitles.CallHierarchy, keys(AppActions.CallHierarchy)),
+            ActionTips.Named(ActionTitles.TypeHierarchy, keys(AppActions.TypeHierarchy)), ActionTips.Named(ActionTitles.InspectThis.TrimmedEnd('…'), keys(AppActions.InspectThis))));
         Children.Add(new Panel { Children = { list, placeholder } });
     }
 
@@ -117,25 +119,26 @@ public sealed class HierarchyView : DockPanel
     public event EventHandler<HierarchyNode>? GoToRequested;
 
     /// <summary>A level could not be listed, and why, for the status bar.</summary>
-    public event EventHandler<string>? Failed;
+    public event EventHandler<Words>? Failed;
 
     public IReadOnlyList<HierarchyRow> Rows => rows;
 
+    /// <summary>The heading over the tree, in the language in force.</summary>
     public string Title => title.Text ?? string.Empty;
 
     /// <summary>Which direction the tree goes: the first toggle's or the second's.</summary>
     public bool IsFirst => ways.Choice;
 
     /// <summary>Shows a symbol's hierarchy, the first direction (or with <paramref name="first"/> false the second) open from the top.</summary>
-    public Task ShowAsync(string heading, HierarchyNode top, HierarchyDirection one, HierarchyDirection other, bool first = true)
+    public Task ShowAsync(Words heading, HierarchyNode top, HierarchyDirection one, HierarchyDirection other, bool first = true)
     {
-        title.Text = heading;
+        ShownWords.Set(title, TextBlock.TextProperty, heading);
         // Narrowed beside the toggles it ends in an ellipsis; the whole heading is its tip.
-        ToolTip.SetTip(title, heading);
+        ShownWords.Set(title, ToolTip.TipProperty, heading);
         root = top;
         directions = (one, other);
-        ways[true].Content = one.Label;
-        ways[false].Content = other.Label;
+        ShownWords.Set(ways[true], ContentControl.ContentProperty, one.Label);
+        ShownWords.Set(ways[false], ContentControl.ContentProperty, other.Label);
         bar.IsVisible = true;
         placeholder.IsVisible = false;
         return ChooseAsync(first);
@@ -192,7 +195,7 @@ public sealed class HierarchyView : DockPanel
         {
             // Opened empty, as a leaf is; the hierarchy shown again asks afresh.
             row.Children = [];
-            Failed?.Invoke(this, $"{way.Label} of {row.Node.Item.Name} could not be listed: {failed.Reason}");
+            Failed?.Invoke(this, ToolWindowWords.LevelUnlisted(way.Label, row.Node.Item.Name, failed.Why));
         }
         if (!rows.Contains(row))
         {

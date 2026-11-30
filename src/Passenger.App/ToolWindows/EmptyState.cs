@@ -40,7 +40,7 @@ public sealed class EmptyState : StackPanel
     public string? Text
     {
         get => words.Text;
-        set => Say(value);
+        set => Say(value is null ? null : Words.Verbatim(value));
     }
 
     /// <summary>Has it say <paramref name="said"/>, again in place as the language changes.</summary>
@@ -62,7 +62,7 @@ public sealed class EmptyState : StackPanel
             words.ClearValue(MarginProperty);
             return;
         }
-        Words named = title ?? action;
+        Words named = title ?? Words.Verbatim(action);
         ActionTips.SetWords(link, action, keys => ActionTips.Named(named, keys));
         // The link sits under the words as their next line, not a paragraph apart.
         words.Margin = new Thickness(Gaps.Group, Gaps.Group, Gaps.Group, Gaps.Tight);

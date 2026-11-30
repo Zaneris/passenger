@@ -681,7 +681,7 @@ public sealed class EditingBehaviourTests
             Ui.WaitFor(() => structure.Rows.Any(r => r.Name == "Save"), () => $"the window's elements in Structure: {Listed(structure.Rows)} ({structure.Said})");
             (string Name, int Depth, string? Detail)[] nested = [("Shop.MainWindow", 0, ": Window"), ("Window.Resources", 1, null), ("Accent", 2, ": SolidColorBrush"),
                 ("StackPanel", 1, null), ("TextBlock", 2, null), ("Save", 2, ": Button")];
-            Assert.Equal(nested, structure.Rows.Select(r => (r.Name, r.Depth, r.Detail)));
+            Assert.Equal(nested, structure.Rows.Select(r => (r.Name, r.Depth, r.Detail?.English)));
 
             CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.Press(window, "ESCAPE");

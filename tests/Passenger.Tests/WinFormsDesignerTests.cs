@@ -389,7 +389,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         window.ShowToolWindow(ToolWindowIds.Structure);
         StructureView structure = window.StructureView;
         Ui.WaitFor(() => structure.Rows.Any(r => r.Name == "Inside" && r.Depth == 2), () => $"the Structure window to outline the form's components, not [{string.Join(", ", structure.Rows.Select(r => $"{r.Name}{r.Detail}@{r.Depth}"))}]");
-        Assert.Equal(("MainForm", ": Form", 0), (structure.Rows[0].Name, structure.Rows[0].Detail, structure.Rows[0].Depth));
+        Assert.Equal(("MainForm", ": Form", 0), (structure.Rows[0].Name, structure.Rows[0].Detail?.English, structure.Rows[0].Depth));
         ListBox outline = structure.GetVisualDescendants().OfType<ListBox>().First();
         Ui.Click((Control)outline.ContainerFromItem(structure.Rows.First(r => r.Name == "Count"))!);
         Assert.Equal("Count", pane.Chosen?.Field);

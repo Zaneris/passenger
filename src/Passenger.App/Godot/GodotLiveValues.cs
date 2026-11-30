@@ -362,13 +362,13 @@ public sealed class GodotLiveValues
             if (answer.Count > 1 && seen.Count > 0)
             {
                 int line = script.ClassLine >= first && script.ClassLine <= last ? script.ClassLine : seen[0].Line;
-                hints.Add((new LineAnnotation(line, GodotWording.NodesRunClass(answer.Count, script.Class).Shown, LineAnnotationLook.Muted), string.Empty, default));
+                hints.Add((new LineAnnotation(line, GodotWording.NodesRunClass(answer.Count, script.Class), LineAnnotationLook.Muted), string.Empty, default));
             }
             return new Showing(first, last, 0, string.Empty, hints);
         }
         if (answer.Count > 1)
         {
-            hints.Add((new LineAnnotation(script.ClassLine, GodotWording.ChosenOfNodes(answer.NodeName, answer.Count).Shown, LineAnnotationLook.Muted), string.Empty, default));
+            hints.Add((new LineAnnotation(script.ClassLine, GodotWording.ChosenOfNodes(answer.NodeName, answer.Count), LineAnnotationLook.Muted), string.Empty, default));
         }
         foreach (GodotScriptMember member in seen)
         {

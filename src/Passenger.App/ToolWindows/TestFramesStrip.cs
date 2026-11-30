@@ -103,7 +103,7 @@ public sealed class TestFramesStrip : Border
     private Button Thumbnail(string test, ShownFrame frame, List<ShownFrame> frames)
     {
         Control picture = frame.Picture is { } bitmap ? Outlined(new Image { Source = bitmap, Stretch = Stretch.Uniform, MaxHeight = ThumbnailHeight - 2, MaxWidth = ThumbnailWidth })
-            : Muted("The picture is gone");
+            : Muted(ToolWindowWords.PictureGone);
         string size = frame.Picture is { } known ? $"{known.PixelSize.Width} × {known.PixelSize.Height}" : string.Empty;
         Button thumbnail = new()
         {
@@ -117,7 +117,7 @@ public sealed class TestFramesStrip : Border
                 {
                     new Border { Height = ThumbnailHeight, Child = picture },
                     new TextBlock { Classes = { StyleClasses.Caption }, Text = frame.Name, MaxWidth = ThumbnailWidth, TextTrimming = TextTrimming.CharacterEllipsis },
-                    Muted(size),
+                    Muted(Words.Verbatim(size)),
                 },
             },
         };
@@ -154,7 +154,7 @@ public sealed class TestFramesStrip : Border
         return outline;
     }
 
-    private static TextBlock Muted(string text)
+    private static TextBlock Muted(Words text)
     {
         // A caption under a picture, smaller than the page's words.
         return MutedText.Caption(text);
