@@ -3,6 +3,7 @@ using Passenger.App.CSharp;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -836,7 +837,7 @@ public partial class MainWindow
             return;
         }
         string shown = workspace.Name;
-        ProjectName.Text = shown;
+        ProjectName[ShownWords.TextProperty] = Words.Verbatim(shown);
         ProjectBadgeText.Text = Initials(shown);
         ProjectBadge.IsVisible = true;
         ShowTitle();

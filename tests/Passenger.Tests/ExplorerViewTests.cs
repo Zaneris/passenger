@@ -63,6 +63,8 @@ public sealed class ExplorerViewTests : IDisposable
 
         Assert.Null(window.CloseSolution());
         Ui.Settle();
+        string? named = window.FindControl<TextBlock>("ProjectName")!.Text;
+        Assert.True(named == WindowWords.NoSolution.Shown, $"Closed, the toolbar's solution widget still reads {named}, where no solution is open");
         window.OpenFolder(shop);
         Ui.Settle();
         Assert.True(Shown(window) == ExplorerViewKind.Files, "Closed and opened again, the folder's Explorer went back to the Solution view the person switched away from");

@@ -1750,6 +1750,70 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"Words that trail off in three dots, where every one ends in the one ellipsis, '…':\n{string.Join("\n", found)}");
     }
 
+    /// <summary>No words a person reads are written in a XAML file of Passenger's: a control's text, content, header, title,
+    /// placeholder, tip or accessible name, as an attribute, a style's setter, a binding's format or fallback or an element's
+    /// own text, is given through ShownWords in markup (<c>editor:ShownWords.Tip="{x:Static app:WindowWords.Minimize}"</c>), so
+    /// it is said in the person's language and again as that changes. What has no letter (a symbol) is no words, nor is a
+    /// resource's own value or a shape's path; a test app's XAML lies outside src/.</summary>
+    [Fact]
+    public void No_words_a_person_reads_are_written_in_a_XAML_file()
+    {
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XNamespace compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+        Regex formats = new(@"\b(?:StringFormat|FallbackValue|TargetNullValue)\s*=\s*(?:'(?<said>[^']*)'|(?<said>[^,}]*))");
+        Regex holes = new(@"\{\}|\{\d+(?:[,:][^}]*)?\}");
+        string src = Path.Combine(Passenger.Tests.Debugging.Helpers.Debuggees.Root, "src");
+        List<string> found = [];
+        foreach (string file in Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".axaml", StringComparison.Ordinal) || f.EndsWith(".xaml", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            string path = Passenger.Core.PathNames.Relative(file, src)!;
+            if (path.Contains("/obj/", StringComparison.Ordinal) || path.Contains("/bin/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            XElement root = XDocument.Load(file, LoadOptions.SetLineInfo).Root!;
+            HashSet<XNamespace> ignored = [xaml, .. ((string?)root.Attribute(compatibility + "Ignorable") ?? string.Empty)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(prefix => root.GetNamespaceOfPrefix(prefix) ?? XNamespace.None)];
+            foreach (XElement element in root.DescendantsAndSelf())
+            {
+                foreach (XAttribute attribute in element.Attributes().Where(a => !a.IsNamespaceDeclaration && !ignored.Contains(a.Name.Namespace) && Worded(a.Name.LocalName)))
+                {
+                    if (Written(attribute.Value))
+                    {
+                        found.Add($"src/{path}:{((System.Xml.IXmlLineInfo)attribute).LineNumber}: {attribute.Name.LocalName}=\"{attribute.Value}\"");
+                    }
+                }
+                if (element.Name.LocalName == "Setter" && (string?)element.Attribute("Property") is { } property && Worded(property)
+                    && (string?)element.Attribute("Value") is { } value && Written(value))
+                {
+                    found.Add($"src/{path}:{((System.Xml.IXmlLineInfo)element).LineNumber}: Setter {property}=\"{value}\"");
+                }
+                bool data = element.Attribute(xaml + "Key") is not null || element.Name.LocalName.EndsWith("Geometry", StringComparison.Ordinal)
+                    || element.Name.LocalName.EndsWith(".Data", StringComparison.Ordinal);
+                foreach (XText text in element.Nodes().OfType<XText>().Where(t => !data && t.Value.Any(char.IsLetter)))
+                {
+                    found.Add($"src/{path}:{((System.Xml.IXmlLineInfo)element).LineNumber}: <{element.Name.LocalName}>{text.Value.Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} words a person reads are written in XAML, so they read in English whatever language is in force: give each "
+            + $"through ShownWords in markup (editor:ShownWords.Tip=\"{{x:Static app:WindowWords.Minimize}}\"), the words in the nearest *Words.resx:\n{string.Join("\n", found)}");
+
+        // A control's property that takes words: its own, owner-qualified or not, or the tip, accessible name and help any control is given.
+        static bool Worded(string property) => property.Split('.') switch
+        {
+            [string bare] => bare is "Text" or "Content" or "Header" or "Title" or "PlaceholderText" or "Watermark" or "OnContent" or "OffContent",
+            [string owner, string name] => name is "Text" or "Content" or "Header" or "Title" or "PlaceholderText" or "Watermark" or "OnContent" or "OffContent" or "Tip" or "HelpText"
+                || (name == "Name" && owner is "AutomationProperties" or "ShownWords"),
+            _ => false,
+        };
+
+        // A value written as it is, a letter in it: a literal, or a markup extension's format or fallback.
+        bool Written(string value) => value.StartsWith("{}", StringComparison.Ordinal) ? value[2..].Any(char.IsLetter)
+            : !value.StartsWith('{') ? value.Any(char.IsLetter)
+            : formats.Matches(value).Any(m => holes.Replace(m.Groups["said"].Value, string.Empty).Any(char.IsLetter));
+    }
+
     /// <summary>A label that asks more before it acts ends in one ellipsis everywhere, "…": every action's title, as the
     /// menus, Find Action and the keymap list it and as a menu opened where it runs words it, macOS's application menu, a
     /// row's menu in the Explorer, and every button and menu item the tool windows show.</summary>

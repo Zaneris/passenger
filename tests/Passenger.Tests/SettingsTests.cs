@@ -130,9 +130,9 @@ public sealed class SettingsTests : IDisposable
 
     /// <summary>Settings' Language row offers the system's language, named in itself, English and each carried language; a
     /// language put in force (the pseudo-locale, as --language puts it) says again in place every word the open dialog shows
-    /// through ShownWords (which refuses a property the control lacks), a page not shown as it shows again, never a closed
-    /// window's, and English chosen, or the system's languages followed (the test run's en-US), each in force as it is
-    /// applied.</summary>
+    /// through ShownWords (which refuses a property the control lacks), and those a XAML file gives through it (the window's
+    /// Minimize), a page not shown as it shows again, never a closed window's, and English chosen, or the system's languages
+    /// followed (the test run's en-US), each in force as it is applied.</summary>
     private void The_language_chosen_is_in_force_at_once_and_the_words_shown_follow_it_in_place()
     {
         // A closed window's fields, still held, which a language change must leave as they are (#2436).
@@ -153,11 +153,14 @@ public sealed class SettingsTests : IDisposable
             string[] expected = ["System (English)", "English", .. LanguageSetting.Carried.Select(c => LanguageSetting.NameOf(LanguageSetting.InForce(c.Name)).Shown)];
             Assert.True(offered.SequenceEqual(expected), $"The Language row offers [{string.Join(", ", offered)}], not [{string.Join(", ", expected)}]");
             TextBlock label = dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Language");
+            Button minimize = window.FindControl<Button>("MinimizeButton")!;
 
             UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
             Ui.Settle();
             Assert.True(label.Text?.StartsWith("[Ļåñĝûåĝé", StringComparison.Ordinal) == true && label.Text.EndsWith(']'),
                 $"The Language row's label reads \"{label.Text}\" under the pseudo-locale: words given through ShownWords are not said again as the language changes");
+            Assert.True(ToolTip.GetTip(minimize) is string tip && tip == WindowWords.Minimize.Shown && tip != "Minimize" && Avalonia.Automation.AutomationProperties.GetName(minimize) == tip,
+                $"The window's Minimize reads \"{ToolTip.GetTip(minimize)}\" under the pseudo-locale: words MainWindow.axaml gives through ShownWords are not said again as the language changes");
             Assert.True(closedFields.Select(f => f.PlaceholderText).SequenceEqual(closedPlaceholders),
                 $"A closed window's fields read [{string.Join(", ", closedFields.Select(f => f.PlaceholderText))}] once the language changed: its controls were set again");
             // The row out of the dialog while another page shows, so its words are said as the page shows again.
@@ -169,6 +172,7 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.GeneralPage;
             Ui.Settle();
             Assert.True(label.Text == "Language", $"The Language row's label reads \"{label.Text}\" as its page shows again once English is in force");
+            Assert.True(ToolTip.GetTip(minimize) as string == "Minimize", $"The window's Minimize reads \"{ToolTip.GetTip(minimize)}\" once English is in force");
             // Words given to a property the control lacks would be seen by nobody: refused at once, as an empty state's text is its own.
             Assert.Throws<InvalidOperationException>(() => ShownWords.Set(new Passenger.App.ToolWindows.EmptyState(), TextBlock.TextProperty, Words.Verbatim("unseen")));
 

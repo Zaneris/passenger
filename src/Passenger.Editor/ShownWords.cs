@@ -9,11 +9,12 @@ namespace Passenger.Editor;
 /// <summary>The one way a control is given words a person reads: its attached properties (<see cref="TextProperty"/>,
 /// <see cref="ContentProperty"/>, <see cref="HeaderProperty"/>, <see cref="TitleProperty"/>, <see cref="PlaceholderTextProperty"/>,
 /// <see cref="TipProperty"/>, <see cref="NameProperty"/>, <see cref="HelpTextProperty"/>), set in an initializer as
-/// <c>[ShownWords.TextProperty] = words</c>, or <see cref="Set"/> for any other, say the words in the language in force
-/// into the control's own property of that name and keep them, the control held weakly, so a change of language
-/// (<see cref="UiLanguage.Changed"/>, raised on the window's thread) says each again in place, where the control still
-/// shows them: at once in a window, and as it is next put in one where it is in none (a view not shown, a closed
-/// window's). A name goes through it too, as verbatim words, so whatever a control shows is what it was given here.</summary>
+/// <c>[ShownWords.TextProperty] = words</c> or in XAML as <c>editor:ShownWords.Tip="{x:Static app:WindowWords.Minimize}"</c>,
+/// or <see cref="Set"/> for any other, say the words in the language in force into the control's own property of that
+/// name and keep them, the control held weakly, so a change of language (<see cref="UiLanguage.Changed"/>, raised on the
+/// window's thread) says each again in place, where the control still shows them: at once in a window, and as it is next
+/// put in one where it is in none (a view not shown, a closed window's). A name goes through it too, as verbatim words,
+/// so whatever a control shows is what it was given here.</summary>
 public sealed class ShownWords
 {
     private static readonly ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, Given>> Kept = new();
@@ -22,26 +23,42 @@ public sealed class ShownWords
     /// <summary>A TextBlock's or a TextBox's Text.</summary>
     public static readonly AttachedProperty<Words?> TextProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("Text");
 
+    public static void SetText(AvaloniaObject target, Words? words) => target.SetValue(TextProperty, words);
+
     /// <summary>A ContentControl's Content (a button's words, a check box's).</summary>
     public static readonly AttachedProperty<Words?> ContentProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("Content");
+
+    public static void SetContent(AvaloniaObject target, Words? words) => target.SetValue(ContentProperty, words);
 
     /// <summary>A menu item's or a headered control's Header.</summary>
     public static readonly AttachedProperty<Words?> HeaderProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("Header");
 
+    public static void SetHeader(AvaloniaObject target, Words? words) => target.SetValue(HeaderProperty, words);
+
     /// <summary>A window's Title.</summary>
     public static readonly AttachedProperty<Words?> TitleProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("Title");
+
+    public static void SetTitle(AvaloniaObject target, Words? words) => target.SetValue(TitleProperty, words);
 
     /// <summary>A text box's PlaceholderText, shown while it is empty.</summary>
     public static readonly AttachedProperty<Words?> PlaceholderTextProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("PlaceholderText");
 
+    public static void SetPlaceholderText(AvaloniaObject target, Words? words) => target.SetValue(PlaceholderTextProperty, words);
+
     /// <summary>A control's tip (ToolTip.Tip).</summary>
     public static readonly AttachedProperty<Words?> TipProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("Tip");
+
+    public static void SetTip(AvaloniaObject target, Words? words) => target.SetValue(TipProperty, words);
 
     /// <summary>A control's accessible name (AutomationProperties.Name).</summary>
     public static readonly AttachedProperty<Words?> NameProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("Name");
 
+    public static void SetName(AvaloniaObject target, Words? words) => target.SetValue(NameProperty, words);
+
     /// <summary>A control's accessible help (AutomationProperties.HelpText).</summary>
     public static readonly AttachedProperty<Words?> HelpTextProperty = AvaloniaProperty.RegisterAttached<ShownWords, AvaloniaObject, Words?>("HelpText");
+
+    public static void SetHelpText(AvaloniaObject target, Words? words) => target.SetValue(HelpTextProperty, words);
 
     static ShownWords()
     {
