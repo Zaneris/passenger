@@ -63,10 +63,10 @@ public static class SolutionLaunch
     /// <summary>The profiles of a solution, the team's file's then the person's, each with the problem of a file that does not
     /// read; none for files not there. Each file kept by its stamp (<see cref="FileMemo{T}"/>), so a read again reads only a
     /// file changed since. On any thread.</summary>
-    public static (IReadOnlyList<SolutionLaunchProfile> Profiles, IReadOnlyList<string> Problems) Read(string solution)
+    public static (IReadOnlyList<SolutionLaunchProfile> Profiles, IReadOnlyList<Words> Problems) Read(string solution)
     {
         List<SolutionLaunchProfile> profiles = [];
-        List<string> problems = [];
+        List<Words> problems = [];
         foreach ((string file, bool shared) in (ReadOnlySpan<(string, bool)>)[(SharedFile(solution), true), (UserFile(solution), false)])
         {
             if (Files.Read(file, shared ? ReadShared : ReadPersons) is not { } read)
@@ -76,14 +76,14 @@ public static class SolutionLaunch
             profiles.AddRange(read.Profiles);
             if (read.Problem is not null)
             {
-                problems.Add($"{Path.GetFileName(file)} {read.Problem}");
+                problems.Add(read.Problem);
             }
         }
         return (profiles, problems);
     }
 
     /// <summary>A file's profiles and why it does not read, as kept by its stamp.</summary>
-    private sealed record FileRead(IReadOnlyList<SolutionLaunchProfile> Profiles, string? Problem);
+    private sealed record FileRead(IReadOnlyList<SolutionLaunchProfile> Profiles, Words? Problem);
 
     private static readonly FileMemo<FileRead> Files = new();
 
@@ -93,23 +93,28 @@ public static class SolutionLaunch
 
     private static FileRead ReadFile(string file, bool shared)
     {
-        string text;
+        string? text;
         try
         {
-            text = FileText.Load(file)?.Text ?? throw new IOException("it is not a text file");
+            text = FileText.Load(file)?.Text;
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            return new FileRead([], $"could not be read: {unread.Message}");
+            return new FileRead([], RunFileWords.FileUnread(Path.GetFileName(file), unread.Message));
         }
-        (IReadOnlyList<SolutionLaunchProfile> read, string? problem) = Parse(text, Path.GetDirectoryName(file)!, shared);
+        if (text is null)
+        {
+            return new FileRead([], RunFileWords.FileNotText(Path.GetFileName(file)));
+        }
+        (IReadOnlyList<SolutionLaunchProfile> read, Words? problem) = Parse(text, Path.GetDirectoryName(file)!, shared, Path.GetFileName(file));
         return new FileRead(read, problem);
     }
 
     /// <summary>The profiles a file's text holds, its projects' paths read from the solution's <paramref name="folder"/>; with
     /// why where it does not read as an array of profiles. A profile without a name, or an item that is no object, is
-    /// passed over; a project's path is its <c>Path</c>, else the <c>Name</c> early files wrote in its place.</summary>
-    public static (IReadOnlyList<SolutionLaunchProfile> Profiles, string? Problem) Parse(string text, string folder, bool shared)
+    /// passed over; a project's path is its <c>Path</c>, else the <c>Name</c> early files wrote in its place. Why is said of the
+    /// file by its <paramref name="fileName"/>.</summary>
+    public static (IReadOnlyList<SolutionLaunchProfile> Profiles, Words? Problem) Parse(string text, string folder, bool shared, string fileName)
     {
         JsonNode? root;
         try
@@ -118,11 +123,11 @@ public static class SolutionLaunch
         }
         catch (JsonException unreadable)
         {
-            return ([], $"does not read as JSON: {unreadable.Message}");
+            return ([], RunFileWords.FileNotJson(fileName, unreadable.Message));
         }
         if (root is not JsonArray items)
         {
-            return ([], "does not hold a list of profiles");
+            return ([], RunFileWords.NoProfileList(fileName));
         }
         List<SolutionLaunchProfile> profiles = [];
         for (int i = 0; i < items.Count; i++)
@@ -158,8 +163,8 @@ public static class SolutionLaunch
     /// the solution's <paramref name="folder"/>: one read from it (its <see cref="SolutionLaunchProfile.Index"/>) unchanged kept,
     /// one changed written in its place, one gone taken out, one new put last, an item that is no profile kept, laid out as
     /// Visual Studio lays it out; written anew for those read in another order. Null with why for a text that is no list of
-    /// profiles, left for the person to mend.</summary>
-    public static (string? Text, string? Problem) Written(string? text, IReadOnlyList<SolutionLaunchProfile> profiles, string folder)
+    /// profiles, left for the person to mend, said of the file by its <paramref name="fileName"/>.</summary>
+    public static (string? Text, Words? Problem) Written(string? text, IReadOnlyList<SolutionLaunchProfile> profiles, string folder, string fileName)
     {
         List<JsonObject> values = [.. profiles.Select(p => ValueOf(p, folder))];
         string eol = text is not null && text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
@@ -174,13 +179,14 @@ public static class SolutionLaunch
         }
         catch (FormatException unreadable)
         {
-            return (null, $"does not read as JSON: {unreadable.Message}");
+            return (null, RunFileWords.FileNotJson(fileName, unreadable.Message));
         }
         if (root.Kind != JsonText.Kind.Array)
         {
-            return (null, "does not hold a list of profiles");
+            return (null, RunFileWords.NoProfileList(fileName));
         }
-        return JsonText.ItemsInPlace(text, [], [.. profiles.Select((p, i) => (p is { Read: not null } ? p.Index : -1, values[i]))], IsProfile, Holds);
+        (string? written, string? problem) = JsonText.ItemsInPlace(text, [], [.. profiles.Select((p, i) => (p is { Read: not null } ? p.Index : -1, values[i]))], IsProfile, Holds);
+        return problem is null ? (written, null) : (null, RunFileWords.FileSays(fileName, problem));
     }
 
     /// <summary>A file of profiles following files and folders moved or renamed, as a save writes it: each project it names

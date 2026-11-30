@@ -177,7 +177,7 @@ public partial class MainWindow
         List<RunConfiguration> filed = [.. profiles.Where(p => !p.FitsSolutionLaunch(solution) && p.Shared)];
         List<RunConfiguration> own = [.. profiles.Where(p => !p.FitsSolutionLaunch(solution) && !p.Shared)];
         // Each file with how its text is written now, or why it cannot be; null for one left as it is.
-        List<(string File, Func<string?, (string? Text, string? Problem)> Write, bool Holds)> files = [];
+        List<(string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds)> files = [];
         if (solution is not null)
         {
             string folder = Path.GetDirectoryName(solution)!;
@@ -185,31 +185,35 @@ public partial class MainWindow
             {
                 List<SolutionLaunchProfile> kept = [.. launched.Where(p => p.Shared == shared)
                     .Select(p => RunConfigurations.ToProfile(p, before.FirstOrDefault(b => b.Launch is not null && ReferenceEquals(b.Launch, p.Launch))?.Name))];
-                files.Add((file, had => SolutionLaunch.Written(had, kept, folder), kept.Count > 0));
+                files.Add((file, had => SolutionLaunch.Written(had, kept, folder, Path.GetFileName(file)), kept.Count > 0));
             }
         }
         List<RunsFileRun> runs = [.. filed.Select(r => RunConfigurations.ToRun(r, before.FirstOrDefault(b => b.RunRead is not null && ReferenceEquals(b.RunRead, r.RunRead))?.Name))];
         files.Add((RunsFile.PathIn(top), had => RunsFile.Written(had, runs, top), runs.Count > 0));
-        (string? Text, string? Problem) Written((string File, Func<string?, (string? Text, string? Problem)> Write, bool Holds) each)
+        (string? Text, Words? Problem) Written((string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds) each)
         {
-            FileText? had = File.Exists(each.File) ? FileText.Load(each.File) ?? throw new IOException($"{Path.GetFileName(each.File)} is not a text file") : null;
+            bool there = File.Exists(each.File);
+            FileText? had = there ? FileText.Load(each.File) : null;
+            if (there && had is null)
+            {
+                return (null, RunFileWords.FileNotText(Path.GetFileName(each.File)));
+            }
             if (had is null && !each.Holds)
             {
                 return (null, null);
             }
-            (string? text, string? problem) = each.Write(had?.Text);
-            return problem is not null ? (null, problem.StartsWith(RunsFile.FileName, StringComparison.Ordinal) ? problem : $"{Path.GetFileName(each.File)} {problem}")
-                : (text == had?.Text ? null : text, null);
+            (string? text, Words? problem) = each.Write(had?.Text);
+            return problem is not null ? (null, problem) : (text == had?.Text ? null : text, null);
         }
-        List<(string File, Func<string?, (string? Text, string? Problem)> Write, bool Holds)> changing = [];
+        List<(string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds)> changing = [];
         try
         {
-            foreach ((string File, Func<string?, (string? Text, string? Problem)> Write, bool Holds) each in files)
+            foreach ((string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds) each in files)
             {
-                (string? text, string? problem) = Written(each);
+                (string? text, Words? problem) = Written(each);
                 if (problem is not null)
                 {
-                    return (null, Words.Verbatim(problem));
+                    return (null, problem);
                 }
                 if (text is not null)
                 {
@@ -230,12 +234,12 @@ public partial class MainWindow
             string? refused = await ChangeFileAsync([.. changing.Select(c => c.File)], () =>
             {
                 // Read again as the change writes: what was open was saved first.
-                foreach ((string File, Func<string?, (string? Text, string? Problem)> Write, bool Holds) each in changing)
+                foreach ((string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds) each in changing)
                 {
-                    (string? text, string? problem) = Written(each);
+                    (string? text, Words? problem) = Written(each);
                     if (problem is not null)
                     {
-                        return problem;
+                        return problem.Shown;
                     }
                     if (text is null)
                     {

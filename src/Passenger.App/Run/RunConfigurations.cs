@@ -61,7 +61,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>Why a file of the solution's launch profiles, or the folder's file of runs, could not be read as it was last,
     /// each; none when each read.</summary>
-    public IReadOnlyList<string> ProfileProblems { get; private set; } = [];
+    public IReadOnlyList<Words> ProfileProblems { get; private set; } = [];
 
     /// <summary>The solution whose launch profiles are read beside it (a solution filter's own solution), or null with none open.</summary>
     public string? Solution => workspace?.Invoke()?.Solution?.Path;
@@ -130,8 +130,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         using (look)
         {
             IReadOnlyList<RunConfiguration> generated = [.. RunConfiguration.Generate(projects, workspace?.Invoke(), SingleFileAppHosts, Packages).Select(Edited)];
-            (Profiles, IReadOnlyList<string> problems) = Solution is { } solution ? Read(solution, [.. generated.Select(g => g.Name), .. own.Select(o => o.Name)]) : ([], []);
-            (FileRuns, string? fileProblem) = folder is not null ? ReadRuns(folder, [.. generated.Select(g => g.Name), .. Profiles.Select(p => p.Name), .. own.Select(o => o.Name)]) : ([], null);
+            (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, [.. generated.Select(g => g.Name), .. own.Select(o => o.Name)]) : ([], []);
+            (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, [.. generated.Select(g => g.Name), .. Profiles.Select(p => p.Name), .. own.Select(o => o.Name)]) : ([], null);
             ProfileProblems = fileProblem is null ? problems : [.. problems, fileProblem];
             All = [.. generated, .. Profiles, .. FileRuns, .. own];
         }
@@ -160,9 +160,9 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>A solution's launch profiles as configurations, each named as its file names it unless another configuration
     /// is (<paramref name="taken"/>), which its file's name for it stays; with the problems of files that do not read.</summary>
-    private static (IReadOnlyList<RunConfiguration> Profiles, IReadOnlyList<string> Problems) Read(string solution, IEnumerable<string> taken)
+    private static (IReadOnlyList<RunConfiguration> Profiles, IReadOnlyList<Words> Problems) Read(string solution, IEnumerable<string> taken)
     {
-        (IReadOnlyList<SolutionLaunchProfile> read, IReadOnlyList<string> problems) = SolutionLaunch.Read(solution);
+        (IReadOnlyList<SolutionLaunchProfile> read, IReadOnlyList<Words> problems) = SolutionLaunch.Read(solution);
         HashSet<string> names = new(taken, StringComparer.OrdinalIgnoreCase);
         List<RunConfiguration> profiles = [];
         foreach (SolutionLaunchProfile profile in read)
@@ -176,9 +176,9 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>The folder's runs of several parts as configurations, each named as its file names it unless another
     /// configuration is (<paramref name="taken"/>), which its file's name for it stays; with why the file does not read.</summary>
-    private static (IReadOnlyList<RunConfiguration> Runs, string? Problem) ReadRuns(string folder, IEnumerable<string> taken)
+    private static (IReadOnlyList<RunConfiguration> Runs, Words? Problem) ReadRuns(string folder, IEnumerable<string> taken)
     {
-        (IReadOnlyList<RunsFileRun> read, string? problem) = RunsFile.Read(folder);
+        (IReadOnlyList<RunsFileRun> read, Words? problem) = RunsFile.Read(folder);
         HashSet<string> names = new(taken, StringComparer.OrdinalIgnoreCase);
         List<RunConfiguration> runs = [];
         foreach (RunsFileRun run in read)

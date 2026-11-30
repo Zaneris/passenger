@@ -87,7 +87,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
 
     public RunConfigurationsDialog(IReadOnlyList<RunConfiguration> generated, IReadOnlyList<RunConfiguration> own,
         IReadOnlyList<ProjectModel> projects, string? chosen, Action<IReadOnlyList<RunConfiguration>, IReadOnlyList<RunConfiguration>, string?> apply,
-        Func<string, bool>? isRunning = null, IReadOnlyList<RunConfiguration>? profiles = null, string? solution = null, IReadOnlyList<string>? unread = null,
+        Func<string, bool>? isRunning = null, IReadOnlyList<RunConfiguration>? profiles = null, string? solution = null, IReadOnlyList<Words>? unread = null,
         IReadOnlyList<BuildConfiguration>? buildConfigurations = null, BuildConfiguration? folderBuild = null)
     {
         FormRows.Scope(this);
@@ -256,7 +256,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         applyButton.Click += (_, _) => IdeErrors.Observe(ApplyAsync());
         problem.Classes.Add(StyleClasses.Error);
         // A file of launch profiles that does not read lists none of its own, and is never written over.
-        Say(unread is { Count: > 0 } ? Words.Verbatim(string.Join(" ", unread)) : null);
+        Say(unread is { Count: > 0 } ? unread.Aggregate(Clauses.Apart) : null);
 
         StackPanel tools = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Normal, Gaps.Small), Children = { AddButton, RemoveButton, CopyButton } };
         DockPanel left = new() { Width = 270 };

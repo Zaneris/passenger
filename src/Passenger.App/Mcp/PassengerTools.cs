@@ -4575,7 +4575,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     : built.Key,
             MultiProject = session.Configurations.Several.Count > 0 || session.Configurations.ProfileProblems.Count > 0
                 ? [.. session.Configurations.Several.Select(p => $"{p.Name}: {string.Join(", ", p.Starts.Select(session.Configurations.Said))}"),
-                    .. session.Configurations.ProfileProblems]
+                    .. session.Configurations.ProfileProblems.Select(p => p.English)]
                 : null,
         };
 

@@ -25,4 +25,8 @@
 {then}</value>
     <comment>Two things said one under the other, each its own sentence: a project's kind over why it runs only on Windows, in its tip.</comment>
   </data>
+  <data name="Apart" xml:space="preserve">
+    <value>{first} {then}</value>
+    <comment>Two things said one after the other, apart by a space alone: why each of a folder's files of launch profiles and runs does not read, each its own clause.</comment>
+  </data>
 </root>

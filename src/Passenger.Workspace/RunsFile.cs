@@ -125,33 +125,37 @@ public static class RunsFile
     public static bool IsFile(ReadOnlySpan<char> path) => Path.GetFileName(path).Equals(FileName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A folder's runs as its file holds them, with why where it cannot be read; none for no file. On any thread.</summary>
-    public static (IReadOnlyList<RunsFileRun> Runs, string? Problem) Read(string folder) =>
+    public static (IReadOnlyList<RunsFileRun> Runs, Words? Problem) Read(string folder) =>
         Files.Read(PathIn(folder), ReadFile) is { } read ? (read.Runs, read.Problem) : ([], null);
 
     /// <summary>The file's runs and why it does not read, kept by its stamp, so a read again reads only a file changed since.</summary>
-    private sealed record FileRead(IReadOnlyList<RunsFileRun> Runs, string? Problem);
+    private sealed record FileRead(IReadOnlyList<RunsFileRun> Runs, Words? Problem);
 
     private static readonly FileMemo<FileRead> Files = new();
 
     private static FileRead ReadFile(string file)
     {
-        string text;
+        string? text;
         try
         {
-            text = FileText.Load(file)?.Text ?? throw new IOException("it is not a text file");
+            text = FileText.Load(file)?.Text;
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            return new FileRead([], $"{FileName} could not be read: {unread.Message}");
+            return new FileRead([], RunFileWords.FileUnread(FileName, unread.Message));
         }
-        (IReadOnlyList<RunsFileRun> runs, string? problem) = Parse(text, Path.GetDirectoryName(file)!);
+        if (text is null)
+        {
+            return new FileRead([], RunFileWords.FileNotText(FileName));
+        }
+        (IReadOnlyList<RunsFileRun> runs, Words? problem) = Parse(text, Path.GetDirectoryName(file)!);
         return new FileRead(runs, problem);
     }
 
     /// <summary>The runs a file's text holds, their paths read from the <paramref name="folder"/>; none with why for a text
     /// that is no object of runs, or of a later format. A run without a name, or a run's item that is no object, is passed
     /// over; a part this Passenger cannot read, one that is no object too, keeps its run, which says why it cannot start.</summary>
-    public static (IReadOnlyList<RunsFileRun> Runs, string? Problem) Parse(string text, string folder)
+    public static (IReadOnlyList<RunsFileRun> Runs, Words? Problem) Parse(string text, string folder)
     {
         try
         {
@@ -159,11 +163,11 @@ public static class RunsFile
             JsonElement root = read.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return ([], $"{FileName} does not hold an object of runs");
+                return ([], RunFileWords.NoRunsObject(FileName));
             }
             if (JsonMembers.Number(root, FormatKey) is > Format)
             {
-                return ([], $"{FileName} is of a later format than this Passenger reads");
+                return ([], RunFileWords.LaterRunsFormat(FileName));
             }
             List<RunsFileRun> runs = [];
             IReadOnlyList<JsonElement> items = JsonMembers.Items(root, RunsKey);
@@ -181,7 +185,7 @@ public static class RunsFile
         }
         catch (JsonException unreadable)
         {
-            return ([], $"{FileName} does not read as JSON: {unreadable.Message}");
+            return ([], RunFileWords.FileNotJson(FileName, unreadable.Message));
         }
     }
 
@@ -332,7 +336,7 @@ public static class RunsFile
     /// from the <paramref name="folder"/>: a run read unchanged kept, one changed written in its place, one gone taken out,
     /// one new put last; written anew, as the format's first file, where there is none. Null with why for a text that is no
     /// object of runs, left for the person to mend.</summary>
-    public static (string? Text, string? Problem) Written(string? text, IReadOnlyList<RunsFileRun> runs, string folder)
+    public static (string? Text, Words? Problem) Written(string? text, IReadOnlyList<RunsFileRun> runs, string folder)
     {
         List<JsonObject> values = [.. runs.Select(r => ValueOf(r, folder))];
         if (text is null || text.Trim('﻿').Trim().Length == 0)
@@ -341,7 +345,7 @@ public static class RunsFile
             return (JsonText.Laid(made) + "\n", null);
         }
         (string? written, string? problem) = JsonText.ItemsInPlace(text, [RunsKey], [.. runs.Select((r, i) => (r.Read is not null ? r.Index : -1, values[i]))], IsRun, Holds);
-        return problem is null ? (written, null) : (null, $"{FileName} {problem}");
+        return problem is null ? (written, null) : (null, RunFileWords.FileSays(FileName, problem));
     }
 
     /// <summary>A folder's file of runs following files and folders moved or renamed, as a save writes it: each path a part

@@ -10,6 +10,9 @@ namespace Passenger.UnitTests.Workspace;
 /// a file that does not read is never written over.</summary>
 public sealed class SolutionLaunchTests : IDisposable
 {
+    /// <summary>The name a file of profiles' problems say it by.</summary>
+    private const string Named = "Shop.slnLaunch";
+
     private readonly string root = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
 
     public void Dispose() => Directory.Delete(root, recursive: true);
@@ -48,7 +51,7 @@ public sealed class SolutionLaunchTests : IDisposable
 
     private void Each_project_is_read_from_the_solutions_folder_with_its_action_and_launch_profile()
     {
-        (IReadOnlyList<SolutionLaunchProfile> profiles, string? problem) = SolutionLaunch.Parse(TwoProfiles, root, shared: true);
+        (IReadOnlyList<SolutionLaunchProfile> profiles, Words? problem) = SolutionLaunch.Parse(TwoProfiles, root, shared: true, Named);
         Assert.Null(problem);
         Assert.Equal(["Both", "Api alone"], profiles.Select(p => p.Name));
         SolutionLaunchProfile both = profiles[0];
@@ -63,7 +66,7 @@ public sealed class SolutionLaunchTests : IDisposable
     {
         const string Early = "// written by hand\n[\n  { \"Name\": \"Early\", \"Projects\": [\n    { \"Name\": \"Api\\\\Api.csproj\", \"Action\": \"startwithoutdebugging\", \"DebugTarget\": \"\" },\n"
             + "    { \"Path\": \"Tool\\\\Tool.csproj\", \"Action\": \"Profile\" },\n  ], },\n  { \"Projects\": [] },\n  42,\n]";
-        (IReadOnlyList<SolutionLaunchProfile> profiles, string? problem) = SolutionLaunch.Parse(Early, root, shared: false);
+        (IReadOnlyList<SolutionLaunchProfile> profiles, Words? problem) = SolutionLaunch.Parse(Early, root, shared: false, Named);
         Assert.Null(problem);
         SolutionLaunchProfile early = Assert.Single(profiles);
         Assert.False(early.Shared);
@@ -74,10 +77,10 @@ public sealed class SolutionLaunchTests : IDisposable
 
     private void A_file_that_is_no_list_of_profiles_says_why_and_is_never_written_over(string text)
     {
-        (IReadOnlyList<SolutionLaunchProfile> profiles, string? problem) = SolutionLaunch.Parse(text, root, shared: true);
+        (IReadOnlyList<SolutionLaunchProfile> profiles, Words? problem) = SolutionLaunch.Parse(text, root, shared: true, Named);
         Assert.Empty(profiles);
         Assert.NotNull(problem);
-        (string? written, string? refused) = SolutionLaunch.Written(text, [new SolutionLaunchProfile("New", [], true)], root);
+        (string? written, Words? refused) = SolutionLaunch.Written(text, [new SolutionLaunchProfile("New", [], true)], root, Named);
         Assert.True(written is null && refused is not null, $"A file that does not read was written over as {written}, losing what the person wrote in it");
     }
 
@@ -94,23 +97,23 @@ public sealed class SolutionLaunchTests : IDisposable
 
     private void Profiles_written_back_unchanged_keep_every_character()
     {
-        (IReadOnlyList<SolutionLaunchProfile> profiles, _) = SolutionLaunch.Parse(TwoProfiles, root, shared: true);
-        Assert.Equal(TwoProfiles, SolutionLaunch.Written(TwoProfiles, profiles, root).Text);
+        (IReadOnlyList<SolutionLaunchProfile> profiles, _) = SolutionLaunch.Parse(TwoProfiles, root, shared: true, Named);
+        Assert.Equal(TwoProfiles, SolutionLaunch.Written(TwoProfiles, profiles, root, Named).Text);
         string crlf = "// kept\r\n" + TwoProfiles.Replace("\n", "\r\n", StringComparison.Ordinal);
-        (IReadOnlyList<SolutionLaunchProfile> again, _) = SolutionLaunch.Parse(crlf, root, shared: true);
-        Assert.Equal(crlf, SolutionLaunch.Written(crlf, again, root).Text);
+        (IReadOnlyList<SolutionLaunchProfile> again, _) = SolutionLaunch.Parse(crlf, root, shared: true, Named);
+        Assert.Equal(crlf, SolutionLaunch.Written(crlf, again, root, Named).Text);
     }
 
     private void A_changed_profile_is_written_in_its_place_keeping_what_Passenger_does_not_model_and_the_others_as_they_were()
     {
-        (IReadOnlyList<SolutionLaunchProfile> profiles, _) = SolutionLaunch.Parse(TwoProfiles, root, shared: true);
+        (IReadOnlyList<SolutionLaunchProfile> profiles, _) = SolutionLaunch.Parse(TwoProfiles, root, shared: true, Named);
         SolutionLaunchProfile alone = profiles[1];
         SolutionLaunchProfile changed = alone with
         {
             Name = "Api only",
             Projects = [alone.Projects[0] with { Action = ProjectLaunchAction.StartWithoutDebugging, DebugTarget = "https" }],
         };
-        string? text = SolutionLaunch.Written(TwoProfiles, [profiles[0], changed], root).Text;
+        string? text = SolutionLaunch.Written(TwoProfiles, [profiles[0], changed], root, Named).Text;
         string expected = TwoProfiles.Replace("\"Name\": \"Api alone\"", "\"Name\": \"Api only\"", StringComparison.Ordinal)
             .Replace("\"Action\": \"Start\",\n        \"Extra\": 7", "\"Action\": \"StartWithoutDebugging\",\n        \"Extra\": 7,\n        \"DebugTarget\": \"https\"", StringComparison.Ordinal);
         Assert.Equal(expected, text);
@@ -118,14 +121,14 @@ public sealed class SolutionLaunchTests : IDisposable
 
     private void A_new_profile_goes_after_the_last_laid_out_as_Visual_Studio_writes_one_and_a_removed_one_goes_with_its_lines()
     {
-        (IReadOnlyList<SolutionLaunchProfile> profiles, _) = SolutionLaunch.Parse(TwoProfiles, root, shared: true);
+        (IReadOnlyList<SolutionLaunchProfile> profiles, _) = SolutionLaunch.Parse(TwoProfiles, root, shared: true, Named);
         SolutionLaunchProfile added = new("Worker", [new SolutionLaunchProject(At("Worker", "Worker.csproj"), ProjectLaunchAction.Start, null)], true);
-        string? text = SolutionLaunch.Written(TwoProfiles, [profiles[1], added], root).Text;
+        string? text = SolutionLaunch.Written(TwoProfiles, [profiles[1], added], root, Named).Text;
         string expected = "[\n  {\n    \"Name\": \"Api alone\",\n    \"Projects\": [\n      {\n        \"Path\": \"src\\\\Api\\\\Api.csproj\",\n"
             + "        \"Action\": \"Start\",\n        \"Extra\": 7\n      }\n    ]\n  },\n  {\n    \"Name\": \"Worker\",\n    \"Projects\": [\n      {\n"
             + "        \"Path\": \"Worker\\\\Worker.csproj\",\n        \"Action\": \"Start\"\n      }\n    ]\n  }\n]";
         Assert.Equal(expected, text);
-        (IReadOnlyList<SolutionLaunchProfile> reread, _) = SolutionLaunch.Parse(text!, root, shared: true);
+        (IReadOnlyList<SolutionLaunchProfile> reread, _) = SolutionLaunch.Parse(text!, root, shared: true, Named);
         Assert.True(reread.Select(p => p.Name).SequenceEqual(["Api alone", "Worker"]) && reread[1].Projects[0].Project == At("Worker", "Worker.csproj"),
             "What was written does not read back as the profiles written");
     }
@@ -138,10 +141,10 @@ public sealed class SolutionLaunchTests : IDisposable
         ], true);
         string expected = "[\n  {\n    \"Name\": \"Up\",\n    \"Projects\": [\n      {\n        \"Path\": \"src\\\\Api\\\\Api.csproj\",\n        \"Action\": \"Start\",\n"
             + "        \"DebugTarget\": \"http\"\n      },\n      {\n        \"Path\": \"..\\\\Shared\\\\Tool.csproj\",\n        \"Action\": \"None\"\n      }\n    ]\n  }\n]";
-        Assert.Equal(expected, SolutionLaunch.Written(null, [made], root).Text);
+        Assert.Equal(expected, SolutionLaunch.Written(null, [made], root, Named).Text);
 
         const string WithNote = "[\n  { \"Note\": \"kept\" },\n  {\n    \"Name\": \"Gone\",\n    \"Projects\": []\n  }\n]";
-        Assert.Equal("[\n  { \"Note\": \"kept\" }\n]", SolutionLaunch.Written(WithNote, [], root).Text);
+        Assert.Equal("[\n  { \"Note\": \"kept\" }\n]", SolutionLaunch.Written(WithNote, [], root, Named).Text);
     }
 
     private void A_profile_moved_from_the_persons_file_to_the_teams_keeps_its_members_and_both_files_are_read_beside_the_solution()
@@ -149,13 +152,13 @@ public sealed class SolutionLaunchTests : IDisposable
         string solution = Path.Combine(root, "Shop.slnx");
         File.WriteAllText(SolutionLaunch.SharedFile(solution), TwoProfiles);
         File.WriteAllText(SolutionLaunch.UserFile(solution), "[ { \"Name\": \"Mine\", \"Projects\": [ { \"Path\": \"Worker\\\\Worker.csproj\", \"Action\": \"Start\", \"Own\": true } ] } ]");
-        (IReadOnlyList<SolutionLaunchProfile> profiles, IReadOnlyList<string> problems) = SolutionLaunch.Read(solution);
+        (IReadOnlyList<SolutionLaunchProfile> profiles, IReadOnlyList<Words> problems) = SolutionLaunch.Read(solution);
         Assert.Empty(problems);
         Assert.Equal(["Both", "Api alone", "Mine"], profiles.Select(p => p.Name));
         Assert.Equal([true, true, false], profiles.Select(p => p.Shared));
 
         SolutionLaunchProfile moved = profiles[2] with { Shared = true, Index = -1 };
-        string? text = SolutionLaunch.Written(TwoProfiles, [profiles[0], profiles[1], moved], root).Text;
+        string? text = SolutionLaunch.Written(TwoProfiles, [profiles[0], profiles[1], moved], root, Named).Text;
         Assert.True(text is not null && text.StartsWith(TwoProfiles[..^2], StringComparison.Ordinal) && text.Contains("\"Own\": true", StringComparison.Ordinal),
             $"The profile moved to the team's file lost what it held or changed the others: {text}");
     }
@@ -194,7 +197,7 @@ public sealed class SolutionLaunchTests : IDisposable
     {
         Assert.True(RunsFile.PathIn(root) == Path.Combine(root, "passenger-runs.json") && RunsFile.IsFile(RunsFile.PathIn(root)),
             "A folder's runs are not looked for in passenger-runs.json at its top, so the team's are never found");
-        (IReadOnlyList<RunsFileRun> runs, string? problem) = RunsFile.Parse(Runs, root);
+        (IReadOnlyList<RunsFileRun> runs, Words? problem) = RunsFile.Parse(Runs, root);
         Assert.Null(problem);
         Assert.Equal(["Web", "Odd"], runs.Select(r => r.Name));
         IReadOnlyList<RunPart> web = runs[0].Parts;
@@ -218,7 +221,7 @@ public sealed class SolutionLaunchTests : IDisposable
             "A Compose part's files, services or readiness are not read as written, so the run brings up what its file does not say");
         Assert.True(stack[1] is { Kind: RunPartKind.Compose, Unread: not null } && stack[2].Unread is not null,
             "A Compose part waiting other than for its services, or another part waiting for health, is not said to be one Passenger cannot start");
-        (IReadOnlyList<RunsFileRun> later, string? refused) = RunsFile.Parse("{ \"passengerRuns\": 2, \"runs\": [] }", root);
+        (IReadOnlyList<RunsFileRun> later, Words? refused) = RunsFile.Parse("{ \"passengerRuns\": 2, \"runs\": [] }", root);
         Assert.True(later.Count == 0 && refused is not null, "A file of a later format is read as this one");
         Assert.True(RunsFile.Parse("{ \"runs\": [", root).Problem is not null && RunsFile.Written("[ 1 ]", [], root).Problem is not null,
             "A file that does not read as runs is not said to, or is written over");
