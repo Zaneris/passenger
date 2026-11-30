@@ -369,7 +369,7 @@
       </trans-unit>
       <trans-unit id="Profile">
         <source>Profile</source>
-        <target state="new">Profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइल</target>
         <note>The Profile Aspire Service dialog's button.</note>
       </trans-unit>
       <trans-unit id="ChooseRunningService">
@@ -424,7 +424,7 @@
       </trans-unit>
       <trans-unit id="ResourcesName">
         <source>Aspire resources</source>
-        <target state="new">Aspire resources</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire संसाधन</target>
         <note>The accessible name of the Aspire window's list of resources.</note>
       </trans-unit>
       <trans-unit id="ChooseAppHost">
@@ -554,7 +554,7 @@
       </trans-unit>
       <trans-unit id="DetailsValue">
         <source>Value</source>
-        <target state="new">Value</target>
+        <target state="translated" state-qualifier="leveraged-mt">मान</target>
         <note>A row of a parameter's Details tab: its value.</note>
       </trans-unit>
       <trans-unit id="DetailsSource">
@@ -564,7 +564,7 @@
       </trans-unit>
       <trans-unit id="DetailsStarted">
         <source>Started</source>
-        <target state="new">Started</target>
+        <target state="translated" state-qualifier="leveraged-mt">शुरू हुआ</target>
         <note>A row of a resource's Details tab: when it started.</note>
       </trans-unit>
       <trans-unit id="DetailsStopped">
@@ -574,7 +574,7 @@
       </trans-unit>
       <trans-unit id="DetailsResource">
         <source>Resource</source>
-        <target state="new">Resource</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन</target>
         <note>A resource's Details tab's heading over its type, state and source.</note>
       </trans-unit>
       <trans-unit id="DetailsUrls">
