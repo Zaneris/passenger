@@ -1405,7 +1405,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
         count.Classes.Add(StyleClasses.Muted);
         Button resolve = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = ToolWindowWords.Resolve, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         resolve.Click += (_, _) => ResolveRequested?.Invoke(this, EventArgs.Empty);
-        StackPanel branchLine = new() { Orientation = Orientation.Horizontal, Children = { folderIcon, branchName, count, resolve } };
+        ShrinkingRow.SetKeepsWidth(count, true);
+        ShrinkingRow.SetKeepsWidth(resolve, true);
+        ShrinkingRow branchLine = new() { Children = { folderIcon, branchName, count, resolve } };
         ChangedFileRow shown = new() { Line = { Margin = default } };
         Panel content = new() { Children = { branchLine, shown.Line } };
         DockPanel.SetDock(toggle, Dock.Left);

@@ -587,8 +587,9 @@ public sealed class TestsView : DockPanel
 
     /// <summary>A row of the tree for whichever node the list gives its container, handed another as the list scrolls: it
     /// follows its node's changes only while it is shown, and lets go of them when the list takes it away or gives it
-    /// another node.</summary>
-    private sealed class TestRow : StackPanel
+    /// another node. Narrowed, an earlier run's words give way first, then the name, each ending in an ellipsis with its
+    /// whole words in its tip, the count and how long it took kept whole.</summary>
+    private sealed class TestRow : Decorator
     {
         private readonly RowExpander chevron;
         private readonly RowIcon state;
@@ -601,7 +602,6 @@ public sealed class TestsView : DockPanel
 
         public TestRow(TestTree model)
         {
-            Orientation = Orientation.Horizontal;
             Height = ListRow.Height;
             chevron = RowExpander.Of<TestNode>(model.Toggle);
             state = new RowIcon { VerticalAlignment = VerticalAlignment.Center };
@@ -612,12 +612,9 @@ public sealed class TestsView : DockPanel
             duration.Classes.Add(StyleClasses.Muted);
             earlier = new TextBlock { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0, 0, 0) };
             earlier.Classes.Add(StyleClasses.Muted);
-            Children.Add(chevron);
-            Children.Add(state);
-            Children.Add(label);
-            Children.Add(count);
-            Children.Add(duration);
-            Children.Add(earlier);
+            ShrinkingRow.SetKeepsWidth(count, true);
+            ShrinkingRow.SetKeepsWidth(duration, true);
+            Child = new ShrinkingRow { Children = { chevron, state, label, count, duration, earlier } };
         }
 
         protected override void OnDataContextChanged(EventArgs e)
