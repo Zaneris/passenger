@@ -4,87 +4,87 @@
     <body>
       <trans-unit id="CdataNotClosed">
         <source>CDATA section is not closed</source>
-        <target state="new">CDATA section is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">CDATA सेक्शन बंद नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt;![CDATA[ section never closed; CDATA is XML's name.</note>
       </trans-unit>
       <trans-unit id="ElementNotClosed">
         <source>Element ''{name}'' is not closed</source>
-        <target state="new">Element ''{name}'' is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">एलिमेंट “{name}” बंद नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the element's name.</note>
       </trans-unit>
       <trans-unit id="TextOutsideRoot">
         <source>Text is outside the root element</source>
-        <target state="new">Text is outside the root element</target>
+        <target state="translated" state-qualifier="leveraged-mt">टेक्स्ट रूट एलिमेंट से बाहर है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; text after or before the file's one root element.</note>
       </trans-unit>
       <trans-unit id="CommentNotClosed">
         <source>Comment is not closed</source>
-        <target state="new">Comment is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">टिप्पणी बंद नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt;!-- comment never closed.</note>
       </trans-unit>
       <trans-unit id="NameMissing">
         <source>An element's name is missing</source>
-        <target state="new">An element's name is missing</target>
+        <target state="translated" state-qualifier="leveraged-mt">एलिमेंट का नाम नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt; with no name after it.</note>
       </trans-unit>
       <trans-unit id="OneRoot">
         <source>A XAML file has one root element</source>
-        <target state="new">A XAML file has one root element</target>
+        <target state="translated" state-qualifier="leveraged-mt">XAML फ़ाइल में एक ही रूट एलिमेंट होता है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; a second element at the top level.</note>
       </trans-unit>
       <trans-unit id="StartTagNotClosed">
         <source>The start tag of ''{name}'' is not closed</source>
-        <target state="new">The start tag of ''{name}'' is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” का स्टार्ट टैग बंद नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the element's name.</note>
       </trans-unit>
       <trans-unit id="Unexpected">
         <source>Unexpected ''{character}'' in the tag of ''{name}''</source>
-        <target state="new">Unexpected ''{character}'' in the tag of ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” के टैग में अनपेक्षित “{character}”</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; {character} the character, {name} the element's name.</note>
       </trans-unit>
       <trans-unit id="NoClosingQuote">
         <source>The value of ''{name}'' has no closing quote</source>
-        <target state="new">The value of ''{name}'' has no closing quote</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” के मान का बंद होने वाला उद्धरण चिह्न नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the attribute's name.</note>
       </trans-unit>
       <trans-unit id="NotInQuotes">
         <source>The value of ''{name}'' must be in quotes</source>
-        <target state="new">The value of ''{name}'' must be in quotes</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” का मान उद्धरण चिह्नों में होना चाहिए</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the attribute's name.</note>
       </trans-unit>
       <trans-unit id="NoValue">
         <source>''{name}'' has no value</source>
-        <target state="new">''{name}'' has no value</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” का कोई मान नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; an attribute with no ="…"; {name} its name.</note>
       </trans-unit>
       <trans-unit id="SetTwice">
         <source>''{name}'' is set twice</source>
-        <target state="new">''{name}'' is set twice</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” दो बार सेट है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; an attribute given twice on one element; {name} its name.</note>
       </trans-unit>
       <trans-unit id="EndTagUnmatched">
         <source>End tag ''{name}'' has no start tag</source>
-        <target state="new">End tag ''{name}'' has no start tag</target>
+        <target state="translated" state-qualifier="leveraged-mt">एंड टैग “{name}” का कोई स्टार्ट टैग नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the end tag's name.</note>
       </trans-unit>
       <trans-unit id="EndTagNameMissing">
         <source>An end tag's name is missing</source>
-        <target state="new">An end tag's name is missing</target>
+        <target state="translated" state-qualifier="leveraged-mt">एंड टैग का नाम नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; a &lt;/ with no name after it.</note>
       </trans-unit>
       <trans-unit id="EndTagNotClosed">
         <source>The end tag of ''{name}'' is not closed</source>
-        <target state="new">The end tag of ''{name}'' is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” का एंड टैग बंद नहीं है</target>
         <note>A XAML file's markup problem, marked in the editor and listed in Problems; {name} the element's name.</note>
       </trans-unit>
       <trans-unit id="TooDeep">
         <source>Passenger read no deeper than this, so the rest of the file is unread and unmarked.</source>
-        <target state="new">Passenger read no deeper than this, so the rest of the file is unread and unmarked.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ने इससे गहरा नहीं पढ़ा, इसलिए फ़ाइल का बाकी हिस्सा बिना पढ़ा और बिना चिह्नित है।</target>
         <note>A note in a XAML file nested too deeply, where reading stopped.</note>
       </trans-unit>
       <trans-unit id="CheckedInPart">
         <source>Passenger ran out of room to read a file nested this deeply, so only its markup is marked.</source>
-        <target state="new">Passenger ran out of room to read a file nested this deeply, so only its markup is marked.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इतनी गहरी नेस्टेड फ़ाइल पढ़ने के लिए Passenger के पास जगह नहीं बची, इसलिए केवल इसका मार्कअप चिह्नित है।</target>
         <note>A note in a XAML file nested so deeply that only its markup was checked.</note>
       </trans-unit>
     </body>
