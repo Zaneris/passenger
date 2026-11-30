@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -25,6 +26,13 @@ public sealed partial class LanguageServerProjectsTests
         window.OpenFile(program);
         WaitForAbsent(window, program);
         ExplorerNode root = Assert.IsType<ExplorerNode>(window.ExplorerView.Tree.Root);
+        // Before any report the window names the action that fills it.
+        window.ShowToolWindow(ToolWindowIds.CodeMetrics);
+        Ui.Settle();
+        string[] said = [.. window.DockHost[ToolWindowIds.CodeMetrics].Content.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.Classes.Contains(StyleClasses.EmptyText)).Select(t => t.Text ?? string.Empty)];
+        Assert.True(said is [{ } empty] && empty.StartsWith("Calculate Code Metrics", StringComparison.Ordinal) && empty.Contains(" lists here how large", StringComparison.Ordinal),
+            $"The Code Metrics window before any report says [{string.Join(" | ", said)}], where it names Calculate Code Metrics and what it lists");
         StopMetrics(window);
 
         Hearing heard = ActionWork.Hear();
@@ -80,7 +88,7 @@ public sealed partial class LanguageServerProjectsTests
 
         window.SetUnloaded(Path.Combine(folder, "Lib", "Lib.csproj"), true);
         Ui.ChooseFromRowMenu(window, root, "Tools", "Calculate Code Metrics");
-        Ui.WaitFor(() => view.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Partial results. Skipped: Lib."),
+        Ui.WaitFor(() => view.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Every project measured but Lib"),
             "the solution report to name its unloaded project");
         Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName));
         Assert.Equal(app[6..], MetricValues(view, "Solution summary", 0)[6..]);
@@ -101,7 +109,7 @@ public sealed partial class LanguageServerProjectsTests
             Assert.StartsWith("Calculating code metrics for ", work.Stage.English, StringComparison.Ordinal);
             Ui.Click(window.FindControl<Button>("StopButton")!, settle: false);
             Ui.Await(heard.DoneAsync(default), "Stop to finish the metrics action");
-            Assert.Equal((true, "Calculate Code Metrics stopped."), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
+            Assert.Equal((true, "Calculate Code Metrics stopped"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
             Assert.Null(window.Actions.Work.Of(AppActions.CalculateCodeMetrics));
         }
         finally
@@ -137,6 +145,28 @@ public sealed partial class LanguageServerProjectsTests
         Ui.Click(ToolPaneButton(view, AppActions.CollapseAll));
         Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName));
         Assert.DoesNotContain(list.Items.OfType<ITreeRow>(), row => row.IsExpanded);
+
+        // The filter leaves the rows named with its words and those holding them, opened; words fitting none say so.
+        TextBox filter = Assert.Single(view.GetVisualDescendants().OfType<TextBox>(), box => box.Classes.Contains(StyleClasses.Search));
+        Ui.Click(filter);
+        window.KeyTextInput("Format");
+        Ui.Settle();
+        Assert.Equal(["App", "App", "Reporter", "Format(bool)"], MetricRows(view).Select(RowName));
+        window.KeyTextInput("ted");
+        Ui.Settle();
+        Assert.True(!list.IsVisible && view.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == "No project, namespace, type or member measured fits the filter"),
+            $"A filter fitting no row leaves [{string.Join(", ", MetricRows(view).Select(RowName))}] listed, where the window says nothing fits");
+        filter.Text = string.Empty;
+        Ui.Settle();
+        string[] cleared = [.. MetricRows(view).Select(RowName)];
+        Assert.True(cleared is ["Solution summary", "App", "App", "Reporter", ..] && cleared.Contains("Format(bool)"),
+            $"The filter emptied lists [{string.Join(", ", cleared)}], where the summary comes back and the rows it opened stay open");
+        // The side bar calculates again, as the window has nothing chosen in the Explorer the whole solution's.
+        Hearing heard = ActionWork.Hear();
+        Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(button => button.Name == AppActions.CalculateCodeMetrics));
+        heard.Ran();
+        Ui.Await(heard.DoneAsync(default), "the side bar's Calculate Code Metrics to finish");
+        Assert.Equal((false, "Every project measured but Lib"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
 
         Ui.Click(MetricRow(view, "Solution summary", 0).GetVisualAncestors().OfType<ListBoxItem>().First());
         list.RaiseEvent(new ContextRequestedEventArgs());

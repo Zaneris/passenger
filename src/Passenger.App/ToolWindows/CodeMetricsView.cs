@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -10,6 +11,10 @@ using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.ToolWindows;
 
+/// <summary>The Code Metrics window: each project's, namespace's, type's and member's metrics as the language server measured
+/// them, the solution's summed up first, sorted by any column; a row with a place of its own gone to by Enter or a
+/// double-click. Its side bar calculates them again, its filter narrows the rows to those whose name holds every word typed
+/// (and what holds them), and before any report its words name the action that fills it.</summary>
 internal sealed class CodeMetricsView : Panel
 {
     private const double NameWidth = 240;
@@ -30,6 +35,7 @@ internal sealed class CodeMetricsView : Panel
     private readonly TextBlock scopeName = new() { Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
     private readonly EmptyState placeholder = new();
+    private readonly TextBox filter = SearchBox.Finding(CodeMetricsWords.FilterMetrics);
     private readonly ColumnTitles titles;
     private readonly TreeRows<Row> rows = [];
     private readonly TreeList list;
@@ -44,10 +50,22 @@ internal sealed class CodeMetricsView : Panel
         scopeName.Margin = new Thickness(0, 0, Gaps.Wide, 0);
         scopeName.MaxWidth = 240;
         scopeName.TextTrimming = TextTrimming.CharacterEllipsis;
-        Border context = ToolBars.Top(new DockPanel
+        TypedText.Hear(filter, Relist);
+        filter.KeyDown += (_, e) =>
         {
-            Margin = new Thickness(Gaps.Normal, 0),
-            Children = { scopeName, summary },
+            if (e.Key == Key.Down && list!.ItemCount > 0)
+            {
+                list.SelectedIndex = Math.Max(0, list.SelectedIndex);
+                ListKeys.Hold(list, chooseFirst: true);
+                e.Handled = true;
+            }
+        };
+        DockPanel named = new() { Children = { scopeName, summary } };
+        ToolFlow.SetFills(named, new ToolLayout.Fills(120));
+        Border context = ToolBars.Top(new ToolFlow
+        {
+            Margin = new Thickness(Gaps.Normal, Gaps.Hair, Gaps.Small, Gaps.Hair),
+            Children = { named, filter },
         });
         titles = ColumnTitles.OfNumbers([(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))])
             .Tips(column => column == 0 ? null : Metrics[column - 1].Tip).Sorting(Sort);
@@ -72,7 +90,11 @@ internal sealed class CodeMetricsView : Panel
             Content = new DockPanel { MinWidth = NameWidth + Metrics.Sum(metric => metric.Width), Children = { titles, list } },
         };
         results = new DockPanel { Children = { context, table } };
-        Children.AddRange([results, placeholder]);
+        DockPanel whole = new();
+        whole.Children.Add(ToolBars.Side(ToolButtons.Of(AppActions.CalculateCodeMetrics, IconKeys.Rerun, ActionTitles.CalculateCodeMetrics,
+            action => ActionRequested?.Invoke(this, action))));
+        whole.Children.Add(new Panel { Children = { results, placeholder } });
+        Children.Add(whole);
         Clear();
 
         bool Open(Row row)
@@ -86,9 +108,17 @@ internal sealed class CodeMetricsView : Panel
         }
     }
 
-    internal void Clear() => Say(CodeMetricsWords.Empty);
+    /// <summary>The side bar's button pressed: the app action it runs.</summary>
+    internal event EventHandler<string>? ActionRequested;
 
-    internal void Say(Words words)
+    /// <summary>No report: its words name the action that makes one, with its keys.</summary>
+    internal void Clear()
+    {
+        Say(null);
+        placeholder.SayWithKeys(keys => CodeMetricsWords.ListedHere(ActionTips.Named(ActionTitles.CalculateCodeMetrics, keys(AppActions.CalculateCodeMetrics))));
+    }
+
+    internal void Say(Words? words)
     {
         projects = [];
         totals = null;
@@ -126,12 +156,62 @@ internal sealed class CodeMetricsView : Panel
         Relist();
     }
 
+    /// <summary>The rows as they stand, sorted and filtered: with words typed, those whose name holds every one, and the rows
+    /// holding them, opened to show them; the solution's summary only while nothing narrows them.</summary>
     private void Relist()
     {
+        if (projects.Count == 0)
+        {
+            return;
+        }
         object? selected = list.SelectedItem;
-        IEnumerable<Row> shown = TreeRows<Row>.Shown(Ordered(projects), row => Ordered(row.Children));
-        rows.Show(totals is { } total ? [total, .. shown] : [.. shown]);
+        string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length > 0)
+        {
+            foreach (Row project in projects)
+            {
+                Open(project, words);
+            }
+        }
+        IEnumerable<Row> shown = TreeRows<Row>.Shown(Below(projects, words), row => Below(row.Children, words));
+        rows.Show(totals is { } total && words.Length == 0 ? [total, .. shown] : [.. shown]);
         list.SelectedItem = selected;
+        bool none = rows.Count == 0;
+        placeholder.Say(none ? CodeMetricsWords.NothingFits : null);
+        placeholder.IsVisible = none;
+        list.IsVisible = !none;
+    }
+
+    /// <summary>A level's rows in order, those the words leave (every row with none).</summary>
+    private IEnumerable<Row> Below(IEnumerable<Row> level, string[] words) => Ordered(words.Length == 0 ? level : level.Where(row => Fits(row, words)));
+
+    /// <summary>Whether a row's name holds every word, or a row under it does, as the measured tree is walked once for each
+    /// filter.</summary>
+    private static bool Fits(Row row, string[] words) => row.Fits ??= words.All(w => row.Name.Shown.Contains(w, StringComparison.OrdinalIgnoreCase))
+        || row.Children.Any(child => Fits(child, words));
+
+    /// <summary>Opens each row holding a row the words fit, so what they find shows, the fits read afresh for these words.</summary>
+    private static bool Open(Row row, string[] words)
+    {
+        Stack<Row> left = new([row]);
+        List<Row> all = [];
+        while (left.TryPop(out Row? at))
+        {
+            at.Fits = null;
+            all.Add(at);
+            foreach (Row below in at.Children)
+            {
+                left.Push(below);
+            }
+        }
+        foreach (Row each in all)
+        {
+            if (each.Expands && each.Children.Any(child => Fits(child, words)))
+            {
+                each.IsExpanded = true;
+            }
+        }
+        return Fits(row, words);
     }
 
     private IOrderedEnumerable<Row> Ordered(IEnumerable<Row> level)
@@ -173,7 +253,8 @@ internal sealed class CodeMetricsView : Panel
         row.IsExpanded = !row.IsExpanded;
         if (row.IsExpanded)
         {
-            rows.Open(row, TreeRows<Row>.Shown(Ordered(row.Children), child => Ordered(child.Children)));
+            string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            rows.Open(row, TreeRows<Row>.Shown(Below(row.Children, words), child => Below(child.Children, words)));
         }
         else
         {
@@ -227,6 +308,9 @@ internal sealed class CodeMetricsView : Panel
 
         /// <summary>The rows under it made so far: none until it is first opened.</summary>
         public IReadOnlyList<Row> Made => rows ?? [];
+
+        /// <summary>Whether the filter's words fit it or a row under it, as last read; null until read for the words typed.</summary>
+        public bool? Fits { get; set; }
         public bool IsExpanded { get => expanded; set => Set(ref expanded, value); }
     }
 }

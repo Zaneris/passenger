@@ -16,8 +16,12 @@ public partial class MainWindow
 
     private void AddCodeMetrics()
     {
-        Dock.Add(new ToolWindow(ToolWindowIds.CodeMetrics, ToolWindowTitles.CodeMetrics, IconKeys.DocumentText,
-            () => new CodeMetricsView(source => NavigateTo(source.Path, new LspPosition(source.At.Line, source.At.Character))), ToolAnchor.BottomLeft)
+        Dock.Add(new ToolWindow(ToolWindowIds.CodeMetrics, ToolWindowTitles.CodeMetrics, IconKeys.DocumentText, () =>
+        {
+            CodeMetricsView view = new(source => NavigateTo(source.Path, new LspPosition(source.At.Line, source.At.Character)));
+            view.ActionRequested += (_, action) => Request(action);
+            return view;
+        }, ToolAnchor.BottomLeft)
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowCodeMetrics,

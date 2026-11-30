@@ -96,16 +96,24 @@
     <value>The sum of code, comment-only, and blank lines in the included source files. The solution total counts a linked file once, even when several projects include it.</value>
     <comment>The tip of the Code Metrics window's Physical total column, saying what it counts.</comment>
   </data>
-  <data name="Empty" xml:space="preserve">
-    <value>Calculate code metrics from a project or solution.</value>
-    <comment>The Code Metrics window before any report: how to calculate one.</comment>
+  <data name="ListedHere" xml:space="preserve">
+    <value>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</value>
+    <comment>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</comment>
+  </data>
+  <data name="FilterMetrics" xml:space="preserve">
+    <value>Filter metrics</value>
+    <comment>The name of the Code Metrics window's search field, which narrows its rows to those whose name holds the words.</comment>
+  </data>
+  <data name="NothingFits" xml:space="preserve">
+    <value>No project, namespace, type or member measured fits the filter</value>
+    <comment>The Code Metrics window where its filter leaves no row.</comment>
   </data>
   <data name="NoProjects" xml:space="preserve">
-    <value>No C# projects were found for this report.</value>
+    <value>No C# project was found to measure</value>
     <comment>The Code Metrics window and the status bar when the solution has no C# project to measure.</comment>
   </data>
   <data name="Unavailable" xml:space="preserve">
-    <value>No metrics available. Skipped: {projects}.</value>
+    <value>No project was measured: {projects} could not be</value>
     <comment>The Code Metrics window and the status bar when every project asked was skipped; {projects} lists their names.</comment>
   </data>
   <data name="Analyzed" xml:space="preserve">
@@ -117,7 +125,7 @@
     <comment>The Code Metrics window's summary over a report of one project.</comment>
   </data>
   <data name="Partial" xml:space="preserve">
-    <value>Partial results. Skipped: {projects}.</value>
+    <value>Every project measured but {projects}</value>
     <comment>The Code Metrics window's summary and the status bar when some projects were skipped (unloaded or not C#); {projects} lists their names.</comment>
   </data>
   <data name="SolutionSummary" xml:space="preserve">
@@ -141,11 +149,11 @@
     <comment>Calculate Code Metrics' work as the window lists what the server measured.</comment>
   </data>
   <data name="Stopped" xml:space="preserve">
-    <value>Calculate Code Metrics stopped.</value>
+    <value>Calculate Code Metrics stopped</value>
     <comment>The Code Metrics window and the status bar as Calculate Code Metrics is stopped.</comment>
   </data>
   <data name="WorkspaceChanged" xml:space="preserve">
-    <value>Calculate Code Metrics ended because the workspace changed.</value>
+    <value>Calculate Code Metrics ended as the folder it measured was closed</value>
     <comment>What Calculate Code Metrics came to when the window opened another folder or closed while it worked.</comment>
   </data>
 </root>
