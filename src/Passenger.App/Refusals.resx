@@ -60,6 +60,10 @@
     <value>WinUI compiles its XAML into the app as code that names none of its lines, so no breakpoint in it can stop: set one in the C# it calls</value>
     <comment>A breakpoint in a debugged WinUI app's XAML file, which the debugger cannot bind.</comment>
   </data>
+  <data name="MauiXamlNotOnWindows" xml:space="preserve">
+    <value>XAML changes to {files} cannot reach {app} as it runs: a .NET MAUI app takes its XAML's edits on Android, an iOS simulator or Mac Catalyst, not on Windows, where it runs as a WinUI app</value>
+    <comment>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</comment>
+  </data>
   <data name="NoFormDesign" xml:space="preserve">
     <value>No form's design is shown: open a form's code or its .Designer.cs and show its design</value>
     <comment>A design's action asked for while no form's design has the keys, or the Toolbox while none is shown.</comment>

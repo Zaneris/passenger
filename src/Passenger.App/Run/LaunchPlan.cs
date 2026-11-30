@@ -101,6 +101,11 @@ public sealed partial record LaunchPlan
     /// device are given (<see cref="ProjectSession.WorkspaceOfAsync"/>); null for none.</summary>
     public WorkspaceModel? Workspace { get; init; }
 
+    /// <summary>Whether its project builds a .NET MAUI app (UseMaui), whatever platform its head runs on: its XAML is code its
+    /// build wrote, whether or not an inspector went in.</summary>
+    public bool BuildsMaui => Project is { } built && Workspace?.Projects.FirstOrDefault(p => PathNames.Same(p.Path, built))?.Property(MSBuildNames.UseMaui) is { } maui
+        && maui.Equals("true", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The file the build makes and the launch needs (the project's assembly), checked once the build is done.</summary>
     public string? Built { get; init; }
 

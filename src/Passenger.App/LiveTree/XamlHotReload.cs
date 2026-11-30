@@ -58,7 +58,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     public bool ThroughCode => app.Kind == LiveAppKind.Maui;
 
     /// <summary>Whether its build compiles its XAML into it, as a WinUI app's is: an edit reaches it only built and run again,
-    /// which its apply says.</summary>
+    /// which its apply says. A .NET MAUI app on Windows runs as a WinUI app, its XAML MAUI's, whose edits reach none there.</summary>
     private bool Compiled => app.Kind == LiveAppKind.WinUI;
 
     /// <summary>Whether a XAML file has been edited since the app last took it.</summary>
@@ -130,7 +130,8 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         if (Compiled)
         {
             files.ForEach(f => edited.Remove(f));
-            return new HotReloadOutcome(HotReloadResult.Failed, Refusals.XamlCompiledIntoApp(named, app.Name));
+            return new HotReloadOutcome(HotReloadResult.Failed,
+                app.Plan?.BuildsMaui == true ? Refusals.MauiXamlNotOnWindows(named, app.Name) : Refusals.XamlCompiledIntoApp(named, app.Name));
         }
         if (ThroughCode)
         {
