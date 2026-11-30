@@ -366,9 +366,10 @@ public sealed class DebugSession : IAsyncDisposable
         return this;
     }
 
-    public async Task<DebugSession> AttachAsync(int processId, bool justMyCode = true)
+    /// <summary>Attaches to a process, the user's code that named in <paramref name="own"/> (alone where <paramref name="ownAlone"/>).</summary>
+    public async Task<DebugSession> AttachAsync(int processId, bool justMyCode = true, IReadOnlyList<string>? own = null, bool ownAlone = false)
     {
-        await RequestAsync(DapCommands.Attach, new AttachArguments { ProcessId = processId, JustMyCode = justMyCode });
+        await RequestAsync(DapCommands.Attach, new AttachArguments { ProcessId = processId, JustMyCode = justMyCode, Own = own, OwnAlone = ownAlone ? true : null });
         return this;
     }
 
@@ -855,8 +856,9 @@ public static class Debuggees
 /// surfaces the first that failed, where the session's own call would have thrown it.</summary>
 public static class DebugSessionChain
 {
-    public static async Task<DebugSession> AttachAsync(this Task<DebugSession> chain, int processId, bool justMyCode = true) =>
-        await (await chain).AttachAsync(processId, justMyCode);
+    public static async Task<DebugSession> AttachAsync(this Task<DebugSession> chain, int processId, bool justMyCode = true, IReadOnlyList<string>? own = null,
+        bool ownAlone = false) =>
+        await (await chain).AttachAsync(processId, justMyCode, own, ownAlone);
 
     public static async Task<DebugSession> LaunchAsync(this Task<DebugSession> chain, string program, bool stopAtEntry, bool justMyCode,
         IReadOnlyList<string>? arguments = null, string console = "internalConsole", IReadOnlyDictionary<string, string>? environment = null,

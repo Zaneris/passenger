@@ -85,10 +85,24 @@ public partial class ManagedDebugger
     /// <summary>The folders whose source is the user's own (<see cref="Own"/>).</summary>
     private IReadOnlyList<string> _ownFolders = [];
 
+    /// <summary>Whether a module is the user's code only where its symbols name a file under <see cref="_ownFolders"/>.</summary>
+    private bool _ownAlone;
+
+    /// <summary>What the console says to do of the user's code compiled optimized before the debugger came, or null for the
+    /// debugger's own words.</summary>
+    private string? _optimizedAdvice;
+
     /// <summary>Takes the folders whose source the user writes for this session, before it launches or attaches: a module
     /// whose symbols name a file under one of them is the user's code however it was built, a Release build's compiled
-    /// unoptimized as it loads where the runtime still lets it be (<see cref="OwnUnoptimized"/>).</summary>
-    public void Own(IReadOnlyList<string> folders) => _ownFolders = [.. folders.Where(f => f.Length > 0)];
+    /// unoptimized as it loads where the runtime still lets it be (<see cref="OwnUnoptimized"/>). With <paramref name="alone"/>
+    /// no other module is, however it was built (a program that runs its own code unoptimized, as an engine's editor);
+    /// <paramref name="optimizedAdvice"/>, where given, says how to have the user's code compiled for debugging.</summary>
+    public void Own(IReadOnlyList<string> folders, bool alone = false, string? optimizedAdvice = null)
+    {
+        _ownFolders = [.. folders.Where(f => f.Length > 0)];
+        _ownAlone = alone && _ownFolders.Count > 0;
+        _optimizedAdvice = optimizedAdvice;
+    }
 
     private bool _stopAtEntry;
     private EntryBreakpoint? _entryBreakpoint;

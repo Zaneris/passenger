@@ -255,7 +255,7 @@ public partial class ManagedDebugger
         // Unoptimized code (Debug's, Edit and Continue's, the folder's own Release build's) is the user's; emitted or carried in, never.
         bool builtUnoptimized = Unoptimized(corModule);
         bool isUserCode = !emitted && !(AssemblyNameOf(metadataReader) is { } assembly && _carried.Contains(assembly))
-            && (builtUnoptimized || OwnUnoptimized(corModule, metadataReader, moduleName));
+            && (builtUnoptimized && (!_ownAlone || OwnSources(metadataReader)) || OwnUnoptimized(corModule, metadataReader, moduleName));
         if (_justMyCode && isUserCode && metadataReader.HasSymbols)
         {
             MarkUsersCode(corModule, metadataReader);
@@ -320,7 +320,7 @@ public partial class ManagedDebugger
     /// console.</summary>
     private bool OwnUnoptimized(ICorDebugModule module, ModuleMetadataReader reader, string moduleName)
     {
-        if (_ownFolders.Count == 0 || !reader.HasSymbols || !reader.GetSourceFiles().Any(file => _ownFolders.Any(folder => PathNames.IsUnder(file, folder))))
+        if (!OwnSources(reader))
         {
             return false;
         }
@@ -332,9 +332,13 @@ public partial class ManagedDebugger
         }
         _logger?.Invoke($"  {moduleName} is the folder's own, built optimized, and keeps the code compiled for it: 0x{set:X8}");
         OnConsole?.Invoke($"{moduleName} is built optimized (a Release build), and its code was compiled before the debugger could have it compiled for debugging: "
-            + "steps pass over it and some of its locals cannot be read. Debug the program from its start to step through it.\n");
+            + $"steps pass over it and some of its locals cannot be read. {_optimizedAdvice ?? "Debug the program from its start to step through it."}\n");
         return false;
     }
+
+    /// <summary>Whether a module's symbols name a source file under a folder the client named as the user's (<see cref="Own"/>).</summary>
+    private bool OwnSources(ModuleMetadataReader reader) =>
+        _ownFolders.Count > 0 && reader.HasSymbols && reader.GetSourceFiles().Any(file => _ownFolders.Any(folder => PathNames.IsUnder(file, folder)));
 
     /// <summary>A type loaded: one emitted into a module made as the program runs adds to that module's metadata, which is
     /// read again when next needed.</summary>

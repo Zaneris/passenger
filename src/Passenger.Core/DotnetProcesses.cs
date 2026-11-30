@@ -27,9 +27,17 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     /// <summary>Why no debugger can attach to it (its runtime's diagnostics turned off), or null when one can.</summary>
     public Words? WhyNot { get; init; }
 
-    /// <summary>What the program is to a person: the .dll the dotnet host runs ("Shop.Api" for "dotnet Shop.Api.dll"),
-    /// else the executable's name without its extension.</summary>
-    public string Program => IsHosted && Assembly is { } dll ? Named(dll) : Executable;
+    /// <summary>The executable's full path as the system gives it, or null where it gives none (a container's program,
+    /// another user's).</summary>
+    public string? ExecutablePath { get; init; }
+
+    /// <summary>What a person knows the program by where its host is known to name it otherwise than its executable does (a
+    /// Unity editor by its project), or null.</summary>
+    public string? Known { get; init; }
+
+    /// <summary>What the program is to a person: what it is <see cref="Known"/> by, the .dll the dotnet host runs ("Shop.Api"
+    /// for "dotnet Shop.Api.dll"), else the executable's name without its extension.</summary>
+    public string Program => Known ?? (IsHosted && Assembly is { } dll ? Named(dll) : Executable);
 
     /// <summary>The program's own assembly as its command line names it, a path or a name in its working folder: the .dll
     /// the dotnet host or Passenger's helper host (<see cref="ChildProcesses.HelperHost"/>) runs, the one the helper host
@@ -77,10 +85,11 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     /// <summary>A .dll's name without its folder (of any system's) or its extension.</summary>
     private static string Named(string dll) => dll[(dll.LastIndexOfAny(['/', '\\']) + 1)..^4];
 
-    /// <summary>Whether a search typed into Attach to Process finds it: in its name, its process id, its user, its command
-    /// line or its container's name.</summary>
+    /// <summary>Whether a search typed into Attach to Process finds it: in its name, what it is known by, its process id, its
+    /// user, its command line or its container's name.</summary>
     public bool Matches(string search) => search.Length == 0
         || Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || Known?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
         || Container?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
         || Id.ToString(CultureInfo.InvariantCulture).Contains(search, StringComparison.Ordinal)
         || User.Contains(search, StringComparison.OrdinalIgnoreCase)
@@ -796,10 +805,11 @@ public static partial class DotnetProcesses
         }
         uint uid = *(uint*)(info + BsdUidOffset);
         IReadOnlyList<string> arguments = MacStarted(id).Arguments;
-        string name = Libc.ExecutableOf(id) is { } path ? Path.GetFileName(path)
+        string? executable = Libc.ExecutableOf(id);
+        string name = executable is not null ? Path.GetFileName(executable)
             : arguments.Count > 0 ? Path.GetFileName(arguments[0])
             : id.ToString(CultureInfo.InvariantCulture);
-        return new DotnetProcess(id, name, Joined(arguments), UserName(uid), uid == Libc.EffectiveUserId());
+        return new DotnetProcess(id, name, Joined(arguments), UserName(uid), uid == Libc.EffectiveUserId()) { ExecutablePath = executable };
     }
 
     /// <summary>A process's arguments and environment as it started, from KERN_PROCARGS2 (<see cref="Started"/>); none where
@@ -928,9 +938,11 @@ public static partial class DotnetProcesses
         }
         string[] arguments = File.ReadAllText($"{folder}/cmdline").Split('\0', StringSplitOptions.RemoveEmptyEntries);
         string name;
+        string? executable = null;
         try
         {
-            name = Path.GetFileName(new FileInfo($"{folder}/exe").LinkTarget ?? File.ReadAllText($"{folder}/comm").Trim());
+            executable = new FileInfo($"{folder}/exe").LinkTarget;
+            name = Path.GetFileName(executable ?? File.ReadAllText($"{folder}/comm").Trim());
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
@@ -945,7 +957,7 @@ public static partial class DotnetProcesses
                 break;
             }
         }
-        return new DotnetProcess(id, name, Joined(arguments), UserName(uid), uid == Libc.EffectiveUserId());
+        return new DotnetProcess(id, name, Joined(arguments), UserName(uid), uid == Libc.EffectiveUserId()) { ExecutablePath = executable };
     }
 
     /// <summary>Arguments as one command line, as a command is shown (<see cref="ChildProcesses.Quote"/>).</summary>
@@ -986,9 +998,10 @@ public static partial class DotnetProcesses
             // Protected, or another user's the system will not describe: listed by its id, as the debugger may still be let in.
             return new DotnetProcess(id, id.ToString(CultureInfo.InvariantCulture), string.Empty, string.Empty, false);
         }
-        string name = Kernel32.ExecutableOf(process) is { } path ? Path.GetFileName(path) : $"{id}";
+        string? executable = Kernel32.ExecutableOf(process);
+        string name = executable is not null ? Path.GetFileName(executable) : $"{id}";
         (string user, bool mine) = Owner(process);
-        return new DotnetProcess(id, name, WindowsCommandLine(process) ?? string.Empty, user, mine);
+        return new DotnetProcess(id, name, WindowsCommandLine(process) ?? string.Empty, user, mine) { ExecutablePath = executable };
     }
 
     /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (an x86 program's apphost, or the x86 dotnet);

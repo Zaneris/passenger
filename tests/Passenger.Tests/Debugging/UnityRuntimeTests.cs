@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text.Json;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
@@ -98,6 +100,63 @@ public class UnityRuntimeTests(ITestOutputHelper testOutputHelper)
             t => t.A_program_launched_on_Unity_7s_editor_runtime_stops_at_a_breakpoint_steps_and_evaluates());
         await Flow.StepApartAsync("a program held at its start on unity 7s player runtime is attached to stopped stepped and evaluated", () => new UnityRuntimeTests(testOutputHelper),
             t => t.A_program_held_at_its_start_on_Unity_7s_player_runtime_is_attached_to_stopped_stepped_and_evaluated());
+        await Flow.StepApartAsync("a unity editor is named for its project and only the projects own code is the users", () => new UnityRuntimeTests(testOutputHelper),
+            t => t.A_Unity_editor_is_named_for_its_project_and_only_the_projects_own_code_is_the_users());
+    }
+
+    /// <summary>The host run as a Unity editor is laid out (Unity.app's executable) on a project, its runtime Unity's editor's,
+    /// held at its start: Attach to Process names it for its project, and attached as Passenger attaches to a Unity editor,
+    /// only code under the project's Assets and Packages is the user's, so the program's own module, unoptimized but no part
+    /// of the project, is not.</summary>
+    private async Task A_Unity_editor_is_named_for_its_project_and_only_the_projects_own_code_is_the_users()
+    {
+        (string host, string runtime) = await Ready(editor: true);
+        string folder = TestFolders.Create("unity-editor-");
+        string editor = Path.Combine(folder, "Hub", "Unity.app", "Contents", "MacOS", UnityPrograms.EditorExecutable);
+        Directory.CreateDirectory(Path.GetDirectoryName(editor)!);
+        File.Copy(host, editor);
+        string project = Path.Combine(folder, "Probe");
+        TestFolders.Write(project, Passenger.Workspace.UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
+        Directory.CreateDirectory(Path.Combine(project, Passenger.Workspace.UnityProject.Assets));
+        ProcessStartInfo start = ChildProcesses.Command(editor, [Path.Combine(runtime, "native"), Path.Combine(runtime, "lib"), Debuggees.Program("DebuggableConsoleApp"),
+            UnityPrograms.ProjectFlag, project]);
+        foreach ((string name, string value) in HeldStart.Variables(changeable: false))
+        {
+            start.Environment[name] = value;
+        }
+        using Process program = ChildProcesses.Start(start);
+        try
+        {
+            DotnetProcess listed = Passenger.App.Unity.UnityDebugging.Known(DotnetProcesses.Describe(program.Id)
+                ?? throw new Xunit.Sdk.XunitException($"The program run as a Unity editor, process {program.Id}, could not be described"));
+            Assert.True(listed.Program == "Probe (Unity Editor)", $"Attach to Process names a Unity editor on Probe {listed.Program}, not for its project");
+            Passenger.App.Debugging.OwnCode own = Passenger.App.Unity.UnityDebugging.OwnIn(listed, [folder])
+                ?? throw new Xunit.Sdk.XunitException("A Unity editor's user code was not told apart from others'");
+            Assert.True(own.Alone && own.Folders.SequenceEqual(Passenger.Workspace.UnityProject.OwnFolders(PathNames.Canonical(project))),
+                $"A Unity editor on {project} opened from {folder} takes [{string.Join(", ", own.Folders)}] as the user's code{(own.Alone ? string.Empty : " beside every unoptimized module")}, not the project's own folders alone");
+            ConcurrentQueue<DapModule> modules = new();
+            await using DebugSession session = DebugSession.ForAttach(testOutputHelper, program);
+            session.Connection.EventReceived += (name, body) =>
+            {
+                if (name == DapEvents.Module && body.Deserialize<ModuleEvent>(DapConnection.Options) is { } loaded)
+                {
+                    modules.Enqueue(loaded.Module);
+                }
+            };
+            await session
+                .InitializeAsync()
+                .AttachAsync(program.Id, own: own.Folders, ownAlone: own.Alone)
+                .WaitForInitializedEvent();
+            await session.BreakpointsAsync(CallsAnother, MyClass).ConfigurationDoneAsync();
+            await session.WaitForStoppedEvent();
+            DapModule? app = modules.LastOrDefault(m => m.Name.StartsWith("DebuggableConsoleApp", StringComparison.Ordinal));
+            Assert.True(app is { IsUserCode: false }, $"Attached as to a Unity editor, the program's own module, built unoptimized outside the project, "
+                + $"{(app is null ? "never loaded" : "was the user's code")}, so Just My Code steps into a Unity editor's own assemblies");
+        }
+        finally
+        {
+            ChildProcesses.Kill(program);
+        }
     }
 
     private async Task A_program_launched_on_Unity_7s_editor_runtime_stops_at_a_breakpoint_steps_and_evaluates()

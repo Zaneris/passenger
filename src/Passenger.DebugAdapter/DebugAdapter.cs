@@ -482,7 +482,7 @@ public sealed class DebugAdapter
             bool justMyCode = arguments.JustMyCode ?? true;
             debugger.Present(arguments.Presentations ?? []);
             debugger.Carry(arguments.Carried ?? []);
-            debugger.Own(arguments.Own ?? []);
+            debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice);
             debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
             if (arguments.Relay is { } relay)
             {

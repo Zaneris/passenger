@@ -317,7 +317,7 @@ public sealed class AttachToProcessDialog : IdeWindow
             {
                 return;
             }
-            name.Text = process.Name;
+            name.Text = process.Known ?? process.Name;
             id.Text = process.Id == 0 ? string.Empty : process.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
             user.Text = process.User;
             Words? said = process.WhyNot ?? process.Note;

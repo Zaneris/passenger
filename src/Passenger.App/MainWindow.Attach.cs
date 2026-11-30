@@ -50,7 +50,7 @@ public partial class MainWindow
         return BackgroundWork.Run(async () =>
         {
             Task<IReadOnlyList<DotnetProcess>> containers = ContainerProcesses.ListAsync(engine, CancellationToken.None);
-            IReadOnlyList<DotnetProcess> local = DotnetProcesses.List();
+            IReadOnlyList<DotnetProcess> local = [.. DotnetProcesses.List().Select(Unity.UnityDebugging.Known)];
             IReadOnlyList<DotnetProcess> inContainers;
             try
             {
@@ -133,11 +133,13 @@ public partial class MainWindow
                 return Refusals.Unattached(name, blocked);
             }
         }
+        IReadOnlyList<string> folders = session.Debug.Own();
+        OwnCode? own = place is null ? await BackgroundWork.Run(() => Unity.UnityDebugging.OwnIn(target, folders)) : null;
         attachedTo.RemoveAll(p => Same(p, target));
         attachedTo.Add(target);
         ShowToolWindow(ToolWindowIds.Debug);
         Bottom.Debug.ShowTab(console: false);
-        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held);
+        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own);
         attachSession = session.Debug.SessionNamed(name);
         if (refused is not null && target.Note is { } note && place is not null)
         {

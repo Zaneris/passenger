@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EditorProgram" xml:space="preserve">
+    <value>{project} (Unity Editor)</value>
+    <comment>A Unity editor running, as Attach to Process lists it and the debugger names its session: {project} the name of the project it has open.</comment>
+  </data>
+  <data name="PlayerProgram" xml:space="preserve">
+    <value>{player} (Unity Player)</value>
+    <comment>A Unity player (a built game) running, as Attach to Process lists it and the debugger names its session: {player} the player's name.</comment>
+  </data>
+  <data name="EditorOptimized" xml:space="preserve">
+    <value>Switch the Unity Editor's code optimization to Debug (the bug icon at the right of its status bar): Unity then compiles the project's code again for debugging.</value>
+    <comment>The debugger's advice where it attached to a Unity editor whose project code Unity compiled for release, so steps and locals are lost.</comment>
+  </data>
+  <data name="PlayerOptimized" xml:space="preserve">
+    <value>Build the player with Development Build and Script Debugging on, then attach to it again.</value>
+    <comment>The debugger's advice where it attached to a Unity player built for release, so steps and locals are lost; Development Build and Script Debugging are Unity's build options.</comment>
+  </data>
+  <data name="ReleaseCodeOptimization" xml:space="preserve">
+    <value>started with Release code optimization: switch it to Debug to step through the project's code</value>
+    <comment>What Attach to Process notes of a Unity editor whose command line starts it compiling code for release.</comment>
+  </data>
+</root>

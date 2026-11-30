@@ -528,9 +528,9 @@ public sealed class DebugSession
     /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and attaches it to a
     /// running .NET process (one Attach to Process chose, or a test host VSTest started), with the store's breakpoints;
     /// <paramref name="starting"/> is handed the session as it begins. With <paramref name="hotReload"/> it was started held
-    /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug, so its code may change as a launch's may; with <paramref name="elsewhere"/> it
-    /// is not on this machine, and with <paramref name="place"/> the adapter runs where it is (a container's).</summary>
-    public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
+    /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug, so its code may change; with <paramref name="elsewhere"/> it is not on this
+    /// machine, with <paramref name="place"/> the adapter runs where it is (a container's); <paramref name="own"/>, its user code.</summary>
+    public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
         bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
@@ -539,7 +539,8 @@ public sealed class DebugSession
             new AttachArguments
             {
                 ProcessId = processId, JustMyCode = justMyCode, SymbolServers = symbolServers, HotReload = hotReload ? true : null,
-                Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own,
+                Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own.Folders, OwnAlone = own.Alone ? true : null,
+                OptimizedAdvice = own.OptimizedAdvice?.Shown,
             },
             breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet);
 

@@ -125,6 +125,14 @@ public sealed record AttachArguments
     /// compiled unoptimized as it loads where the runtime still lets it be, so steps stop in it as in a Debug build.</summary>
     public IReadOnlyList<string>? Own { get; init; }
 
+    /// <summary>Passenger's own: a module is the user's code only where its symbols name a file under <see cref="Own"/>,
+    /// however it was built, as in a program that runs its own code unoptimized (an engine's editor).</summary>
+    public bool? OwnAlone { get; init; }
+
+    /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized before the
+    /// debugger came, in place of the debugger's own advice (how the program's host compiles it for debugging).</summary>
+    public string? OptimizedAdvice { get; init; }
+
     /// <summary>Passenger's own: an app on a device or simulator, reached through Passenger's relay inside it at this
     /// host:port, in place of <see cref="ProcessId"/>.</summary>
     public string? Relay { get; init; }

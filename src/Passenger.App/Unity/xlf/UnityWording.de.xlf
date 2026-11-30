@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../UnityWording.resx">
+    <body>
+      <trans-unit id="EditorProgram">
+        <source>{project} (Unity Editor)</source>
+        <target state="new">{project} (Unity Editor)</target>
+        <note>A Unity editor running, as Attach to Process lists it and the debugger names its session: {project} the name of the project it has open.</note>
+      </trans-unit>
+      <trans-unit id="PlayerProgram">
+        <source>{player} (Unity Player)</source>
+        <target state="new">{player} (Unity Player)</target>
+        <note>A Unity player (a built game) running, as Attach to Process lists it and the debugger names its session: {player} the player's name.</note>
+      </trans-unit>
+      <trans-unit id="EditorOptimized">
+        <source>Switch the Unity Editor's code optimization to Debug (the bug icon at the right of its status bar): Unity then compiles the project's code again for debugging.</source>
+        <target state="new">Switch the Unity Editor's code optimization to Debug (the bug icon at the right of its status bar): Unity then compiles the project's code again for debugging.</target>
+        <note>The debugger's advice where it attached to a Unity editor whose project code Unity compiled for release, so steps and locals are lost.</note>
+      </trans-unit>
+      <trans-unit id="PlayerOptimized">
+        <source>Build the player with Development Build and Script Debugging on, then attach to it again.</source>
+        <target state="new">Build the player with Development Build and Script Debugging on, then attach to it again.</target>
+        <note>The debugger's advice where it attached to a Unity player built for release, so steps and locals are lost; Development Build and Script Debugging are Unity's build options.</note>
+      </trans-unit>
+      <trans-unit id="ReleaseCodeOptimization">
+        <source>started with Release code optimization: switch it to Debug to step through the project's code</source>
+        <target state="new">started with Release code optimization: switch it to Debug to step through the project's code</target>
+        <note>What Attach to Process notes of a Unity editor whose command line starts it compiling code for release.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
