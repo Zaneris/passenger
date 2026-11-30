@@ -4,227 +4,227 @@
     <body>
       <trans-unit id="PrefixNotDeclared">
         <source>Namespace prefix ''{prefix}'' is not declared</source>
-        <target state="new">Namespace prefix ''{prefix}'' is not declared</target>
+        <target state="translated" state-qualifier="leveraged-mt">未声明命名空间前缀“{prefix}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; {prefix} the undeclared prefix.</note>
       </trans-unit>
       <trans-unit id="CannotResolveSymbol">
         <source>Cannot resolve symbol ''{name}''</source>
-        <target state="new">Cannot resolve symbol ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法解析符号“{name}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a type or name nothing resolves; {name} the name.</note>
       </trans-unit>
       <trans-unit id="NameTaken">
         <source>''{name}'' names another element already, on line {line}</source>
-        <target state="new">''{name}'' names another element already, on line {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”已用作另一个元素的名称（第 {line} 行）</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an x:Name given twice; {name} the name, {line} the line of the first.</note>
       </trans-unit>
       <trans-unit id="CannotResolveProperty">
         <source>Cannot resolve property ''{property}'' on {type}</source>
-        <target state="new">Cannot resolve property ''{property}'' on {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法在 {type} 上解析属性“{property}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; {property} the property's name, {type} the type it was looked for on.</note>
       </trans-unit>
       <trans-unit id="CannotResolveElement">
         <source>Cannot resolve element ''{name}''</source>
-        <target state="new">Cannot resolve element ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法解析元素“{name}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a setter's or trigger's TargetName or SourceName naming no element; {name} that name.</note>
       </trans-unit>
       <trans-unit id="PathNotFound">
         <source>''{path}'' is not found</source>
-        <target state="new">''{path}'' is not found</target>
+        <target state="translated" state-qualifier="leveraged-mt">未找到“{path}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a file a value names is not there; {path} the path.</note>
       </trans-unit>
       <trans-unit id="NamespaceEmpty">
         <source>Namespace ''{clr}'' holds no types</source>
-        <target state="new">Namespace ''{clr}'' holds no types</target>
+        <target state="translated" state-qualifier="leveraged-mt">命名空间“{clr}”不包含任何类型</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an xmlns naming a CLR namespace with no types; {clr} the namespace.</note>
       </trans-unit>
       <trans-unit id="CannotResolveDirective">
         <source>Cannot resolve directive ''{name}''</source>
-        <target state="new">Cannot resolve directive ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法解析指令“{name}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an x: directive XAML has not; {name} the directive.</note>
       </trans-unit>
       <trans-unit id="ClassOnRoot">
         <source>x:Class is only allowed on the root element</source>
-        <target state="new">x:Class is only allowed on the root element</target>
+        <target state="translated" state-qualifier="leveraged-mt">x:Class 只能用在根元素上</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; x:Class on a nested element; x:Class is a name.</note>
       </trans-unit>
       <trans-unit id="CannotResolveClass">
         <source>Cannot resolve class ''{name}''</source>
-        <target state="new">Cannot resolve class ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法解析类“{name}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; x:Class naming no class; {name} the class's name.</note>
       </trans-unit>
       <trans-unit id="NotTrueOrFalse">
         <source>''{value}'' is not True or False</source>
-        <target state="new">''{value}'' is not True or False</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}”不是 True 或 False</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a boolean property given another value; {value} the value; True and False as XAML writes them.</note>
       </trans-unit>
       <trans-unit id="LoadNeedsName">
         <source>x:Load needs the element's x:Name, by which it is made later</source>
-        <target state="new">x:Load needs the element's x:Name, by which it is made later</target>
+        <target state="translated" state-qualifier="leveraged-mt">x:Load 需要该元素的 x:Name，之后会通过它创建该元素</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Load on an element with no x:Name; x:Load and x:Name are names.</note>
       </trans-unit>
       <trans-unit id="NotPhase">
         <source>''{value}'' is not a phase, a whole number from 0</source>
-        <target state="new">''{value}'' is not a phase, a whole number from 0</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}”不是阶段值（从 0 开始的整数）</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="PhaseInTemplate">
         <source>x:Phase is read only in a data template</source>
-        <target state="new">x:Phase is read only in a data template</target>
+        <target state="translated" state-qualifier="leveraged-mt">x:Phase 仅在数据模板中读取</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase outside a data template; x:Phase is a name.</note>
       </trans-unit>
       <trans-unit id="NotOneOf">
         <source>''{value}'' is not one of {choices}</source>
-        <target state="new">''{value}'' is not one of {choices}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}”不是 {choices} 中的任何一个</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a value among set choices given another; {value} the value, {choices} the choices as an either-or list.</note>
       </trans-unit>
       <trans-unit id="NotLazy">
         <source>''{value}'' is not Lazy</source>
-        <target state="new">''{value}'' is not Lazy</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}”不是 Lazy</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:DeferLoadStrategy given another value than Lazy; {value} the value; Lazy as written.</note>
       </trans-unit>
       <trans-unit id="CannotResolveMethod">
         <source>Cannot resolve method ''{name}'' in {type}</source>
-        <target state="new">Cannot resolve method ''{name}'' in {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法在 {type} 中解析方法“{name}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an event handler the code-behind lacks; {name} the method, {type} the class.</note>
       </trans-unit>
       <trans-unit id="NotColour">
         <source>''{value}'' is not a colour</source>
-        <target state="new">''{value}'' is not a colour</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}”不是颜色</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a colour property given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotEnumValue">
         <source>''{value}'' is not a value of {type}</source>
-        <target state="new">''{value}'' is not a value of {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}”不是 {type} 的值</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an enum property given another value; {value} the value, {type} the enum.</note>
       </trans-unit>
       <trans-unit id="CannotResolveExtension">
         <source>Cannot resolve markup extension ''{name}''</source>
-        <target state="new">Cannot resolve markup extension ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法解析标记扩展“{name}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a {…} markup extension nothing resolves; {name} its name.</note>
       </trans-unit>
       <trans-unit id="CannotResolveMember">
         <source>Cannot resolve member ''{name}'' of {type}</source>
-        <target state="new">Cannot resolve member ''{name}'' of {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法解析 {type} 的成员“{name}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an x:Static member the type lacks; {name} the member, {type} the type.</note>
       </trans-unit>
       <trans-unit id="ResourceNotFound">
         <source>Resource ''{key}'' is not found</source>
-        <target state="new">Resource ''{key}'' is not found</target>
+        <target state="translated" state-qualifier="leveraged-mt">未找到资源“{key}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a StaticResource or DynamicResource key no scope defines; {key} the key.</note>
       </trans-unit>
       <trans-unit id="NoDataType">
         <source>No x:DataType gives this compiled binding the type it binds to</source>
-        <target state="new">No x:DataType gives this compiled binding the type it binds to</target>
+        <target state="translated" state-qualifier="leveraged-mt">没有 x:DataType 为此编译绑定提供其绑定到的类型</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a compiled binding with no x:DataType to start from; x:DataType is a name.</note>
       </trans-unit>
       <trans-unit id="CannotResolveInDataContext">
         <source>Cannot resolve property ''{property}'' in data context of type {type}</source>
-        <target state="new">Cannot resolve property ''{property}'' in data context of type {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法在类型为 {type} 的数据上下文中解析属性“{property}”</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a binding's path step its data context's type lacks; {property} the step, {type} the type.</note>
       </trans-unit>
       <trans-unit id="TakesNoText">
         <source>A {element} element takes no {property} as text</source>
-        <target state="new">A {element} element takes no {property} as text</target>
+        <target state="translated" state-qualifier="leveraged-mt">{element} 元素不接受文本形式的 {property}</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an element given text it does not take; {element} the element's type, {property} the property.</note>
       </trans-unit>
       <trans-unit id="DefinedForNot">
         <source>''{key}'' is defined for {defined} but not for {missing}</source>
-        <target state="new">''{key}'' is defined for {defined} but not for {missing}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}”已为 {defined} 定义，但未为 {missing} 定义</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a resource a theme dictionary defines for some theme variants only; {key} the key, {defined} and {missing} the variants as lists ("Light and Dark").</note>
       </trans-unit>
       <trans-unit id="NotDefinedFor">
         <source>''{key}'' is not defined for {missing}</source>
-        <target state="new">''{key}'' is not defined for {missing}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}”未为 {missing} 定义</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a resource some theme variants lack; {key} the key, {missing} the variants as a list.</note>
       </trans-unit>
       <trans-unit id="BindTemplateType">
         <source>x:Bind in a data template needs the template's x:DataType</source>
-        <target state="new">x:Bind in a data template needs the template's x:DataType</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据模板中的 x:Bind 需要该模板的 x:DataType</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Bind in a template with no x:DataType; x:Bind and x:DataType are names.</note>
       </trans-unit>
       <trans-unit id="BindClass">
         <source>x:Bind needs the file's x:Class, whose code it is compiled into</source>
-        <target state="new">x:Bind needs the file's x:Class, whose code it is compiled into</target>
+        <target state="translated" state-qualifier="leveraged-mt">x:Bind 需要文件的 x:Class，它会被编译到该类的代码中</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Bind in a file with no x:Class; x:Bind and x:Class are names.</note>
       </trans-unit>
       <trans-unit id="NotTranslatedYet">
         <source>''{key}'' is not translated to {language} yet ({file})</source>
-        <target state="new">''{key}'' is not translated to {language} yet ({file})</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}”尚未翻译为{language}（{file}）</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lists untranslated; {key} the key, {language} the language, {file} the .resx.</note>
       </trans-unit>
       <trans-unit id="NoTranslation">
         <source>''{key}'' has no {language} translation ({file})</source>
-        <target state="new">''{key}'' has no {language} translation ({file})</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}”没有{language}翻译（{file}）</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lacks; {key} the key, {language} the language, {file} the .resx.</note>
       </trans-unit>
       <trans-unit id="FormatTooDeep">
         <source>the XAML is nested too deeply for Passenger to read whole</source>
-        <target state="new">the XAML is nested too deeply for Passenger to read whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">该 XAML 嵌套过深，Passenger 无法完整读取</target>
         <note>Why Reformat Code left a XAML file as it is, as a clause; it is nested too deeply.</note>
       </trans-unit>
       <trans-unit id="FormatNotWellFormed">
         <source>the XAML is not well-formed: {problem} on line {line}</source>
-        <target state="new">the XAML is not well-formed: {problem} on line {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">该 XAML 格式不正确：第 {line} 行，{problem}</target>
         <note>Why Reformat Code left a XAML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</note>
       </trans-unit>
       <trans-unit id="FormatUnread">
         <source>the XAML holds markup Reformat Code does not read</source>
-        <target state="new">the XAML holds markup Reformat Code does not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">该 XAML 包含“重新格式化代码”无法读取的标记</target>
         <note>Why Reformat Code left a XAML file as it is, as a clause; it holds markup the formatter does not read; Reformat Code is an action's name.</note>
       </trans-unit>
       <trans-unit id="AddDataTypeFix">
         <source>Add x:DataType ''{type}'' to {element}</source>
-        <target state="new">Add x:DataType ''{type}'' to {element}</target>
+        <target state="translated" state-qualifier="leveraged-mt">向 {element} 添加 x:DataType“{type}”</target>
         <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it gives an element the data type its compiled bindings resolve against; {type} the view model's name, {element} the element's (UserControl, DataTemplate); x:DataType is a name.</note>
       </trans-unit>
       <trans-unit id="UseBindingFix">
         <source>Use {binding}</source>
-        <target state="new">Use {binding}</target>
+        <target state="translated" state-qualifier="leveraged-mt">使用 {binding}</target>
         <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it turns a compiled binding into one read as the app runs; {binding} the markup extension's name (ReflectionBinding).</note>
       </trans-unit>
       <trans-unit id="BoundAsAppRuns">
         <source>Bound as the app runs</source>
-        <target state="new">Bound as the app runs</target>
+        <target state="translated" state-qualifier="leveraged-mt">在应用运行时绑定</target>
         <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what using ReflectionBinding makes of the binding, one resolved as the app runs rather than compiled.</note>
       </trans-unit>
       <trans-unit id="CreatePropertyFix">
         <source>Create property ''{name}''</source>
-        <target state="new">Create property ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">创建属性“{name}”</target>
         <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it creates the property a binding names on the type that lacks it; {name} the property's name.</note>
       </trans-unit>
       <trans-unit id="CreateConverterFix">
         <source>Create converter ''{key}''</source>
-        <target state="new">Create converter ''{key}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">创建转换器“{key}”</target>
         <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it creates the converter a binding's StaticResource names, its class and its resource; {key} the resource's key.</note>
       </trans-unit>
       <trans-unit id="AddToVariantFix">
         <source>Add ''{key}'' to {variant}</source>
-        <target state="new">Add ''{key}'' to {variant}</target>
+        <target state="translated" state-qualifier="leveraged-mt">将“{key}”添加到 {variant}</target>
         <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it copies a resource into a theme dictionary that lacks it; {key} the resource's key, {variant} the theme variant (Light, Dark).</note>
       </trans-unit>
       <trans-unit id="MadeIn">
         <source>{made} in {file}</source>
-        <target state="new">{made} in {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中的 {made}</target>
         <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what Create property writes and the file it writes it in; {made} what it writes ([ObservableProperty], Property with change notification), {file} the C# file.</note>
       </trans-unit>
       <trans-unit id="PlainProperty">
         <source>Property</source>
-        <target state="new">Property</target>
+        <target state="translated" state-qualifier="leveraged-mt">属性</target>
         <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a plain property, one with no change notification.</note>
       </trans-unit>
       <trans-unit id="NotifyingProperty">
         <source>Property with change notification</source>
-        <target state="new">Property with change notification</target>
+        <target state="translated" state-qualifier="leveraged-mt">带更改通知的属性</target>
         <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a property that says when it changes (INotifyPropertyChanged).</note>
       </trans-unit>
       <trans-unit id="CommandProperty">
         <source>ICommand property</source>
-        <target state="new">ICommand property</target>
+        <target state="translated" state-qualifier="leveraged-mt">ICommand 属性</target>
         <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a property of type ICommand, for a command a binding names; ICommand is a name.</note>
       </trans-unit>
       <trans-unit id="CompiledAsExtension">
         <source>Compiled as '{'CompiledBinding'}' is</source>
-        <target state="new">Compiled as '{'CompiledBinding'}' is</target>
+        <target state="translated" state-qualifier="leveraged-mt">与 '{'CompiledBinding'}' 一样编译</target>
         <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what using Binding in place of a &lt;CompiledBinding&gt; element makes of it, a binding compiled as the {CompiledBinding} markup extension is; {CompiledBinding} as written, quoted.</note>
       </trans-unit>
     </body>

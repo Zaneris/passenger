@@ -4,279 +4,279 @@
     <body>
       <trans-unit id="DesignerMissing">
         <source>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</source>
-        <target state="new">Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的文件夹中缺少 Windows Forms 设计器（winformsdesigner/）</target>
         <note>A form's design where Passenger's copy lacks the designer.</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>The designer could not start: {why}</source>
-        <target state="new">The designer could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">设计器无法启动：{why}</target>
         <note>A form's design whose designer could not start; {why} is the system's words or why not.</note>
       </trans-unit>
       <trans-unit id="StartingWithoutBuild">
         <source>Starting the designer without the project's build…</source>
-        <target state="new">Starting the designer without the project's build…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在启动设计器（不使用项目的生成输出）…</target>
         <note>A form's design while its designer starts with no build of the project.</note>
       </trans-unit>
       <trans-unit id="StartingOn">
         <source>Starting the designer on {assembly}…</source>
-        <target state="new">Starting the designer on {assembly}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在基于 {assembly} 启动设计器…</target>
         <note>A form's design while its designer starts on the project's build; {assembly} is its file.</note>
       </trans-unit>
       <trans-unit id="Starting">
         <source>Starting the designer…</source>
-        <target state="new">Starting the designer…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在启动设计器…</target>
         <note>A form's design while its designer starts.</note>
       </trans-unit>
       <trans-unit id="DesignerEnded">
         <source>The designer ended with {how}: {last}</source>
-        <target state="new">The designer ended with {how}: {last}</target>
+        <target state="translated" state-qualifier="leveraged-mt">设计器已结束（{how}）：{last}</target>
         <note>A form's design whose designer ended; {how} is its exit code in words, {last} the last it said.</note>
       </trans-unit>
       <trans-unit id="CannotRead">
         <source>{designer} or {code} can no longer be read</source>
-        <target state="new">{designer} or {code} can no longer be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法再读取 {designer} 或 {code}</target>
         <note>A form's design whose files can no longer be read; both are file names.</note>
       </trans-unit>
       <trans-unit id="NoInitialize">
         <source>{designer} no longer gives {type} an InitializeComponent</source>
-        <target state="new">{designer} no longer gives {type} an InitializeComponent</target>
+        <target state="translated" state-qualifier="leveraged-mt">{designer} 不再为 {type} 提供 InitializeComponent</target>
         <note>A form's design whose designer file has lost its InitializeComponent; {type} is the form's class.</note>
       </trans-unit>
       <trans-unit id="Rests">
         <source>The designer rests while the design is hidden</source>
-        <target state="new">The designer rests while the design is hidden</target>
+        <target state="translated" state-qualifier="leveraged-mt">设计隐藏时，设计器处于休眠状态</target>
         <note>A form's design while it is hidden.</note>
       </trans-unit>
       <trans-unit id="LiveNotDrawn">
         <source>Live. {count, plural, one {# statement} other {# statements}} not drawn</source>
-        <target state="new">Live. {count, plural, one {# statement} other {# statements}} not drawn</target>
+        <target state="translated" state-qualifier="leveraged-mt">实时。{count, plural, other {# 条语句}}未绘制</target>
         <note>A form's design while its designer draws it but for some of its statements.</note>
       </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>The form did not load</source>
-        <target state="new">The form did not load</target>
+        <target state="translated" state-qualifier="leveraged-mt">窗体未加载</target>
         <note>A form's design whose designer could not load it.</note>
       </trans-unit>
       <trans-unit id="AtLine">
         <source>Line {line}: {note}</source>
-        <target state="new">Line {line}: {note}</target>
+        <target state="translated" state-qualifier="leveraged-mt">第 {line} 行：{note}</target>
         <note>A statement of a form's code its designer did not draw, at its line; {note} is the designer's words.</note>
       </trans-unit>
       <trans-unit id="NotesMore">
         <source>{notes}
 {count, plural, other {… and # more}}</source>
-        <target state="new">{notes}
-{count, plural, other {… and # more}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{notes}
+{count, plural, other {…以及另外 # 条}}</target>
         <note>Under a form's design: the first statements its designer did not draw, a line each, then how many more.</note>
       </trans-unit>
       <trans-unit id="DesignOf">
         <source>Design of {form}</source>
-        <target state="new">Design of {form}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{form} 的设计</target>
         <note>What a screen reader is told of a form's design; {form} is the form's class.</note>
       </trans-unit>
       <trans-unit id="Design">
         <source>Design</source>
-        <target state="new">Design</target>
+        <target state="translated" state-qualifier="leveraged-mt">设计</target>
         <note>The title over a form's design.</note>
       </trans-unit>
       <trans-unit id="TrayTip">
         <source>{field}: {type}</source>
-        <target state="new">{field}: {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{field}：{type}</target>
         <note>The tip of a component's button in a form's tray: its field and its type.</note>
       </trans-unit>
       <trans-unit id="InTray">
         <source>{field}, {type}, in the component tray</source>
-        <target state="new">{field}, {type}, in the component tray</target>
+        <target state="translated" state-qualifier="leveraged-mt">{field}，{type}，位于组件栏中</target>
         <note>What a screen reader is told of a component in a form's tray: its field and its type.</note>
       </trans-unit>
       <trans-unit id="Properties">
         <source>Properties</source>
-        <target state="new">Properties</target>
+        <target state="translated" state-qualifier="leveraged-mt">属性</target>
         <note>A form's Properties window's choice of the chosen component's properties.</note>
       </trans-unit>
       <trans-unit id="Events">
         <source>Events</source>
-        <target state="new">Events</target>
+        <target state="translated" state-qualifier="leveraged-mt">事件</target>
         <note>A form's Properties window's choice of the chosen component's events.</note>
       </trans-unit>
       <trans-unit id="Reset">
         <source>Reset</source>
-        <target state="new">Reset</target>
+        <target state="translated" state-qualifier="leveraged-mt">重置</target>
         <note>A property's menu item setting it back to its default.</note>
       </trans-unit>
       <trans-unit id="CopyValue">
         <source>Copy Value</source>
-        <target state="new">Copy Value</target>
+        <target state="translated" state-qualifier="leveraged-mt">复制值</target>
         <note>A property's menu item copying its value.</note>
       </trans-unit>
       <trans-unit id="GoToHandler">
         <source>Go to Handler</source>
-        <target state="new">Go to Handler</target>
+        <target state="translated" state-qualifier="leveraged-mt">转到处理程序</target>
         <note>An event's menu item going to its handler, made where it has none.</note>
       </trans-unit>
       <trans-unit id="RemoveHandler">
         <source>Remove Handler</source>
-        <target state="new">Remove Handler</target>
+        <target state="translated" state-qualifier="leveraged-mt">移除处理程序</target>
         <note>An event's menu item taking its handler off.</note>
       </trans-unit>
       <trans-unit id="ReadingProperties">
         <source>Reading its properties…</source>
-        <target state="new">Reading its properties…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取其属性…</target>
         <note>A form's Properties window while the designer reads the chosen component's.</note>
       </trans-unit>
       <trans-unit id="PickColour">
         <source>Pick a colour: the form's code is written once one is chosen</source>
-        <target state="new">Pick a colour: the form's code is written once one is chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">选择一种颜色：选定后即写入窗体代码</target>
         <note>The tip of a colour property's swatch.</note>
       </trans-unit>
       <trans-unit id="EditItems">
         <source>Edit Items…</source>
-        <target state="new">Edit Items…</target>
+        <target state="translated" state-qualifier="leveraged-mt">编辑项…</target>
         <note>A list property's button opening its items.</note>
       </trans-unit>
       <trans-unit id="AddItem">
         <source>Add an item</source>
-        <target state="new">Add an item</target>
+        <target state="translated" state-qualifier="leveraged-mt">添加项</target>
         <note>A collection property's drop-down adding an item.</note>
       </trans-unit>
       <trans-unit id="ChoosePicture">
         <source>Choose a Picture…</source>
-        <target state="new">Choose a Picture…</target>
+        <target state="translated" state-qualifier="leveraged-mt">选择图片…</target>
         <note>An image property's button choosing a picture file.</note>
       </trans-unit>
       <trans-unit id="PictureTip">
         <source>A picture from a file, kept in the form's .resx</source>
-        <target state="new">A picture from a file, kept in the form's .resx</target>
+        <target state="translated" state-qualifier="leveraged-mt">来自文件的图片，保存在窗体的 .resx 中</target>
         <note>The tip of an image property's button.</note>
       </trans-unit>
       <trans-unit id="ItemsCaption">
         <source>{property}: a line an item</source>
-        <target state="new">{property}: a line an item</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property}：每行一项</target>
         <note>Over a list property's items box; {property} is the property's name.</note>
       </trans-unit>
       <trans-unit id="FilterToolbox">
         <source>Filter the Toolbox</source>
-        <target state="new">Filter the Toolbox</target>
+        <target state="translated" state-qualifier="leveraged-mt">筛选工具箱</target>
         <note>The Toolbox's search field.</note>
       </trans-unit>
       <trans-unit id="NothingNamedLike">
         <source>Nothing in the Toolbox is named like ''{filter}''</source>
-        <target state="new">Nothing in the Toolbox is named like ''{filter}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">工具箱中没有名称与“{filter}”相似的项</target>
         <note>The Toolbox where its filter matches nothing; {filter} is what was typed.</note>
       </trans-unit>
       <trans-unit id="ItemsName">
         <source>{property}, a line an item</source>
-        <target state="new">{property}, a line an item</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property}，每行一项</target>
         <note>What a screen reader is told of a list property's items box; {property} is the property's name.</note>
       </trans-unit>
       <trans-unit id="ChoosePictureFor">
         <source>Choose a Picture for {property}</source>
-        <target state="new">Choose a Picture for {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">为 {property} 选择图片</target>
         <note>The title of the file picker choosing an image property's picture; {property} is the property's name.</note>
       </trans-unit>
       <trans-unit id="Pictures">
         <source>Pictures</source>
-        <target state="new">Pictures</target>
+        <target state="translated" state-qualifier="leveraged-mt">图片</target>
         <note>The file picker's kind of file for an image property: pictures.</note>
       </trans-unit>
       <trans-unit id="DeclaresNoMethod">
         <source>{file} declares no {method}</source>
-        <target state="new">{file} declares no {method}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 未声明 {method}</target>
         <note>Go to Handler where the form's code has no method of the handler's name.</note>
       </trans-unit>
       <trans-unit id="DeclaresNoField">
         <source>{file} declares no field {field}</source>
-        <target state="new">{file} declares no field {field}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 未声明字段 {field}</target>
         <note>A component's rename where the designer file has no field of its name.</note>
       </trans-unit>
       <trans-unit id="TheForm">
         <source>the Form</source>
-        <target state="new">the Form</target>
+        <target state="translated" state-qualifier="leveraged-mt">窗体</target>
         <note>The form itself as an edit of its design names it (Move button1 into the Form).</note>
       </trans-unit>
       <trans-unit id="EditAdd">
         <source>Add {type}</source>
-        <target state="new">Add {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">添加 {type}</target>
         <note>The Undo name of a component added to a form's design; {type} is its type's short name.</note>
       </trans-unit>
       <trans-unit id="EditMoveInto">
         <source>Move {components} into {container}</source>
-        <target state="new">Move {components} into {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">将 {components} 移入 {container}</target>
         <note>The Undo name of components moved into another container of a form's design.</note>
       </trans-unit>
       <trans-unit id="EditMove">
         <source>Move {components}</source>
-        <target state="new">Move {components}</target>
+        <target state="translated" state-qualifier="leveraged-mt">移动 {components}</target>
         <note>The Undo name of components moved on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditResize">
         <source>Resize {components}</source>
-        <target state="new">Resize {components}</target>
+        <target state="translated" state-qualifier="leveraged-mt">调整 {components} 的大小</target>
         <note>The Undo name of components resized on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditDelete">
         <source>Delete {components}</source>
-        <target state="new">Delete {components}</target>
+        <target state="translated" state-qualifier="leveraged-mt">删除 {components}</target>
         <note>The Undo name of components deleted from a form's design.</note>
       </trans-unit>
       <trans-unit id="EditFront">
         <source>Bring {components} to Front</source>
-        <target state="new">Bring {components} to Front</target>
+        <target state="translated" state-qualifier="leveraged-mt">将 {components} 置于顶层</target>
         <note>The Undo name of components brought in front of the others on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditBack">
         <source>Send {components} to Back</source>
-        <target state="new">Send {components} to Back</target>
+        <target state="translated" state-qualifier="leveraged-mt">将 {components} 置于底层</target>
         <note>The Undo name of components sent behind the others on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditSet">
         <source>Set {components}'s {property}</source>
-        <target state="new">Set {components}'s {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">设置 {components} 的 {property}</target>
         <note>The Undo name of a property set on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditReset">
         <source>Reset {components}'s {property}</source>
-        <target state="new">Reset {components}'s {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">重置 {components} 的 {property}</target>
         <note>The Undo name of a property set back to its default on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditHook">
         <source>Handle {components}'s {event}</source>
-        <target state="new">Handle {components}'s {event}</target>
+        <target state="translated" state-qualifier="leveraged-mt">处理 {components} 的 {event}</target>
         <note>The Undo name of a handler hooked to a component's event on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditAddItem">
         <source>Add {type} to {components}'s {property}</source>
-        <target state="new">Add {type} to {components}'s {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">将 {type} 添加到 {components} 的 {property}</target>
         <note>The Undo name of an item added to a component's collection on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditUp">
         <source>Move {components} Up</source>
-        <target state="new">Move {components} Up</target>
+        <target state="translated" state-qualifier="leveraged-mt">上移 {components}</target>
         <note>The Undo name of a component moved up its container's order on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditDown">
         <source>Move {components} Down</source>
-        <target state="new">Move {components} Down</target>
+        <target state="translated" state-qualifier="leveraged-mt">下移 {components}</target>
         <note>The Undo name of a component moved down its container's order on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditUnhook">
         <source>Remove {components}'s {event} Handler</source>
-        <target state="new">Remove {components}'s {event} Handler</target>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {components} 的 {event} 处理程序</target>
         <note>The Undo name of a handler taken off a component's event on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditDone">
         <source>{edit}: {component}</source>
-        <target state="new">{edit}: {component}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{edit}：{component}</target>
         <note>What a screen reader is told once an edit of a form's design is made: the edit, then the component chosen after it.</note>
       </trans-unit>
       <trans-unit id="FormItself">
         <source>The form</source>
-        <target state="new">The form</target>
+        <target state="translated" state-qualifier="leveraged-mt">窗体</target>
         <note>The form itself as a screen reader is told of it, chosen on its design.</note>
       </trans-unit>
       <trans-unit id="ComponentAt">
         <source>{component}, {type}, at {x}, {y}, {width} by {height}</source>
-        <target state="new">{component}, {type}, at {x}, {y}, {width} by {height}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{component}，{type}，位置 {x}, {y}，大小 {width} × {height}</target>
         <note>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</note>
       </trans-unit>
     </body>

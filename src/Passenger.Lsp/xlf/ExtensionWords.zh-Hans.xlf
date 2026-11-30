@@ -4,807 +4,807 @@
     <body>
       <trans-unit id="Quoted">
         <source>''{name}''</source>
-        <target state="new">''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”</target>
         <note>A name in quotes, as the words around it quote one; {name} a type's or member's name.</note>
       </trans-unit>
       <trans-unit id="InNamespaceAlready">
         <source>''{type}'' is already in namespace ''{space}''</source>
-        <target state="new">''{type}'' is already in namespace ''{space}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}”已在命名空间“{space}”中</target>
         <note>Why a C# refactoring refuses what it is asked: Move to Namespace given the namespace the type is in; {type} the type's name, {space} the namespace.</note>
       </trans-unit>
       <trans-unit id="SpecifyNamespace">
         <source>Specify namespace</source>
-        <target state="new">Specify namespace</target>
+        <target state="translated" state-qualifier="leveraged-mt">请指定命名空间</target>
         <note>Why a C# refactoring refuses what it is asked: Move to Namespace given no namespace.</note>
       </trans-unit>
       <trans-unit id="NotANamespaceName">
         <source>''{written}'' is not a valid namespace name</source>
-        <target state="new">''{written}'' is not a valid namespace name</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{written}”不是有效的命名空间名称</target>
         <note>Why a C# refactoring refuses what it is asked: Move to Namespace given a namespace that is no name; {written} as written.</note>
       </trans-unit>
       <trans-unit id="FileNameEmpty">
         <source>file name is empty</source>
-        <target state="new">file name is empty</target>
+        <target state="translated" state-qualifier="leveraged-mt">文件名为空</target>
         <note>Why a C# refactoring refuses what it is asked: a new file given no name.</note>
       </trans-unit>
       <trans-unit id="NotASourceFileName">
         <source>The new file name extension is not valid for source code files</source>
-        <target state="new">The new file name extension is not valid for source code files</target>
+        <target state="translated" state-qualifier="leveraged-mt">新文件名的扩展名对源代码文件无效</target>
         <note>Why a C# refactoring refuses what it is asked: a new C# file's name not ending in .cs.</note>
       </trans-unit>
       <trans-unit id="NotAFileName">
         <source>''{fileName}'' is not a file name</source>
-        <target state="new">''{fileName}'' is not a file name</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{fileName}”不是文件名</target>
         <note>Why a C# refactoring refuses what it is asked: a new file's name that is a path or holds characters no file name may; {fileName} as written.</note>
       </trans-unit>
       <trans-unit id="InterfaceUnnamed">
         <source>The interface needs a name</source>
-        <target state="new">The interface needs a name</target>
+        <target state="translated" state-qualifier="leveraged-mt">接口需要名称</target>
         <note>Why a C# refactoring refuses what it is asked: Extract Interface given no name.</note>
       </trans-unit>
       <trans-unit id="NotAnInterfaceName">
         <source>''{name}'' is not a valid interface name</source>
-        <target state="new">''{name}'' is not a valid interface name</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”不是有效的接口名称</target>
         <note>Why a C# refactoring refuses what it is asked: Extract Interface given a name C# takes for none; {name} as written.</note>
       </trans-unit>
       <trans-unit id="ChooseInterfaceMembers">
         <source>Choose the members the interface is to have</source>
-        <target state="new">Choose the members the interface is to have</target>
+        <target state="translated" state-qualifier="leveraged-mt">请选择接口要包含的成员</target>
         <note>Why a C# refactoring refuses what it is asked: Extract Interface given no member.</note>
       </trans-unit>
       <trans-unit id="ChooseMembersToPullUp">
         <source>Select the members to pull up</source>
-        <target state="new">Select the members to pull up</target>
+        <target state="translated" state-qualifier="leveraged-mt">请选择要上移的成员</target>
         <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no member.</note>
       </trans-unit>
       <trans-unit id="ChooseMembersToPushDown">
         <source>Select the members to push down</source>
-        <target state="new">Select the members to push down</target>
+        <target state="translated" state-qualifier="leveraged-mt">请选择要下移的成员</target>
         <note>Why a C# refactoring refuses what it is asked: Push Members Down given no member.</note>
       </trans-unit>
       <trans-unit id="ChooseDerivedClasses">
         <source>Choose the classes derived from ''{type}'' to push members down to</source>
-        <target state="new">Choose the classes derived from ''{type}'' to push members down to</target>
+        <target state="translated" state-qualifier="leveraged-mt">请选择要将成员下移到的“{type}”的派生类</target>
         <note>Why a C# refactoring refuses what it is asked: Push Members Down given no class to push to; {type} the class the members leave.</note>
       </trans-unit>
       <trans-unit id="MethodUnnamed">
         <source>Method name can not be empty</source>
-        <target state="new">Method name can not be empty</target>
+        <target state="translated" state-qualifier="leveraged-mt">方法名称不能为空</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given no method name.</note>
       </trans-unit>
       <trans-unit id="NotAMethodName">
         <source>''{name}'' is not a valid method name</source>
-        <target state="new">''{name}'' is not a valid method name</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”不是有效的方法名称</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a method name C# takes for none; {name} as written.</note>
       </trans-unit>
       <trans-unit id="ReturnTypeTooDeep">
         <source>The return type is nested too deeply to read</source>
-        <target state="new">The return type is nested too deeply to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">返回类型嵌套过深，无法读取</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a return type nested too deeply to read.</note>
       </trans-unit>
       <trans-unit id="ReturnTypeInvalid">
         <source>The return type is invalid</source>
-        <target state="new">The return type is invalid</target>
+        <target state="translated" state-qualifier="leveraged-mt">返回类型无效</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a return type that is no type.</note>
       </trans-unit>
       <trans-unit id="ParameterListedTwice">
         <source>A parameter is listed twice</source>
-        <target state="new">A parameter is listed twice</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个参数列出了两次</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given one parameter twice.</note>
       </trans-unit>
       <trans-unit id="ParamsNotLast">
         <source>''{name}'' parameter must appear after all other parameters</source>
-        <target state="new">''{name}'' parameter must appear after all other parameters</target>
+        <target state="translated" state-qualifier="leveraged-mt">参数“{name}”必须位于所有其他参数之后</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a params parameter before others; {name} its name.</note>
       </trans-unit>
       <trans-unit id="OptionalBeforeRegular">
         <source>Optional parameters must appear after all regular parameters</source>
-        <target state="new">Optional parameters must appear after all regular parameters</target>
+        <target state="translated" state-qualifier="leveraged-mt">可选参数必须位于所有常规参数之后</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with a default value before one without.</note>
       </trans-unit>
       <trans-unit id="ExtensionParameterFirst">
         <source>The first parameter of the extension method ''{method}'' must stay first</source>
-        <target state="new">The first parameter of the extension method ''{method}'' must stay first</target>
+        <target state="translated" state-qualifier="leveraged-mt">扩展方法“{method}”的第一个参数必须保持在第一位</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature moving an extension method's first parameter; {method} the method's name.</note>
       </trans-unit>
       <trans-unit id="ParameterTypeTooDeep">
         <source>A parameter''s type is nested too deeply to read</source>
-        <target state="new">A parameter''s type is nested too deeply to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个参数的类型嵌套过深，无法读取</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type nested too deeply to read.</note>
       </trans-unit>
       <trans-unit id="ParameterTypeInvalid">
         <source>A parameter has an invalid type</source>
-        <target state="new">A parameter has an invalid type</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个参数的类型无效</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type that is no type.</note>
       </trans-unit>
       <trans-unit id="ParameterUnnamed">
         <source>Parameter name can not be empty</source>
-        <target state="new">Parameter name can not be empty</target>
+        <target state="translated" state-qualifier="leveraged-mt">参数名称不能为空</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with no name.</note>
       </trans-unit>
       <trans-unit id="ParameterNameInvalid">
         <source>A parameter has an invalid name</source>
-        <target state="new">A parameter has an invalid name</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个参数的名称无效</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's name C# takes for none.</note>
       </trans-unit>
       <trans-unit id="ParameterNamesSame">
         <source>Parameters should have different names</source>
-        <target state="new">Parameters should have different names</target>
+        <target state="translated" state-qualifier="leveraged-mt">各参数的名称必须互不相同</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given two parameters of one name.</note>
       </trans-unit>
       <trans-unit id="NotAModifier">
         <source>''{modifier}'' is not a parameter modifier</source>
-        <target state="new">''{modifier}'' is not a parameter modifier</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{modifier}”不是参数修饰符</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a modifier C# has none of; {modifier} as written.</note>
       </trans-unit>
       <trans-unit id="ParameterValueTooDeep">
         <source>A parameter''s value is nested too deeply to read</source>
-        <target state="new">A parameter''s value is nested too deeply to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个参数的值嵌套过深，无法读取</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's value nested too deeply to read.</note>
       </trans-unit>
       <trans-unit id="DefaultValueInvalid">
         <source>Error in default value expression</source>
-        <target state="new">Error in default value expression</target>
+        <target state="translated" state-qualifier="leveraged-mt">默认值表达式有错误</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a value that is no expression.</note>
       </trans-unit>
       <trans-unit id="ParameterTooDeep">
         <source>A parameter is nested too deeply to read</source>
-        <target state="new">A parameter is nested too deeply to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个参数嵌套过深，无法读取</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter nested too deeply to read as its declaration.</note>
       </trans-unit>
       <trans-unit id="ConstructorNamed">
         <source>constructor ''{type}''</source>
-        <target state="new">constructor ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">构造函数“{type}”</target>
         <note>A constructor as Change Signature's refusals name it; {type} its type's name.</note>
       </trans-unit>
       <trans-unit id="MethodNamed">
         <source>method ''{type}.{name}''</source>
-        <target state="new">method ''{type}.{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">方法“{type}.{name}”</target>
         <note>A method as Change Signature's refusals name it; {type} its type's name, {name} its own.</note>
       </trans-unit>
       <trans-unit id="SignatureOfParameters">
         <source>Unable to change signature of {method}: it is declared as a record''s or a type''s parameters</source>
-        <target state="new">Unable to change signature of {method}: it is declared as a record''s or a type''s parameters</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法更改 {method} 的签名：它被声明为记录或类型的参数</target>
         <note>Why a C# refactoring refuses what it is asked; {method} the method or constructor (constructor 'Point').</note>
       </trans-unit>
       <trans-unit id="SignatureImplementsOutside">
         <source>Change Signature is applied to {method} that also implements {other} that will not be converted. Please resolve the conflict manually.</source>
-        <target state="new">Change Signature is applied to {method} that also implements {other} that will not be converted. Please resolve the conflict manually.</target>
+        <target state="translated" state-qualifier="leveraged-mt">“更改签名”应用于 {method}，而它还实现了不会被转换的 {other}。请手动解决冲突。</target>
         <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the interface's method outside the solution's code it implements.</note>
       </trans-unit>
       <trans-unit id="SignatureOverridesOutside">
         <source>Change Signature is applied to {method} that also overrides {other} that will not be changed. Please resolve the conflict manually.</source>
-        <target state="new">Change Signature is applied to {method} that also overrides {other} that will not be changed. Please resolve the conflict manually.</target>
+        <target state="translated" state-qualifier="leveraged-mt">“更改签名”应用于 {method}，而它还重写了不会被更改的 {other}。请手动解决冲突。</target>
         <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the method outside the solution's code it overrides.</note>
       </trans-unit>
       <trans-unit id="NoMethodHere">
         <source>Change Signature changes a method or a constructor: put the caret on one, or on a call of one</source>
-        <target state="new">Change Signature changes a method or a constructor: put the caret on one, or on a call of one</target>
+        <target state="translated" state-qualifier="leveraged-mt">“更改签名”更改的是方法或构造函数：请将光标放在方法或构造函数上，或放在对它们的调用上</target>
         <note>Why a C# refactoring refuses what it is asked: no method or constructor at the caret.</note>
       </trans-unit>
       <trans-unit id="SignatureOutsideSolution">
         <source>Unable to change signature of {method}: it is not declared in this solution''s code</source>
-        <target state="new">Unable to change signature of {method}: it is not declared in this solution''s code</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法更改 {method} 的签名：它未在此解决方案的代码中声明</target>
         <note>Why a C# refactoring refuses what it is asked; {method} the method or constructor (method 'List.Add').</note>
       </trans-unit>
       <trans-unit id="SameParameterTypes">
         <source>{type} already has {other} with the parameter types of {method}: Change Signature cannot tell the two apart, so change one by hand first</source>
-        <target state="new">{type} already has {other} with the parameter types of {method}: Change Signature cannot tell the two apart, so change one by hand first</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 已有参数类型与 {method} 相同的 {other}：“更改签名”无法区分两者，请先手动更改其中一个</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {other} its other member as code names it, {method} the method changed.</note>
       </trans-unit>
       <trans-unit id="NameTaken">
         <source>{type} already has the {kind, select, field {field} property {property} event {event} type {type} other {member}} {named}, whose name the new signature of {method} would take</source>
-        <target state="new">{type} already has the {kind, select, field {field} property {property} event {event} type {type} other {member}} {named}, whose name the new signature of {method} would take</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 已有{kind, select, field {字段} property {属性} event {事件} type {类型} other {成员}} {named}，{method} 的新签名会占用它的名称</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {kind} what the member taking the name is, {named} that member as code names it, {method} the method changed.</note>
       </trans-unit>
       <trans-unit id="ParameterTypesTaken">
         <source>{type} already has {other}, whose parameter types the new signature of {method} would take</source>
-        <target state="new">{type} already has {other}, whose parameter types the new signature of {method} would take</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 已有 {other}，{method} 的新签名会与它的参数类型相同</target>
         <note>Why a C# refactoring refuses what it is asked: a constructor's new parameters those of another; {type} the type's name, {other} the other constructor as code names it, {method} the constructor changed.</note>
       </trans-unit>
       <trans-unit id="NameAndParameterTypesTaken">
         <source>{type} already has {other}, whose name and parameter types the new signature of {method} would take</source>
-        <target state="new">{type} already has {other}, whose name and parameter types the new signature of {method} would take</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 已有 {other}，{method} 的新签名会与它的名称和参数类型相同</target>
         <note>Why a C# refactoring refuses what it is asked: a method's new name and parameters those of another; {type} the type's name, {other} the other method as code names it, {method} the method changed.</note>
       </trans-unit>
       <trans-unit id="ConstructorOf">
         <source>{type}''s constructor</source>
-        <target state="new">{type}''s constructor</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 的构造函数</target>
         <note>A constructor as a use Change Signature left names it; {type} its type's name.</note>
       </trans-unit>
       <trans-unit id="CalledUnnamed">
         <source>{method}, called here without its name, which the new signature no longer fits</source>
-        <target state="new">{method}, called here without its name, which the new signature no longer fits</target>
+        <target state="translated" state-qualifier="leveraged-mt">{method}，此处调用时未写出其名称，已不再符合新签名</target>
         <note>A use Change Signature left as it was: a call written with no name (a collection's Add, a deconstruction); {method} the method.</note>
       </trans-unit>
       <trans-unit id="CallLeft">
         <source>a call of {method} {why}</source>
-        <target state="new">a call of {method} {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">对 {method} 的调用，{why}</target>
         <note>A use Change Signature left as it was: a call whose arguments it could not move; {method} the method, {why} why (whose argument x cannot be passed by ref to 'count').</note>
       </trans-unit>
       <trans-unit id="ArgumentNotPassable">
         <source>whose argument {argument} cannot be passed {passing} to ''{parameter}''</source>
-        <target state="new">whose argument {argument} cannot be passed {passing} to ''{parameter}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">其实参 {argument} 无法{passing}传递给“{parameter}”</target>
         <note>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {passing} how the parameter takes it (by ref), {parameter} the parameter's name.</note>
       </trans-unit>
       <trans-unit id="ArgumentUnassigned">
         <source>whose argument {argument} may have no value yet, which ''{parameter}'' passed {passing} would read</source>
-        <target state="new">whose argument {argument} may have no value yet, which ''{parameter}'' passed {passing} would read</target>
+        <target state="translated" state-qualifier="leveraged-mt">其实参 {argument} 可能尚无值，而{passing}传递的“{parameter}”会读取它</target>
         <note>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {parameter} the parameter's name, {passing} how it would take it (by ref).</note>
       </trans-unit>
       <trans-unit id="PassedByValue">
         <source>by value</source>
-        <target state="new">by value</target>
+        <target state="translated" state-qualifier="leveraged-mt">按值</target>
         <note>How a parameter takes its argument, after 'passed'.</note>
       </trans-unit>
       <trans-unit id="PassedAsOut">
         <source>as out</source>
-        <target state="new">as out</target>
+        <target state="translated" state-qualifier="leveraged-mt">以 out 方式</target>
         <note>How a parameter takes its argument, after 'passed': as C#'s out.</note>
       </trans-unit>
       <trans-unit id="PassedByRef">
         <source>by ref</source>
-        <target state="new">by ref</target>
+        <target state="translated" state-qualifier="leveraged-mt">以 ref 方式</target>
         <note>How a parameter takes its argument, after 'passed': as C#'s ref.</note>
       </trans-unit>
       <trans-unit id="PassedAsIn">
         <source>as in</source>
-        <target state="new">as in</target>
+        <target state="translated" state-qualifier="leveraged-mt">以 in 方式</target>
         <note>How a parameter takes its argument, after 'passed': as C#'s in.</note>
       </trans-unit>
       <trans-unit id="CallDynamic">
         <source>a call of {method} bound as the program runs, whose arguments are dynamic</source>
-        <target state="new">a call of {method} bound as the program runs, whose arguments are dynamic</target>
+        <target state="translated" state-qualifier="leveraged-mt">对 {method} 的调用，在程序运行时绑定，其实参为 dynamic</target>
         <note>A use Change Signature left as it was; {method} the method.</note>
       </trans-unit>
       <trans-unit id="CallUnmatched">
         <source>a call of {method} whose arguments do not all match its parameters</source>
-        <target state="new">a call of {method} whose arguments do not all match its parameters</target>
+        <target state="translated" state-qualifier="leveraged-mt">对 {method} 的调用，其实参并非全部与参数匹配</target>
         <note>A use Change Signature left as it was; {method} the method.</note>
       </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
-        <target state="new">{method} as {made}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{method} 作为 {made}</target>
         <note>A method named where a delegate is made of it; {method} the method, {made} the delegate (a Func&lt;int&gt;).</note>
       </trans-unit>
       <trans-unit id="GroupNoLongerFits">
         <source>{group}, which the new signature no longer fits</source>
-        <target state="new">{group}, which the new signature no longer fits</target>
+        <target state="translated" state-qualifier="leveraged-mt">{group}，已不再符合新签名</target>
         <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</note>
       </trans-unit>
       <trans-unit id="GroupMakesOther">
         <source>{group}, which it now makes {made} instead</source>
-        <target state="new">{group}, which it now makes {made} instead</target>
+        <target state="translated" state-qualifier="leveraged-mt">{group}，新签名现在会使其变为 {made}</target>
         <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;), {made} the delegate it would make now.</note>
       </trans-unit>
       <trans-unit id="GroupPassesElsewhere">
         <source>{group}, whose calls would pass their arguments to other parameters</source>
-        <target state="new">{group}, whose calls would pass their arguments to other parameters</target>
+        <target state="translated" state-qualifier="leveraged-mt">{group}，其调用会将实参传递给其他参数</target>
         <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</note>
       </trans-unit>
       <trans-unit id="CrefUnwritten">
         <source>a documentation comment''s cref of {method}, whose new parameter types it could not write</source>
-        <target state="new">a documentation comment''s cref of {method}, whose new parameter types it could not write</target>
+        <target state="translated" state-qualifier="leveraged-mt">文档注释中对 {method} 的 cref，无法写出其新参数类型</target>
         <note>A use Change Signature left as it was; {method} the method.</note>
       </trans-unit>
       <trans-unit id="DelegateTyped">
         <source>{start, select, vowel {an {type}} other {a {type}}}</source>
-        <target state="new">{start, select, vowel {an {type}} other {a {type}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{start, select, vowel {{type} 委托} other {{type} 委托}}</target>
         <note>A delegate by its type (a Func&lt;int&gt;); {type} the type as code names it, {start} vowel where it begins with one.</note>
       </trans-unit>
       <trans-unit id="AnonymousDelegate">
         <source>a delegate</source>
-        <target state="new">a delegate</target>
+        <target state="translated" state-qualifier="leveraged-mt">委托</target>
         <note>A delegate of no type a name is given, made of a method.</note>
       </trans-unit>
       <trans-unit id="MethodGroup">
         <source>a method group</source>
-        <target state="new">a method group</target>
+        <target state="translated" state-qualifier="leveraged-mt">方法组</target>
         <note>A method named where no delegate is made of it.</note>
       </trans-unit>
       <trans-unit id="NoTypeForInterface">
         <source>Extract Interface extracts from a class, a struct or a record: put the caret on one</source>
-        <target state="new">Extract Interface extracts from a class, a struct or a record: put the caret on one</target>
+        <target state="translated" state-qualifier="leveraged-mt">“提取接口”从类、结构类型或记录中提取：请将光标放在其中之一上</target>
         <note>Why a C# refactoring refuses what it is asked: no class, struct or record at the caret.</note>
       </trans-unit>
       <trans-unit id="TypeInNamespace">
         <source>A type named ''{type}'' already exists in namespace ''{space}''</source>
-        <target state="new">A type named ''{type}'' already exists in namespace ''{space}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">命名空间“{space}”中已存在名为“{type}”的类型</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {space} the namespace.</note>
       </trans-unit>
       <trans-unit id="TypeInGlobalNamespace">
         <source>A type named ''{type}'' already exists in the global namespace</source>
-        <target state="new">A type named ''{type}'' already exists in the global namespace</target>
+        <target state="translated" state-qualifier="leveraged-mt">全局命名空间中已存在名为“{type}”的类型</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the type's name.</note>
       </trans-unit>
       <trans-unit id="NotAnInterfaceMember">
         <source>{member} is not a public member of ''{type}'' an interface can have</source>
-        <target state="new">{member} is not a public member of ''{type}'' an interface can have</target>
+        <target state="translated" state-qualifier="leveraged-mt">{member} 不是“{type}”中可放入接口的公共成员</target>
         <note>Why a C# refactoring refuses what it is asked: Extract Interface given a member it cannot take; {member} the member's documentation id, {type} the type's name.</note>
       </trans-unit>
       <trans-unit id="FileNotOnDisk">
         <source>The file is not on disk</source>
-        <target state="new">The file is not on disk</target>
+        <target state="translated" state-qualifier="leveraged-mt">该文件不在磁盘上</target>
         <note>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</note>
       </trans-unit>
       <trans-unit id="FileExists">
         <source>Unable to move {type} because a file with the name ''{fileName}'' already exists</source>
-        <target state="new">Unable to move {type} because a file with the name ''{fileName}'' already exists</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法移动 {type}，因为已存在名为“{fileName}”的文件</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {fileName} the new file's name.</note>
       </trans-unit>
       <trans-unit id="NoInterfaceMembers">
         <source>''{type}'' has no public members an interface can have</source>
-        <target state="new">''{type}'' has no public members an interface can have</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}”没有可放入接口的公共成员</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the type's name.</note>
       </trans-unit>
       <trans-unit id="OnlyTypeInFile">
         <source>''{type}'' is the only type in {file}: there is nothing to move it away from</source>
-        <target state="new">''{type}'' is the only type in {file}: there is nothing to move it away from</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}”是 {file} 中唯一的类型：没有其他类型需要与它分开</target>
         <note>Why a C# refactoring refuses what it is asked: Move to Another File; {type} the type's name, {file} its file's name.</note>
       </trans-unit>
       <trans-unit id="NoTypeToMove">
         <source>Move moves a type: put the caret on one</source>
-        <target state="new">Move moves a type: put the caret on one</target>
+        <target state="translated" state-qualifier="leveraged-mt">“移动”用于移动类型：请将光标放在类型上</target>
         <note>Why a C# refactoring refuses what it is asked: no type at the caret.</note>
       </trans-unit>
       <trans-unit id="NoClassForMembers">
         <source>Pull Members Up and Push Members Down move a class''s members: put the caret on one</source>
-        <target state="new">Pull Members Up and Push Members Down move a class''s members: put the caret on one</target>
+        <target state="translated" state-qualifier="leveraged-mt">“上移成员”和“下移成员”移动的是类的成员：请将光标放在类上</target>
         <note>Why a C# refactoring refuses what it is asked: no class at the caret.</note>
       </trans-unit>
       <trans-unit id="ChooseBaseType">
         <source>Choose a base type of ''{type}'' in this solution to pull members up to</source>
-        <target state="new">Choose a base type of ''{type}'' in this solution to pull members up to</target>
+        <target state="translated" state-qualifier="leveraged-mt">请在此解决方案中选择“{type}”的一个基类型，以将成员上移到该类型</target>
         <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no base type; {type} the class.</note>
       </trans-unit>
       <trans-unit id="OverridesAsGiven">
         <source>''{member}'' overrides {overridden} as ''{shown}'' gives it, so it cannot take the place of that declaration in ''{target}''</source>
-        <target state="new">''{member}'' overrides {overridden} as ''{shown}'' gives it, so it cannot take the place of that declaration in ''{target}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”按“{shown}”给出的形式重写 {overridden}，因此无法取代“{target}”中的该声明</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {overridden} what it overrides as code names it, {shown} the base type as the class names it, {target} the base type's name.</note>
       </trans-unit>
       <trans-unit id="NotAbstractable">
         <source>''{member}'' cannot be made abstract</source>
-        <target state="new">''{member}'' cannot be made abstract</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”无法设为抽象</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the member's name.</note>
       </trans-unit>
       <trans-unit id="PushDownToo">
         <source>: push it down to {classes} too</source>
-        <target state="new">: push it down to {classes} too</target>
+        <target state="translated" state-qualifier="leveraged-mt">：同时将它下移到 {classes}</target>
         <note>What a refusal of Push Members Down adds to say what would do; {classes} the classes, listed.</note>
       </trans-unit>
       <trans-unit id="KeepAbstractIn">
         <source>: keep it abstract in ''{type}''</source>
-        <target state="new">: keep it abstract in ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">：在“{type}”中保持其为抽象</target>
         <note>What a refusal of Push Members Down adds to say what would do; {type} the class.</note>
       </trans-unit>
       <trans-unit id="OverriderLoses">
         <source>''{holder}'' overrides {member}, which it would no longer have{hint}</source>
-        <target state="new">''{holder}'' overrides {member}, which it would no longer have{hint}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{holder}”重写了 {member}，而它将不再拥有该成员{hint}</target>
         <note>Why a C# refactoring refuses what it is asked; {holder} the class, {member} the member as code names it, {hint} what would do, or nothing (: push it down to 'Circle' too).</note>
       </trans-unit>
       <trans-unit id="ImplementerLoses">
         <source>''{holder}'' implements {implemented} with {member}, which it would no longer have{hint}</source>
-        <target state="new">''{holder}'' implements {implemented} with {member}, which it would no longer have{hint}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{holder}”用 {member} 实现了 {implemented}，而它将不再拥有该成员{hint}</target>
         <note>Why a C# refactoring refuses what it is asked; {holder} the class, {implemented} the interface's member, {member} the member as code names it, {hint} what would do, or nothing.</note>
       </trans-unit>
       <trans-unit id="WouldNotImplement">
         <source>{classes} would not implement {member}, {how}{hint}</source>
-        <target state="new">{classes} would not implement {member}, {how}{hint}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{classes} 将不会实现 {member}，{how}{hint}</target>
         <note>Why a C# refactoring refuses what it is asked; {classes} the classes, listed, {member} the member as code names it, {how} where it is abstract or declared (abstract in 'Shape'), {hint} what would do, or nothing.</note>
       </trans-unit>
       <trans-unit id="AbstractIn">
         <source>abstract in ''{type}''</source>
-        <target state="new">abstract in ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">在“{type}”中为抽象</target>
         <note>Where a member is abstract; {type} the type.</note>
       </trans-unit>
       <trans-unit id="KeptAbstractIn">
         <source>kept abstract in ''{type}''</source>
-        <target state="new">kept abstract in ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">在“{type}”中保持为抽象</target>
         <note>Where a member would stay abstract; {type} the type.</note>
       </trans-unit>
       <trans-unit id="DeclaredIn">
         <source>declared in ''{type}''</source>
-        <target state="new">declared in ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">在“{type}”中声明</target>
         <note>Where an interface's member is declared; {type} the interface.</note>
       </trans-unit>
       <trans-unit id="UseIn">
         <source>{user} in {file}</source>
-        <target state="new">{user} in {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中的 {user}</target>
         <note>A use of a member a refusal names; {user} the member or type using it, {file} its file's name.</note>
       </trans-unit>
       <trans-unit id="UseThrough">
         <source>{use}, through ''{type}''</source>
-        <target state="new">{use}, through ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">{use}，通过“{type}”</target>
         <note>A use of a member a refusal names, made through a type; {use} the use (Shop.Total in Shop.cs), {type} the type.</note>
       </trans-unit>
       <trans-unit id="SomeCode">
         <source>code</source>
-        <target state="new">code</target>
+        <target state="translated" state-qualifier="leveraged-mt">代码</target>
         <note>What uses a member, where it is in no type or member.</note>
       </trans-unit>
       <trans-unit id="Apart">
         <source>{first}; {rest}</source>
-        <target state="new">{first}; {rest}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}；{rest}</target>
         <note>Uses one after the other; {first} the first, {rest} the rest.</note>
       </trans-unit>
       <trans-unit id="AndMore">
         <source>{uses}; and {count, number} more</source>
-        <target state="new">{uses}; and {count, number} more</target>
+        <target state="translated" state-qualifier="leveraged-mt">{uses}；以及另外 {count, number} 处</target>
         <note>Uses a refusal names, and how many more it leaves out; {uses} those named, {count} the rest's number.</note>
       </trans-unit>
       <trans-unit id="GoneFromCode">
         <source>''{member}'' would be gone from code still using it: {uses}{hint}</source>
-        <target state="new">''{member}'' would be gone from code still using it: {uses}{hint}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”将从仍在使用它的代码中消失：{uses}{hint}</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {uses} the uses, {hint} what would do, or nothing.</note>
       </trans-unit>
       <trans-unit id="MadeAbstractButMade">
         <source>''{type}'' would be made abstract, but code makes one: {places}</source>
-        <target state="new">''{type}'' would be made abstract, but code makes one: {places}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}”将被设为抽象，但有代码会创建它的实例：{places}</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the class, {places} the code that makes one.</note>
       </trans-unit>
       <trans-unit id="FieldInInterface">
         <source>''{member}'' is a field, which an interface cannot declare</source>
-        <target state="new">''{member}'' is a field, which an interface cannot declare</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”是字段，接口无法声明字段</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the field's name.</note>
       </trans-unit>
       <trans-unit id="NotPublicInstance">
         <source>''{member}'' is not a public instance member, which an interface could declare</source>
-        <target state="new">''{member}'' is not a public instance member, which an interface could declare</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”不是接口可声明的公共实例成员</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the member's name.</note>
       </trans-unit>
       <trans-unit id="BetweenDeclares">
         <source>''{between}'', between ''{type}'' and ''{target}'', also declares {member}</source>
-        <target state="new">''{between}'', between ''{type}'' and ''{target}'', also declares {member}</target>
+        <target state="translated" state-qualifier="leveraged-mt">介于“{type}”和“{target}”之间的“{between}”也声明了 {member}</target>
         <note>Why a C# refactoring refuses what it is asked; {between} the class between, {type} the class, {target} the base type, {member} the member as code names it.</note>
       </trans-unit>
       <trans-unit id="AlreadyDeclares">
         <source>''{target}'' already declares {member}</source>
-        <target state="new">''{target}'' already declares {member}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{target}”已声明 {member}</target>
         <note>Why a C# refactoring refuses what it is asked; {target} the base type, {member} the member as code names it.</note>
       </trans-unit>
       <trans-unit id="OwnTypeParameter">
         <source>''{member}'' declares its own {parameter}, which ''{target}'' would read as another type parameter</source>
-        <target state="new">''{member}'' declares its own {parameter}, which ''{target}'' would read as another type parameter</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”声明了自己的 {parameter}，而“{target}”会将其视为另一个类型参数</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the method's name, {parameter} its type parameter's, {target} the base type.</note>
       </trans-unit>
       <trans-unit id="UsesUnmoved">
         <source>''{member}'' uses {name}, {whose}, which ''{target}'' does not have</source>
-        <target state="new">''{member}'' uses {name}, {whose}, which ''{target}'' does not have</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”使用了 {name}（{whose}），而“{target}”中没有它</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it uses, {whose} what that is (a type parameter of 'Shop'), {target} the base type.</note>
       </trans-unit>
       <trans-unit id="TypeParameterOf">
         <source>a type parameter of ''{type}''</source>
-        <target state="new">a type parameter of ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}”的类型参数</target>
         <note>What a member uses; {type} the type.</note>
       </trans-unit>
       <trans-unit id="PrimaryParameterOf">
         <source>a parameter of the primary constructor of ''{type}''</source>
-        <target state="new">a parameter of the primary constructor of ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}”的主构造函数的参数</target>
         <note>What a member uses; {type} the type.</note>
       </trans-unit>
       <trans-unit id="UsesBase">
         <source>''{member}'' uses base.{name}, which in ''{target}'' would be another member</source>
-        <target state="new">''{member}'' uses base.{name}, which in ''{target}'' would be another member</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”使用了 base.{name}，而在“{target}”中它会是另一个成员</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it calls through base, {target} the base type.</note>
       </trans-unit>
       <trans-unit id="UsesStaying">
         <source>''{member}'' uses {names}, which {count, plural, one {stays} other {stay}} in {where}{hint}</source>
-        <target state="new">''{member}'' uses {names}, which {count, plural, one {stays} other {stay}} in {where}{hint}</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}”使用了 {names}，但{count, plural, =1 {它} other {它们}}仍留在{where}中{hint}</target>
         <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {names} what it uses, listed, {count} how many, {where} where they stay ('Circle', or the classes below 'Shape'), {hint} what would do, or nothing.</note>
       </trans-unit>
       <trans-unit id="ClassesBelow">
         <source>the classes below ''{type}''</source>
-        <target state="new">the classes below ''{type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}”之下的类</target>
         <note>Where members stay; {type} the base type.</note>
       </trans-unit>
       <trans-unit id="PullUpWith">
         <source>: pull {count, plural, one {it} other {them}} up with ''{member}''</source>
-        <target state="new">: pull {count, plural, one {it} other {them}} up with ''{member}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">：将{count, plural, =1 {它} other {它们}}与“{member}”一起上移</target>
         <note>What a refusal of Pull Members Up adds to say what would do; {count} how many members it uses, {member} the member's name.</note>
       </trans-unit>
       <trans-unit id="ToolkitMakesNoProperty">
         <source>the MVVM Toolkit would make no property of ''{name}'' for {member}''s uses</source>
-        <target state="new">the MVVM Toolkit would make no property of ''{name}'' for {member}''s uses</target>
+        <target state="translated" state-qualifier="leveraged-mt">MVVM Toolkit 不会为 {member} 的用法生成属性“{name}”</target>
         <note>Why a rename of a field whose property the MVVM Toolkit makes is refused, as a clause; {name} the new name, {member} the field's name.</note>
       </trans-unit>
       <trans-unit id="AspireFixStale">
         <source>The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again</source>
-        <target state="new">The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again</target>
+        <target state="translated" state-qualifier="leveraged-mt">未添加 Aspire 引用：自提供该修复以来源代码已更改，且那里已不再缺少该引用；请重新请求修复</target>
         <note>Why Aspire's fix of a missing reference was not made.</note>
       </trans-unit>
       <trans-unit id="AppHostNotLoaded">
         <source>The AppHost is not loaded in the C# language server</source>
-        <target state="new">The AppHost is not loaded in the C# language server</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 未在 C# 语言服务器中加载</target>
         <note>Why an Aspire AppHost's resources cannot be read.</note>
       </trans-unit>
       <trans-unit id="AppHostResourcesTwice">
         <source>The AppHost declares multiple project resources with the same name</source>
-        <target state="new">The AppHost declares multiple project resources with the same name</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 声明了多个同名的项目资源</target>
         <note>Why an Aspire AppHost's resources cannot be read.</note>
       </trans-unit>
       <trans-unit id="ResourceNamedAlready">
         <source>The AppHost has a resource named {name} already</source>
-        <target state="new">The AppHost has a resource named {name} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 已有名为 {name} 的资源</target>
         <note>Why an Aspire resource's rename is refused; {name} the new name.</note>
       </trans-unit>
       <trans-unit id="ResourceNotPlainlyNamed">
         <source>{name} is not named by a plain string in the AppHost, so it is renamed by hand</source>
-        <target state="new">{name} is not named by a plain string in the AppHost, so it is renamed by hand</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 AppHost 中不是用普通字符串命名的，因此需要手动重命名</target>
         <note>Why an Aspire resource's rename is refused; {name} the resource's name.</note>
       </trans-unit>
       <trans-unit id="ResourceReadEscaped">
         <source>{file} reads {name} in a string written with escapes, so it is renamed by hand</source>
-        <target state="new">{file} reads {name} in a string written with escapes, so it is renamed by hand</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 在使用转义序列编写的字符串中读取 {name}，因此需要手动重命名</target>
         <note>Why an Aspire resource's rename is refused; {file} the file's name, {name} the resource's name.</note>
       </trans-unit>
       <trans-unit id="ResourceNameLength">
         <source>A resource''s name has 1 to 64 characters</source>
-        <target state="new">A resource''s name has 1 to 64 characters</target>
+        <target state="translated" state-qualifier="leveraged-mt">资源名称的长度为 1 到 64 个字符</target>
         <note>Why an Aspire resource's new name is refused.</note>
       </trans-unit>
       <trans-unit id="ResourceNameStart">
         <source>A resource''s name begins with a letter</source>
-        <target state="new">A resource''s name begins with a letter</target>
+        <target state="translated" state-qualifier="leveraged-mt">资源名称以字母开头</target>
         <note>Why an Aspire resource's new name is refused.</note>
       </trans-unit>
       <trans-unit id="ResourceNameCharacters">
         <source>A resource''s name has only letters, digits and dashes</source>
-        <target state="new">A resource''s name has only letters, digits and dashes</target>
+        <target state="translated" state-qualifier="leveraged-mt">资源名称只包含字母、数字和连字符</target>
         <note>Why an Aspire resource's new name is refused.</note>
       </trans-unit>
       <trans-unit id="ResourceNameDashes">
         <source>A resource''s name has no dash at its end and no two together</source>
-        <target state="new">A resource''s name has no dash at its end and no two together</target>
+        <target state="translated" state-qualifier="leveraged-mt">资源名称不以连字符结尾，也没有两个相连的连字符</target>
         <note>Why an Aspire resource's new name is refused.</note>
       </trans-unit>
       <trans-unit id="NotInGodotProject">
         <source>{file} is in no Godot project the C# language server has loaded</source>
-        <target state="new">{file} is in no Godot project the C# language server has loaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不在 C# 语言服务器已加载的任何 Godot 项目中</target>
         <note>Why a Godot scene's fix in C# is refused; {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="NoScriptClass">
         <source>No class of the code is the script {script}</source>
-        <target state="new">No class of the code is the script {script}</target>
+        <target state="translated" state-qualifier="leveraged-mt">代码中没有任何类是脚本 {script}</target>
         <note>Why a Godot scene's fix in C# is refused; {script} the script's path (res://player.cs).</note>
       </trans-unit>
       <trans-unit id="NoFileDeclares">
         <source>No file of the code declares {type}</source>
-        <target state="new">No file of the code declares {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">代码中没有任何文件声明 {type}</target>
         <note>Why a Godot scene's fix in C# is refused; {type} the class's name.</note>
       </trans-unit>
       <trans-unit id="NotAMethodNameInCSharp">
         <source>''{name}'' is not a name C# takes for a method</source>
-        <target state="new">''{name}'' is not a name C# takes for a method</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”不是 C# 可接受的方法名称</target>
         <note>Why a Godot scene's fix in C# is refused; {name} the handler's name as asked.</note>
       </trans-unit>
       <trans-unit id="MemberNamedAlready">
         <source>{type} has a member {name} already</source>
-        <target state="new">{type} has a member {name} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 已有成员 {name}</target>
         <note>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the handler's.</note>
       </trans-unit>
       <trans-unit id="NotAPropertyNameInCSharp">
         <source>''{name}'' is not a name C# takes for a property</source>
-        <target state="new">''{name}'' is not a name C# takes for a property</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”不是 C# 可接受的属性名称</target>
         <note>Why a Godot scene's fix in C# is refused; {name} the property's name as asked.</note>
       </trans-unit>
       <trans-unit id="PropertyNamedAlready">
         <source>{type} has a property {name} already</source>
-        <target state="new">{type} has a property {name} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 已有属性 {name}</target>
         <note>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the property's.</note>
       </trans-unit>
       <trans-unit id="GetNodeNotFound">
         <source>The GetNode call was not found</source>
-        <target state="new">The GetNode call was not found</target>
+        <target state="translated" state-qualifier="leveraged-mt">未找到 GetNode 调用</target>
         <note>Why a GetNode call's type was not fixed.</note>
       </trans-unit>
       <trans-unit id="GetNodeUntyped">
         <source>The GetNode call no longer asks for a type there</source>
-        <target state="new">The GetNode call no longer asks for a type there</target>
+        <target state="translated" state-qualifier="leveraged-mt">该 GetNode 调用在那里已不再要求类型</target>
         <note>Why a GetNode call's type was not fixed.</note>
       </trans-unit>
       <trans-unit id="NoTypeNamed">
         <source>No type of the code is {type}</source>
-        <target state="new">No type of the code is {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">代码中没有任何类型是 {type}</target>
         <note>Why a GetNode call's type was not fixed; {type} the type asked.</note>
       </trans-unit>
       <trans-unit id="FillArgumentsWhere">
         <source>Fill Arguments with Doubles fills the missing arguments of the call the caret is in with {library}''s doubles, where its project references it</source>
-        <target state="new">Fill Arguments with Doubles fills the missing arguments of the call the caret is in with {library}''s doubles, where its project references it</target>
+        <target state="translated" state-qualifier="leveraged-mt">“用测试替身填充实参”用 {library} 的测试替身填充光标所在调用中缺少的实参，前提是其项目引用了该库</target>
         <note>Why Fill Arguments with Doubles does nothing; {library} the mocking library (NSubstitute).</note>
       </trans-unit>
       <trans-unit id="CreateFakeWhere">
         <source>Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name</source>
-        <target state="new">Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name</target>
+        <target state="translated" state-qualifier="leveraged-mt">“创建 Fake”为接口或具有可被 Fake 重写的成员的类创建 Fake：请将光标放在其名称上</target>
         <note>Why Create Fake does nothing at the caret.</note>
       </trans-unit>
       <trans-unit id="ProjectDoesNotSee">
         <source>{project} does not see {type}</source>
-        <target state="new">{project} does not see {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 无法访问 {type}</target>
         <note>Why Create Fake is refused; {project} the test project's name, {type} the type.</note>
       </trans-unit>
       <trans-unit id="FileAlreadyIn">
         <source>{file} is already in {project}</source>
-        <target state="new">{file} is already in {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已在 {project} 中</target>
         <note>Why Create Fake is refused; {file} the fake's file name, {project} the test project's name.</note>
       </trans-unit>
       <trans-unit id="ClonesTwoOrMore">
         <source>A group of clones has two or more</source>
-        <target state="new">A group of clones has two or more</target>
+        <target state="translated" state-qualifier="leveraged-mt">一组克隆至少包含两个克隆</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="CloneGone">
         <source>{place} no longer holds the clone''s statements: find the clones again</source>
-        <target state="new">{place} no longer holds the clone''s statements: find the clones again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 已不再包含该克隆的语句：请重新查找克隆</target>
         <note>Why Extract Method from clones is refused; {place} the clone's file and line (Shop.cs:12).</note>
       </trans-unit>
       <trans-unit id="ClonesUnlike">
         <source>The clones are no longer alike: find the clones again</source>
-        <target state="new">The clones are no longer alike: find the clones again</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆已不再相同：请重新查找克隆</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="CloneInNoMember">
         <source>The clone at {place} is in no type''s member, where no method can be added or called from</source>
-        <target state="new">The clone at {place} is in no type''s member, where no method can be added or called from</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的克隆不在任何类型的成员中，无法在那里添加或调用方法</target>
         <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
       </trans-unit>
       <trans-unit id="ClonesInTwoProjects">
         <source>The clones are in two projects, {first} and {other}: one method can''t serve both</source>
-        <target state="new">The clones are in two projects, {first} and {other}: one method can''t serve both</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆位于两个项目中（{first} 和 {other}）：一个方法无法同时服务两者</target>
         <note>Why Extract Method from clones is refused; {first} and {other} the projects' names.</note>
       </trans-unit>
       <trans-unit id="ClonesReturnAndSet">
         <source>The clones return from their method and set {name}, which it passes out too; one method returns one</source>
-        <target state="new">The clones return from their method and set {name}, which it passes out too; one method returns one</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆会从其所在方法返回，同时设置 {name}，而该值也需要传出；一个方法只能返回一个值</target>
         <note>Why Extract Method from clones is refused; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="LambdaWrites">
         <source>A lambda in the clones writes {name}, which a method would take as a copy</source>
-        <target state="new">A lambda in the clones writes {name}, which a method would take as a copy</target>
+        <target state="translated" state-qualifier="leveraged-mt">克隆中的 lambda 会写入 {name}，而方法只会获得它的副本</target>
         <note>Why Extract Method from clones is refused; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="OwnMembersInStatic">
         <source>The clones use {type}''s own members, which the clone at {place}, in a static member, can''t reach</source>
-        <target state="new">The clones use {type}''s own members, which the clone at {place}, in a static member, can''t reach</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆使用了 {type} 自身的成员，而 {place} 处的克隆位于静态成员中，无法访问它们</target>
         <note>Why Extract Method from clones is refused; {type} the type's name, {place} the clone's file and line.</note>
       </trans-unit>
       <trans-unit id="OwnMembersApart">
         <source>The clones use {type}''s own members, which the clone in {other} can''t reach through one method</source>
-        <target state="new">The clones use {type}''s own members, which the clone in {other} can''t reach through one method</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆使用了 {type} 自身的成员，而 {other} 中的克隆无法通过一个方法访问它们</target>
         <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
       </trans-unit>
       <trans-unit id="GenericApart">
         <source>The clones are in two types, and {type} is generic: a method of it can''t be called from {other} without its type arguments</source>
-        <target state="new">The clones are in two types, and {type} is generic: a method of it can''t be called from {other} without its type arguments</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆位于两个类型中，且 {type} 是泛型：不提供其类型实参，就无法从 {other} 调用它的方法</target>
         <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
       </trans-unit>
       <trans-unit id="TypeUnreached">
         <source>{type} can''t be reached from the clone in {other}</source>
-        <target state="new">{type} can''t be reached from the clone in {other}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法从 {other} 中的克隆访问 {type}</target>
         <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
       </trans-unit>
       <trans-unit id="FlowUnknown">
         <source>The C# language server could not tell how the clones'' code flows</source>
-        <target state="new">The C# language server could not tell how the clones'' code flows</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器无法确定这些克隆代码的控制流</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="ReturnsPartway">
         <source>The clone at {place} returns from its method partway, which a method of its code can''t do for it</source>
-        <target state="new">The clone at {place} returns from its method partway, which a method of its code can''t do for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的克隆会中途从其方法返回，而由其代码构成的方法无法替它做到这一点</target>
         <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
       </trans-unit>
       <trans-unit id="ReturnUnknown">
         <source>The C# language server could not tell what the clones return from</source>
-        <target state="new">The C# language server could not tell what the clones return from</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器无法确定这些克隆从何处返回</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="ReturnDifferently">
         <source>The clones return from {first} and {other}, which return differently</source>
-        <target state="new">The clones return from {first} and {other}, which return differently</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆分别从 {first} 和 {other} 返回，而这两个方法的返回方式不同</target>
         <note>Why Extract Method from clones is refused; {first} and {other} the methods' names.</note>
       </trans-unit>
       <trans-unit id="JumpsOut">
         <source>The clones break, continue or go to a label outside them, which a method of their code can''t do for them</source>
-        <target state="new">The clones break, continue or go to a label outside them, which a method of their code can''t do for them</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆会 break、continue 或跳转到其外部的标签，而由其代码构成的方法无法替它们做到这一点</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="YieldsValues">
         <source>The clones yield their method''s values, which a method of their code can''t do for them</source>
-        <target state="new">The clones yield their method''s values, which a method of their code can''t do for them</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆会通过 yield 生成其所在方法的值，而由其代码构成的方法无法替它们做到这一点</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="HoldsUnsafe">
         <source>The clones hold unsafe code, which Passenger moves into no method</source>
-        <target state="new">The clones hold unsafe code, which Passenger moves into no method</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆包含 unsafe 代码，Passenger 不会将其移入任何方法</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="CallsLocalFunction">
         <source>The clones call {name}, a local function only their method sees</source>
-        <target state="new">The clones call {name}, a local function only their method sees</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆调用了 {name}，这是一个只有其所在方法可见的本地函数</target>
         <note>Why Extract Method from clones is refused; {name} the local function.</note>
       </trans-unit>
       <trans-unit id="UsesQueryVariable">
         <source>The clones use {name}, a query''s variable, which no method takes</source>
-        <target state="new">The clones use {name}, a query''s variable, which no method takes</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆使用了查询变量 {name}，而任何方法都无法接受它</target>
         <note>Why Extract Method from clones is refused; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="DeclaredOnlyHere">
         <source>{name} at {place} is a variable the clone declares, but {theirs} at {other} is not</source>
-        <target state="new">{name} at {place} is a variable the clone declares, but {theirs} at {other} is not</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {name} 是该克隆声明的变量，但 {other} 处的 {theirs} 不是</target>
         <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
       </trans-unit>
       <trans-unit id="OutsideOnlyHere">
         <source>{name} at {place} is a variable from outside it, but {theirs} at {other} is not</source>
-        <target state="new">{name} at {place} is a variable from outside it, but {theirs} at {other} is not</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {name} 是来自克隆外部的变量，但 {other} 处的 {theirs} 不是</target>
         <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
       </trans-unit>
       <trans-unit id="StandsForBoth">
         <source>{name} at {place} stands for both {was} and {matched} at {other}</source>
-        <target state="new">{name} at {place} stands for both {was} and {matched} at {other}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {name} 同时代表 {other} 处的 {was} 和 {matched}</target>
         <note>Why Extract Method from clones is refused; {name} the name, {place} and {other} the clones' files and lines, {was} and {matched} what it stands for.</note>
       </trans-unit>
       <trans-unit id="TypedApart">
         <source>{name} at {place} is {type} where {theirs} at {other} is {theirType}</source>
-        <target state="new">{name} at {place} is {type} where {theirs} at {other} is {theirType}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {name} 是 {type}，而 {other} 处的 {theirs} 是 {theirType}</target>
         <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines, {type} and {theirType} their types.</note>
       </trans-unit>
       <trans-unit id="RefLocal">
         <source>{name} at {place} is a ref local, which a method takes only as a copy</source>
-        <target state="new">{name} at {place} is a ref local, which a method takes only as a copy</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {name} 是 ref 局部变量，而方法只能获得它的副本</target>
         <note>Why Extract Method from clones is refused; {name} the variable, {place} the clone's file and line.</note>
       </trans-unit>
       <trans-unit id="NamesDiffer">
         <source>The clones name different things: {name} at {place}, {theirs} at {other}; one method can''t take both</source>
-        <target state="new">The clones name different things: {name} at {place}, {theirs} at {other}; one method can''t take both</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆引用了不同的内容：{place} 处的 {name}，{other} 处的 {theirs}；一个方法无法同时接受两者</target>
         <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
       </trans-unit>
       <trans-unit id="StandsForSet">
         <source>{name} at {place} stands for {names} at {first} and is set there, which one method taking them apart can''t do</source>
-        <target state="new">{name} at {place} stands for {names} at {first} and is set there, which one method taking them apart can''t do</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {name} 代表 {first} 处的 {names}，且在那里被赋值，而分别接受它们的单个方法无法做到这一点</target>
         <note>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</note>
       </trans-unit>
       <trans-unit id="StandsForFlowing">
         <source>{name} at {place} stands for {names} at {first}, and its value flows on</source>
-        <target state="new">{name} at {place} stands for {names} at {first}, and its value flows on</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {name} 代表 {first} 处的 {names}，且其值会继续向后传递</target>
         <note>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</note>
       </trans-unit>
       <trans-unit id="ClonesLeaveMany">
         <source>The clones leave {names} to the code after them, and one method returns one</source>
-        <target state="new">The clones leave {names} to the code after them, and one method returns one</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆会将 {names} 留给其后的代码，而一个方法只能返回一个值</target>
         <note>Why Extract Method from clones is refused; {names} the variables, listed.</note>
       </trans-unit>
       <trans-unit id="Unreturnable">
         <source>{name}''s value, which flows on, is of a type a method can''t return</source>
-        <target state="new">{name}''s value, which flows on, is of a type a method can''t return</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的值会继续向后传递，但其类型是方法无法返回的类型</target>
         <note>Why Extract Method from clones is refused; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="InterpolationDiffers">
         <source>The clones'' strings differ inside an interpolated string, at {place}, which a parameter can''t stand for</source>
-        <target state="new">The clones'' strings differ inside an interpolated string, at {place}, which a parameter can''t stand for</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆的字符串在内插字符串内部有所不同（{place}），参数无法代表这种差异</target>
         <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
       </trans-unit>
       <trans-unit id="ConstantDiffers">
         <source>{constant} at {place} is a constant, where another clone writes {other}; a parameter can''t stand for it</source>
-        <target state="new">{constant} at {place} is a constant, where another clone writes {other}; a parameter can''t stand for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {constant} 是常量，而另一个克隆写的是 {other}；参数无法代表它</target>
         <note>Why Extract Method from clones is refused; {constant} and {other} the code as written, {place} the clone's file and line.</note>
       </trans-unit>
       <trans-unit id="TypesDiffer">
         <source>{value} at {place} and {theirs} at {other} are of different types, which one parameter can''t take</source>
-        <target state="new">{value} at {place} and {theirs} at {other} are of different types, which one parameter can''t take</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处的 {value} 和 {other} 处的 {theirs} 类型不同，一个参数无法同时接受</target>
         <note>Why Extract Method from clones is refused; {value} and {theirs} the code as written, {place} and {other} the clones' files and lines.</note>
       </trans-unit>
       <trans-unit id="NoVariable">
         <source>{name} is no variable a method can take</source>
-        <target state="new">{name} is no variable a method can take</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 不是方法可以接受的变量</target>
         <note>Why Extract Method from clones is refused; {name} the name.</note>
       </trans-unit>
       <trans-unit id="TypeUnnamed">
         <source>The clones'' code uses a value of {type}, a type the method could not name</source>
-        <target state="new">The clones'' code uses a value of {type}, a type the method could not name</target>
+        <target state="translated" state-qualifier="leveraged-mt">这些克隆的代码使用了 {type} 类型的值，而方法无法写出该类型的名称</target>
         <note>Why Extract Method from clones is refused; {type} the type as code names it.</note>
       </trans-unit>
       <trans-unit id="SignatureNeedsRestart">
         <source>Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</source>
-        <target state="new">Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</target>
+        <target state="translated" state-qualifier="leveraged-mt">更改{kind, select, constructor {构造函数} operator {运算符} indexer {索引器} property {属性} event {事件} other {方法}}“{member}”的签名需要重新启动应用：{file}:{line} 仍按原来的签名调用它</target>
         <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
       </trans-unit>
     </body>

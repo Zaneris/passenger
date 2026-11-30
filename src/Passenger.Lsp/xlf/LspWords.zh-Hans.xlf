@@ -4,102 +4,102 @@
     <body>
       <trans-unit id="NotStarted">
         <source>the C# language server has not started</source>
-        <target state="new">the C# language server has not started</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器尚未启动</target>
         <note>Why Passenger's extension inside the C# language server is not in use, as a clause; the server has not started yet.</note>
       </trans-unit>
       <trans-unit id="ExtensionNotActivated">
         <source>the C# language server did not activate Passenger's extension: {why}</source>
-        <target state="new">the C# language server did not activate Passenger's extension: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器未激活 Passenger 的扩展：{why}</target>
         <note>Why Passenger's extension inside the C# language server is not in use, as a clause; {why} the server's failure.</note>
       </trans-unit>
       <trans-unit id="ExtensionMissing">
         <source>Passenger's extension to the C# language server is missing from the app's folder</source>
-        <target state="new">Passenger's extension to the C# language server is missing from the app's folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">应用文件夹中缺少 Passenger 的 C# 语言服务器扩展</target>
         <note>Why Passenger's extension inside the C# language server is not in use, as a clause; its assembly is missing.</note>
       </trans-unit>
       <trans-unit id="ExtensionUnloaded">
         <source>the C# language server could not load Passenger's extension: {why}</source>
-        <target state="new">the C# language server could not load Passenger's extension: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器无法加载 Passenger 的扩展：{why}</target>
         <note>Why Passenger's extension inside the C# language server is not in use, as a clause; {why} what the server threw.</note>
       </trans-unit>
       <trans-unit id="HandlersMissing">
         <source>the C# language server did not take Passenger's {handlers}</source>
-        <target state="new">the C# language server did not take Passenger's {handlers}</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器未接受 Passenger 的这些处理程序：{handlers}</target>
         <note>Why Passenger's extension inside the C# language server is not in use, as a clause; {handlers} the extension's handlers it did not take, by name, apart by commas.</note>
       </trans-unit>
       <trans-unit id="NothingListens">
         <source>nothing listens on port {port}</source>
-        <target state="new">nothing listens on port {port}</target>
+        <target state="translated" state-qualifier="leveraged-mt">没有程序在端口 {port} 上侦听</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it started but listens on no port; {port} the port's number.</note>
       </trans-unit>
       <trans-unit id="EndedBeforeListening">
         <source>it ended ({ended}) before it listened on port {port}</source>
-        <target state="new">it ended ({ended}) before it listened on port {port}</target>
+        <target state="translated" state-qualifier="leveraged-mt">它在侦听端口 {port} 之前就已结束（{ended}）</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it ended as it started; {ended} how ("exit code 1"), {port} the port's number.</note>
       </trans-unit>
       <trans-unit id="PortTaken">
         <source>port {port} was taken by {holder} before it listened there</source>
-        <target state="new">port {port} was taken by {holder} before it listened there</target>
+        <target state="translated" state-qualifier="leveraged-mt">在它侦听端口 {port} 之前，该端口已被 {holder} 占用</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); another program took its port; {port} the port's number, {holder} that program.</note>
       </trans-unit>
       <trans-unit id="DidNotListen">
         <source>it did not listen on port {port} in {limit}</source>
-        <target state="new">it did not listen on port {port} in {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">它在 {limit} 内未开始侦听端口 {port}</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it did not start in time; {port} the port's number, {limit} how long it was given ("30 s").</note>
       </trans-unit>
       <trans-unit id="ServerCancelled">
         <source>the language server cancelled it</source>
-        <target state="new">the language server cancelled it</target>
+        <target state="translated" state-qualifier="leveraged-mt">语言服务器取消了该请求</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server cancelled the request itself, as the code changed.</note>
       </trans-unit>
       <trans-unit id="StoppedResponding">
         <source>the language server stopped responding, so it was ended</source>
-        <target state="new">the language server stopped responding, so it was ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">语言服务器停止响应，因此已将其结束</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server hung and Passenger ended it.</note>
       </trans-unit>
       <trans-unit id="StoppedBeforeAnswering">
         <source>the language server stopped before it answered</source>
-        <target state="new">the language server stopped before it answered</target>
+        <target state="translated" state-qualifier="leveraged-mt">语言服务器在应答之前停止了</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server ended while the request waited.</note>
       </trans-unit>
       <trans-unit id="ServerRefused">
         <source>the language server refused it: {why}</source>
-        <target state="new">the language server refused it: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">语言服务器拒绝了该请求：{why}</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); {why} the server's words.</note>
       </trans-unit>
       <trans-unit id="InNoProject">
         <source>the file is in no project the C# language server has loaded</source>
-        <target state="new">the file is in no project the C# language server has loaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">该文件不在 C# 语言服务器已加载的任何项目中</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the file belongs to no loaded project.</note>
       </trans-unit>
       <trans-unit id="ExtensionFailed">
         <source>Passenger's extension to the C# language server failed: {why}</source>
-        <target state="new">Passenger's extension to the C# language server failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的 C# 语言服务器扩展失败：{why}</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); {why} what the extension threw.</note>
       </trans-unit>
       <trans-unit id="ExtensionNoAnswer">
         <source>the C# language server gave no answer from Passenger's extension</source>
-        <target state="new">the C# language server gave no answer from Passenger's extension</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器未给出来自 Passenger 扩展的应答</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the extension's handler gave nothing.</note>
       </trans-unit>
       <trans-unit id="ExtensionAnsweredNothing">
         <source>Passenger's extension answered with nothing</source>
-        <target state="new">Passenger's extension answered with nothing</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的扩展返回了空应答</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the extension's answer was empty.</note>
       </trans-unit>
       <trans-unit id="RestartsOften">
         <source>{times, plural, one {# time} other {# times}} in {while}</source>
-        <target state="new">{times, plural, one {# time} other {# times}} in {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{while}内 {times, plural, other {# 次}}</target>
         <note>How often a language server left stopped stopped (4 times in 5 minutes); {while} is a while.</note>
       </trans-unit>
       <trans-unit id="StartedAgain">
         <source>{what}; starting it again</source>
-        <target state="new">{what}; starting it again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what}；正在重新启动</target>
         <note>The status bar where a language server was lost and is started again; {what} is what happened (The C# language server ended).</note>
       </trans-unit>
       <trans-unit id="LeftStopped">
         <source>{what} {often}, so it was left stopped</source>
-        <target state="new">{what} {often}, so it was left stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what}（{often}），因此不再启动它</target>
         <note>Why a language server was left stopped; {what} is what happened (The C# language server ended), {often} how often (4 times in 5 minutes).</note>
       </trans-unit>
     </body>
