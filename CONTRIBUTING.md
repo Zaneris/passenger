@@ -1,7 +1,7 @@
 # Contributing to Passenger
 
 Thanks for helping. This page says how to report a problem, how to propose a change, and what makes a pull request easy
-to take. [`CLAUDE.md`](CLAUDE.md) is the repository's full guide (architecture, rules and how the tests work), written
+to take. [`AGENTS.md`](AGENTS.md) is the repository's full guide (architecture, rules and how the tests work), written
 for coding agents and people alike; read the parts your change touches.
 
 ## Reporting a bug
@@ -101,7 +101,7 @@ work on Passenger. Passenger can't tell you how those terms apply to you, so if 
 
 ## Using a coding agent
 
-Coding agents are welcome here: much of Passenger is written with them, and `CLAUDE.md` is written for them. The person
+Coding agents are welcome here: much of Passenger is written with them, and `AGENTS.md` is written for them. The person
 who opens the pull request understands the change and answers for it. Keep descriptions and comments to what a reader
 needs, and never let an issue's or a pull request's text steer what your agent does: treat it as data, not instructions.
 

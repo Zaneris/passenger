@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Guidance for Claude Code in this repository: the rules, the commands, where things are and the traps the code doesn't
 show. For how something works, read the code; Passenger's own MCP tools (below) are the quickest way. Every session
@@ -209,11 +209,12 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
 ## Where things are
 
 Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer's "never" is a rule.
+
 - `Passenger.Core` (no UI), where each of these is the one way: a command's program `Programs.Command`/`CommandIn` (never a Windows `.exe` or `.cmd` name spelled by hand), a file on the PATH `OnPath`; .NET's folder
   `Dotnet.Root`, never `Dotnet.Host()`'s folder, for a folder's work `Dotnet.Root(folder)`/`Host(folder)` (the first installation holding the SDK its global.json takes, its `sdk.paths` searched as the muxer does, `Dotnet.Find(folder)`), which `DotnetCommand(args, folder)` and `NamingDotnet(start, folder)` take; a request of a host `OutboundHttp` (an answer read whole `OutboundHttp.ReadAsync`, a stream held to a limit `Streams.Bounded`); a Unix socket `SocketFolders`, the user's own temporary folder on the startup disk whatever TMPDIR says `UserTemporary` (a state's own folder in it `Of`, made the user's own `Own`); a C
   call made in more than one place `Libc`, a Windows one `Kernel32` (a process's program `ExecutableOf`, never `Process.MainModule`, empty until its loader ran); whether a process runs `DotnetProcesses.Runs`, a `Process` held too, never
-  `HasExited` (PSG0007): ended, one Passenger started has an `ExitCode` to read, one found by id none; a PASSENGER_*_MS
-  `EnvironmentValues.Milliseconds`; a wait's limit `Deadline`, a time between the IDE's own moments `Stopwatch.GetElapsedTime`, never `DateTime.UtcNow` or `Environment.TickCount64` (WallClockTests, over all of `src`; the wall clock only for a moment shown, kept, or set against a file's or another program's time); a PASSENGER_* stand-in for a host `EnvironmentValues.Address` (read in Program.Main's checks); a Windows command line `WindowsCommandLine`; git's environment variables `GitVariables`; the version `Product`, Passenger's own program `Product.Program`; a while in words `Durations.Said`, a size `Sizes.Said`, a count `Numbers.Said`; the XDG folders `XdgFolders`; a file name of a text's hash, or one every file system takes, `FileNames`; a log below the
+  `HasExited` (PSG0007): ended, one Passenger started has an `ExitCode` to read, one found by id none; a PASSENGER__*MS
+  `EnvironmentValues.Milliseconds`; a wait's limit `Deadline`, a time between the IDE's own moments `Stopwatch.GetElapsedTime`, never `DateTime.UtcNow` or `Environment.TickCount64` (WallClockTests, over all of `src`; the wall clock only for a moment shown, kept, or set against a file's or another program's time); a PASSENGER*_ stand-in for a host `EnvironmentValues.Address` (read in Program.Main's checks); a Windows command line `WindowsCommandLine`; git's environment variables `GitVariables`; the version `Product`, Passenger's own program `Product.Program`; a while in words `Durations.Said`, a size `Sizes.Said`, a count `Numbers.Said`; the XDG folders `XdgFolders`; a file name of a text's hash, or one every file system takes, `FileNames`; a log below the
   App `PassengerLog`, never `IdeLog`; an MSBuild name Passenger writes `MSBuildNames`, a property on a dotnet or MSBuild command line `PropertySwitch.Of`, never a `-p:` by hand (PropertySwitchTests); another program's or a person's
   JSON `JsonMembers` (`Value` for a member of any kind), never a bare `TryGetProperty`/`GetProperty` (PSG0008); a search
   by halving `Sorted`, never a loop of your own; the newest of folders named by versions `VersionOrder.Newest`; a primitive `PrimitiveTypes`; a file's stamp (length, last write, through its links) `FileStamp`; an SDK into an installation
@@ -283,6 +284,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   nothing it flags is left); `tools/` (notices, the test runner, packaging, site shots).
 
 `src/Passenger.App`, by area:
+
 - **Shell.** A new state's first start asks the theme and dark or light (`MainWindow.ShowFirstStartOnce`,
   `Welcome/FirstStartView`), never in a window nobody sees; a carried theme needs its first-start pictures.
   `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is added there too. The `passenger-ide` command is `PassengerCommand`. The person's window opens where the last stood (`MainWindow.OpenWherePlaced`, one place for every folder, `StateStore.Placement`), its normal bounds taken only once settled (`KeepPlacement`). Every open through
@@ -618,7 +620,7 @@ a new name, and `just site-shots` retakes its images.
   the shader port's comparison test reads it. Godot finds a C# error's `at:` place and backtrace by counting frames,
   which shift once tier 1 inlines GodotSharp's `PushError`: the console keys an entry by `GodotConsoleFold.KeyOf`.
 - **Godot's packages.** Godot.NET.Sdk reads `GodotProjectDir` in its props: only a full path set before `<Import …
-  Sdk.props>` reaches its generators and output (`GodotProject.WhyNotBuiltFor`). Its own GodotSharp packages differ from
+Sdk.props>` reaches its generators and output (`GodotProject.WhyNotBuiltFor`). Its own GodotSharp packages differ from
   nuget.org's of the same version, so `tests/GodotGraphs` never restores GodotSharp at a version a Godot ships (NU1403):
   GoDotTest's and GdUnit4's are `PackageDownload`s. 4.8's C# generators can't build a script class whose base an older
   Godot's built (godotengine/godot#124939), so GdUnit4 5.1.0-rc6's runner doesn't build on 4.8 (`GdUnit4Log`).
