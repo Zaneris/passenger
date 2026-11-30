@@ -959,7 +959,7 @@
       </trans-unit>
       <trans-unit id="ScriptEditorOffered">
         <source>Godot {version}'s editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. Write Settings writes these into {file}, keeping the rest; Godot's editor takes them as it next starts. {action} in the Tools menu does it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot {version} का एडिटर अपनी C# स्क्रिप्ट और अपनी दूसरी स्क्रिप्ट Passenger में, उनकी पंक्ति पर, उनके प्रोजेक्ट वाली विंडो में खोल सकता है। “सेटिंग्स लिखें” इन्हें {file} में लिखता है, बाकी को रखते हुए; Godot का एडिटर अगली बार शुरू होने पर इन्हें लेता है। टूल्स मेनू का {action} इसे बाद में करता है।</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} का एडिटर अपनी C# स्क्रिप्ट और अपनी दूसरी स्क्रिप्ट Passenger में, उनकी पंक्ति पर, उनके प्रोजेक्ट वाली विंडो में खोल सकता है। “सेटिंग्स लिखें” इन्हें {file} में लिखता है, बाकी को रखते हुए; Godot का एडिटर अगली बार शुरू होने पर इन्हें लेता है। टूल मेनू का {action} इसे बाद में करता है।</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question asked once as a Godot project opens; {file} is Godot's editor settings file, {action} the action's title; Write Settings is the answer's words.</note>
       </trans-unit>
       <trans-unit id="FindingEditorSettings">
@@ -979,7 +979,7 @@
       </trans-unit>
       <trans-unit id="EditorOpenOn">
         <source>Godot's editor is open on {project}, and writes its own settings as it quits: close it, then {action} in the Tools menu writes them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot का एडिटर {project} पर खुला है, और बंद होते समय अपनी सेटिंग्स लिखता है: इसे बंद करें, फिर टूल्स मेनू का {action} इन्हें लिखता है</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot का एडिटर {project} पर खुला है, और बंद होते समय अपनी सेटिंग्स लिखता है: इसे बंद करें, फिर टूल मेनू का {action} इन्हें लिखता है</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it did not write; {project} is the project's folder, {action} the action's title.</note>
       </trans-unit>
       <trans-unit id="AskingToWriteSettings">
@@ -1454,7 +1454,7 @@
       </trans-unit>
       <trans-unit id="KeysBackByClick">
         <source>Only a click in Passenger takes the keys back from {game}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">केवल Passenger में एक क्लिक ही {game} से कीबोर्ड वापस लेता है: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">केवल Passenger में एक क्लिक ही {game} से फ़ोकस वापस लेता है: {why}</target>
         <note>The status bar's words where the game in the Game window did not hear the keys to give back; {why} is why.</note>
       </trans-unit>
       <trans-unit id="ShowsAsDrawn">
