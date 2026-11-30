@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../WelcomeWords.resx">
+    <body>
+      <trans-unit id="WelcomeTitle">
+        <source>Welcome to Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">欢迎使用 Passenger</target>
+        <note>The Welcome page's and the first start's title.</note>
+      </trans-unit>
+      <trans-unit id="Subtitle">
+        <source>Version {version}. Start a new solution, open a solution, project, folder or file, or clone a repository.</source>
+        <target state="translated" state-qualifier="leveraged-mt">版本 {version}。新建解决方案，打开解决方案、项目、文件夹或文件，或克隆存储库。</target>
+        <note>The Welcome page's words under its title; {version} is Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="NewSolution">
+        <source>New Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">新建解决方案</target>
+        <note>The Welcome page's action making a new solution.</note>
+      </trans-unit>
+      <trans-unit id="FromTemplate">
+        <source>From a template</source>
+        <target state="translated" state-qualifier="leveraged-mt">基于模板</target>
+        <note>What New Solution makes its solution from.</note>
+      </trans-unit>
+      <trans-unit id="OpenSolution">
+        <source>Open Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开解决方案</target>
+        <note>The Welcome page's action opening a solution or project.</note>
+      </trans-unit>
+      <trans-unit id="SolutionOrProject">
+        <source>A solution or project</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案或项目</target>
+        <note>What Open Solution opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFolder">
+        <source>Open Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开文件夹</target>
+        <note>The Welcome page's action opening a folder.</note>
+      </trans-unit>
+      <trans-unit id="FolderOfCode">
+        <source>A folder of code</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码文件夹</target>
+        <note>What Open Folder opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFile">
+        <source>Open File</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开文件</target>
+        <note>The Welcome page's action opening a file.</note>
+      </trans-unit>
+      <trans-unit id="AnyFile">
+        <source>Any file, on its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">任意文件，单独打开</target>
+        <note>What Open File opens.</note>
+      </trans-unit>
+      <trans-unit id="CloneRepository">
+        <source>Clone Repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">克隆存储库</target>
+        <note>The Welcome page's action cloning a repository.</note>
+      </trans-unit>
+      <trans-unit id="FromGitUrl">
+        <source>From a Git URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 Git URL 克隆</target>
+        <note>What Clone Repository clones from.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutions">
+        <source>Recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近的解决方案</target>
+        <note>The Welcome page's heading over what was opened before.</note>
+      </trans-unit>
+      <trans-unit id="SearchRecent">
+        <source>Search recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">搜索最近的解决方案</target>
+        <note>The Welcome page's search field.</note>
+      </trans-unit>
+      <trans-unit id="Open">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开</target>
+        <note>A recent solution's row menu item opening it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFromRecent">
+        <source>Remove from Recent Solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">从最近的解决方案中移除</target>
+        <note>A recent solution's row menu item.</note>
+      </trans-unit>
+      <trans-unit id="NoRecent">
+        <source>No recent solutions yet
+The solutions, projects and folders you open are listed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">暂无最近的解决方案
+打开的解决方案、项目和文件夹会列在这里</target>
+        <note>The Welcome page's list before anything was opened.</note>
+      </trans-unit>
+      <trans-unit id="Missing">
+        <source>Missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">缺失</target>
+        <note>A recent solution's mark where its file or folder is gone.</note>
+      </trans-unit>
+      <trans-unit id="SolutionFilter">
+        <source>Solution Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案筛选器</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Solution">
+        <source>Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Project">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Folder">
+        <source>Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件夹</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Back">
+        <source>Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">返回</target>
+        <note>The first start's link to the question before.</note>
+      </trans-unit>
+      <trans-unit id="KeepDefaults">
+        <source>Keep the Defaults</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留默认设置</target>
+        <note>The first start's link leaving every choice as it is.</note>
+      </trans-unit>
+      <trans-unit id="VimOverKeys">
+        <source>Vim mode over these keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">在这些按键之上启用 Vim 模式</target>
+        <note>The first start's switch turning Vim mode on over the keymap chosen.</note>
+      </trans-unit>
+      <trans-unit id="PassengerLook">
+        <source>Roomy and rounded, in deep blues</source>
+        <target state="translated" state-qualifier="leveraged-mt">宽敞圆润，深蓝色调</target>
+        <note>Passenger's own theme in a few words, on its tile.</note>
+      </trans-unit>
+      <trans-unit id="ChooseThemeContrast">
+        <source>Your system asks for high contrast, so {contrast} shows while it does. Choose the theme for when it no longer asks, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">系统要求使用高对比度，因此在此期间将显示 {contrast}。请选择系统不再要求时使用的主题，然后选择深色或浅色。可随时在 {place} 中更改这两项。</target>
+        <note>The first start's theme question while the system asks for high contrast; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseTheme">
+        <source>Choose a theme to begin, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择一个主题以开始，然后选择深色或浅色。可随时在 {place} 中更改这两项。</target>
+        <note>The first start's theme question; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="DarkOrLight">
+        <source>Dark or light</source>
+        <target state="translated" state-qualifier="leveraged-mt">深色或浅色</target>
+        <note>The first start's second question's title.</note>
+      </trans-unit>
+      <trans-unit id="ComesInBoth">
+        <source>{theme} comes in both. {place} changes it at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} 提供这两种版本。可随时在 {place} 中更改。</target>
+        <note>The first start's dark or light question.</note>
+      </trans-unit>
+      <trans-unit id="Dark">
+        <source>Dark</source>
+        <target state="translated" state-qualifier="leveraged-mt">深色</target>
+        <note>The first start's dark tile.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>Light</source>
+        <target state="translated" state-qualifier="leveraged-mt">浅色</target>
+        <note>The first start's light tile.</note>
+      </trans-unit>
+      <trans-unit id="YourKeys">
+        <source>Your keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">按键习惯</target>
+        <note>The first start's keymap question's title.</note>
+      </trans-unit>
+      <trans-unit id="ChooseKeys">
+        <source>Choose the keys your hands know. {keymap} changes them and any shortcut at any time, and {typing} turns Vim mode on or off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择你双手熟悉的按键。可随时在 {keymap} 中更改它们及任何快捷键，并在 {typing} 中打开或关闭 Vim 模式。</target>
+        <note>The first start's keymap question; {keymap} and {typing} are where Settings changes them.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioMacKeys">
+        <source>Visual Studio for Mac's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio for Mac 的按键</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioKeys">
+        <source>Visual Studio's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio 的按键</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeMacKeys">
+        <source>VS Code's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS 上 VS Code 的按键</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeKeys">
+        <source>VS Code's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">VS Code 的按键</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJMacKeys">
+        <source>IntelliJ IDEA's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS 上 IntelliJ IDEA 的按键</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJKeys">
+        <source>IntelliJ IDEA's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">IntelliJ IDEA 的按键</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="EmacsKeys">
+        <source>Emacs's keys on every system</source>
+        <target state="translated" state-qualifier="leveraged-mt">所有系统上 Emacs 的按键</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystem">
+        <source>Follow the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">跟随系统</target>
+        <note>The first start's choice following the system's dark or light.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystemNow">
+        <source>Follow the system ({variant, select, dark {dark} other {light}} now)</source>
+        <target state="translated" state-qualifier="leveraged-mt">跟随系统（当前为{variant, select, dark {深色} other {浅色}}）</target>
+        <note>The first start's choice following the system, saying what it is now.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

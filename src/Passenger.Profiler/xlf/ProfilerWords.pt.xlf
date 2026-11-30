@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../ProfilerWords.resx">
+    <body>
+      <trans-unit id="ReadingMetrics">
+        <source>reading its metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">ler as métricas dele</target>
+        <note>What a live session is for, said inside what its start waits for: a program's metrics read ("Waiting for Api to finish starting: reading its metrics as it starts…").</note>
+      </trans-unit>
+      <trans-unit id="FollowingRequests">
+        <source>following its requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">acompanhar as solicitações dele</target>
+        <note>What a live session is for, said inside what its start waits for: a web app's requests followed.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForStart">
+        <source>Waiting for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aguardando {name} terminar de iniciar: {reading} durante a inicialização pode travá-lo no .NET 10 ou anterior…</target>
+        <note>What a live session's start says while it waits for a program to finish starting; {reading} what the session is for.</note>
+      </trans-unit>
+      <trans-unit id="WaitedForStart">
+        <source>Waited {waited} for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aguardou {waited} até {name} terminar de iniciar: {reading} durante a inicialização pode travá-lo no .NET 10 ou anterior</target>
+        <note>What an answer says of a live session's start that waited for a program to finish starting; {waited} how long.</note>
+      </trans-unit>
+      <trans-unit id="AskingAgain">
+        <source>Asking {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Perguntando novamente ao runtime de {name}: ele não aceitou nenhuma sessão para {reading} em {unanswered} e depois respondeu na hora a outra solicitação…</target>
+        <note>What a live session's start says while it asks a program's runtime again; {unanswered} how long it went unanswered.</note>
+      </trans-unit>
+      <trans-unit id="AskedAgain">
+        <source>Asked {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">Perguntou novamente ao runtime de {name}: ele não aceitou nenhuma sessão para {reading} em {unanswered} e depois respondeu na hora a outra solicitação</target>
+        <note>What an answer says of a live session's start that asked a program's runtime again.</note>
+      </trans-unit>
+      <trans-unit id="DumpTraceScoped">
+        <source>this system lets a program be read only by those that started it (ptrace_scope)</source>
+        <target state="translated" state-qualifier="leveraged-mt">este sistema permite que um programa seja lido apenas por quem o iniciou (ptrace_scope)</target>
+        <note>Why Passenger cannot write a program's memory dump itself, as a clause after 'as' (ptrace_scope is Linux's setting's name).</note>
+      </trans-unit>
+      <trans-unit id="DumpRuntimeUnfound">
+        <source>the program's runtime was not found among what it has loaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">o runtime do programa não foi encontrado entre o que ele carregou</target>
+        <note>Why Passenger cannot write a program's memory dump itself, as a clause after 'as'.</note>
+      </trans-unit>
+      <trans-unit id="DumpNoCreatedump">
+        <source>its runtime has no createdump beside it, in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">o runtime dele não tem o createdump ao lado, em {folder}</target>
+        <note>Why Passenger cannot write a program's memory dump itself, as a clause after 'as': the runtime's folder (createdump is .NET's dump writer's name).</note>
+      </trans-unit>
+      <trans-unit id="OnlyRuntimeDumps">
+        <source>Only the program's runtime can write its memory snapshot, as {why}, and it writes createdump's progress into the program's output, which a program speaking over its output (a language or MCP server) takes for its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Só o runtime do programa pode gravar o instantâneo de memória dele, já que {why}, e ele grava o progresso do createdump na saída do programa, que um programa que se comunica pela própria saída (um servidor de linguagem ou MCP) toma como sua</target>
+        <note>Said before a memory snapshot only the program's runtime can write, into the program's own output: why, as a clause.</note>
+      </trans-unit>
+      <trans-unit id="HeapDumpLacks">
+        <source>Read from the runtime's own GC heap dump, which tells each object's type, size and references but names no field or element holding one, shows no field's value or string's text, and names a static field's root without the type declaring it and a local variable's without its method</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lido do despejo de heap do GC do próprio runtime, que informa o tipo, o tamanho e as referências de cada objeto, mas não indica nenhum campo ou elemento que contenha um objeto, não mostra o valor de nenhum campo nem o texto de nenhuma cadeia de caracteres, e indica a raiz de um campo estático sem o tipo que o declara e a de uma variável local sem o método dela</target>
+        <note>Under a memory snapshot read from the runtime's own GC heap dump: what it lacks beside one read from a full dump.</note>
+      </trans-unit>
+      <trans-unit id="HeapDumpLacksBecause">
+        <source>{lacks}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{lacks}: {why}</target>
+        <note>Under a memory snapshot read from the runtime's own GC heap dump: what it lacks, then why it was read so.</note>
+      </trans-unit>
+      <trans-unit id="GameFramesUnread">
+        <source>The game's frames kept in {file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler os quadros do jogo mantidos em {file}: {why}</target>
+        <note>The Godot Frames page where the frames kept beside a run's trace cannot be read: the file's name and the system's reason, as it says it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

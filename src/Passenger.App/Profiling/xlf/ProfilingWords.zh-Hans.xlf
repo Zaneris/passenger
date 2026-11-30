@@ -1,0 +1,749 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../ProfilingWords.resx">
+    <body>
+      <trans-unit id="NothingRunning">
+        <source>Nothing is running to profile: Run or Debug a configuration first, or Profile one</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有正在运行的可探查程序：请先运行或调试一个配置，或探查一个配置</target>
+        <note>Attach Profiler found no program of the folder's running.</note>
+      </trans-unit>
+      <trans-unit id="NoneChosen">
+        <source>Attach Profiler chose no program: Run or Debug a configuration first, or start a .NET program in a container</source>
+        <target state="translated" state-qualifier="leveraged-mt">“附加探查器”未选择任何程序：请先运行或调试一个配置，或在容器中启动一个 .NET 程序</target>
+        <note>Attach Profiler's choice among the containers' programs was closed with none chosen.</note>
+      </trans-unit>
+      <trans-unit id="NoneProfiling">
+        <source>A memory snapshot needs a program being profiled</source>
+        <target state="translated" state-qualifier="leveraged-mt">内存快照需要有正在探查的程序</target>
+        <note>Get Memory Snapshot refused: nothing is profiled.</note>
+      </trans-unit>
+      <trans-unit id="EndedWithFolder">
+        <source>Profiling {program} ended with its folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的探查已随其文件夹关闭而结束</target>
+        <note>The Performance Profiler window once its folder closed under a run.</note>
+      </trans-unit>
+      <trans-unit id="TheProgram">
+        <source>the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">该程序</target>
+        <note>A program named no other way, in Profile's stage.</note>
+      </trans-unit>
+      <trans-unit id="WorkingOut">
+        <source>Working out how to profile {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在确定如何探查 {program}…</target>
+        <note>Profile's first stage.</note>
+      </trans-unit>
+      <trans-unit id="GoesOn">
+        <source>{program} goes on after its snapshot: Kill it first, or Attach Profiler to profile it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 在快照后仍在运行：请先“终止”它，或使用“附加探查器”再次探查它</target>
+        <note>Profile refused: the program it started last still runs after its snapshot.</note>
+      </trans-unit>
+      <trans-unit id="RunConsoleTaken">
+        <source>Run's program uses the Run console: stop it first, or Attach Profiler to profile it</source>
+        <target state="translated" state-qualifier="leveraged-mt">“运行”的程序正在使用“运行”控制台：请先停止它，或使用“附加探查器”探查它</target>
+        <note>Profile refused: the Run console is another program's.</note>
+      </trans-unit>
+      <trans-unit id="Starting">
+        <source>Starting {program} under the profiler…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在探查器下启动 {program}…</target>
+        <note>Profile's stage as the program starts.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingInTerminal">
+        <source>Profiling {program} in a tab of the Terminal window</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在“终端”窗口的选项卡中探查 {program}</target>
+        <note>Profile started a program that uses the terminal.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingInTerminalNoted">
+        <source>Profiling {program} in a tab of the Terminal window; {notes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在“终端”窗口的选项卡中探查 {program}；{notes}</target>
+        <note>Profile started a program that uses the terminal, with what its start noted.</note>
+      </trans-unit>
+      <trans-unit id="Profiling">
+        <source>Profiling {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在探查 {program}</target>
+        <note>Profile started the program.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAsStarted">
+        <source>Profiling {program} was stopped as it started</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的探查在启动时被停止</target>
+        <note>A profiled start was stopped before it ran.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingFromNow">
+        <source>Profiling {program} from now: Get Snapshot when it has done what is to be measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">从现在开始探查 {program}：在它完成需要测量的操作后，请“获取快照”</target>
+        <note>Attach Profiler began recording a running program.</note>
+      </trans-unit>
+      <trans-unit id="FramesAlone">
+        <source>Profiling {program} with Godot's own profiler: a game of GDScript alone runs no .NET code, so its run is its frames and scripts as Godot measures them, with no samples</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在使用 Godot 自身的探查器探查 {program}：仅使用 GDScript 的游戏不运行 .NET 代码，因此其运行内容就是 Godot 测量的帧和脚本，没有样本</target>
+        <note>Profile on a Godot game of GDScript alone.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotProfile">
+        <source>Could not profile {service}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法探查 {service}：{why}</target>
+        <note>Recording a service of a run failed, and why.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAsRecordingBegan">
+        <source>{run} was stopped as {service}'s recording began</source>
+        <target state="translated" state-qualifier="leveraged-mt">{run} 在 {service} 开始录制时被停止</target>
+        <note>A service's recording ended unread: its run stopped as it began.</note>
+      </trans-unit>
+      <trans-unit id="Attaching">
+        <source>Attaching the profiler to {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在将探查器附加到 {program}…</target>
+        <note>Attach Profiler's stage.</note>
+      </trans-unit>
+      <trans-unit id="WatchYetToStart">
+        <source>{program} runs under dotnet watch, which has yet to start {app}: Attach Profiler once it runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 在 dotnet watch 下运行，dotnet watch 尚未启动 {app}：请在其运行后使用“附加探查器”</target>
+        <note>Attach Profiler refused: dotnet watch has not started the program yet.</note>
+      </trans-unit>
+      <trans-unit id="Recording">
+        <source>Recording {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在录制 {program}…</target>
+        <note>Attach Profiler's stage once it reaches the program.</note>
+      </trans-unit>
+      <trans-unit id="NothingProfiled">
+        <source>Nothing has been profiled</source>
+        <target state="translated" state-qualifier="leveraged-mt">尚未探查任何内容</target>
+        <note>Get Snapshot refused: no run was profiled.</note>
+      </trans-unit>
+      <trans-unit id="LetGoUnread">
+        <source>{why} (its run so far was let go unread)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}（其到目前为止的运行已被释放，未读取）</target>
+        <note>An agent's end of a run the debugger holds paused ({why}): the run is let go unread.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSnapshot">
+        <source>Reading the snapshot of {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {program} 的快照…</target>
+        <note>The status bar while a run's snapshot is read.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeWhole">
+        <source>{program} ended before its trace was whole, so it has no snapshot: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 在其跟踪完整之前就已结束，因此没有快照：{why}</target>
+        <note>A run's snapshot could not be read: its program ended mid-write.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotUnread">
+        <source>The snapshot could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取快照：{why}</target>
+        <note>A run's snapshot could not be read, and why.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotOfFrames">
+        <source>Snapshot of {program}: {frames, plural, one {# frame} other {# frames}} as Godot's profiler measured them, no samples (GDScript alone), kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的快照：Godot 探查器测量的 {frames, plural, other {# 帧}}，没有样本（仅 GDScript），保存在性能探查器的“快照”页中</target>
+        <note>A Godot game of GDScript alone's snapshot read: its frames.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotEndedEarly">
+        <source>{program} ended before its trace was whole: its snapshot holds what was written before, {samples, number} samples, kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 在其跟踪完整之前就已结束：其快照包含此前写入的内容，共 {samples, number} 个样本，保存在性能探查器的“快照”页中</target>
+        <note>A snapshot read whose program ended before its trace was whole.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotCutShort">
+        <source>The trace of {program} was cut short ({why}): its snapshot holds what was written before, {samples, number} samples, kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的跟踪被截断（{why}）：其快照包含此前写入的内容，共 {samples, number} 个样本，保存在性能探查器的“快照”页中</target>
+        <note>A snapshot read whose trace was cut short, and why.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotOf">
+        <source>Snapshot of {program}: {samples, number} samples, kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的快照：{samples, number} 个样本，保存在性能探查器的“快照”页中</target>
+        <note>A run's snapshot read: how many samples it holds.</note>
+      </trans-unit>
+      <trans-unit id="NoMemorySnapshot">
+        <source>No memory snapshot: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未获取内存快照：{why}</target>
+        <note>Get Memory Snapshot took none, and why.</note>
+      </trans-unit>
+      <trans-unit id="TakingMemorySnapshot">
+        <source>Taking a memory snapshot of {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在捕获 {program} 的内存快照…</target>
+        <note>Get Memory Snapshot's stage.</note>
+      </trans-unit>
+      <trans-unit id="HeapDeclined">
+        <source>No memory snapshot of {program}: its output would carry createdump's lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">未获取 {program} 的内存快照：其输出中会夹带 createdump 的输出行</target>
+        <note>Get Memory Snapshot's question about createdump's lines was answered no.</note>
+      </trans-unit>
+      <trans-unit id="ItWasStopped">
+        <source>it was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">已被停止</target>
+        <note>Why Get Memory Snapshot took none: Stop ended it.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeHeap">
+        <source>{program} ended before its memory snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 在获取内存快照之前就已结束</target>
+        <note>Get Memory Snapshot took none: the program ended first.</note>
+      </trans-unit>
+      <trans-unit id="MadeInCode">
+        <source>{control} was made in code, or by XAML compiled without source information</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control} 是在代码中创建的，或由未带源信息编译的 XAML 创建</target>
+        <note>A frame's control has no place in the source to go to.</note>
+      </trans-unit>
+      <trans-unit id="HeapTaken">
+        <source>{heap} of {program}: {objects, plural, one {# object} other {# objects}}, {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的 {heap}：{objects, plural, other {# 个对象}}，{size}</target>
+        <note>Get Memory Snapshot's outcome: the snapshot's name, how many objects and how much memory the heap holds.</note>
+      </trans-unit>
+      <trans-unit id="HeapTakenFromDump">
+        <source>{heap} of {program}: {objects, plural, one {# object} other {# objects}}, {size}, read from its runtime's GC heap dump</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的 {heap}：{objects, plural, other {# 个对象}}，{size}，读取自其运行时的 GC 堆转储</target>
+        <note>Get Memory Snapshot's outcome, read from the runtime's dump: the snapshot's name, how many objects and how much memory the heap holds.</note>
+      </trans-unit>
+      <trans-unit id="ReadingFile">
+        <source>Reading {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {file}…</target>
+        <note>The status bar while a snapshot file opens.</note>
+      </trans-unit>
+      <trans-unit id="FileSamples">
+        <source>{file}: {samples, number} samples</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}：{samples, number} 个样本</target>
+        <note>A snapshot file opened: how many samples it holds.</note>
+      </trans-unit>
+      <trans-unit id="FileSamplesCutShort">
+        <source>{file}: {samples, number} samples, its trace cut short ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}：{samples, number} 个样本，其跟踪被截断（{why}）</target>
+        <note>A snapshot file opened whose trace was cut short.</note>
+      </trans-unit>
+      <trans-unit id="NotASnapshot">
+        <source>{file} is not a snapshot Passenger can read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不是 Passenger 可读取的快照：{why}</target>
+        <note>A file opened as a snapshot could not be read.</note>
+      </trans-unit>
+      <trans-unit id="ScriptNotAmongFiles">
+        <source>{function}'s script {script} is not among the game's files</source>
+        <target state="translated" state-qualifier="leveraged-mt">{function} 的脚本 {script} 不在游戏的文件中</target>
+        <note>A Godot frame's script could not be opened.</note>
+      </trans-unit>
+      <trans-unit id="NotLookedFor">
+        <source>{method} could not be looked for: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法查找 {method}：{why}</target>
+        <note>A profiled method could not be looked for in the code.</note>
+      </trans-unit>
+      <trans-unit id="NotInOpenCode">
+        <source>{method} is not in the open code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} 不在打开的文件夹的代码中</target>
+        <note>A profiled method is in no file of the open folder.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceProfilerReaches">
+        <source>{run} started no .NET service the profiler can reach ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{run} 未启动探查器可连接的 .NET 服务（{why}）</target>
+        <note>Why a container run configuration's Profile recorded nothing: each service held for the profiler, with why it could not be reached.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceToProfile">
+        <source>{run} started no .NET service to profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{run} 未启动可探查的 .NET 服务</target>
+        <note>Why a container run configuration's Profile recorded nothing: it started no .NET service.</note>
+      </trans-unit>
+      <trans-unit id="FlameTip">
+        <source>{name}
+{total} ms ({share}), {own} ms in itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}
+{total} ms（{share}），自身 {own} ms</target>
+        <note>The tip of a flame graph's bar: the method, then its time in all and its share of the run, and its own time.</note>
+      </trans-unit>
+      <trans-unit id="ControlColumn">
+        <source>Control</source>
+        <target state="translated" state-qualifier="leveraged-mt">控件</target>
+        <note>The Frames table's column of controls laid out.</note>
+      </trans-unit>
+      <trans-unit id="OwnTimeColumn">
+        <source>Own time</source>
+        <target state="translated" state-qualifier="leveraged-mt">自身时间</target>
+        <note>A profiler table's column of time spent in the row itself.</note>
+      </trans-unit>
+      <trans-unit id="MeasuresColumn">
+        <source>Measures</source>
+        <target state="translated" state-qualifier="leveraged-mt">测量次数</target>
+        <note>The Frames table's column counting a control's measures.</note>
+      </trans-unit>
+      <trans-unit id="MeasureTimeColumn">
+        <source>Measure time</source>
+        <target state="translated" state-qualifier="leveraged-mt">测量时间</target>
+        <note>The Frames table's column of time in a control's measures.</note>
+      </trans-unit>
+      <trans-unit id="ArrangesColumn">
+        <source>Arranges</source>
+        <target state="translated" state-qualifier="leveraged-mt">排列次数</target>
+        <note>The Frames table's column counting a control's arranges.</note>
+      </trans-unit>
+      <trans-unit id="ArrangeTimeColumn">
+        <source>Arrange time</source>
+        <target state="translated" state-qualifier="leveraged-mt">排列时间</target>
+        <note>The Frames table's column of time in a control's arranges.</note>
+      </trans-unit>
+      <trans-unit id="FrameLinkTip">
+        <source>The call tree of the frame alone, both languages together, its costliest function chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅此帧的调用树，两种语言合并显示，并选中其中开销最大的函数</target>
+        <note>The tip of the Godot frames view's link to a frame's calls.</note>
+      </trans-unit>
+      <trans-unit id="FunctionColumn">
+        <source>Function</source>
+        <target state="translated" state-qualifier="leveraged-mt">函数</target>
+        <note>The Godot frames table's column of functions.</note>
+      </trans-unit>
+      <trans-unit id="TimeInAllColumn">
+        <source>Time in all</source>
+        <target state="translated" state-qualifier="leveraged-mt">总时间</target>
+        <note>The Godot frames table's column of time in a function and what it calls.</note>
+      </trans-unit>
+      <trans-unit id="CallsColumn">
+        <source>Calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">调用次数</target>
+        <note>The Godot frames table's column counting calls.</note>
+      </trans-unit>
+      <trans-unit id="InGodotApiColumn">
+        <source>In Godot's API</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 Godot API 中</target>
+        <note>The Godot frames table's column of time spent in Godot's own API.</note>
+      </trans-unit>
+      <trans-unit id="OpenFrameCalls">
+        <source>Open frame {frame}'s calls in the call tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">在调用树中打开第 {frame} 帧的调用</target>
+        <note>The Godot frames view's link to the chosen frame's calls.</note>
+      </trans-unit>
+      <trans-unit id="OpenSlowestFrameCalls">
+        <source>Open the slowest frame's calls in the call tree (frame {frame}, {ms} ms)</source>
+        <target state="translated" state-qualifier="leveraged-mt">在调用树中打开最慢一帧的调用（第 {frame} 帧，{ms} ms）</target>
+        <note>The Godot frames view's link to the slowest frame's calls, with none chosen.</note>
+      </trans-unit>
+      <trans-unit id="RemoveSnapshot">
+        <source>Remove Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除快照</target>
+        <note>The menu item that removes a memory snapshot from the Memory tab's list.</note>
+      </trans-unit>
+      <trans-unit id="TypeColumn">
+        <source>Type</source>
+        <target state="translated" state-qualifier="leveraged-mt">类型</target>
+        <note>The Memory tab's column of types.</note>
+      </trans-unit>
+      <trans-unit id="ObjectsColumn">
+        <source>Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">对象数</target>
+        <note>A Memory tab table's column counting objects.</note>
+      </trans-unit>
+      <trans-unit id="BytesColumn">
+        <source>Bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">字节数</target>
+        <note>A Memory tab table's column of objects' own sizes.</note>
+      </trans-unit>
+      <trans-unit id="RetainedBytesColumn">
+        <source>Retained bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留的字节数</target>
+        <note>A Memory tab table's column of what the objects keep alive.</note>
+      </trans-unit>
+      <trans-unit id="ObjectsDeltaColumn">
+        <source>Objects delta</source>
+        <target state="translated" state-qualifier="leveraged-mt">对象数增量</target>
+        <note>The Memory tab's comparison column of the change in a type's objects.</note>
+      </trans-unit>
+      <trans-unit id="BytesDeltaColumn">
+        <source>Bytes delta</source>
+        <target state="translated" state-qualifier="leveraged-mt">字节数增量</target>
+        <note>The Memory tab's comparison column of the change in a type's bytes.</note>
+      </trans-unit>
+      <trans-unit id="NewObjectsColumn">
+        <source>New objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">新对象数</target>
+        <note>The Memory tab's comparison column of objects made since the older snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NewBytesColumn">
+        <source>New bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">新字节数</target>
+        <note>The Memory tab's comparison column of the new objects' bytes.</note>
+      </trans-unit>
+      <trans-unit id="DeadObjectsColumn">
+        <source>Dead objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">已回收对象数</target>
+        <note>The Memory tab's comparison column of objects collected since the older snapshot.</note>
+      </trans-unit>
+      <trans-unit id="DeadBytesColumn">
+        <source>Dead bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">已回收字节数</target>
+        <note>The Memory tab's comparison column of the dead objects' bytes.</note>
+      </trans-unit>
+      <trans-unit id="SurvivedObjectsColumn">
+        <source>Survived objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">存活对象数</target>
+        <note>The Memory tab's comparison column of objects in both snapshots.</note>
+      </trans-unit>
+      <trans-unit id="ObjectColumn">
+        <source>Object</source>
+        <target state="translated" state-qualifier="leveraged-mt">对象</target>
+        <note>The Memory tab's column of objects.</note>
+      </trans-unit>
+      <trans-unit id="PathColumn">
+        <source>Path</source>
+        <target state="translated" state-qualifier="leveraged-mt">路径</target>
+        <note>The Memory tab's column of the paths that keep objects alive.</note>
+      </trans-unit>
+      <trans-unit id="KeyPathColumn">
+        <source>Key retention path</source>
+        <target state="translated" state-qualifier="leveraged-mt">主要保留路径</target>
+        <note>The Memory tab's column of the paths that keep most of a set of objects alive.</note>
+      </trans-unit>
+      <trans-unit id="GetMemorySnapshotFirst">
+        <source>Get Memory Snapshot while a program is profiled to see what its heap holds</source>
+        <target state="translated" state-qualifier="leveraged-mt">在探查程序时使用“获取内存快照”，即可查看其堆中的内容</target>
+        <note>The Memory tab with no snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotSummary">
+        <source>{objects} objects, {bytes} live, in {types} types; taken at {time} in {took} ({phases})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{objects} 个对象，{bytes} 存活，共 {types} 种类型；于 {time} 捕获，用时 {took}（{phases}）</target>
+        <note>A memory snapshot's summary: how many objects, their size, how many types, when it was taken (14:02:11), how long it took and its phases.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotGone">
+        <source>{gone}: its types are listed, its objects no longer open</source>
+        <target state="translated" state-qualifier="leveraged-mt">{gone}：会列出其类型，但其对象已无法打开</target>
+        <note>After a memory snapshot's summary where its heap is no longer kept: {gone} says why.</note>
+      </trans-unit>
+      <trans-unit id="CompareWith">
+        <source>Compare with…</source>
+        <target state="translated" state-qualifier="leveraged-mt">比较…</target>
+        <note>The Memory tab's button that compares a snapshot with another of the run.</note>
+      </trans-unit>
+      <trans-unit id="CompareTip">
+        <source>Compare this snapshot with another of the run: its new, dead and survived objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">将此快照与此次运行的另一个快照比较：新对象、已回收对象和存活对象</target>
+        <note>The tip of the Memory tab's Compare with… button.</note>
+      </trans-unit>
+      <trans-unit id="ComparisonSummary">
+        <source>{new} new, {dead} dead and {survived} survived objects from {older} to {newer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {older} 到 {newer}：{new} 个新对象、{dead} 个已回收对象和 {survived} 个存活对象</target>
+        <note>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</note>
+      </trans-unit>
+      <trans-unit id="ComparisonInexact">
+        <source>{inexact}: some objects may show as dead and new though they survived.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{inexact}：某些对象虽然存活，但可能显示为已回收对象和新对象。</target>
+        <note>After a comparison's summary where objects could not be matched exactly: {inexact} says why.</note>
+      </trans-unit>
+      <trans-unit id="OpenNewObjects">
+        <source>Open New Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开新对象</target>
+        <note>The Memory tab's button that lists a comparison's new objects.</note>
+      </trans-unit>
+      <trans-unit id="OpenDeadObjects">
+        <source>Open Dead Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开已回收对象</target>
+        <note>The Memory tab's button that lists a comparison's dead objects.</note>
+      </trans-unit>
+      <trans-unit id="OpenSurvivedObjects">
+        <source>Open Survived Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开存活对象</target>
+        <note>The Memory tab's button that lists a comparison's survived objects.</note>
+      </trans-unit>
+      <trans-unit id="SetSummary">
+        <source>{count, plural, one {{count, number} object, {bytes}, retained {retained}, in {snapshot}} other {{count, number} objects, {bytes}, retained {retained}, in {snapshot}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{count, number} 个对象，{bytes}，保留 {retained}，位于 {snapshot}}}</target>
+        <note>A set of objects opened in the Memory tab: how many, their bytes, what they retain, and the snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotRow">
+        <source>{time} · {objects} objects · {bytes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{time} · {objects} 个对象 · {bytes}</target>
+        <note>A memory snapshot's line in the Memory tab's list, under its name.</note>
+      </trans-unit>
+      <trans-unit id="ProfilePlaceholder">
+        <source>The chosen configuration runs under the profiler; Get Snapshot shows where its time went</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选配置会在探查器下运行；“获取快照”会显示其时间花在了哪里</target>
+        <note>The Profiler window before anything is profiled.</note>
+      </trans-unit>
+      <trans-unit id="ProfileOffer">
+        <source>Profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">探查</target>
+        <note>The Profiler window's offer to profile the chosen configuration.</note>
+      </trans-unit>
+      <trans-unit id="GetSnapshot">
+        <source>Get Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">获取快照</target>
+        <note>The Profiler window's button that ends the recording and shows its snapshot.</note>
+      </trans-unit>
+      <trans-unit id="Kill">
+        <source>Kill</source>
+        <target state="translated" state-qualifier="leveraged-mt">终止</target>
+        <note>The Profiler window's button that ends the profiled program.</note>
+      </trans-unit>
+      <trans-unit id="CallTreeTab">
+        <source>Call Tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">调用树</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="HotSpotsTab">
+        <source>Hot Spots</source>
+        <target state="translated" state-qualifier="leveraged-mt">热点</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="FlameGraphTab">
+        <source>Flame Graph</source>
+        <target state="translated" state-qualifier="leveraged-mt">火焰图</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="FramesTab">
+        <source>Frames</source>
+        <target state="translated" state-qualifier="leveraged-mt">帧</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="AllocationsTab">
+        <source>Allocations</source>
+        <target state="translated" state-qualifier="leveraged-mt">分配</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="GcTab">
+        <source>GC</source>
+        <target state="translated" state-qualifier="leveraged-mt">GC</target>
+        <note>A Profiler window's tab, of garbage collections.</note>
+      </trans-unit>
+      <trans-unit id="MemoryTab">
+        <source>Memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">内存</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsTab">
+        <source>Snapshots</source>
+        <target state="translated" state-qualifier="leveraged-mt">快照</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="OpenSnapshot">
+        <source>Open Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开快照</target>
+        <note>The Profiler window's tool button that opens a kept snapshot.</note>
+      </trans-unit>
+      <trans-unit id="GetMemorySnapshot">
+        <source>Get Memory Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">获取内存快照</target>
+        <note>The Profiler window's button that takes a memory snapshot of the profiled program.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingFor">
+        <source>Profiling {name}: {elapsed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在探查 {name}：{elapsed}</target>
+        <note>The Profiler window's status while a program is profiled, and for how long so far.</note>
+      </trans-unit>
+      <trans-unit id="NoSnapshotsKept">
+        <source>No snapshots yet. Each run's is kept in {folder}, the newest {kept, number}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">尚无快照。每次运行的快照都保存在 {folder} 中，最多保留最新的 {kept, number} 个。</target>
+        <note>The Profiler window's Snapshots tab with none kept.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsKept">
+        <source>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{count, number} 个快照，最新的在前，保存在 {folder} 中。超过 {kept, number} 个时，最旧的会被删除。}}</target>
+        <note>The Profiler window's Snapshots tab: how many are kept and where.</note>
+      </trans-unit>
+      <trans-unit id="StartingUnder">
+        <source>Starting {name} under the profiler…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在探查器下启动 {name}…</target>
+        <note>The Profiler window's status while a program starts.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingUntilSnapshot">
+        <source>Profiling {name}: Get Snapshot once it has done what is to be measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在探查 {name}：在它完成需要测量的操作后，请“获取快照”</target>
+        <note>The Profiler window's middle while a program is profiled.</note>
+      </trans-unit>
+      <trans-unit id="ReadingStretch">
+        <source>{snapshot}: reading {from} to {to} ms…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}：正在读取 {from} 到 {to} ms…</target>
+        <note>The Profiler window's status while a stretch of a snapshot is read.</note>
+      </trans-unit>
+      <trans-unit id="FramesAloneSummary">
+        <source>{snapshot}: {duration}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}} as Godot's profiler measured them; no samples, as a game of GDScript alone runs no .NET code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}：{duration}，Godot 探查器测量的 {frames, plural, other {{frames, number} 帧}}；没有样本，因为仅使用 GDScript 的游戏不运行 .NET 代码</target>
+        <note>The Profiler window's status over a Godot game's snapshot of frames alone.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotRunSummary">
+        <source>{snapshot}: {duration}, {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}, {samples} samples{cut, select, cut {, its trace cut short} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}：{duration}，{threads, plural, other {{threads, number} 个线程}}，{samples} 个样本{cut, select, cut {，其跟踪被截断} other {}}</target>
+        <note>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</note>
+      </trans-unit>
+      <trans-unit id="StretchSummary">
+        <source>{snapshot}: {from} to {to} ms of {whole}, {samples} samples</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}：{whole} 中的 {from} 到 {to} ms，{samples} 个样本</target>
+        <note>The Profiler window's status over a stretch of a run's snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NoCollections">
+        <source>No garbage collections ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">未运行垃圾回收</target>
+        <note>The Profiler window's GC tab where none ran.</note>
+      </trans-unit>
+      <trans-unit id="CollectionsSummary">
+        <source>{count} collections ({generations}), the program paused {paused} ms in all, {longest} ms at the longest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count} 次回收（{generations}），程序共暂停 {paused} ms，最长一次 {longest} ms</target>
+        <note>The Profiler window's GC tab: how many collections, how many of each generation, and the pauses.</note>
+      </trans-unit>
+      <trans-unit id="OfGeneration">
+        <source>{count} of generation {generation}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {generation} 代 {count} 次</target>
+        <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
+      </trans-unit>
+      <trans-unit id="CollectionNumbered">
+        <source>#{number}  generation {generation}</source>
+        <target state="translated" state-qualifier="leveraged-mt">#{number}  第 {generation} 代</target>
+        <note>A garbage collection's row in the GC tab: its number and generation.</note>
+      </trans-unit>
+      <trans-unit id="CollectionAt">
+        <source>at {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">于 {ms} ms</target>
+        <note>When a garbage collection ran, in the GC tab's row.</note>
+      </trans-unit>
+      <trans-unit id="CollectionPaused">
+        <source>paused {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">暂停 {ms} ms</target>
+        <note>How long a garbage collection paused the program, in the GC tab's row.</note>
+      </trans-unit>
+      <trans-unit id="SpotOwn">
+        <source>{share}  {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share}  {ms} ms</target>
+        <note>A hot spot's own time: its share of the run and its milliseconds, padded to line up.</note>
+      </trans-unit>
+      <trans-unit id="SpotTotal">
+        <source>{ms} ms in all</source>
+        <target state="translated" state-qualifier="leveraged-mt">共 {ms} ms</target>
+        <note>A hot spot's time with what it calls, padded to line up.</note>
+      </trans-unit>
+      <trans-unit id="EventPipeTraces">
+        <source>EventPipe traces</source>
+        <target state="translated" state-qualifier="leveraged-mt">EventPipe 跟踪</target>
+        <note>The kind of file Open Snapshot's panel offers (.nettrace).</note>
+      </trans-unit>
+      <trans-unit id="TakeIntoOutputAsked">
+        <source>{why}. Take it anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}。仍要捕获吗？</target>
+        <note>The question before a memory snapshot only the program's runtime can write, into the program's own output: why it must be so.</note>
+      </trans-unit>
+      <trans-unit id="TakeSnapshotAnswer">
+        <source>Take Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">捕获快照</target>
+        <note>The button taking a memory snapshot that the program's runtime writes into its output.</note>
+      </trans-unit>
+      <trans-unit id="ComparingSnapshots">
+        <source>Comparing snapshots…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在比较快照…</target>
+        <note>The Memory tab while it compares two memory snapshots.</note>
+      </trans-unit>
+      <trans-unit id="BuildingPathsToRoots">
+        <source>Building the shortest paths to roots…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在构建到根的最短路径…</target>
+        <note>The Memory tab while it works out the shortest paths from the GC roots to the objects chosen.</note>
+      </trans-unit>
+      <trans-unit id="MeasureLegend">
+        <source>Measure</source>
+        <target state="translated" state-qualifier="leveraged-mt">测量</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar spent measuring.</note>
+      </trans-unit>
+      <trans-unit id="ArrangeLegend">
+        <source>Arrange</source>
+        <target state="translated" state-qualifier="leveraged-mt">排列</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar spent arranging.</note>
+      </trans-unit>
+      <trans-unit id="RenderLegend">
+        <source>Render</source>
+        <target state="translated" state-qualifier="leveraged-mt">渲染</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar spent recording what to render.</note>
+      </trans-unit>
+      <trans-unit id="OtherUiWorkLegend">
+        <source>Other UI work</source>
+        <target state="translated" state-qualifier="leveraged-mt">其他 UI 工作</target>
+        <note>The Avalonia Frames page's legend: the rest of a frame's work on the UI thread.</note>
+      </trans-unit>
+      <trans-unit id="CompositorLegend">
+        <source>Compositor</source>
+        <target state="translated" state-qualifier="leveraged-mt">合成器</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar the compositor spent drawing it.</note>
+      </trans-unit>
+      <trans-unit id="PhysicsLegend">
+        <source>Physics</source>
+        <target state="translated" state-qualifier="leveraged-mt">物理</target>
+        <note>The Godot Frames page's legend: the part of a frame's bar spent on physics steps.</note>
+      </trans-unit>
+      <trans-unit id="SampledCSharpLegend">
+        <source>C# (sampled)</source>
+        <target state="translated" state-qualifier="leveraged-mt">C#（采样）</target>
+        <note>The Godot Frames page's legend: the part of a frame's bar spent in the C# the engine called, as sampled.</note>
+      </trans-unit>
+      <trans-unit id="NoAvaloniaFrames">
+        <source>No Avalonia frames in this run: Passenger records an Avalonia app's frames, layout and rendering when it profiles one it launched (Profile) or one Run or Debug started (Attach Profiler)</source>
+        <target state="translated" state-qualifier="leveraged-mt">此次运行中没有 Avalonia 帧：Passenger 在探查它所启动的 Avalonia 应用（“探查”）或由“运行”或“调试”启动的 Avalonia 应用（“附加探查器”）时，会记录其帧、布局和渲染</target>
+        <note>The Frames page of a run with no Avalonia frames. Profile and Attach Profiler are commands' titles.</note>
+      </trans-unit>
+      <trans-unit id="AvaloniaFramesInContainer">
+        <source>No Avalonia frames in this run: it ran in container {container}, where Passenger puts no inspector to record an Avalonia app's frames, layout and rendering. Profile the app on this machine (Profile, or Attach Profiler to what Run or Debug started there) for them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此次运行中没有 Avalonia 帧：它在容器 {container} 中运行，Passenger 不会在容器中放置检查器来记录 Avalonia 应用的帧、布局和渲染。若要获取这些信息，请在此计算机上探查该应用（使用“探查”，或对“运行”或“调试”在此处启动的程序使用“附加探查器”）。</target>
+        <note>The Frames page of a run in a container. {container} is the container's name; Profile and Attach Profiler are commands' titles.</note>
+      </trans-unit>
+      <trans-unit id="AvaloniaFramesSummary">
+        <source>{frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms on the UI thread at the median, {longest} ms at the longest (frame {number}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, the compositor {compositor} ms in all. Choose a frame for its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{frames, plural, other {{frames, number} 帧}}：UI 线程上的中位数为 {median} ms，最长为 {longest} ms（第 {number} 帧）；合计测量 {measuring} ms，排列 {arranging} ms，渲染 {rendering} ms，合成器 {compositor} ms。选择一帧可查看其自身的时间。</target>
+        <note>The Avalonia Frames page's line over its table: the frames' times. {number} is the longest frame's number; the other arguments are milliseconds, written.</note>
+      </trans-unit>
+      <trans-unit id="AvaloniaFrameSummary">
+        <source>Frame {number} at {at} ms: {duration} ms on the UI thread, {measurePasses, plural, one {{measurePasses, number} measure pass} other {{measurePasses, number} measure passes}} and {arrangePasses, plural, one {{arrangePasses, number} arrange pass} other {{arrangePasses, number} arrange passes}} ({measures, plural, one {{measures, number} measure} other {{measures, number} measures}}, {arranges, plural, one {{arranges, number} arrange} other {{arranges, number} arranges}}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, then the compositor {compositor} ms.</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {number} 帧（{at} ms 处）：UI 线程上 {duration} ms，{measurePasses, plural, other {{measurePasses, number} 轮测量}}和 {arrangePasses, plural, other {{arrangePasses, number} 轮排列}}（{measures, plural, other {{measures, number} 次测量}}，{arranges, plural, other {{arranges, number} 次排列}}）；测量 {measuring} ms，排列 {arranging} ms，渲染 {rendering} ms，然后合成器 {compositor} ms。</target>
+        <note>The Avalonia Frames page's line over its table for the frame chosen. {at} is when the frame began, in milliseconds from the run's start; the times are milliseconds, written.</note>
+      </trans-unit>
+      <trans-unit id="ControlsOfType">
+        <source>{count, plural, one {{count, number} control} other {{count, number} controls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{count, number} 个控件}}</target>
+        <note>The tip of a control type's row on the Avalonia Frames page: how many of its controls the frames laid out.</note>
+      </trans-unit>
+      <trans-unit id="Milliseconds">
+        <source>{ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ms} ms</target>
+        <note>A time in a Frames page's column, in milliseconds.</note>
+      </trans-unit>
+      <trans-unit id="GameFramesJoining">
+        <source>Godot measures GDScript by function and frame, not by caller, and the C# samples see GDScript only as Godot's own code, so the two are joined by frame: a C# method a GDScript function calls counts in that function's time in all, and a GDScript function C# calls in the time of C#'s call into Godot (GodotObject.Call, say).</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 按函数和帧（而非按调用方）测量 GDScript，而 C# 样本只会将 GDScript 视为 Godot 自身的代码，因此两者按帧合并：GDScript 函数调用的 C# 方法计入该函数的总时间，C# 调用的 GDScript 函数则计入 C# 调用 Godot 的时间（例如 GodotObject.Call）。</target>
+        <note>The Godot Frames page's note under its summary on how its two languages' times meet. GodotObject.Call is a method's name.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotFrames">
+        <source>No Godot frames in this run: Passenger records a Godot game's own frame profile beside its samples when it profiles one Run, Debug or Profile started</source>
+        <target state="translated" state-qualifier="leveraged-mt">此次运行中没有 Godot 帧：Passenger 在探查由“运行”、“调试”或“探查”启动的 Godot 游戏时，会在样本之外记录游戏自身的帧分析数据</target>
+        <note>The Godot Frames page of a game's run that recorded no frames. Run, Debug and Profile are commands' titles.</note>
+      </trans-unit>
+      <trans-unit id="GameFrameSummary">
+        <source>Frame {number} at {at} ms: {duration} ms; physics {physics} ms, GDScript's own {script} ms, C# {sharp} ms (sampled), Godot's own {godot} ms.{drawn, select, headless { It ran headless, so Godot drew nothing: no render stages.} unstaged { Godot's renderer told no stages of these frames.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {number} 帧（{at} ms 处）：{duration} ms；物理 {physics} ms，GDScript 自身 {script} ms，C# {sharp} ms（采样），Godot 自身 {godot} ms。{drawn, select, headless {它以无头模式运行，因此 Godot 未绘制任何内容：没有渲染阶段。} unstaged {Godot 的渲染器未报告这些帧的任何阶段。} other {}}</target>
+        <note>The Godot Frames page's line over its table for the frame chosen: its times in milliseconds, written; {drawn} is headless where the game drew nothing, unstaged where Godot's renderer told no stages of it.</note>
+      </trans-unit>
+      <trans-unit id="GameFramesSummary">
+        <source>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, GDScript's own {script} ms, C# {sharp} ms (sampled), Godot's own {godot} ms in all.{drawn, select, headless { It ran headless, so Godot drew nothing: no render stages.} unstaged { Godot's renderer told no stages of these frames.} other {}} Choose a frame for its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{engine}，{frames, plural, other {{frames, number} 帧}}：中位数 {median} ms，最长 {longest} ms（第 {number} 帧）；合计物理 {physics} ms，GDScript 自身 {script} ms，C# {sharp} ms（采样），Godot 自身 {godot} ms。{drawn, select, headless {它以无头模式运行，因此 Godot 未绘制任何内容：没有渲染阶段。} unstaged {Godot 的渲染器未报告这些帧的任何阶段。} other {}}选择一帧可查看其自身的时间。</target>
+        <note>The Godot Frames page's line over its table: {engine} names the engine and its version (Godot 4.7.2), then the frames' times in milliseconds, written; {drawn} is headless where the game drew nothing, unstaged where Godot's renderer told no stages of these frames.</note>
+      </trans-unit>
+      <trans-unit id="EngineCalledCSharp">
+        <source>C# the engine called (sampled)</source>
+        <target state="translated" state-qualifier="leveraged-mt">引擎调用的 C#（采样）</target>
+        <note>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsCallsIntoGodot">
+        <source>Scripts' calls into Godot's API</source>
+        <target state="translated" state-qualifier="leveraged-mt">脚本对 Godot API 的调用</target>
+        <note>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</note>
+      </trans-unit>
+      <trans-unit id="RenderingOnCpu">
+        <source>Rendering (CPU)</source>
+        <target state="translated" state-qualifier="leveraged-mt">渲染（CPU）</target>
+        <note>A kind of work in the Godot Frames page's table: the renderer's stages, timed on the CPU.</note>
+      </trans-unit>
+      <trans-unit id="GodotNativeCode">
+        <source>Godot's native code, scripts it ran among it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 的原生代码，其中包括它运行的脚本</target>
+        <note>What a C# row of the Godot Frames page stands for where the samples saw Godot's own native code.</note>
+      </trans-unit>
+      <trans-unit id="CalledFrom">
+        <source>from {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">来自 {file}</target>
+        <note>Where a call into Godot's API was made, beside its row on the Godot Frames page: the script file's name.</note>
+      </trans-unit>
+      <trans-unit id="ServerKind">
+        <source>server</source>
+        <target state="translated" state-qualifier="leveraged-mt">服务器</target>
+        <note>What a row of the Godot Frames page is: one of Godot's servers, named beside it.</note>
+      </trans-unit>
+      <trans-unit id="StageOnGpu">
+        <source>GPU {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">GPU {ms} ms</target>
+        <note>A render stage's time on the GPU, beside its row on the Godot Frames page, in milliseconds.</note>
+      </trans-unit>
+      <trans-unit id="ObjectsLetGo">
+        <source>objects let go</source>
+        <target state="translated" state-qualifier="leveraged-mt">已释放对象</target>
+        <note>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../ExitCodes.resx">
+    <body>
+      <trans-unit id="Code">
+        <source>exit code {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">código de saída {code}</target>
+        <note>How a program ended: its exit code ({code}, the number as the system writes it), said after "ended with".</note>
+      </trans-unit>
+      <trans-unit id="CodeNoted">
+        <source>exit code {code} ({noted})</source>
+        <target state="translated" state-qualifier="leveraged-mt">código de saída {code} ({noted})</target>
+        <note>A program's exit code and what stands for it: the signal's name (SIGKILL) or a Windows status code's hex (0xC0000005), as written.</note>
+      </trans-unit>
+      <trans-unit id="CodeSignal">
+        <source>exit code {code} (signal {signal})</source>
+        <target state="translated" state-qualifier="leveraged-mt">código de saída {code} (sinal {signal})</target>
+        <note>A program's exit code and the number of the signal that ended it, where the signal has no name on every system.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

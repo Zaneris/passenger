@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../FontWords.resx">
+    <body>
+      <trans-unit id="NotInstalled">
+        <source>is not a font installed on this computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">não é uma fonte instalada neste computador</target>
+        <note>Why a font family named in Settings (the editor's, the terminal's or the window's) gives no font, as words after its name.</note>
+      </trans-unit>
+      <trans-unit id="Unreadable">
+        <source>is a font Passenger cannot draw: its tables can't be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">é uma fonte que o Passenger não consegue desenhar: não é possível ler suas tabelas</target>
+        <note>Why an installed font family named in Settings gives no font, as words after its name, where the system cannot read its tables.</note>
+      </trans-unit>
+      <trans-unit id="NotMonospaced">
+        <source>is not monospaced: code's columns need every character one width</source>
+        <target state="translated" state-qualifier="leveraged-mt">não é monoespaçada: as colunas do código exigem a mesma largura para todos os caracteres</target>
+        <note>Why an installed font family named in Settings gives no code font, as words after its name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

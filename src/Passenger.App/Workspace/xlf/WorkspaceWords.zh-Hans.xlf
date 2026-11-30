@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../WorkspaceWords.resx">
+    <body>
+      <trans-unit id="IndentTab">
+        <source>Tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">制表符</target>
+        <note>The status bar's indent widget and its menu: a file indents with tabs.</note>
+      </trans-unit>
+      <trans-unit id="IndentSpaces">
+        <source>{count, plural, one {# space} other {# spaces}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个空格}}</target>
+        <note>The status bar's indent widget and its menu: a file indents with {count} spaces a level.</note>
+      </trans-unit>
+      <trans-unit id="IndentFromEditorConfig">
+        <source>{indent}, from .editorconfig</source>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}，来自 .editorconfig</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as its .editorconfig asks.</note>
+      </trans-unit>
+      <trans-unit id="IndentDetected">
+        <source>{indent}, detected</source>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}，已检测</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), found from its own lines.</note>
+      </trans-unit>
+      <trans-unit id="IndentChosen">
+        <source>{indent}, chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}，已选择</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as the person chose for it.</note>
+      </trans-unit>
+      <trans-unit id="IndentDefault">
+        <source>{indent}, default</source>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}，默认</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), its language's default.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipFrom">
+        <source>Indent: {indent}, from {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进：{indent}，来自 {file}</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {file} the .editorconfig's path that asks it.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipDetected">
+        <source>Indent: {indent}, detected from the file's own lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进：{indent}，根据文件自身的行检测得出</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces).</note>
+      </trans-unit>
+      <trans-unit id="IndentTipChosen">
+        <source>Indent: {indent}, chosen for this file</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进：{indent}，为此文件选择</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipChosenOver">
+        <source>Indent: {indent}, chosen over {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进：{indent}，已选择以取代 {file} 的设置</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose over what {file}, an .editorconfig's path, asks.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipDefault">
+        <source>Indent: {indent}, {language}'s default</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进：{indent}，{language} 的默认值</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {language} the file's language (C#), whose default it is.</note>
+      </trans-unit>
+      <trans-unit id="TooLargeToOpen">
+        <source>{file} is {size}: the editor opens a file of up to {largest} as text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 大小为 {size}：编辑器只能以文本形式打开不超过 {largest} 的文件</target>
+        <note>Why a file is not opened: {file} is its name, {size} its size (12.5 MB), {largest} the largest the editor opens as text.</note>
+      </trans-unit>
+      <trans-unit id="LooksBinary">
+        <source>{file} looks like a binary file.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 似乎是二进制文件。</target>
+        <note>Why a file is not opened for what would edit it: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="PassengerFailed">
+        <source>Passenger failed: {kind}: {message}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 出错：{kind}：{message}</target>
+        <note>Why an image's or font's preview could not be shown, a fault of Passenger's own: {kind} is the exception's type name, {message} its message, as written.</note>
+      </trans-unit>
+      <trans-unit id="PreviewReloadFailed">
+        <source>Preview reload failed; showing the previous version: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新加载预览失败；正在显示上一个版本：{why}</target>
+        <note>The banner over an image's or font's preview whose file changed and could not be read again: {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="EncodingCannotHold">
+        <source>{encoding} cannot hold ''{character}'': the next save writes {file} as UTF-8</source>
+        <target state="translated" state-qualifier="leveraged-mt">{encoding} 无法容纳“{character}”：下次保存时会将 {file} 写为 UTF-8</target>
+        <note>The banner over a file whose encoding cannot hold a character typed in it: {encoding} is the encoding's name (windows-1252), {character} the character, {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="SeparatorTip">
+        <source>Line Separator: {separator}</source>
+        <target state="translated" state-qualifier="leveraged-mt">行分隔符：{separator}</target>
+        <note>The status bar's line separator widget's tip: {separator} is the file's line separator as written in code (\n, \r\n).</note>
+      </trans-unit>
+      <trans-unit id="EncodingTip">
+        <source>File Encoding: {encoding}</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件编码：{encoding}</target>
+        <note>The status bar's encoding widget's tip: {encoding} is the file's encoding's name (UTF-8).</note>
+      </trans-unit>
+      <trans-unit id="AsEditorConfigAsks">
+        <source>{tip}
+As the .editorconfig asks: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tip}
+按 .editorconfig 的要求：{said}</target>
+        <note>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said} (end_of_line = lf, in [*.cs] of /src/.editorconfig), which the file follows.</note>
+      </trans-unit>
+      <trans-unit id="ChosenOverEditorConfig">
+        <source>{tip}
+Chosen over the .editorconfig's {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tip}
+已选择以取代 .editorconfig 的 {said}</target>
+        <note>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said}, which the person chose otherwise for this file.</note>
+      </trans-unit>
+      <trans-unit id="NextSaveMakesIt">
+        <source>{tip}
+The next save makes it {asked}, as the .editorconfig asks: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tip}
+下次保存时会将其改为 {asked}，按 .editorconfig 的要求：{said}</target>
+        <note>A line separator's or encoding's tip, {tip}, over what the next save writes, {asked} (LF, UTF-8), as the .editorconfig's line {said} asks.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsImage">
+        <source>an image, shown as a read-only preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">图像，以只读预览显示</target>
+        <note>What a file whose tab holds no text is shown as, said where something refuses its text (Find, Reformat Code): an image.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsFont">
+        <source>a font, shown as a read-only preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">字体，以只读预览显示</target>
+        <note>What a file whose tab holds no text is shown as: a font.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsWorkbook">
+        <source>an Excel workbook, shown as its sheets' cells</source>
+        <target state="translated" state-qualifier="leveraged-mt">Excel 工作簿，显示为其工作表的单元格</target>
+        <note>What a file whose tab holds no text is shown as: an Excel workbook.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsBytes">
+        <source>a binary file, shown as its bytes' text</source>
+        <target state="translated" state-qualifier="leveraged-mt">二进制文件，显示为其字节的文本</target>
+        <note>What a file whose tab holds no text is shown as: a binary file.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsReleaseNotes">
+        <source>Passenger's release notes, shown rendered</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的发行说明，以渲染后的形式显示</target>
+        <note>What a file whose tab holds no text is shown as: Passenger's own release notes.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsDiff">
+        <source>shown here as a diff</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此处以差异形式显示</target>
+        <note>What a file whose tab holds no text is shown as: a diff of it.</note>
+      </trans-unit>
+      <trans-unit id="OriginImage">
+        <source>An image, shown as its pixels, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">图像，按像素显示，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginFont">
+        <source>A font, shown in its own glyphs, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">字体，以其自身的字形显示，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginWorkbook">
+        <source>An Excel workbook, shown as its sheets' cells, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Excel 工作簿，显示为其工作表的单元格，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginBytes">
+        <source>A binary file, shown as its bytes' text, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">二进制文件，显示为其字节的文本，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginReleaseNotes">
+        <source>Passenger's release notes, as the app carries them, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的发行说明，即应用附带的版本，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginDiff">
+        <source>A diff of two versions of the file, side by side</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件两个版本的并排差异</target>
+        <note>The banner over a diff's tab: what it shows.</note>
+      </trans-unit>
+      <trans-unit id="OriginCarried">
+        <source>Passenger's own file, as the app carries it, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 自身的文件，即应用附带的版本，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginMSBuild">
+        <source>An MSBuild file of the .NET SDK or a package, as installed, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK 或包中的 MSBuild 文件，即安装时的版本，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginContainer">
+        <source>A copy of what a container holds, or of what the engine says of it, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">容器内容的副本，或容器引擎对它的描述，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginSql">
+        <source>SQL a running app issued, or an EF Core query's the debugger read, copied to read, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在运行的应用发出的 SQL，或调试器读取的 EF Core 查询的 SQL，复制以供阅读，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginGenerated">
+        <source>Code a source generator made, as the C# language server has it, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">源生成器生成的代码，即 C# 语言服务器中的版本，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginStylesheet">
+        <source>A stylesheet a page links on the web, as it was downloaded, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">页面在网络上链接的样式表，即下载时的版本，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginDatabase">
+        <source>A database object's definition, as its database gives it, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">数据库对象的定义，即数据库提供的版本，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginSourceLink">
+        <source>Source from the library's Source Link or PDB, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">来自库的 Source Link 或 PDB 的源代码，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from (Source Link is a name).</note>
+      </trans-unit>
+      <trans-unit id="OriginDecompiled">
+        <source>Decompiled code, made from the assembly, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">反编译的代码，由程序集生成，只读</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginServerDecompiled">
+        <source>Decompiled code: the language server made this from the assembly, so it is read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">反编译的代码：语言服务器根据程序集生成了它，因此它是只读的</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="WorkbookReadOnly">
+        <source>{file} is a workbook, shown read-only.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 是工作簿，以只读方式显示。</target>
+        <note>Why a file is not saved: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="BinaryReadOnly">
+        <source>{file} is a binary file, shown read-only.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 是二进制文件，以只读方式显示。</target>
+        <note>Why a file is not saved: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NeitherImageNorFont">
+        <source>{file} is neither an image nor a font.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 既不是图像，也不是字体。</target>
+        <note>Why a file is not previewed: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="FontSizeRefused">
+        <source>The font must be non-empty and no larger than {largest}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">字体不能为空，且不能大于 {largest}。</target>
+        <note>Why a font is not previewed: {largest} is the largest the preview reads (32 MB).</note>
+      </trans-unit>
+      <trans-unit id="ImageSizeRefused">
+        <source>The image must be non-empty and no larger than {largest}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">图像不能为空，且不能大于 {largest}。</target>
+        <note>Why an image is not previewed: {largest} is the largest the preview reads (64 MB).</note>
+      </trans-unit>
+      <trans-unit id="FontCollection">
+        <source>Font collections are not supported.</source>
+        <target state="translated" state-qualifier="leveraged-mt">不支持字体集合。</target>
+        <note>Why a font file is not previewed: it holds several fonts.</note>
+      </trans-unit>
+      <trans-unit id="FontUndecodedBecause">
+        <source>The font could not be decoded: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法解码字体：{why}</target>
+        <note>Why a font is not previewed: {why} is the decoder's own words.</note>
+      </trans-unit>
+      <trans-unit id="ImageUndecodedBecause">
+        <source>The image could not be decoded: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法解码图像：{why}</target>
+        <note>Why an image is not previewed: {why} is the decoder's own words.</note>
+      </trans-unit>
+      <trans-unit id="FontUndecoded">
+        <source>The local font could not be decoded.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法解码本地字体。</target>
+        <note>Why a font file is not previewed.</note>
+      </trans-unit>
+      <trans-unit id="ImageUndecoded">
+        <source>The image could not be decoded.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法解码图像。</target>
+        <note>Why an image is not previewed.</note>
+      </trans-unit>
+      <trans-unit id="TooManyPixels">
+        <source>The image must contain no more than 32 million pixels.</source>
+        <target state="translated" state-qualifier="leveraged-mt">图像不能超过 3200 万像素。</target>
+        <note>Why an image is not previewed: it is too large.</note>
+      </trans-unit>
+      <trans-unit id="PixelsIncomplete">
+        <source>The image pixel data is incomplete or invalid.</source>
+        <target state="translated" state-qualifier="leveraged-mt">图像的像素数据不完整或无效。</target>
+        <note>Why an image is not previewed: its pixels could not all be read.</note>
+      </trans-unit>
+      <trans-unit id="ConfigurationNotOffered">
+        <source>{configuration} is not one of the configurations offered</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} 不在提供的配置之中</target>
+        <note>Why a build configuration was not chosen: {configuration} names it as Configuration|Platform (Release|x64).</note>
+      </trans-unit>
+      <trans-unit id="ConfigurationNotInSolution">
+        <source>{configuration} is not one of the build configurations the solution declares</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} 不是解决方案声明的生成配置之一</target>
+        <note>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</note>
+      </trans-unit>
+      <trans-unit id="ConfigurationNotInProjects">
+        <source>{configuration} is not one of the build configurations the projects declare</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} 不是项目声明的生成配置之一</target>
+        <note>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</note>
+      </trans-unit>
+      <trans-unit id="SolutionUnread">
+        <source>MSBuild could not read {solution}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild 无法读取 {solution}：{why}</target>
+        <note>Why the build configurations a solution declares are not known: {solution} is the solution's file name, {why} MSBuild's or Passenger's words.</note>
+      </trans-unit>
+      <trans-unit id="SectionMatchesNoFile">
+        <source>No file matches this section: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有与此节匹配的文件：{why}</target>
+        <note>A mark on an .editorconfig section's glob that matches no file: {why} says what is wrong with it.</note>
+      </trans-unit>
+      <trans-unit id="TakenBackByLine">
+        <source>Ignores nothing: line {line} takes back everything it ignores</source>
+        <target state="translated" state-qualifier="leveraged-mt">未忽略任何内容：第 {line} 行撤销了它忽略的所有内容</target>
+        <note>A mark on a .gitignore line that a later line, {line} (its number), undoes whole.</note>
+      </trans-unit>
+      <trans-unit id="KeepsNothing">
+        <source>Keeps nothing in the working tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">未在工作区中保留任何内容</target>
+        <note>A faded mark on a .gitignore line starting with ! (it keeps files) that matches no file in the working tree.</note>
+      </trans-unit>
+      <trans-unit id="IgnoresNothing">
+        <source>Ignores nothing in the working tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">未在工作区中忽略任何内容</target>
+        <note>A faded mark on a .gitignore line that matches no file in the working tree.</note>
+      </trans-unit>
+      <trans-unit id="SolutionDoesNotRead">
+        <source>The solution does not read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取解决方案：{why}</target>
+        <note>A mark on a .slnx file's text where its XML reader stopped: {why} is the reader's own words.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceTitle">
+        <source>Replace ''{text}'' with ''{replacement}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">将“{text}”替换为“{replacement}”</target>
+        <note>What Replace in Files is named as one command of Undo and one change set of Local History: {text} is what was searched for, {replacement} what replaced it.</note>
+      </trans-unit>
+      <trans-unit id="MatchesInFiles">
+        <source>{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, other {# 个文件}}中的 {matches, plural, other {# 个匹配项}}</target>
+        <note>How many matches Find in Files found and in how many files, as Replace in Files says what it replaces or replaced.</note>
+      </trans-unit>
+      <trans-unit id="NotReplaced">
+        <source>not replaced: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未替换：{files}</target>
+        <note>What Replace in Files left as it was, after what it did: {files} lists each file with why (Kit.cs (read-only), Shop.cs (gone)).</note>
+      </trans-unit>
+      <trans-unit id="FileWithWhy">
+        <source>{file} ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}（{why}）</target>
+        <note>A file Replace in Files left as it was, in a list of such: {file} is its name, {why} why (read-only).</note>
+      </trans-unit>
+      <trans-unit id="AccessDenied">
+        <source>access denied</source>
+        <target state="translated" state-qualifier="leveraged-mt">访问被拒绝</target>
+        <note>Why Replace in Files left a file as it was: the system would not let it be read or written.</note>
+      </trans-unit>
+      <trans-unit id="FileGone">
+        <source>gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">已不存在</target>
+        <note>Why Replace in Files left a file as it was: it was no longer there.</note>
+      </trans-unit>
+      <trans-unit id="EditedWhileSearched">
+        <source>edited while it was searched</source>
+        <target state="translated" state-qualifier="leveraged-mt">在搜索期间被编辑</target>
+        <note>Why Replace in Files left a file as it was: it changed after it was searched.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyWhy">
+        <source>read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">只读</target>
+        <note>Why Replace in Files left a file as it was: it is read-only, on disk, by where it lies or in its tab.</note>
+      </trans-unit>
+      <trans-unit id="OutsideFolder">
+        <source>outside the folder, where a link in it leads</source>
+        <target state="translated" state-qualifier="leveraged-mt">位于文件夹之外，由其中的链接指向</target>
+        <note>Why Replace in Files left a file as it was: it lies outside the folder searched, reached through a link in it.</note>
+      </trans-unit>
+      <trans-unit id="NoProjectToSearch">
+        <source>No project to search</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有要搜索的项目</target>
+        <note>Why Find in Files cannot search its Project scope: none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="DirectoryNotFound">
+        <source>Directory is not found</source>
+        <target state="translated" state-qualifier="leveraged-mt">找不到目录</target>
+        <note>Why Find in Files cannot search its Directory scope: the folder named is not there.</note>
+      </trans-unit>
+      <trans-unit id="NoScopeToSearch">
+        <source>No scope to search</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有要搜索的范围</target>
+        <note>Why Find in Files cannot search its Scope: none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="EmptyFileMask">
+        <source>Empty file mask</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件掩码为空</target>
+        <note>Why Find in Files' file mask does not read: it holds nothing.</note>
+      </trans-unit>
+      <trans-unit id="FileMasksCommas">
+        <source>File masks should be comma-separated</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件掩码应以逗号分隔</target>
+        <note>Why Find in Files' file mask does not read: its masks are apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="NoSecretsIdUnread">
+        <source>{project} has no UserSecretsId, and {file} does not read to be given one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 没有 UserSecretsId，且无法读取 {file} 来为其指定一个</target>
+        <note>Why a secret cannot be kept: {project} is the project's name, {file} its project file's name; UserSecretsId is MSBuild's property, written as it is.</note>
+      </trans-unit>
+      <trans-unit id="NoSecretsIdUngiven">
+        <source>{project} has no UserSecretsId, and could not be given one: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 没有 UserSecretsId，且无法为其指定一个：{why}</target>
+        <note>Why a secret cannot be kept: {project} is the project's name, {why} why its project file could not be changed.</note>
+      </trans-unit>
+      <trans-unit id="SecretsIdNamesNoFolder">
+        <source>{project}'s UserSecretsId, {id}, names no folder for its secrets</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 的 UserSecretsId（{id}）未指定用于存放其机密的文件夹</target>
+        <note>Why a secret cannot be kept: {project} is the project's name, {id} its UserSecretsId's value.</note>
+      </trans-unit>
+      <trans-unit id="ServiceNamedAlready">
+        <source>it has a service named {service} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">其中已有名为 {service} 的服务</target>
+        <note>Why a compose file is not given a project's service, as a clause after its name: {service} is the service's name.</note>
+      </trans-unit>
+      <trans-unit id="NoBlockOfServices">
+        <source>it has no block of services</source>
+        <target state="translated" state-qualifier="leveraged-mt">其中没有服务块</target>
+        <note>Why a compose file is not given a project's service, as a clause after its name: it has no services: block.</note>
+      </trans-unit>
+      <trans-unit id="ProgramsFile">
+        <source>{program}'s {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 的 {file}</target>
+        <note>A program's configuration file as said of code another project runs: {program} is the program's project name, {file} its file (appsettings.json, user secrets).</note>
+      </trans-unit>
+      <trans-unit id="TrustTakenBack">
+        <source>the trust of {folder} was taken back</source>
+        <target state="translated" state-qualifier="leveraged-mt">已撤销对 {folder} 的信任</target>
+        <note>Why the project host serving a folder was ended, as a clause after what failed: {folder} is the folder's path, no longer trusted.</note>
+      </trans-unit>
+      <trans-unit id="FolderDeletedUnderBuild">
+        <source>the folder of {project} was deleted under its design-time build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 的文件夹在其设计时生成期间被删除</target>
+        <note>Why the project host was ended, as a clause after what failed: {project} is the project file's path.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

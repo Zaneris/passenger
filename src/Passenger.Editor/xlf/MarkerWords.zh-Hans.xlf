@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../MarkerWords.resx">
+    <body>
+      <trans-unit id="Coded">
+        <source>{code}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{code}：{said}</target>
+        <note>A problem's mark in the editor (a squiggle's card, the error stripe's tip, Problems): its words after the name its checker gives what it found; {code} that name as written (CS0168, undefined-step), {said} its words.</note>
+      </trans-unit>
+      <trans-unit id="ToldAt">
+        <source>{kind, select, error {Error} warning {Warning} unnecessary {Unnecessary code} other {Note}} at line {line}, column {column}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, error {错误} warning {警告} unnecessary {不必要的代码} other {提示}}，位于第 {line} 行第 {column} 列：{said}</target>
+        <note>A problem marked on the caret's line, as Read as Text reads the card at the caret; {kind} its kind, {line} and {column} where it starts, counted from 1, {said} its words.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

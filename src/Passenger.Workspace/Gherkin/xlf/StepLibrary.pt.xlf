@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../StepLibrary.resx">
+    <body>
+      <trans-unit id="HookBeforeTestRun">
+        <source>Before the test run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Antes da execução dos testes</target>
+        <note>When a Reqnroll hook runs, as the Step Library lists it: [BeforeTestRun].</note>
+      </trans-unit>
+      <trans-unit id="HookBeforeFeature">
+        <source>Before each feature</source>
+        <target state="translated" state-qualifier="leveraged-mt">Antes de cada funcionalidade</target>
+        <note>When a Reqnroll hook runs: [BeforeFeature].</note>
+      </trans-unit>
+      <trans-unit id="HookBeforeScenario">
+        <source>Before each scenario</source>
+        <target state="translated" state-qualifier="leveraged-mt">Antes de cada cenário</target>
+        <note>When a Reqnroll hook runs: [BeforeScenario].</note>
+      </trans-unit>
+      <trans-unit id="HookBeforeScenarioBlock">
+        <source>Before each block of steps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Antes de cada bloco de etapas</target>
+        <note>When a Reqnroll hook runs: [BeforeScenarioBlock], before each run of Given, When or Then steps.</note>
+      </trans-unit>
+      <trans-unit id="HookBeforeStep">
+        <source>Before each step</source>
+        <target state="translated" state-qualifier="leveraged-mt">Antes de cada etapa</target>
+        <note>When a Reqnroll hook runs: [BeforeStep].</note>
+      </trans-unit>
+      <trans-unit id="HookAfterStep">
+        <source>After each step</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depois de cada etapa</target>
+        <note>When a Reqnroll hook runs: [AfterStep].</note>
+      </trans-unit>
+      <trans-unit id="HookAfterScenarioBlock">
+        <source>After each block of steps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depois de cada bloco de etapas</target>
+        <note>When a Reqnroll hook runs: [AfterScenarioBlock].</note>
+      </trans-unit>
+      <trans-unit id="HookAfterScenario">
+        <source>After each scenario</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depois de cada cenário</target>
+        <note>When a Reqnroll hook runs: [AfterScenario].</note>
+      </trans-unit>
+      <trans-unit id="HookAfterFeature">
+        <source>After each feature</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depois de cada funcionalidade</target>
+        <note>When a Reqnroll hook runs: [AfterFeature].</note>
+      </trans-unit>
+      <trans-unit id="HookAfterTestRun">
+        <source>After the test run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depois da execução dos testes</target>
+        <note>When a Reqnroll hook runs: [AfterTestRun].</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

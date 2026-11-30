@@ -1,0 +1,2527 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../GodotWording.resx">
+    <body>
+      <trans-unit id="NoFile">
+        <source>No file {path} is in the Godot project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 项目中没有文件 {path}</target>
+        <note>A Godot finding in a C# file or scene: a res:// path names no file; {path} is the path.</note>
+      </trans-unit>
+      <trans-unit id="NoFolder">
+        <source>No folder {path} is in the Godot project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 项目中没有文件夹 {path}</target>
+        <note>A Godot finding in a C# file or scene: a res:// path names no folder; {path} is the path.</note>
+      </trans-unit>
+      <trans-unit id="NoFileLoadsUid">
+        <source>No file {path} is in the Godot project: Godot loads {uid}, {res}, by its uid</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 项目中没有文件 {path}：Godot 按 uid 加载 {uid}（{res}）</target>
+        <note>A Godot finding in a C# file or scene: an external resource's path names no file, but its uid names one Godot loads instead; {uid} is the uid (uid://…), {res} the file it names.</note>
+      </trans-unit>
+      <trans-unit id="UidLoadedInstead">
+        <source>{uid} is {res}, which Godot loads in place of {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{uid} 是 {res}，Godot 会加载它来代替 {path}</target>
+        <note>A Godot finding in a C# file or scene: an external resource's uid names another file than its path; {uid} is the uid, {res} the file it names, {path} the path written.</note>
+      </trans-unit>
+      <trans-unit id="UidGone">
+        <source>{uid} is {res}, which is not in the Godot project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{uid} 是 {res}，但它不在 Godot 项目中</target>
+        <note>A Godot finding in a C# file or scene: a uid names a file no longer there; {uid} is the uid, {res} the file it named.</note>
+      </trans-unit>
+      <trans-unit id="NoFileHasUid">
+        <source>No file of the Godot project has {uid}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 项目中没有文件具有 {uid}</target>
+        <note>A Godot finding in a C# file or scene: no file has the uid; {uid} is the uid (uid://…).</note>
+      </trans-unit>
+      <trans-unit id="NoExtResource">
+        <source>No ext_resource of this file has the id "{id}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件中没有 id 为“{id}”的 ext_resource</target>
+        <note>A Godot finding in a C# file or scene: an ExtResource("id") names no ext_resource section; ext_resource is Godot's section name, {id} the id.</note>
+      </trans-unit>
+      <trans-unit id="NoSubResource">
+        <source>No sub_resource of this file has the id "{id}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件中没有 id 为“{id}”的 sub_resource</target>
+        <note>A Godot finding in a C# file or scene: a SubResource("id") names no sub_resource section; sub_resource is Godot's section name, {id} the id.</note>
+      </trans-unit>
+      <trans-unit id="NoParent">
+        <source>No node ''{parent}' is in the scene, so Godot leaves {node} out</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景中没有节点“{parent}”，因此 Godot 会忽略 {node}</target>
+        <note>A Godot finding in a C# file or scene: a node's parent path names no node; {parent} is the path, {node} the node's name.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeInScene">
+        <source>No node ''{path}' is in the scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景中没有节点“{path}”</target>
+        <note>A Godot finding in a C# file or scene: a connection's end names no node; {path} is the node path.</note>
+      </trans-unit>
+      <trans-unit id="NoMethodOn">
+        <source>{node}, {kind}, has no method {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node}（{kind}）没有方法 {method}</target>
+        <note>A Godot finding in a C# file or scene: a connection calls a method its node lacks; {node} is the node's name, {kind} what it is (a Node2D (Main.cs)), {method} the method's name.</note>
+      </trans-unit>
+      <trans-unit id="NoSignalOn">
+        <source>{node}, {kind}, has no signal {signal}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node}（{kind}）没有信号 {signal}</target>
+        <note>A Godot finding in a C# file or scene: a connection names a signal its node lacks; {node} is the node's name, {kind} what it is (a Node2D (Main.cs)), {signal} the signal's name.</note>
+      </trans-unit>
+      <trans-unit id="NoPropertyDropped">
+        <source>{node}, {kind}, has no property {property}, so Godot drops its value</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node}（{kind}）没有属性 {property}，因此 Godot 会丢弃其值</target>
+        <note>A Godot finding in a C# file or scene: a scene sets a property its node lacks; {node} is the node's name, {kind} what it is (a Node2D (Main.cs)), {property} the property's name.</note>
+      </trans-unit>
+      <trans-unit id="GivesButTakes">
+        <source>{signal} {gives}, but {method} {takes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{signal}{gives}，但 {method}{takes}</target>
+        <note>A Godot finding in a C# file or scene: a signal gives other arguments than its connected method takes; {signal} and {method} are names, {gives} is Gives's words, {takes} Takes's.</note>
+      </trans-unit>
+      <trans-unit id="Gives">
+        <source>{count, plural, =0 {gives no arguments} other {gives # ({types})}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {不提供实参} other {提供 # 个（{types}）}}</target>
+        <note>What a Godot signal gives its handler, said inside a finding: how many arguments, and their types listed (int, String, bound for a value the connection binds).</note>
+      </trans-unit>
+      <trans-unit id="Takes">
+        <source>{count, plural, =0 {takes none} other {takes # ({types})}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {不接受实参} other {接受 # 个（{types}）}}</target>
+        <note>What a Godot method or function takes, said inside a finding: how many arguments, and their types listed.</note>
+      </trans-unit>
+      <trans-unit id="TakesAtLeast">
+        <source>takes at least {count, number} ({types})</source>
+        <target state="translated" state-qualifier="leveraged-mt">至少接受 {count, number} 个（{types}）</target>
+        <note>What a GDScript function with a rest parameter takes, said inside a finding: at least how many arguments, and its parameters listed.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNamesNoNode">
+        <source>{node}'s {property} names no node: {under} has no {child}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} 的 {property} 未指向任何节点：{under} 没有{child}</target>
+        <note>A Godot finding in a C# file or scene: a scene's node path names no node; {node} is the node's name, {property} the property's, {under} the node the path last reached, {child} ChildNode's or UniqueNode's words.</note>
+      </trans-unit>
+      <trans-unit id="ChildNode">
+        <source>child {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">子节点 {name}</target>
+        <note>What a node lacks, said inside a finding (Player has no child Sprite); {name} is the child's name.</note>
+      </trans-unit>
+      <trans-unit id="UniqueNode">
+        <source>unique node {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">唯一节点 {name}</target>
+        <note>What a node lacks, said inside a finding (Player has no unique node Sprite): a node its scene marks unique (%Sprite); {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="PropertyTakes">
+        <source>{node}'s {property} takes {wanted}: ''{path}' is {target}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} 的 {property} 接受{wanted}：“{path}”是{target}</target>
+        <note>A Godot finding in a C# file or scene: a node path names a node of another type than its property takes; {wanted} and {target} are Indefinite's words (a Label, a Node2D (Main.cs)), {path} the node path.</note>
+      </trans-unit>
+      <trans-unit id="Indefinite">
+        <source>{vowel, select, true {an {name}} other {a {name}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{vowel, select, true {{name}} other {{name}}}</target>
+        <note>A type or node's kind said with the indefinite article inside a finding (a Label, an Area2D, a node (main.gd)); {vowel} is true where {name} begins with a vowel letter. A language without such articles says {name} alone.</note>
+      </trans-unit>
+      <trans-unit id="Node">
+        <source>node</source>
+        <target state="translated" state-qualifier="leveraged-mt">节点</target>
+        <note>What a Godot scene's node of no known type is called inside a finding (Main, a node, has no method …).</note>
+      </trans-unit>
+      <trans-unit id="NodeScripted">
+        <source>{type} ({script})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}（{script}）</target>
+        <note>A Godot node's kind inside a finding: its engine class and the file of its script (Node2D (Main.cs)); {type} is the class, or Node's words where it is not known.</note>
+      </trans-unit>
+      <trans-unit id="NoNamed">
+        <source>No {kind} ''{name}' is {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}没有{kind}“{name}”</target>
+        <note>A Godot finding in a C# file or scene: a string names what the project does not define; {kind} is Kind's words (input action), {name} the name, {where} where Godot looks, said by the In… and Among… words.</note>
+      </trans-unit>
+      <trans-unit id="NoNamedLater">
+        <source>No {kind} ''{name}' is {where}: the project is of Godot {godot}, and Godot {from} added it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}没有{kind}“{name}”：该项目使用 Godot {godot}，而它是在 Godot {from} 中添加的</target>
+        <note>A Godot finding in a C# file or scene: as NoNamed, for a name only a later Godot defines; {godot} is the project's Godot version, {from} the version that added it.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeUnder">
+        <source>{place} has no node ''{path}' under {node}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 中 {node} 下没有节点“{path}”</target>
+        <note>A Godot finding in a C# file or scene: a GetNode path names no node; {place} is the scene's file and line (main.tscn:12), {path} the path, {node} the node the script runs on.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeUnderLacking">
+        <source>{place} has no node ''{path}' under {node}: {under} has no {child}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 中 {node} 下没有节点“{path}”：{under} 没有{child}</target>
+        <note>A Godot finding in a C# file or scene: as NoNodeUnder, saying which step of the path is missing; {under} is the node the path last reached, {child} ChildNode's or UniqueNode's words.</note>
+      </trans-unit>
+      <trans-unit id="NodeIsNot">
+        <source>''{path}' is {target} in {place}, not {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{path}”在 {place} 中是{target}，而不是{wanted}</target>
+        <note>A Godot finding in a C# file or scene: a GetNode path names a node of another type than asked; {target} and {wanted} are Indefinite's words, {place} the scene's file and line.</note>
+      </trans-unit>
+      <trans-unit id="GetNodeOrNullGivesNull">
+        <source>GetNodeOrNull&lt;{type}&gt; gives null: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">GetNodeOrNull&lt;{type}&gt; 返回 null：{why}</target>
+        <note>A Godot finding in a C# file or scene: a GetNodeOrNull call will give null; {type} is the type asked for, {why} NodeIsNot's words.</note>
+      </trans-unit>
+      <trans-unit id="ConnectsToMissing">
+        <source>{where} connects {from}'s {signal} to {method}, which {type} has no method of</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} 将 {from} 的 {signal} 连接到 {method}，但 {type} 没有该方法</target>
+        <note>A Godot finding in a C# file or scene: a scene connects a signal to a method the class lacks; {where} is the scene's file and line, {from} the sending node, {type} the class.</note>
+      </trans-unit>
+      <trans-unit id="ConnectsMissingSignal">
+        <source>{where} connects {from}'s {signal}, a signal {from} ({kind}) has none of, to {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} 将 {from} 的 {signal}（{from}（{kind}）没有此信号）连接到 {method}</target>
+        <note>A Godot finding in a C# file or scene: a scene connects a signal its node lacks; {where} is the scene's file and line, {from} the sending node, {kind} its kind (Node2D (Main.cs)).</note>
+      </trans-unit>
+      <trans-unit id="ConnectsMiscounted">
+        <source>{where} connects {from}'s {signal}, which {gives}, to {method}, which {takes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} 将 {from} 的 {signal}（{gives}）连接到 {method}（{takes}）</target>
+        <note>A Godot finding in a C# file or scene: a scene connects a signal to a method of other arguments; {gives} is Gives's words, {takes} Takes's.</note>
+      </trans-unit>
+      <trans-unit id="SetsToNoNode">
+        <source>{where} sets {member} to ''{path}', which names no node: {under} has no {child}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} 将 {member} 设为“{path}”，但它未指向任何节点：{under} 没有{child}</target>
+        <note>A Godot finding in a C# file or scene: a scene sets an exported node path naming no node; {where} is the scene's file and line, {member} the exported member, {under} the node the path last reached, {child} ChildNode's or UniqueNode's words.</note>
+      </trans-unit>
+      <trans-unit id="SetsToOther">
+        <source>{where} sets {member} to ''{path}', {target}, not {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} 将 {member} 设为“{path}”，即{target}，而不是{wanted}</target>
+        <note>A Godot finding in a C# file or scene: a scene sets an exported node path naming a node of another type; {target} and {wanted} are Indefinite's words.</note>
+      </trans-unit>
+      <trans-unit id="NoMember">
+        <source>{on} has no {member, select, signal {signal} method {method} other {property}} ''{name}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">{on} 没有{member, select, signal {信号} method {方法} other {属性}}“{name}”</target>
+        <note>A Godot finding in a C# file or scene: a string names a member a class lacks; {on} is the class, {member} what kind of member, {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="EmitGives">
+        <source>''{name}' {takes}, but this EmitSignal gives it {given, plural, =0 {none} other {#}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”{takes}，但此 EmitSignal 提供了 {given, plural, =0 {0 个} other {# 个}}</target>
+        <note>A Godot finding in a C# file or scene: an EmitSignal gives a signal other arguments than it takes; {takes} is Takes's words, {given} how many it gives.</note>
+      </trans-unit>
+      <trans-unit id="CallGives">
+        <source>''{name}' {takes}, but this call gives it {given, plural, =0 {none} other {#}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”{takes}，但此调用提供了 {given, plural, =0 {0 个} other {# 个}}</target>
+        <note>A Godot finding in a C# file or scene: a Call gives a GDScript function other arguments than it takes; {takes} is Takes's words, {given} how many it gives.</note>
+      </trans-unit>
+      <trans-unit id="ConnectedTakes">
+        <source>''{signal}', which {gives}, is connected to ''{method}', which {takes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{signal}”（{gives}）连接到了“{method}”（{takes}）</target>
+        <note>A Godot finding in a C# file or scene: a Connect joins a signal to a method of other arguments; {gives} is Gives's words, {takes} Takes's.</note>
+      </trans-unit>
+      <trans-unit id="MembersHaveNo">
+        <source>{where}, has no {member, select, signal {signal} method {method} other {property}} ''{name}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}，没有{member, select, signal {信号} method {方法} other {属性}}“{name}”</target>
+        <note>A Godot finding in a C# file or scene: a string names a member no script of the nodes told declares; {where} names the nodes (Player, a CharacterBody2D (player.gd)), {member} what kind of member, {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="NoAutoload">
+        <source>No autoload ''{name}' is in project.godot's [autoload], nor is a scene's root node so named</source>
+        <target state="translated" state-qualifier="leveraged-mt">project.godot 的 [autoload] 中没有自动加载“{name}”，也没有场景的根节点使用此名称</target>
+        <note>A Godot finding in a C# file or scene: a /root/ path names no autoload; [autoload] is project.godot's section, {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadNoNode">
+        <source>{place} has no node ''{path}' under {root}, the autoload {name}: {under} has no child {child}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 中 {root}（自动加载 {name}）下没有节点“{path}”：{under} 没有子节点 {child}</target>
+        <note>A Godot finding in a C# file or scene: a path under an autoload names no node; {place} is the scene's file and line, {root} its root node, {name} the autoload, {under} the node the path last reached, {child} the missing child's name.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadIsNot">
+        <source>The autoload {name} is {script} ({file}), not {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">自动加载 {name} 是 {script}（{file}），而不是{wanted}</target>
+        <note>A Godot finding in a C# file or scene: an autoload is of another type than asked; {script} and {wanted} are Indefinite's words, {file} the script's file.</note>
+      </trans-unit>
+      <trans-unit id="SetsMissingProperty">
+        <source>{where} sets {property} on {node}, which {type} has no property of</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} 在 {node} 上设置 {property}，但 {type} 没有该属性</target>
+        <note>A Godot finding in a C# file or scene: a scene sets a property the class lacks; {where} is the scene's file and line, {node} the node, {type} the class.</note>
+      </trans-unit>
+      <trans-unit id="NodeAndKind">
+        <source>{node}, {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node}（{kind}）</target>
+        <note>A node named with its kind inside a finding (Player, a CharacterBody2D (player.gd)); {kind} is Indefinite's words.</note>
+      </trans-unit>
+      <trans-unit id="Possessive">
+        <source>{name}'s</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的</target>
+        <note>A name owning what follows, inside a list of where Godot looks (Label's or Button's theme colors); {name} is a class or node's name.</note>
+      </trans-unit>
+      <trans-unit id="Possessed">
+        <source>{owner}'s {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{owner} 的 {member}</target>
+        <note>A node's member inside a list of where Godot looks (Sprite's material); {owner} is the node, {member} the property.</note>
+      </trans-unit>
+      <trans-unit id="Kind">
+        <source>{kind, select, Action {input action} Group {group} Animation {animation} Autoload {autoload} ShaderParameter {shader parameter} Layer {layer} TreeParameter {AnimationTree parameter} ShaderGlobal {global shader uniform} ThemeColor {theme color} ThemeConstant {theme constant} ThemeFont {theme font} ThemeFontSize {theme font size} ThemeIcon {theme icon} ThemeStyle {theme stylebox} other {translation}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Action {输入动作} Group {组} Animation {动画} Autoload {自动加载} ShaderParameter {着色器参数} Layer {层} TreeParameter {AnimationTree 参数} ShaderGlobal {全局着色器 uniform} ThemeColor {主题颜色} ThemeConstant {主题常量} ThemeFont {主题字体} ThemeFontSize {主题字号} ThemeIcon {主题图标} ThemeStyle {主题样式盒} other {翻译}}</target>
+        <note>What a string Godot's calls take names, inside a finding, a card or a fix (No input action 'jump' is …); AnimationTree is Godot's class.</note>
+      </trans-unit>
+      <trans-unit id="Kinds">
+        <source>{kind, select, ThemeColor {theme colors} ThemeConstant {theme constants} ThemeFont {theme fonts} ThemeFontSize {theme font sizes} ThemeIcon {theme icons} other {theme styleboxes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, ThemeColor {主题颜色} ThemeConstant {主题常量} ThemeFont {主题字体} ThemeFontSize {主题字号} ThemeIcon {主题图标} other {主题样式盒}}</target>
+        <note>Theme items of a kind, many, inside where Godot looks (among Label's theme colors in Godot's default theme).</note>
+      </trans-unit>
+      <trans-unit id="AmongLayers">
+        <source>among Godot's layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 Godot 的层中</target>
+        <note>Where Godot looks for a layer's name, after No layer 'x' is.</note>
+      </trans-unit>
+      <trans-unit id="AmongLayersOf">
+        <source>among Godot's {layers} layers, numbered 1 to {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 Godot 的 {layers} 层（编号 1 到 {count, number}）中</target>
+        <note>Where Godot looks for a layer's name, after No layer 'x' is; {layers} is which layers (2d_physics), {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="InShaderGlobals">
+        <source>in project.godot's [shader_globals]</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 project.godot 的 [shader_globals] 中</target>
+        <note>Where Godot looks for a global shader uniform, after No global shader uniform 'x' is; [shader_globals] is project.godot's section.</note>
+      </trans-unit>
+      <trans-unit id="InInputActions">
+        <source>in project.godot's [input], nor among Godot's own ui_ actions</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 project.godot 的 [input] 中，也不在 Godot 自己的 ui_ 动作中</target>
+        <note>Where Godot looks for an input action, after No input action 'x' is; [input] is project.godot's section, ui_ the prefix of Godot's own.</note>
+      </trans-unit>
+      <trans-unit id="InGroups">
+        <source>given to a node by the project's scenes, nor added by its code</source>
+        <target state="translated" state-qualifier="leveraged-mt">在项目场景为节点指定的组中，也不在其代码添加的组中</target>
+        <note>Where Godot's groups come from, after No group 'x' is.</note>
+      </trans-unit>
+      <trans-unit id="InAutoloads">
+        <source>in project.godot's [autoload]</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 project.godot 的 [autoload] 中</target>
+        <note>Where Godot looks for an autoload, after No autoload 'x' is; [autoload] is project.godot's section.</note>
+      </trans-unit>
+      <trans-unit id="InTranslations">
+        <source>in the translations project.godot lists ({files})</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 project.godot 列出的翻译中（{files}）</target>
+        <note>Where Godot looks for a translation's key, after No translation 'x' is; {files} lists the translation files.</note>
+      </trans-unit>
+      <trans-unit id="InAnyAnimationLibrary">
+        <source>in any animation library of the project's scenes</source>
+        <target state="translated" state-qualifier="leveraged-mt">在项目场景的任何动画库中</target>
+        <note>Where Godot looks for an animation, after No animation 'x' is, where the player is not known.</note>
+      </trans-unit>
+      <trans-unit id="InSpriteFrames">
+        <source>in the SpriteFrames of {nodes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {nodes} 的 SpriteFrames 中</target>
+        <note>Where Godot looks for an animation, after No animation 'x' is; SpriteFrames is Godot's class, {nodes} the sprites with their scene's file and line.</note>
+      </trans-unit>
+      <trans-unit id="InAnimationLibraries">
+        <source>in the animation libraries of {nodes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {nodes} 的动画库中</target>
+        <note>Where Godot looks for an animation, after No animation 'x' is; {nodes} the players with their scene's file and line.</note>
+      </trans-unit>
+      <trans-unit id="MadeByTree">
+        <source>made by the tree of {nodes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {nodes} 的树生成的参数中</target>
+        <note>Where an AnimationTree parameter comes from, after No AnimationTree parameter 'x' is; {nodes} the trees with their scene's file and line.</note>
+      </trans-unit>
+      <trans-unit id="MadeByAnyTree">
+        <source>made by any AnimationTree of the project's scenes</source>
+        <target state="translated" state-qualifier="leveraged-mt">在项目场景的任何 AnimationTree 生成的参数中</target>
+        <note>Where an AnimationTree parameter comes from, after No AnimationTree parameter 'x' is, where the tree is not known.</note>
+      </trans-unit>
+      <trans-unit id="UniformOfAny">
+        <source>a uniform of any shader of the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">在项目任何着色器的 uniform 中</target>
+        <note>Where a shader parameter comes from, after No shader parameter 'x' is, where the shader is not known.</note>
+      </trans-unit>
+      <trans-unit id="UniformOf">
+        <source>a uniform of {shaders}, the shader of {owners}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {shaders}（{owners} 的着色器）的 uniform 中</target>
+        <note>Where a shader parameter comes from, after No shader parameter 'x' is; {shaders} lists the shaders, {owners} the nodes' material properties (Sprite's material).</note>
+      </trans-unit>
+      <trans-unit id="AmongControls">
+        <source>among a control's {kinds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在控件的{kinds}中</target>
+        <note>Where Godot looks for a theme item, after No theme color 'x' is, where the control is not known; {kinds} is Kinds's words.</note>
+      </trans-unit>
+      <trans-unit id="AmongTheme">
+        <source>among {types} {kinds} in {themes, select, project {Godot's default theme or the project's themes} other {Godot's default theme}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在{themes, select, project {Godot 的默认主题或项目的主题} other {Godot 的默认主题}}中 {types} 的{kinds}中</target>
+        <note>Where Godot looks for a theme item, after No theme color 'x' is; {types} lists the classes (Label's or Button's), {kinds} is Kinds's words.</note>
+      </trans-unit>
+      <trans-unit id="APicture">
+        <source>{file}, a picture</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}，图片</target>
+        <note>What a res:// path in a Godot project's code names, on its card: a picture; {file} is the path.</note>
+      </trans-unit>
+      <trans-unit id="ASound">
+        <source>{file}, a sound</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}，声音</target>
+        <note>What a res:// path in a Godot project's code names, on its card: a sound; {file} is the path.</note>
+      </trans-unit>
+      <trans-unit id="ASceneOf">
+        <source>{file}, a scene of {root}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}，{root} 的场景</target>
+        <note>What a res:// path in a Godot project's code names, on its card: a scene of one node; {file} is the path, {root} its root node and kind (Main (Node2D)).</note>
+      </trans-unit>
+      <trans-unit id="ASceneHolding">
+        <source>{file}, a scene of {root} holding {nodes}{more, plural, =0 {} one {, and # more node} other {, and # more nodes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}，{root} 的场景，包含 {nodes}{more, plural, =0 {} other {，以及另外 # 个节点}}</target>
+        <note>What a res:// path in a Godot project's code names, on its card: a scene; {file} is the path, {root} its root node and kind, {nodes} its root's first children, each with its kind, {more} how many more children it has.</note>
+      </trans-unit>
+      <trans-unit id="AndMoreNodes">
+        <source>{count, plural, one {and # more node} other {and # more nodes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {以及另外 # 个节点}}</target>
+        <note>The last line of a scene's top nodes on its card, past those listed.</note>
+      </trans-unit>
+      <trans-unit id="NodeOf">
+        <source>{name} ({kind})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}（{kind}）</target>
+        <note>A scene's node on a card: its name and its kind (Node2D (main.gd)).</note>
+      </trans-unit>
+      <trans-unit id="ConnectionLead">
+        <source>{scene}: {from}'s {signal} → {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene}：{from} 的 {signal} → {method}</target>
+        <note>Where a C# handler's mark in the gutter leads: a scene's connection calling it; {scene} is the scene's file, {from} the sending node's path, {signal} the signal, {method} the handler.</note>
+      </trans-unit>
+      <trans-unit id="MakeAutoloadGlobalAsked">
+        <source>Make Autoload Global?</source>
+        <target state="translated" state-qualifier="leveraged-mt">将自动加载设为全局变量？</target>
+        <note>A Godot project page's change of project.godot: the question's title, making an autoload a global its scripts name.</note>
+      </trans-unit>
+      <trans-unit id="MakeAutoloadNodeAsked">
+        <source>Make Autoload a Node?</source>
+        <target state="translated" state-qualifier="leveraged-mt">将自动加载设为节点？</target>
+        <note>A Godot project page's change of project.godot: the question's title, making an autoload a node alone.</note>
+      </trans-unit>
+      <trans-unit id="MakeAutoloadGlobalQuestion">
+        <source>Make {name} ({res}) a global in {file}? Its scripts then name it as a global, as Godot's Autoload settings' Global Variable box does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {file} 中将 {name}（{res}）设为全局变量？此后其脚本将以全局变量的形式指定它，与 Godot 自动加载设置中的“全局变量”复选框相同。</target>
+        <note>A Godot project page's change of project.godot: the question; {name} is the autoload, {res} its res:// path, {file} project.godot; Autoload and Global Variable are Godot's settings.</note>
+      </trans-unit>
+      <trans-unit id="MakeAutoloadNodeQuestion">
+        <source>Make {name} ({res}) a node in {file}? Its scripts then reach it by its node's path alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {file} 中将 {name}（{res}）设为节点？此后其脚本只能通过其节点路径访问它。</target>
+        <note>A Godot project page's change of project.godot: the question; {name} is the autoload, {res} its res:// path, {file} project.godot.</note>
+      </trans-unit>
+      <trans-unit id="MakeGlobal">
+        <source>Make Global</source>
+        <target state="translated" state-qualifier="leveraged-mt">设为全局变量</target>
+        <note>A Godot project page's change of project.godot: the question's answer making an autoload a global.</note>
+      </trans-unit>
+      <trans-unit id="MakeNode">
+        <source>Make Node</source>
+        <target state="translated" state-qualifier="leveraged-mt">设为节点</target>
+        <note>A Godot project page's change of project.godot: the question's answer making an autoload a node alone.</note>
+      </trans-unit>
+      <trans-unit id="MakeAutoloadGlobalCommand">
+        <source>Make Autoload {name} Global</source>
+        <target state="translated" state-qualifier="leveraged-mt">将自动加载 {name} 设为全局变量</target>
+        <note>A Godot project page's change of project.godot: its name in Undo; {name} is the autoload.</note>
+      </trans-unit>
+      <trans-unit id="MakeAutoloadNodeCommand">
+        <source>Make Autoload {name} a Node</source>
+        <target state="translated" state-qualifier="leveraged-mt">将自动加载 {name} 设为节点</target>
+        <note>A Godot project page's change of project.godot: its name in Undo; {name} is the autoload.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadLeft">
+        <source>{name} was left {global, select, true {a global} other {a node}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 仍为{global, select, true {全局变量} other {节点}}</target>
+        <note>A Godot project page's change of project.godot: the person said no; {name} is the autoload, {global} whether it is a global.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadAlready">
+        <source>{name} is {global, select, true {a global} other {a node}} already, or {file} has no such autoload</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已是{global, select, true {全局变量} other {节点}}，或 {file} 中没有此自动加载</target>
+        <note>A Godot project page's change of project.godot: nothing to change; {name} is the autoload, {file} project.godot.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadMade">
+        <source>{name} is {global, select, true {a global} other {a node}} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 {file} 中是{global, select, true {全局变量} other {节点}}</target>
+        <note>A Godot project page's change of project.godot: done; {name} is the autoload, {file} project.godot.</note>
+      </trans-unit>
+      <trans-unit id="ChangeMainSceneAsked">
+        <source>Change Main Scene?</source>
+        <target state="translated" state-qualifier="leveraged-mt">更改主场景？</target>
+        <note>A Godot project page's change of project.godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="ChangeMainSceneQuestion">
+        <source>Make {scene} the main scene in {file}? The game starts there when it runs, as Godot's Run Project does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {file} 中将 {scene} 设为主场景？游戏运行时将从这里开始，与 Godot 的“运行项目”相同。</target>
+        <note>A Godot project page's change of project.godot: the question; {scene} is the scene's res:// path, {file} project.godot; Run Project is Godot's command.</note>
+      </trans-unit>
+      <trans-unit id="MakeMainScene">
+        <source>Make Main Scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">设为主场景</target>
+        <note>A Godot project page's link and its question's answer, making a scene the main scene.</note>
+      </trans-unit>
+      <trans-unit id="MakeMainSceneCommand">
+        <source>Make {scene} the Main Scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {scene} 设为主场景</target>
+        <note>A Godot project page's change of project.godot: its name in Undo; {scene} is the scene's res:// path.</note>
+      </trans-unit>
+      <trans-unit id="MainSceneLeft">
+        <source>The main scene was left as it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">主场景保持原样</target>
+        <note>A Godot project page's change of project.godot: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="MainSceneAlready">
+        <source>{scene} is the main scene already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene} 已是主场景</target>
+        <note>A Godot project page's change of project.godot: nothing to change.</note>
+      </trans-unit>
+      <trans-unit id="MainSceneMade">
+        <source>{scene} is the main scene in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene} 是 {file} 中的主场景</target>
+        <note>A Godot project page's change of project.godot: done; {file} is project.godot.</note>
+      </trans-unit>
+      <trans-unit id="AddActionAsked">
+        <source>Add Input Action?</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加输入动作？</target>
+        <note>A Godot project page's change of project.godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="AddActionQuestion">
+        <source>Add the input action {name} to {file}? It takes no events until some are added.</source>
+        <target state="translated" state-qualifier="leveraged-mt">将输入动作 {name} 添加到 {file}？在添加事件之前它不接收任何事件。</target>
+        <note>A Godot project page's change of project.godot: the question; {name} is the action, {file} project.godot.</note>
+      </trans-unit>
+      <trans-unit id="AddAction">
+        <source>Add Action</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加动作</target>
+        <note>A Godot project page's change of project.godot: the question's answer adding an input action, and the page's button.</note>
+      </trans-unit>
+      <trans-unit id="AddActionCommand">
+        <source>Add Input Action {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加输入动作 {name}</target>
+        <note>A Godot project page's change of project.godot: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="ActionNotAdded">
+        <source>{name} was not added</source>
+        <target state="translated" state-qualifier="leveraged-mt">未添加 {name}</target>
+        <note>A Godot project page's change of project.godot: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="ActionAlready">
+        <source>{file} has an input action named {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中已有名为 {name} 的输入动作</target>
+        <note>A Godot project page's change of project.godot: nothing to change.</note>
+      </trans-unit>
+      <trans-unit id="ActionAdded">
+        <source>{name} is an input action in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 是 {file} 中的输入动作</target>
+        <note>A Godot project page's change of project.godot: done.</note>
+      </trans-unit>
+      <trans-unit id="RemoveActionAsked">
+        <source>Remove Input Action?</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除输入动作？</target>
+        <note>A Godot project page's change of project.godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="RemoveActionQuestion">
+        <source>Remove the input action {name} and its {count, plural, one {# event} other {# events}} from {file}? Code asking for it then finds no such action.</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {file} 中移除输入动作 {name} 及其 {count, plural, other {# 个事件}}？请求它的代码将找不到此动作。</target>
+        <note>A Godot project page's change of project.godot: the question; {name} is the action, {count} how many key or button events it has.</note>
+      </trans-unit>
+      <trans-unit id="RemoveAction">
+        <source>Remove Action</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除动作</target>
+        <note>A Godot project page's change of project.godot: the question's answer removing an input action.</note>
+      </trans-unit>
+      <trans-unit id="RemoveActionCommand">
+        <source>Remove Input Action {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除输入动作 {name}</target>
+        <note>A Godot project page's change of project.godot: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="ActionKept">
+        <source>{name} was kept</source>
+        <target state="translated" state-qualifier="leveraged-mt">已保留 {name}</target>
+        <note>A Godot project page's change of project.godot: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchAction">
+        <source>{file} has no input action named {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中没有名为 {name} 的输入动作</target>
+        <note>A Godot project page's change of project.godot: nothing to change.</note>
+      </trans-unit>
+      <trans-unit id="ActionRemoved">
+        <source>{name} is no longer an input action in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已不再是 {file} 中的输入动作</target>
+        <note>A Godot project page's change of project.godot: done.</note>
+      </trans-unit>
+      <trans-unit id="AddEventAsked">
+        <source>Add Input Event?</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加输入事件？</target>
+        <note>A Godot project page's change of project.godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="AddEventQuestion">
+        <source>Add {event} to the input action {name} in {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {event} 添加到 {file} 中的输入动作 {name}？</target>
+        <note>A Godot project page's change of project.godot: the question; {event} is a key or mouse button, {name} the action.</note>
+      </trans-unit>
+      <trans-unit id="AddEvent">
+        <source>Add Event</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加事件</target>
+        <note>A Godot project page's change of project.godot: the question's answer adding an event to an input action.</note>
+      </trans-unit>
+      <trans-unit id="AddEventCommand">
+        <source>Add {event} to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {event} 添加到 {name}</target>
+        <note>A Godot project page's change of project.godot: its name in Undo; {event} is a key or mouse button, {name} the action.</note>
+      </trans-unit>
+      <trans-unit id="EventNotAdded">
+        <source>{event} was not added to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未将 {event} 添加到 {name}</target>
+        <note>A Godot project page's change of project.godot: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="EventAdded">
+        <source>{name} takes {event}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 接受 {event}</target>
+        <note>A Godot project page's change of project.godot: done; {name} is the action, {event} the key or mouse button.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchEvent">
+        <source>{event} is no key or mouse button the page gives</source>
+        <target state="translated" state-qualifier="leveraged-mt">{event} 不是页面提供的按键或鼠标按钮</target>
+        <note>A Godot project page's change of project.godot: why it makes no such change.</note>
+      </trans-unit>
+      <trans-unit id="RemoveEventAsked">
+        <source>Remove Input Event?</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除输入事件？</target>
+        <note>A Godot project page's change of project.godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="RemoveEventQuestion">
+        <source>Remove {event} from the input action {name} in {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {file} 中的输入动作 {name} 中移除 {event}？</target>
+        <note>A Godot project page's change of project.godot: the question.</note>
+      </trans-unit>
+      <trans-unit id="RemoveEvent">
+        <source>Remove Event</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除事件</target>
+        <note>A Godot project page's change of project.godot: the question's answer removing an event.</note>
+      </trans-unit>
+      <trans-unit id="RemoveEventCommand">
+        <source>Remove {event} from {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {name} 中移除 {event}</target>
+        <note>A Godot project page's change of project.godot: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="EventKept">
+        <source>{name} keeps {event}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 保留 {event}</target>
+        <note>A Godot project page's change of project.godot: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="EventGone">
+        <source>{file} has changed: {name} has no such event now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已更改：{name} 现在没有此事件</target>
+        <note>A Godot project page's change of project.godot: nothing to change.</note>
+      </trans-unit>
+      <trans-unit id="EventRemoved">
+        <source>{name} no longer takes {event}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 不再接受 {event}</target>
+        <note>A Godot project page's change of project.godot: done.</note>
+      </trans-unit>
+      <trans-unit id="Layer">
+        <source>{kind} layer {number, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}层 {number, number}</target>
+        <note>A Godot project's layer named in a project page's change: its kind (2D Physics) and number.</note>
+      </trans-unit>
+      <trans-unit id="ClearLayerNameAsked">
+        <source>Clear Layer Name?</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除层名称？</target>
+        <note>A Godot project page's change of project.godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="NameLayerAsked">
+        <source>Name Layer?</source>
+        <target state="translated" state-qualifier="leveraged-mt">命名层？</target>
+        <note>A Godot project page's change of project.godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="ClearLayerNameQuestion">
+        <source>Take the name of {layer} out of {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {file} 中移除 {layer} 的名称？</target>
+        <note>A Godot project page's change of project.godot: the question; {layer} is Layer's words.</note>
+      </trans-unit>
+      <trans-unit id="NameLayerQuestion">
+        <source>Name {layer} {name} in {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {file} 中将 {layer} 命名为 {name}？</target>
+        <note>A Godot project page's change of project.godot: the question; {layer} is Layer's words, {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="ClearName">
+        <source>Clear Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除名称</target>
+        <note>A Godot project page's change of project.godot: the question's answer clearing a layer's name.</note>
+      </trans-unit>
+      <trans-unit id="NameLayer">
+        <source>Name Layer</source>
+        <target state="translated" state-qualifier="leveraged-mt">命名层</target>
+        <note>A Godot project page's change of project.godot: the question's answer naming a layer, and the page's button.</note>
+      </trans-unit>
+      <trans-unit id="ClearLayerNameCommand">
+        <source>Clear the Name of {layer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除 {layer} 的名称</target>
+        <note>A Godot project page's change of project.godot: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="NameLayerCommand">
+        <source>Name {layer} {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {layer} 命名为 {name}</target>
+        <note>A Godot project page's change of project.godot: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="LayerLeft">
+        <source>{layer} was left as it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">{layer} 保持原样</target>
+        <note>A Godot project page's change of project.godot: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="LayerHasNoName">
+        <source>{layer} has no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{layer} 没有名称</target>
+        <note>A Godot project page's change of project.godot: nothing to change.</note>
+      </trans-unit>
+      <trans-unit id="LayerNamedAlready">
+        <source>{layer} is named {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{layer} 已命名为 {name}</target>
+        <note>A Godot project page's change of project.godot: nothing to change.</note>
+      </trans-unit>
+      <trans-unit id="LayerNameCleared">
+        <source>{layer} has no name in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{layer} 在 {file} 中没有名称</target>
+        <note>A Godot project page's change of project.godot: done.</note>
+      </trans-unit>
+      <trans-unit id="LayerNamed">
+        <source>{layer} is named {name} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{layer} 在 {file} 中命名为 {name}</target>
+        <note>A Godot project page's change of project.godot: done.</note>
+      </trans-unit>
+      <trans-unit id="LayersCount">
+        <source>{kind} layers count from 1 to {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}层的编号从 1 到 {count, number}</target>
+        <note>A Godot project page's change of project.godot: why it makes no such change: no layer of that number.</note>
+      </trans-unit>
+      <trans-unit id="PageChoice">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目</target>
+        <note>A Godot project's page over its project.godot: the bar's segment that shows the page.</note>
+      </trans-unit>
+      <trans-unit id="TextChoice">
+        <source>Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">文本</target>
+        <note>A Godot project's page over its project.godot: the bar's segment that shows project.godot's text.</note>
+      </trans-unit>
+      <trans-unit id="Reading">
+        <source>Reading…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取…</target>
+        <note>A Godot project's page over its project.godot: said on its bar while it reads the project.</note>
+      </trans-unit>
+      <trans-unit id="ProjectIn">
+        <source>Godot project in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中的 Godot 项目</target>
+        <note>A Godot project's page over its project.godot: its subtitle; {folder} is the project's folder.</note>
+      </trans-unit>
+      <trans-unit id="GodotSection">
+        <source>Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot</target>
+        <note>A Godot project's page over its project.godot: the heading of the section saying which Godot runs the project.</note>
+      </trans-unit>
+      <trans-unit id="MainSceneSection">
+        <source>Main Scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">主场景</target>
+        <note>A Godot project's page over its project.godot: a section's heading: the scene the game starts in.</note>
+      </trans-unit>
+      <trans-unit id="Setting">
+        <source>Setting</source>
+        <target state="translated" state-qualifier="leveraged-mt">设置</target>
+        <note>A Godot project's page over its project.godot: a link to the setting's line in project.godot.</note>
+      </trans-unit>
+      <trans-unit id="NotThere">
+        <source>not there · {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">不存在 · {place}</target>
+        <note>A Godot project's page over its project.godot: beside a main scene project.godot names that is not in the project; {place} is project.godot's line.</note>
+      </trans-unit>
+      <trans-unit id="NamesNoMainScene">
+        <source>{file} names no main scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 未指定主场景</target>
+        <note>A Godot project's page over its project.godot: the main scene's section where none is set; {file} is project.godot.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadsSection">
+        <source>Autoloads</source>
+        <target state="translated" state-qualifier="leveraged-mt">自动加载</target>
+        <note>A Godot project's page over its project.godot: a section's heading: the project's autoloads.</note>
+      </trans-unit>
+      <trans-unit id="NoAutoloads">
+        <source>No autoloads</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有自动加载</target>
+        <note>A Godot project's page over its project.godot: the autoloads' section where there are none.</note>
+      </trans-unit>
+      <trans-unit id="InputMapSection">
+        <source>Input Map</source>
+        <target state="translated" state-qualifier="leveraged-mt">输入映射</target>
+        <note>A Godot project's page over its project.godot: a section's heading: the project's input actions, as Godot's Project Settings names them.</note>
+      </trans-unit>
+      <trans-unit id="NoInputActions">
+        <source>No input actions of the project's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有项目自己的输入动作</target>
+        <note>A Godot project's page over its project.godot: the input map's section where the project has none.</note>
+      </trans-unit>
+      <trans-unit id="ExportPresetsSection">
+        <source>Export Presets</source>
+        <target state="translated" state-qualifier="leveraged-mt">导出预设</target>
+        <note>A Godot project's page over its project.godot: a section's heading: the project's export presets.</note>
+      </trans-unit>
+      <trans-unit id="NoExportPresets">
+        <source>No {file}: Godot's editor makes it (Project, Export)</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有 {file}：Godot 编辑器会创建它（项目，导出）</target>
+        <note>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project, Export is Godot's menu.</note>
+      </trans-unit>
+      <trans-unit id="Preset">
+        <source>{platform} · {templates}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} · {templates}</target>
+        <note>A Godot project's page over its project.godot: beside an export preset: its platform and whether its templates are installed (TemplatesInstalled's words).</note>
+      </trans-unit>
+      <trans-unit id="PresetAt">
+        <source>{platform} · {path} · {templates}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} · {path} · {templates}</target>
+        <note>A Godot project's page over its project.godot: beside an export preset: its platform, where it exports to, and whether its templates are installed.</note>
+      </trans-unit>
+      <trans-unit id="ExportLink">
+        <source>Export…</source>
+        <target state="translated" state-qualifier="leveraged-mt">导出…</target>
+        <note>A Godot project's page over its project.godot: an export preset's link that exports it.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesNotLookedFor">
+        <source>templates not looked for: no Godot found runs the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">未查找模板：找到的 Godot 都无法运行该项目</target>
+        <note>A Godot project's page over its project.godot: beside an export preset where no Godot could say where its templates are.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesInstalled">
+        <source>templates installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">已安装模板</target>
+        <note>A Godot project's page over its project.godot: beside an export preset whose templates are installed.</note>
+      </trans-unit>
+      <trans-unit id="DebugTemplatesMissing">
+        <source>debug templates missing ({files})</source>
+        <target state="translated" state-qualifier="leveraged-mt">缺少调试模板（{files}）</target>
+        <note>A Godot project's page over its project.godot: beside an export preset; {files} lists the debug templates missing.</note>
+      </trans-unit>
+      <trans-unit id="ReleaseTemplatesMissing">
+        <source>release templates missing ({files})</source>
+        <target state="translated" state-qualifier="leveraged-mt">缺少发行模板（{files}）</target>
+        <note>A Godot project's page over its project.godot: beside an export preset; {files} lists the release templates missing.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesMissing">
+        <source>templates missing ({files})</source>
+        <target state="translated" state-qualifier="leveraged-mt">缺少模板（{files}）</target>
+        <note>A Godot project's page over its project.godot: beside an export preset; {files} lists the templates missing.</note>
+      </trans-unit>
+      <trans-unit id="PluginsSection">
+        <source>Plugins</source>
+        <target state="translated" state-qualifier="leveraged-mt">插件</target>
+        <note>A Godot project's page over its project.godot: a section's heading: the plugins under addons/.</note>
+      </trans-unit>
+      <trans-unit id="NoPlugins">
+        <source>No plugins under addons/</source>
+        <target state="translated" state-qualifier="leveraged-mt">addons/ 下没有插件</target>
+        <note>A Godot project's page over its project.godot: the plugins' section where there are none; addons/ is the folder.</note>
+      </trans-unit>
+      <trans-unit id="ScriptEditorSection">
+        <source>Script Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">脚本编辑器</target>
+        <note>A Godot project's page over its project.godot: a section's heading: whether Godot's editor opens scripts in Passenger.</note>
+      </trans-unit>
+      <trans-unit id="LayersSection">
+        <source>Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">层</target>
+        <note>A Godot project's page over its project.godot: a section's heading: the project's named layers.</note>
+      </trans-unit>
+      <trans-unit id="NamesNoLayers">
+        <source>{file} names no layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 未命名任何层</target>
+        <note>A Godot project's page over its project.godot: the layers' section where none is named; {file} is project.godot.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadGlobal">
+        <source>global</source>
+        <target state="translated" state-qualifier="leveraged-mt">全局变量</target>
+        <note>A Godot project's page over its project.godot: what an autoload is: a global its scripts name.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadNode">
+        <source>node</source>
+        <target state="translated" state-qualifier="leveraged-mt">节点</target>
+        <note>A Godot project's page over its project.godot: what an autoload is: a node alone.</note>
+      </trans-unit>
+      <trans-unit id="SceneGameStartsIn">
+        <source>the scene the game starts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">游戏开始时的场景</target>
+        <note>A Godot project's page over its project.godot: beside the list choosing the main scene.</note>
+      </trans-unit>
+      <trans-unit id="Events">
+        <source>{count, plural, =0 {no events} one {# event} other {# events}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {没有事件} other {# 个事件}}</target>
+        <note>A Godot project's page over its project.godot: beside an input action: how many key or button events it takes.</note>
+      </trans-unit>
+      <trans-unit id="NewActionsName">
+        <source>New action's name</source>
+        <target state="translated" state-qualifier="leveraged-mt">新动作的名称</target>
+        <note>A Godot project's page over its project.godot: the box naming an input action to add.</note>
+      </trans-unit>
+      <trans-unit id="LayersName">
+        <source>Layer's name</source>
+        <target state="translated" state-qualifier="leveraged-mt">层的名称</target>
+        <note>A Godot project's page over its project.godot: the box naming a layer.</note>
+      </trans-unit>
+      <trans-unit id="MakeMainSceneLink">
+        <source>Make Main Scene…</source>
+        <target state="translated" state-qualifier="leveraged-mt">设为主场景…</target>
+        <note>A Godot project's page over its project.godot: the link making the scene chosen the main scene.</note>
+      </trans-unit>
+      <trans-unit id="AddActionLink">
+        <source>Add Action…</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加动作…</target>
+        <note>A Godot project's page over its project.godot: the link adding the input action named.</note>
+      </trans-unit>
+      <trans-unit id="RemoveActionLink">
+        <source>Remove Action…</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除动作…</target>
+        <note>A Godot project's page over its project.godot: an input action's link taking it out.</note>
+      </trans-unit>
+      <trans-unit id="AddEventLink">
+        <source>Add Event…</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加事件…</target>
+        <note>A Godot project's page over its project.godot: the link adding the key or button chosen to the action chosen.</note>
+      </trans-unit>
+      <trans-unit id="RemoveEventLink">
+        <source>Remove Event…</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除事件…</target>
+        <note>A Godot project's page over its project.godot: an event's link taking it out of its action.</note>
+      </trans-unit>
+      <trans-unit id="NameLayerLink">
+        <source>Name Layer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">命名层…</target>
+        <note>A Godot project's page over its project.godot: the link naming the layer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ClearNameLink">
+        <source>Clear Name…</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除名称…</target>
+        <note>A Godot project's page over its project.godot: a layer's link taking its name out.</note>
+      </trans-unit>
+      <trans-unit id="MakeGlobalLink">
+        <source>Make Global…</source>
+        <target state="translated" state-qualifier="leveraged-mt">设为全局变量…</target>
+        <note>A Godot project's page over its project.godot: an autoload's link making it a global its scripts name.</note>
+      </trans-unit>
+      <trans-unit id="MakeNodeLink">
+        <source>Make Node…</source>
+        <target state="translated" state-qualifier="leveraged-mt">设为节点…</target>
+        <note>A Godot project's page over its project.godot: an autoload's link making it a node alone.</note>
+      </trans-unit>
+      <trans-unit id="GodotFound">
+        <source>Godot {version}{dotnet, select, true {, a .NET build} other {}}: {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version}{dotnet, select, true {（.NET 版）} other {}}：{path}</target>
+        <note>A Godot project's page over its project.godot: which Godot runs the project; {version} is its version, {dotnet} whether it is the .NET build, {path} its executable.</note>
+      </trans-unit>
+      <trans-unit id="GodotFoundUnsaid">
+        <source>Godot of a version unsaid{dotnet, select, true {, a .NET build} other {}}: {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">版本未知的 Godot{dotnet, select, true {（.NET 版）} other {}}：{path}</target>
+        <note>A Godot project's page over its project.godot: which Godot runs the project, one that does not say its version; {dotnet} whether it is the .NET build, {path} its executable.</note>
+      </trans-unit>
+      <trans-unit id="NotScriptEditor">
+        <source>Passenger cannot be Godot's script editor: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 无法作为 Godot 的脚本编辑器：{why}</target>
+        <note>Why Godot's editor cannot open the project's scripts in Passenger, on the project's page and as Godot Script Editor's outcome.</note>
+      </trans-unit>
+      <trans-unit id="OpensScriptsHere">
+        <source>Godot {version}'s editor opens this project's scripts in this Passenger, at their line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 编辑器会在此 Passenger 中打开此项目的脚本，并定位到相应行</target>
+        <note>A Godot project's page over its project.godot: the script editor's section, where Godot's editor hands its scripts to this Passenger.</note>
+      </trans-unit>
+      <trans-unit id="OpensScriptsElsewhere">
+        <source>Godot {version}'s editor opens its scripts in another editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 编辑器会在其他编辑器中打开其脚本</target>
+        <note>A Godot project's page over its project.godot: the script editor's section, where Godot's editor opens its scripts elsewhere.</note>
+      </trans-unit>
+      <trans-unit id="NotSaved">
+        <source>{file} could not be saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法保存 {file}：{why}</target>
+        <note>Why a change of a Godot project's file was not made: the file's unsaved edits could not be saved first.</note>
+      </trans-unit>
+      <trans-unit id="NotRead">
+        <source>{file} could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {file}</target>
+        <note>Why a change of a Godot project's file was not made.</note>
+      </trans-unit>
+      <trans-unit id="NotWritten">
+        <source>{file} could not be written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法写入 {file}：{why}</target>
+        <note>Why a change of a Godot project's file was not made: the write was refused.</note>
+      </trans-unit>
+      <trans-unit id="PluginAsked">
+        <source>{enable, select, true {Enable Plugin?} other {Disable Plugin?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{enable, select, true {启用插件？} other {禁用插件？}}</target>
+        <note>A Godot project's page over its project.godot: the question's title before a plugin is enabled or disabled.</note>
+      </trans-unit>
+      <trans-unit id="PluginQuestion">
+        <source>{enable, select, true {Enable} other {Disable}} {name} ({res}) in {file}? Passenger writes the plugins it enables there; Godot's editor takes them as it next starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {file} 中{enable, select, true {启用} other {禁用}} {name}（{res}）？Passenger 会将其启用的插件写入该处；Godot 编辑器会在下次启动时采用它们。</target>
+        <note>A Godot project's page over its project.godot: the question before a plugin is enabled or disabled; {name} is the plugin, {res} its plugin.cfg, {file} project.godot.</note>
+      </trans-unit>
+      <trans-unit id="PluginYes">
+        <source>{enable, select, true {Enable} other {Disable}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{enable, select, true {启用} other {禁用}}</target>
+        <note>A Godot project's page over its project.godot: the question's answer enabling or disabling a plugin.</note>
+      </trans-unit>
+      <trans-unit id="PluginLeft">
+        <source>{name} was left {enabled, select, true {enabled} other {disabled}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 仍为{enabled, select, true {启用} other {禁用}}状态</target>
+        <note>A Godot project's page over its project.godot: the person said no to enabling or disabling a plugin.</note>
+      </trans-unit>
+      <trans-unit id="PluginCommand">
+        <source>{enable, select, true {Enable} other {Disable}} Plugin {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{enable, select, true {启用} other {禁用}}插件 {name}</target>
+        <note>A Godot project's page over its project.godot: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="PluginSet">
+        <source>{name} is {enable, select, true {enabled} other {disabled}} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 {file} 中已{enable, select, true {启用} other {禁用}}</target>
+        <note>A Godot project's page over its project.godot: done; {file} is project.godot.</note>
+      </trans-unit>
+      <trans-unit id="LayerKind">
+        <source>{kind, select, d2d_render {2D render} d2d_physics {2D physics} d2d_navigation {2D navigation} d3d_render {3D render} d3d_physics {3D physics} d3d_navigation {3D navigation} other {avoidance}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, d2d_render {2D 渲染} d2d_physics {2D 物理} d2d_navigation {2D 导航} d3d_render {3D 渲染} d3d_physics {3D 物理} d3d_navigation {3D 导航} other {避障}}</target>
+        <note>A kind of a Godot project's layers, as its Layer Names settings group them (2D Physics); said inside a layer's words (2D physics layer 3).</note>
+      </trans-unit>
+      <trans-unit id="ScriptEditorOffered">
+        <source>Godot {version}'s editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. Write Settings writes these into {file}, keeping the rest; Godot's editor takes them as it next starts. {action} in the Tools menu does it later.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 编辑器可以在 Passenger 中打开其 C# 脚本和其他脚本，定位到相应行，并显示在其项目所在的窗口中。“写入设置”会将这些设置写入 {file}，并保留其余内容；Godot 编辑器会在下次启动时采用它们。之后也可通过“工具”菜单中的“{action}”执行此操作。</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question asked once as a Godot project opens; {file} is Godot's editor settings file, {action} the action's title; Write Settings is the answer's words.</note>
+      </trans-unit>
+      <trans-unit id="FindingEditorSettings">
+        <source>Finding Godot and its editor settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找 Godot 及其编辑器设置</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its first stage.</note>
+      </trans-unit>
+      <trans-unit id="ScriptEditorAlready">
+        <source>Godot {version}'s editor already opens its scripts in this Passenger, as {file} says</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 编辑器已在此 Passenger 中打开其脚本，如 {file} 所示</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: nothing to do; {file} is Godot's editor settings file.</note>
+      </trans-unit>
+      <trans-unit id="SettingsUnread">
+        <source>Godot's editor settings cannot be read ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 Godot 编辑器设置（{why}）</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why the values are shown to set by hand; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="EditorOpenOn">
+        <source>Godot's editor is open on {project}, and writes its own settings as it quits: close it, then {action} in the Tools menu writes them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器已在 {project} 上打开，并会在退出时写入自己的设置：请关闭它，然后使用“工具”菜单中的“{action}”写入这些设置</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it did not write; {project} is the project's folder, {action} the action's title.</note>
+      </trans-unit>
+      <trans-unit id="AskingToWriteSettings">
+        <source>Asking to write Godot's editor settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在请求写入 Godot 编辑器设置</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its stage while it asks.</note>
+      </trans-unit>
+      <trans-unit id="AlsoInstallAddon">
+        <source>Also install Passenger's addon in this project ({folder} under addons, enabled in {file}): Godot's Play then builds here, and this Passenger debugs what it plays</source>
+        <target state="translated" state-qualifier="leveraged-mt">同时在此项目中安装 Passenger 的插件（位于 addons 下的 {folder}，在 {file} 中启用）：Godot 的“运行”将在此处生成，此 Passenger 会调试其运行的内容</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: a box under its question; {folder} is the addon's folder, {file} project.godot, Play Godot's command.</note>
+      </trans-unit>
+      <trans-unit id="MakeScriptEditorAsked">
+        <source>Make Passenger Godot's Script Editor?</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 Passenger 设为 Godot 的脚本编辑器？</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="MakeScriptEditorQuestion">
+        <source>Godot {version}'s editor will open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. Passenger writes these into {file}, keeping the rest; Godot's editor takes them as it next starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 编辑器将在 Passenger 中打开其 C# 脚本和其他脚本，定位到相应行，并显示在其项目所在的窗口中。Passenger 会将这些设置写入 {file}，并保留其余内容；Godot 编辑器会在下次启动时采用它们。</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question; {file} is Godot's editor settings file.</note>
+      </trans-unit>
+      <trans-unit id="WriteSettings">
+        <source>Write Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">写入设置</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question's answer writing the settings.</note>
+      </trans-unit>
+      <trans-unit id="SettingsLeft">
+        <source>Godot's editor settings were left as they were</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器设置保持原样</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="SettingsUnwritten">
+        <source>{file} could not be written ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法写入 {file}（{why}）</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why the values are shown to set by hand; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="ScriptEditorSet">
+        <source>Godot {version}'s editor now opens its scripts in Passenger: {settings} set in {file}; restart Godot's editor if it is open, which takes them as it starts</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 编辑器现在会在 Passenger 中打开其脚本：已在 {file} 中设置 {settings}；如果 Godot 编辑器已打开，请重新启动它，它会在启动时采用这些设置</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: done; {settings} lists the settings written, {file} the settings file.</note>
+      </trans-unit>
+      <trans-unit id="AddonInstalledHere">
+        <source>Passenger's addon is installed in this project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的插件已安装在此项目中</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: said after it is done, where its addon was installed too.</note>
+      </trans-unit>
+      <trans-unit id="ShowingValues">
+        <source>Showing the values to set in Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在显示要在 Godot 中设置的值</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its stage while it shows the values to set by hand.</note>
+      </trans-unit>
+      <trans-unit id="ByHandAsked">
+        <source>Set Godot's Script Editor by Hand</source>
+        <target state="translated" state-qualifier="leveraged-mt">手动设置 Godot 的脚本编辑器</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the title of the question showing the values to set by hand.</note>
+      </trans-unit>
+      <trans-unit id="ByHandQuestion">
+        <source>{why}. In Godot's editor, open Editor, Editor Settings, turn on Advanced Settings, and set these:</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}。在 Godot 编辑器中，打开“编辑器”&gt;“编辑器设置”，打开“高级设置”，然后设置以下值：</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; Editor, Editor Settings and Advanced Settings are Godot's.</note>
+      </trans-unit>
+      <trans-unit id="CopyValues">
+        <source>Copy Values</source>
+        <target state="translated" state-qualifier="leveraged-mt">复制值</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the answer copying the values to set by hand.</note>
+      </trans-unit>
+      <trans-unit id="SetByHand">
+        <source>Passenger cannot write Godot's editor settings: {why}; set them in Godot's Editor Settings{copied, select, true {, the values copied} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 无法写入 Godot 编辑器设置：{why}；请在 Godot 的编辑器设置中设置它们{copied, select, true {（值已复制）} other {}}</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its outcome where the values are set by hand; {why} is why, {copied} whether the person copied the values.</note>
+      </trans-unit>
+      <trans-unit id="VersionUnknown">
+        <source>the version of the Godot at {path} is unknown, which names its editor settings file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 处 Godot 的版本未知，而其编辑器设置文件以版本命名</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it cannot write; {path} is Godot's executable.</note>
+      </trans-unit>
+      <trans-unit id="NoSettingsFolder">
+        <source>no folder for Godot's editor settings is known: HOME (APPDATA on Windows) is not set</source>
+        <target state="translated" state-qualifier="leveraged-mt">不知道 Godot 编辑器设置所在的文件夹：未设置 HOME（Windows 上为 APPDATA）</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it cannot write; HOME and APPDATA are environment variables.</note>
+      </trans-unit>
+      <trans-unit id="ReadingAddons">
+        <source>Reading the project's addons</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取项目的插件</target>
+        <note>Install Passenger's Godot Addon: its first stage.</note>
+      </trans-unit>
+      <trans-unit id="NewerAddon">
+        <source>{folder} holds a newer Passenger's addon (version {version}), left as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中有更新版本的 Passenger 插件（版本 {version}），保持原样</target>
+        <note>Install Passenger's Godot Addon: nothing to do; {folder} is the addon's folder.</note>
+      </trans-unit>
+      <trans-unit id="AddonInstalled">
+        <source>Passenger's addon is installed in {folder} and enabled in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的插件已安装在 {folder} 中，并在 {file} 中启用</target>
+        <note>Install Passenger's Godot Addon: nothing to do; {file} is project.godot.</note>
+      </trans-unit>
+      <trans-unit id="AskingToInstallAddon">
+        <source>Asking to install Passenger's addon</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在请求安装 Passenger 的插件</target>
+        <note>Install Passenger's Godot Addon: its stage while it asks.</note>
+      </trans-unit>
+      <trans-unit id="NewFile">
+        <source>{file} (new)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}（新建）</target>
+        <note>Install Passenger's Godot Addon: a file it writes, listed under its question: one it makes.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedFile">
+        <source>{file} (updated)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}（已更新）</target>
+        <note>Install Passenger's Godot Addon: a file it writes, listed under its question: one it changes.</note>
+      </trans-unit>
+      <trans-unit id="AddonEnabledIn">
+        <source>{file} (the addon enabled)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}（已启用插件）</target>
+        <note>Install Passenger's Godot Addon: project.godot, listed under its question, where it enables the addon.</note>
+      </trans-unit>
+      <trans-unit id="InstallAddonAsked">
+        <source>Install Passenger's Godot Addon?</source>
+        <target state="translated" state-qualifier="leveraged-mt">安装 Passenger 的 Godot 插件？</target>
+        <note>Install Passenger's Godot Addon: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="InstallAddonQuestion">
+        <source>{does} Passenger writes these; Godot's editor takes the addon as it next opens the project.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{does} Passenger 会写入这些文件；Godot 编辑器会在下次打开项目时采用该插件。</target>
+        <note>Install Passenger's Godot Addon: the question; {does} is AddonDoes's words.</note>
+      </trans-unit>
+      <trans-unit id="InstallAddonYes">
+        <source>{updated, select, true {Update Addon} other {Install Addon}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{updated, select, true {更新插件} other {安装插件}}</target>
+        <note>Install Passenger's Godot Addon: the question's answer.</note>
+      </trans-unit>
+      <trans-unit id="AddonNotInstalled">
+        <source>Passenger's addon was not installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">未安装 Passenger 的插件</target>
+        <note>Install Passenger's Godot Addon: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="InstallAddonCommand">
+        <source>{updated, select, true {Update Passenger's Godot Addon} other {Install Passenger's Godot Addon}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{updated, select, true {更新 Passenger 的 Godot 插件} other {安装 Passenger 的 Godot 插件}}</target>
+        <note>Install Passenger's Godot Addon: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="AddonUnwritten">
+        <source>Passenger's addon could not be written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法写入 Passenger 的插件：{why}</target>
+        <note>Install Passenger's Godot Addon: why it failed.</note>
+      </trans-unit>
+      <trans-unit id="AddonWritten">
+        <source>Passenger's addon is {updated, select, true {updated} other {installed}} in {folder} and enabled in {file}: once Godot's editor opens the project again, its Play builds here and this Passenger debugs what it plays</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的插件已{updated, select, true {更新} other {安装}}到 {folder} 中，并在 {file} 中启用：Godot 编辑器再次打开项目后，其“运行”将在此处生成，此 Passenger 会调试其运行的内容</target>
+        <note>Install Passenger's Godot Addon: done; {file} is project.godot, Play Godot's command.</note>
+      </trans-unit>
+      <trans-unit id="AddonDoes">
+        <source>With Passenger's addon in {project}, Godot's Play builds the game's C# in this window, its errors in Problems; each game Play starts shows in the Live Visual Tree, its errors pinned to their lines, and this Passenger's debugger attaches to it, so a breakpoint set here stops it; Stop here lets the game go on. With Passenger closed, Godot plays as it always did.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {project} 中安装 Passenger 的插件后，Godot 的“运行”会在此窗口中生成游戏的 C#，错误显示在“问题”中；“运行”启动的每个游戏都会显示在实时可视化树中，错误固定到相应行，并且此 Passenger 的调试器会附加到它，因此在此设置的断点会使其停止；在此处“停止”会让游戏继续运行。关闭 Passenger 后，Godot 会像以前一样运行。</target>
+        <note>Install Passenger's Godot Addon: what the addon gives, said in its question; {project} is the project's folder; Play is Godot's command, Problems and Live Visual Tree Passenger's windows.</note>
+      </trans-unit>
+      <trans-unit id="EditorConnected">
+        <source>Godot's editor on {projects} is connected: its Play builds here, and this Passenger shows what it plays</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} 上的 Godot 编辑器已连接：其“运行”在此处生成，此 Passenger 会显示其运行的内容</target>
+        <note>The status bar's words as Godot's editor with Passenger's addon connects; {projects} lists the projects' folders; Play is Godot's command.</note>
+      </trans-unit>
+      <trans-unit id="EditorLetGo">
+        <source>Godot's editor let go of this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器已释放此窗口</target>
+        <note>The status bar's words as the last Godot's editor with Passenger's addon disconnects.</note>
+      </trans-unit>
+      <trans-unit id="NoCSharpToBuild">
+        <source>{game} has no C# project to build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 没有要生成的 C# 项目</target>
+        <note>Said in Godot's editor as its Play asks Passenger to build a game of GDScript alone.</note>
+      </trans-unit>
+      <trans-unit id="NotBuiltNothingFirst">
+        <source>{project} was not built: its configuration builds nothing first</source>
+        <target state="translated" state-qualifier="leveraged-mt">未生成 {project}：其配置不会事先生成任何内容</target>
+        <note>Said as Godot's Play asks Passenger to build, where the game's run configuration builds nothing first.</note>
+      </trans-unit>
+      <trans-unit id="BuildingForPlay">
+        <source>Building {project} for Godot's Play</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在为 Godot 的“运行”生成 {project}</target>
+        <note>The stage while Passenger builds a game as Godot's Play asks.</note>
+      </trans-unit>
+      <trans-unit id="BuiltForPlay">
+        <source>{project} is built for Godot's Play</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 已为 Godot 的“运行”生成</target>
+        <note>Said once Passenger built a game as Godot's Play asks.</note>
+      </trans-unit>
+      <trans-unit id="PlayStopped">
+        <source>Godot's Play stopped: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 的“运行”已停止：{why}</target>
+        <note>The status bar's words where Godot's Play stopped because the game did not build; {why} is the build's words.</note>
+      </trans-unit>
+      <trans-unit id="RunsUndebugged">
+        <source>{game} runs undebugged: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在不调试的情况下运行：{why}</target>
+        <note>Said where a game Godot's Play started could not be debugged; {why} is why.</note>
+      </trans-unit>
+      <trans-unit id="FindingSceneAtHand">
+        <source>Finding the scene and node at hand</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找当前的场景和节点</target>
+        <note>Open in Godot Editor: its first stage.</note>
+      </trans-unit>
+      <trans-unit id="NodeInScene">
+        <source>{node} in {scene}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene} 中的 {node}</target>
+        <note>Open in Godot Editor: a node of a scene it asks Godot's editor to show; {node} is the node's path, {scene} the scene's file.</note>
+      </trans-unit>
+      <trans-unit id="AskingEditorToShow">
+        <source>Asking Godot's editor to show {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在请求 Godot 编辑器显示 {place}</target>
+        <note>Open in Godot Editor: its stage; {place} is a scene's file or NodeInScene's words.</note>
+      </trans-unit>
+      <trans-unit id="EditorDidNotShow">
+        <source>Godot's editor on {project} did not show {place}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 上的 Godot 编辑器未显示 {place}：{why}</target>
+        <note>Open in Godot Editor: why it failed; {project} is the project's folder, {why} Godot's editor's words.</note>
+      </trans-unit>
+      <trans-unit id="EditorShows">
+        <source>Godot's editor on {project} shows {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 上的 Godot 编辑器显示 {place}</target>
+        <note>Open in Godot Editor: done.</note>
+      </trans-unit>
+      <trans-unit id="EditorShowsSaying">
+        <source>Godot's editor on {project} shows {place} ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 上的 Godot 编辑器显示 {place}（{why}）</target>
+        <note>Open in Godot Editor: done, with what it adds; {why} is NoNodeAtPath's words.</note>
+      </trans-unit>
+      <trans-unit id="AddonTooOld">
+        <source>Passenger's addon in {project} is version {version, number}, which opens no scene as asked: {action} updates it, and Godot's editor takes it as it next opens the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中 Passenger 的插件版本为 {version, number}，无法按要求打开场景：“{action}”可更新它，Godot 编辑器会在下次打开项目时采用</target>
+        <note>Open in Godot Editor: why it failed; {action} is Install Passenger's Godot Addon's title.</note>
+      </trans-unit>
+      <trans-unit id="LookingForEditor">
+        <source>Looking for Godot's editor on the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找项目上的 Godot 编辑器</target>
+        <note>Open in Godot Editor: its stage.</note>
+      </trans-unit>
+      <trans-unit id="EditorWithoutAddon">
+        <source>Godot's editor is open on {project} without Passenger's addon, which alone opens a scene in an editor already running (Godot's command line would start a second editor): {action}, which Godot's editor takes as it next opens the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器已在 {project} 上打开，但没有 Passenger 的插件，而只有该插件能在已运行的编辑器中打开场景（Godot 的命令行会启动第二个编辑器）：请执行“{action}”，Godot 编辑器会在下次打开项目时采用</target>
+        <note>Open in Godot Editor: why it failed; {action} is Install Passenger's Godot Addon's title.</note>
+      </trans-unit>
+      <trans-unit id="EditorNotOpen">
+        <source>Godot's editor is not open on {project}, and the folder has no configuration that opens it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器未在 {project} 上打开，且该文件夹没有可打开它的配置</target>
+        <note>Open in Godot Editor: why it failed.</note>
+      </trans-unit>
+      <trans-unit id="StartingEditorOn">
+        <source>Starting Godot's editor on {scene}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在 {scene} 上启动 Godot 编辑器</target>
+        <note>Open in Godot Editor: its stage; {scene} is the scene's file.</note>
+      </trans-unit>
+      <trans-unit id="EditorCouldNotOpen">
+        <source>Godot's editor could not open on {project}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在 {project} 上打开 Godot 编辑器：{why}</target>
+        <note>Open in Godot Editor: why it failed.</note>
+      </trans-unit>
+      <trans-unit id="EditorOpensAt">
+        <source>Godot's editor opens on {project} at {scene}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器在 {project} 上打开，定位到 {scene}</target>
+        <note>Open in Godot Editor: done; {scene} is the scene's file.</note>
+      </trans-unit>
+      <trans-unit id="EditorOpensSelecting">
+        <source>Godot's editor opens on {project} at {scene}, where Passenger's addon selects {node} once it is up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器在 {project} 上打开，定位到 {scene}，就绪后 Passenger 的插件会选择 {node}</target>
+        <note>Open in Godot Editor: done.</note>
+      </trans-unit>
+      <trans-unit id="EditorOpensWithoutNode">
+        <source>Godot's editor opens on {project} at {scene}; its command line opens a scene, never a node in it, so selecting {node} there takes Passenger's addon ({action})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器在 {project} 上打开，定位到 {scene}；其命令行只能打开场景，而不能打开其中的节点，因此要在那里选择 {node}，需要 Passenger 的插件（{action}）</target>
+        <note>Open in Godot Editor: done, saying the node is not selected; {action} is Install Passenger's Godot Addon's title.</note>
+      </trans-unit>
+      <trans-unit id="NoSceneRuns">
+        <source>No scene of the project runs {file}: attach it to a node in Godot's editor first</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目中没有场景运行 {file}：请先在 Godot 编辑器中将其附加到节点</target>
+        <note>Open in Godot Editor: why it failed; {file} is the script's file.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeAtPath">
+        <source>no node of {scene} is at ''{path}'' from {node}, so it shows {node}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene} 中从 {node} 出发的“{path}”处没有节点，因此显示 {node}</target>
+        <note>Open in Godot Editor: said where a node path at the caret names no node; {path} is the path, {node} the node the script runs on.</note>
+      </trans-unit>
+      <trans-unit id="AskingBaseClasses">
+        <source>Asking which base classes to write templates for</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在询问要为哪些基类编写模板</target>
+        <note>Write C# Script Templates for Godot: its stage while it asks.</note>
+      </trans-unit>
+      <trans-unit id="WriteTemplatesAsked">
+        <source>Write C# Script Templates for Godot?</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 Godot 编写 C# 脚本模板？</target>
+        <note>Write C# Script Templates for Godot: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="WriteTemplatesQuestion">
+        <source>Godot's Attach Script dialog will offer "{template}" for each base class checked: a partial class {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}, indented and braced as the project's .editorconfig says, written into {folder} in the project, which {project} then leaves out of its build. Pick it once there, and Godot keeps it for that base class.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 的“附加脚本”对话框将为每个选中的基类提供“{template}”：一个分部类，{shape, select, none {不在任何命名空间中} file {位于文件范围的命名空间 {space} 中} other {位于命名空间 {space} 中}}，按项目的 .editorconfig 缩进和使用大括号，写入项目中的 {folder}，{project} 随后会将其排除在生成之外。在那里选择一次，Godot 就会为该基类保留它。</target>
+        <note>Write C# Script Templates for Godot: the question; {template} is the template's name, {shape} the namespace it is written in, {space} the namespace's name, {folder} script_templates, {project} the C# project's file; Attach Script is Godot's dialog.</note>
+      </trans-unit>
+      <trans-unit id="WriteTemplates">
+        <source>Write Templates</source>
+        <target state="translated" state-qualifier="leveraged-mt">编写模板</target>
+        <note>Write C# Script Templates for Godot: the question's answer.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesLeft">
+        <source>The C# script templates were left as they were</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# 脚本模板保持原样</target>
+        <note>Write C# Script Templates for Godot: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="NoBaseChecked">
+        <source>No base class was checked, so no C# script template was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">未选中任何基类，因此未编写 C# 脚本模板</target>
+        <note>Write C# Script Templates for Godot: nothing to write.</note>
+      </trans-unit>
+      <trans-unit id="WriteTemplatesCommand">
+        <source>Write C# Script Templates for Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 Godot 编写 C# 脚本模板</target>
+        <note>Write C# Script Templates for Godot: its name in Undo.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesUnwritten">
+        <source>The C# script templates could not be written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法编写 C# 脚本模板：{why}</target>
+        <note>Write C# Script Templates for Godot: why it failed.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesWritten">
+        <source>Godot's Attach Script dialog offers {template} for {bases}, {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}: pick it there once, and Godot keeps it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 的“附加脚本”对话框为 {bases} 提供 {template}，{shape, select, none {不在任何命名空间中} file {位于文件范围的命名空间 {space} 中} other {位于命名空间 {space} 中}}：在那里选择一次，Godot 就会保留它</target>
+        <note>Write C# Script Templates for Godot: done; {bases} lists the base classes, {shape} the namespace they are written in, {space} its name.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesUnfit">
+        <source>Passenger's C# script templates for Godot no longer fit the project's style</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 为 Godot 提供的 C# 脚本模板已不再符合项目的样式</target>
+        <note>The status bar's words where the templates Passenger wrote no longer fit the project's .editorconfig.</note>
+      </trans-unit>
+      <trans-unit id="WriteThemAgain">
+        <source>write them again</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新编写</target>
+        <note>The status bar's link beside TemplatesUnfit's words.</note>
+      </trans-unit>
+      <trans-unit id="LeaveTemplatesOutCommand">
+        <source>Leave C# Script Templates Out of the Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 C# 脚本模板排除在生成之外</target>
+        <note>Its name in Undo: the line leaving Passenger's C# script templates out of a Godot game's build written back.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesLeftOutAgain">
+        <source>{project} was written again without leaving Passenger's C# script templates for Godot out of its build, so they are left out again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 被重新写入，但未将 Passenger 为 Godot 提供的 C# 脚本模板排除在生成之外，因此已再次将其排除</target>
+        <note>The status bar's words where Godot wrote a game's C# project anew and Passenger left its templates out again; {project} is the project's file.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesBuilt">
+        <source>{project} builds Passenger's C# script templates for Godot as its own code, and they could not be left out again: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 将 Passenger 为 Godot 提供的 C# 脚本模板作为自己的代码生成，且无法再次将其排除：{why}</target>
+        <note>The status bar's warning where a game's C# project takes Passenger's templates into its build; {project} is the project's file.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSolutions">
+        <source>Reading the solutions Godot looks in</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 Godot 查找的解决方案</target>
+        <note>Make Godot's Solution: its first stage.</note>
+      </trans-unit>
+      <trans-unit id="NoCSharpToExport">
+        <source>{folder} has no C# for Godot to export: Godot builds a game's C# from {project}, which is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中没有可供 Godot 导出的 C#：Godot 从 {project} 生成游戏的 C#，但它不存在</target>
+        <note>Make Godot's Solution: why it made none; {folder} is the game's folder, {project} the C# project Godot names.</note>
+      </trans-unit>
+      <trans-unit id="ExportsFromAlready">
+        <source>Godot exports {game}'s C# from {solution} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 已从 {solution} 导出 {game} 的 C#</target>
+        <note>Make Godot's Solution: nothing to do; {game} is the game's C# name, {solution} the solution Godot takes.</note>
+      </trans-unit>
+      <trans-unit id="MadeMeanwhile">
+        <source>another program made it meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">其他程序已在此期间创建了它</target>
+        <note>Make Godot's Solution: why the solution was not made, said after its file's name.</note>
+      </trans-unit>
+      <trans-unit id="SolutionMade">
+        <source>Made {solution}, which Godot's exports of {game} take its C# from</source>
+        <target state="translated" state-qualifier="leveraged-mt">已创建 {solution}，Godot 导出 {game} 时从中获取 C#</target>
+        <note>Make Godot's Solution: done.</note>
+      </trans-unit>
+      <trans-unit id="SolutionNotMade">
+        <source>{solution} could not be made: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法创建 {solution}：{why}</target>
+        <note>Make Godot's Solution: why it failed.</note>
+      </trans-unit>
+      <trans-unit id="ReadingArchive">
+        <source>Reading {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {file}…</target>
+        <note>Install Godot's export templates: its first stage; {file} is the .tpz picked.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesNotInstallable">
+        <source>The templates cannot be installed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法安装模板：{why}</target>
+        <note>Install Godot's export templates: why not; {why} is why no Godot exports the project.</note>
+      </trans-unit>
+      <trans-unit id="ArchiveUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {file}：{why}</target>
+        <note>Install Godot's export templates: the archive picked could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NotTemplatesArchive">
+        <source>{file} is not an archive of Godot's export templates</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不是 Godot 导出模板的压缩包</target>
+        <note>Install Godot's export templates: the archive picked holds none.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesOfOtherGodot">
+        <source>{file} holds the templates of Godot {held}, and the Godot found is {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 包含 Godot {held} 的模板，而找到的 Godot 是 {version}</target>
+        <note>Install Godot's export templates: the archive's templates are of another Godot.</note>
+      </trans-unit>
+      <trans-unit id="AskingToInstallTemplates">
+        <source>Asking to install the templates</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在请求安装模板</target>
+        <note>Install Godot's export templates: its stage while it asks.</note>
+      </trans-unit>
+      <trans-unit id="InstallTemplatesAsked">
+        <source>Install Export Templates?</source>
+        <target state="translated" state-qualifier="leveraged-mt">安装导出模板？</target>
+        <note>Install Godot's export templates: the question's title.</note>
+      </trans-unit>
+      <trans-unit id="InstallTemplatesQuestion">
+        <source>Passenger installs {templates} ({size}) from {file} into {folder}, where Godot {version} finds its export templates{needed, select, true {: those the project's presets take} other {}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 将从 {file} 把 {templates}（{size}）安装到 {folder}，Godot {version} 会在那里查找其导出模板{needed, select, true {：即项目预设所需的模板} other {}}。</target>
+        <note>Install Godot's export templates: the question; {templates} lists them, {size} their size, {file} the archive, {folder} where they go, {needed} whether only those the project's presets take are installed.</note>
+      </trans-unit>
+      <trans-unit id="Install">
+        <source>Install</source>
+        <target state="translated" state-qualifier="leveraged-mt">安装</target>
+        <note>Install Godot's export templates: the question's answer.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesLeftAsWere">
+        <source>The export templates were left as they were</source>
+        <target state="translated" state-qualifier="leveraged-mt">导出模板保持原样</target>
+        <note>Install Godot's export templates: the person said no.</note>
+      </trans-unit>
+      <trans-unit id="Stopped">
+        <source>stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">已停止</target>
+        <note>Why Godot's export templates were not installed: the person stopped it.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesNotInstalled">
+        <source>The export templates were not installed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未安装导出模板：{why}</target>
+        <note>Install Godot's export templates: why it failed.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesInstalledInto">
+        <source>Installed {count, plural, one {# export template} other {# export templates}} of Godot {version} into {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已将 Godot {version} 的 {count, plural, other {# 个导出模板}}安装到 {folder}</target>
+        <note>Install Godot's export templates: done.</note>
+      </trans-unit>
+      <trans-unit id="WriteOverAsked">
+        <source>Write Over What Godot Holds?</source>
+        <target state="translated" state-qualifier="leveraged-mt">覆盖 Godot 持有的内容？</target>
+        <note>The question's title before Passenger writes files Godot's editor holds unsaved.</note>
+      </trans-unit>
+      <trans-unit id="WriteOverQuestion">
+        <source>{held}. Passenger writes {count, plural, one {that file} other {those files}} now; Godot's editor then asks whether to keep its own version or take this one.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{held}。Passenger 现在会写入{count, plural, other {这些文件}}；随后 Godot 编辑器会询问是保留自己的版本还是采用此版本。</target>
+        <note>The question before Passenger writes files Godot's editor holds unsaved; {held} says what Godot holds of each.</note>
+      </trans-unit>
+      <trans-unit id="WriteAnyway">
+        <source>Write Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍然写入</target>
+        <note>The answer that writes files Godot's editor holds unsaved.</note>
+      </trans-unit>
+      <trans-unit id="WriteOverLeft">
+        <source>{held}; {count, plural, one {it was left as it is} other {they were left as they are}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{held}；{count, plural, other {保持原样}}</target>
+        <note>Why a write did not happen: the person kept what Godot's editor holds; {held} says what Godot holds of each file.</note>
+      </trans-unit>
+      <trans-unit id="DrawsInOwnWindow">
+        <source>{game} draws in a window of its own: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在自己的窗口中绘制：{why}</target>
+        <note>The status bar's words where a Godot game is not drawn in the Game window; {why} is why.</note>
+      </trans-unit>
+      <trans-unit id="KeysBackByClick">
+        <source>Only a click in Passenger takes the keys back from {game}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有在 Passenger 中单击才能从 {game} 收回键盘焦点：{why}</target>
+        <note>The status bar's words where the game in the Game window did not hear the keys to give back; {why} is why.</note>
+      </trans-unit>
+      <trans-unit id="ShowsAsDrawn">
+        <source>{game} shows in the Game window as its project draws it: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在“游戏”窗口中按其项目的绘制方式显示：{why}</target>
+        <note>The status bar's words where Passenger could not scale a game to the Game window; {why} is why.</note>
+      </trans-unit>
+      <trans-unit id="ReadingStyle">
+        <source>Reading the project's style</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取项目的样式</target>
+        <note>Write C# Script Templates for Godot: its first stage, reading the project's .editorconfig.</note>
+      </trans-unit>
+      <trans-unit id="KeptOnThatLine">
+        <source>another value is kept on that line of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 的那一行保存着另一个值</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: two values would be written on one line.</note>
+      </trans-unit>
+      <trans-unit id="InNoScene">
+        <source>{node} is in no scene of the project's: the game made it as it ran, so no scene keeps its values</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} 不在项目的任何场景中：它是游戏运行时创建的，因此没有场景保存其值</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the node is not in a scene.</note>
+      </trans-unit>
+      <trans-unit id="NotWrittenIn">
+        <source>{node} is not written in {file}: the game made it as it ran, so no scene keeps its values</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} 未写在 {file} 中：它是游戏运行时创建的，因此没有场景保存其值</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the node is not written in its scene's file.</note>
+      </trans-unit>
+      <trans-unit id="ResourceMadeAsRan">
+        <source>its resource was made as the game ran, so no file of the project's keeps its values</source>
+        <target state="translated" state-qualifier="leveraged-mt">其资源是游戏运行时创建的，因此项目中没有文件保存其值</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the resource is not in a file.</note>
+      </trans-unit>
+      <trans-unit id="NotProjectsFile">
+        <source>{path} is not a file of the project's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 不是项目的文件</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the resource's file is outside the project.</note>
+      </trans-unit>
+      <trans-unit id="NoResourceSection">
+        <source>{file} has no [resource] section to keep it in</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中没有可保存它的 [resource] 节</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the resource file has no [resource] section, Godot's name.</note>
+      </trans-unit>
+      <trans-unit id="NoResourceWritten">
+        <source>{file} writes no resource {id} to keep it in</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中没有写入可保存它的资源 {id}</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the scene writes no sub_resource of that id.</note>
+      </trans-unit>
+      <trans-unit id="HoldsValueNotWritten">
+        <source>{property} holds a value a scene does not write as text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 包含场景无法以文本写入的值</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the property's value cannot be written in a scene.</note>
+      </trans-unit>
+      <trans-unit id="HoldsTypeNotWritten">
+        <source>{property} holds a {type} a scene does not write as text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 包含场景无法以文本写入的 {type}</target>
+        <note>Why a value set in a running Godot game cannot be kept in the project: the property's value of a Godot type ({type}) cannot be written in a scene.</note>
+      </trans-unit>
+      <trans-unit id="ChooseResource">
+        <source>Choose a Resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择资源</target>
+        <note>A Godot resource property's chooser: its title and its search box's name.</note>
+      </trans-unit>
+      <trans-unit id="FilterClasses">
+        <source>Filter {classes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选 {classes}</target>
+        <note>A Godot resource property's chooser: its search box, naming the resource classes it lists.</note>
+      </trans-unit>
+      <trans-unit id="FilterResources">
+        <source>Filter resources</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选资源</target>
+        <note>A Godot resource property's chooser: its search box.</note>
+      </trans-unit>
+      <trans-unit id="LookingForResources">
+        <source>Looking for the project's resources…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找项目的资源…</target>
+        <note>A Godot resource property's chooser while it lists the project's files.</note>
+      </trans-unit>
+      <trans-unit id="NoResourceToTake">
+        <source>The project has no resource it may take</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目中没有它可以接受的资源</target>
+        <note>A Godot resource property's chooser with nothing to offer.</note>
+      </trans-unit>
+      <trans-unit id="NoResourceMatches">
+        <source>No resource's path has those letters</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有资源路径包含这些字母</target>
+        <note>A Godot resource property's chooser whose search matches nothing.</note>
+      </trans-unit>
+      <trans-unit id="LineAdded">
+        <source>{place}, a line added</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place}，添加了一行</target>
+        <note>Keeping values set in a running Godot game: the preview of a write: a line added at the file and line.</note>
+      </trans-unit>
+      <trans-unit id="Keep">
+        <source>Keep</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留</target>
+        <note>Keeping values set in a running Godot game: the preview's button that writes the values.</note>
+      </trans-unit>
+      <trans-unit id="KeepAllLink">
+        <source>Keep All…</source>
+        <target state="translated" state-qualifier="leveraged-mt">全部保留…</target>
+        <note>Keeping values set in a running Godot game: the list of a game's values not kept: the button keeping them all.</note>
+      </trans-unit>
+      <trans-unit id="Discard">
+        <source>Discard</source>
+        <target state="translated" state-qualifier="leveraged-mt">放弃</target>
+        <note>Keeping values set in a running Godot game: the list of a game's values not kept: the button letting them go.</note>
+      </trans-unit>
+      <trans-unit id="DiscardTip">
+        <source>Let go of these values, writing none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">放弃这些值，不写入任何值</target>
+        <note>Keeping values set in a running Godot game: the Discard button's tip.</note>
+      </trans-unit>
+      <trans-unit id="EndedUnkept">
+        <source>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them:</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 已结束，有 {count, plural, other {# 个值}}已更改但未保留。可在其来源处保留一个值，或保留全部：</target>
+        <note>Keeping values set in a running Godot game: over the list of a game's values not kept.</note>
+      </trans-unit>
+      <trans-unit id="EndedUnkeptNext">
+        <source>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them: {next} come next.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 已结束，有 {count, plural, other {# 个值}}已更改但未保留。可在其来源处保留一个值，或保留全部：接下来是 {next}。</target>
+        <note>Keeping values set in a running Godot game: over the list of a game's values not kept; {next} lists the other games' values waiting (Main's and Level's).</note>
+      </trans-unit>
+      <trans-unit id="KeepLink">
+        <source>Keep…</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留…</target>
+        <note>Keeping values set in a running Godot game: a value's link keeping it.</note>
+      </trans-unit>
+      <trans-unit id="KeepValue">
+        <source>Keep {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留 {value}</target>
+        <note>Keeping values set in a running Godot game: the name of a value's keeping in Undo and its preview's title; {value} is the node and property (Player.speed).</note>
+      </trans-unit>
+      <trans-unit id="KeepAllCounted">
+        <source>Keep All ({count, number})…</source>
+        <target state="translated" state-qualifier="leveraged-mt">全部保留 ({count, number})…</target>
+        <note>Keeping values set in a running Godot game: the link keeping all of a node's changed values.</note>
+      </trans-unit>
+      <trans-unit id="KeepAllOf">
+        <source>Keep All of {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留 {name} 的全部</target>
+        <note>Keeping values set in a running Godot game: the name of keeping all values in Undo and its preview's title; {name} is the node or the game.</note>
+      </trans-unit>
+      <trans-unit id="EndedUnkeptListed">
+        <source>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept: the Live Visual Tree lists them to keep</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 已结束，有 {count, plural, other {# 个值}}已更改但未保留：实时可视化树中列出了它们以供保留</target>
+        <note>Keeping values set in a running Godot game: the status bar's words as a game ends with values not kept.</note>
+      </trans-unit>
+      <trans-unit id="NotKept">
+        <source>{value} is not kept: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未保留 {value}：{why}</target>
+        <note>Keeping values set in a running Godot game: why a value cannot be kept; {value} is the node and property.</note>
+      </trans-unit>
+      <trans-unit id="KeptOne">
+        <source>Kept {property} in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已在 {place} 中保留 {property}</target>
+        <note>Keeping values set in a running Godot game: done; {place} is the file and line.</note>
+      </trans-unit>
+      <trans-unit id="KeptMany">
+        <source>Kept {count, plural, one {# value} other {# values}} in {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已在 {files} 中保留 {count, plural, other {# 个值}}</target>
+        <note>Keeping values set in a running Godot game: done; {files} lists the files written.</note>
+      </trans-unit>
+      <trans-unit id="EditorHoldsLoop">
+        <source>Godot's editor holds {game}'s loop and its picking: pause, step and pick nodes in its Game view</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器控制 {game} 的循环和拾取：请在其“游戏”视图中暂停、单步和拾取节点</target>
+        <note>Why the Live Visual Tree's game tools are greyed for a game Godot's editor plays; Game view is Godot's.</note>
+      </trans-unit>
+      <trans-unit id="NoPicture">
+        <source>Godot took no picture of {game}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 未截取 {game} 的画面：{why}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is Godot's words.</note>
+      </trans-unit>
+      <trans-unit id="HelperFailed">
+        <source>Passenger's helper in {game} failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 在 {game} 中的帮助程序失败：{why}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is Godot's words; the helper is the node Passenger adds to the game.</note>
+      </trans-unit>
+      <trans-unit id="GivenUp">
+        <source>{game} did not answer within the {while} an agent's call on it has, waiting {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 未在代理对其调用所允许的 {while} 内响应，正在等待{what}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: an agent's call ran out of time; {what} is what it waited for (WaitingTo…'s words).</note>
+      </trans-unit>
+      <trans-unit id="NotConnected">
+        <source>{game} is not connected</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 未连接</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: the game is not connected.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToTell">
+        <source>to tell it {messages} behind another message that its connection had not taken</source>
+        <target state="translated" state-qualifier="leveraged-mt">以便在其连接尚未接受的另一条消息之后告知 {messages}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words; {messages} names Godot's messages.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToTake">
+        <source>for its connection to take {messages}, which it would not: Passenger let go of the connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">其连接接受 {messages}，但连接未接受：Passenger 已释放该连接</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeTold">
+        <source>{game} could not be told: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法通知 {game}：{why}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="PausedBeforeScene">
+        <source>{game} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_continue</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在打开第一个场景之前已在调试器中暂停，在其运行之前场景树不会响应：debug_continue</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_continue is an agent's tool.</note>
+      </trans-unit>
+      <trans-unit id="NoSceneOpened">
+        <source>{game} has opened no scene in the {while} since it connected, and Passenger's helper comes into the game beside one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 自连接以来的 {while} 内未打开任何场景，而 Passenger 的帮助程序会在场景旁进入游戏</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: no scene opened in time.</note>
+      </trans-unit>
+      <trans-unit id="PausedBeforeHelper">
+        <source>{game} is paused in a script before Passenger's helper came into it, which it does once the game runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在 Passenger 的帮助程序进入之前已在脚本中暂停，帮助程序会在游戏继续运行后进入</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: paused before the helper came in.</note>
+      </trans-unit>
+      <trans-unit id="StoppedBeforeHelper">
+        <source>{game} stopped under the debugger before Passenger's helper came into it, which it does once the game runs on: debug_state says where</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在 Passenger 的帮助程序进入之前已在调试器中停止，帮助程序会在游戏继续运行后进入：debug_state 会说明停在何处</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_state is an agent's tool.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForLoop">
+        <source>for it to run its loop, before which Passenger's helper cannot come into its tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">其运行循环，在此之前 Passenger 的帮助程序无法进入其树</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</note>
+      </trans-unit>
+      <trans-unit id="RanNoLoop">
+        <source>{game} ran no loop in {while}, its tree setting nodes up all that time (a node's _ready running, or a script stopped in one), where Godot adds no node: Passenger's helper comes in once the game has run its loop</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在 {while} 内未运行任何循环，其树一直在设置节点（某个节点的 _ready 正在运行，或某个脚本停在其中），此时 Godot 不会添加节点：Passenger 的帮助程序会在游戏运行循环后进入</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: _ready is Godot's method.</note>
+      </trans-unit>
+      <trans-unit id="StoppedBeforeAnswer">
+        <source>{game} stopped under the debugger before it answered{with, select, true { {what}} other {}}, as it ran what it was asked: debug_state says where, and it answers once it runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在响应{with, select, true {{what}} other {}}之前已在调试器中停止（正在运行所请求的内容）：debug_state 会说明停在何处，它会在继续运行后响应</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: {what} is what it was asked for (WithItsPicture's words).</note>
+      </trans-unit>
+      <trans-unit id="WaitingToAnswer">
+        <source>for it to answer{with, select, true { {what}} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">其响应{with, select, true {{what}} other {}}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: what an agent's call waited for, after GivenUp's words.</note>
+      </trans-unit>
+      <trans-unit id="PausedAnswersLater">
+        <source>{game} is paused, and answers once it runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 已暂停，会在运行后响应</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: paused in the debugger.</note>
+      </trans-unit>
+      <trans-unit id="StoppedInEditor">
+        <source>{game} is stopped at a GDScript breakpoint in Godot's editor, and answers once it goes on there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 停在 Godot 编辑器中的 GDScript 断点处，会在那里继续后响应</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: stopped in Godot's editor.</note>
+      </trans-unit>
+      <trans-unit id="DidNotAnswerIn">
+        <source>{game} did not answer{with, select, true { {what}} other {}} in {while}{heard, select, true {, though it went on sending its other messages, the last {ago} ago} other {, and sent nothing else meanwhile}}{raised, select, true {; the last error it raised meanwhile: {error}} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 未在 {while} 内响应{with, select, true {{what}} other {}}{heard, select, true {，尽管它仍在发送其他消息，最后一条在 {ago}前} other {，且在此期间未发送任何其他内容}}{raised, select, true {；此期间它引发的最后一个错误：{error}} other {}}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: no answer in time; {what} is what it was asked for, {ago} how long since it last sent anything, {error} Godot's words for its last error.</note>
+      </trans-unit>
+      <trans-unit id="WithItsPicture">
+        <source>with its picture</source>
+        <target state="translated" state-qualifier="leveraged-mt">其画面</target>
+        <note>What a Godot game was asked for, said after did not answer.</note>
+      </trans-unit>
+      <trans-unit id="WithItsSceneTree">
+        <source>with its scene tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">其场景树</target>
+        <note>What a Godot game was asked for, said after did not answer.</note>
+      </trans-unit>
+      <trans-unit id="WithNodesProperties">
+        <source>with the node's properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">节点的属性</target>
+        <note>What a Godot game was asked for, said after did not answer.</note>
+      </trans-unit>
+      <trans-unit id="HelpersCall">
+        <source>Passenger's helper's {call}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 帮助程序的 {call}</target>
+        <note>What a Godot game was asked for, said after did not answer: a call of Passenger's helper; {call} is its name.</note>
+      </trans-unit>
+      <trans-unit id="PictureNotRead">
+        <source>{game}'s picture was not read: its answer named {path}, {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未读取 {game} 的画面：其响应指定了 {path}，{why}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: the picture's file was refused; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="PictureUnread">
+        <source>{game}'s picture could not be read from {path}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法从 {path} 读取 {game} 的画面：{why}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NoSceneUnderRoot">
+        <source>{game} has no scene open once under its root, beside which Passenger's helper comes into the game</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 的根下没有直接打开的场景，而 Passenger 的帮助程序会在场景旁进入游戏</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: no scene for the helper.</note>
+      </trans-unit>
+      <trans-unit id="HelperUnwritten">
+        <source>Passenger's helper could not be written for {game}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法为 {game} 写入 Passenger 的帮助程序：{why}</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="HelperSaidNotWhy">
+        <source>Passenger's helper in {game} did not say why it could not</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 在 {game} 中的帮助程序未说明失败原因</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: the helper refused without words.</note>
+      </trans-unit>
+      <trans-unit id="HelperFreed">
+        <source>{game} freed Passenger's helper before it answered its {call}: the next call brings it in again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 在 Passenger 的帮助程序响应其 {call} 之前将其释放：下一次调用会再次引入它</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: the game freed the helper's node.</note>
+      </trans-unit>
+      <trans-unit id="HelperValuesUnread">
+        <source>Passenger's helper in {game} answered with values Passenger could not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 在 {game} 中的帮助程序返回了 Passenger 无法读取的值</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: unreadable values.</note>
+      </trans-unit>
+      <trans-unit id="HelperNoObject">
+        <source>Passenger's helper in {game} said no object for {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 在 {game} 中的帮助程序未提供 {property} 的对象</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: no object held by the property.</note>
+      </trans-unit>
+      <trans-unit id="NoCollisionShape">
+        <source>no collision shape at this point: a headless game picks only nodes with one</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处没有碰撞形状：无头游戏只能拾取带有碰撞形状的节点</target>
+        <note>Why Select Element picked nothing in a game drawing nothing.</note>
+      </trans-unit>
+      <trans-unit id="ShapeNotTaken">
+        <source>{node}'s shape is at this point, which Godot's pick did not take</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} 的形状位于此处，但 Godot 的拾取未选中它</target>
+        <note>Why Select Element picked nothing in a game drawing nothing: a node's collision shape is there.</note>
+      </trans-unit>
+      <trans-unit id="LoopRunsHoldIt">
+        <source>{game}'s loop runs: hold it to step it a frame</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 的循环正在运行：请先暂停它，再单步执行一帧</target>
+        <note>Why Next Frame did nothing.</note>
+      </trans-unit>
+      <trans-unit id="HelperNoFrame">
+        <source>Passenger's helper in {game} said no frame count</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 在 {game} 中的帮助程序未提供帧计数</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: no frame count.</note>
+      </trans-unit>
+      <trans-unit id="NoProjectScript">
+        <source>A node with no script of the project's</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有项目脚本的节点</target>
+        <note>The Live Visual Tree's details of a Godot node with no script of the project's.</note>
+      </trans-unit>
+      <trans-unit id="GettersRan">
+        <source>Godot runs a script's getters to read its node: {getters} ran as this was read, and run again on each read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 会运行脚本的 getter 来读取其节点：读取时运行了 {getters}，每次读取都会再次运行</target>
+        <note>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</note>
+      </trans-unit>
+      <trans-unit id="NotAPropertyRead">
+        <source>{property} is not one of the node's properties as last read</source>
+        <target state="translated" state-qualifier="leveraged-mt">按上次读取，{property} 不是该节点的属性</target>
+        <note>Why a Godot node's property cannot be set.</note>
+      </trans-unit>
+      <trans-unit id="SetThroughScene">
+        <source>{property} is set through its scene, which {class} is in none of</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 通过其场景设置，而 {class} 不在任何场景中</target>
+        <note>Why a Godot node's resource property cannot be set: the node is in no scene.</note>
+      </trans-unit>
+      <trans-unit id="NotSetFromHere">
+        <source>{property} is a {type}{readOnly, select, true {, read-only} other {}}, which is not set from here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 是{readOnly, select, true {只读的 } other {}}{type}，无法在此处设置</target>
+        <note>Why a Godot node's property cannot be set; {type} is Godot's type.</note>
+      </trans-unit>
+      <trans-unit id="PropertyTakesValue">
+        <source>{property} takes {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 接受{wanted}</target>
+        <note>Why a value typed for a Godot property was refused; {wanted} says what it takes (a whole number).</note>
+      </trans-unit>
+      <trans-unit id="NodeHasLeft">
+        <source>{node}'s node has left {game}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} 的节点已离开 {game}</target>
+        <note>Why a Godot node's value could not be set: the node is gone.</note>
+      </trans-unit>
+      <trans-unit id="HeadlessOnXvfb">
+        <source>{game} runs headless, and Godot draws nothing for a headless game, so there is no picture of it: an agent's own Passenger draws its games on Linux on an X server of its own that shows nowhere, Xvfb, {xvfb, select, missing {which is not installed here: install it (the xvfb package), then run the game again} other {which did not start here (Passenger's log says why)}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 以无头模式运行，而 Godot 不会为无头游戏绘制任何内容，因此没有其画面：代理自己的 Passenger 在 Linux 上将游戏绘制到一个不显示在任何地方的专用 X 服务器 Xvfb 上，{xvfb, select, missing {但此处未安装它：请安装它（xvfb 包），然后再次运行游戏} other {但它未能在此处启动（Passenger 的日志说明了原因）}}</target>
+        <note>Why a Godot game has no picture, for an agent's Passenger on Linux; Xvfb is the X server's name.</note>
+      </trans-unit>
+      <trans-unit id="HeadlessUnseen">
+        <source>{game} runs headless, as every Godot game a Passenger nobody sees starts does (an agent's own, a test's, a screenshot's), and Godot draws nothing for a headless game, so there is no picture of it: a person's Passenger runs it with a window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 以无头模式运行（无人可见的 Passenger 启动的每个 Godot 游戏都是如此，例如代理、测试或屏幕截图的），而 Godot 不会为无头游戏绘制任何内容，因此没有其画面：用户的 Passenger 会在窗口中运行它</target>
+        <note>Why a Godot game has no picture.</note>
+      </trans-unit>
+      <trans-unit id="HeadlessByArgument">
+        <source>{game} runs headless (--headless among its arguments), and Godot draws nothing for a headless game, so there is no picture of it: run it without --headless to take one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 以无头模式运行（其参数中包含 --headless），而 Godot 不会为无头游戏绘制任何内容，因此没有其画面：请不带 --headless 运行它以截取画面</target>
+        <note>Why a Godot game has no picture; --headless is Godot's argument.</note>
+      </trans-unit>
+      <trans-unit id="OrGdscript">
+        <source>{wanted}, or GDScript that reads as one ({error})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{wanted}，或可读取为该值的 GDScript（{error}）</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): its type's value, or GDScript the paused game reads; {error} is Godot's words.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="translated" state-qualifier="leveraged-mt">true 或 false</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a bool's words, written as GDScript writes them.</note>
+      </trans-unit>
+      <trans-unit id="AWholeNumber">
+        <source>a whole number</source>
+        <target state="translated" state-qualifier="leveraged-mt">整数</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): an int's.</note>
+      </trans-unit>
+      <trans-unit id="ANumber">
+        <source>a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">数字</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a float's.</note>
+      </trans-unit>
+      <trans-unit id="NotSetFromText">
+        <source>a {type} is not set from text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 无法从文本设置</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text sets; {type} is Godot's type.</note>
+      </trans-unit>
+      <trans-unit id="NumbersApart">
+        <source>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} 个以逗号分隔的{integers, select, true {整数} other {数字}}</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</note>
+      </trans-unit>
+      <trans-unit id="AQuotedString">
+        <source>a quoted string</source>
+        <target state="translated" state-qualifier="leveraged-mt">带引号的字符串</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a string's.</note>
+      </trans-unit>
+      <trans-unit id="ATypeCall">
+        <source>a {type}(…)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}(…)</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a value written as its type's constructor; {type} is Godot's type.</note>
+      </trans-unit>
+      <trans-unit id="NotReadFromText">
+        <source>a {type} is not read from text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 无法从文本读取</target>
+        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text reads; {type} is Godot's type.</note>
+      </trans-unit>
+      <trans-unit id="NoEntries">
+        <source>No entries</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有条目</target>
+        <note>A Godot value's editor in the properties pane: an empty dictionary's list.</note>
+      </trans-unit>
+      <trans-unit id="NoItems">
+        <source>No items</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有项</target>
+        <note>A Godot value's editor in the properties pane: an empty array's list.</note>
+      </trans-unit>
+      <trans-unit id="AddEntry">
+        <source>Add Entry</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加条目</target>
+        <note>A Godot value's editor in the properties pane: a dictionary's button adding an entry.</note>
+      </trans-unit>
+      <trans-unit id="AddItem">
+        <source>Add Item</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加项</target>
+        <note>A Godot value's editor in the properties pane: an array's button adding an item.</note>
+      </trans-unit>
+      <trans-unit id="RemoveItem">
+        <source>Remove item {index, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除第 {index, number} 项</target>
+        <note>A Godot value's editor in the properties pane: an array item's remove button's tip.</note>
+      </trans-unit>
+      <trans-unit id="RemoveEntry">
+        <source>Remove {key}</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {key}</target>
+        <note>A Godot value's editor in the properties pane: a dictionary entry's remove button's tip; {key} is the entry's key.</note>
+      </trans-unit>
+      <trans-unit id="OwnPropertiesTip">
+        <source>{name}: its own properties, read and set in the game</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}：其自身属性，在游戏中读取和设置</target>
+        <note>A Godot value's editor in the properties pane: the tip of an object item's button.</note>
+      </trans-unit>
+      <trans-unit id="ItemsTip">
+        <source>{name}: its items, set in the game</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}：其项，在游戏中设置</target>
+        <note>A Godot value's editor in the properties pane: the tip of an array or dictionary item's button.</note>
+      </trans-unit>
+      <trans-unit id="KeyTakes">
+        <source>A key of {name} takes {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的键接受{wanted}</target>
+        <note>A Godot value's editor in the properties pane: a typed key was refused; {wanted} is what it takes.</note>
+      </trans-unit>
+      <trans-unit id="KeyAlready">
+        <source>{key} is a key of {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} 已是 {name} 的键</target>
+        <note>A Godot value's editor in the properties pane: a typed key was refused.</note>
+      </trans-unit>
+      <trans-unit id="NoNewKey">
+        <source>No new {type} key can be made for {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法为 {name} 创建新的 {type} 键</target>
+        <note>A Godot value's editor in the properties pane: Add Entry found no key to make.</note>
+      </trans-unit>
+      <trans-unit id="NotSetBecause">
+        <source>{name} was not set: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未设置 {name}：{why}</target>
+        <note>A Godot value's editor in the properties pane: a value was refused by the game.</note>
+      </trans-unit>
+      <trans-unit id="ReadingProperties">
+        <source>Reading {property}'s properties…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {property} 的属性…</target>
+        <note>A Godot value's editor in the properties pane: a resource's own properties being read.</note>
+      </trans-unit>
+      <trans-unit id="PropertiesUnread">
+        <source>{property}'s properties could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {property} 的属性：{why}</target>
+        <note>A Godot value's editor in the properties pane: a resource's own properties could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NoPropertiesToShow">
+        <source>It has no properties to show</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有可显示的属性</target>
+        <note>A Godot value's editor in the properties pane: a resource with no properties to show.</note>
+      </trans-unit>
+      <trans-unit id="ResourceUnreadAgain">
+        <source>The resource's properties could not be read again: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法再次读取资源的属性：{why}</target>
+        <note>A Godot value's editor in the properties pane: a resource's own properties could not be read again.</note>
+      </trans-unit>
+      <trans-unit id="KeepTip">
+        <source>Write this value where it comes from: its node's line in its scene, or its default in the C# that exports it</source>
+        <target state="translated" state-qualifier="leveraged-mt">将此值写入其来源处：其节点在场景中的行，或导出它的 C# 中的默认值</target>
+        <note>A Godot value's editor in the properties pane: the tip of a changed value's Keep link.</note>
+      </trans-unit>
+      <trans-unit id="ChangedFrom">
+        <source>Changed from {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已从 {value} 更改</target>
+        <note>A Godot value's editor in the properties pane: under a value changed in the game.</note>
+      </trans-unit>
+      <trans-unit id="ChangedTip">
+        <source>{property} was {before} before it was set; it is {now} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 在设置前为 {before}；现在为 {now}</target>
+        <note>A Godot value's editor in the properties pane: the tip under a value changed in the game.</note>
+      </trans-unit>
+      <trans-unit id="RangeTip">
+        <source>From {min} to {max}{more, select, true {, or more as typed} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {min} 到 {max}{more, select, true {，键入时可更多} other {}}</target>
+        <note>A Godot value's editor in the properties pane: a slider's tip: its range, each with its unit.</note>
+      </trans-unit>
+      <trans-unit id="PickColourGame">
+        <source>Pick a colour: the game takes each one as the pointer moves</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择颜色：指针移动时游戏会采用每种颜色</target>
+        <note>A Godot value's editor in the properties pane: a colour swatch's tip in a running game.</note>
+      </trans-unit>
+      <trans-unit id="PickColourScene">
+        <source>Pick a colour: the scene is written once one is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择颜色：选择后才会写入场景</target>
+        <note>A Godot value's editor in the properties pane: a colour swatch's tip in a scene.</note>
+      </trans-unit>
+      <trans-unit id="Properties">
+        <source>Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">属性</target>
+        <note>A Godot value's editor in the properties pane: a resource's link opening its own properties.</note>
+      </trans-unit>
+      <trans-unit id="None">
+        <source>None</source>
+        <target state="translated" state-qualifier="leveraged-mt">无</target>
+        <note>A Godot value's editor in the properties pane: a resource property holding nothing.</note>
+      </trans-unit>
+      <trans-unit id="ChooseAnother">
+        <source>{path}: choose another of the project's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path}：请选择项目中的其他资源</target>
+        <note>A Godot value's editor in the properties pane: a resource's button's tip.</note>
+      </trans-unit>
+      <trans-unit id="ChooseOne">
+        <source>Choose one of the project's</source>
+        <target state="translated" state-qualifier="leveraged-mt">请选择项目中的一个资源</target>
+        <note>A Godot value's editor in the properties pane: an empty resource's button's tip.</note>
+      </trans-unit>
+      <trans-unit id="ResourcePropertiesTip">
+        <source>Its own properties, read and set in the game: a resource several nodes hold changes in each</source>
+        <target state="translated" state-qualifier="leveraged-mt">其自身属性，在游戏中读取和设置：多个节点共有的资源会在每个节点中更改</target>
+        <note>A Godot value's editor in the properties pane: the tip of a resource's Properties link.</note>
+      </trans-unit>
+      <trans-unit id="EntriesTip">
+        <source>{count, plural, one {# entry} other {# entries}}: set its keys and values</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个条目}}：设置其键和值</target>
+        <note>A Godot value's editor in the properties pane: a dictionary's button's tip.</note>
+      </trans-unit>
+      <trans-unit id="ItemsCountTip">
+        <source>{count, plural, one {# item} other {# items}}: set them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 项}}：设置它们</target>
+        <note>A Godot value's editor in the properties pane: an array's button's tip.</note>
+      </trans-unit>
+      <trans-unit id="ValueNotSet">
+        <source>The value was not set: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未设置值：{why}</target>
+        <note>A Godot value's editor in the properties pane: a value was refused by the game.</note>
+      </trans-unit>
+      <trans-unit id="HasNoProperty">
+        <source>{node} has no {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node} 没有 {property}</target>
+        <note>A Godot scene's node's properties pane, set as the scene's text: the node lacks the property.</note>
+      </trans-unit>
+      <trans-unit id="SetInSceneText">
+        <source>{property} is set in the scene's text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 在场景文本中设置</target>
+        <note>A Godot scene's node's properties pane, set as the scene's text: why a property is not set from the pane.</note>
+      </trans-unit>
+      <trans-unit id="OneValueOnLine">
+        <source>{property} takes one value on its line</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 在其行上只接受一个值</target>
+        <note>A Godot scene's node's properties pane, set as the scene's text: why typed text was refused.</note>
+      </trans-unit>
+      <trans-unit id="GodotWouldNotLoad">
+        <source>Godot would not load it: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 不会加载它：{why}</target>
+        <note>A Godot scene's node's properties pane, set as the scene's text: why typed text was refused; {why} says where it does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerWrites">
+        <source>{file} no longer writes {node}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不再写入 {node}</target>
+        <note>A Godot scene's node's properties pane, set as the scene's text: the node is gone from the scene's file.</note>
+      </trans-unit>
+      <trans-unit id="CannotBeWritten">
+        <source>{property} cannot be written</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法写入 {property}</target>
+        <note>A Godot scene's node's properties pane, set as the scene's text: why a value was not written.</note>
+      </trans-unit>
+      <trans-unit id="SetCommand">
+        <source>Set {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">设置 {property}</target>
+        <note>A Godot scene's node's properties pane, set as the scene's text: its name in Undo; {property} is the node and property (Player.speed).</note>
+      </trans-unit>
+      <trans-unit id="Monitors">
+        <source>{fps, number, integer} FPS · {process} ms process · {memory} · {objects, number, integer} objects · {nodes, number, integer} nodes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · 处理 {process} ms · {memory} · {objects, number, integer} 个对象 · {nodes, number, integer} 个节点</target>
+        <note>A running Godot game's monitors in a line, in the Live Visual Tree: frames a second, a frame's process time in milliseconds, its static memory, how many objects and nodes.</note>
+      </trans-unit>
+      <trans-unit id="TreeUnread">
+        <source>{game} sent a scene tree Passenger could not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 发送了 Passenger 无法读取的场景树</target>
+        <note>Why a running Godot game's tree could not be shown: Passenger could not read it.</note>
+      </trans-unit>
+      <trans-unit id="NoGameDebugged">
+        <source>No Godot game is being debugged: Debug one, its tab chosen in the Debug window</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有正在调试的 Godot 游戏：请调试一个，并在“调试”窗口中选择其选项卡</target>
+        <note>Why Mute Game Audio is greyed: no Godot game is being debugged.</note>
+      </trans-unit>
+      <trans-unit id="MutingGame">
+        <source>Muting {game}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在将 {game} 静音…</target>
+        <note>Mute Game Audio's stage while it mutes a debugged Godot game; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="UnmutingGame">
+        <source>Unmuting {game}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在取消 {game} 的静音…</target>
+        <note>Mute Game Audio's stage while it lets a debugged Godot game's audio play again; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="AudioMuted">
+        <source>{game}'s audio is muted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 的音频已静音</target>
+        <note>What Mute Game Audio came to for an agent's call; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="AudioMutedKept">
+        <source>{game}'s audio is muted, as each debugging of a game in this folder starts from now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 的音频已静音，此后在此文件夹中调试游戏时都将如此</target>
+        <note>What Mute Game Audio came to, the choice kept for the folder; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="AudioPlays">
+        <source>{game}'s audio plays</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 的音频正在播放</target>
+        <note>What Unmute Game Audio came to for an agent's call; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="AudioPlaysKept">
+        <source>{game}'s audio plays, as each debugging of a game in this folder does from now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 的音频正在播放，此后在此文件夹中调试游戏时都将如此</target>
+        <note>What Unmute Game Audio came to, the choice kept for the folder; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="StoppedInDebuggerShown">
+        <source>{game} is stopped in the debugger, as it last showed here, and comes back on Continue.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 已在调试器中停止（如上次在此显示的那样），“继续”后会恢复。</target>
+        <note>The Game window's banner over the last picture of a game stopped at a breakpoint; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="HelperNotPlaced">
+        <source>{game} was setting up the nodes under its root (running a node's _ready, or a call through them) as Passenger's helper came in, and Godot adds no node to a parent then: the helper comes in on a later call, once the game runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的帮助程序进入时，{game} 正在设置其根下的节点（运行某个节点的 _ready 或通过它们的调用），而此时 Godot 不会向父节点添加节点：帮助程序会在游戏继续运行后的下一次调用中进入</target>
+        <note>Why a running Godot game could not be looked at yet: Passenger's helper node was refused; _ready is Godot's method name, {game} the game's name.</note>
+      </trans-unit>
+      <trans-unit id="TakesNoRequest">
+        <source>Passenger takes no {method} from Godot's editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 不接受来自 Godot 编辑器的 {method}</target>
+        <note>Passenger's answer to a request of Godot's editor it does not know, shown in Godot's editor; {method} is the request's name.</note>
+      </trans-unit>
+      <trans-unit id="WindowOpenOn">
+        <source>this Passenger window is open on {projects}</source>
+        <target state="translated" state-qualifier="leveraged-mt">此 Passenger 窗口已在 {projects} 上打开</target>
+        <note>Passenger's answer to Godot's editor connecting for another project, shown in Godot's editor; {projects} is a list of folders.</note>
+      </trans-unit>
+      <trans-unit id="WindowOpenOnNone">
+        <source>this Passenger window is open on no Godot project</source>
+        <target state="translated" state-qualifier="leveraged-mt">此 Passenger 窗口未打开任何 Godot 项目</target>
+        <note>Passenger's answer to Godot's editor connecting while no Godot project is open, shown in Godot's editor.</note>
+      </trans-unit>
+      <trans-unit id="PlayBuildsHere">
+        <source>Play builds this project's C# in Passenger, and Passenger's debugger attaches to each game Play starts</source>
+        <target state="translated" state-qualifier="leveraged-mt">“运行”会在 Passenger 中生成此项目的 C#，Passenger 的调试器会附加到“运行”启动的每个游戏</target>
+        <note>Printed in Godot's editor once Passenger's addon connected.</note>
+      </trans-unit>
+      <trans-unit id="EditorUnanswered">
+        <source>Godot's editor went, or gave no answer within {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器已退出，或未在 {limit} 内响应</target>
+        <note>Why Godot's editor did not do what Passenger asked; {limit} is a while (30 seconds).</note>
+      </trans-unit>
+      <trans-unit id="EditorRefusedUnsaid">
+        <source>Godot's editor refused, saying nothing of why</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器拒绝了，未说明原因</target>
+        <note>Why Godot's editor did not do what Passenger asked, where it gave no reason.</note>
+      </trans-unit>
+      <trans-unit id="IdeNotOpen">
+        <source>is not open on the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">未在该项目上打开</target>
+        <note>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …).</note>
+      </trans-unit>
+      <trans-unit id="IdeClosedUnanswered">
+        <source>closed before it answered</source>
+        <target state="translated" state-qualifier="leveraged-mt">在响应前已关闭</target>
+        <note>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …).</note>
+      </trans-unit>
+      <trans-unit id="IdeAnswered">
+        <source>answered {status}</source>
+        <target state="translated" state-qualifier="leveraged-mt">响应了 {status}</target>
+        <note>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …); {status} is the status it answered, as Godot names it.</note>
+      </trans-unit>
+      <trans-unit id="IdeUnanswered">
+        <source>did not answer within {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未在 {limit} 内响应</target>
+        <note>What Godot's editor answered a play, after its name and project (Godot's editor on main.godot …); {limit} is a while.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeRead">
+        <source>no node</source>
+        <target state="translated" state-qualifier="leveraged-mt">无节点</target>
+        <note>A running game's value naming a node path that leads to no node, after an arrow (Target → no node).</note>
+      </trans-unit>
+      <trans-unit id="NodesRunClass">
+        <source>{count, plural, one {# node} other {# nodes}} run {class}: choose one in the Live Visual Tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个节点}}运行 {class}：请在实时可视化树中选择一个</target>
+        <note>A hint beside a GDScript class running in several nodes of a game; {class} is the class's name.</note>
+      </trans-unit>
+      <trans-unit id="ChosenOfNodes">
+        <source>{node}, chosen of {count, plural, one {# node} other {# nodes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{node}，从 {count, plural, other {# 个节点}}中选择</target>
+        <note>A hint beside a GDScript class running in several nodes: the one whose values show; {node} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnceASecond">
+        <source>Read from {game} once a second while it runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行期间每秒从 {game} 读取一次</target>
+        <note>A value's card in a GDScript file while its game runs; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnceASecondTwice">
+        <source>Read from {game} once a second: its last minute shows once it has been read twice</source>
+        <target state="translated" state-qualifier="leveraged-mt">每秒从 {game} 读取一次：读取两次后会显示最近一分钟</target>
+        <note>A value's card in a GDScript file while its game runs, its chart not yet drawn; {game} is the game's name.</note>
+      </trans-unit>
+      <trans-unit id="RangeOf">
+        <source>{low} to {high}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{low} 到 {high}</target>
+        <note>A value's lowest and highest readings in its card; {low} and {high} are numbers.</note>
+      </trans-unit>
+      <trans-unit id="OverLastSeconds">
+        <source>over the last {seconds, plural, one {# second} other {# seconds}}, read once a second</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近 {seconds, plural, other {# 秒}}，每秒读取一次</target>
+        <note>How long a value's chart spans, ending its card's sentence.</note>
+      </trans-unit>
+      <trans-unit id="FromRangeOver">
+        <source>From {range} {over}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{over}范围为 {range}</target>
+        <note>A value's card: its lowest and highest readings ({range}, as 1.5 to 3) and how long they span ({over}).</note>
+      </trans-unit>
+      <trans-unit id="PartRange">
+        <source>{part} {range}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{part} {range}</target>
+        <note>A value's card: one of its parts (x, y) and its lowest and highest readings ({range}).</note>
+      </trans-unit>
+      <trans-unit id="EachPartsRange">
+        <source>Each part's lowest and highest {over}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{over}各部分的最低值和最高值</target>
+        <note>A value's card under its parts' chart; {over} is how long they span.</note>
+      </trans-unit>
+      <trans-unit id="NoPng">
+        <source>which is no PNG</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不是 PNG</target>
+        <note>Why a game's picture was not read, after its file's path.</note>
+      </trans-unit>
+      <trans-unit id="NotInTemporary">
+        <source>which is not in the temporary folder Godot was given, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不在提供给 Godot 的临时文件夹 {folder} 中</target>
+        <note>Why a game's picture was not read, after its file's path; {folder} is the folder.</note>
+      </trans-unit>
+      <trans-unit id="IsLink">
+        <source>which is a link</source>
+        <target state="translated" state-qualifier="leveraged-mt">它是链接</target>
+        <note>Why a game's picture was not read, after its file's path.</note>
+      </trans-unit>
+      <trans-unit id="PictureNotThere">
+        <source>which is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不存在</target>
+        <note>Why a game's picture was not read, after its file's path.</note>
+      </trans-unit>
+      <trans-unit id="PinCounted">
+        <source>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run</source>
+        <target state="translated" state-qualifier="leveraged-mt">上次运行中在 {place} {kind, select, warned {警告} other {引发}} {count, plural, other {# 次}}</target>
+        <note>A pinned Godot error's popup: how often it was raised (or warned) where; {place} is a file and line (main.gd:7).</note>
+      </trans-unit>
+      <trans-unit id="PinCountedEarlier">
+        <source>{kind, select, warned {Warned} other {Raised}} {count, plural, one {# time} other {# times}} at {place} in the last run, the {earlier, plural, one {# earlier one} other {# earlier ones}} counted alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">上次运行中在 {place} {kind, select, warned {警告} other {引发}} {count, plural, other {# 次}}，{earlier, plural, other {之前的 # 次单独计数}}</target>
+        <note>A pinned Godot error's popup: how often it was raised (or warned) where, and how many before it were counted apart; {place} is a file and line.</note>
+      </trans-unit>
+      <trans-unit id="ClearPin">
+        <source>Clear Pin</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除固定</target>
+        <note>A pinned Godot error's popup: its button taking the pin away.</note>
+      </trans-unit>
+      <trans-unit id="ClearAllPins">
+        <source>Clear All Pins</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除所有固定</target>
+        <note>A pinned Godot error's popup: its button taking every pin away.</note>
+      </trans-unit>
+      <trans-unit id="NoStackSent">
+        <source>Godot sent no stack with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 未随之发送堆栈</target>
+        <note>A pinned Godot error's popup, where the error came without its frames.</note>
+      </trans-unit>
+      <trans-unit id="GoToPlace">
+        <source>Go to {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">转到 {place}</target>
+        <note>A frame's link's tip in a pinned Godot error's popup; {place} is a file's path and line.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionHolds">
+        <source>a connection from {local} to {remote}</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {local} 到 {remote} 的连接</target>
+        <note>What holds the port Godot's editor was to listen on; {local} and {remote} are addresses with ports.</note>
+      </trans-unit>
+      <trans-unit id="ScriptPart">
+        <source>script</source>
+        <target state="translated" state-qualifier="leveraged-mt">脚本</target>
+        <note>A Godot scene's outline: what a row under a node is (its script).</note>
+      </trans-unit>
+      <trans-unit id="InstancePart">
+        <source>instance</source>
+        <target state="translated" state-qualifier="leveraged-mt">实例</target>
+        <note>A Godot scene's outline: what a row under a node is (the scene it instances).</note>
+      </trans-unit>
+      <trans-unit id="PlaceholderInstancePart">
+        <source>placeholder instance</source>
+        <target state="translated" state-qualifier="leveraged-mt">占位符实例</target>
+        <note>A Godot scene's outline: what a row under a node is (the scene it instances as a placeholder).</note>
+      </trans-unit>
+      <trans-unit id="UniformInRange">
+        <source>{type}, in {from} to {to}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}，范围 {from} 到 {to}</target>
+        <note>What Godot makes of a shader's uniform, in a card; {type} is its type (float), {from} and {to} the range.</note>
+      </trans-unit>
+      <trans-unit id="UniformInRangeStep">
+        <source>{type}, in {from} to {to}, step {step}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}，范围 {from} 到 {to}，步长 {step}</target>
+        <note>What Godot makes of a shader's uniform, in a card; {type} is its type, {from} and {to} the range, {step} its step.</note>
+      </trans-unit>
+      <trans-unit id="UniformOneOf">
+        <source>{type}, one of {values}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}，取值之一：{values}</target>
+        <note>What Godot makes of a shader's uniform, in a card; {values} are the names it takes.</note>
+      </trans-unit>
+      <trans-unit id="UniformWithoutAlpha">
+        <source>{type}, without alpha</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}，无 alpha</target>
+        <note>What Godot makes of a shader's colour uniform without alpha, in a card.</note>
+      </trans-unit>
+      <trans-unit id="UniformOfResource">
+        <source>{resource} ({type})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{resource}（{type}）</target>
+        <note>What Godot makes of a shader's uniform of a resource type, in a card; {resource} is the type named, {type} the value's.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotProjectAbove">
+        <source>it is in no Godot project (no {file} above it), whose editor answers for GDScript</source>
+        <target state="translated" state-qualifier="leveraged-mt">它不在任何 Godot 项目中（其上级没有 {file}），而 GDScript 由该项目的编辑器提供支持</target>
+        <note>Why a GDScript file has no language server; {file} is project.godot.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotProjectLabel">
+        <source>no Godot project</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有 Godot 项目</target>
+        <note>The status bar's few words where a GDScript file has no language server for want of a Godot project.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotToAnswer">
+        <source>no Godot was found to answer for it: install Godot, then choose its executable in {place}, set {variable} to it, or put it on the PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">未找到可为其提供支持的 Godot：请安装 Godot，然后在 {place} 中选择其可执行文件、将 {variable} 设为它，或将其放入 PATH</target>
+        <note>Why a GDScript file has no language server; {place} is a place in Settings, {variable} an environment variable's name.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotLabel">
+        <source>no Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有 Godot</target>
+        <note>The status bar's few words where a GDScript file has no language server for want of Godot.</note>
+      </trans-unit>
+      <trans-unit id="NotImported">
+        <source>Godot could not import {project} as its editor does: it ended with {ended}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 无法像其编辑器那样导入 {project}：以 {ended} 结束</target>
+        <note>Why a Godot game or its tests cannot run: Godot's import of its assets failed; {ended} is how Godot ended (exit code 1: …).</note>
+      </trans-unit>
+      <trans-unit id="VariantBytesFollow">
+        <source>{count, plural, other {# bytes follow}} the value</source>
+        <target state="translated" state-qualifier="leveraged-mt">值之后还有 {count, plural, other {# 个字节}}</target>
+        <note>Why a message of a Godot game could not be read: bytes are left after its value.</note>
+      </trans-unit>
+      <trans-unit id="VariantTooDeep">
+        <source>The value is nested too deep</source>
+        <target state="translated" state-qualifier="leveraged-mt">值嵌套过深</target>
+        <note>Why a message of a Godot game could not be read, or a value not written.</note>
+      </trans-unit>
+      <trans-unit id="VariantNoType">
+        <source>Type {type, number} is no Variant type</source>
+        <target state="translated" state-qualifier="leveraged-mt">类型 {type, number} 不是 Variant 类型</target>
+        <note>Why a message of a Godot game could not be read; {type} is the type's number.</note>
+      </trans-unit>
+      <trans-unit id="VariantNotWritten">
+        <source>A {type} has no Variant to write</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 没有可写入的 Variant</target>
+        <note>Why a value could not be sent to a Godot game; {type} is the .NET type's name.</note>
+      </trans-unit>
+      <trans-unit id="PackedCannotHold">
+        <source>A packed array of {each} cannot hold a {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{each} 的紧缩数组不能包含 {type}</target>
+        <note>Why a value could not be sent to a Godot game; {each} and {type} are Godot's type names (Vector2).</note>
+      </trans-unit>
+      <trans-unit id="PathPartsPastBytes">
+        <source>A node path names more parts than its bytes hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">节点路径指定的部分多于其字节所能容纳的</target>
+        <note>Why a message of a Godot game could not be read.</note>
+      </trans-unit>
+      <trans-unit id="EntriesPastBytes">
+        <source>A dictionary counts more entries than its bytes hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">字典计数的条目多于其字节所能容纳的</target>
+        <note>Why a message of a Godot game could not be read.</note>
+      </trans-unit>
+      <trans-unit id="ItemsPastBytes">
+        <source>An array counts more items than its bytes hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">数组计数的项多于其字节所能容纳的</target>
+        <note>Why a message of a Godot game could not be read.</note>
+      </trans-unit>
+      <trans-unit id="CountPastBytes">
+        <source>A count is more than the bytes hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">计数超出了字节所能容纳的</target>
+        <note>Why a message of a Godot game could not be read.</note>
+      </trans-unit>
+      <trans-unit id="PaddingPastBytes">
+        <source>A string's padding runs past the bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">字符串的填充超出了字节范围</target>
+        <note>Why a message of a Godot game could not be read.</note>
+      </trans-unit>
+      <trans-unit id="ValuePastBytes">
+        <source>The value runs past the bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">值超出了字节范围</target>
+        <note>Why a message of a Godot game could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NoMessageArray">
+        <source>A message is no array of its name, thread and data</source>
+        <target state="translated" state-qualifier="leveraged-mt">消息不是由其名称、线程和数据组成的数组</target>
+        <note>Why a message of a Godot game could not be read.</note>
+      </trans-unit>
+      <trans-unit id="AskedBeforeHello">
+        <source>Godot's editor asked {method} before hello</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器在 hello 之前请求了 {method}</target>
+        <note>Why Passenger ended its connection with Godot's editor; {method} is the request's name, hello the first request's.</note>
+      </trans-unit>
+      <trans-unit id="NamedAnotherProject">
+        <source>Godot's editor named another project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 编辑器指定了另一个项目</target>
+        <note>Why Passenger ended its connection with Godot's editor.</note>
+      </trans-unit>
+      <trans-unit id="FindingInClassReference">
+        <source>Finding the caret's class or member in Godot's class reference</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在 Godot 类参考中查找光标处的类或成员</target>
+        <note>Context Help's work in a GDScript or C# file of a Godot project.</note>
+      </trans-unit>
+      <trans-unit id="OpenedInClassReference">
+        <source>Opened {name} in Godot's class reference: {page}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已在 Godot 类参考中打开 {name}：{page}</target>
+        <note>What Context Help came to: the class or member (Node.add_child) and the page it opened.</note>
+      </trans-unit>
+      <trans-unit id="FindingInShadingReference">
+        <source>Finding the caret's built-in in Godot's shading reference</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在 Godot 着色参考中查找光标处的内置项</target>
+        <note>Context Help's work in a Godot shader.</note>
+      </trans-unit>
+      <trans-unit id="OpenedInShadingReference">
+        <source>Opened {name} in Godot's shading reference: {page}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已在 Godot 着色参考中打开 {name}：{page}</target>
+        <note>What Context Help came to in a Godot shader: the built-in and the page it opened.</note>
+      </trans-unit>
+      <trans-unit id="SceneConnectionNamesIt">
+        <source>a scene''s connection names it</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景的连接指定了它</target>
+        <note>What is at a place a GDScript refactoring can't follow, after the place (main.tscn:12: …): a scene's signal connection names the member.</note>
+      </trans-unit>
+      <trans-unit id="CSharpStringNamesIt">
+        <source>C# names it in a string</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# 在字符串中指定了它</target>
+        <note>What is at a place a GDScript refactoring can't follow, after the place (Hero.cs:12: …): a C# string names the member.</note>
+      </trans-unit>
+      <trans-unit id="SceneSetsItOn">
+        <source>a scene sets it on {node}</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景在 {node} 上设置了它</target>
+        <note>What is at a place Safe Delete of an exported variable can't follow, after the place (main.tscn:12: …); {node} the node's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceSetsIt">
+        <source>a resource sets it</source>
+        <target state="translated" state-qualifier="leveraged-mt">资源设置了它</target>
+        <note>What is at a place Safe Delete of an exported variable can't follow, after the place (stats.tres:4: …).</note>
+      </trans-unit>
+      <trans-unit id="ConnectionBindsValues">
+        <source>a scene''s connection binds values to its handler</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景的连接将值绑定到其处理程序</target>
+        <note>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …).</note>
+      </trans-unit>
+      <trans-unit id="ConnectionCallsUnscripted">
+        <source>a scene''s connection calls {method} on a node no GDScript runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景的连接在没有运行 GDScript 的节点上调用 {method}</target>
+        <note>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …); {method} the handler's name.</note>
+      </trans-unit>
+      <trans-unit id="HandlerConnectedElsewhere">
+        <source>its handler {method} is connected to another signal too</source>
+        <target state="translated" state-qualifier="leveraged-mt">其处理程序 {method} 也连接到了另一个信号</target>
+        <note>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …); {method} the handler's name.</note>
+      </trans-unit>
+      <trans-unit id="PlayedByGodotEditor">
+        <source>{game} is played by Godot's editor, whose Output shows what it prints; Stop here lets it go on in Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 由 Godot 编辑器运行，其“输出”显示打印的内容；在此处“停止”会让它在 Godot 中继续运行</target>
+        <note>The Debug console of a game Godot's editor played and the debugger attached to.</note>
+      </trans-unit>
+      <trans-unit id="SceneChecker">
+        <source>Passenger's reading of its scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 对其场景的读取</target>
+        <note>Who checks a scene, named in what waits for its check (an agent's diagnostics, the wait for its scripts' code).</note>
+      </trans-unit>
+      <trans-unit id="SetIn">
+        <source>Set in {scene}:{line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {scene}:{line} 中设置</target>
+        <note>Where a node's property is set, in a scene's Properties: {scene} the scene's file, {line} the line, as written (Set in main.tscn:6).</note>
+      </trans-unit>
+      <trans-unit id="DefaultOf">
+        <source>Default of {script}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{script} 的默认值</target>
+        <note>Where a node's property comes from, in a scene's Properties: the default its script ({script}, as written) gives the export.</note>
+      </trans-unit>
+      <trans-unit id="DefaultOfScript">
+        <source>Default of its script</source>
+        <target state="translated" state-qualifier="leveraged-mt">其脚本的默认值</target>
+        <note>Where a node's property comes from, in a scene's Properties: the default its script gives the export, the script unnamed.</note>
+      </trans-unit>
+      <trans-unit id="DefaultValue">
+        <source>Default</source>
+        <target state="translated" state-qualifier="leveraged-mt">默认值</target>
+        <note>Where a node's property comes from, in a scene's Properties: Godot's default for its class.</note>
+      </trans-unit>
+      <trans-unit id="CannotExport">
+        <source>It cannot be exported: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法导出：{why}</target>
+        <note>Why a Godot project's export cannot run: no Godot runs it, or the one found cannot; {why} why.</note>
+      </trans-unit>
+      <trans-unit id="VersionUnsaid">
+        <source>The Godot at {path} did not say its version, which names its export templates</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 处的 Godot 未提供其版本，而导出模板以版本命名</target>
+        <note>Why a Godot project's export cannot run: the Godot found ({path}, as written) did not answer with its version.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesFolderUnknown">
+        <source>No folder for Godot's export templates is known: HOME (APPDATA on Windows) is not set</source>
+        <target state="translated" state-qualifier="leveraged-mt">不知道 Godot 导出模板所在的文件夹：未设置 HOME（Windows 上为 APPDATA）</target>
+        <note>Why Godot's export templates cannot be found or installed: the environment names no home folder. HOME and APPDATA are variables, as written.</note>
+      </trans-unit>
+      <trans-unit id="GameInGodot">
+        <source>{project} in Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 中的 {project}</target>
+        <note>The name of a game Godot's editor plays, as Passenger's Run and Debug windows name it: {project} the Godot project's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

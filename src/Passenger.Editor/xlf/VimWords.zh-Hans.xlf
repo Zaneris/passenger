@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../VimWords.resx">
+    <body>
+      <trans-unit id="SavesOnlyShown">
+        <source>Vim mode saves the file shown: :{command} {argument} is not done</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式保存显示的文件：不执行 :{command} {argument}</target>
+        <note>Vim mode's answer to :w given a file name, which it does not take; {command} the command as typed (w, update), {argument} what followed it.</note>
+      </trans-unit>
+      <trans-unit id="EditNeedsName">
+        <source>:e opens a file named after it; :e alone is not done</source>
+        <target state="translated" state-qualifier="leveraged-mt">:e 打开其后指定名称的文件；不执行单独的 :e</target>
+        <note>Vim mode's answer to :e with no file named.</note>
+      </trans-unit>
+      <trans-unit id="ActionNeedsName">
+        <source>:action runs one of the IDE's actions, named after it by its id or title</source>
+        <target state="translated" state-qualifier="leveraged-mt">:action 运行 IDE 的某个操作，需在其后按 ID 或标题指定</target>
+        <note>Vim mode's answer to :action with no action named.</note>
+      </trans-unit>
+      <trans-unit id="NotDone">
+        <source>Vim mode does not do :{command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式不支持 :{command}</target>
+        <note>Vim mode's answer to an ex command it does not have; {command} the command line as typed after the colon.</note>
+      </trans-unit>
+      <trans-unit id="NoConfirmFlag">
+        <source>:s's c flag (asking at each match) is not done; Find and Replace asks match by match</source>
+        <target state="translated" state-qualifier="leveraged-mt">不支持 :s 的 c 标志（每个匹配项都询问）；“查找和替换”会逐个匹配项询问</target>
+        <note>Vim mode's answer to :s with the c flag, which it does not take.</note>
+      </trans-unit>
+      <trans-unit id="PatternUnread">
+        <source>The pattern can't be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取该模式</target>
+        <note>Vim mode's answer to a search whose pattern it could not read, where nothing more is known.</note>
+      </trans-unit>
+      <trans-unit id="GlobalTakes">
+        <source>Vim mode's :g does d, s and normal; :g/.../{command} is not done</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式的 :g 支持 d、s 和 normal；不支持 :g/.../{command}</target>
+        <note>Vim mode's answer to :g running a command it does not take there; {command} the command as typed.</note>
+      </trans-unit>
+      <trans-unit id="OptionsAsBegun">
+        <source>Vim mode's options are as they begin</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式的选项均为初始值</target>
+        <note>Vim mode's answer to :set alone where no option differs from how it starts.</note>
+      </trans-unit>
+      <trans-unit id="OptionIsIndent">
+        <source>{option} is the file's indent, which its .editorconfig sets, else its own lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">{option} 是文件的缩进，由其 .editorconfig 设置，否则由其自身的行决定</target>
+        <note>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</note>
+      </trans-unit>
+      <trans-unit id="OptionIsSetting">
+        <source>{option} is Passenger's {setting} (Settings › Editor)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{option} 是 Passenger 的“{setting}”设置（设置 › 编辑器）</target>
+        <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label.</note>
+      </trans-unit>
+      <trans-unit id="HighlightedBeforeStop">
+        <source>Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已突出显示 {matches, plural, other {# 个匹配项}}，即停止前找到的匹配项：{stopped}</target>
+        <note>What a Vim search's highlight says where its regex ran past its time limit: the matches found before; {stopped} says the regex stopped.</note>
+      </trans-unit>
+      <trans-unit id="SaidAndHighlighted">
+        <source>{said}. {highlighted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}。{highlighted}</target>
+        <note>A Vim command's own answer followed by what its search's highlight says, as two sentences.</note>
+      </trans-unit>
+      <trans-unit id="MappingCommandUnread">
+        <source>{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} 不是 Vim 模式映射文件读取的命令：它读取 map、noremap、unmap（n、v、x、o 和 i）、let mapleader 和 set</target>
+        <note>A problem of a line of the vimrc Passenger reads; {command} the line's command as written. The commands listed are Vim's own names.</note>
+      </trans-unit>
+      <trans-unit id="SetNamesOptions">
+        <source>set names the options it sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">set 需指定要设置的选项</target>
+        <note>A problem of a vimrc line: set with no option.</note>
+      </trans-unit>
+      <trans-unit id="LetOnlyLeader">
+        <source>let sets only mapleader here, not {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处 let 仅设置 mapleader，而不是 {name}</target>
+        <note>A problem of a vimrc line: let of anything but mapleader; {name} what it names.</note>
+      </trans-unit>
+      <trans-unit id="LeaderOneKey">
+        <source>mapleader is one key, not {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">mapleader 只能是一个键，而不是 {value}</target>
+        <note>A problem of a vimrc line: a mapleader of more than one key; {value} as written.</note>
+      </trans-unit>
+      <trans-unit id="ExprNotDone">
+        <source>&lt;expr&gt; mappings are not done: what they press is fixed text here</source>
+        <target state="translated" state-qualifier="leveraged-mt">不支持 &lt;expr&gt; 映射：此处它们按下的是固定文本</target>
+        <note>A problem of a vimrc line: a mapping marked &lt;expr&gt;, which Vim mode does not take.</note>
+      </trans-unit>
+      <trans-unit id="MappingNamesKeys">
+        <source>a mapping names the keys it takes</source>
+        <target state="translated" state-qualifier="leveraged-mt">映射需指定其接受的键</target>
+        <note>A problem of a vimrc line: a mapping with no keys.</note>
+      </trans-unit>
+      <trans-unit id="NotMappedThere">
+        <source>{keys} is not mapped there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{keys} 在该模式下未映射</target>
+        <note>A problem of a vimrc line: an unmap of keys no mapping of that mode takes.</note>
+      </trans-unit>
+      <trans-unit id="MappedToNothing">
+        <source>{keys} is mapped to nothing: &lt;Nop&gt; maps a key to do nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{keys} 被映射为空：&lt;Nop&gt; 才会将键映射为不执行任何操作</target>
+        <note>A problem of a vimrc line: a mapping with keys but nothing they press.</note>
+      </trans-unit>
+      <trans-unit id="NoPluginFunctions">
+        <source>&lt;Plug&gt; and &lt;SID&gt; name a plugin's or script's functions, which Vim mode has none of</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;Plug&gt; 和 &lt;SID&gt; 指定插件或脚本的函数，而 Vim 模式没有这些函数</target>
+        <note>A problem of a vimrc line: a mapping to a plugin's or script's function.</note>
+      </trans-unit>
+      <trans-unit id="TopLevelZsZe">
+        <source>\zs and \ze only at the pattern's top level</source>
+        <target state="translated" state-qualifier="leveraged-mt">\zs 和 \ze 只能位于模式的顶层</target>
+        <note>Why a Vim pattern can't be searched for: \zs or \ze inside a group.</note>
+      </trans-unit>
+      <trans-unit id="PercentAtoms">
+        <source>Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here</source>
+        <target state="translated" state-qualifier="leveraged-mt">除 %( %^ %$ %d %x %u 外，Vim 的 % 原子在此处没有对应项</target>
+        <note>Why a Vim pattern can't be searched for: a % atom the editor's search has nothing like.</note>
+      </trans-unit>
+      <trans-unit id="CountUnclosed">
+        <source>a \'{' count never closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">未闭合的 \'{' 计数</target>
+        <note>Why a Vim pattern can't be searched for: a \{ count with no closing brace.</note>
+      </trans-unit>
+      <trans-unit id="BothBranches">
+        <source>Vim's \&amp; (both branches) has no counterpart here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 的 \&amp;（两个分支都须匹配）在此处没有对应项</target>
+        <note>Why a Vim pattern can't be searched for: \&amp;, which the editor's search has nothing like.</note>
+      </trans-unit>
+      <trans-unit id="Lookarounds">
+        <source>Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 的 \@ 环视在此处没有对应项；\zs 和 \ze 通常可以替代</target>
+        <note>Why a Vim pattern can't be searched for: a \@ lookaround.</note>
+      </trans-unit>
+      <trans-unit id="RowLineNumbers">
+        <source>Show line numbers</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示行号</target>
+        <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
+      </trans-unit>
+      <trans-unit id="RowSoftWrap">
+        <source>Soft-wrap these files</source>
+        <target state="translated" state-qualifier="leveraged-mt">对这些文件自动换行</target>
+        <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</note>
+      </trans-unit>
+      <trans-unit id="RowWhitespaces">
+        <source>Show whitespaces</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示空白</target>
+        <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</note>
+      </trans-unit>
+      <trans-unit id="CtrlRDoes">
+        <source>Redo</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做</target>
+        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</note>
+      </trans-unit>
+      <trans-unit id="CtrlVDoes">
+        <source>Visual block mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">可视块模式</target>
+        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
+      </trans-unit>
+      <trans-unit id="CtrlODoes">
+        <source>Back to the place before</source>
+        <target state="translated" state-qualifier="leveraged-mt">返回之前的位置</target>
+        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</note>
+      </trans-unit>
+      <trans-unit id="CtrlIDoes">
+        <source>On to the place after</source>
+        <target state="translated" state-qualifier="leveraged-mt">前进到之后的位置</target>
+        <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,577 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../WebWords.resx">
+    <body>
+      <trans-unit id="NodeNotFound">
+        <source>Node.js was not found on the PATH: install it, or name it in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 PATH 中找不到 Node.js：请安装它，或在 {place} 中指定它</target>
+        <note>Why the web languages' servers, ESLint and Prettier cannot run; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NodeNotFoundChosen">
+        <source>The folder runs on Node.js, as {chosen} says, and Node.js was not found on the PATH: install it, or name it in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">根据 {chosen}，该文件夹在 Node.js 上运行，但在 PATH 中找不到 Node.js：请安装它，或在 {place} 中指定它</target>
+        <note>Why the web languages' servers cannot run; {chosen} is what chose the runtime (its package.json), {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeNotFound">
+        <source>{runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 PATH 中找不到 {runtime}：请从 {site} 安装它，或在 {place} 中选择其他运行时</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {site} its web address, {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeNotFoundChosen">
+        <source>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">根据 {chosen}，该文件夹在 {runtime} 上运行，但在 PATH 中找不到 {runtime}：请从 {site} 安装它，或在 {place} 中选择其他运行时</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {site} its web address, {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeAt">
+        <source>there is no Node.js at {path}, which {place} names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 指定的 {path} 处没有 Node.js</target>
+        <note>Why the web languages' servers cannot run; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NoVersionSaid">
+        <source>{path} did not say its version as {runtime} does ({ended})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 未像 {runtime} 那样报告其版本（{ended}）</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Node.js, Bun or Deno, {ended} how it ended (exit code 1).</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeRun">
+        <source>{path} could not be run: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法运行 {path}：{why}</target>
+        <note>Why the web languages' servers cannot run; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="NeedsNode">
+        <source>{what} needs Node.js {wanted}, and {path} is {version}: update it, or name a later one in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} 需要 Node.js {wanted}，而 {path} 的版本是 {version}：请更新它，或在 {place} 中指定更高版本</target>
+        <note>Why a server, ESLint or a package's script cannot run; {what} is what needs it (the TypeScript language server), {wanted} the versions it needs (18.0.0 or later), {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="OrLater">
+        <source>{version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} 或更高版本</target>
+        <note>The versions of Node.js a package needs, from the least.</note>
+      </trans-unit>
+      <trans-unit id="TheLanguageServer">
+        <source>the {name} language server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 语言服务器</target>
+        <note>What needs a later Node.js; {name} is the language's (TypeScript).</note>
+      </trans-unit>
+      <trans-unit id="PackageWorkspace">
+        <source>{name}'s workspace</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的工作区</target>
+        <note>What needs a later Node.js: a package's workspace; {name} is its folder's name.</note>
+      </trans-unit>
+      <trans-unit id="Starting">
+        <source>starting…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在启动…</target>
+        <note>The status bar's few words of a web language's server while it starts.</note>
+      </trans-unit>
+      <trans-unit id="ServerStopped">
+        <source>language server stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">语言服务器已停止</target>
+        <note>The status bar's few words of a web language's server left stopped.</note>
+      </trans-unit>
+      <trans-unit id="OwnReading">
+        <source>Passenger's own reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 自行读取</target>
+        <note>The status bar's few words of GDScript while no Godot serves it: Passenger reads the scripts itself.</note>
+      </trans-unit>
+      <trans-unit id="Ready">
+        <source>{name} ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已就绪</target>
+        <note>The status bar's few words of a web language's server once it started; {name} is the language's (TypeScript).</note>
+      </trans-unit>
+      <trans-unit id="NoRuntime">
+        <source>no {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有 {runtime}</target>
+        <note>The status bar's few words where a web language's server has no runtime; {runtime} is Node.js, Bun or Deno.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeCouldNotRun">
+        <source>{runtime} could not run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{runtime} 无法运行</target>
+        <note>The status bar's few words where a web language's server's runtime could not run.</note>
+      </trans-unit>
+      <trans-unit id="NodeTooOld">
+        <source>Node.js too old</source>
+        <target state="translated" state-qualifier="leveraged-mt">Node.js 版本过旧</target>
+        <note>The status bar's few words where a web language's server needs a later Node.js.</note>
+      </trans-unit>
+      <trans-unit id="NotOnRuntime">
+        <source>not on {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">不支持 {runtime}</target>
+        <note>The status bar's few words where a web language's server cannot run on the runtime chosen (Bun).</note>
+      </trans-unit>
+      <trans-unit id="ServerMissing">
+        <source>language server missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">缺少语言服务器</target>
+        <note>The status bar's few words where a web language's server is missing from the app.</note>
+      </trans-unit>
+      <trans-unit id="ServerCouldNotStart">
+        <source>language server could not start</source>
+        <target state="translated" state-qualifier="leveraged-mt">语言服务器无法启动</target>
+        <note>The status bar's few words where a web language's server could not start.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStartBecause">
+        <source>its language server could not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">其语言服务器无法启动：{why}</target>
+        <note>Why a web file has its colours only, after its language (A TypeScript file has its colours only: …).</note>
+      </trans-unit>
+      <trans-unit id="ServerEnded">
+        <source>The {name} language server ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 语言服务器已结束</target>
+        <note>The status bar where a web language's server ended; {name} is the language's.</note>
+      </trans-unit>
+      <trans-unit id="EndedAsItStarted">
+        <source>The {name} language server ended as it started</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 语言服务器在启动时结束</target>
+        <note>The status bar where a web language's server ended as it started; {name} is the language's.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotResponding">
+        <source>{name} server not responding</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 服务器未响应</target>
+        <note>The status bar where a web language's server stopped answering; {name} is the language's.</note>
+      </trans-unit>
+      <trans-unit id="StoppedOften">
+        <source>its language server stopped {often}</source>
+        <target state="translated" state-qualifier="leveraged-mt">其语言服务器频繁停止（{often}）</target>
+        <note>Why a web file has its colours only; {often} is how often (4 times in 5 minutes).</note>
+      </trans-unit>
+      <trans-unit id="ToolStoppedOften">
+        <source>it stopped {often}</source>
+        <target state="translated" state-qualifier="leveraged-mt">它频繁停止（{often}）</target>
+        <note>Why a linter's or formatter's server was left stopped; {often} is how often (4 times in 5 minutes).</note>
+      </trans-unit>
+      <trans-unit id="RunningInstall">
+        <source>Running {install} in {folder}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在 {folder} 中运行 {install}…</target>
+        <note>The status bar and a file's banner while a package manager installs a folder's packages; {install} is the command (npm install).</note>
+      </trans-unit>
+      <trans-unit id="InstallUnreadManifest">
+        <source>{install} cannot run: {manifest} does not read as a package.json</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法运行 {install}：{manifest} 无法作为 package.json 读取</target>
+        <note>The status bar where a package manager's install cannot run; {install} is the command, {manifest} the file.</note>
+      </trans-unit>
+      <trans-unit id="InstallCannotRun">
+        <source>{install} cannot run: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法运行 {install}：{why}</target>
+        <note>The status bar where a package manager's install cannot run; {install} is the command.</note>
+      </trans-unit>
+      <trans-unit id="InstallFinished">
+        <source>{install} finished in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{install} 已在 {folder} 中完成</target>
+        <note>The status bar once a package manager's install finished; {install} is the command.</note>
+      </trans-unit>
+      <trans-unit id="InstallFailed">
+        <source>{install} failed in {folder} ({ended}): {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{install} 在 {folder} 中失败（{ended}）：{said}</target>
+        <note>The status bar where a package manager's install failed; {install} is the command, {ended} how it ended (exit code 1), {said} its first error.</note>
+      </trans-unit>
+      <trans-unit id="LogHasIt">
+        <source>the IDE's log has what it said</source>
+        <target state="translated" state-qualifier="leveraged-mt">IDE 的日志中有其输出</target>
+        <note>In place of what a failed program said, where it said no error.</note>
+      </trans-unit>
+      <trans-unit id="InstallCouldNotRun">
+        <source>{install} could not run in {folder}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在 {folder} 中运行 {install}：{why}</target>
+        <note>The status bar where a package manager's install could not start; {install} is the command, {why} the system's message.</note>
+      </trans-unit>
+      <trans-unit id="StartingAgain">
+        <source>Starting the {name} language server again</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在重新启动 {name} 语言服务器</target>
+        <note>The status bar as a person starts a server left stopped again; {name} is the language's or tool's.</note>
+      </trans-unit>
+      <trans-unit id="ColoursOnly">
+        <source>{language} has its colours only: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{language} 仅有语法着色：{problem}。</target>
+        <note>A web file's banner where its server cannot run; {language} is the file's language (TypeScript), {problem} why.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileColoursOnly">
+        <source>A Dockerfile has its colours only: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dockerfile 仅有语法着色：{problem}。</target>
+        <note>A Dockerfile's banner where its server cannot run; {problem} is why.</note>
+      </trans-unit>
+      <trans-unit id="StartItAgain">
+        <source>Start it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新启动</target>
+        <note>A web file's banner's link starting its server, left stopped, again.</note>
+      </trans-unit>
+      <trans-unit id="ToolNotInstalled">
+        <source>{tool} is not installed: {manifest} lists {package}, which is not in {holder}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} 未安装：{manifest} 列出了 {package}，但它不在 {holder} 中。</target>
+        <note>A web file's banner where a tool its package.json lists is not installed; {tool} is ESLint or Prettier, {package} its package, {holder} node_modules or .pnp.cjs.</note>
+      </trans-unit>
+      <trans-unit id="ToolsNotInstalled">
+        <source>{tools} are not installed: {manifest} lists {packages}, which are not in {holder}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tools} 未安装：{manifest} 列出了 {packages}，但它们不在 {holder} 中。</target>
+        <note>A web file's banner where tools its package.json lists are not installed; {tools} and {packages} are lists, {holder} node_modules or .pnp.cjs.</note>
+      </trans-unit>
+      <trans-unit id="RunInstall">
+        <source>Run ''{install}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行“{install}”</target>
+        <note>A web file's banner's link running the package manager's install; {install} is the command (npm install).</note>
+      </trans-unit>
+      <trans-unit id="TypeScriptCarried">
+        <source>TypeScript {version} (Passenger''s)</source>
+        <target state="translated" state-qualifier="leveraged-mt">TypeScript {version}（Passenger 自带）</target>
+        <note>The status bar's words of a TypeScript file's server running the TypeScript Passenger carries; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="NeedsServer">
+        <source>{what} needs the {server} language server: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{what}”需要 {server} 语言服务器：{why}</target>
+        <note>The status bar where a command asks a web file's server before it can answer; {what} is the command, {server} the language's name.</note>
+      </trans-unit>
+      <trans-unit id="ServerIsState">
+        <source>it is {state}</source>
+        <target state="translated" state-qualifier="leveraged-mt">它的状态是“{state}”</target>
+        <note>Why a web file's server cannot answer yet: its state (starting…).</note>
+      </trans-unit>
+      <trans-unit id="ServerNotStarted">
+        <source>it has not started</source>
+        <target state="translated" state-qualifier="leveraged-mt">它尚未启动</target>
+        <note>Why a web file's server cannot answer yet.</note>
+      </trans-unit>
+      <trans-unit id="NeedsAnyServer">
+        <source>{what} needs a language server, and none reads {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{what}”需要语言服务器，但没有服务器读取 {file}</target>
+        <note>The status bar where a command asks a server of a file none reads; {what} is the command.</note>
+      </trans-unit>
+      <trans-unit id="ServerMissingFromApp">
+        <source>its language server is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用文件夹中缺少其语言服务器（{path}）</target>
+        <note>Why a web language's server cannot run: this build lacks it.</note>
+      </trans-unit>
+      <trans-unit id="PartMissingFromApp">
+        <source>Passenger's part of its language server is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用文件夹中缺少其语言服务器的 Passenger 组件（{path}）</target>
+        <note>Why a web language's server cannot run: this build lacks Passenger's preload for it.</note>
+      </trans-unit>
+      <trans-unit id="YamlNeedsHooks">
+        <source>Passenger's part of the YAML language server needs Node.js's module.registerHooks, which Bun lacks: choose Node.js or Deno in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">YAML 语言服务器的 Passenger 组件需要 Node.js 的 module.registerHooks，而 Bun 没有该函数：请在 {place} 中选择 Node.js 或 Deno</target>
+        <note>Why the YAML server cannot run on Bun; module.registerHooks is Node.js's function, {place} a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="EslintCannotCheck">
+        <source>ESLint cannot check {file}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint 无法检查 {file}：{why}</target>
+        <note>The status bar where ESLint cannot check a file.</note>
+      </trans-unit>
+      <trans-unit id="EslintServerMissing">
+        <source>the ESLint language server is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用文件夹中缺少 ESLint 语言服务器（{path}）</target>
+        <note>Why ESLint cannot run: this build lacks its server.</note>
+      </trans-unit>
+      <trans-unit id="NoToolCommand">
+        <source>{package} in {folder} has no {command} command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中的 {package} 没有 {command} 命令</target>
+        <note>Why a linter or formatter cannot run; {package} is its package, {command} the command it was to run.</note>
+      </trans-unit>
+      <trans-unit id="ToolCannotRun">
+        <source>{tool} cannot run: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法运行 {tool}：{why}</target>
+        <note>The status bar where a linter or formatter cannot run; {tool} is its name.</note>
+      </trans-unit>
+      <trans-unit id="EslintNoConfig">
+        <source>ESLint: no configuration found for {file}, so it is not checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint：未找到 {file} 的配置，因此不检查它</target>
+        <note>The status bar where ESLint finds no configuration for a file.</note>
+      </trans-unit>
+      <trans-unit id="EslintNotLoaded">
+        <source>ESLint: the eslint package could not be loaded for {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint：无法为 {file} 加载 eslint 包</target>
+        <note>The status bar where ESLint's package could not be loaded.</note>
+      </trans-unit>
+      <trans-unit id="TheFile">
+        <source>the file</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件</target>
+        <note>In place of a file's name where none is known (ESLint: no configuration found for the file).</note>
+      </trans-unit>
+      <trans-unit id="ScriptsNeedNode">
+        <source>{package}''s scripts run on Node.js, and {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} 的脚本在 Node.js 上运行，但{why}</target>
+        <note>Why a package's script cannot run; {why} is why there is no Node.js to use.</note>
+      </trans-unit>
+      <trans-unit id="InstallNeedsNode">
+        <source>{manager} install needs Node.js: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{manager} install 需要 Node.js：{why}</target>
+        <note>Why a package manager's install cannot run; {manager} is npm, pnpm or Yarn.</note>
+      </trans-unit>
+      <trans-unit id="ManagerMissing">
+        <source>{package} runs its scripts with {manager} ({source}), and {manager} was not found beside Node.js or on the PATH: {how}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} 使用 {manager}（{source}）运行其脚本，但在 Node.js 旁边和 PATH 中都找不到 {manager}：{how}</target>
+        <note>Why a package's script cannot run; {manager} is npm, pnpm, Yarn or Bun, {source} what chose it (its lockfile), {how} how to get it.</note>
+      </trans-unit>
+      <trans-unit id="NpmHow">
+        <source>it comes with Node.js: install Node.js again from https://nodejs.org</source>
+        <target state="translated" state-qualifier="leveraged-mt">它随 Node.js 一起提供：请从 https://nodejs.org 重新安装 Node.js</target>
+        <note>How to get npm, after why it cannot run.</note>
+      </trans-unit>
+      <trans-unit id="PnpmHow">
+        <source>corepack enable pnpm puts it there with Node.js, or see https://pnpm.io/installation</source>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable pnpm 会将其与 Node.js 放在一起，或参阅 https://pnpm.io/installation</target>
+        <note>How to get pnpm, after why it cannot run; corepack enable pnpm is a command.</note>
+      </trans-unit>
+      <trans-unit id="YarnHow">
+        <source>corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install</source>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable yarn 会将其与 Node.js 放在一起，或参阅 https://yarnpkg.com/getting-started/install</target>
+        <note>How to get Yarn, after why it cannot run; corepack enable yarn is a command.</note>
+      </trans-unit>
+      <trans-unit id="BunHow">
+        <source>see https://bun.sh</source>
+        <target state="translated" state-qualifier="leveraged-mt">请参阅 https://bun.sh</target>
+        <note>How to get Bun, after why it cannot run.</note>
+      </trans-unit>
+      <trans-unit id="PrettierDisabled">
+        <source>Prettier is disabled in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier 已在 {place} 中禁用</target>
+        <note>Why Prettier did not format a file; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="NoPrettierPackage">
+        <source>no prettier package was found for {file}: install it (npm install), or name one in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未找到适用于 {file} 的 prettier 包：请安装它（npm install），或在 {place} 中指定一个</target>
+        <note>Why Prettier did not format a file; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="PrettierRunnerMissing">
+        <source>Passenger's Prettier runner is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用文件夹中缺少 Passenger 的 Prettier 运行程序（{path}）</target>
+        <note>Why Prettier did not format a file: this build lacks Passenger's runner.</note>
+      </trans-unit>
+      <trans-unit id="FolderClosed">
+        <source>the folder was closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件夹已关闭</target>
+        <note>Why Prettier did not format a file.</note>
+      </trans-unit>
+      <trans-unit id="PrettierCouldNotStart">
+        <source>Prettier's runner could not start on {path}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier 运行程序无法在 {path} 上启动：{why}</target>
+        <note>Why Prettier did not format a file; {path} is the runtime's, {why} the system's message.</note>
+      </trans-unit>
+      <trans-unit id="PrettierNoAnswerIn">
+        <source>Prettier did not answer in {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier 未在 {limit} 内应答</target>
+        <note>Why Prettier did not format a file; {limit} is a while (30 seconds).</note>
+      </trans-unit>
+      <trans-unit id="PrettierRunnerEnded">
+        <source>Prettier's runner ended: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier 运行程序已结束：{why}</target>
+        <note>Why Prettier did not format a file.</note>
+      </trans-unit>
+      <trans-unit id="PrettierEndedUnanswered">
+        <source>Prettier's runner ended before it answered; the IDE's log has what it said</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier 运行程序在应答前已结束；IDE 的日志中有其输出</target>
+        <note>Why Prettier did not format a file.</note>
+      </trans-unit>
+      <trans-unit id="PrettierWroteOther">
+        <source>Prettier's runner wrote what is not its answer for {file}, so it was ended: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prettier 运行程序为 {file} 写出了非应答内容，因此已将其结束：{said}</target>
+        <note>Why Prettier did not format a file; {said} is what the runner wrote.</note>
+      </trans-unit>
+      <trans-unit id="NotSchemaUrl">
+        <source>''{uri}'' is not a schema''s URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{uri}”不是架构的 URL</target>
+        <note>What the JSON or YAML server shows where a file names a schema by what is no URL.</note>
+      </trans-unit>
+      <trans-unit id="OwnDisksOnly">
+        <source>Passenger reads a schema's file only from this machine's own disks, never another machine's or a share's ({uri})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 仅从本机磁盘读取架构文件，绝不从其他计算机或共享位置读取（{uri}）</target>
+        <note>What the JSON or YAML server shows where a file names a schema on a share.</note>
+      </trans-unit>
+      <trans-unit id="HttpOnly">
+        <source>Passenger reads schemas from http and https URLs, not {uri}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 从 http 和 https URL 读取架构，而不是从 {uri} 读取</target>
+        <note>What the JSON or YAML server shows where a file names a schema by another kind of URL.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>{uri} is not downloaded: {place} does not allow it</source>
+        <target state="translated" state-qualifier="leveraged-mt">未下载 {uri}：{place} 不允许</target>
+        <note>What the JSON or YAML server, or a page's stylesheet, shows where Settings keep Passenger from the web; {place} is a place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeDownloaded">
+        <source>{uri} could not be downloaded: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法下载 {uri}：{why}</target>
+        <note>What the JSON or YAML server, or a page's stylesheet, shows where a download failed; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeRead">
+        <source>{path} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {path}：{why}</target>
+        <note>Why a file could not be read; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="HttpStylesheetsOnly">
+        <source>Passenger reads stylesheets from http and https addresses, not {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 从 http 和 https 地址读取样式表，而不是从 {address} 读取</target>
+        <note>Why a page's stylesheet was not read; {address} is its address.</note>
+      </trans-unit>
+      <trans-unit id="CopyUnread">
+        <source>{address}''s copy could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {address} 的副本：{why}</target>
+        <note>Why a page's stylesheet was not read: the copy Passenger kept of it could not be read; {why} is the system's message.</note>
+      </trans-unit>
+      <trans-unit id="BytesNotIntegrity">
+        <source>{address} is not used: its bytes are not what its link''s integrity says</source>
+        <target state="translated" state-qualifier="leveraged-mt">未使用 {address}：其字节与链接的 integrity 所示不符</target>
+        <note>Why a page's stylesheet was not read: its bytes do not match the link's integrity attribute.</note>
+      </trans-unit>
+      <trans-unit id="NoClassDefined">
+        <source>No stylesheet the page links defines the class {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">页面链接的样式表均未定义类 {name}</target>
+        <note>A finding in a page's markup: a class no stylesheet it links defines.</note>
+      </trans-unit>
+      <trans-unit id="MadeByExpression">
+        <source>{href} is made by an expression, so which stylesheet it names is known only as the app runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{href} 由表达式生成，因此只有在应用运行时才能知道它指向哪个样式表</target>
+        <note>Why a page's stylesheet was not read; {href} is the link's address as written.</note>
+      </trans-unit>
+      <trans-unit id="ImportsDeep">
+        <source>{href} is not read: @imports are followed {depth, number} deep</source>
+        <target state="translated" state-qualifier="leveraged-mt">{href} 未读取：@imports 最多跟踪 {depth, number} 层</target>
+        <note>Why a stylesheet was not read; @imports is CSS's word, {depth} how many levels are followed.</note>
+      </trans-unit>
+      <trans-unit id="AddressUnread">
+        <source>{address} could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {address}</target>
+        <note>Why a page's stylesheet was not read.</note>
+      </trans-unit>
+      <trans-unit id="NotServed">
+        <source>{href} is not among the files the app serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">{href} 不在应用提供的文件中</target>
+        <note>Why a page's stylesheet was not read; {href} is the link's address.</note>
+      </trans-unit>
+      <trans-unit id="VariableInEnv">
+        <source>{name} in .env</source>
+        <target state="translated" state-qualifier="leveraged-mt">.env 中的 {name}</target>
+        <note>A place Go to Declaration offers for a Compose variable: where the .env file sets it; {name} is the variable's name.</note>
+      </trans-unit>
+      <trans-unit id="TheVariable">
+        <source>The variable {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">变量 {name}</target>
+        <note>What Go to Declaration found for a Compose variable.</note>
+      </trans-unit>
+      <trans-unit id="NotSetForCompose">
+        <source>{name} is not set for Compose: {file} sets it in the {service} service''s container, while Compose fills in the file''s own variables from the .env beside it and the environment it runs in</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 未为 Compose 设置：{file} 在 {service} 服务的容器中设置它，而 Compose 从文件旁边的 .env 及其运行环境中填充文件自身的变量</target>
+        <note>Why Go to Declaration found no Compose variable: an env_file sets it for a container only; {file} is that file, {service} the service's name.</note>
+      </trans-unit>
+      <trans-unit id="NotSetInEnv">
+        <source>{name} is not set in the .env beside the file: Compose takes it from the environment it runs in</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 未在文件旁边的 .env 中设置：Compose 从其运行环境中获取它</target>
+        <note>Why Go to Declaration found no Compose variable.</note>
+      </trans-unit>
+      <trans-unit id="NotThereNo">
+        <source>{path} is not there: there is no {full}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 不存在：没有 {full}</target>
+        <note>Why Go to Declaration found no file a Compose file names; {path} is as written, {full} its full path.</note>
+      </trans-unit>
+      <trans-unit id="TheService">
+        <source>The service {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">服务 {name}</target>
+        <note>What Go to Declaration found in a Compose file.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceHere">
+        <source>There is no service {name} in this file</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件中没有服务 {name}</target>
+        <note>Why Go to Declaration found no Compose service.</note>
+      </trans-unit>
+      <trans-unit id="TheDeclared">
+        <source>The {what} {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} {name}</target>
+        <note>What Go to Declaration found in a Compose file; {what} is the kind of declaration, as Compose names it (network, volume, config, secret).</note>
+      </trans-unit>
+      <trans-unit id="NotDeclaredUnder">
+        <source>The {what} {name} is not declared under the file''s {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} {name} 未在文件的 {kind} 下声明</target>
+        <note>Why Go to Declaration found no Compose declaration; {what} is its kind (network), {kind} the file's section (networks).</note>
+      </trans-unit>
+      <trans-unit id="ServiceInFile">
+        <source>The service {service} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中的服务 {service}</target>
+        <note>A place Go to Declaration offers: a Compose service in another file.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceIn">
+        <source>There is no service {service} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中没有服务 {service}</target>
+        <note>Why Go to Declaration found no Compose service in the file extends names.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileInline">
+        <source>The build''s Dockerfile is written inline, in this file</source>
+        <target state="translated" state-qualifier="leveraged-mt">该生成的 Dockerfile 以内联方式写在此文件中</target>
+        <note>Why Go to Declaration of a Compose build found no Dockerfile.</note>
+      </trans-unit>
+      <trans-unit id="ContextRepository">
+        <source>The build''s context is a repository ({context}), not a folder here</source>
+        <target state="translated" state-qualifier="leveraged-mt">该生成的上下文是存储库（{context}），而不是此处的文件夹</target>
+        <note>Why Go to Declaration of a Compose build found no Dockerfile; {context} is the address written.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileNotThere">
+        <source>The build''s Dockerfile is not there: there is no {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">该生成的 Dockerfile 不存在：没有 {path}</target>
+        <note>Why Go to Declaration of a Compose build found no Dockerfile.</note>
+      </trans-unit>
+      <trans-unit id="TheBuildsDockerfile">
+        <source>The build''s Dockerfile</source>
+        <target state="translated" state-qualifier="leveraged-mt">该生成的 Dockerfile</target>
+        <note>What Go to Declaration of a Compose build found.</note>
+      </trans-unit>
+      <trans-unit id="RegistryByVariable">
+        <source>{image} names its registry through a variable, so it has no page to go to</source>
+        <target state="translated" state-qualifier="leveraged-mt">{image} 通过变量指定其注册表，因此没有可转到的页面</target>
+        <note>Why Go to Declaration of a Compose image opens no page.</note>
+      </trans-unit>
+      <trans-unit id="TheImage">
+        <source>The image {image}</source>
+        <target state="translated" state-qualifier="leveraged-mt">镜像 {image}</target>
+        <note>What Go to Declaration of a Compose image found: its page.</note>
+      </trans-unit>
+      <trans-unit id="NameNotEmpty">
+        <source>A {kind}'s name is not empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} 的名称不为空</target>
+        <note>Why a Compose name cannot be renamed to an empty one; {kind} is what it names, as Compose says it (service, network).</note>
+      </trans-unit>
+      <trans-unit id="NameCharacters">
+        <source>A {kind}'s name has only letters, digits, dots, dashes and underscores</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} 的名称只包含字母、数字、点、连字符和下划线</target>
+        <note>Why a Compose name cannot be renamed to the one typed; {kind} is what it names (service).</note>
+      </trans-unit>
+      <trans-unit id="NamedAlready">
+        <source>{file} has a {kind} named {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中已有名为 {name} 的 {kind}</target>
+        <note>Why a Compose name cannot be renamed to the one typed: a file declares one of that name.</note>
+      </trans-unit>
+      <trans-unit id="ToolTitled">
+        <source>{tool}: {title}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}：{title}</target>
+        <note>A linter's fix in the code actions list: its tool's name, then the fix as the tool titles it.</note>
+      </trans-unit>
+      <trans-unit id="ToolFixFile">
+        <source>{tool}: Fix current file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}：修复当前文件</target>
+        <note>A linter's fix in the code actions list fixing all it can in the file; {tool} is ESLint, Oxlint or Biome.</note>
+      </trans-unit>
+      <trans-unit id="EslintFixRule">
+        <source>ESLint: Fix ''{rule}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint：修复“{rule}”</target>
+        <note>ESLint's fix of one problem in the code actions list; {rule} is the rule's name.</note>
+      </trans-unit>
+      <trans-unit id="EslintSuppressLine">
+        <source>ESLint: Suppress ''{rule}'' for current line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint：在当前行中禁用“{rule}”</target>
+        <note>ESLint's fix in the code actions list turning a rule off for a line.</note>
+      </trans-unit>
+      <trans-unit id="EslintSuppressFile">
+        <source>ESLint: Suppress ''{rule}'' for current file</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint：在当前文件中禁用“{rule}”</target>
+        <note>ESLint's fix in the code actions list turning a rule off for the file.</note>
+      </trans-unit>
+      <trans-unit id="EslintRuleDoc">
+        <source>ESLint: Show documentation for ''{rule}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint：显示“{rule}”的文档</target>
+        <note>ESLint's action in the code actions list opening a rule's page.</note>
+      </trans-unit>
+      <trans-unit id="EslintFixAll">
+        <source>ESLint: Fix all ''{rule}'' problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">ESLint：修复所有“{rule}”问题</target>
+        <note>ESLint's fix in the code actions list fixing every problem of a rule in the file.</note>
+      </trans-unit>
+      <trans-unit id="StyleIn">
+        <source>&lt;style&gt; in {page}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{page} 中的 &lt;style&gt;</target>
+        <note>Where a CSS class a completion offers is defined: the style element of a page ({page}, the file's name); &lt;style&gt; as written.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,807 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../MigrationsWords.resx">
+    <body>
+      <trans-unit id="Going">
+        <source>{stage}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
+        <note>A stage of the Migrations window's work under way, as its progress says it ({stage}, the stage's words).</note>
+      </trans-unit>
+      <trans-unit id="ListingStage">
+        <source>Listing migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在列出迁移</target>
+        <note>The stage of listing a context's migrations.</note>
+      </trans-unit>
+      <trans-unit id="AddingStage">
+        <source>Adding migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在添加迁移 {name}</target>
+        <note>The stage of adding a migration of that name.</note>
+      </trans-unit>
+      <trans-unit id="RemovingStage">
+        <source>Removing the last migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在移除最后一个迁移</target>
+        <note>The stage of removing a context's last migration.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingStage">
+        <source>{target, select, latest {Updating the database to the latest migration} none {Updating the database to before the first migration} other {Updating the database to {migration}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {正在将数据库更新到最新迁移} none {正在将数据库更新到第一个迁移之前} other {正在将数据库更新到 {migration}}}</target>
+        <note>The stage of updating the database: to the latest migration, to before the first (none), or to the migration named.</note>
+      </trans-unit>
+      <trans-unit id="ScriptingStage">
+        <source>Scripting migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在为迁移生成脚本</target>
+        <note>The stage of writing a SQL script of migrations.</note>
+      </trans-unit>
+      <trans-unit id="BundlingStage">
+        <source>Bundling migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在打包迁移</target>
+        <note>The stage of bundling migrations into a program that applies them.</note>
+      </trans-unit>
+      <trans-unit id="NoDbContext">
+        <source>{project} has no DbContext</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 没有 DbContext</target>
+        <note>A listing that found no EF Core context in the project.</note>
+      </trans-unit>
+      <trans-unit id="NoMigrations">
+        <source>{context} has no migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 没有迁移</target>
+        <note>A listing of a context with no migration.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsUnread">
+        <source>{context}: {count, plural, one {# migration} other {# migrations}}; the database could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context}：{count, plural, other {# 个迁移}}；无法读取数据库</target>
+        <note>A listing of a context's migrations whose database could not be read, so which are applied is not known.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsApplied">
+        <source>{context}: {count, plural, one {# migration} other {# migrations}}, all applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context}：{count, plural, other {# 个迁移，均已应用}}</target>
+        <note>A listing of a context's migrations, every one applied to the database.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsPending">
+        <source>{context}: {count, plural, one {# migration} other {# migrations}}, {pending, number} pending</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context}：{count, plural, other {# 个迁移}}，{pending, number} 个待定</target>
+        <note>A listing of a context's migrations, and how many the database lacks.</note>
+      </trans-unit>
+      <trans-unit id="Added">
+        <source>Added migration {name} to {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已将迁移 {name} 添加到 {context}</target>
+        <note>A migration added to a context.</note>
+      </trans-unit>
+      <trans-unit id="AddedIn">
+        <source>Added migration {name} to {context}, in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已将迁移 {name} 添加到 {context}，位于 {folder}</target>
+        <note>A migration added to a context, and the project's folder its files are in.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCancelled">
+        <source>Remove cancelled</source>
+        <target state="translated" state-qualifier="leveraged-mt">已取消移除</target>
+        <note>The person cancelled Remove Last Migration's question.</note>
+      </trans-unit>
+      <trans-unit id="Removed">
+        <source>Removed the last migration of {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已移除 {context} 的最后一个迁移</target>
+        <note>A context's last migration removed.</note>
+      </trans-unit>
+      <trans-unit id="UpdateCancelled">
+        <source>Update cancelled</source>
+        <target state="translated" state-qualifier="leveraged-mt">已取消更新</target>
+        <note>The person cancelled the question about rolling migrations back.</note>
+      </trans-unit>
+      <trans-unit id="Updated">
+        <source>{target, select, latest {Updated the database of {context} to the latest migration} none {Updated the database of {context} to before the first migration} other {Updated the database of {context} to {migration}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {已将 {context} 的数据库更新到最新迁移} none {已将 {context} 的数据库更新到第一个迁移之前} other {已将 {context} 的数据库更新到 {migration}}}</target>
+        <note>The database updated: to the latest migration, to before the first (none), or to the migration named.</note>
+      </trans-unit>
+      <trans-unit id="Scripted">
+        <source>{idempotent, select, yes {Scripted the migrations of {context}, idempotent, into {file}} other {Scripted the migrations of {context} into {file}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{idempotent, select, yes {已将 {context} 的迁移生成为幂等脚本 {file}} other {已将 {context} 的迁移生成为脚本 {file}}}</target>
+        <note>A SQL script of a context's migrations written into a file, idempotent (yes) or not.</note>
+      </trans-unit>
+      <trans-unit id="Bundled">
+        <source>Bundled the migrations of {context} into {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {context} 的迁移打包到 {file}</target>
+        <note>A program applying a context's migrations made at that path.</note>
+      </trans-unit>
+      <trans-unit id="ReadingContexts">
+        <source>Reading the projects' contexts…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取项目的上下文…</target>
+        <note>The stage of reading which contexts the projects declare.</note>
+      </trans-unit>
+      <trans-unit id="NoEfCoreIn">
+        <source>{project} does not use EF Core: choose the startup project that runs the context</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 未使用 EF Core：请选择运行该上下文的启动项目</target>
+        <note>The chosen startup project's restore names no EF Core.</note>
+      </trans-unit>
+      <trans-unit id="FixFirst">
+        <source>{gap}: {fix} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{gap}：请先执行“{fix}”</target>
+        <note>What keeps dotnet ef from working ({gap}), and its fix's title, to run first.</note>
+      </trans-unit>
+      <trans-unit id="Stopped">
+        <source>Stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">已停止</target>
+        <note>A command stopped before it was done.</note>
+      </trans-unit>
+      <trans-unit id="NoEfTool">
+        <source>dotnet ef is not installed here: {fix} first</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处未安装 dotnet ef：请先执行“{fix}”</target>
+        <note>dotnet ef is not found for the startup project's folder, and the fix's title to run first.</note>
+      </trans-unit>
+      <trans-unit id="FindingDatabase">
+        <source>Finding {context}'s database…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找 {context} 的数据库…</target>
+        <note>The stage of finding the database a context's migrations go to.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsUse">
+        <source>{context}'s migrations use {connection}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的迁移使用 {connection}</target>
+        <note>The connection a context's migrations go to, found.</note>
+      </trans-unit>
+      <trans-unit id="BuildStartupFirst">
+        <source>Build the startup project first: its restore says which EF Core it has</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先生成启动项目：其还原会说明它使用哪个 EF Core</target>
+        <note>A fix asked for before the startup project was ever restored.</note>
+      </trans-unit>
+      <trans-unit id="FixCancelled">
+        <source>Fix cancelled</source>
+        <target state="translated" state-qualifier="leveraged-mt">已取消修复</target>
+        <note>The person cancelled a fix's question.</note>
+      </trans-unit>
+      <trans-unit id="FixDone">
+        <source>{fix}: done</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fix}：已完成</target>
+        <note>A fix of what kept dotnet ef from working, done ({fix}, its title).</note>
+      </trans-unit>
+      <trans-unit id="ToolEnded">
+        <source>dotnet {verb} {noun} ended with {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet {verb} {noun} 以 {code} 结束</target>
+        <note>A dotnet tool command (dotnet tool install, update or restore) that failed saying nothing, and its exit code said.</note>
+      </trans-unit>
+      <trans-unit id="ReadingVersions">
+        <source>Reading which versions of {package} and EF Core fit…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {package} 和 EF Core 的哪些版本相互兼容…</target>
+        <note>The stage of reading the package feeds for the versions of a provider and EF Core that fit together.</note>
+      </trans-unit>
+      <trans-unit id="FeedsUnread">
+        <source>The feeds could not say which versions fit: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">源无法提供哪些版本兼容：{problem}</target>
+        <note>The package feeds did not answer which versions fit.</note>
+      </trans-unit>
+      <trans-unit id="NoFittingVersion">
+        <source>No version of {package} in the feeds supports EF Core {version}, and none of EF Core it supports is there</source>
+        <target state="translated" state-qualifier="leveraged-mt">源中没有任何 {package} 版本支持 EF Core {version}，其支持的 EF Core 版本也都不在源中</target>
+        <note>No version of a provider package fits the EF Core version, nor any EF Core it supports.</note>
+      </trans-unit>
+      <trans-unit id="PartlyAligned">
+        <source>{failed}; {changed} changed already, which Undo takes back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}；{changed} 已更改，可通过“撤消”还原</target>
+        <note>A move of packages that failed partway ({failed}, what failed), and the projects it had changed already.</note>
+      </trans-unit>
+      <trans-unit id="FileThere">
+        <source>{file} is already there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已存在</target>
+        <note>A design-time factory's file, already in the project.</note>
+      </trans-unit>
+      <trans-unit id="FactoryAdded">
+        <source>Added {file}, which reads the connection string {connection}, as {told} names it, from the configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">已添加 {file}，它从配置中读取连接字符串 {connection}（由 {told} 命名）</target>
+        <note>A design-time factory added, reading the connection string the code names (told, where it is named).</note>
+      </trans-unit>
+      <trans-unit id="FactoryAddedUnnamed">
+        <source>Added {file}, which reads the connection string {connection}: nothing in {startup} names {context}'s connection, so give it in appsettings.json's ConnectionStrings or as ConnectionStrings__{connection}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已添加 {file}，它读取连接字符串 {connection}：{startup} 中没有任何内容命名 {context} 的连接，因此请在 appsettings.json 的 ConnectionStrings 中或以 ConnectionStrings__{connection} 提供它</target>
+        <note>A design-time factory added, reading a connection string of the context's name, which nothing in the startup project names.</note>
+      </trans-unit>
+      <trans-unit id="Building">
+        <source>Building {project}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在生成 {project}…</target>
+        <note>The stage of building the startup project before dotnet ef runs.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRun">
+        <source>Reading how {configuration} runs…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {configuration} 的运行方式…</target>
+        <note>The stage of reading the run configuration that runs the startup project.</note>
+      </trans-unit>
+      <trans-unit id="RunningEf">
+        <source>{stage}: dotnet ef {verb}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}：dotnet ef {verb}…</target>
+        <note>The stage of running dotnet ef for a command ({stage}, the command's own stage; {verb}, dotnet ef's verbs).</note>
+      </trans-unit>
+      <trans-unit id="FailedFix">
+        <source>{failed} ({fix} in the Migrations window)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}（“迁移”窗口中的“{fix}”）</target>
+        <note>A command that failed ({failed}, why) with the title of the fix the Migrations window offers.</note>
+      </trans-unit>
+      <trans-unit id="Unnamed">
+        <source>A migration needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">迁移需要名称</target>
+        <note>Add Migration given no name.</note>
+      </trans-unit>
+      <trans-unit id="NoClassName">
+        <source>{name} is no C# name: a migration is a class of that name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 不是 C# 名称：迁移是使用该名称的类</target>
+        <note>Add Migration given a name that is no C# class name.</note>
+      </trans-unit>
+      <trans-unit id="NotEfCore">
+        <source>{startup} does not use EF Core: choose the startup project that runs the context</source>
+        <target state="translated" state-qualifier="leveraged-mt">{startup} 未使用 EF Core：请选择运行该上下文的启动项目</target>
+        <note>A gap: the startup project chosen has no EF Core, so it cannot run the context.</note>
+      </trans-unit>
+      <trans-unit id="ChooseStartupFix">
+        <source>Choose Startup Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择启动项目</target>
+        <note>A fix's button: opens the Migrations window's startup project chooser.</note>
+      </trans-unit>
+      <trans-unit id="NoToolFor">
+        <source>dotnet ef is not installed here, and {startup} has EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处未安装 dotnet ef，而 {startup} 使用 EF Core {runtime}</target>
+        <note>A gap: no dotnet ef tool for the folder, and the EF Core version the startup project restored.</note>
+      </trans-unit>
+      <trans-unit id="UpdateGlobalFix">
+        <source>Update the Global {tool} to {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将全局 {tool} 更新到 {runtime}</target>
+        <note>A fix's button: moves the person's global tool ({tool}, its package id) to the project's EF Core version.</note>
+      </trans-unit>
+      <trans-unit id="ToolUnmatched">
+        <source>{place, select, local {The local {tool} {version}} other {The global {tool} {version}}} does not match {startup}'s EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place, select, local {本地 {tool} {version}} other {全局 {tool} {version}}}与 {startup} 的 EF Core {runtime} 不匹配</target>
+        <note>A gap: the dotnet ef tool found, local to the folder or the person's global one, is of another version than the startup project's EF Core.</note>
+      </trans-unit>
+      <trans-unit id="LacksDesign">
+        <source>{startup} lacks {package}, which dotnet ef loads from the startup project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{startup} 缺少 {package}，而 dotnet ef 会从启动项目加载它</target>
+        <note>A gap: the startup project lacks EF Core's Design package ({package}, its id).</note>
+      </trans-unit>
+      <trans-unit id="DesignFix">
+        <source>Add {package} {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加 {package} {runtime}</target>
+        <note>A fix's button: adds the Design package at the project's EF Core version.</note>
+      </trans-unit>
+      <trans-unit id="ProviderBehind">
+        <source>{provider} {version} supports {range}; {startup} has EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {version} 支持 {range}；{startup} 使用 EF Core {runtime}</target>
+        <note>A gap: a database provider's package ({provider} {version}) supports other EF Core versions ({range}, as EF Core 9) than the startup project has.</note>
+      </trans-unit>
+      <trans-unit id="AlignFix">
+        <source>Bring {provider} and EF Core into Step</source>
+        <target state="translated" state-qualifier="leveraged-mt">使 {provider} 与 EF Core 保持一致</target>
+        <note>A fix's button: moves the provider's package or EF Core's packages so they fit each other.</note>
+      </trans-unit>
+      <trans-unit id="PinFix">
+        <source>Pin the Local {tool} to {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将本地 {tool} 固定到 {runtime}</target>
+        <note>A fix's button: installs the folder's local dotnet ef tool ({tool}, its package id) at the project's EF Core version.</note>
+      </trans-unit>
+      <trans-unit id="NoHostRegisters">
+        <source>no host in {startup} registers it, and it has no parameterless constructor or design-time factory</source>
+        <target state="translated" state-qualifier="leveraged-mt">{startup} 中没有宿主注册它，它也没有无参数构造函数或设计时工厂</target>
+        <note>Why dotnet ef cannot make a context, said after "dotnet ef cannot make X:".</note>
+      </trans-unit>
+      <trans-unit id="CannotMake">
+        <source>dotnet ef cannot make {context}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 无法创建 {context}：{why}</target>
+        <note>A gap: dotnet ef could not make the context, and why ({why}, these words or EF's own).</note>
+      </trans-unit>
+      <trans-unit id="FactoryFix">
+        <source>Add a Design-Time Factory for {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 {context} 添加设计时工厂</target>
+        <note>A fix's button: adds an IDesignTimeDbContextFactory for the context, from a template.</note>
+      </trans-unit>
+      <trans-unit id="SeveralContexts">
+        <source>The project has several contexts: choose one</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目有多个上下文：请选择一个</target>
+        <note>A gap: dotnet ef found more than one DbContext and was told none.</note>
+      </trans-unit>
+      <trans-unit id="ChooseContextFix">
+        <source>Choose Context</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择上下文</target>
+        <note>A fix's button: opens the Migrations window's context chooser.</note>
+      </trans-unit>
+      <trans-unit id="NoContextFound">
+        <source>dotnet ef finds no DbContext in the project or the startup project</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 在项目和启动项目中都找不到 DbContext</target>
+        <note>A gap: dotnet ef found no context.</note>
+      </trans-unit>
+      <trans-unit id="NoIdempotentScript">
+        <source>SQLite takes no idempotent script</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQLite 不接受幂等脚本</target>
+        <note>A gap: an idempotent script was asked of a SQLite database, which EF Core cannot write.</note>
+      </trans-unit>
+      <trans-unit id="ScriptPlainFix">
+        <source>Script Without Idempotence</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成非幂等脚本</target>
+        <note>A fix's button and a question's answer: writes the script again without idempotence.</note>
+      </trans-unit>
+      <trans-unit id="AppliedAlready">
+        <source>{migration} is applied to the database: update the database to the migration before it first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} 已应用到数据库：请先将数据库更新到它之前的迁移</target>
+        <note>A gap: removing a migration the database has applied.</note>
+      </trans-unit>
+      <trans-unit id="ToolsUnrestored">
+        <source>The folder's local tools are not restored</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件夹的本地工具尚未还原</target>
+        <note>A gap: the folder's tool manifest names tools not yet restored.</note>
+      </trans-unit>
+      <trans-unit id="RestoreToolsFix">
+        <source>Restore Local Tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">还原本地工具</target>
+        <note>A fix's button: runs dotnet tool restore.</note>
+      </trans-unit>
+      <trans-unit id="NoTool">
+        <source>dotnet ef is not installed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处未安装 dotnet ef</target>
+        <note>A gap: no dotnet ef tool for the folder.</note>
+      </trans-unit>
+      <trans-unit id="EfEnded">
+        <source>dotnet ef ended with {exit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 以 {exit} 结束</target>
+        <note>A command's failure where dotnet ef said nothing: how it ended ({exit}, as "exit code 1").</note>
+      </trans-unit>
+      <trans-unit id="ToolOlder">
+        <source>The {tool} {version} run is older than {startup}'s EF Core {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行的 {tool} {version} 早于 {startup} 的 EF Core {runtime}</target>
+        <note>A gap after a command: the dotnet ef tool that ran ({tool} {version}) is older than the project's EF Core.</note>
+      </trans-unit>
+      <trans-unit id="SupportsFrom">
+        <source>EF Core {version} and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">EF Core {version} 及更高版本</target>
+        <note>The EF Core versions a provider's package supports: that version or any later.</note>
+      </trans-unit>
+      <trans-unit id="SupportsOnly">
+        <source>EF Core {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">EF Core {version}</target>
+        <note>The EF Core version (or major version, as 9) a provider's package supports.</note>
+      </trans-unit>
+      <trans-unit id="SupportsRange">
+        <source>EF Core {from} to {to}</source>
+        <target state="translated" state-qualifier="leveraged-mt">EF Core {from} 到 {to}</target>
+        <note>The EF Core versions a provider's package supports, from one version to another.</note>
+      </trans-unit>
+      <trans-unit id="PackageMove">
+        <source>{move, select, downgrade {Downgrade {id} to {version} in {project}} other {Update {id} to {version} in {project}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{move, select, downgrade {将 {project} 中的 {id} 降级到 {version}} other {将 {project} 中的 {id} 更新到 {version}}}</target>
+        <note>An update of an EF Core package in a project, as one step of Undo: moving it to an older version (downgrade) or a newer one.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAnyway">
+        <source>Update Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍然更新</target>
+        <note>A question's answer: updates EF Core's packages and leaves the provider behind.</note>
+      </trans-unit>
+      <trans-unit id="UpdateSet">
+        <source>Update the Set to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将整套更新到 {version}</target>
+        <note>A question's answer: moves EF Core's packages, and the provider with them, to that version.</note>
+      </trans-unit>
+      <trans-unit id="UpdateTitle">
+        <source>Update {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新 {id}</target>
+        <note>The title of the question asked before an update of an EF Core package leaves a provider behind.</note>
+      </trans-unit>
+      <trans-unit id="LeavesBehind">
+        <source>{provider} {had} supports {range}; {id} {version} leaves it behind.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} 支持 {range}；{id} {version} 会使其落后。</target>
+        <note>The question's first sentence: the provider's version and the EF Core versions it supports ({range}), which the update asked ({id} {version}) leaves.</note>
+      </trans-unit>
+      <trans-unit id="OfferUp">
+        <source>{provider} {up} supports it: {together} moves EF Core's packages to {version} and {provider} to {up} together.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {up} 支持它：“{together}”会同时将 EF Core 的包更新到 {version}，将 {provider} 更新到 {up}。</target>
+        <note>The question's offer where a newer provider supports the EF Core asked; {together} is the answer's words (Update the Set to…).</note>
+      </trans-unit>
+      <trans-unit id="OfferNone">
+        <source>No version of {provider} in the feeds supports EF Core {version} yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">源中尚无支持 EF Core {version} 的 {provider} 版本。</target>
+        <note>The question's second sentence where no version of the provider supports the EF Core asked.</note>
+      </trans-unit>
+      <trans-unit id="OfferBack">
+        <source>No version of {provider} in the feeds supports EF Core {version} yet; {back} moves EF Core's packages to {newest}, the newest it supports.</source>
+        <target state="translated" state-qualifier="leveraged-mt">源中尚无支持 EF Core {version} 的 {provider} 版本；“{back}”会将 EF Core 的包更改为它支持的最新版本 {newest}。</target>
+        <note>The question's offer of EF Core's newest version the provider supports; {back} is the answer's words.</note>
+      </trans-unit>
+      <trans-unit id="OfferBackWith">
+        <source>No version of {provider} in the feeds supports EF Core {version} yet; {back} moves EF Core's packages to {newest}, the newest it supports, and {provider} to {fits}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">源中尚无支持 EF Core {version} 的 {provider} 版本；“{back}”会将 EF Core 的包更改为其支持的最新版本 {newest}，并将 {provider} 更改为 {fits}。</target>
+        <note>The question's offer of EF Core's newest version a newer provider ({fits}) supports; {back} is the answer's words.</note>
+      </trans-unit>
+      <trans-unit id="AnywayNote">
+        <source>{anyway} moves EF Core's packages to {version} and leaves {provider} as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{anyway}”会将 EF Core 的包更新到 {version}，并保持 {provider} 不变。</target>
+        <note>The question's last sentence: what the Update Anyway answer ({anyway}) does.</note>
+      </trans-unit>
+      <trans-unit id="Sentences">
+        <source>{first} {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first}{then}</target>
+        <note>Two sentences said one after the other, the first ending in its own full stop.</note>
+      </trans-unit>
+      <trans-unit id="MoveFailed">
+        <source>{name} failed: the NuGet window's log says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 失败：NuGet 窗口的日志说明了原因</target>
+        <note>An update of EF Core's packages ({name}, as Update X to Y in Z) failed.</note>
+      </trans-unit>
+      <trans-unit id="MoveDone">
+        <source>{name}: done</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}：已完成</target>
+        <note>An update of EF Core's packages ({name}) done.</note>
+      </trans-unit>
+      <trans-unit id="MovedWith">
+        <source>{name}: {packages} moved with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}：{packages} 随之更改</target>
+        <note>An update of EF Core's packages done, and the packages that moved with the one asked, each with its version.</note>
+      </trans-unit>
+      <trans-unit id="Lacking">
+        <source>{count, plural, one {{packages} has no {version} in the feeds, left as it was} other {{packages} have no {version} in the feeds, left as they were}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {源中没有 {packages} 的 {version}，保持原样}}</target>
+        <note>EF Core's packages the feeds have no such version of, left as they were ({count}, how many).</note>
+      </trans-unit>
+      <trans-unit id="BehindUp">
+        <source>{provider} {had} left behind, supporting {range}: {provider} {up} supports EF Core {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} 已落后，支持 {range}：{provider} {up} 支持 EF Core {version}</target>
+        <note>An update that left a provider behind, and the provider's newer version that supports the EF Core it moved to.</note>
+      </trans-unit>
+      <trans-unit id="BehindOlder">
+        <source>{provider} {had} left behind, supporting {range}: none of its versions in the feeds supports EF Core {version} yet; it supports EF Core {core}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} 已落后，支持 {range}：源中尚无其支持 EF Core {version} 的版本；它支持 EF Core {core}</target>
+        <note>An update that left a provider behind, none of whose versions supports the EF Core it moved to; the newest EF Core it does support.</note>
+      </trans-unit>
+      <trans-unit id="BehindOlderOther">
+        <source>{provider} {had} left behind, supporting {range}: none of its versions in the feeds supports EF Core {version} yet; {provider} {fits} supports EF Core {core}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} 已落后，支持 {range}：源中尚无其支持 EF Core {version} 的版本；{provider} {fits} 支持 EF Core {core}</target>
+        <note>An update that left a provider behind, none of whose versions supports the EF Core it moved to; the provider's version that supports EF Core's newest it can.</note>
+      </trans-unit>
+      <trans-unit id="BehindNone">
+        <source>{provider} {had} left behind, supporting {range}: none of its versions in the feeds supports EF Core {version} yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider} {had} 已落后，支持 {range}：源中尚无其支持 EF Core {version} 的版本</target>
+        <note>An update that left a provider behind, none of whose versions supports the EF Core it moved to.</note>
+      </trans-unit>
+      <trans-unit id="AlignUp">
+        <source>Update {id} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {id} 更新到 {version}</target>
+        <note>A provider's fix: its package moved to the version that supports the project's EF Core.</note>
+      </trans-unit>
+      <trans-unit id="AlignCore">
+        <source>Move EF Core to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 EF Core 更改为 {version}</target>
+        <note>A provider's fix: EF Core's packages moved to the newest version the provider supports.</note>
+      </trans-unit>
+      <trans-unit id="RemoveQuestion">
+        <source>Remove {name}? Its files are deleted and the model snapshot goes back to the migration before it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {name}？其文件将被删除，模型快照将回到它之前的迁移。</target>
+        <note>Remove Last Migration's question.</note>
+      </trans-unit>
+      <trans-unit id="RemoveUnreadQuestion">
+        <source>Remove {name}? Its files are deleted and the model snapshot goes back to the migration before it. The database could not be read, so whether it has the migration is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {name}？其文件将被删除，模型快照将回到它之前的迁移。无法读取数据库，因此不知道数据库是否包含该迁移。</target>
+        <note>Remove Last Migration's question where the database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="Remove">
+        <source>Remove</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除</target>
+        <note>Remove Last Migration's question's answer.</note>
+      </trans-unit>
+      <trans-unit id="RollBackTitle">
+        <source>{count, plural, one {Roll Back # Migration} other {Roll Back # Migrations}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {回滚 # 个迁移}}</target>
+        <note>The title of the question asked before an update rolls migrations back.</note>
+      </trans-unit>
+      <trans-unit id="RollBackQuestion">
+        <source>{target, select, none {Updating the database to before the first migration runs the Down method of {names} against it, which can lose the data they hold.} other {Updating the database to {migration} runs the Down method of {names} against it, which can lose the data they hold.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, none {将数据库更新到第一个迁移之前会对其运行 {names} 的 Down 方法，这可能会丢失它们保存的数据。} other {将数据库更新到 {migration} 会对其运行 {names} 的 Down 方法，这可能会丢失它们保存的数据。}}</target>
+        <note>The question asked before an update rolls migrations back ({names}, theirs): to before the first migration (none), or to the migration named.</note>
+      </trans-unit>
+      <trans-unit id="RollBack">
+        <source>Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">回滚</target>
+        <note>The rolling back question's answer.</note>
+      </trans-unit>
+      <trans-unit id="GoOn">
+        <source>Go On</source>
+        <target state="translated" state-qualifier="leveraged-mt">继续</target>
+        <note>The answer to a gap's question that leaves the gap and goes on with the command.</note>
+      </trans-unit>
+      <trans-unit id="Title">
+        <source>Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">迁移</target>
+        <note>The title of a question the Migrations window asks.</note>
+      </trans-unit>
+      <trans-unit id="GapQuestion">
+        <source>{reach, select, align {{gap}. Its fix reads the folder's package sources for the versions that fit, and downloads what the package cache lacks.} download {{gap}. Its fix downloads from the folder's package sources what the package cache lacks.} other {{gap}.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{reach, select, align {{gap}。其修复会读取文件夹的包源以查找兼容的版本，并下载包缓存中缺少的内容。} download {{gap}。其修复会从文件夹的包源下载包缓存中缺少的内容。} other {{gap}。}}</target>
+        <note>A gap asked about before a command, and what its fix reaches beyond the folder: the package sources (align, download) or nothing.</note>
+      </trans-unit>
+      <trans-unit id="RunConfigurationsNote">
+        <source>the run configuration's</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行配置的</target>
+        <note>Beside an environment's name in the chooser: the one the run configuration names.</note>
+      </trans-unit>
+      <trans-unit id="PassengersOwnNote">
+        <source>Passenger's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 自己的</target>
+        <note>Beside an environment's name in the chooser: the one Passenger's own environment names.</note>
+      </trans-unit>
+      <trans-unit id="DefaultNote">
+        <source>the default</source>
+        <target state="translated" state-qualifier="leveraged-mt">默认</target>
+        <note>Beside an environment's name in the chooser: ASP.NET Core's default, Development.</note>
+      </trans-unit>
+      <trans-unit id="UsedBy">
+        <source>used by {context}'s migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">由 {context} 的迁移使用</target>
+        <note>Where DB Deck, the databases' tool window, found a connection: the context's migrations use it.</note>
+      </trans-unit>
+      <trans-unit id="UsedThrough">
+        <source>used by {context}'s migrations: {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">由 {context} 的迁移使用：{where}</target>
+        <note>Where DB Deck, the databases' tool window, found a connection: the context's migrations use it, as a running compose project or AppHost gives it ({where}).</note>
+      </trans-unit>
+      <trans-unit id="NoEnvironmentName">
+        <source>"{name}" names no environment: an environment's name is letters and digits, with '.', '-' or '_' after the first</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”不是环境名称：环境名称由字母和数字组成，首字符之后可以使用 '.'、'-' 或 '_'</target>
+        <note>A name typed for the environment dotnet ef runs in that is no environment's.</note>
+      </trans-unit>
+      <trans-unit id="ProjectTip">
+        <source>The project whose contexts and migrations are listed</source>
+        <target state="translated" state-qualifier="leveraged-mt">列出其上下文和迁移的项目</target>
+        <note>The project chooser's tip.</note>
+      </trans-unit>
+      <trans-unit id="StartupTip">
+        <source>The project dotnet ef starts to make the context, as its run does</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 为创建上下文而启动的项目，与其运行方式相同</target>
+        <note>The startup project chooser's tip.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentTip">
+        <source>The environment dotnet ef runs the startup project in, whose appsettings.'{Environment}'.json its configuration reads: none chosen, the one its run configuration names. A name typed is taken too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 运行启动项目所用的环境，其配置会读取对应的 appsettings.'{Environment}'.json：未选择时使用运行配置指定的环境。也接受键入的名称。</target>
+        <note>The environment chooser's tip; {Environment}, quoted, stands as written, part of a file name.</note>
+      </trans-unit>
+      <trans-unit id="ContextTip">
+        <source>The context whose migrations are listed</source>
+        <target state="translated" state-qualifier="leveraged-mt">列出其迁移的上下文</target>
+        <note>The context chooser's tip.</note>
+      </trans-unit>
+      <trans-unit id="ProjectLabel">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目</target>
+        <note>The label before the project chooser.</note>
+      </trans-unit>
+      <trans-unit id="StartupLabel">
+        <source>Startup</source>
+        <target state="translated" state-qualifier="leveraged-mt">启动项目</target>
+        <note>The label before the startup project chooser.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentLabel">
+        <source>Environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">环境</target>
+        <note>The label before the environment chooser.</note>
+      </trans-unit>
+      <trans-unit id="ContextLabel">
+        <source>Context</source>
+        <target state="translated" state-qualifier="leveraged-mt">上下文</target>
+        <note>The label before the context chooser.</note>
+      </trans-unit>
+      <trans-unit id="CopyId">
+        <source>Copy Id</source>
+        <target state="translated" state-qualifier="leveraged-mt">复制 ID</target>
+        <note>A migration row's menu item: copies its id.</note>
+      </trans-unit>
+      <trans-unit id="Against">
+        <source>Against {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">针对 {database}</target>
+        <note>Where the last command reached the database, as a running compose project or AppHost gives it.</note>
+      </trans-unit>
+      <trans-unit id="ModelChanged">
+        <source>{context}'s model has changes no migration covers</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的模型有任何迁移都未涵盖的更改</target>
+        <note>A gap: the context's model changed since its last migration.</note>
+      </trans-unit>
+      <trans-unit id="RefreshToList">
+        <source>Refresh to list the migrations, as dotnet ef reads them and the database has them</source>
+        <target state="translated" state-qualifier="leveraged-mt">刷新以列出迁移（按 dotnet ef 读取的内容和数据库中的状态）</target>
+        <note>The Migrations window before its first listing.</note>
+      </trans-unit>
+      <trans-unit id="NoneYet">
+        <source>{context} has no migrations: Add Migration… makes its first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 没有迁移：“添加迁移…”会创建第一个</target>
+        <note>The Migrations window listing a context with no migration.</note>
+      </trans-unit>
+      <trans-unit id="Applied">
+        <source>Applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">已应用</target>
+        <note>A migration the database has.</note>
+      </trans-unit>
+      <trans-unit id="Pending">
+        <source>Pending</source>
+        <target state="translated" state-qualifier="leveraged-mt">待定</target>
+        <note>A migration the database lacks.</note>
+      </trans-unit>
+      <trans-unit id="NotRead">
+        <source>Not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">未读取</target>
+        <note>A migration whose database could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NoFolder">
+        <source>"{folder}" names no folder: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{folder}”不是文件夹：{problem}</target>
+        <note>A folder typed for a migration's files that is no path, and the system's words why.</note>
+      </trans-unit>
+      <trans-unit id="OutsideProject">
+        <source>{folder} is outside {project}: its migrations go in a folder of the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 位于 {project} 之外：其迁移应放在项目的文件夹中</target>
+        <note>A folder typed for a migration's files outside its project.</note>
+      </trans-unit>
+      <trans-unit id="AddTitle">
+        <source>Add Migration to {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将迁移添加到 {context}</target>
+        <note>Add Migration's question's title.</note>
+      </trans-unit>
+      <trans-unit id="NamePlaceholder">
+        <source>AddCustomerEmail</source>
+        <target state="translated" state-qualifier="leveraged-mt">AddCustomerEmail</target>
+        <note>An example of a migration's name, a C# class name, in the empty name field.</note>
+      </trans-unit>
+      <trans-unit id="Add">
+        <source>Add</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加</target>
+        <note>Add Migration's question's button.</note>
+      </trans-unit>
+      <trans-unit id="NameLabel">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">名称</target>
+        <note>The migration's name field.</note>
+      </trans-unit>
+      <trans-unit id="NameNote">
+        <source>A C# class's name, as the migration is one</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# 类的名称，因为迁移就是一个类</target>
+        <note>The note under the migration's name field.</note>
+      </trans-unit>
+      <trans-unit id="FolderLabel">
+        <source>Output folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">输出文件夹</target>
+        <note>The folder its files go in.</note>
+      </trans-unit>
+      <trans-unit id="Into">
+        <source>Into {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">放入 {folder}</target>
+        <note>Where the migration's files go: the project's folder typed.</note>
+      </trans-unit>
+      <trans-unit id="IntoLast">
+        <source>Empty: beside its last migration, in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">为空：放在最后一个迁移旁边，即 {folder}</target>
+        <note>Where the migration's files go with no folder typed: beside the context's last migration.</note>
+      </trans-unit>
+      <trans-unit id="IntoDefault">
+        <source>Empty: dotnet ef's default, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">为空：使用 dotnet ef 的默认值 {folder}</target>
+        <note>Where the migration's files go with no folder typed and no migration before it.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTitle">
+        <source>Script {context}'s Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 {context} 的迁移生成脚本</target>
+        <note>Script Migrations' question's title.</note>
+      </trans-unit>
+      <trans-unit id="EmptyDatabase">
+        <source>The empty database</source>
+        <target state="translated" state-qualifier="leveraged-mt">空数据库</target>
+        <note>The From list's first choice: the database with no migration applied.</note>
+      </trans-unit>
+      <trans-unit id="LatestMigration">
+        <source>The latest migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">最新迁移</target>
+        <note>The To list's last choice.</note>
+      </trans-unit>
+      <trans-unit id="IdempotentChoice">
+        <source>Idempotent: each step checks the history table first</source>
+        <target state="translated" state-qualifier="leveraged-mt">幂等：每一步都先检查历史记录表</target>
+        <note>Script Migrations' choice of an idempotent script.</note>
+      </trans-unit>
+      <trans-unit id="FromLabel">
+        <source>From</source>
+        <target state="translated" state-qualifier="leveraged-mt">从</target>
+        <note>The migration a script starts from.</note>
+      </trans-unit>
+      <trans-unit id="ToLabel">
+        <source>To</source>
+        <target state="translated" state-qualifier="leveraged-mt">到</target>
+        <note>The migration a script ends at.</note>
+      </trans-unit>
+      <trans-unit id="Script">
+        <source>Script</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成脚本</target>
+        <note>Script Migrations' question's button.</note>
+      </trans-unit>
+      <trans-unit id="NoMigrationChosen">
+        <source>No migration is chosen in the Migrations window</source>
+        <target state="translated" state-qualifier="leveraged-mt">“迁移”窗口中未选择任何迁移</target>
+        <note>Why Update Database to Chosen Migration cannot run.</note>
+      </trans-unit>
+      <trans-unit id="NothingToFix">
+        <source>The Migrations window shows nothing to fix</source>
+        <target state="translated" state-qualifier="leveraged-mt">“迁移”窗口中没有需要修复的内容</target>
+        <note>Why Fix What Migrations Lack cannot run.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseShown">
+        <source>{context}'s migrations use {connection}, DB Deck's connection {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的迁移使用 {connection}，即数据库甲板的连接 {name}</target>
+        <note>The context's database opened in DB Deck, the databases' tool window named as its title is: the connection its migrations use and DB Deck's name for it.</note>
+      </trans-unit>
+      <trans-unit id="ForModelChanges">
+        <source>for {context}'s model changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">针对 {context} 的模型更改</target>
+        <note>Add Migration…'s detail beside it among a context's fixes.</note>
+      </trans-unit>
+      <trans-unit id="AddTakesName">
+        <source>Add Migration takes its name: {action} with the name as input</source>
+        <target state="translated" state-qualifier="leveraged-mt">“添加迁移”需要名称：以名称作为输入运行 {action}</target>
+        <note>An agent's Add Migration fix refused: it is to run the action ({action}, its id) with the name as input.</note>
+      </trans-unit>
+      <trans-unit id="AddAsksName">
+        <source>Add Migration: a name for {context}'s migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加迁移：为 {context} 的迁移命名</target>
+        <note>Add Migration's fix asking the person for the migration's name.</note>
+      </trans-unit>
+      <trans-unit id="ScriptPlainTitle">
+        <source>Script Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">为迁移生成脚本</target>
+        <note>The title of the question asked when SQLite took no idempotent script.</note>
+      </trans-unit>
+      <trans-unit id="ScriptPlainQuestion">
+        <source>{gap}. Script them without idempotence?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{gap}。是否生成非幂等脚本？</target>
+        <note>The question asked when SQLite took no idempotent script ({gap}, why).</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentsOffered">
+        <source>Offered: {environments}; input one, or another name, to choose it</source>
+        <target state="translated" state-qualifier="leveraged-mt">可选：{environments}；输入其中一个或其他名称以选择它</target>
+        <note>An agent's answer listing the environments offered.</note>
+      </trans-unit>
+      <trans-unit id="RunsIn">
+        <source>dotnet ef runs {startup} in {environment}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 在 {environment} 中运行 {startup}</target>
+        <note>The environment chosen for dotnet ef's runs of the startup project.</note>
+      </trans-unit>
+      <trans-unit id="PinToolTo">
+        <source>Pin {tool} to {runtime}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {tool} 固定到 {runtime}</target>
+        <note>A change's name as Undo names it: the local EF Core tool pinned to a version; {tool} is its package id (dotnet-ef), {runtime} the version.</note>
+      </trans-unit>
+      <trans-unit id="AddPackageTo">
+        <source>Add {id} {version} to {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {id} {version} 添加到 {project}</target>
+        <note>A change's name as Undo names it: a package added to a project; {id} and {version} are the package's, {project} the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AddDesignTimeFactory">
+        <source>Add a Design-Time Factory for {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 {context} 添加设计时工厂</target>
+        <note>A change's name as Undo names it: a design-time factory class added for a DbContext; {context} is the context's class name.</note>
+      </trans-unit>
+      <trans-unit id="OutputFolder">
+        <source>Output Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">输出文件夹</target>
+        <note>The title of the system's panel that picks the folder a new migration is written into.</note>
+      </trans-unit>
+      <trans-unit id="TheContext">
+        <source>the context</source>
+        <target state="translated" state-qualifier="leveraged-mt">上下文</target>
+        <note>Script Migrations…'s title where neither the context nor its project is named yet: the words in place of the context's name.</note>
+      </trans-unit>
+      <trans-unit id="UnreachedAsWritten">
+        <source>{variable} as {run} writes it, which could not be given again to reach {where} from this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{run} 写入的 {variable}，无法再次提供以从此计算机访问 {where}</target>
+        <note>Where a migration command reached a database a running compose project gives: a connection string ({variable}, as written) kept as the run ({run}) writes it, as it could not be pointed at where the database is published ({where}).</note>
+      </trans-unit>
+      <trans-unit id="AsPublished">
+        <source>{where}, as {run} publishes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}（由 {run} 发布）</target>
+        <note>Where a migration command reached a database a running compose project gives: {where} the address, {run} the run's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceDatabase">
+        <source>the database {resource} of {apphost} has</source>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} 的数据库 {resource}</target>
+        <note>Where a migration command reached a database an AppHost gives: {resource} the resource, {apphost} the AppHost's name.</note>
+      </trans-unit>
+      <trans-unit id="ModelUncovered">
+        <source>{context}'s model has changes no migration covers: Add Migration… makes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的模型有任何迁移都未涵盖的更改：“添加迁移…”可创建一个</target>
+        <note>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

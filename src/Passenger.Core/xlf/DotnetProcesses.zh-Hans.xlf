@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../DotnetProcesses.resx">
+    <body>
+      <trans-unit id="RunsAs32Bit">
+        <source>runs as a 32-bit (x86) program</source>
+        <target state="translated" state-qualifier="leveraged-mt">以 32 位（x86）程序运行</target>
+        <note>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
+      </trans-unit>
+      <trans-unit id="Unreadable32Bit">
+        <source>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</source>
+        <target state="translated" state-qualifier="leveraged-mt">进程 {id} 以 32 位（x86）程序运行，此 64 位 Passenger 无法加载其运行时的内存读取器</target>
+        <note>Why a program's memory (a dump, a heap's snapshot) is read only through its own runtime on Windows; {id} the process's number.</note>
+      </trans-unit>
+      <trans-unit id="UnreadableHardened">
+        <source>{program} is signed with macOS's hardened runtime and without the com.apple.security.get-task-allow entitlement, so macOS lets no other program read its memory: signed again with that entitlement (as a native debugger needs), or run on Linux or Windows, it can be</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} 使用 macOS 的强化运行时（hardened runtime）签名，且没有 com.apple.security.get-task-allow 授权，因此 macOS 不允许任何其他程序读取其内存：使用该授权重新签名（原生调试器也需要如此），或在 Linux 或 Windows 上运行，即可读取</target>
+        <note>Why a program's memory is read only through its own runtime on macOS; {program} its app or executable's path, or "process" and its number.</note>
+      </trans-unit>
+      <trans-unit id="ProcessNumbered">
+        <source>process {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">进程 {id}</target>
+        <note>A process named by its number alone, where its program could not be read.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

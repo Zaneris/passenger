@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../ProjectWords.resx">
+    <body>
+      <trans-unit id="RunsOnlyOnWindows">
+        <source>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {WPF 只能} forms {Windows Forms 只能} other {WPF 和 Windows Forms 只能}}在 Windows 上运行</target>
+        <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FilterCannotKeep">
+        <source>{filter} cannot keep {project}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{filter} 无法保留 {project}：{why}</target>
+        <note>Why a solution filter's list did not take a project: the JSON edit's own words.</note>
+      </trans-unit>
+      <trans-unit id="FilterCannotLetGo">
+        <source>{filter} cannot let go of {project}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{filter} 无法移除 {project}：{why}</target>
+        <note>Why a solution filter's list did not drop a project: the JSON edit's own words.</note>
+      </trans-unit>
+      <trans-unit id="NameNeeded">
+        <source>A name is needed</source>
+        <target state="translated" state-qualifier="leveraged-mt">需要名称</target>
+        <note>Why a solution folder was not made or renamed: no name was given.</note>
+      </trans-unit>
+      <trans-unit id="NotFolderName">
+        <source>{name} is not a solution folder name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 不是有效的解决方案文件夹名称</target>
+        <note>Why a solution folder was not made or renamed: the name holds a character Visual Studio refuses, or is . or ..</note>
+      </trans-unit>
+      <trans-unit id="NotAFilter">
+        <source>{file} does not read as a solution filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将 {file} 作为解决方案筛选器读取</target>
+        <note>Why a solution filter was not changed: it does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoSolutionFolder">
+        <source>The solution has no folder {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案中没有文件夹 {folder}</target>
+        <note>Why a solution's file was not changed: the solution folder named is not there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyThere">
+        <source>{name} is already there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已存在</target>
+        <note>Why a solution folder was not made or renamed: one of that name is there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInSolution">
+        <source>{project} is already in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 已在解决方案中</target>
+        <note>Why a project was not put in a solution: it is in it.</note>
+      </trans-unit>
+      <trans-unit id="NotInSolution">
+        <source>{project} is not in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 不在解决方案中</target>
+        <note>Why a project was not taken out of a solution: it is not in it.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInFolder">
+        <source>{file} is already in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已在 {folder} 中</target>
+        <note>Why a file was not put in a solution folder: it is in it.</note>
+      </trans-unit>
+      <trans-unit id="NotInFolder">
+        <source>{file} is not in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不在 {folder} 中</target>
+        <note>Why a file was not taken out of a solution folder: it is not in it.</note>
+      </trans-unit>
+      <trans-unit id="NamedAtTop">
+        <source>A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案的顶层已有名为 {project} 的项目，而顶层的每个名称只能有一个项目：请将其放入其他解决方案文件夹</target>
+        <note>Why a project was not put at a .slnx solution's top: another of its file name is there.</note>
+      </trans-unit>
+      <trans-unit id="NamedInFolder">
+        <source>A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案文件夹 {folder} 中已有名为 {project} 的项目，而该文件夹的每个名称只能有一个项目：请将其放入其他解决方案文件夹</target>
+        <note>Why a project was not put in a .slnx solution's folder: another of its file name is there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyReferences">
+        <source>{project} already references {referenced}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 已引用 {referenced}</target>
+        <note>Why a project reference or package was not added: the project references it.</note>
+      </trans-unit>
+      <trans-unit id="ProjectNotXml">
+        <source>the project does not read as XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将项目作为 XML 读取</target>
+        <note>Why a package was not added for some frameworks: the project file does not read.</note>
+      </trans-unit>
+      <trans-unit id="ReferencesForAlready">
+        <source>it references {package} for {framework} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">它已为 {framework} 引用 {package}</target>
+        <note>Why a package was not added for some frameworks: a framework's group references it.</note>
+      </trans-unit>
+      <trans-unit id="FileNotXml">
+        <source>the file does not read as XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将文件作为 XML 读取</target>
+        <note>Why a property's value was not set where an element sets it: the file does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoGroupSetsAt">
+        <source>no property group sets it at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有属性组在第 {line} 行设置它</target>
+        <note>Why a property's value was not set where an element sets it: none sets it at that line.</note>
+      </trans-unit>
+      <trans-unit id="SetUnderCondition">
+        <source>it is set under a condition</source>
+        <target state="translated" state-qualifier="leveraged-mt">它是在条件下设置的</target>
+        <note>Why a property's value was not set where an element sets it: it is set under a condition.</note>
+      </trans-unit>
+      <trans-unit id="SetAsNotVersion">
+        <source>it is set as {value}, not a version</source>
+        <target state="translated" state-qualifier="leveraged-mt">它被设置为 {value}，而不是版本号</target>
+        <note>Why a package's version was not set where an element sets it: it is written as more than a value.</note>
+      </trans-unit>
+      <trans-unit id="SetAsNothing">
+        <source>it is set as nothing, not a version</source>
+        <target state="translated" state-qualifier="leveraged-mt">它被设置为空，而不是版本号</target>
+        <note>Why a package's version was not set where an element sets it: it is empty.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotReference">
+        <source>{project} does not reference {referenced}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 未引用 {referenced}</target>
+        <note>Why a project reference was not removed: the project does not have it.</note>
+      </trans-unit>
+      <trans-unit id="ImportsAlready">
+        <source>{project} imports {items} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 已导入 {items}</target>
+        <note>Why a shared project's import was not added: the project imports it.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotImport">
+        <source>{project} does not import {items}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 未导入 {items}</target>
+        <note>Why a shared project's import was not removed: the project does not import it.</note>
+      </trans-unit>
+      <trans-unit id="NotXml">
+        <source>{file} does not read as XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将 {file} 作为 XML 读取</target>
+        <note>Why a project file was not changed: it does not read.</note>
+      </trans-unit>
+      <trans-unit id="NotProjectFile">
+        <source>{file} is not a project file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 不是项目文件</target>
+        <note>Why a project file was not changed: its root is no Project element.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

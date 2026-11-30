@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../TextSearch.resx">
+    <body>
+      <trans-unit id="RegexStopped">
+        <source>The regex took too long and stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">A expressão regular demorou demais e parou</target>
+        <note>What a regex stopped at its time limit is said as, wherever that cuts an answer short: a search's count, a check that could not finish, matches found only in part; it follows what it cut short ("4 matches in 3 files: The regex took too long and stopped").</note>
+      </trans-unit>
+      <trans-unit id="RegexStoppedIn">
+        <source>The regex took too long and stopped in {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">A expressão regular demorou demais e parou em {where}</target>
+        <note>A regex stopped at its time limit, naming where: {where} is a file's name, a list of them, or what it was matching.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

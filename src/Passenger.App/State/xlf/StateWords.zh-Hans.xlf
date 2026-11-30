@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../StateWords.resx">
+    <body>
+      <trans-unit id="DefaultsStand">
+        <source>its defaults stand</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用其默认值</target>
+        <note>What stands in place of a state file that did not read, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="InForceWritten">
+        <source>what this Passenger has in force is written in its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">改为写入此 Passenger 当前生效的内容</target>
+        <note>What stands in place of a state file that did not read as it was written, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="SetAside">
+        <source>{file} did not read, so {stands}: what it held is kept as {kept}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {file}，因此{stands}：其原有内容保留为 {kept}</target>
+        <note>The status bar where a state file (settings.json) did not read and was set aside; {kept} is the file it was moved to.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{file} does not read ({why}): the values in force stand until it reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {file}（{why}）：在能够读取之前，当前生效的值保持不变</target>
+        <note>The status bar where a state file read again does not read; {why} is the JSON reader's words.</note>
+      </trans-unit>
+      <trans-unit id="Passed">
+        <source>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中 {values}：{count, plural, other {保留默认值}}</target>
+        <note>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="PassedValue">
+        <source>{name} is {value}, where {kind} goes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 为 {value}，但此处应为{kind}</target>
+        <note>One value of a state file passed over: its name, the value as written and the kind of value its setting takes.</note>
+      </trans-unit>
+      <trans-unit id="AnotherKind">
+        <source>another kind of value</source>
+        <target state="translated" state-qualifier="leveraged-mt">其他类型的值</target>
+        <note>The kind of value a state file's unknown setting takes.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="translated" state-qualifier="leveraged-mt">布尔值（true 或 false）</target>
+        <note>The kind of value a state file's yes-or-no setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Text">
+        <source>text</source>
+        <target state="translated" state-qualifier="leveraged-mt">文本</target>
+        <note>The kind of value a state file's setting of words takes.</note>
+      </trans-unit>
+      <trans-unit id="Number">
+        <source>a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">数字</target>
+        <note>The kind of value a state file's numeric setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Object">
+        <source>an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">对象</target>
+        <note>The kind of value a state file's setting of named values takes, as JSON names it.</note>
+      </trans-unit>
+      <trans-unit id="List">
+        <source>a list</source>
+        <target state="translated" state-qualifier="leveraged-mt">列表</target>
+        <note>The kind of value a state file's setting of several values takes.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>{why}, at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}，位于第 {line} 行</target>
+        <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

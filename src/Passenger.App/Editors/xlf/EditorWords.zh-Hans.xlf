@@ -1,0 +1,681 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../EditorWords.resx">
+    <body>
+      <trans-unit id="FollowsCommitChoice">
+        <source>{path}
+
+Follows the file chosen in the Commit window; pin the tab or edit in it to keep it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path}
+
+跟随提交窗口中选择的文件；固定此选项卡或在其中编辑即可保留它</target>
+        <note>The tip of a diff's tab that follows the Commit window's choice; {path} is its file's path.</note>
+      </trans-unit>
+      <trans-unit id="UndoNamed">
+        <source>Undo {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">撤消 {command}</target>
+        <note>What Undo of a command of several files does, as its work and its writes name it; {command} is the command's name (Rename Foo to Bar).</note>
+      </trans-unit>
+      <trans-unit id="RedoNamed">
+        <source>Redo {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做 {command}</target>
+        <note>What Redo of a command of several files does, as its work and its writes name it; {command} is the command's name (Rename Foo to Bar).</note>
+      </trans-unit>
+      <trans-unit id="Writing">
+        <source>{what}: writing…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}：正在写入…</target>
+        <note>The window's work while a command writes files that are not open; {what} is the command (Undo Rename Foo to Bar).</note>
+      </trans-unit>
+      <trans-unit id="WritingFiles">
+        <source>{what}: writing {files}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}：正在写入 {files}…</target>
+        <note>The window's work while a command writes files that are not open; {what} is the command, {files} the names of those it has yet to write, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="WritingFilesAndMore">
+        <source>{what}: writing {files} and {more, number} more…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}：正在写入 {files} 及另外 {more, number} 个文件…</target>
+        <note>The window's work while a command writes files that are not open; {what} is the command, {files} the names of the first three it has yet to write, apart by commas, {more} how many more.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeSaved">
+        <source>{file} could not be saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法保存 {file}：{why}</target>
+        <note>Why files were not handed to another program (a build, Git, a restore): {file} is the file's name, {why} the system's or Passenger's words.</note>
+      </trans-unit>
+      <trans-unit id="StoppedWhileSaving">
+        <source>Stopped while {file} was being saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">保存 {file} 时已停止</target>
+        <note>Why files were not handed to another program: the work was stopped while it waited for {file}, a file's name, to be saved.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToBeSaved">
+        <source>Waiting for {files} to be saved…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待保存 {files}…</target>
+        <note>The status bar while saves still land before files are handed to another program; {files} names the files, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="OpenToStart">
+        <source>Open a solution, project or folder to start</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开解决方案、项目或文件夹以开始</target>
+        <note>The editors' words while no folder is open, under Passenger's name.</note>
+      </trans-unit>
+      <trans-unit id="OpenAFile">
+        <source>Open a file from the Explorer or with {goToFile}</source>
+        <target state="translated" state-qualifier="leveraged-mt">从资源管理器或使用 {goToFile} 打开文件</target>
+        <note>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</note>
+      </trans-unit>
+      <trans-unit id="WindowTitle">
+        <source>{folder} – {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} – {file}</target>
+        <note>An editor window's title: the open folder's name, then the name of the file its editors last worked in.</note>
+      </trans-unit>
+      <trans-unit id="Preview">
+        <source>Preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">预览</target>
+        <note>The tip of the button over a file's tabs that shows or hides its preview (an SVG's, an HTML page's, a XAML view's).</note>
+      </trans-unit>
+      <trans-unit id="HiddenTabs">
+        <source>Hidden Tabs</source>
+        <target state="translated" state-qualifier="leveraged-mt">隐藏的选项卡</target>
+        <note>The tip of the button over the tabs listing those the strip has no room to show.</note>
+      </trans-unit>
+      <trans-unit id="CodeOnly">
+        <source>Code Only</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅代码</target>
+        <note>The tip of a Windows Forms file's layout button showing its code alone.</note>
+      </trans-unit>
+      <trans-unit id="CodeAndDesign">
+        <source>Code and Design</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码和设计</target>
+        <note>The tip of a Windows Forms file's layout button showing its code and its design together.</note>
+      </trans-unit>
+      <trans-unit id="DesignOnly">
+        <source>Design Only</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅设计</target>
+        <note>The tip of a Windows Forms file's layout button showing its design alone.</note>
+      </trans-unit>
+      <trans-unit id="DesignBesideCode">
+        <source>Design Beside the Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">设计与代码并排</target>
+        <note>The tip of a Windows Forms file's layout button while both show: pressed, it stands the design beside the code.</note>
+      </trans-unit>
+      <trans-unit id="DesignUnderCode">
+        <source>Design Under the Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">设计在代码下方</target>
+        <note>The tip of a Windows Forms file's layout button while both show: pressed, it stands the design under the code.</note>
+      </trans-unit>
+      <trans-unit id="PreviewBesideEditor">
+        <source>Preview Beside the Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">预览与编辑器并排</target>
+        <note>The tip of a Markdown file's layout button while both show: pressed, it stands the preview beside the editor.</note>
+      </trans-unit>
+      <trans-unit id="PreviewUnderEditor">
+        <source>Preview Under the Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">预览在编辑器下方</target>
+        <note>The tip of a Markdown file's layout button while both show: pressed, it stands the preview under the editor.</note>
+      </trans-unit>
+      <trans-unit id="Conflicted">
+        <source>This file has merge conflicts</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件有合并冲突</target>
+        <note>The banner over a file Git has in conflict, before its Merge… link.</note>
+      </trans-unit>
+      <trans-unit id="BannerApart">
+        <source>{first}  ·  {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first}  ·  {then}</target>
+        <note>The banner over a file saying more than one thing of it: where it comes from, its conflict, a notice, its encoding.</note>
+      </trans-unit>
+      <trans-unit id="PreviousOccurrence">
+        <source>Previous occurrence</source>
+        <target state="translated" state-qualifier="leveraged-mt">上一个匹配项</target>
+        <note>The tip of the Find bar's up arrow.</note>
+      </trans-unit>
+      <trans-unit id="NextOccurrence">
+        <source>Next occurrence</source>
+        <target state="translated" state-qualifier="leveraged-mt">下一个匹配项</target>
+        <note>The tip of the Find bar's down arrow.</note>
+      </trans-unit>
+      <trans-unit id="FindField">
+        <source>Find</source>
+        <target state="translated" state-qualifier="leveraged-mt">查找</target>
+        <note>The Find bar's field for what to find, while empty, and its name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceField">
+        <source>Replace</source>
+        <target state="translated" state-qualifier="leveraged-mt">替换</target>
+        <note>The Find bar's field for what replaces each match, while empty, and its name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceOne">
+        <source>Replace</source>
+        <target state="translated" state-qualifier="leveraged-mt">替换</target>
+        <note>The Find bar's button replacing the match shown.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceAll">
+        <source>Replace All</source>
+        <target state="translated" state-qualifier="leveraged-mt">全部替换</target>
+        <note>The Find bar's button replacing every match.</note>
+      </trans-unit>
+      <trans-unit id="ShowTextToReplace">
+        <source>Show the file's Text to replace in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示文件的“文本”选项卡以在其中替换</target>
+        <note>The tip of the Find bar's replace row over a table, where it replaces nothing: the file's Text tab is where it does.</note>
+      </trans-unit>
+      <trans-unit id="Searching">
+        <source>Searching…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在搜索…</target>
+        <note>The Find bar's count while a search runs off the window's thread.</note>
+      </trans-unit>
+      <trans-unit id="NoResults">
+        <source>0 results</source>
+        <target state="translated" state-qualifier="leveraged-mt">0 个结果</target>
+        <note>The Find bar's count when nothing matches.</note>
+      </trans-unit>
+      <trans-unit id="MatchOf">
+        <source>{at, number}/{count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number}/{count, number}</target>
+        <note>The Find bar's count: the match shown and how many there are (2/5).</note>
+      </trans-unit>
+      <trans-unit id="MatchOfMore">
+        <source>{at, number}/{count, number}+</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number}/{count, number}+</target>
+        <note>The Find bar's count where it stopped counting: the match shown and how many it found, with more past them.</note>
+      </trans-unit>
+      <trans-unit id="Replaced">
+        <source>Replaced {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已替换 {count, number} 处</target>
+        <note>What the Find bar's Replace All came to, in its count's place: how many matches it replaced.</note>
+      </trans-unit>
+      <trans-unit id="NothingReplaced">
+        <source>Nothing was replaced: {why}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">未替换任何内容：{why}。</target>
+        <note>What the Find bar's Replace All came to when it replaced nothing, and why (the text it would make is too long).</note>
+      </trans-unit>
+      <trans-unit id="StoppedNothingReplaced">
+        <source>{why} Nothing was replaced.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}未替换任何内容。</target>
+        <note>What the Find bar's Replace All came to when its search stopped first; {why} is why it stopped, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="HiddenTabsCounted">
+        <source>{count, plural, one {# Hidden Tab} other {# Hidden Tabs}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个隐藏的选项卡}}</target>
+        <note>The title of the list of tabs the strip has no room to show.</note>
+      </trans-unit>
+      <trans-unit id="AFilesName">
+        <source>A file's name</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件名</target>
+        <note>The field of the list of hidden tabs while empty: what to type to narrow it.</note>
+      </trans-unit>
+      <trans-unit id="NoHiddenTabHolds">
+        <source>No hidden tab's name holds it</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有隐藏选项卡的名称包含此内容</target>
+        <note>The list of hidden tabs when no tab's name holds what is typed.</note>
+      </trans-unit>
+      <trans-unit id="LoadingFont">
+        <source>Loading the font…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在加载字体…</target>
+        <note>A font file's tab while its font is read.</note>
+      </trans-unit>
+      <trans-unit id="LoadingImage">
+        <source>Loading the image…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在加载图像…</target>
+        <note>An image file's tab while its picture is read.</note>
+      </trans-unit>
+      <trans-unit id="Pixels">
+        <source>{width} × {height} pixels</source>
+        <target state="translated" state-qualifier="leveraged-mt">{width} × {height} 像素</target>
+        <note>An image's size in pixels, over its preview.</note>
+      </trans-unit>
+      <trans-unit id="PixelsOfFrames">
+        <source>{width} × {height} pixels · the first of its {frames, number} frames</source>
+        <target state="translated" state-qualifier="leveraged-mt">{width} × {height} 像素 · 共 {frames, number} 帧中的第一帧</target>
+        <note>An animated image's size in pixels, over its preview, which shows its first frame.</note>
+      </trans-unit>
+      <trans-unit id="ImagePreview">
+        <source>Image preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">图像预览</target>
+        <note>An image's preview's name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="LocalFont">
+        <source>{family} · Local font</source>
+        <target state="translated" state-qualifier="leveraged-mt">{family} · 本地字体</target>
+        <note>The first line of a font file's preview: the font's family and where it is.</note>
+      </trans-unit>
+      <trans-unit id="FontUppercase">
+        <source>Uppercase A–Z</source>
+        <target state="translated" state-qualifier="leveraged-mt">大写字母 A–Z</target>
+        <note>A font file's preview: the sample of its capital letters.</note>
+      </trans-unit>
+      <trans-unit id="FontLowercase">
+        <source>Lowercase a–z</source>
+        <target state="translated" state-qualifier="leveraged-mt">小写字母 a–z</target>
+        <note>A font file's preview: the sample of its small letters.</note>
+      </trans-unit>
+      <trans-unit id="FontDigits">
+        <source>Digits 0–9</source>
+        <target state="translated" state-qualifier="leveraged-mt">数字 0–9</target>
+        <note>A font file's preview: the sample of its digits.</note>
+      </trans-unit>
+      <trans-unit id="FontSymbols">
+        <source>Printable ASCII punctuation and symbols</source>
+        <target state="translated" state-qualifier="leveraged-mt">可打印 ASCII 标点和符号</target>
+        <note>A font file's preview: the sample of its punctuation and symbols.</note>
+      </trans-unit>
+      <trans-unit id="AllGlyphsPresent">
+        <source>All printable ASCII glyphs are present.</source>
+        <target state="translated" state-qualifier="leveraged-mt">所有可打印 ASCII 字形均存在。</target>
+        <note>A font file's preview when the font draws every printable ASCII character itself.</note>
+      </trans-unit>
+      <trans-unit id="MissingGlyphs">
+        <source>Missing glyphs (no substitution): {glyphs}</source>
+        <target state="translated" state-qualifier="leveraged-mt">缺少的字形（无替代）：{glyphs}</target>
+        <note>A font file's preview: the characters the font lacks, by code point (U+0041), none drawn by another font.</note>
+      </trans-unit>
+      <trans-unit id="NoWebKitGtk">
+        <source>The HTML preview needs WebKitGTK 4.1, which this system lacks: install it (libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora) and open the file again</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTML 预览需要 WebKitGTK 4.1，但此系统中没有：请安装它（Ubuntu 和 Debian 上为 libwebkit2gtk-4.1-0，Fedora 上为 webkit2gtk4.1），然后重新打开该文件</target>
+        <note>An HTML file's preview on a Linux without the web view it needs, in the page's place.</note>
+      </trans-unit>
+      <trans-unit id="OpenWhereWent">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开</target>
+        <note>The link in the banner over an HTML preview opening where its page would have gone.</note>
+      </trans-unit>
+      <trans-unit id="OpenInEditor">
+        <source>Open in Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">在编辑器中打开</target>
+        <note>The link in the banner over an HTML preview opening the file of this machine its page would have gone to.</note>
+      </trans-unit>
+      <trans-unit id="KeptFromGoing">
+        <source>The page was kept from going to {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已阻止页面转到 {address}</target>
+        <note>The banner over an HTML preview whose page would have left itself, by a link or its own script; {address} is where it would have gone.</note>
+      </trans-unit>
+      <trans-unit id="KeptFromGoingNever">
+        <source>The page was kept from going to {address}, another machine's or a device's, which is never opened</source>
+        <target state="translated" state-qualifier="leveraged-mt">已阻止页面转到 {address}：它属于另一台计算机或某个设备，此类地址从不打开</target>
+        <note>The banner over an HTML preview whose page would have gone to a file of another machine or a device, which Passenger never opens.</note>
+      </trans-unit>
+      <trans-unit id="NotServed">
+        <source>Not served to the page: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未提供给页面：{files}</target>
+        <note>The banner over an HTML preview: the files its page asked for that were refused, each with why.</note>
+      </trans-unit>
+      <trans-unit id="NotServedBecause">
+        <source>{file} {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {why}</target>
+        <note>A file an HTML preview's page asked for that was refused, and why (secrets.json as .gitignore leaves it out).</note>
+      </trans-unit>
+      <trans-unit id="NameBeginsWithDot">
+        <source>as its name begins with a dot</source>
+        <target state="translated" state-qualifier="leveraged-mt">因为其名称以点开头</target>
+        <note>Why an HTML preview's page is not given a file of its folder, after the file's name.</note>
+      </trans-unit>
+      <trans-unit id="InFolderBeginningWithDot">
+        <source>as it is in {folder}, whose name begins with a dot</source>
+        <target state="translated" state-qualifier="leveraged-mt">因为它位于名称以点开头的 {folder} 中</target>
+        <note>Why an HTML preview's page is not given a file of its folder, after the file's name: a folder it is in is one whose name begins with a dot.</note>
+      </trans-unit>
+      <trans-unit id="GitIgnoreLeavesOut">
+        <source>as .gitignore leaves it out</source>
+        <target state="translated" state-qualifier="leveraged-mt">因为 .gitignore 将其排除</target>
+        <note>Why an HTML preview's page is not given a file of its folder, after the file's name.</note>
+      </trans-unit>
+      <trans-unit id="ThenAlso">
+        <source>{before}; {next}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{before}；{next}</target>
+        <note>One more in a list of things a banner or a refusal says, after those before it.</note>
+      </trans-unit>
+      <trans-unit id="NotesShownAgain">
+        <source>Help, What's New shows these notes again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“帮助”中的“新增功能”会再次显示这些说明。</target>
+        <note>Under the title of the release notes shown after an update.</note>
+      </trans-unit>
+      <trans-unit id="NotesFollow">
+        <source>{versions} notes follow. Help, What's New shows these notes again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">以下是 {versions}的说明。“帮助”中的“新增功能”会再次显示这些说明。</target>
+        <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
+      </trans-unit>
+      <trans-unit id="VersionsOwn">
+        <source>{version}'s</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} 版</target>
+        <note>A version whose release notes follow those of the version shown first, in a list of them (0.4.4's).</note>
+      </trans-unit>
+      <trans-unit id="TaskDone">
+        <source>Done</source>
+        <target state="translated" state-qualifier="leveraged-mt">已完成</target>
+        <note>A Markdown task's mark, for a screen reader: the task is ticked.</note>
+      </trans-unit>
+      <trans-unit id="TaskNotDone">
+        <source>Not done</source>
+        <target state="translated" state-qualifier="leveraged-mt">未完成</target>
+        <note>A Markdown task's mark, for a screen reader: the task is not ticked.</note>
+      </trans-unit>
+      <trans-unit id="SvgNone">
+        <source>The file holds no SVG to draw</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件不包含可绘制的 SVG</target>
+        <note>Why an SVG file's preview draws nothing: it holds no element.</note>
+      </trans-unit>
+      <trans-unit id="SvgRoot">
+        <source>The file's root is &lt;{root}&gt;, where an SVG's is &lt;svg&gt;</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件的根元素是 &lt;{root}&gt;，而 SVG 的根元素应为 &lt;svg&gt;</target>
+        <note>Why an SVG file's preview draws nothing: its first element is another than svg.</note>
+      </trans-unit>
+      <trans-unit id="SvgTooDeep">
+        <source>The SVG is nested too deeply to draw</source>
+        <target state="translated" state-qualifier="leveraged-mt">SVG 嵌套过深，无法绘制</target>
+        <note>Why an SVG file's preview draws nothing.</note>
+      </trans-unit>
+      <trans-unit id="SvgXmlUnread">
+        <source>The SVG's XML does not read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 SVG 的 XML：{why}</target>
+        <note>Why an SVG file's preview draws nothing; {why} is the XML reader's words.</note>
+      </trans-unit>
+      <trans-unit id="SvgUndrawn">
+        <source>The SVG could not be drawn: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法绘制 SVG：{why}</target>
+        <note>Why an SVG file's preview draws nothing; {why} is the drawing library's words.</note>
+      </trans-unit>
+      <trans-unit id="SvgSizeless">
+        <source>The SVG has nothing of a size to draw</source>
+        <target state="translated" state-qualifier="leveraged-mt">SVG 中没有具有可绘制尺寸的内容</target>
+        <note>Why an SVG file's preview draws nothing: it is no wider or taller than nothing, or past the largest drawn.</note>
+      </trans-unit>
+      <trans-unit id="SvgOutsideFolder">
+        <source>{files}, outside the SVG's folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}，位于 SVG 所在文件夹之外</target>
+        <note>What an SVG's preview leaves out: the files it names outside its own folder.</note>
+      </trans-unit>
+      <trans-unit id="SvgOnTheWeb">
+        <source>{addresses}, on the web</source>
+        <target state="translated" state-qualifier="leveraged-mt">{addresses}，位于网络上</target>
+        <note>What an SVG's preview leaves out: the web addresses it names.</note>
+      </trans-unit>
+      <trans-unit id="SvgNotDrawn">
+        <source>Not drawn: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未绘制：{what}</target>
+        <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
+      </trans-unit>
+      <trans-unit id="SvgPreviewName">
+        <source>SVG preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">SVG 预览</target>
+        <note>An SVG file's preview's name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="NavigationBar">
+        <source>Navigation bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">导航栏</target>
+        <note>What a screen reader and Next Region call the bar over an editor naming where its caret is in the file's outline.</note>
+      </trans-unit>
+      <trans-unit id="MembersOf">
+        <source>Members of {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 的成员</target>
+        <note>The title of the list a navigation bar's part opens on a type: its members.</note>
+      </trans-unit>
+      <trans-unit id="InPart">
+        <source>In {part}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{part} 中</target>
+        <note>The title of the list a navigation bar's part opens: what stands in the part named (a namespace, a member, a heading).</note>
+      </trans-unit>
+      <trans-unit id="NamedKind">
+        <source>{name}, {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}，{kind}</target>
+        <note>A navigation bar's part for a screen reader: its name, then its kind (Cart, class).</note>
+      </trans-unit>
+      <trans-unit id="ReplaceBoxTip">
+        <source>{keys} puts a line break in here, never Find Previous. With Regex on, \n, \t and \\ are a line break, a tab and a backslash, and $1 or $'{name}' a group</source>
+        <target state="translated" state-qualifier="leveraged-mt">{keys} 在此处插入换行符，而不会执行“查找上一个”。启用正则表达式时，\n、\t 和 \\ 分别表示换行符、制表符和反斜杠，$1 或 $'{name}' 表示组</target>
+        <note>The tip of a replacement's field (the Find bar's, Find in Files'); {keys} is the key that puts a line break in it (Shift+Enter). Keep \n, \t, \\, $1 and ${name} as written: they are what is typed.</note>
+      </trans-unit>
+      <trans-unit id="PinThousands">
+        <source>{thousands, number}k</source>
+        <target state="translated" state-qualifier="leveraged-mt">{thousands, number}k</target>
+        <note>An error pin's count in the gutter past 999, in thousands (12k).</note>
+      </trans-unit>
+      <trans-unit id="PinMany">
+        <source>99k+</source>
+        <target state="translated" state-qualifier="leveraged-mt">99k+</target>
+        <note>An error pin's count in the gutter past 99,999.</note>
+      </trans-unit>
+      <trans-unit id="MadeByGenerator">
+        <source>Made by {generator} for {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">由 {generator} 为 {project} 生成</target>
+        <note>The banner over a generator's code copied for reading, while it is followed: the generator's type and the project it ran for.</note>
+      </trans-unit>
+      <trans-unit id="CopiedEarlier">
+        <source>Copied in an earlier run and followed no longer: shown as its generator made it then</source>
+        <target state="translated" state-qualifier="leveraged-mt">在之前的运行中复制，不再跟踪：按生成器当时生成的样子显示</target>
+        <note>The banner over a generator's code copied for reading in an earlier run, which this run no longer follows.</note>
+      </trans-unit>
+      <trans-unit id="Undo">
+        <source>Undo</source>
+        <target state="translated" state-qualifier="leveraged-mt">撤消</target>
+        <note>The title and the answer of the question before Undo takes back a command of several files.</note>
+      </trans-unit>
+      <trans-unit id="Redo">
+        <source>Redo</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做</target>
+        <note>The title and the answer of the question before Redo makes a command of several files again.</note>
+      </trans-unit>
+      <trans-unit id="UndoAsks">
+        <source>Undo {command}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">撤消 {command}？</target>
+        <note>The question before Undo takes back a command of several files; {command} is its name (Rename Widget to Gadget).</note>
+      </trans-unit>
+      <trans-unit id="RedoAsks">
+        <source>Redo {command}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做 {command}？</target>
+        <note>The question before Redo makes a command of several files again; {command} is its name.</note>
+      </trans-unit>
+      <trans-unit id="UndoAsksOne">
+        <source>Undo {command}? It {does}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">撤消 {command}？此操作会{does}。</target>
+        <note>The question before Undo takes back a command of several files, saying what it does; {does} is one of the clauses that follow (changes Uses.cs).</note>
+      </trans-unit>
+      <trans-unit id="RedoAsksOne">
+        <source>Redo {command}? It {does}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做 {command}？此操作会{does}。</target>
+        <note>The question before Redo makes a command of several files again, saying what it does; {does} is one of the clauses that follow.</note>
+      </trans-unit>
+      <trans-unit id="UndoAsksMany">
+        <source>Undo {command}? It {does}, and {last}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">撤消 {command}？此操作会{does}，并{last}。</target>
+        <note>The question before Undo takes back a command of several files, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</note>
+      </trans-unit>
+      <trans-unit id="RedoAsksMany">
+        <source>Redo {command}? It {does}, and {last}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做 {command}？此操作会{does}，并{last}。</target>
+        <note>The question before Redo makes a command of several files again, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</note>
+      </trans-unit>
+      <trans-unit id="ClauseThen">
+        <source>{before}, {next}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{before}，{next}</target>
+        <note>One more of what Undo or Redo does, in its question, after those before it.</note>
+      </trans-unit>
+      <trans-unit id="ItChanges">
+        <source>changes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">更改 {files}</target>
+        <note>What Undo or Redo does, in its question after "It": the files whose text it changes, and what else it changes (Uses.cs and run configurations).</note>
+      </trans-unit>
+      <trans-unit id="ItRenamesBack">
+        <source>renames {file} back to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {file} 重命名回 {name}</target>
+        <note>What Undo does, in its question after "It": a file or folder it renames to the name it had.</note>
+      </trans-unit>
+      <trans-unit id="ItRenames">
+        <source>renames {file} to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {file} 重命名为 {name}</target>
+        <note>What Redo does, in its question after "It": a file or folder it renames again.</note>
+      </trans-unit>
+      <trans-unit id="ItMovesBack">
+        <source>moves {file} back to {folder}/{name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {file} 移回 {folder}/{name}</target>
+        <note>What Undo does, in its question after "It": a file or folder it moves back to the folder it was in.</note>
+      </trans-unit>
+      <trans-unit id="ItMoves">
+        <source>moves {file} to {folder}/{name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {file} 移动到 {folder}/{name}</target>
+        <note>What Redo does, in its question after "It": a file or folder it moves again.</note>
+      </trans-unit>
+      <trans-unit id="ItBringsBack">
+        <source>brings back {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">恢复 {files}</target>
+        <note>What Undo or Redo does, in its question after "It": the files it brings back from the Trash.</note>
+      </trans-unit>
+      <trans-unit id="ItDeletes">
+        <source>deletes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除 {files}</target>
+        <note>What Undo or Redo does, in its question after "It": the files it moves to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="TheCopies">
+        <source>{count, plural, one {the copy {names}} other {the copies {names}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {副本 {names}}}</target>
+        <note>Copies a command made, among the files Undo deletes or Redo brings back, told from files of the same names it replaced.</note>
+      </trans-unit>
+      <trans-unit id="TakenItsPlace">
+        <source>commands made since have taken its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">此后执行的命令已取代了它</target>
+        <note>Why Undo or Redo cannot take a command back or make it again: the history let it go.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerThere">
+        <source>{file} is no longer there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已不存在</target>
+        <note>Why Undo or Redo cannot put a command's files as they were: a file is gone.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyThere">
+        <source>{file} is already there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已存在</target>
+        <note>Why Undo or Redo cannot put a command's files as they were: a file stands where it would put one.</note>
+      </trans-unit>
+      <trans-unit id="EditsNotSaved">
+        <source>{file} has edits not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 有未保存的编辑</target>
+        <note>Why Undo or Redo cannot move a command's file to the Trash: it is open with edits not saved.</note>
+      </trans-unit>
+      <trans-unit id="DeletedOutright">
+        <source>{file} was deleted outright, not kept in the Trash</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已被直接删除，未保留在回收站中</target>
+        <note>Why Undo or Redo cannot bring a command's file back: the Trash did not keep it.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerInTrash">
+        <source>{file} is no longer in the Trash</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已不在回收站中</target>
+        <note>Why Undo or Redo cannot bring a command's file back from the Trash.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSince">
+        <source>{file} has been changed since</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 此后已被更改</target>
+        <note>Why Undo or Redo cannot put a command's file as it was: it changed after the command.</note>
+      </trans-unit>
+      <trans-unit id="SeveralChangedSince">
+        <source>{count, plural, one {{files} has been changed since} other {{files} have been changed since}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{files} 此后已被更改}}</target>
+        <note>Why a command's open files could not all take their undo steps back; {files} names them, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="MadeSince">
+        <source>{file} has been made since</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 是此后创建的</target>
+        <note>Why Undo or Redo cannot move a command's folder: a file was made in it after the command.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeRead">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {file}：{why}</target>
+        <note>Why Undo or Redo cannot look at a command's file; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBePutBack">
+        <source>{file} could not be put back: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法恢复 {file}：{why}</target>
+        <note>Why a command's file could not come back from the Trash; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotGoToTrash">
+        <source>{file} could not be moved to the Trash: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将 {file} 移到回收站：{why}</target>
+        <note>Why a command's file could not go to the Trash; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeWritten">
+        <source>{file} could not be written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法写入 {file}：{why}</target>
+        <note>Why a command's file could not be written; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeDeleted">
+        <source>{file} could not be deleted: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法删除 {file}：{why}</target>
+        <note>Why a command's file could not be deleted; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotAllPutBack">
+        <source>{refused}; what it had done could not all be put back: {left}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}；已执行的操作未能全部撤回：{left}</target>
+        <note>Why a command (or its Undo or Redo) stopped partway, and what of what it had done by then could not be taken back.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotGoBack">
+        <source>{file} could not go back to {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 无法恢复为 {name}：{why}</target>
+        <note>Why a command's move could not be taken back.</note>
+      </trans-unit>
+      <trans-unit id="NotMovedToTrash">
+        <source>{file} was not moved to the Trash</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 未被移到回收站</target>
+        <note>Why a command cannot bring back a file it did not move to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="SavedBeforeMove">
+        <source>{file} could not be saved before it moved</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在移动前保存 {file}</target>
+        <note>Why a file or folder was not moved: an open file in it could not be saved first.</note>
+      </trans-unit>
+      <trans-unit id="ChangedOnDisk">
+        <source>it changed on disk since it was last loaded or saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">自上次加载或保存以来，它已在磁盘上被更改</target>
+        <note>Why a file was not saved, after its name: another program changed it.</note>
+      </trans-unit>
+      <trans-unit id="StaysUnsaved">
+        <source>{file} stays open, unsaved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 保持打开且未保存：{why}</target>
+        <note>Why a file's tab did not close: it could not be saved.</note>
+      </trans-unit>
+      <trans-unit id="NoClosedTab">
+        <source>No closed tab can be opened again</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有可重新打开的已关闭选项卡</target>
+        <note>Why Reopen Closed Tab opened nothing.</note>
+      </trans-unit>
+      <trans-unit id="UndoWaits">
+        <source>Undo waits for the one under way…</source>
+        <target state="translated" state-qualifier="leveraged-mt">撤消正在等待进行中的操作…</target>
+        <note>The status bar while an Undo waits for an Undo or Redo under way.</note>
+      </trans-unit>
+      <trans-unit id="RedoWaits">
+        <source>Redo waits for the one under way…</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做正在等待进行中的操作…</target>
+        <note>The status bar while a Redo waits for an Undo or Redo under way.</note>
+      </trans-unit>
+      <trans-unit id="UndoWaitsFor">
+        <source>Undo waits for {command} to be made…</source>
+        <target state="translated" state-qualifier="leveraged-mt">撤消正在等待 {command} 完成…</target>
+        <note>The status bar while an Undo waits for the command it would take back to be made.</note>
+      </trans-unit>
+      <trans-unit id="RedoWaitsFor">
+        <source>Redo waits for {command} to be made…</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做正在等待 {command} 完成…</target>
+        <note>The status bar while a Redo waits for the command it would make again to be made.</note>
+      </trans-unit>
+      <trans-unit id="CannotUndo">
+        <source>Cannot undo {command}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法撤消 {command}：{why}</target>
+        <note>The status bar when Undo could not take a command back, and why.</note>
+      </trans-unit>
+      <trans-unit id="CannotRedo">
+        <source>Cannot redo {command}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法重做 {command}：{why}</target>
+        <note>The status bar when Redo could not make a command again, and why.</note>
+      </trans-unit>
+      <trans-unit id="Undone">
+        <source>Undone: {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已撤消：{command}</target>
+        <note>The status bar once Undo took a command back.</note>
+      </trans-unit>
+      <trans-unit id="Redone">
+        <source>Redone: {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已重做：{command}</target>
+        <note>The status bar once Redo made a command again.</note>
+      </trans-unit>
+      <trans-unit id="DetailsSummary">
+        <source>Details</source>
+        <target state="translated" state-qualifier="leveraged-mt">详细信息</target>
+        <note>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
