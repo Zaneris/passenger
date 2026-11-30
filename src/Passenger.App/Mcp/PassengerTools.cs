@@ -2165,10 +2165,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.TestsList, Title = "The unit tests", ReadOnly = true), Description(
         "The tests the Unit Tests window shows (from code, and their runner once built), each with its full name, state from " +
-        "the last run (earlier: when, if an earlier session's) and file:line: those whose full name contains filter and whose state is state, at most limit.")]
+        "the last run (earlier: when, if an earlier session's) and file:line: those whose full name contains filter and whose state is state, " +
+        "with path those continuous testing saw run the file's lines (with line, that line), at most limit.")]
     public Task<CallToolResult> TestsList(
         [Description("Part of a test's full name (Namespace.Class.Method)")] string? filter = null,
         [Description("passed, failed, skipped or notRun")] string? state = null,
+        string? path = null,
+        int? line = null,
         int limit = 200,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -2176,15 +2179,37 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         Testing.TestState? only = state is null ? null
             : named >= 0 ? TestStates[named].State
             : throw new ArgumentException($"No state '{state}'; there are passed, failed, skipped and notRun");
+        IReadOnlySet<(string Project, string Method)>? reaching = path is null
+            ? line is null ? null : throw new ArgumentException("line is a line of path's: give path too")
+            : await ReachingAsync(path, line, cancel);
         // Found from code as the folder opens; looked at every 50 ms, as the finder raises nothing as it is done.
         await Until(() => !Session.Tests.IsLooking, TestsLookLimit, cancel);
         List<Testing.TestNode> asked = [.. Session.Tests.Tree.Methods
-            .Where(m => (filter is null || (m.FullName ?? m.Name).Contains(filter, StringComparison.Ordinal)) && (only is null || m.State == only))];
+            .Where(m => (filter is null || (m.FullName ?? m.Name).Contains(filter, StringComparison.Ordinal)) && (only is null || m.State == only)
+                && (reaching is null || (m.FullName is { } full && m.ProjectPath is { } project && reaching.Any(r => r.Method == full && PathNames.Same(r.Project, project)))))];
         return Held([.. asked.Take(Math.Max(1, limit)).Select(m => new TestInfoRow(TestName(m), StateName(m.State), m.Path is { } at ? $"{Relative(at)}:{m.Line}" : null)
             {
                 Earlier = m.Standing?.English,
             })], "test", "filter or state narrows them", Math.Max(0, asked.Count - Math.Max(1, limit)), LargerLimit);
     });
+
+    /// <summary>The tests continuous testing's map says run a file's lines as it reads now, or one line of it (from one), each
+    /// by its project and full name; refused while continuous testing is off, or where it mapped no test to the line.</summary>
+    private async Task<IReadOnlySet<(string Project, string Method)>> ReachingAsync(string path, int? line, CancellationToken cancel)
+    {
+        OpenDocument file = await DocumentAsync(path, cancel);
+        Testing.ContinuousTests continuous = Session.Continuous;
+        if (!continuous.IsOn)
+        {
+            throw new RefusedException(Refusals.ContinuousTestingOff);
+        }
+        string mapped = continuous.Map.Files.Keys.FirstOrDefault(p => PathNames.Same(p, file.Path)) ?? file.Path;
+        IReadOnlyList<Testing.ReachedLine> marks = continuous.Map.Marks(mapped, Testing.TestReachState.LinesOf(file.Text.Snapshot.ToString()));
+        HashSet<(string, string)> reaching = [.. marks.Where(m => line is null || m.Line == line).SelectMany(m => m.Tests).Select(Testing.ContinuousTests.Named)];
+        return line is int asked && reaching.Count == 0
+            ? throw new RefusedException(Refusals.NoTestMappedToLine(Core.Words.Verbatim(asked.ToString(System.Globalization.CultureInfo.InvariantCulture))))
+            : reaching;
+    }
 
     /// <summary>The states tests_list says and takes, in its description's words.</summary>
     private static readonly (Testing.TestState State, string Name)[] TestStates =

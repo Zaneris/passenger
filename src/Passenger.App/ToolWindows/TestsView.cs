@@ -62,6 +62,10 @@ public sealed class TestsView : DockPanel
     private readonly TextBox search;
     private readonly Button groupBy;
     private readonly Button stop;
+
+    /// <summary>Continuous Testing's toggle, pressed while it is on (<see cref="ShowContinuous"/>).</summary>
+    private readonly ToggleButton continuous;
+    private bool continuousOn;
     private readonly ToggleButton all;
     private readonly TextBlock allCount;
     private readonly Dictionary<TestState, (ToggleButton Button, TextBlock Count)> filters = [];
@@ -180,11 +184,20 @@ public sealed class TestsView : DockPanel
         ShowPlaceholder();
         stop = ToolButtons.Of(AppActions.StopTests, IconKeys.Stop, ToolWindowWords.StopTests, Request);
         stop.IsEnabled = false;
+        continuous = ToolButtons.Toggle(IconKeys.History, ActionTitles.ContinuousTesting);
+        ActionTips.Set(continuous, AppActions.ContinuousTesting, ActionTitles.ContinuousTesting);
+        continuous.Click += (_, _) =>
+        {
+            ContinuousRequested?.Invoke(this, EventArgs.Empty);
+            // A click toggles the button itself; it shows how continuous testing stands, which the window says.
+            continuous.IsChecked = continuousOn;
+        };
         Border leftBar = ToolBars.Side(
             ToolButtons.Of(AppActions.RunAllTests, IconKeys.Run, ActionTitles.RunAllTests, Request),
             ToolButtons.Of(AppActions.RunTests, IconKeys.RunOutline, ToolWindowWords.RunSelectedTests, Request),
             ToolButtons.Of(AppActions.DebugTests, IconKeys.Debug, ToolWindowWords.DebugSelectedTests, Request),
             ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
+            continuous,
             ToolButtons.Of(AppActions.RerunFailedTests, IconKeys.Rerun, ActionTitles.RerunFailedTests, Request),
             stop);
         sessionTabs.Chosen += (_, key) => model.ShowSession(key as TestSession);
@@ -235,6 +248,22 @@ public sealed class TestsView : DockPanel
             ListMenus.Item(ToolWindowWords.CloseTestSession, () => Model.CloseSession(session)),
         ],
     };
+
+    /// <summary>Continuous Testing's toggle, which turns it on and off.</summary>
+    public ToggleButton ContinuousToggle => continuous;
+
+    /// <summary>The toggle asks to turn continuous testing on or off, as Tests › Continuous Testing does.</summary>
+    public event EventHandler? ContinuousRequested;
+
+    /// <summary>Shows how continuous testing stands on its toggle: pressed while it is on, a ring turning round it while a
+    /// round runs, and <paramref name="standing"/> (the action's title while it is off) as its tip and name.</summary>
+    public void ShowContinuous(bool on, bool running, Words standing)
+    {
+        continuousOn = on;
+        continuous.IsChecked = on;
+        ActionTips.Set(continuous, AppActions.ContinuousTesting, standing);
+        ActionButtons.Ring(continuous, running);
+    }
 
     /// <summary>Takes the chosen rows' tests out of the session shown, as Delete does there.</summary>
     private void TakeOutChosen()

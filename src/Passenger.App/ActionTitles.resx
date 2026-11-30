@@ -1724,6 +1724,10 @@
     <value>Continuous Testing</value>
     <comment>The title of the action app.tests.continuous, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="TestsAtLine" xml:space="preserve">
+    <value>Tests Running This Line…</value>
+    <comment>The title of the action app.tests.atLine, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="SplitRight" xml:space="preserve">
     <value>Split Right</value>
     <comment>The title of the action app.editor.splitRight, as the menus, Find Action and its tips show it.</comment>

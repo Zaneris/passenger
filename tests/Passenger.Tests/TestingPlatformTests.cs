@@ -289,6 +289,10 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Ui.WaitFor(() => !window.Tests.IsBusy && window.Continuous is { Rounds: > 0, IsRunning: false } && window.Continuous.Map.Tests.Count > 0,
             () => $"continuous testing's first round, after the person's run: {window.Continuous.Said}", TimeSpan.FromSeconds(300));
         Assert.Equal(["Doubles", "Doubles_too", "Signs_a_negative", "Signs_a_positive"], window.Continuous.LastRan.Select(t => t.Method[(t.Method.LastIndexOf('.') + 1)..]).Order());
+        // The Unit Tests window's toggle stands pressed while it is on, its tip what the round came to.
+        Avalonia.Controls.Primitives.ToggleButton toggle = window.BottomPanel.Tests.ContinuousToggle;
+        Assert.True(toggle.IsChecked == true && ActionTips.Of(toggle) is { } after && after.StartsWith("Testing continuously: ran 4 tests", StringComparison.Ordinal),
+            $"Continuous Testing's toggle stood {(toggle.IsChecked == true ? "pressed" : "unpressed")}, its tip {ActionTips.Of(toggle)}, after its first round");
 
         // Each line of the library shows how the tests that run it ended; a press on one lists them.
         window.OpenFile(shapes);
@@ -304,11 +308,29 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.Equal(["Line 13, run by 1 test", "Signs_a_negative (passed)", "Run This Test"],
             Assert.IsType<MenuFlyout>(window.ReachMenu).Items.OfType<MenuItem>().Select(i => i.Header as string));
         window.ReachMenu!.Hide();
+        // Tests Running This Line offers the same at the caret, greyed with why on a line no test runs.
+        editor.GoTo(new TextPosition(17, 8));
+        Assert.Equal("Continuous testing has mapped no test to line 18", window.Actions.WhyNot(AppActions.TestsAtLine, window.Actions.Context())?.Shown);
+        editor.GoTo(new TextPosition(12, 8));
+        Assert.True(window.Perform(AppActions.TestsAtLine));
+        Ui.Settle();
+        Assert.True(window.Assist.OfferedTitle == "Line 13, run by 1 test" && window.Assist.Offered.SequenceEqual(["Signs_a_negative (passed)", "Run This Test"]),
+            $"Tests Running This Line offered {window.Assist.OfferedTitle}: [{string.Join(", ", window.Assist.Offered)}]");
+        Ui.Press(window, "ESCAPE");
+        // An agent's tests_list of the line answers from the same map.
+        string reaching = ((ModelContextProtocol.Protocol.TextContentBlock)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsList(path: shapes, line: 13),
+            "the tests an agent asks run line 13").Content[0]).Text;
+        Assert.True(reaching.Contains("Signs_a_negative", StringComparison.Ordinal) && !reaching.Contains("Doubles", StringComparison.Ordinal),
+            $"tests_list of line 13, which Signs_a_negative alone runs, answered {reaching}");
 
         // A line saved changed reruns the one test that ran it of either project's, which now fails, and the lines it runs say so.
         int rounds = window.Continuous.Rounds;
         Typing.Replace(window, "value < 0 ? -1", "value < 0 ? -2");
         Assert.True(window.Perform(AppActions.Save));
+        // While the round runs, a ring turns round the toggle, its tip the round's stage.
+        Ui.PumpUntil(() => window.Continuous.ShowsRound, "the round the save brought begun");
+        Assert.True(toggle.Content is Panel { Children: [_, WorkingRing] } && ActionTips.Of(toggle) is { } stage && stage.StartsWith("Testing continuously:", StringComparison.Ordinal),
+            $"Continuous Testing's toggle showed no round under way, its tip {ActionTips.Of(toggle)}");
         Ui.WaitFor(() => window.Continuous is { IsRunning: false } && window.Continuous.Rounds > rounds && window.Continuous.LastRan.Count > 0,
             () => $"the round the save brought: {window.Continuous.Said}", TimeSpan.FromSeconds(300));
         Assert.Equal(["Signs_a_negative"], window.Continuous.LastRan.Select(t => t.Method[(t.Method.LastIndexOf('.') + 1)..]));
@@ -333,14 +355,18 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
             () => $"the round the mended save brought: {window.Continuous.Said}", TimeSpan.FromSeconds(300));
         Assert.DoesNotContain("could not build", window.Continuous.Said.English, StringComparison.Ordinal);
 
-        // The person's next run asks nothing.
+        // The person's next run asks nothing, and the toggle says continuous testing waits for it.
         Assert.True(window.Perform(AppActions.RunAllTests));
+        Ui.PumpUntil(() => window.Tests.IsBusy, "the person's second run begun");
+        Assert.True(ActionTips.Of(toggle)?.StartsWith("Continuous testing waits: ", StringComparison.Ordinal) == true,
+            $"Continuous Testing's toggle said {ActionTips.Of(toggle)} as the person's run began, not that it waits for it");
         Ui.WaitFor(() => !window.Tests.IsBusy, () => $"the person's second run: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(300));
         Assert.Null(window.Questions.Showing(Declared.ContinuousTesting));
 
-        // Turned off, a save runs nothing, and what it built for the folder is gone.
-        Assert.True(window.Perform(AppActions.ContinuousTesting));
-        Assert.False(window.Continuous.IsOn);
+        // Turned off by its toggle, a save runs nothing, and what it built for the folder is gone.
+        Ui.Click(toggle);
+        Assert.True(!window.Continuous.IsOn && toggle.IsChecked == false && ActionTips.Of(toggle) == "Continuous Testing",
+            $"Continuous Testing's toggle left it {(window.Continuous.IsOn ? "on" : "off")}, the toggle {(toggle.IsChecked == true ? "pressed" : "unpressed")}, its tip {ActionTips.Of(toggle)}");
         Ui.WaitFor(() => !Directory.Exists(window.Continuous.Root!), () => $"the folder's cache, {window.Continuous.Root}, removed as continuous testing was turned off");
         rounds = window.Continuous.Rounds;
         Typing.Replace(window, "value < 0 ? -2", "value < 0 ? -1");

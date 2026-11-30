@@ -785,8 +785,9 @@ public static class AppActions
     public const string ShowStructure = "app.showStructure";
     public const string ShowSyntaxTree = "app.showSyntaxTree";
 
-    // Continuous testing, turned on and off for the folder's repository.
+    // Continuous testing, turned on and off for the folder's repository, and the tests its map runs the caret's line with.
     public const string ContinuousTesting = "app.tests.continuous";
+    public const string TestsAtLine = "app.tests.atLine";
 
     // Editor splits: Rider's, from the tab's menu (no keys in its Visual Studio keymaps).
     public const string SplitRight = "app.editor.splitRight";

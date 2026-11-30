@@ -180,6 +180,10 @@
     <value>Continuous testing waits: {why}</value>
     <comment>A continuous testing round put off for the person's own work ({why}, as "the tests are running").</comment>
   </data>
+  <data name="ContinuousOn" xml:space="preserve">
+    <value>Continuous testing is on: a save runs the tests its changes reach</value>
+    <comment>Continuous Testing's toggle's tip while it is on and no round has run yet.</comment>
+  </data>
   <data name="ContinuousStopped" xml:space="preserve">
     <value>Continuous testing stopped</value>
     <comment>A continuous testing round stopped.</comment>
