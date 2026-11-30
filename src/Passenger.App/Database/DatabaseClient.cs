@@ -273,21 +273,9 @@ internal static partial class DatabaseClient
 
     internal static async Task<DatabaseSchema> SchemaAsync(DatabaseSource source, DatabaseTable table, CancellationToken cancel)
     {
-        if (source.Kind == DatabaseKind.Cassandra)
+        if (StoreClient.Of(source.Kind) is { } store)
         {
-            return await CassandraClient.SchemaAsync(source, table, cancel);
-        }
-        if (source.Kind == DatabaseKind.DynamoDb)
-        {
-            return await DynamoClient.SchemaAsync(source, table, cancel);
-        }
-        if (source.Kind == DatabaseKind.Redis)
-        {
-            return await RedisClient.SchemaAsync(source, table, cancel);
-        }
-        if (DatabaseKinds.HoldsDocuments(source.Kind))
-        {
-            return await DocumentClient.SchemaAsync(source, table, cancel);
+            return await store.Schema(source, table, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         if (source.Kind is DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake)
@@ -422,21 +410,9 @@ internal static partial class DatabaseClient
     internal static async Task<DatabaseRows> PageAsync(DatabaseSource source, DatabaseSchema schema, int offset, CancellationToken cancel, DatabaseFilter? filter = null,
         (string Column, bool Descending)? sort = null)
     {
-        if (source.Kind == DatabaseKind.Cassandra)
+        if (StoreClient.Of(source.Kind) is { } store)
         {
-            return await CassandraClient.PageAsync(source, schema, offset, cancel, filter, sort);
-        }
-        if (source.Kind == DatabaseKind.DynamoDb)
-        {
-            return await DynamoClient.PageAsync(source, schema, offset, cancel, filter, sort);
-        }
-        if (source.Kind == DatabaseKind.Redis)
-        {
-            return await RedisClient.PageAsync(source, schema, offset, cancel, filter, sort);
-        }
-        if (DatabaseKinds.HoldsDocuments(source.Kind))
-        {
-            return await DocumentClient.PageAsync(source, schema, offset, cancel, filter, sort);
+            return await store.Page(source, schema, offset, cancel, filter, sort);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         (string sql, List<(string Name, object? Value)> parameters) = Selecting(source.Kind, schema, filter, sort);
@@ -502,21 +478,9 @@ internal static partial class DatabaseClient
         {
             return [source.Database];
         }
-        if (source.Kind == DatabaseKind.Cassandra)
+        if (StoreClient.Of(source.Kind) is { } store)
         {
-            return await CassandraClient.DatabasesAsync(source, cancel);
-        }
-        if (source.Kind == DatabaseKind.DynamoDb)
-        {
-            return await DynamoClient.DatabasesAsync(source, cancel);
-        }
-        if (source.Kind == DatabaseKind.Redis)
-        {
-            return await RedisClient.DatabasesAsync(source, cancel);
-        }
-        if (DatabaseKinds.HoldsDocuments(source.Kind))
-        {
-            return await DocumentClient.DatabasesAsync(source, cancel);
+            return await store.Databases(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         string sql = source.Kind switch
@@ -536,21 +500,9 @@ internal static partial class DatabaseClient
     /// its one schema, and SQLite's has none of a name.</summary>
     internal static async Task<IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)>> ObjectsAsync(DatabaseSource source, CancellationToken cancel)
     {
-        if (source.Kind == DatabaseKind.Cassandra)
+        if (StoreClient.Of(source.Kind) is { } store)
         {
-            return await CassandraClient.TablesAsync(source, cancel);
-        }
-        if (source.Kind == DatabaseKind.DynamoDb)
-        {
-            return await DynamoClient.TablesAsync(source, cancel);
-        }
-        if (source.Kind == DatabaseKind.Redis)
-        {
-            return await RedisClient.KeysAsync(source, cancel);
-        }
-        if (DatabaseKinds.HoldsDocuments(source.Kind))
-        {
-            return await DocumentClient.CollectionsAsync(source, cancel);
+            return await store.Objects(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         List<DatabaseObject> objects = [];
@@ -617,21 +569,9 @@ internal static partial class DatabaseClient
     /// <summary>The tables and views of the connection's database with their columns, for completion.</summary>
     internal static async Task<SqlCatalog> CatalogAsync(DatabaseSource source, CancellationToken cancel)
     {
-        if (source.Kind == DatabaseKind.Cassandra)
+        if (StoreClient.Of(source.Kind) is { } store)
         {
-            return await CassandraClient.CatalogAsync(source, cancel);
-        }
-        if (source.Kind == DatabaseKind.DynamoDb)
-        {
-            return await DynamoClient.CatalogAsync(source, cancel);
-        }
-        if (source.Kind == DatabaseKind.Redis)
-        {
-            return await RedisClient.CatalogAsync(source, cancel);
-        }
-        if (DatabaseKinds.HoldsDocuments(source.Kind))
-        {
-            return await DocumentClient.CatalogAsync(source, cancel);
+            return await store.Catalog(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         string sql = source.Kind switch
@@ -670,24 +610,9 @@ internal static partial class DatabaseClient
     internal static async Task RunAsync(DatabaseSource source, IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel,
         IReadOnlyDictionary<string, string>? values = null)
     {
-        if (source.Kind == DatabaseKind.Cassandra)
+        if (StoreClient.Of(source.Kind) is { } store)
         {
-            await CassandraClient.RunAsync(source, runs, limit, told, cancel);
-            return;
-        }
-        if (source.Kind == DatabaseKind.DynamoDb)
-        {
-            await DynamoClient.RunAsync(source, runs, limit, told, cancel);
-            return;
-        }
-        if (source.Kind == DatabaseKind.Redis)
-        {
-            await RedisClient.RunAsync(source, runs, limit, told, cancel);
-            return;
-        }
-        if (DatabaseKinds.HoldsDocuments(source.Kind))
-        {
-            await DocumentClient.RunAsync(source, runs, limit, told, cancel);
+            await store.Run(source, runs, limit, told, cancel);
             return;
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
@@ -846,19 +771,9 @@ internal static partial class DatabaseClient
     /// type, or converted to the type its column was read as.</summary>
     internal static async Task SubmitAsync(DatabaseSource source, DatabaseSchema schema, DatabaseRows page, PendingEdits edits, CancellationToken cancel)
     {
-        if (source.Kind == DatabaseKind.DynamoDb)
+        if (StoreClient.Of(source.Kind) is { Submit: { } submit })
         {
-            await DynamoClient.SubmitAsync(source, schema, page, edits, cancel);
-            return;
-        }
-        if (source.Kind == DatabaseKind.Redis)
-        {
-            await RedisClient.SubmitAsync(source, schema, page, edits, cancel);
-            return;
-        }
-        if (DatabaseKinds.HoldsDocuments(source.Kind))
-        {
-            await DocumentClient.SubmitAsync(source, schema, page, edits, cancel);
+            await submit(source, schema, page, edits, cancel);
             return;
         }
         string[] columns = page.Columns;

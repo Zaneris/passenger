@@ -216,6 +216,34 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
             .Any(c => Cell(r, c).Contains(words, StringComparison.OrdinalIgnoreCase))).Select(r => Documents[r])] : [],
     };
 
+    /// <summary>The places of the rows a filter keeps, in the order a sort by a column gives them, for a store that does
+    /// neither itself and so is read whole: a field a row lacks (<see cref="AbsentField"/>) counts as null.</summary>
+    public int[] Kept(DatabaseFilter? filter, (string Column, bool Descending)? sort)
+    {
+        IEnumerable<int> kept = Enumerable.Range(0, RowCount);
+        if (filter is not null && Array.IndexOf(Columns, filter.Column) is >= 0 and int by)
+        {
+            kept = kept.Where(r => filter.Operator switch
+            {
+                DatabaseFilters.IsNull => Rows[r][by] is null or AbsentField,
+                DatabaseFilters.IsNotNull => Rows[r][by] is not (null or AbsentField),
+                DatabaseFilters.EqualTo => Cell(r, by) == filter.Value,
+                _ => Cell(r, by).Contains(filter.Value, StringComparison.OrdinalIgnoreCase),
+            });
+        }
+        if (sort is { } order && Array.IndexOf(Columns, order.Column) is >= 0 and int sorted)
+        {
+            int[] ranked = TableSort.Order(this, sorted, order.Descending);
+            int[] place = new int[ranked.Length];
+            for (int i = 0; i < ranked.Length; i++)
+            {
+                place[ranked[i]] = i;
+            }
+            kept = kept.OrderBy(r => place[r]);
+        }
+        return [.. kept];
+    }
+
     /// <summary>Whether two filters are of one set by the same words, so a grid keeps its sort and place.</summary>
     public bool Same(DatabaseRows other) => ReferenceEquals(this, other) || from is not null && ReferenceEquals(from, other.from) && holding == other.holding;
 

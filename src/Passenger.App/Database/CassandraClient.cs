@@ -73,28 +73,7 @@ internal static class CassandraClient
         string[] columns = [.. schema.Columns.Select(c => c.Name)];
         int[] at = [.. columns.Select(c => Array.IndexOf(read.Columns, c))];
         DatabaseRows all = new(columns, [.. read.Rows.Select(r => at.Select(i => i >= 0 ? r[i] : null).ToArray())]);
-        IEnumerable<int> kept = Enumerable.Range(0, all.RowCount);
-        if (filter is not null && Array.IndexOf(columns, filter.Column) is >= 0 and int by)
-        {
-            kept = kept.Where(r => filter.Operator switch
-            {
-                DatabaseFilters.IsNull => all.Rows[r][by] is null,
-                DatabaseFilters.IsNotNull => all.Rows[r][by] is not null,
-                DatabaseFilters.EqualTo => all.Cell(r, by) == filter.Value,
-                _ => all.Cell(r, by).Contains(filter.Value, StringComparison.OrdinalIgnoreCase),
-            });
-        }
-        if (sort is { } order && Array.IndexOf(columns, order.Column) is >= 0 and int sorted)
-        {
-            int[] ranked = TableSort.Order(all, sorted, order.Descending);
-            int[] place = new int[ranked.Length];
-            for (int i = 0; i < ranked.Length; i++)
-            {
-                place[ranked[i]] = i;
-            }
-            kept = kept.OrderBy(r => place[r]);
-        }
-        int[] chosen = [.. kept];
+        int[] chosen = all.Kept(filter, sort);
         // Filtered or sorted here, its pages are those of the rows read: where more were left, it says so, never a page of none.
         bool here = filter is not null || sort is not null;
         return new DatabaseRows(columns, [.. chosen.Skip(offset).Take(DatabaseClient.PageSize).Select(r => all.Rows[r])],

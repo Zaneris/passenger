@@ -359,9 +359,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     database.Text = DatabaseKinds.FileOf(initial.Kind, initial.ConnectionString);
                     break;
                 case DatabaseKind.ClickHouse:
-                    (string clickHost, int clickPort) = DatabaseKinds.Endpoint(initial.Kind, initial.ConnectionString);
-                    host.Text = clickHost; port.Value = clickPort; database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
-                    user.Text = DatabaseKinds.Value(initial.ConnectionString, "Username", "User"); password.Text = DatabaseKinds.Value(initial.ConnectionString, "Password");
+                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
                     break;
                 case DatabaseKind.Snowflake:
                     host.Text = DatabaseKinds.Value(initial.ConnectionString, "account"); database.Text = DatabaseKinds.Value(initial.ConnectionString, "db");
@@ -386,9 +384,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     connection.Text = uri; database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
                     break;
                 case DatabaseKind.MongoDb:
-                    (string mongoHost, int mongoPort) = DatabaseKinds.Endpoint(initial.Kind, initial.ConnectionString);
-                    host.Text = mongoHost; port.Value = mongoPort; database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
-                    user.Text = DatabaseKinds.Value(initial.ConnectionString, "Username", "User"); password.Text = DatabaseKinds.Value(initial.ConnectionString, "Password");
+                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
                     break;
                 case DatabaseKind.CosmosDb:
                     host.Text = DatabaseKinds.Value(initial.ConnectionString, "AccountEndpoint"); database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
@@ -399,18 +395,15 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     user.Text = DatabaseKinds.Value(initial.ConnectionString, "AccessKey", "Profile"); password.Text = DatabaseKinds.Value(initial.ConnectionString, "SecretKey");
                     break;
                 case DatabaseKind.Cassandra:
-                    (string cassandraHost, int cassandraPort) = DatabaseKinds.Endpoint(initial.Kind, initial.ConnectionString);
-                    host.Text = DatabaseKinds.Value(initial.ConnectionString, "Contact Points", "ContactPoints") ?? cassandraHost; port.Value = cassandraPort;
+                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
+                    host.Text = DatabaseKinds.Value(initial.ConnectionString, "Contact Points", "ContactPoints") ?? host.Text;
                     database.Text = DatabaseKinds.Value(initial.ConnectionString, "Default Keyspace", "Keyspace");
-                    user.Text = DatabaseKinds.Value(initial.ConnectionString, "Username", "User"); password.Text = DatabaseKinds.Value(initial.ConnectionString, "Password");
                     break;
                 case DatabaseKind.Redis when DatabaseKinds.Value(initial.ConnectionString, "Configuration") is { } configuration:
                     connection.Text = configuration; database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
                     break;
                 case DatabaseKind.Redis:
-                    (string redisHost, int redisPort) = DatabaseKinds.Endpoint(initial.Kind, initial.ConnectionString);
-                    host.Text = redisHost; port.Value = redisPort; database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
-                    user.Text = DatabaseKinds.Value(initial.ConnectionString, "Username", "User"); password.Text = DatabaseKinds.Value(initial.ConnectionString, "Password");
+                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
                     break;
             }
             if (foundOnly)
@@ -727,6 +720,14 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             DatabaseWords.NamedAt(new DatabaseSource(string.Empty, kind, string.Empty) { ConnectionString = written }.Database, DatabaseKinds.Endpoint(kind, written).Host).Shown,
         _ => DatabaseWords.NamedAt(DatabaseKinds.Value(written, "db") ?? string.Empty, DatabaseKinds.Value(written, "account") ?? string.Empty).Shown,
     };
+
+    /// <summary>A store reached at an endpoint, as its connection string names it with the keys most drivers share: its host
+    /// and port, Database, Username (or User) and Password.</summary>
+    private static (string Host, int Port, string? Database, string? User, string? Password) Endpointed(DatabaseKind kind, string connection)
+    {
+        (string host, int port) = DatabaseKinds.Endpoint(kind, connection);
+        return (host, port, DatabaseKinds.Value(connection, "Database"), DatabaseKinds.Value(connection, "Username", "User"), DatabaseKinds.Value(connection, "Password"));
+    }
 
     /// <summary>Whether the kind's connection may go through an SSH tunnel: a server reached at a host and port, but
     /// Snowflake's, whose service is reached by its account's name alone.</summary>

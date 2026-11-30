@@ -39,6 +39,14 @@ public static class DatabaseSsl
     /// take it from these settings (ClickHouse's https and Snowflake's own are their connection strings').</summary>
     public static bool Offered(DatabaseKind kind) => DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.SqlServer or DatabaseKind.MySql;
 
+    /// <summary>The choices PostgreSQL's SSL modes stand for; any other is the driver's own.</summary>
+    private static readonly (SslMode Mode, SslChoice Choice)[] PostgresModes =
+        [(SslMode.Disable, SslChoice.Off), (SslMode.VerifyCA, SslChoice.VerifyAuthority), (SslMode.VerifyFull, SslChoice.VerifyHost), (SslMode.Require, SslChoice.Required)];
+
+    /// <summary>The choices MySQL's SSL modes stand for; any other is the driver's own.</summary>
+    private static readonly (MySqlSslMode Mode, SslChoice Choice)[] MySqlModes =
+        [(MySqlSslMode.None, SslChoice.Off), (MySqlSslMode.Required, SslChoice.Required), (MySqlSslMode.VerifyCA, SslChoice.VerifyAuthority), (MySqlSslMode.VerifyFull, SslChoice.VerifyHost)];
+
     /// <summary>What a connection string says of its SSL.</summary>
     public static SslSettings Of(DatabaseKind kind, string connection)
     {
@@ -46,26 +54,10 @@ public static class DatabaseSsl
         {
             case DatabaseKind.Postgres or DatabaseKind.Redshift:
                 NpgsqlConnectionStringBuilder pg = new(connection);
-                SslChoice pgChoice = !Has(connection, "sslmode") ? SslChoice.Driver : pg.SslMode switch
-                {
-                    SslMode.Disable => SslChoice.Off,
-                    SslMode.VerifyCA => SslChoice.VerifyAuthority,
-                    SslMode.VerifyFull => SslChoice.VerifyHost,
-                    SslMode.Require => SslChoice.Required,
-                    _ => SslChoice.Driver,
-                };
-                return new SslSettings(pgChoice, Named(pg.RootCertificate), Named(pg.SslCertificate), Named(pg.SslKey));
+                return new SslSettings(Chosen(connection, pg.SslMode, PostgresModes), Named(pg.RootCertificate), Named(pg.SslCertificate), Named(pg.SslKey));
             case DatabaseKind.MySql:
                 MySqlConnectionStringBuilder my = new(connection);
-                SslChoice myChoice = !Has(connection, "sslmode") ? SslChoice.Driver : my.SslMode switch
-                {
-                    MySqlSslMode.None => SslChoice.Off,
-                    MySqlSslMode.Required => SslChoice.Required,
-                    MySqlSslMode.VerifyCA => SslChoice.VerifyAuthority,
-                    MySqlSslMode.VerifyFull => SslChoice.VerifyHost,
-                    _ => SslChoice.Driver,
-                };
-                return new SslSettings(myChoice, Named(my.SslCa), Named(my.SslCert), Named(my.SslKey));
+                return new SslSettings(Chosen(connection, my.SslMode, MySqlModes), Named(my.SslCa), Named(my.SslCert), Named(my.SslKey));
             case DatabaseKind.SqlServer:
                 SqlConnectionStringBuilder sql = new(connection);
                 SslChoice sqlChoice = !Has(connection, "encrypt") ? SslChoice.Driver
@@ -218,6 +210,23 @@ public static class DatabaseSsl
             root.Dispose();
         }
         return trusted && (host is null || server.MatchesHostname(host));
+    }
+
+    /// <summary>The choice a driver's SSL mode stands for by <paramref name="choices"/>, where the connection string sets
+    /// sslmode; the driver's own (<see cref="SslChoice.Driver"/>) where it does not, or names a mode no choice stands for.</summary>
+    private static SslChoice Chosen<TMode>(string connection, TMode mode, IReadOnlyList<(TMode Mode, SslChoice Choice)> choices) where TMode : struct, Enum
+    {
+        if (Has(connection, "sslmode"))
+        {
+            foreach ((TMode named, SslChoice choice) in choices)
+            {
+                if (named.Equals(mode))
+                {
+                    return choice;
+                }
+            }
+        }
+        return SslChoice.Driver;
     }
 
     /// <summary>Whether a connection string sets a key, written with any case, spaces, hyphens or underscores.</summary>

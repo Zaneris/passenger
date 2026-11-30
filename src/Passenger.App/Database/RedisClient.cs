@@ -147,28 +147,7 @@ internal static class RedisClient
         };
         cancel.ThrowIfCancellationRequested();
         DatabaseRows all = new(columns, [.. rows]);
-        IEnumerable<int> kept = Enumerable.Range(0, all.RowCount);
-        if (filter is not null && Array.IndexOf(columns, filter.Column) is >= 0 and int by)
-        {
-            kept = kept.Where(r => filter.Operator switch
-            {
-                DatabaseFilters.IsNull => all.Rows[r][by] is null or AbsentField,
-                DatabaseFilters.IsNotNull => all.Rows[r][by] is not (null or AbsentField),
-                DatabaseFilters.EqualTo => all.Cell(r, by) == filter.Value,
-                _ => all.Cell(r, by).Contains(filter.Value, StringComparison.OrdinalIgnoreCase),
-            });
-        }
-        if (sort is { } order && Array.IndexOf(columns, order.Column) is >= 0 and int sorted)
-        {
-            int[] ranked = TableSort.Order(all, sorted, order.Descending);
-            int[] place = new int[ranked.Length];
-            for (int i = 0; i < ranked.Length; i++)
-            {
-                place[ranked[i]] = i;
-            }
-            kept = kept.OrderBy(r => place[r]);
-        }
-        int[] chosen = [.. kept];
+        int[] chosen = all.Kept(filter, sort);
         return new DatabaseRows(columns, [.. chosen.Skip(offset).Take(DatabaseClient.PageSize).Select(r => all.Rows[r])], chosen.Length > offset + DatabaseClient.PageSize)
         {
             Schema = schema,
