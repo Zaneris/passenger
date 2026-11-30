@@ -26,7 +26,7 @@ public partial class MainWindow
         {
             dependencyMap = new DependencyMapView();
             dependencyMap.GoToRequested += (_, node) => GoToMapNode(node);
-            dependencyMap.Failed += (_, why) => status.Text = why;
+            dependencyMap.Failed += (_, why) => Refuse(why);
             return dependencyMap;
         }, Docking.ToolAnchor.BottomLeft)
         {
@@ -49,49 +49,68 @@ public partial class MainWindow
     }
 
     /// <summary>Opens the Dependency Map window on the place a context names: the Explorer's project or C# file, the editor's
-    /// symbol at the caret, else the projects alone; null once shown, else why not, said in the status bar.</summary>
+    /// symbol at the caret, else the projects alone, its work held from the first moment through the server's load, which
+    /// the window says it waits for, to the map read, Stop ending the wait; null once shown, else why not, refused.</summary>
     public async Task<Words?> ShowDependencyMapAsync(ActionContext context)
     {
         if (session.CSharp is not { } csharp)
         {
             return Said(Refusals.CSharpNotRunningSentence);
         }
-        IReadOnlyList<string>? path = null;
-        try
+        ProjectSession current = session;
+        // Taken before the map shows, as it may show among the editors.
+        OpenDocument? shown = Editors.Active;
+        int caret = Editors.CodeEditor.Selections.Primary.Caret;
+        using Working? work = actions!.Work.Begin(AppActions.ShowDependencyMap, WindowWords.WaitingToLoadSolution);
+        if (work is null)
         {
-            path = context.ExplorerRow is { } row ? await MapPathOfAsync(csharp, row) : await MapPathAtCaretAsync(csharp);
-        }
-        catch (LanguageServerFailed failed)
-        {
-            status.Text = MapWords.CaretCodeNotFound(failed.Why);
+            return Said(ActionWork.Busy(actions.Work.Of(AppActions.ShowDependencyMap)!));
         }
         ShowToolWindow(ToolWindowIds.DependencyMap);
-        if (!csharp.IsReady)
-        {
-            DependencyMapWindow.Say(csharp.Unready(DependencyMap.MapWords.TheDependencyMap));
-            FollowServerForMap(csharp, path);
-            return null;
-        }
-        await DependencyMapWindow.ShowAsync(of => MapLevelAsync(of), path);
-        return null;
-    }
-
-    /// <summary>The map shown once the server is ready, where it was asked before.</summary>
-    private void FollowServerForMap(CSharpService csharp, IReadOnlyList<string>? path)
-    {
-        void Ready(object? sender, EventArgs e)
+        try
         {
             if (!csharp.IsReady)
             {
-                return;
+                DependencyMapWindow.Say(csharp.Unready(MapWords.TheDependencyMap));
+                bool ready = await ReadyAsync(csharp, work.Stopping);
+                if (session != current)
+                {
+                    work.Tell(false, MapWords.FolderClosed);
+                    return null;
+                }
+                if (!ready)
+                {
+                    Words why = csharp.IsStopped ? Refusals.CSharpStopped : csharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : csharp.Unready(MapWords.TheDependencyMap);
+                    DependencyMapWindow.Say(why);
+                    work.Tell(false, why);
+                    Refuse(why);
+                    return why;
+                }
             }
-            csharp.StateChanged -= Ready;
-            if (session.CSharp == csharp)
+            IReadOnlyList<string>? path = null;
+            try
             {
-                IdeErrors.Observe(DependencyMapWindow.ShowAsync(of => MapLevelAsync(of), path));
+                path = context.ExplorerRow is { } row ? await MapPathOfAsync(csharp, row) : await MapPathAtCaretAsync(csharp, shown, caret);
             }
+            catch (LanguageServerFailed failed)
+            {
+                // The map shows the projects all the same.
+                Refuse(MapWords.CaretCodeNotFound(failed.Why));
+            }
+            work.Say(MapWords.Reading);
+            if (await DependencyMapWindow.ShowAsync(of => MapLevelAsync(of), path) is { } unread)
+            {
+                work.Tell(false, unread);
+                return unread;
+            }
+            work.Tell(true, MapWords.Shown);
+            return null;
         }
-        csharp.StateChanged += Ready;
+        catch (OperationCanceledException) when (work.IsStopped)
+        {
+            DependencyMapWindow.Say(MapWords.Stopped);
+            return Said(MapWords.Stopped);
+        }
     }
 
     /// <summary>A level of the map, of the server running now, refused while it is not ready.</summary>
@@ -104,14 +123,15 @@ public partial class MainWindow
         return await csharp.DependenciesAsync(of);
     }
 
-    /// <summary>The map's path of the symbol at the active C# editor's caret; none with no C# file shown.</summary>
-    private async Task<IReadOnlyList<string>?> MapPathAtCaretAsync(CSharpService csharp)
+    /// <summary>The map's path of the symbol at a C# file's caret, as the file was shown when the map was asked for; none
+    /// with no C# file shown.</summary>
+    private static async Task<IReadOnlyList<string>?> MapPathAtCaretAsync(CSharpService csharp, OpenDocument? shown, int caret)
     {
-        if (Editors.Active is not { } active || csharp.For(active)?.Lsp is not { IsRazor: false } lsp)
+        if (shown is null || csharp.For(shown)?.Lsp is not { IsRazor: false } lsp)
         {
             return null;
         }
-        IReadOnlyList<string> path = await lsp.DependencyAtAsync(Editors.CodeEditor.Selections.Primary.Caret);
+        IReadOnlyList<string> path = await lsp.DependencyAtAsync(caret);
         return path.Count > 0 ? path : null;
     }
 
@@ -156,7 +176,7 @@ public partial class MainWindow
         }
         if (problem is not null)
         {
-            status.Text = problem;
+            Refuse(problem);
         }
         of.Layers = rules;
         of.CSharp?.LayersChanged();
@@ -183,7 +203,7 @@ public partial class MainWindow
     {
         if (node.Given.Path is not { } path)
         {
-            status.Text = Refusals.MapNodeUnplaced;
+            Refuse(Refusals.MapNodeUnplaced);
             return;
         }
         NavigateTo(path, new LspPosition(node.Given.At?.Line ?? 0, node.Given.At?.Character ?? 0));

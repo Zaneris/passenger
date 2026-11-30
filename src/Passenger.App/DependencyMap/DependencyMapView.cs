@@ -207,8 +207,8 @@ public sealed class DependencyMapView : DockPanel
 
     /// <summary>The map read by <paramref name="asker"/> as the code stands (each level open read again, as the extension
     /// keeps what an edit did not reach), then opened down to the node a path of ids names (none: the projects alone),
-    /// which is chosen.</summary>
-    public async Task ShowAsync(Func<string?, Task<DependenciesFound>> asker, IReadOnlyList<string>? path = null)
+    /// which is chosen; null once shown, else why the projects could not be read, which it says in their place.</summary>
+    public async Task<Words?> ShowAsync(Func<string?, Task<DependenciesFound>> asker, IReadOnlyList<string>? path = null)
     {
         UiThread.Check();
         ask = asker;
@@ -216,9 +216,9 @@ public sealed class DependencyMapView : DockPanel
         {
             await RefreshAsync();
         }
-        else if (!await LevelAsync(null))
+        else if (await LevelAsync(null) is { } unread)
         {
-            return;
+            return unread;
         }
         MapNode? reached = null;
         foreach (string id in path ?? [])
@@ -244,6 +244,7 @@ public sealed class DependencyMapView : DockPanel
             fitted = true;
             UiThread.Post(Picture.Fit);
         }
+        return null;
     }
 
     private bool fitted;
@@ -263,7 +264,7 @@ public sealed class DependencyMapView : DockPanel
             return;
         }
         int was = taken;
-        if (!await LevelAsync(null))
+        if (await LevelAsync(null) is not null)
         {
             return;
         }
@@ -339,9 +340,9 @@ public sealed class DependencyMapView : DockPanel
     private readonly Dictionary<string, int> asked = new(StringComparer.Ordinal);
 
     /// <summary>A level asked and taken in where it differs from its last answer, under the node of its id as the map holds
-    /// it when it comes, and only where no later asking of it is under way or came first; false, said, where it could not be
-    /// read.</summary>
-    private async Task<bool> LevelAsync(MapNode? of)
+    /// it when it comes, and only where no later asking of it is under way or came first; null once read, else why it could
+    /// not be, said.</summary>
+    private async Task<Words?> LevelAsync(MapNode? of)
     {
         reading++;
         string key = of?.Id ?? string.Empty;
@@ -351,12 +352,12 @@ public sealed class DependencyMapView : DockPanel
             DependenciesFound found = await ask!(of?.Id);
             if (asked[key] != asking)
             {
-                return true;
+                return null;
             }
             // A refresh may have put another node of its id in its place, or taken it away, while it was asked.
             if (of is not null && (of = graph[key]) is null)
             {
-                return true;
+                return null;
             }
             string said = System.Text.Json.JsonSerializer.Serialize(found);
             if (answers.GetValueOrDefault(key) != said || (of is null ? !graph.HasRoots : !graph.HasLevel(of)))
@@ -366,17 +367,18 @@ public sealed class DependencyMapView : DockPanel
                 taken++;
             }
             placeholder.IsVisible = false;
-            return true;
+            return null;
         }
         catch (Exception failed) when (failed is Lsp.LanguageServerFailed or InvalidOperationException or TimeoutException)
         {
-            Words why = MapWords.CouldNotRead(of is null ? MapWords.TheProjects : Core.Words.Verbatim(of.Name), Core.Words.Verbatim(failed.Message));
+            Words why = MapWords.CouldNotRead(of is null ? MapWords.TheProjects : Core.Words.Verbatim(of.Name),
+                failed is Lsp.LanguageServerFailed server ? server.Why : RefusedException.Of(failed));
             if (!graph.HasRoots)
             {
                 Say(why);
             }
             Failed?.Invoke(this, why);
-            return false;
+            return why;
         }
         finally
         {
@@ -391,7 +393,7 @@ public sealed class DependencyMapView : DockPanel
         {
             return;
         }
-        if (!graph.HasLevel(node) && !await LevelAsync(node))
+        if (!graph.HasLevel(node) && await LevelAsync(node) is not null)
         {
             return;
         }

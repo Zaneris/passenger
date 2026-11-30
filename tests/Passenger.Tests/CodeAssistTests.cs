@@ -3950,12 +3950,18 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// type and the method chosen, in the tree as in the picture; its edges say what it uses by kind as the compiler binds
     /// the code (a call, a parameter's type), an open node counting what crosses it from below, a row cut short whole in its
     /// tip; the types beside it say what they implement; a kind hidden leaves its edges out; Enter on a row and a double
-    /// click go to its code; an edit's new call shows once typing rests; a closed file opens it at its first type.</summary>
+    /// click go to its code; an edit's new call shows once typing rests; a closed file opens it at its first type; its work
+    /// tells what it came to.</summary>
     private void The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them()
     {
         MainWindow window = project.Open("Gauges.cs");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "static int Bo");
+        // Its work is held until the map is read, and tells what it came to, as ide_action answers.
+        Hearing heard = ActionWork.Hear();
         Assert.Null(window.Actions.Run(AppActions.ShowDependencyMap)?.Shown);
+        heard.Ran();
+        Ui.Await(heard.DoneAsync(default), "Show Dependency Map's work to end");
+        Assert.Equal((false, "The dependency map shows the solution as its code stands"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
         DependencyMapView map = window.DependencyMapWindow;
         Ui.WaitFor(() => map.Chosen?.Name == "Both(Dial, IGauge)" && !map.IsReading, () => $"the map chosen at Readings.Both, not {map.Chosen?.Name ?? "nothing"} ({map.Said})");
         Assert.True(window.EditorArea.Active?.Tool?.Window.Id == ToolWindowIds.DependencyMap,

@@ -188,6 +188,22 @@
     <value>The map shows here once the C# language server has read the solution</value>
     <comment>The map's place while the language server reads the solution.</comment>
   </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Reading the dependency map…</value>
+    <comment>Show Dependency Map's work while the C# language server reads the map's levels.</comment>
+  </data>
+  <data name="Shown" xml:space="preserve">
+    <value>The dependency map shows the solution as its code stands</value>
+    <comment>What Show Dependency Map came to once the map was read.</comment>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Show Dependency Map stopped</value>
+    <comment>The map's place and the status bar as Show Dependency Map is stopped while it waits for the C# language server.</comment>
+  </data>
+  <data name="FolderClosed" xml:space="preserve">
+    <value>Show Dependency Map ended as the folder it maps was closed</value>
+    <comment>What Show Dependency Map came to when the window closed its folder or opened another while it waited.</comment>
+  </data>
   <data name="CouldNotRead" xml:space="preserve">
     <value>The dependency map could not read {what}: {why}</value>
     <comment>A failed read; {what} names a node or the solution's projects, {why} the server's words.</comment>
