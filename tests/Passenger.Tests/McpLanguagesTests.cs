@@ -83,7 +83,8 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         + string.Concat(Enumerable.Repeat("{ a: ", deep)) + "1" + string.Concat(Enumerable.Repeat(" }", deep)) + ";\n}\n";
 
     /// <summary>Avalonia's XAML, and a library type it names decompiled once across sessions, another version's decompiled
-    /// files unused for months pruned.</summary>
+    /// files unused for months pruned; from the code-behind's C#, a library type the language server decompiled, and on
+    /// from a type its code names to that type's own decompiled file, with what it is.</summary>
     private async Task An_agent_reads_navigates_renames_and_refactors_avalonia_xaml_through_passengers_own_xaml_and_a_library_type_decompiled_once()
     {
         string gallery = await Taken("mcpaxaml-");
@@ -99,6 +100,17 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.EndsWith("Avalonia.Controls.StackPanel.cs", decompiled, StringComparison.Ordinal);
         Assert.False(Directory.Exists(stale), $"The decompiled files of a version unused for two months were kept: {stale}");
         DateTime written = File.GetLastWriteTimeUtc(decompiled);
+
+        string library = Assert.Single((await Call(client, McpTools.Definition, At(File.ReadAllText(Path.Combine(gallery, "MainWindow.axaml.cs")), "MainWindow.axaml.cs", " : Win")))
+            .EnumerateArray()).GetProperty("path").GetString()!;
+        Assert.EndsWith($"{Path.DirectorySeparatorChar}Window.cs", library, StringComparison.Ordinal);
+        Dictionary<string, object?> derived = At(File.ReadAllText(library), library, "class Window : Win");
+        JsonElement next = Assert.Single((await Call(client, McpTools.Definition, derived)).EnumerateArray());
+        Assert.True(next.GetProperty("path").GetString()!.EndsWith($"{Path.DirectorySeparatorChar}WindowBase.cs", StringComparison.Ordinal)
+            && next.GetProperty("text").GetString()!.Contains("class WindowBase", StringComparison.Ordinal),
+            $"definition of the type the decompiled {library} derives from answered {next.GetRawText()}, so an agent can't follow a library's code on from it");
+        string card = (await Call(client, McpTools.SymbolInfo, derived)).GetString()!;
+        Assert.True(card.Contains("class Avalonia.Controls.WindowBase", StringComparison.Ordinal), $"symbol_info of the type the decompiled Window derives from answered: {card}");
 
         string outline = (await Call(client, McpTools.Outline, new() { ["path"] = "MainWindow.axaml" })).GetString()!;
         Assert.True(outline.StartsWith("Gallery.MainWindow: Window x:DataType=\"vm:MainViewModel\" (line 1)\n  StackPanel (line 10)\n", StringComparison.Ordinal)

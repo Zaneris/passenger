@@ -483,9 +483,8 @@ public sealed class LanguageServer : IAsyncDisposable
             ChildProcesses.FindingDotnet(start, folder, stateCache);
         }
         // A temporary folder of its own, where no other server takes away the library code it writes for Go to Declaration.
-        if (stateCache is not null && RoslynServerFolder.TemporaryOf(stateCache) is { } temporary)
+        if (RoslynServerFolder.GiveTemporary(start, stateCache))
         {
-            start.Environment[RoslynServerFolder.TemporaryVariable] = temporary;
             // NuGet's scratch stays where Passenger's own restores take it, its extraction locks shared with them.
             NuGetScratch.Give(start);
         }

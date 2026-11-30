@@ -26,6 +26,9 @@ public static partial class UserTemporary
         return Path.GetTempPath();
     }
 
+    /// <summary>The variables a program takes its temporary folder from: on Windows TMP, else TEMP; elsewhere TMPDIR.</summary>
+    public static IReadOnlyList<string> Variables { get; } = OperatingSystem.IsWindows() ? ["TMP", "TEMP"] : ["TMPDIR"];
+
     /// <summary>A state folder's own folder in <see cref="Folder"/>, <c>passenger-HASH</c>, or <c>passenger-HASH-KIND</c>
     /// for a <paramref name="kind"/> of it; made by its caller.</summary>
     public static string Of(string state, string? kind = null)

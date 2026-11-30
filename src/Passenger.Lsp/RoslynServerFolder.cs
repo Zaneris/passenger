@@ -31,9 +31,6 @@ public static class RoslynServerFolder
         { } other => throw new FormatException($"{ServerVariable} is \"{other}\": it names a folder by its full path, or is unset"),
     };
 
-    /// <summary>The variable a program on macOS and Linux takes its temporary folder from.</summary>
-    public const string TemporaryVariable = "TMPDIR";
-
     /// <summary>The folder holding each server's temporary folder (<see cref="TemporaryOf"/>), where it writes what Go to
     /// Declaration opens of a library (MetadataAsSource): off Windows, a folder of the person's own for the state's cache
     /// (<see cref="UserTemporary.Of"/>, made theirs by <see cref="UserTemporary.Own"/>), so another user's folder on a
@@ -78,6 +75,21 @@ public static class RoslynServerFolder
     }
 
     private static int temporariesMade;
+
+    /// <summary>A server's start given its temporary folder (<see cref="TemporaryOf"/>, else the one it would take) as the disk
+    /// names it: the server holds the library code it writes there for Go to Declaration by the path it wrote it at, so the
+    /// editor's file there, opened by its canonical path, is that code's document, not one of its Miscellaneous Files (macOS's
+    /// temporary folder lies through the link /var, a Windows one may be named in short names). Whether it is its own.</summary>
+    public static bool GiveTemporary(ProcessStartInfo start, string? stateCache)
+    {
+        string? own = stateCache is null ? null : TemporaryOf(stateCache);
+        string named = PathNames.Canonical(own ?? Path.GetTempPath());
+        foreach (string variable in UserTemporary.Variables)
+        {
+            start.Environment[variable] = named;
+        }
+        return own is not null;
+    }
 
     /// <summary>The kind of a state's own temporary folder (<see cref="UserTemporary.Of"/>) that holds its servers'.</summary>
     public const string TemporariesKind = "roslyn";
