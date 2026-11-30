@@ -3052,6 +3052,7 @@ public sealed partial class DebugController : IDisposable
 
     private Words Said(DebugSession session, string name, bool read) => session.State switch
     {
+        DebugState.Starting when session.Records => DebuggingWords.DebuggingRecorded(name),
         DebugState.Starting => DebuggingWords.DebuggingName(name),
         DebugState.Paused when !read => DebuggingWords.PausedFor(name, session.StopReason ?? string.Empty),
         DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Text),
@@ -3066,6 +3067,7 @@ public sealed partial class DebugController : IDisposable
         DebugState.Paused when session.BindingErrorStop => DebuggingWords.PausedOnBindingErrorUndescribed(name),
         DebugState.Paused => DebuggingWords.PausedFor(name, session.StopReason ?? string.Empty),
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
+        DebugState.Running when session.Records => DebuggingWords.RunningRecorded(name),
         DebugState.Running => DebuggingWords.Running(name),
         _ when session.Detached => DebuggingWords.DetachedRunsOn(name),
         _ when session.Gone is { } gone => DebuggingWords.DebuggingEndedWhy(name, gone),

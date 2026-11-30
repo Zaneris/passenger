@@ -77,8 +77,10 @@ sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of
 
 Run › Record Calls (or its toggle before Step Back on the Debug window's toolbar; `debug_start`'s `record` for an agent)
 has the programs debugged by Passenger's own .NET debugger record the calls of their own code, from their start when it
-is on before Debug, else from then on. It is off until asked for, as each call recorded holds the program while the
-debugger reads it (a few milliseconds a call, where a breakpoint that does not stop holds it one or two).
+is on before Debug, else from then on. It is off until asked for, as each moment recorded holds the program while the
+debugger reads it, which the status bar says while a program runs so and the Timeline tab says on average: on an M2 Max,
+about 0.4 ms for a call of numbers and 1.7 ms for one taking an object whose members it reads, a call being two
+moments, its start and its return.
 
 Each call of a method the program's symbols place (none the compiler wrote, a lambda's or an auto-property's) is kept as
 it begins, its arguments and their members one level down read as a snapshot reads them, running none of the program's
