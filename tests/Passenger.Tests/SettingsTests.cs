@@ -130,10 +130,18 @@ public sealed class SettingsTests : IDisposable
 
     /// <summary>Settings' Language row offers the system's language, named in itself, English and each carried language; a
     /// language put in force (the pseudo-locale, as --language puts it) says again in place every word the open dialog shows
-    /// through ShownWords (which refuses a property the control lacks), and English chosen, or the system's languages followed
-    /// (the test run's en-US), each in force as it is applied.</summary>
+    /// through ShownWords (which refuses a property the control lacks), a page not shown as it shows again, never a closed
+    /// window's, and English chosen, or the system's languages followed (the test run's en-US), each in force as it is
+    /// applied.</summary>
     private void The_language_chosen_is_in_force_at_once_and_the_words_shown_follow_it_in_place()
     {
+        // A closed window's fields, still held, which a language change must leave as they are (#2436).
+        MainWindow closed = Open();
+        TextBox[] closedFields = [.. closed.GetVisualDescendants().OfType<TextBox>().Where(f => ShownWords.Of(f, TextBox.PlaceholderTextProperty) is not null)];
+        Assert.True(closedFields.Length > 0, "The window shows no field whose placeholder ShownWords says");
+        string?[] closedPlaceholders = [.. closedFields.Select(f => f.PlaceholderText)];
+        closed.Close();
+        Ui.Settle();
         MainWindow window = Open();
         window.KeepSettings();
         SettingsDialog dialog = window.ShowSettings();
@@ -150,9 +158,17 @@ public sealed class SettingsTests : IDisposable
             Ui.Settle();
             Assert.True(label.Text?.StartsWith("[Ļåñĝûåĝé", StringComparison.Ordinal) == true && label.Text.EndsWith(']'),
                 $"The Language row's label reads \"{label.Text}\" under the pseudo-locale: words given through ShownWords are not said again as the language changes");
+            Assert.True(closedFields.Select(f => f.PlaceholderText).SequenceEqual(closedPlaceholders),
+                $"A closed window's fields read [{string.Join(", ", closedFields.Select(f => f.PlaceholderText))}] once the language changed: its controls were set again");
+            // The row out of the dialog while another page shows, so its words are said as the page shows again.
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Assert.False(label.IsAttachedToVisualTree(), "The General page's rows stay in the dialog while the Editor page shows");
             UiLanguage.Put(UiLanguage.English);
             Ui.Settle();
-            Assert.True(label.Text == "Language", $"The Language row's label reads \"{label.Text}\" once English is in force again");
+            dialog.Page = SettingsDialog.GeneralPage;
+            Ui.Settle();
+            Assert.True(label.Text == "Language", $"The Language row's label reads \"{label.Text}\" as its page shows again once English is in force");
             // Words given to a property the control lacks would be seen by nobody: refused at once, as an empty state's text is its own.
             Assert.Throws<InvalidOperationException>(() => ShownWords.Set(new Passenger.App.ToolWindows.EmptyState(), TextBlock.TextProperty, Words.Verbatim("unseen")));
 

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Avalonia;
+using Avalonia.VisualTree;
 using Passenger.Core;
 
 namespace Passenger.Editor;
@@ -9,12 +10,13 @@ namespace Passenger.Editor;
 /// <see cref="ContentProperty"/>, <see cref="HeaderProperty"/>, <see cref="TitleProperty"/>, <see cref="PlaceholderTextProperty"/>,
 /// <see cref="TipProperty"/>, <see cref="NameProperty"/>, <see cref="HelpTextProperty"/>), set in an initializer as
 /// <c>[ShownWords.TextProperty] = words</c>, or <see cref="Set"/> for any other, say the words in the language in force
-/// into the control's own property of that name and keep them, so a change of language (<see cref="UiLanguage.Changed"/>,
-/// raised on the window's thread) says each again in place, in a view shown or not. A name goes through it too, as
-/// verbatim words, so whatever a control shows is what it was given here.</summary>
+/// into the control's own property of that name and keep them, the control held weakly, so a change of language
+/// (<see cref="UiLanguage.Changed"/>, raised on the window's thread) says each again in place, where the control still
+/// shows them: at once in a window, and as it is next put in one where it is in none (a view not shown, a closed
+/// window's). A name goes through it too, as verbatim words, so whatever a control shows is what it was given here.</summary>
 public sealed class ShownWords
 {
-    private static readonly ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, Words>> Kept = new();
+    private static readonly ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, Given>> Kept = new();
     private static readonly ConcurrentDictionary<(Type Type, string Name), AvaloniaProperty?> Targets = new();
 
     /// <summary>A TextBlock's or a TextBox's Text.</summary>
@@ -66,20 +68,21 @@ public sealed class ShownWords
         {
             throw new InvalidOperationException($"{target.GetType().Name} has no {property.OwnerType.Name}.{property.Name} for ShownWords to say its words into");
         }
-        Dictionary<AvaloniaProperty, Words> given = Kept.GetOrCreateValue(target);
+        Dictionary<AvaloniaProperty, Given> given = Kept.GetOrCreateValue(target);
         if (words is null)
         {
             given.Remove(property);
             target.ClearValue(property);
             return;
         }
-        given[property] = words;
-        target.SetValue(property, words.Shown);
+        string shown = words.Shown;
+        given[property] = new Given(words, shown);
+        target.SetValue(property, shown);
     }
 
     /// <summary>The words a control's property was last given here; null where it was given none.</summary>
     public static Words? Of(AvaloniaObject target, AvaloniaProperty property) =>
-        Kept.TryGetValue(target, out Dictionary<AvaloniaProperty, Words>? given) && given.TryGetValue(property, out Words? words) ? words : null;
+        Kept.TryGetValue(target, out Dictionary<AvaloniaProperty, Given>? given) && given.TryGetValue(property, out Given? kept) ? kept.Words : null;
 
     /// <summary>Has an attached property of words say them into the control's own property named <paramref name="target"/>,
     /// found by the control's type.</summary>
@@ -91,15 +94,51 @@ public sealed class ShownWords
     private static void Forward(AttachedProperty<Words?> property, AvaloniaProperty target) =>
         property.Changed.AddClassHandler<AvaloniaObject>((control, change) => Set(control, target, (Words?)change.NewValue));
 
-    /// <summary>Every kept property said again in the language now in force.</summary>
+    /// <summary>Every kept property said again in the language now in force: at once where its control is in a window, or
+    /// in no visual tree (a native menu's item); out of every window, only as it is next put in one. A closed window's control
+    /// is so never set again: one kept alive only to be finalized has lost its template bindings' targets, and Avalonia
+    /// throws as one of them publishes nothing.</summary>
     private static void SayAgain()
     {
-        foreach ((AvaloniaObject target, Dictionary<AvaloniaProperty, Words> given) in Kept.ToList())
+        foreach ((AvaloniaObject target, Dictionary<AvaloniaProperty, Given> given) in Kept.ToList())
         {
-            foreach ((AvaloniaProperty property, Words words) in given.ToList())
+            if (target is Visual visual && !visual.IsAttachedToVisualTree())
             {
-                target.SetValue(property, words.Shown);
+                // Taken off first, so a control out of every window through several changes is said again once.
+                visual.AttachedToVisualTree -= SayAsShown;
+                visual.AttachedToVisualTree += SayAsShown;
+                continue;
+            }
+            Say(target, given);
+        }
+    }
+
+    /// <summary>A control out of every window as the language changed, said again as it is put in one.</summary>
+    private static void SayAsShown(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        Visual shown = (Visual)sender!;
+        shown.AttachedToVisualTree -= SayAsShown;
+        if (Kept.TryGetValue(shown, out Dictionary<AvaloniaProperty, Given>? given))
+        {
+            Say(shown, given);
+        }
+    }
+
+    /// <summary>The control's kept words said again, each where it still shows them as last said: words its code or the
+    /// person put in their place since (a status, a field's text) stay as they are.</summary>
+    private static void Say(AvaloniaObject target, Dictionary<AvaloniaProperty, Given> given)
+    {
+        foreach ((AvaloniaProperty property, Given kept) in given.ToList())
+        {
+            if (Equals(target.GetValue(property), kept.Shown))
+            {
+                string shown = kept.Words.Shown;
+                given[property] = kept with { Shown = shown };
+                target.SetValue(property, shown);
             }
         }
     }
+
+    /// <summary>Words a property was given here and what they were last said as.</summary>
+    private sealed record Given(Words Words, string Shown);
 }
