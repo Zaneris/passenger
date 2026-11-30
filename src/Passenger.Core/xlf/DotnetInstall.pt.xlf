@@ -4,107 +4,107 @@
     <body>
       <trans-unit id="NotOverHttps">
         <source>The .NET SDK {version} would come over {scheme}, not HTTPS ({address})</source>
-        <target state="new">The .NET SDK {version} would come over {scheme}, not HTTPS ({address})</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {version} viria por {scheme}, não por HTTPS ({address})</target>
         <note>Why Install .NET SDK refused an SDK's download: its address is not secure; {version} the SDK's version ("10.0.100"), {scheme} the address's scheme (http), {address} the address.</note>
       </trans-unit>
       <trans-unit id="LeftToDelete">
         <source>{why}. These could not be taken out again and are yours to delete: {paths}</source>
-        <target state="new">{why}. These could not be taken out again and are yours to delete: {paths}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Não foi possível remover estes itens, que ficam para você excluir: {paths}</target>
         <note>Why an SDK's install failed, then what of it could not be taken out again; {why} the failure, {paths} the files and folders left, apart by commas.</note>
       </trans-unit>
       <trans-unit id="Checking">
         <source>Checking the .NET SDK {version}'s archive against the SHA-512 Microsoft publishes</source>
-        <target state="new">Checking the .NET SDK {version}'s archive against the SHA-512 Microsoft publishes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conferindo o arquivo compactado do SDK do .NET {version} com o SHA-512 que a Microsoft publica</target>
         <note>Install .NET SDK's stage, as it checks the downloaded archive; {version} the SDK's version ("10.0.100").</note>
       </trans-unit>
       <trans-unit id="NotPublished">
         <source>The .NET SDK {version}'s archive is not the one Microsoft publishes (its SHA-512 differs), so nothing was installed</source>
-        <target state="new">The .NET SDK {version}'s archive is not the one Microsoft publishes (its SHA-512 differs), so nothing was installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">O arquivo compactado do SDK do .NET {version} não é o que a Microsoft publica (o SHA-512 é diferente), por isso nada foi instalado</target>
         <note>Why an SDK's install failed: its archive's hash is not Microsoft's; {version} the SDK's version ("10.0.100").</note>
       </trans-unit>
       <trans-unit id="Unpacking">
         <source>Unpacking the .NET SDK {version}</source>
-        <target state="new">Unpacking the .NET SDK {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Extraindo o SDK do .NET {version}</target>
         <note>Install .NET SDK's stage, as it unpacks the archive; {version} the SDK's version ("10.0.100").</note>
       </trans-unit>
       <trans-unit id="Moving">
         <source>Moving the .NET SDK {version} into {folder}</source>
-        <target state="new">Moving the .NET SDK {version} into {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Movendo o SDK do .NET {version} para {folder}</target>
         <note>Install .NET SDK's stage, as it moves the unpacked SDK into its folder; {version} the SDK's version ("10.0.100"), {folder} the installation's folder.</note>
       </trans-unit>
       <trans-unit id="NoSdkFolder">
         <source>The .NET SDK {version}'s archive gave {folder} no sdk/{version} folder with the runtime it runs on, so it did not install</source>
-        <target state="new">The .NET SDK {version}'s archive gave {folder} no sdk/{version} folder with the runtime it runs on, so it did not install</target>
+        <target state="translated" state-qualifier="leveraged-mt">O arquivo compactado do SDK do .NET {version} não colocou em {folder} uma pasta sdk/{version} com o runtime em que ele é executado, por isso ele não foi instalado</target>
         <note>Why an SDK's install failed: its archive held no SDK that runs; {version} the SDK's version ("10.0.100"), {folder} the installation's folder; sdk/ is a folder's name.</note>
       </trans-unit>
       <trans-unit id="NotInstalledInto">
         <source>The .NET SDK {version} could not be installed into {folder}: {why}</source>
-        <target state="new">The .NET SDK {version} could not be installed into {folder}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível instalar o SDK do .NET {version} em {folder}: {why}</target>
         <note>Why an SDK's install failed: a file could not be read or written; {version} the SDK's version ("10.0.100"), {folder} the installation's folder, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="Downloading">
         <source>Downloading the .NET SDK {version}</source>
-        <target state="new">Downloading the .NET SDK {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Baixando o SDK do .NET {version}</target>
         <note>Install .NET SDK's stage, as its download begins; {version} the SDK's version ("10.0.100").</note>
       </trans-unit>
       <trans-unit id="DownloadingSoFar">
         <source>Downloading the .NET SDK {version}: {done}</source>
-        <target state="new">Downloading the .NET SDK {version}: {done}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Baixando o SDK do .NET {version}: {done}</target>
         <note>Install .NET SDK's stage, as its download goes on, its size not known; {version} the SDK's version ("10.0.100"), {done} the size downloaded ("12.5 MB").</note>
       </trans-unit>
       <trans-unit id="DownloadingOf">
         <source>Downloading the .NET SDK {version}: {done} of {size}</source>
-        <target state="new">Downloading the .NET SDK {version}: {done} of {size}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Baixando o SDK do .NET {version}: {done} de {size}</target>
         <note>Install .NET SDK's stage, as its download goes on; {version} the SDK's version ("10.0.100"), {done} the size downloaded and {size} the whole ("12.5 MB").</note>
       </trans-unit>
       <trans-unit id="SentOn">
         <source>The .NET SDK {version} was sent on to {address}, not over HTTPS</source>
-        <target state="new">The .NET SDK {version} was sent on to {address}, not over HTTPS</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {version} foi redirecionado para {address}, sem HTTPS</target>
         <note>Why an SDK's download was refused: it was redirected to an address that is not secure; {version} the SDK's version ("10.0.100"), {address} that address.</note>
       </trans-unit>
       <trans-unit id="NotDownloadedAnswered">
         <source>The .NET SDK {version} did not download: {address} answered {status} {reason}</source>
-        <target state="new">The .NET SDK {version} did not download: {address} answered {status} {reason}</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {version} não foi baixado: {address} respondeu {status} {reason}</target>
         <note>Why an SDK's download failed: the server refused it; {version} the SDK's version ("10.0.100"), {address} the archive's address, {status} the HTTP status code and {reason} its words ("404 Not Found").</note>
       </trans-unit>
       <trans-unit id="NotDownloaded">
         <source>The .NET SDK {version} did not download: {why}</source>
-        <target state="new">The .NET SDK {version} did not download: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {version} não foi baixado: {why}</target>
         <note>Why an SDK's download failed; {version} the SDK's version ("10.0.100"), {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="Stalled">
         <source>The .NET SDK did not download: nothing came for {wait}</source>
-        <target state="new">The .NET SDK did not download: nothing came for {wait}</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET não foi baixado: nada chegou por {wait}</target>
         <note>Why an SDK's download failed: no byte came for a while; {wait} how long ("1 min").</note>
       </trans-unit>
       <trans-unit id="FirstStart">
         <source>Starting the .NET SDK {version} for the first time</source>
-        <target state="new">Starting the .NET SDK {version} for the first time</target>
+        <target state="translated" state-qualifier="leveraged-mt">Iniciando o SDK do .NET {version} pela primeira vez</target>
         <note>Install .NET SDK's stage, as it runs the installed SDK once; {version} the SDK's version ("10.0.100").</note>
       </trans-unit>
       <trans-unit id="DidNotStart">
         <source>The .NET SDK {version} did not start, so it was not installed: {why}</source>
-        <target state="new">The .NET SDK {version} did not start, so it was not installed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {version} não iniciou, por isso não foi instalado: {why}</target>
         <note>Why an SDK's install failed: the installed SDK did not run; {version} the SDK's version ("10.0.100"), {why} how it ended (its exit code, its first line).</note>
       </trans-unit>
       <trans-unit id="NoFolderForFolder">
         <source>The .NET SDK {version} was not installed: {path} is no folder, where the SDK has one</source>
-        <target state="new">The .NET SDK {version} was not installed: {path} is no folder, where the SDK has one</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {version} não foi instalado: {path} não é uma pasta, mas o SDK tem uma pasta nesse lugar</target>
         <note>Why an SDK's install failed: the installation holds a file where the SDK has a folder; {version} the SDK's version ("10.0.100"), {path} that file.</note>
       </trans-unit>
       <trans-unit id="FolderForFile">
         <source>The .NET SDK {version} was not installed: {path} is a folder, where the SDK has a file</source>
-        <target state="new">The .NET SDK {version} was not installed: {path} is a folder, where the SDK has a file</target>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {version} não foi instalado: {path} é uma pasta, mas o SDK tem um arquivo nesse lugar</target>
         <note>Why an SDK's install failed: the installation holds a folder where the SDK has a file; {version} the SDK's version ("10.0.100"), {path} that folder.</note>
       </trans-unit>
       <trans-unit id="WaitingUnnamed">
         <source>Waiting for Windows to let go of the .NET SDK's {entry}, which a program Windows does not name holds</source>
-        <target state="new">Waiting for Windows to let go of the .NET SDK's {entry}, which a program Windows does not name holds</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aguardando o Windows liberar {entry} do SDK do .NET, que está em uso por um programa que o Windows não informa</target>
         <note>Install .NET SDK's stage on Windows, while another program holds a file it moves; {entry} the file or folder's name.</note>
       </trans-unit>
       <trans-unit id="WaitingHeld">
         <source>Waiting for Windows to let go of the .NET SDK's {entry}, which {programs} {count, plural, one {holds} other {hold}}</source>
-        <target state="new">Waiting for Windows to let go of the .NET SDK's {entry}, which {programs} {count, plural, one {holds} other {hold}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aguardando o Windows liberar {entry} do SDK do .NET, que {programs} {count, plural, one {mantém} many {mantêm} other {mantêm}} em uso</target>
         <note>Install .NET SDK's stage on Windows, while other programs hold a file it moves; {entry} the file or folder's name, {programs} the programs as a list ("Defender and Explorer"), {count} how many.</note>
       </trans-unit>
     </body>
