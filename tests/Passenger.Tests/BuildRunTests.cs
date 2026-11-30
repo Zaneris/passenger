@@ -420,6 +420,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.Equal(ToolAnchor.RightTop, tool.Anchor);
             Ui.WaitFor(() => tool.Content.GetVisualDescendants().OfType<TextBlock>().Any(text =>
                 text.Text == "Build the project to see the compiled code for Counter.cs."), "the prompt to build first");
+            Assert.StartsWith(ActionTitles.Build.Shown, tool.Content.GetVisualDescendants().OfType<EmptyState>().Single().Offered, StringComparison.Ordinal);
 
             BuildOutcome built = Ui.Await(window.BuildAsync(), "the C# project build", Restore.Limit);
             Assert.True(built.Succeeded, built.Message + string.Join(Environment.NewLine, built.Output));
@@ -450,9 +451,23 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.RestOn(output, opcode - 5);
             Ui.Settle();
             Ui.WaitFor(() => !ToolTip.GetIsOpen(output), "the tooltip dismissing over the IL offset");
+            // Quick Documentation's keys show the caret's opcode's help, as the pointer's rest does.
+            output.GoTo(output.Document.Snapshot.GetPosition(opcode));
+            output.Focus();
+            Ui.Press(window, AppActions.Keymap().ShortcutsFor(AppActions.QuickDocumentation).First().Notation());
+            Ui.WaitFor(() => ToolTip.GetIsOpen(output) && ToolTip.GetTip(output) is StackPanel { Children: [TextBlock { Text: "ldc.i4.1" }, ..] }, "the caret's opcode's help");
+
+            // A change to the file since the build says over its code that it is of the build before.
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "return 1");
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput("0");
+            Ui.Settle();
+            Assert.Equal(Passenger.App.IlViewer.IlWords.Stale.Shown, tool.Content.GetVisualDescendants().OfType<Banner>().Single().Said);
+            Ui.Run(window, EditorActions.Undo);
 
             Ui.Click(tool.Content.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name == "IlViewerCSharp"));
             Ui.WaitFor(() => Text().Contains("void MoveNext()", StringComparison.Ordinal), "the decompiled async state machine");
+            Assert.Null(tool.Content.GetVisualDescendants().OfType<Banner>().Single().Said);
             Assert.Contains("IAsyncStateMachine", Text(), StringComparison.Ordinal);
             int attribute = Text().IndexOf("[Marker]", StringComparison.Ordinal) + 1;
             Assert.True(attribute > 0);

@@ -534,6 +534,11 @@ public partial class MainWindow : IdeWindow
             e.Handled = true;
             return;
         }
+        if (!shifted && (focused as Visual)?.FindAncestorOfType<IlViewer.IlViewerPane>(includeSelf: true) is { } compiled && compiled.Takes(action))
+        {
+            e.Handled = true;
+            return;
+        }
         if (actions![action] is { InEditor: false })
         {
             if (!shifted)

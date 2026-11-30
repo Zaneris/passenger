@@ -11,7 +11,9 @@ using Passenger.Text;
 
 namespace Passenger.App.IlViewer;
 
-/// <summary>The last build's IL and low-level C# of the file shown.</summary>
+/// <summary>The last build's IL and low-level C# of the file shown, saying over them where the file changed since that
+/// build and offering Build where there is none; an opcode's help shows at the pointer, and at the caret on Quick
+/// Documentation, told a screen reader too.</summary>
 internal sealed class IlViewerPane : UserControl
 {
     private readonly CodeEditor output = new()
@@ -31,6 +33,7 @@ internal sealed class IlViewerPane : UserControl
         TextTrimming = TextTrimming.CharacterEllipsis,
         VerticalAlignment = VerticalAlignment.Center,
     };
+    private readonly Banner stale = Banner.Wrapping();
     private CompiledSource? compiled;
     private TextRange? highlighted;
 
@@ -38,7 +41,7 @@ internal sealed class IlViewerPane : UserControl
     {
         ShownWords.Set(output, AutomationProperties.NameProperty, IlWords.CompiledCode);
         ToolTip.SetPlacement(output, PlacementMode.Pointer);
-        output.Hovered += (_, hover) => ShowOpcodeTip(hover.Offset);
+        output.Hovered += (_, hover) => ShowOpcodeTip(hover.Offset, atCaret: false);
         output.HoverEnded += (_, _) => CloseOpcodeTip();
         output.ScrollChanged += (_, _) => CloseOpcodeTip();
         output.DetachedFromVisualTree += (_, _) => CloseOpcodeTip();
@@ -54,6 +57,9 @@ internal sealed class IlViewerPane : UserControl
         modes.Choice = CompiledView.Il;
         modes.Chosen += (_, _) => changeMode();
         Button reload = ToolButtons.Of(AppActions.IlViewerRefresh, IconKeys.Rerun, IlWords.Refresh, request);
+        stale.Link(ActionTitles.Build, () => request(AppActions.Build));
+        stale.Say(null);
+        empty.ActionRequested += (_, action) => request(action);
         ToolFlow bar = new()
         {
             Margin = new Thickness(Gaps.Small, Gaps.Hair),
@@ -63,11 +69,26 @@ internal sealed class IlViewerPane : UserControl
         ToolFlow.SetFills(source, new ToolLayout.Fills(60));
         Content = new DockPanel
         {
-            Children = { ToolBars.OverEditor(bar), new Grid { Children = { output, empty } } },
+            Children = { ToolBars.OverEditor(bar), stale, new Grid { Children = { output, empty } } },
         };
     }
 
     public CompiledView Mode => modes.Choice;
+
+    /// <summary>Whether it takes an action its keys ran while it has them: Quick Documentation, the caret's opcode's help.</summary>
+    public bool Takes(string action)
+    {
+        if (action != AppActions.QuickDocumentation || !output.IsKeyboardFocusWithin)
+        {
+            return false;
+        }
+        ShowOpcodeTip(output.Document.Snapshot.GetOffset(output.CaretPosition), atCaret: true);
+        return true;
+    }
+
+    /// <summary>Says over the code that it is of a build before the file's last change, as the build's file differs from the
+    /// one on disk or <paramref name="edited"/> since.</summary>
+    public void ShowStale(bool edited) => stale.Say(compiled is { } shown && (shown.Stale || edited) ? IlWords.Stale : null);
 
     private IReadOnlyList<TextLink> LinksOn(TextSnapshot text, int line)
     {
@@ -97,7 +118,9 @@ internal sealed class IlViewerPane : UserControl
         source.IsVisible = caption is not null;
         ToolTip.SetTip(source, hasCode ? captionTip ?? caption : null);
         empty.Say(message);
+        empty.Offer(result?.Unbuilt == true ? AppActions.Build : null, ActionTitles.Build);
         empty.IsVisible = !hasCode;
+        stale.Say(null);
         output.IsVisible = hasCode;
 
         (output.Highlighter as IDisposable)?.Dispose();
@@ -128,7 +151,8 @@ internal sealed class IlViewerPane : UserControl
         }
     }
 
-    private void ShowOpcodeTip(int offset)
+    /// <summary>An instruction's opcode's help in a tip, at the pointer or under the caret's line, a screen reader told it there.</summary>
+    private void ShowOpcodeTip(int offset, bool atCaret)
     {
         if (output.Highlighter is not InstructionColours colours || colours.At(offset) is not { } instruction)
         {
@@ -153,6 +177,21 @@ internal sealed class IlViewerPane : UserControl
             },
         };
         ToolTip.SetTip(output, tip);
+        if (atCaret)
+        {
+            Point under = output.PointOf(offset);
+            ToolTip.SetPlacement(output, PlacementMode.BottomEdgeAlignedLeft);
+            ToolTip.SetHorizontalOffset(output, under.X);
+            ToolTip.SetVerticalOffset(output, under.Y + output.LineHeight - output.Bounds.Height);
+            Words said = opcode.Description.IsEmpty ? IlWords.OpcodeDetail(opcode.Name, opcode.Detail) : IlWords.OpcodeSaid(opcode.Name, opcode.Description, opcode.Detail);
+            Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said.Shown, Urgency.Polite, this);
+        }
+        else
+        {
+            ToolTip.SetPlacement(output, PlacementMode.Pointer);
+            output.ClearValue(ToolTip.HorizontalOffsetProperty);
+            output.ClearValue(ToolTip.VerticalOffsetProperty);
+        }
         ToolTip.SetIsOpen(output, true);
     }
 

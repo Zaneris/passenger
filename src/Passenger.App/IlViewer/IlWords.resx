@@ -176,4 +176,16 @@
     <value>Modifies how the next instruction is executed.</value>
     <comment>An IL opcode's description in its tip, where the runtime's documentation gives none.</comment>
   </data>
+  <data name="Stale" xml:space="preserve">
+    <value>This is the code of a build before the file's last change: build to see it as the file is now.</value>
+    <comment>The banner over the compiled code where the file was changed (saved or not) since the build it shows.</comment>
+  </data>
+  <data name="OpcodeSaid" xml:space="preserve">
+    <value>{name}: {description} {detail}</value>
+    <comment>An IL opcode's help as a screen reader hears it on Quick Documentation's keys: its name, what it does, and its stack effect.</comment>
+  </data>
+  <data name="OpcodeDetail" xml:space="preserve">
+    <value>{name}: {detail}</value>
+    <comment>An IL opcode's help as a screen reader hears it, where it has no description: its name and its stack effect.</comment>
+  </data>
 </root>

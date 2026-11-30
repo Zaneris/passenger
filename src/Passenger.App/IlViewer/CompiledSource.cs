@@ -27,21 +27,30 @@ internal readonly record struct CompiledSection(int FirstLine, int LastLine, Tex
 
 internal readonly record struct CompiledSequencePoint(TextPosition Start, TextPosition End, TextRange Instructions);
 
-/// <summary>A source file's methods as emitted by the build, located through the matching portable PDB.</summary>
+/// <summary>A source file's methods as emitted by the build, located through the matching portable PDB: its sections in
+/// order by their first line and its sequence points by their start, so the caret's are found by halving. Stale where the
+/// file on disk is not the one the build compiled (its places then mapped to none), Unbuilt where there is no build.</summary>
 internal sealed record CompiledSource(string Text, IReadOnlyList<CompiledSection> Sections,
     IReadOnlyList<CompiledSequencePoint> SequencePoints, InstructionColours? Colours = null, Words? Message = null,
-    TextLink[]? Links = null)
+    TextLink[]? Links = null, bool Stale = false, bool Unbuilt = false)
 {
     private static readonly Guid Sha1 = new("ff1816ec-aa5e-4d10-87f7-6f4963833460");
     private static readonly Guid Sha256 = new("8829d00f-11b8-4213-878b-770e8597ac16");
+
+    /// <summary>The furthest end of the sequence points up to each, so a search walks back only while one may reach the caret.</summary>
+    private readonly TextPosition[] pointsReach = Reaches(SequencePoints, point => point.End);
+
+    /// <summary>The furthest last line of the sections up to each.</summary>
+    private readonly int[] sectionsReach = Reaches(Sections, section => section.LastLine);
 
     /// <summary>The output for the most specific matching statement, or the enclosing method's heading.</summary>
     public TextRange? RangeAt(TextPosition caret)
     {
         CompiledSequencePoint? nearest = null;
-        foreach (CompiledSequencePoint point in SequencePoints)
+        for (int i = Sorted.FirstAfter(SequencePoints, static point => point.Start, caret) - 1; i >= 0 && caret.CompareTo(pointsReach[i]) < 0; i--)
         {
-            if (point.Start.CompareTo(caret) <= 0 && caret.CompareTo(point.End) < 0
+            CompiledSequencePoint point = SequencePoints[i];
+            if (caret.CompareTo(point.End) < 0
                 && (nearest is null || point.Start.CompareTo(nearest.Value.Start) >= 0 && point.End.CompareTo(nearest.Value.End) <= 0))
             {
                 nearest = point;
@@ -53,9 +62,10 @@ internal sealed record CompiledSource(string Text, IReadOnlyList<CompiledSection
         }
 
         CompiledSection? found = null;
-        foreach (CompiledSection section in Sections)
+        for (int i = Sorted.FirstAfter(Sections, static section => section.FirstLine, caret.Line) - 1; i >= 0 && sectionsReach[i] >= caret.Line; i--)
         {
-            if (section.FirstLine <= caret.Line && section.LastLine >= caret.Line
+            CompiledSection section = Sections[i];
+            if (section.LastLine >= caret.Line
                 && (found is null || section.LastLine - section.FirstLine < found.Value.LastLine - found.Value.FirstLine))
             {
                 found = section;
@@ -64,11 +74,23 @@ internal sealed record CompiledSource(string Text, IReadOnlyList<CompiledSection
         return found?.Heading;
     }
 
+    private static TKey[] Reaches<T, TKey>(IReadOnlyList<T> items, Func<T, TKey> end)
+        where TKey : IComparable<TKey>
+    {
+        TKey[] reaches = new TKey[items.Count];
+        for (int i = 0; i < items.Count; i++)
+        {
+            TKey here = end(items[i]);
+            reaches[i] = i > 0 && reaches[i - 1].CompareTo(here) > 0 ? reaches[i - 1] : here;
+        }
+        return reaches;
+    }
+
     public static CompiledSource Read(CompiledRequest request, CancellationToken cancel)
     {
         if (!File.Exists(request.Assembly))
         {
-            return Say(IlWords.NeedsBuild(Words.Verbatim(Path.GetFileName(request.Source))));
+            return Say(IlWords.NeedsBuild(Words.Verbatim(Path.GetFileName(request.Source)))) with { Unbuilt = true };
         }
         try
         {
@@ -156,8 +178,8 @@ internal sealed record CompiledSource(string Text, IReadOnlyList<CompiledSection
             writer.WriteLine();
         }
         string rendered = writer.ToString().TrimEnd();
-        return new CompiledSource(rendered, sections, points, il is null ? null : InstructionColours.ParseIl(rendered, cancel),
-            Links: [.. links.OrderBy(link => link.Range.Start)]);
+        return new CompiledSource(rendered, [.. sections.OrderBy(section => section.FirstLine)], [.. points.OrderBy(point => point.Start)],
+            il is null ? null : InstructionColours.ParseIl(rendered, cancel), Links: [.. links.OrderBy(link => link.Range.Start)], Stale: !sourceMatchesBuild);
     }
 
     private static bool Matches(MetadataReader symbols, DocumentHandle handle, string source)

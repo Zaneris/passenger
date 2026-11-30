@@ -195,6 +195,7 @@ public partial class MainWindow
         if (ilRequest is not null && ilViewer is { } pane && Editors.Active is { } document)
         {
             bool sourceMatches = ReferenceEquals(document.Text.Snapshot, ilSourceText) && !document.IsModified;
+            pane.ShowStale(!sourceMatches);
             pane.FollowCaret(sourceMatches ? Editors.CodeEditor.CaretPosition : null);
         }
     }
