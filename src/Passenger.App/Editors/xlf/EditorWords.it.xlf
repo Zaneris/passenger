@@ -323,12 +323,12 @@ Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il 
       </trans-unit>
       <trans-unit id="NotesShownAgain">
         <source>Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Guida, Novità mostra di nuovo queste note.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Guida | Novità mostra di nuovo queste note.</target>
         <note>Under the title of the release notes shown after an update.</note>
       </trans-unit>
       <trans-unit id="NotesFollow">
         <source>{versions} notes follow. Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Seguono le note di {versions}. Guida, Novità mostra di nuovo queste note.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seguono le note di {versions}. Guida | Novità mostra di nuovo queste note.</target>
         <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
       </trans-unit>
       <trans-unit id="VersionsOwn">

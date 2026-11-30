@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="NoPresets">
         <source>{folder} has no {file}: make an export preset in Godot's editor (Project | Export)</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{folder} non ha {file}: creare un preset di esportazione nell’editor di Godot (Project, Export)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} non ha {file}: creare un preset di esportazione nell’editor di Godot (Project | Export)</target>
         <note>A Godot export refused: the game's folder has no export_presets.cfg.</note>
       </trans-unit>
       <trans-unit id="NoPreset">
@@ -249,7 +249,7 @@
       </trans-unit>
       <trans-unit id="PresetNamesNoFile">
         <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project | Export)</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Il preset {preset} non indica alcun file in cui esportare (il suo export_path): indicarne uno, o impostarlo nell’editor di Godot (Project, Export)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il preset {preset} non indica alcun file in cui esportare (il suo export_path): indicarne uno, o impostarlo nell’editor di Godot (Project | Export)</target>
         <note>A Godot export refused: its preset names no file to export to.</note>
       </trans-unit>
       <trans-unit id="CannotExport">
