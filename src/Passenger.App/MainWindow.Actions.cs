@@ -191,20 +191,20 @@ public partial class MainWindow
         AddEditing();
         actions.Add(new IdeAction(A.ShowDebugMemory, ActionTitles.ShowDebugMemory, ActionGroups.ToolWindows, context =>
         {
-            if (context.ByAgent)
-            {
-                Dock.ShowBehind(ToolWindowIds.Debug);
-            }
-            else
-            {
-                Dock.Activate(ToolWindowIds.Debug);
-            }
-            Bottom.Debug.ShowMemory();
+            ShowDebugTab(context, Bottom.Debug.ShowMemory);
             if (!context.ByAgent)
             {
                 DebugWindow.Memory.FocusAddress();
             }
-        }) { Menus = [new("Run", 1, 13)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved });
+        }) { Menus = [new("Run", 1, 16)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved });
+        actions.Add(new IdeAction(A.ShowDebugSnapshots, ActionTitles.ShowDebugSnapshots, ActionGroups.ToolWindows, context => ShowDebugTab(context, Bottom.Debug.ShowSnapshots))
+        {
+            Menus = [new("Run", 1, 17)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
+        });
+        actions.Add(new IdeAction(A.ShowDebugTimeline, ActionTitles.ShowDebugTimeline, ActionGroups.ToolWindows, context => ShowDebugTab(context, Bottom.Debug.ShowTimelineTab))
+        {
+            Menus = [new("Run", 1, 18)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
+        });
         actions.Add(new IdeAction(A.RecentFiles, ActionTitles.RecentFiles, ActionGroups.Ide, _ => ShowRecentFiles()) { Menus = [new("File", 0, 4), new("View", 2, 0)] });
         Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), Refusals.NeedsUnsaved, ("File", 1, 0));
         Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) ? null : WindowWords.EveryFileSaved, ("File", 1, 1));

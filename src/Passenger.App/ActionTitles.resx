@@ -1668,6 +1668,14 @@
     <value>Memory</value>
     <comment>The title of the action app.showDebugMemory, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ShowDebugSnapshots" xml:space="preserve">
+    <value>Snapshots</value>
+    <comment>The title of the action app.showDebugSnapshots, as the menus, Find Action and its tips show it: the Debug window's tab of the snapshots taken.</comment>
+  </data>
+  <data name="ShowDebugTimeline" xml:space="preserve">
+    <value>Timeline</value>
+    <comment>The title of the action app.showDebugTimeline, as the menus, Find Action and its tips show it: the Debug window's tab of the calls recorded.</comment>
+  </data>
   <data name="FindClones" xml:space="preserve">
     <value>Find Code Clones</value>
     <comment>The title of the action app.code.findClones, as the menus, Find Action and its tips show it.</comment>

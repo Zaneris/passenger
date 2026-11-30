@@ -404,7 +404,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Contains("total 6", debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Assert.Equal([3, 2, 1], debug.Snapshots.Select(s => s.Number));
         DebugView view = window.DebugWindow;
-        Ui.Click(view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.Name == "debugSnapshotsTab"));
+        Assert.True(window.Perform(AppActions.ShowDebugSnapshots), $"Snapshots did not show: {Ui.Said(window)}");
         Ui.Click(Ui.Row(view.SnapshotsList, debug.Snapshots[^1]));
         Ui.Press(window, "Enter");
         Assert.True((Value(window, "total * 10"), Value(window, "i"), Value(window, "total")) == ("10", "1", "1") && debug.Frames[0].Line == 5,

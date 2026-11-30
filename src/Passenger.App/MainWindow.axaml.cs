@@ -708,6 +708,20 @@ public partial class MainWindow : IdeWindow
     /// kept while it is not.</summary>
     public ToolWindows.DebugView DebugWindow => debugView ?? (ToolWindows.DebugView)Dock[ToolWindowIds.Debug].Content;
 
+    /// <summary>One of the Debug window's tabs shown, by <paramref name="show"/>: the window brought forward, behind for an agent.</summary>
+    private void ShowDebugTab(ActionContext context, Action show)
+    {
+        if (context.ByAgent)
+        {
+            Dock.ShowBehind(ToolWindowIds.Debug);
+        }
+        else
+        {
+            Dock.Activate(ToolWindowIds.Debug);
+        }
+        show();
+    }
+
     /// <summary>The open folder, canonical, or null before one is opened.</summary>
     public string? Folder => session.Folder;
 
@@ -925,7 +939,7 @@ public partial class MainWindow : IdeWindow
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowModules,
-            Menus = [new MenuPlace("Run", 1, 12)],
+            Menus = [new MenuPlace("Run", 1, 15)],
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Aspire, ToolWindowTitles.Aspire, IconKeys.Aspire, MakeAspire, Docking.ToolAnchor.BottomLeft)
         {
