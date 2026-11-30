@@ -142,6 +142,31 @@
         <target state="translated" state-qualifier="leveraged-mt">Letzte Änderungen werden gelesen…</target>
         <note>Recent Changes' work while it reads Local History.</note>
       </trans-unit>
+      <trans-unit id="ExternalChange">
+        <source>External change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Externe Änderung</target>
+        <note>A Local History change set's name: changes another program made to the files.</note>
+      </trans-unit>
+      <trans-unit id="RevertToNamed">
+        <source>Revert to ''{name}'' at {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Auf „{name}“ vom {when} zurücksetzen</target>
+        <note>The change set and command Revert Selected and Later Changes makes, from a named row: {name} its name, {when} its time as the history shows it.</note>
+      </trans-unit>
+      <trans-unit id="RevertTo">
+        <source>Revert to {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Auf {when} zurücksetzen</target>
+        <note>The change set and command Revert Selected and Later Changes makes, from a row with no name: {when} its time as the history shows it.</note>
+      </trans-unit>
+      <trans-unit id="RevertNamed">
+        <source>Revert ''{name}'' at {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ vom {when} rückgängig machen</target>
+        <note>The change set and command Revert Selection makes, from a named row: {name} its name, {when} its time as the history shows it.</note>
+      </trans-unit>
+      <trans-unit id="RevertAt">
+        <source>Revert {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when} rückgängig machen</target>
+        <note>The change set and command Revert Selection makes, from a row with no name: {when} its time as the history shows it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

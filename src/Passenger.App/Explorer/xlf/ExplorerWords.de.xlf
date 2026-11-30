@@ -232,6 +232,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ein Git-Submodul: ein eigenes Repository, das dieses bei einem Commit festhält. „Submodule aktualisieren“ checkt jedes bei diesem Commit aus.</target>
         <note>A submodule folder's tip in the Explorer.</note>
       </trans-unit>
+      <trans-unit id="NothingChosen">
+        <source>Nothing is chosen in the Explorer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Im Explorer ist nichts ausgewählt</target>
+        <note>Why an Explorer action is greyed: no row of the Explorer is chosen.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

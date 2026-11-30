@@ -62,6 +62,11 @@
         <target state="translated" state-qualifier="leveraged-mt">eine Liste</target>
         <note>The kind of value a state file's setting of several values takes.</note>
       </trans-unit>
+      <trans-unit id="AtLine">
+        <source>{why}, at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}, in Zeile {line}</target>
+        <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
