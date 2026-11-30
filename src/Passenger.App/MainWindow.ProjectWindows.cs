@@ -102,7 +102,7 @@ public partial class MainWindow
         Closed += (_, _) => PassengerApp.FrontChanged -= OnFrontChanged;
         Closing += (_, _) => LeaveRecentOpen();
 
-        string? OtherWindows() => PassengerApp.Windows.Any(w => w != this && w.IsVisible) ? null : "No other solution window is open";
+        Words? OtherWindows() => PassengerApp.Windows.Any(w => w != this && w.IsVisible) ? null : Refusals.NoOtherWindow;
     }
 
     /// <summary>The window in front changed: Discord shows the one in front.</summary>

@@ -112,6 +112,12 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>A transitive fix's title: the package referenced at its fixed version, in the frameworks named where it goes
+    /// in only some of the project's.</summary>
+    private static Words FixTitle(string package, IReadOnlyList<string> frameworks) => frameworks.Count == 0
+        ? PackagesWords.ReferenceFixedVersion(Words.Verbatim(package))
+        : PackagesWords.ReferenceFixedVersionFor(Words.Verbatim(package), Words.Verbatim(string.Join(", ", frameworks)));
+
     /// <summary>On a project file's mark of a vulnerable version it gets only through others, the fix Show Context Actions and
     /// an agent's code_actions find: a reference of the project's own at the least version that fixes it, in the frameworks
     /// that get it (<see cref="FolderPackages.TransitiveFixAsync"/>), written as the NuGet window's Fix writes it.</summary>
@@ -122,11 +128,10 @@ public partial class MainWindow
             return [];
         }
         ProjectSession at = session;
-        return [.. document.ExposedAt(offset).Select(e => new CSharp.EditorFix($"Reference {e.Id}'s fixed version"
-            + TransitiveFix.Within(TransitiveFix.FrameworksOf(e.Uses, [.. FolderPackages.References(project).Where(r => r.Id.Equals(e.Id, StringComparison.OrdinalIgnoreCase))
-                .Select(r => r.Version)], project.TargetFrameworks)),
-            $"{Plural.Listed([.. e.Uses.Select(u => u.Version).Distinct(StringComparer.OrdinalIgnoreCase)])} brought in by "
-            + $"{Plural.Listed([.. e.Uses.SelectMany(u => u.BroughtBy).Distinct(StringComparer.OrdinalIgnoreCase)])} has a known vulnerability",
+        return [.. document.ExposedAt(offset).Select(e => new CSharp.EditorFix(FixTitle(e.Id, TransitiveFix.FrameworksOf(e.Uses,
+                [.. FolderPackages.References(project).Where(r => r.Id.Equals(e.Id, StringComparison.OrdinalIgnoreCase)).Select(r => r.Version)], project.TargetFrameworks)),
+            PackagesWords.BroughtInVulnerable(Plural.Listed(Words.Names(e.Uses.Select(u => u.Version).Distinct(StringComparer.OrdinalIgnoreCase))),
+                Plural.Listed(Words.Names(e.Uses.SelectMany(u => u.BroughtBy).Distinct(StringComparer.OrdinalIgnoreCase)))),
             new Text.TextRange(offset, 0), string.Empty)
         {
             Elsewhere = async (_, _) =>

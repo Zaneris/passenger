@@ -161,8 +161,8 @@ public partial class MainWindow
             listed = (catalog.Version, StepLibrary.Definitions(catalog.Projects), StepLibrary.Hooks(catalog.Projects));
             stepsListed = listed;
         }
-        string? none = (catalog.HasRead && !catalog.Projects.Any()) || session.Workspace is { Projects.Count: 0 } ? "No Reqnroll or SpecFlow project is in the folder"
-            : !catalog.HasRead ? (session.CSharp is { IsReady: true } ? "Reading the step definitions…" : "The step definitions are read once C# has loaded")
+        Words? none = (catalog.HasRead && !catalog.Projects.Any()) || session.Workspace is { Projects.Count: 0 } ? BddWords.NoBddProject
+            : !catalog.HasRead ? (session.CSharp is { IsReady: true } ? BddWords.ReadingStepDefinitions : BddWords.StepDefinitionsAfterCSharp)
             : null;
         view.Show(uses.CountedAs == catalog.Version ? StepLibrary.Counted(listed.Steps, uses.Bound) : listed.Steps, listed.Hooks, none);
     }

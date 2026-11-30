@@ -352,4 +352,16 @@
     <value>The project could not be evaluated completely</value>
     <comment>Why a package update could not read a project again: its evaluation did not end whole.</comment>
   </data>
+  <data name="ReferenceFixedVersion" xml:space="preserve">
+    <value>Reference {package}'s fixed version</value>
+    <comment>A fix on a project file's mark of a vulnerable package it gets only through others: a reference of the project's own at the least version that fixes it.</comment>
+  </data>
+  <data name="ReferenceFixedVersionFor" xml:space="preserve">
+    <value>Reference {package}'s fixed version for {frameworks}</value>
+    <comment>A fix on a project file's mark of a vulnerable package it gets only through others, in some of its target frameworks (net10.0, net9.0).</comment>
+  </data>
+  <data name="BroughtInVulnerable" xml:space="preserve">
+    <value>{versions} brought in by {packages} has a known vulnerability</value>
+    <comment>What a fix on a project file's mark of a vulnerable package says: the package's versions the project gets, and the packages that bring them in.</comment>
+  </data>
 </root>

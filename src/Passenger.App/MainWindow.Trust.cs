@@ -89,7 +89,7 @@ public partial class MainWindow
     private void ShowTrust() => TrustBanner.Say((session.Folder is not { } folder || session.Trusted ? null
         : session.StillRunning() is { Count: > 0 } running ? Refusals.UntrustedRunsOn(running)
         : WorkspaceTrust.FolderToTrust(folder) is { } trusting && !PathNames.Same(trusting, folder) ? Refusals.UntrustedInRepository(trusting)
-        : Refusals.UntrustedSaid)?.Shown);
+        : Refusals.UntrustedSaid));
 
     /// <summary>Settings' Trusted Folders put in force: each folder trusted there trusted, one in a Git repository with the
     /// repository (<see cref="WorkspaceTrust.FolderToTrust"/>), each no longer trusted taken back (every window of it holding

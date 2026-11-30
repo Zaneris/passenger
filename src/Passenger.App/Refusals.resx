@@ -2027,4 +2027,8 @@
     <value>No update is downloaded and ready to install</value>
     <comment>Why Restart to Update is greyed: no update has been downloaded and checked.</comment>
   </data>
+  <data name="NoOtherWindow" xml:space="preserve">
+    <value>No other solution window is open</value>
+    <comment>Why the actions that move among the solution windows are greyed: this window is the only one.</comment>
+  </data>
 </root>

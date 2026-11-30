@@ -126,4 +126,16 @@
     <value>No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step: {why}</value>
     <comment>The hover card on a .feature file's step no step definition binds, though one whose expression fits it would but for what {why} says; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</comment>
   </data>
+  <data name="NoBddProject" xml:space="preserve">
+    <value>No Reqnroll or SpecFlow project is in the folder</value>
+    <comment>The Step Library's empty page where the folder has no project using Reqnroll or SpecFlow (the names of the test frameworks).</comment>
+  </data>
+  <data name="ReadingStepDefinitions" xml:space="preserve">
+    <value>Reading the step definitions…</value>
+    <comment>The Step Library's empty page while it reads the projects' step definitions.</comment>
+  </data>
+  <data name="StepDefinitionsAfterCSharp" xml:space="preserve">
+    <value>The step definitions are read once C# has loaded</value>
+    <comment>The Step Library's empty page while the C# language server still loads the projects, before which no step definition is read.</comment>
+  </data>
 </root>
