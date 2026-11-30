@@ -258,9 +258,9 @@ public sealed class AttachToProcessDialog : IdeWindow
     {
         List<Control> items =
         [
-            MenuChoice.Of(DebuggingWords.AllProcesses.Shown, scope.Where == AttachWhere.Anywhere, () => Scope = AttachScope.Anywhere),
-            MenuChoice.Of(DebuggingWords.ThisMachineChoice.Shown, scope.Where == AttachWhere.ThisMachine, () => Scope = new AttachScope(AttachWhere.ThisMachine)),
-            MenuChoice.Of(DebuggingWords.AllContainers.Shown, scope.Where == AttachWhere.Containers, () => Scope = new AttachScope(AttachWhere.Containers)),
+            MenuChoice.Of(DebuggingWords.AllProcesses, scope.Where == AttachWhere.Anywhere, () => Scope = AttachScope.Anywhere),
+            MenuChoice.Of(DebuggingWords.ThisMachineChoice, scope.Where == AttachWhere.ThisMachine, () => Scope = new AttachScope(AttachWhere.ThisMachine)),
+            MenuChoice.Of(DebuggingWords.AllContainers, scope.Where == AttachWhere.Containers, () => Scope = new AttachScope(AttachWhere.Containers)),
         ];
         string[] containers = [.. (listed ?? []).Select(p => p.Container).OfType<string>()
             .Concat(scope.Container is { } chosen ? [chosen] : []).Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase)];
@@ -270,7 +270,7 @@ public sealed class AttachToProcessDialog : IdeWindow
         }
         foreach (string container in containers)
         {
-            items.Add(MenuChoice.Of(DebuggingWords.ContainerHeading(container).Shown, scope.Where == AttachWhere.Container && scope.Container == container,
+            items.Add(MenuChoice.Of(DebuggingWords.ContainerHeading(container), scope.Where == AttachWhere.Container && scope.Container == container,
                 () => Scope = new AttachScope(AttachWhere.Container, container)));
         }
         return items;
