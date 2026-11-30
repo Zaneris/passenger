@@ -3,10 +3,11 @@
 tests' own) is the English; each xlf/Name.<culture>.xlf beside it, XLIFF 1.2 as Arcade's XliffTasks writes it, one
 language's translation, written again from its English: a key gained comes in "new", a changed key keeps its translation
 as "needs-review-translation" (shown until reviewed, while its arguments match), a key lost goes, and each unit's note
-is the English's comment; then each language's untranslated and older units are counted. A language added is begun for
-Passenger's words alone (the unit tests' are in the languages WordsTests names).
+is the English's comment; then each language's untranslated and older units are counted. A language is begun for
+Passenger's words alone (the unit tests' are in the languages WordsTests names): added, beside every .resx under src/,
+and a .resx added later begun in each language some file under src/ carries.
 
-    just words              # every file brought in step
+    just words              # every file brought in step, a .resx under src/ begun in each language carried
     just words --add de     # and a file begun for a new language beside every .resx under src/
 """
 import os
@@ -29,6 +30,12 @@ def neutral_files():
             for name in sorted(names):
                 if name.endswith(".resx") and name.count(".") == 1:
                     yield os.path.join(path, name)
+
+
+def translations(folder, stem):
+    """The languages a .resx's xlf folder holds a translation of it in."""
+    names = os.listdir(folder) if os.path.isdir(folder) else []
+    return {name[len(stem) + 1:-len(".xlf")] for name in names if name.startswith(stem + ".") and name.endswith(".xlf")}
 
 
 def read_resx(path):
@@ -89,13 +96,16 @@ def main():
     if added and not re.fullmatch(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})*", added[0]):
         sys.exit(f"{added[0]} is no language tag")
     totals = {}
-    for resx in neutral_files():
+    files = list(neutral_files())
+    ours = [resx for resx in files if resx.startswith(SOURCE + os.sep)]
+    carried = set(added).union(*(translations(os.path.join(os.path.dirname(resx), "xlf"),
+                                              os.path.basename(resx)[:-len(".resx")]) for resx in ours))
+    for resx in files:
         folder, name = os.path.split(resx)
         stem = name[:-len(".resx")]
         xlf = os.path.join(folder, "xlf")
-        begun = set(added) if resx.startswith(SOURCE + os.sep) else set()
-        cultures = sorted({f[len(stem) + 1:-len(".xlf")] for f in (os.listdir(xlf) if os.path.isdir(xlf) else [])
-                           if f.startswith(stem + ".") and f.endswith(".xlf")} | begun)
+        begun = carried if resx.startswith(SOURCE + os.sep) else set()
+        cultures = sorted(translations(xlf, stem) | begun)
         entries = read_resx(resx)
         for culture in cultures:
             path = os.path.join(xlf, f"{stem}.{culture}.xlf")

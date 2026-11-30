@@ -97,9 +97,10 @@ translation tool reads. The languages besides English were first translated by m
 - **Improve a translation** by editing its `<target>` and setting `state="translated"` (dropping the qualifier). Keep
   every `{argument}` the English names, spelled as it is; a plural's cases are your language's own (CLDR's: `zero`,
   `one`, `two`, `few`, `many`, `other`), whichever it needs.
-- **Change English words** in the `.resx`, then run `just words`, in the same change: it brings every translation in
-  step, marking each whose English changed `needs-review-translation` (shown until reviewed, while its arguments still
-  match) and saying how many each language has waiting. The build refuses a translation out of step with its English.
+- **Change English words** in the `.resx`, or add one, then run `just words`, in the same change: it brings every
+  translation in step, beginning a new `.resx` in each language Passenger carries and marking each unit whose English
+  changed `needs-review-translation` (shown until reviewed, while its arguments still match), and says how many each
+  language has waiting. The build refuses a translation out of step with its English.
 - **Add a language** with `just words --add TAG` (a neutral tag where one text serves the language: `de`, `fr`, `es`),
   then translate its units.
 - **See it** with `--language TAG` on a screenshot run, or `--language qps-ploc`, the pseudo-locale, which shows every
