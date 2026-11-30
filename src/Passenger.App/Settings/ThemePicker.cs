@@ -62,7 +62,7 @@ public sealed class ThemePicker : StackPanel
         {
             TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
             TextBlock source = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
-            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { name, source } }.Showing<Choice>(choice =>
+            return new ShrinkingRow { Spacing = Gaps.Normal, Children = { name, source } }.Showing<Choice>(choice =>
             {
                 name.Text = choice.Name;
                 source.Text = choice.Source;

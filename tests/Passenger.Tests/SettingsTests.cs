@@ -79,12 +79,13 @@ public sealed class SettingsTests : IDisposable
     }
 
     /// <summary>Every page of Settings at its least width and smallest size cuts no word and runs no row under its
-    /// scroll bar, its font lists draw every family they offer, and a search keeps what it matches, as one flow, each step
-    /// in an instance of its own.</summary>
+    /// scroll bar, a page's name too long for the tree ends in an ellipsis, its font lists draw every family they offer,
+    /// and a search keeps what it matches, as one flow, each step in an instance of its own.</summary>
     [AvaloniaFact]
     public void Every_Settings_page_is_whole_at_its_smallest_and_found_by_a_search()
     {
         Flow.StepApart<SettingsTests>("every page at the least width cuts no word and lays nothing over anything", t => t.Every_page_at_the_least_width_cuts_no_word_and_lays_nothing_over_anything());
+        Flow.StepApart<SettingsTests>("every page in the pseudo locale at the smallest width cuts no word its name in the tree whole or ending in an ellipsis with its whole words in its tip", t => t.Every_page_in_the_pseudo_locale_at_the_smallest_width_cuts_no_word_its_name_in_the_tree_whole_or_ending_in_an_ellipsis_with_its_whole_words_in_its_tip());
         Flow.StepApart<SettingsTests>("no row of any page runs under its scroll bar at the dialogs smallest size or its own", t => t.No_row_of_any_page_runs_under_its_scroll_bar_at_the_dialogs_smallest_size_or_its_own());
         Flow.StepApart<SettingsTests>("every family the font lists offer draws as its row comes into view", t => t.Every_family_the_font_lists_offer_draws_as_its_row_comes_into_view());
         Flow.StepApart<SettingsTests>("the pages stand in a tree the keys and the pointer open, a page of no rows of its own listing those under it with what each is for, and a search keeps the pages and options it matches under the pages above them, each row made as its page first shows it", t => t.The_pages_stand_in_a_tree_and_a_search_keeps_the_pages_and_options_it_matches_under_the_pages_above_them());
@@ -658,6 +659,51 @@ public sealed class SettingsTests : IDisposable
             window.Close();
         }
         Assert.True(found.Count == 0, string.Join("\n", found.Distinct()));
+    }
+
+    /// <summary>In the pseudo-locale's longer words, with the dialog at the window's smallest width, every page cuts no word
+    /// and lays nothing over anything (LayoutFaults), each page's name in the tree reading whole or ending in an ellipsis,
+    /// its whole words in its tip as the pointer rests on it, where a long name ran on past the tree's column cut
+    /// mid-letter (#2461), a theme's name past its drop-down and Open Project In's last choice past the page's edge.</summary>
+    private void Every_page_in_the_pseudo_locale_at_the_smallest_width_cuts_no_word_its_name_in_the_tree_whole_or_ending_in_an_ellipsis_with_its_whole_words_in_its_tip()
+    {
+        MainWindow window = Open();
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        SettingsDialog dialog = window.ShowSettings();
+        List<string> found = [];
+        List<string> cut = [];
+        try
+        {
+            dialog.Width = MainWindow.SmallestWidth;
+            Ui.Settle();
+            foreach (string page in SettingsDialog.EveryPage)
+            {
+                dialog.Page = page;
+                Ui.Settle();
+                found.AddRange(LayoutFaults.Of(dialog, dialog, $"Settings › {page}, in the pseudo-locale at {MainWindow.SmallestWidth} wide,"));
+                string whole = SettingsDialog.NameOf(page).Shown;
+                TextBlock name = PageRow(dialog, page).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == whole);
+                if (!TrimmedTip.IsCutShort(name))
+                {
+                    continue;
+                }
+                cut.Add(whole);
+                Ui.Hover(name);
+                Ui.WaitFor(() => ToolTip.GetIsOpen(name), $"the tip of {page}'s name, cut short in the tree");
+                if (Ui.TipWords(name).Text is not { } said || said != TrimmedTip.Parted(whole))
+                {
+                    found.Add($"Settings' tree cuts '{whole}' short with its tip saying '{Ui.TipWords(name).Text}', where a name cut short says its whole words in its tip");
+                }
+            }
+        }
+        finally
+        {
+            dialog.Close();
+            window.Close();
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
+        Assert.True(found.Count == 0, string.Join("\n", found.Distinct()));
+        Assert.True(cut.Count > 0, $"Every page's name in the pseudo-locale reads whole in the tree at {MainWindow.SmallestWidth} wide, so nothing here holds a name cut short to its ellipsis and its tip");
     }
 
     private void The_pages_stand_in_a_tree_and_a_search_keeps_the_pages_and_options_it_matches_under_the_pages_above_them()
