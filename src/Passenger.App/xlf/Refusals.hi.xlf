@@ -879,7 +879,7 @@
       </trans-unit>
       <trans-unit id="NoCloudSignIn">
         <source>{kind} on AWS takes no IAM authentication: sign in by a Secrets Manager secret or a password</source>
-        <target state="translated" state-qualifier="leveraged-mt">AWS पर {kind} कोई IAM ऑथेंटिकेशन नहीं लेता: Secrets Manager के secret या पासवर्ड से साइन इन करें</target>
+        <target state="translated" state-qualifier="leveraged-mt">AWS पर {kind} कोई IAM ऑथेंटिकेशन नहीं लेता: Secrets Manager के सीक्रेट या पासवर्ड से साइन इन करें</target>
         <note>A kind of database a cloud sign-in does not sign in to.</note>
       </trans-unit>
       <trans-unit id="NoEntraSignIn">
@@ -889,7 +889,7 @@
       </trans-unit>
       <trans-unit id="NoAwsRegion">
         <source>{host} names no AWS region, nor does the profile: give the region in the connection's settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} कोई AWS region नहीं बताता, न ही प्रोफ़ाइल: कनेक्शन की सेटिंग्स में region दें</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} कोई AWS क्षेत्र नहीं बताता, न ही प्रोफ़ाइल: कनेक्शन की सेटिंग्स में क्षेत्र दें</target>
         <note>A cloud sign-in that names no region, to a host that names none either.</note>
       </trans-unit>
       <trans-unit id="NoIamUser">
@@ -899,17 +899,17 @@
       </trans-unit>
       <trans-unit id="NoRedshiftCluster">
         <source>{host} names no Redshift cluster or workgroup: give its name in the connection's cloud sign-in</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} कोई Redshift cluster या workgroup नहीं बताता: कनेक्शन के क्लाउड साइन-इन में उसका नाम दें</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} कोई Redshift क्लस्टर या workgroup नहीं बताता: कनेक्शन के क्लाउड साइन-इन में उसका नाम दें</target>
         <note>Redshift's IAM sign-in to a host that names no cluster or workgroup, with none given.</note>
       </trans-unit>
       <trans-unit id="RedshiftRefusedIam">
         <source>Redshift gave no credentials for {cluster}: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Redshift ने {cluster} के लिए कोई credentials नहीं दिए: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Redshift ने {cluster} के लिए कोई क्रेडेंशियल नहीं दिए: {said}</target>
         <note>Redshift refused the credentials an IAM sign-in asked of it.</note>
       </trans-unit>
       <trans-unit id="SecretUnread">
         <source>Secrets Manager's secret {secret} gave no sign-in: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Secrets Manager के secret {secret} से कोई साइन-इन नहीं मिला: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Secrets Manager के सीक्रेट {secret} से कोई साइन-इन नहीं मिला: {said}</target>
         <note>A Secrets Manager secret that could not be read, or held no sign-in.</note>
       </trans-unit>
       <trans-unit id="AwsProfileUnusable">
@@ -919,7 +919,7 @@
       </trans-unit>
       <trans-unit id="AwsProcessFailed">
         <source>AWS profile {profile}'s credential_process gave no credentials: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">AWS प्रोफ़ाइल {profile} की credential_process ने कोई credentials नहीं दिए: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">AWS प्रोफ़ाइल {profile} की credential_process ने कोई क्रेडेंशियल नहीं दिए: {said}</target>
         <note>An AWS profile's credential_process failed or answered what AWS's credentials are not.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNeeded">
@@ -1084,12 +1084,12 @@
       </trans-unit>
       <trans-unit id="SshHostKeyUnknown">
         <source>{host}'s SSH host key is not trusted yet: edit the connection to see and trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} की SSH host key अभी विश्वसनीय नहीं है: इसे देखने और विश्वास करने के लिए कनेक्शन संपादित करें</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} की SSH होस्ट कुंजी अभी विश्वसनीय नहीं है: इसे देखने और इस पर विश्वास करने के लिए कनेक्शन संपादित करें</target>
         <note>A connection's SSH tunnel whose bastion gave a host key the person has not trusted.</note>
       </trans-unit>
       <trans-unit id="SshHostKeyChanged">
         <source>{host}'s SSH host key changed to {seen} since it was trusted, so nothing was sent: edit the connection to trust the new key if its administrator changed it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} की SSH host key विश्वास किए जाने के बाद {seen} में बदल गई, इसलिए कुछ नहीं भेजा गया: अगर इसके एडमिनिस्ट्रेटर ने इसे बदला है तो नई key पर विश्वास करने के लिए कनेक्शन संपादित करें</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} की SSH होस्ट कुंजी विश्वास किए जाने के बाद {seen} में बदल गई, इसलिए कुछ नहीं भेजा गया: अगर इसके एडमिनिस्ट्रेटर ने इसे बदला है तो नई कुंजी पर विश्वास करने के लिए कनेक्शन संपादित करें</target>
         <note>A connection's SSH tunnel whose bastion gave another host key than the one the person trusted.</note>
       </trans-unit>
       <trans-unit id="SshUnreachable">
@@ -1099,7 +1099,7 @@
       </trans-unit>
       <trans-unit id="SshHostKeyByThePerson">
         <source>Only the person answers whether to trust an SSH host key: no agent's input reaches the question</source>
-        <target state="translated" state-qualifier="leveraged-mt">SSH host key पर विश्वास करना है या नहीं, इसका उत्तर केवल व्यक्ति देता है: किसी एजेंट का इनपुट उस प्रश्न तक नहीं पहुँचता</target>
+        <target state="translated" state-qualifier="leveraged-mt">SSH होस्ट कुंजी पर विश्वास करना है या नहीं, इसका उत्तर केवल व्यक्ति देता है: किसी एजेंट का इनपुट उस प्रश्न तक नहीं पहुँचता</target>
         <note>Why only the person answers whether to trust an SSH host key.</note>
       </trans-unit>
       <trans-unit id="NoSshHost">
