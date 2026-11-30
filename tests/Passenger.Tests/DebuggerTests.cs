@@ -285,11 +285,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         });
     }
 
-    /// <summary>Record Calls on before Debug, the program runs past a caught exception and Add(2, 3) to a breakpoint: Step Back
-    /// shows Add's return, Add at its end with 5 returned and its arguments 2 and 3, Variables saying which moment it is,
-    /// Set Value and Memory refusing it; then its call at Add's first line above Main, its line showing a: 2, the Timeline
-    /// tab listing both; then the exception caught in Main, then thrown in Fail with its message; Step Forward four times
-    /// comes back to the live stop, which Step Forward says it is.</summary>
+    /// <summary>Record Calls on before Debug, past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's
+    /// return (5, its arguments 2 and 3, Variables naming the moment, Set Value, View Memory and Memory refusing it), then
+    /// its call, its line's a: 2 read by Read as Text, the Timeline tab listing each moment under its call and filtering
+    /// them, then the exception caught and thrown; Step Forward comes back to the live stop. The Timeline tab shown reads
+    /// the next stop's moments anew, and lists none once the program has ended.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
         Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1));\nint Add(int a, int b)\n{\n"
@@ -333,6 +333,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "where it was called with 2 and 3 at its first line, line 5, from line 1");
         Assert.True(window.EditorArea.CodeEditor.LineAnnotations.Any(a => a.Text.English == "a: 2"),
             $"The editor's lines show {string.Join(", ", window.EditorArea.CodeEditor.LineAnnotations.Select(a => a.Text))}, where Add's call shows a: 2 beside its line");
+        // Read as Text on that line reads what the editor draws after it.
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.GoTo(new TextPosition(editor.LineAnnotations.First(a => a.Text.English == "a: 2").Line, 0));
+        editor.Focus();
+        PlainTextView read = ReadAsTextTests.Opened(window, window, "a recorded call's line");
+        Assert.Contains("a: 2", read.Text, StringComparison.Ordinal);
+        ReadAsTextTests.Escaped(window, window, () => editor.IsFocused, "the editor");
         Ui.Click(view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.Name == "debugTimelineTab"));
         Ui.WaitFor(() => debug.Moments.Count >= 2, "the timeline read");
         Assert.Equal(["Add(2, 3)", "Add() returned 5"], debug.Moments.TakeLast(2).Select(m => m.Said.Format));

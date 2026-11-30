@@ -10,7 +10,8 @@ namespace Passenger.App;
 /// <summary>Read as Text: what the thing with the keys says, opened as plain text in the one view a screen reader reads
 /// line by line (<see cref="PlainTextView"/>), Escape giving the keys back to where they were: in the terminal its last
 /// command and output, in a diff its changes, in the Tests window the chosen test's result, in Problems the chosen problem,
-/// in the status bar its last message, in the editor the problems on the caret's line and what the card at the caret says.</summary>
+/// in the status bar its last message, in the editor the problems on the caret's line, what the card at the caret says and
+/// what the editor draws after and over the line (a stop's values and run time, pinned values, code a stop won't run).</summary>
 public partial class MainWindow
 {
     /// <summary>A thing's text to read: what it is, how it is read, and what is said where it says nothing.</summary>
@@ -93,9 +94,21 @@ public partial class MainWindow
         if (Editors.Active is { } file && (focused is null || focused == Editors.CodeEditor))
         {
             Passenger.Text.TextPosition caret = Editors.CodeEditor.CaretPosition;
-            return new(WindowWords.ReadAtCaret(file.Title, Invariant(caret.Line + 1), Invariant(caret.Column + 1)), assist.WordsAtCaretAsync, Refusals.NothingAtCaret);
+            return new(WindowWords.ReadAtCaret(file.Title, Invariant(caret.Line + 1), Invariant(caret.Column + 1)),
+                async cancel => string.Join('\n', new[] { await assist.WordsAtCaretAsync(cancel), DrawnOn(file, caret.Line) }.Where(said => said.Length > 0)),
+                Refusals.NothingAtCaret);
         }
         return LastMessage();
+    }
+
+    /// <summary>What the editor draws on a line beside its text, a line of text each: the words after it (a stop's values and
+    /// run time, pinned values, a run's marks), then whether a stop's code ahead won't run it.</summary>
+    private static string DrawnOn(Workspace.OpenDocument file, int line)
+    {
+        Passenger.Text.LineSpan span = file.Text.Snapshot.GetLine(line);
+        IEnumerable<string> after = file.ShownAnnotations.Where(a => a.Line == line).Select(a => a.Text.Shown);
+        bool faded = file.Faded.Any(range => range.Start < span.End && range.End > span.Start);
+        return string.Join('\n', faded ? after.Append(WindowWords.ReadNotRun.Shown) : after);
     }
 
     /// <summary>A problem as text: its kind, code and message, then where it is, by line and column, and its project.</summary>

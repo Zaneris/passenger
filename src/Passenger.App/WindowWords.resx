@@ -476,6 +476,10 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>Problem: {where}</value>
     <comment>What Read as Text reads in Problems, as its view names it; {where} is the chosen problem's place.</comment>
   </data>
+  <data name="ReadNotRun" xml:space="preserve">
+    <value>Faded: the program will not run this line from the stop</value>
+    <comment>What Read as Text reads of a line a debugger's stop fades, as the code ahead of the stop won't run it.</comment>
+  </data>
   <data name="ReadAtCaret" xml:space="preserve">
     <value>{file}, line {line}, column {column}</value>
     <comment>What Read as Text reads in the editor (the problems and card at the caret), as its view names it.</comment>
