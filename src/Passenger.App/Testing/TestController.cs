@@ -19,7 +19,7 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>The folder's workspace as last read, whose solution's properties MSBuild is given where the tests build.</summary>
     private readonly Func<WorkspaceModel?> workspaceModel;
-    private readonly Action<string> log;
+    private readonly Action<Words> log;
     private readonly Func<string, CancellationToken, Task<ITestRunner>> startRunner;
     private ITestRunner? runner;
     private string? folder;
@@ -48,7 +48,7 @@ public sealed class TestController : IAsyncDisposable
     private IReadOnlyDictionary<string, CodeTests> code = new Dictionary<string, CodeTests>();
 
     public TestController(TestTree tree, Func<IReadOnlyList<string>, CancellationToken, Task<Run.BuildOutcome>> build, Func<IReadOnlyList<ProjectModel>> projects,
-        Func<WorkspaceModel?> workspaceModel, Action<string> log, Func<string, CancellationToken, Task<ITestRunner>>? startRunner = null)
+        Func<WorkspaceModel?> workspaceModel, Action<Words> log, Func<string, CancellationToken, Task<ITestRunner>>? startRunner = null)
     {
         Tree = tree;
         this.build = build;
@@ -436,7 +436,7 @@ public sealed class TestController : IAsyncDisposable
                 (godot, Words? noCSharp, godotStart) = await godotOf(stop.Token);
                 if (noCSharp is not null && csharp.Count > 0)
                 {
-                    log(noCSharp.Shown);
+                    log(noCSharp);
                 }
             }
             lastRun = chosen ?? [];
@@ -516,7 +516,7 @@ public sealed class TestController : IAsyncDisposable
             if (coverage is not null)
             {
                 working?.Say(Counted(TestingWords.ReadingCoverage));
-                Action<string> said = UiThread.Marshal(log);
+                Action<Words> said = UiThread.Marshal(log);
                 CoverageReport report = await BackgroundWork.Run(() => coverage.Read(said));
                 Measured(report, coverage.Unmeasured);
                 tally = Clauses.Then(tally, report.Files.Count == 0 ? TestingWords.NoCoverage : TestingWords.Covered(LinesOf(report.Counts)));
@@ -886,7 +886,7 @@ public sealed class TestController : IAsyncDisposable
             }
             else
             {
-                log($"{assembly.Project.Name}: {Path.GetFileName(assembly.Path)} ({assembly.Framework}) has not been built");
+                log(TestingWords.NotBuilt(Words.Verbatim(assembly.Project.Name), Words.Verbatim(Path.GetFileName(assembly.Path)), Words.Verbatim(assembly.Framework)));
             }
         }
         runner ??= await startRunner(workspace, cancel);

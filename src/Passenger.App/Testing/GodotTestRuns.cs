@@ -62,7 +62,7 @@ public static class GodotTestRuns
     /// started on the project's folder with the arguments Settings gives it, headless unless its window is asked for
     /// (<see cref="GodotStart"/>), and the framework's, under the debugger where <paramref name="debugger"/> is given; its
     /// outcome what <paramref name="told"/> makes of its end, the file it wrote let go of after. Timed from <paramref name="began"/>.</summary>
-    public static async Task<RunSummary> RunAsync(Asked asked, Func<Ended, Task<RunSummary>> told, long began, Action<string>? log, ITestDebugLauncher? debugger,
+    public static async Task<RunSummary> RunAsync(Asked asked, Func<Ended, Task<RunSummary>> told, long began, Action<Words>? log, ITestDebugLauncher? debugger,
         IReadOnlyDictionary<string, string> environment, GodotStart start, CancellationToken cancel)
     {
         if ((environment.GetValueOrDefault(BinaryVariable) ?? Environment.GetEnvironmentVariable(BinaryVariable)) is not { Length: > 0 } godot)
@@ -125,9 +125,9 @@ public static class GodotTestRuns
     }
 
     /// <summary>A run that cannot go on, saying why.</summary>
-    private static RunSummary Refused(Words why, TimeSpan took, Action<string>? log)
+    private static RunSummary Refused(Words why, TimeSpan took, Action<Words>? log)
     {
-        log?.Invoke(why.Shown);
+        log?.Invoke(why);
         return new RunSummary(took, false, true, why);
     }
 

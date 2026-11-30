@@ -156,5 +156,5 @@ public class CoverageReportTests
     /// <summary>Reports merged, each source file named as the report names it.</summary>
     private static CoverageReport Read(params string[] reports) =>
         CoverageReport.Of(reports.Select((json, i) => ($"coverage{i}.json", (Func<byte[]>)(() => Encoding.UTF8.GetBytes(json)))), DateTimeOffset.UnixEpoch, file => file,
-            unread => Assert.Fail(unread));
+            unread => Assert.Fail(unread.English));
 }

@@ -20,11 +20,11 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
     public bool IsUsable => true;
 
     /// <summary>GUT's tests are found from the code, never from a build.</summary>
-    public Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<string>? log = null, CancellationToken cancel = default) =>
+    public Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<Words>? log = null, CancellationToken cancel = default) =>
         Task.FromResult(FoundTests.All([]));
 
     /// <summary>Runs each project's tests in one run of GUT, a project at a time, outcomes told as each run ends.</summary>
-    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log = null,
+    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default)
     {
         coverage?.Missed("GUT's tests run GDScript, which coverage does not measure");
@@ -43,7 +43,7 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
     }
 
     private static async Task<RunSummary> RunProjectAsync(string project, IReadOnlyList<TestItem> tests, IReadOnlyList<TestItem> declared, Action<IReadOnlyList<TestOutcome>> outcomes,
-        Action<string>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string> environment, GodotStart start, CancellationToken cancel)
+        Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string> environment, GodotStart start, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
         string folder = Path.GetDirectoryName(project)!;
@@ -68,12 +68,12 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
 
     /// <summary>What GUT's run of these tests of a project came to, by the results it wrote.</summary>
     private static async Task<RunSummary> ToldAsync(GodotTestRuns.Ended ended, string project, string folder, IReadOnlyList<TestItem> tests, long began,
-        Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log)
+        Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log)
     {
         if (!File.Exists(ended.Written))
         {
             Words unsaid = ended.Debugged ? TestingWords.GutWroteNoResultsDebugged : TestingWords.GutWroteNoResults(ended.Said);
-            log?.Invoke(unsaid.Shown);
+            log?.Invoke(unsaid);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, unsaid);
         }
         IReadOnlyList<TestOutcome> told;
@@ -84,14 +84,14 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or XmlException)
         {
             Words said = TestingWords.GutResultsUnread(unread.Message);
-            log?.Invoke(said.Shown);
+            log?.Invoke(said);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, said);
         }
         outcomes(told);
         HashSet<TestItem> asked = new(tests, TestItem.ById);
         if (GodotTestRuns.RanBeside(GutScripts.Framework, [.. told.Where(o => !asked.Contains(o.Test))]) is { } beside)
         {
-            log?.Invoke(beside.Shown);
+            log?.Invoke(beside);
         }
         return new RunSummary(Stopwatch.GetElapsedTime(began), false, false, null) { Outcomes = told };
     }

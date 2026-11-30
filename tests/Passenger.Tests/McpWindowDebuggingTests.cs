@@ -111,7 +111,7 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
     /// breakpoint, debugs, evaluates code in the paused program (setting a value there unasked after) or types into its
     /// input; saving and stopping are never asked about. The configuration uses the terminal: run answers with what the
     /// program's tab shows, debug_start stops at a breakpoint on Main's first line, debug_input types into its tab, and
-    /// output reads the tab, the program's end in it.</summary>
+    /// output reads the tab, the program's end in it in English where the tab says it in the person's language.</summary>
     private void An_agent_is_asked_once_before_it_first_runs_sets_a_breakpoint_evaluates_or_types_into_a_program_in_the_terminal()
     {
         // A class at the end, whose comment's line has no code to stop at.
@@ -152,12 +152,25 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             Await(Waiting.Apart(() => Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 1 })), "the program let go");
             WaitFor(() => window.Debugger.Session?.Terminal?.Session.Screen.Lines.Any(l => l.Text() == "key?") == true, "the program to ask for a key in its tab");
             Asked(window, client, McpTools.DebugInput, "type into the program's console", new() { ["text"] = "q", ["newline"] = false });
-            Unasked(window, client, McpTools.DebugInput, new() { ["text"] = "hello" });
-            WaitFor(() => !window.Debugger.IsDebugging && window.Debugger.Session?.Terminal?.Ended.IsCompleted == true, "the program's end");
-            string shown = Await(Waiting.Apart(() => Call(client, McpTools.Output, new() { ["of"] = "debug" })), "the program's output").GetString()!;
-            // A key typed before ReadKey takes the terminal is echoed by the terminal's own line discipline, as anywhere.
-            Assert.True((shown.Contains("key? key q", StringComparison.Ordinal) || shown.Contains("key? qkey q", StringComparison.Ordinal)) && shown.Contains("line hello", StringComparison.Ordinal)
-                && shown.Contains("Process finished with exit code 3.", StringComparison.Ordinal), $"output read, of the program's tab:\n{shown}");
+            // The program ends in the pseudo-locale: its tab says so in the person's language, an agent's output in English.
+            UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+            try
+            {
+                Unasked(window, client, McpTools.DebugInput, new() { ["text"] = "hello" });
+                WaitFor(() => !window.Debugger.IsDebugging && window.Debugger.Session?.Terminal?.Ended.IsCompleted == true, "the program's end");
+                string shown = Await(Waiting.Apart(() => Call(client, McpTools.Output, new() { ["of"] = "debug" })), "the program's output").GetString()!;
+                // A key typed before ReadKey takes the terminal is echoed by the terminal's own line discipline, as anywhere.
+                Assert.True((shown.Contains("key? key q", StringComparison.Ordinal) || shown.Contains("key? qkey q", StringComparison.Ordinal)) && shown.Contains("line hello", StringComparison.Ordinal)
+                    && shown.Contains("Process finished with exit code 3.", StringComparison.Ordinal), $"output read, of the program's tab:\n{shown}");
+                global::Passenger.Terminal.TerminalScreen screen = window.Debugger.Session!.Terminal!.Session.Screen;
+                string finished = LaunchWords.ProcessFinished(ExitCodes.Words(3)).Shown;
+                Assert.True(screen.Scrollback.Concat(screen.Lines).Any(l => l.Text() == finished),
+                    $"The program's tab did not say its end in the person's language ({finished}):\n{string.Join('\n', screen.Lines.Select(l => l.Text()))}");
+            }
+            finally
+            {
+                UiLanguage.Put(UiLanguage.English);
+            }
         }
         finally
         {

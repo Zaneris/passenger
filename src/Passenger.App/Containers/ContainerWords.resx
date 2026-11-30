@@ -870,4 +870,40 @@
     <value>BuildKit: BuildKit's check failed</value>
     <comment>A warning BuildKit's checks gave a Dockerfile with no words of its own.</comment>
   </data>
+  <data name="ServiceSays" xml:space="preserve">
+    <value>{service}: {said}</value>
+    <comment>A container run's console: a line about one of its services, {service} its name, {said} what happened to it.</comment>
+  </data>
+  <data name="PortTakenFirst" xml:space="preserve">
+    <value>{service}'s port {was} was taken before the engine could publish it: published on {now} instead</value>
+    <comment>A container run's console: a service's port another program took first, {was} the port asked, {now} the one it was published on; {service} the service's name.</comment>
+  </data>
+  <data name="OverrideUnwritten" xml:space="preserve">
+    <value>Passenger's override could not be written again: {why}</value>
+    <comment>A container run's console, as an error: the Compose override Passenger writes for the run could not be written again; {why} the system's words.</comment>
+  </data>
+  <data name="WatchEnded" xml:space="preserve">
+    <value>Compose's watch of {services} ended with {code}</value>
+    <comment>A container run's console, as an error: docker compose watch ended while the run lasts; {services} the services it watched, {code} its exit code (exit code 1).</comment>
+  </data>
+  <data name="WatchUnstarted" xml:space="preserve">
+    <value>Compose's watch could not start: {why}</value>
+    <comment>A container run's console, as an error: docker compose watch could not start; {why} the system's words.</comment>
+  </data>
+  <data name="NoBuildChanged" xml:space="preserve">
+    <value>No service's build changed: nothing restarted</value>
+    <comment>A container run's console: a restart of the services whose builds changed found none.</comment>
+  </data>
+  <data name="BuildsChanged" xml:space="preserve">
+    <value>{count, plural, one {its build changed} other {their builds changed}}</value>
+    <comment>Why a container run's services start or restart, where nothing else is said: their builds changed; {count} how many services.</comment>
+  </data>
+  <data name="StartingBecause" xml:space="preserve">
+    <value>Starting {services}: {why}</value>
+    <comment>A container run's console: services it starts, {services} their names, {why} why.</comment>
+  </data>
+  <data name="RestartingBecause" xml:space="preserve">
+    <value>Restarting {services}: {why}</value>
+    <comment>A container run's console: services it restarts, {services} their names, {why} why.</comment>
+  </data>
 </root>

@@ -129,7 +129,7 @@ public sealed class ProjectSession : IAsyncDisposable
         EditorConfigs = new Settings.FolderEditorConfigs(this);
         Builder = new ProcessRunner(setup.Views.Build, builds: true);
         Runner = new ProcessRunner(setup.Views.Run, takesInput: true);
-        Tests = new TestController(setup.Views.TestTree, setup.BuildForTests, () => Projects, () => Workspace, line => setup.Views.Build.Append($"{line}\n"))
+        Tests = new TestController(setup.Views.TestTree, setup.BuildForTests, () => Projects, () => Workspace, line => setup.Views.Build.Say(line))
         {
             Work = setup.Work,
             // The Godot Run starts the game on, found off the window's thread, with the window's user folders for Godot.
@@ -147,7 +147,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 }), (name, app) => UiThread.InvokeAsync<DeviceStart?>(() => IsEnded ? null : StartsOnDevice(name, app))),
         };
         Tests.Finder.StateFolder = setup.StateFolder;
-        Continuous = new ContinuousTests(Tests, () => Projects, () => Workspace, line => setup.Views.Build.Append($"{line}\n"))
+        Continuous = new ContinuousTests(Tests, () => Projects, () => Workspace, line => setup.Views.Build.Say(line))
         {
             Work = setup.Work,
             Refused = () => Trusted ? null : Refusals.Untrusted,

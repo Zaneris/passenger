@@ -22,7 +22,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
     public bool IsUsable => true;
 
     /// <summary>The tests each assembly's code declares, as of its framework: the instrumentation lists none.</summary>
-    public Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> found, Action<string>? log = null, CancellationToken cancel = default)
+    public Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> found, Action<Words>? log = null, CancellationToken cancel = default)
     {
         List<TestItem> tests = [];
         lock (gate)
@@ -37,7 +37,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
     }
 
     /// <summary>Runs each assembly's app's instrumentation in turn, under the debugger where one is given.</summary>
-    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log = null,
+    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default)
     {
         coverage?.Missed(Refusals.CoverageOnDevice.Shown);
@@ -64,7 +64,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
     }
 
     /// <summary>One run of an assembly's app's instrumentation on its device: what it told, or why it could not run or broke off.</summary>
-    private async Task<RunSummary> RunInAsync(TestAssembly assembly, IReadOnlyList<TestItem> asked, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log,
+    private async Task<RunSummary> RunInAsync(TestAssembly assembly, IReadOnlyList<TestItem> asked, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log,
         ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string> environment, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
@@ -130,11 +130,11 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         }
         if (telling.Beside > 0)
         {
-            log?.Invoke($"{assembly.Project.Name}'s instrumentation runs all its tests at once, so it ran {Plural.Of(telling.Beside, "test")} not chosen beside those chosen");
+            log?.Invoke(TestingWords.RanUnchosen(Words.Verbatim(assembly.Project.Name), telling.Beside));
         }
         if (problem is not null)
         {
-            log?.Invoke($"{name}: {problem.English}");
+            log?.Invoke(TestingWords.AssemblySays(Words.Verbatim(name), problem));
         }
         return telling.Summary(Stopwatch.GetElapsedTime(began), canceled: false, problem is null ? null : TestingWords.AssemblyProblem(name, problem));
     }
@@ -181,7 +181,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
 
     /// <summary>The results file a run wrote on the device brought beside the build (TestResults), as the workload's own run
     /// brings it, and read; null where it could not be, saying why.</summary>
-    private static async Task<IReadOnlyList<TrxResult>?> BroughtAsync(AndroidApp app, TestAssembly assembly, string results, Action<string>? log)
+    private static async Task<IReadOnlyList<TrxResult>?> BroughtAsync(AndroidApp app, TestAssembly assembly, string results, Action<Words>? log)
     {
         string local = Path.Combine(Path.GetDirectoryName(assembly.Path)!, "TestResults", results[(results.LastIndexOf('/') + 1)..]);
         try
@@ -190,7 +190,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
             ChildResult pulled = await AndroidDevices.AdbAsync(app.Adb, app.On("pull", results, local), CancellationToken.None);
             if (!pulled.Succeeded)
             {
-                log?.Invoke($"The tests' results file could not be brought from the device, so their failures are told without their details: {pulled.Said}");
+                log?.Invoke(TestingWords.ResultsNotBrought(Words.Verbatim(pulled.Said)));
                 return null;
             }
             return await BackgroundWork.Run(() =>
@@ -201,7 +201,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or System.Xml.XmlException)
         {
-            log?.Invoke($"The tests' results file {PathNames.Shown(local, null)} could not be read, so their failures are told without their details: {unread.Message}");
+            log?.Invoke(TestingWords.ResultsUnread(Words.Verbatim(PathNames.Shown(local, null)), Words.Verbatim(unread.Message)));
             return null;
         }
     }
@@ -213,9 +213,9 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         await start.TakeOutAsync();
     }
 
-    private static RunSummary Refused(Words said, Action<string>? log)
+    private static RunSummary Refused(Words said, Action<Words>? log)
     {
-        log?.Invoke(said.Shown);
+        log?.Invoke(said);
         return new RunSummary(TimeSpan.Zero, false, true, said);
     }
 

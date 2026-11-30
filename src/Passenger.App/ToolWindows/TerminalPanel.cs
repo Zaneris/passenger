@@ -154,7 +154,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         {
             Words problem = ToolWindowWords.CouldNotStart(Path.GetFileName(start.FileName), RefusedException.Of(failed));
             tab.HasEnded = true;
-            run.Failed(problem.Shown);
+            run.Failed(problem);
             throw new Run.LaunchException(problem);
         }
         run.Started(session.ProcessId ?? 0);

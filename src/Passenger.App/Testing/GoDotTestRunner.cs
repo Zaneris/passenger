@@ -17,12 +17,12 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
     public bool IsUsable => true;
 
     /// <summary>GoDotTest's tests are found from the code, never from a build.</summary>
-    public Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<string>? log = null, CancellationToken cancel = default) =>
+    public Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<Words>? log = null, CancellationToken cancel = default) =>
         Task.FromResult(FoundTests.All([]));
 
     /// <summary>Runs each game's tests in as few runs of it as GoDotTest takes them (<see cref="GoDotTests.Runs"/>), a game at
     /// a time, outcomes told as each run ends.</summary>
-    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log = null,
+    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default)
     {
         coverage?.Missed("GoDotTest's tests run inside the game, whose code Godot's own .NET host loads where Coverlet cannot measure it");
@@ -72,7 +72,7 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
     /// (<see cref="GoDotTests.Alike"/>), so what GoDotTest ran for them might be that class's. With <paramref name="whole"/>
     /// they are all that was asked, and the run says so.</summary>
     private static RunSummary RefuseAlike(IReadOnlyList<TestItem> tests, IReadOnlyDictionary<string, IReadOnlyList<string>> alike, bool whole,
-        Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log)
+        Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log)
     {
         List<TestOutcome> told = [];
         foreach (TestItem test in tests)
@@ -81,7 +81,7 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
             told.Add(Outcome(test, GoDotTests.Ending.Skipped, TimeSpan.Zero) with { Said = Refusals.GoDotTestAlike(suite, alike[suite]) });
         }
         Words said = alike.OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => Refusals.GoDotTestAlike(a.Key, a.Value)).Aggregate(Clauses.Then);
-        log?.Invoke(said.Shown);
+        log?.Invoke(said);
         outcomes(told);
         return new RunSummary(TimeSpan.Zero, false, whole, whole ? said : null) { Outcomes = told };
     }
@@ -90,13 +90,13 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
     /// project imported first where Godot has yet to (<see cref="GodotTestRuns.RunAsync"/>), telling these tests, and any other
     /// it ran as the test of <paramref name="code"/> it is, or one no row shows.</summary>
     private static async Task<RunSummary> RunGameAsync(string project, string? scene, string runTests, IReadOnlyList<TestItem> tests, IReadOnlyList<TestItem> code,
-        Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string> environment, GodotStart start, CancellationToken cancel)
+        Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string> environment, GodotStart start, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
         if (Godot.GodotScripts.ProjectOf(project) is not { } folder)
         {
             Words none = TestingWords.GoDotTestNoProject(PathNames.Shown(project, null));
-            log?.Invoke(none.Shown);
+            log?.Invoke(none);
             return new RunSummary(TimeSpan.Zero, false, true, none);
         }
         ILookup<string, TestItem> byKey = tests.ToLookup(t => GoDotTests.Named.Of(t.Method).Key, StringComparer.Ordinal);
@@ -113,7 +113,7 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
     /// <summary>What a run of a game came to, by the log it wrote: each test chosen told whole, and any other it ran as the test
     /// of <paramref name="code"/> it is, or one no row shows.</summary>
     private static async Task<RunSummary> ToldAsync(GodotTestRuns.Ended ended, string project, IReadOnlyList<TestItem> tests, IReadOnlyList<TestItem> code,
-        ILookup<string, TestItem> byKey, Telling telling, long began, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log)
+        ILookup<string, TestItem> byKey, Telling telling, long began, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log)
     {
         IReadOnlyDictionary<string, GoDotTests.Result> results;
         try
@@ -123,13 +123,13 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
             Words unsaid = TestingWords.GoDotTestResultsUnread(unread.Message);
-            log?.Invoke(unsaid.Shown);
+            log?.Invoke(unsaid);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, unsaid);
         }
         if (results.Count == 0)
         {
             Words none = TestingWords.GoDotTestRanNone(ended.Said, GoDotTests.RunTests);
-            log?.Invoke(none.Shown);
+            log?.Invoke(none);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, none);
         }
         List<TestOutcome> told = [];
@@ -153,7 +153,7 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
         outcomes(told);
         if (GodotTestRuns.RanBeside(GoDotTests.Framework, beside) is { } alsoRan)
         {
-            log?.Invoke(alsoRan.Shown);
+            log?.Invoke(alsoRan);
         }
         return new RunSummary(Stopwatch.GetElapsedTime(began), false, false, null) { Outcomes = told };
     }
