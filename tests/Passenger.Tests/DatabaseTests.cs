@@ -904,7 +904,7 @@ public sealed class DatabaseTests
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == made.Id));
                 Ui.Settle();
                 Ui.Click(tree.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == tree.SelectedItem));
-                Ui.Press(window, OperatingSystem.IsMacOS() ? "BACK_SPACE" : "DELETE");
+                Ui.Press(window, new Keystroke(ListKeys.RemoveKey, KeyModifiers.None).Notation());
                 Ui.ClickButton(Confirm(window), "Remove");
                 Ui.WaitFor(() => window.Database.Find(made.Id) is null, "the Shop made by hand removed");
                 // Its console, its connection gone, says to choose one where it showed an empty box.
