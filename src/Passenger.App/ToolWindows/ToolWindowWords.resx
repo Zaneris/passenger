@@ -648,6 +648,10 @@
     <value>{state, select, on {Recording} other {Not recording now}}: {what}. Each held the program {held} on average.</value>
     <comment>What the Timeline tab says over its moments: whether calls are recorded now, what it keeps, and how long each held the program.</comment>
   </data>
+  <data name="TimelineFiltered" xml:space="preserve">
+    <value>{said} The filter shows {shown, number, integer} of {all, number, integer}.</value>
+    <comment>What the Timeline tab says over its moments while its filter has words: what it says of them all, then how many of them the filter shows.</comment>
+  </data>
   <data name="AddressPrompt" xml:space="preserve">
     <value>Enter a hexadecimal address or an address expression</value>
     <comment>The Memory tab's words before an address is given.</comment>

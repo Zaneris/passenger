@@ -289,7 +289,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>Record Calls on before Debug, past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's
     /// return (5, its arguments 2 and 3, Variables naming the moment, Set Value, View Memory and Memory refusing it), then
     /// its call, its line's a: 2 read by Read as Text, the Timeline tab listing each moment under its call and filtering
-    /// them, then the exception caught and thrown; Step Forward comes back to the live stop. The Timeline tab shown reads
+    /// them, saying how many of them its filter shows, then the exception caught and thrown; Step Forward comes back to the live stop. The Timeline tab shown reads
     /// the next stop's moments anew, and, shown again after the program has ended, lists none.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
@@ -360,9 +360,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Settle();
         Assert.Equal(["Add(2, 3)", "Add() returned 5"], Shown().Where(r => r.Moment.Said.Format.Contains("Add", StringComparison.Ordinal)).Select(r => r.Moment.Said.Format));
         Assert.DoesNotContain(Shown(), r => r.Moment.Kind is DapMomentKinds.Thrown or DapMomentKinds.Caught);
+        // The header counts the moments the filter shows of them all, and only while it has words.
+        Assert.EndsWith($" The filter shows {Shown().Count} of {debug.Moments.Count}.", view.TimelineWords, StringComparison.Ordinal);
         view.MomentsFilter = string.Empty;
         Ui.Settle();
         Assert.Contains(thrown, Shown());
+        Assert.DoesNotContain("The filter shows", view.TimelineWords, StringComparison.Ordinal);
 
         Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Caught, "the exception caught shown as a past stop");

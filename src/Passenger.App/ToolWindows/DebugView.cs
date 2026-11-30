@@ -448,7 +448,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>The timeline as last read, as the filter leaves it, the moment shown chosen in it.</summary>
+    /// <summary>The timeline as last read, as the filter leaves it, saying over it how many the filter shows of them all,
+    /// the moment shown chosen in it.</summary>
     private void ShowTimeline()
     {
         timelineBehind = false;
@@ -458,15 +459,18 @@ public sealed class DebugView : DockPanel, IOwnKeys
             momentsTop = Rows(model.Moments);
         }
         string[] words = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        int fitting = 0;
         // Those under a row are weighed before it, so it fits where one of them does.
         foreach (TimelineRow row in Trees.DepthFirst(momentsTop, held => held.Below).Reverse())
         {
             row.Fits = row.Below.Any(below => below.Fits) || words.All(word => Fits(row.Moment, word));
+            fitting += row.Fits ? 1 : 0;
         }
         momentRows.Show([.. TreeRows<TimelineRow>.Shown(momentsTop.Where(row => row.Fits), row => row.Below.Where(below => below.Fits))]);
         moments.Retell();
-        ShownWords.Set(timelineSaid, TextBlock.TextProperty, model.TimelineSaid);
-        timelineSaid.IsVisible = model.TimelineSaid is not null;
+        Words? said = model.TimelineSaid is { } all && words.Length > 0 ? ToolWindowWords.TimelineFiltered(all, fitting, model.Moments.Count) : model.TimelineSaid;
+        ShownWords.Set(timelineSaid, TextBlock.TextProperty, said);
+        timelineSaid.IsVisible = said is not null;
         noMoments.IsVisible = momentRows.Count == 0;
         if (noMoments.IsVisible)
         {
