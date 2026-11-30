@@ -4,112 +4,112 @@
     <body>
       <trans-unit id="SavedAsUtf8">
         <source>{file} was saved as UTF-8: {encoding} cannot hold ''{character}''</source>
-        <target state="new">{file} was saved as UTF-8: {encoding} cannot hold ''{character}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已保存为 UTF-8：{encoding} 无法表示“{character}”</target>
         <note>A save whose text its encoding could not hold, so it was written as UTF-8: {file} the file's name, {encoding} the encoding's name (Latin-1), {character} the first character it could not hold.</note>
       </trans-unit>
       <trans-unit id="ByteOrderMarkAdded">
         <source>Byte order mark added</source>
-        <target state="new">Byte order mark added</target>
+        <target state="translated" state-qualifier="leveraged-mt">已添加字节顺序标记</target>
         <note>How a file's stored bytes differ from the last commit's: a byte order mark it gained.</note>
       </trans-unit>
       <trans-unit id="ByteOrderMarkRemoved">
         <source>Byte order mark removed</source>
-        <target state="new">Byte order mark removed</target>
+        <target state="translated" state-qualifier="leveraged-mt">已移除字节顺序标记</target>
         <note>How a file's stored bytes differ from the last commit's: the byte order mark it lost.</note>
       </trans-unit>
       <trans-unit id="EncodingChanged">
         <source>Encoding changed from {before} to {after}</source>
-        <target state="new">Encoding changed from {before} to {after}</target>
+        <target state="translated" state-qualifier="leveraged-mt">编码已从 {before} 更改为 {after}</target>
         <note>How a file's stored bytes differ from the last commit's: its encoding, each named as written (UTF-8, UTF-16 LE).</note>
       </trans-unit>
       <trans-unit id="FolderGone">
         <source>its folder {folder} was moved or deleted, and only Save makes it again</source>
-        <target state="new">its folder {folder} was moved or deleted, and only Save makes it again</target>
+        <target state="translated" state-qualifier="leveraged-mt">其文件夹 {folder} 已被移动或删除，只有“保存”才会重新创建它</target>
         <note>Why a file could not be saved: its folder ({folder}, its name) is gone; said after the file's name and a colon.</note>
       </trans-unit>
       <trans-unit id="FileReadOnly">
         <source>{file} is read-only</source>
-        <target state="new">{file} is read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 为只读</target>
         <note>Why a file could not be written: it is marked read-only on disk.</note>
       </trans-unit>
       <trans-unit id="HeldByAnotherProgram">
         <source>{file} is open in another program, which keeps it from being renamed</source>
-        <target state="new">{file} is open in another program, which keeps it from being renamed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 已在另一个程序中打开，因此无法重命名</target>
         <note>Why a file can't be renamed or moved now (Windows): another program holds it.</note>
       </trans-unit>
       <trans-unit id="RenameDenied">
         <source>{file} may not be renamed here: access is denied</source>
-        <target state="new">{file} may not be renamed here: access is denied</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法在此处重命名 {file}：访问被拒绝</target>
         <note>Why a file can't be renamed or moved now (Windows): the system denies it.</note>
       </trans-unit>
       <trans-unit id="FolderNotWritable">
         <source>{file} cannot be renamed, as its folder {folder} may not be written in</source>
-        <target state="new">{file} cannot be renamed, as its folder {folder} may not be written in</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法重命名 {file}，因为不能写入其文件夹 {folder}</target>
         <note>Why a file can't be renamed or moved now (macOS, Linux): its folder ({folder}, its name) may not be written in.</note>
       </trans-unit>
       <trans-unit id="SeparatorsChanged">
         <source>Line separators changed: {changes}</source>
-        <target state="new">Line separators changed: {changes}</target>
+        <target state="translated" state-qualifier="leveraged-mt">行分隔符已更改：{changes}</target>
         <note>What a diff says of the lines both sides share whose separators changed, which its hunks never show; {changes} lists each change, apart by semicolons.</note>
       </trans-unit>
       <trans-unit id="SeparatorLinesChanged">
         <source>{lines, plural, one {# line} other {# lines}} from {before} to {after}</source>
-        <target state="new">{lines, plural, one {# line} other {# lines}} from {before} to {after}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{lines, plural, other {# 行}}从 {before} 改为 {after}</target>
         <note>One change of separators: how many lines went from one separator to another, each named as written (LF, CRLF).</note>
       </trans-unit>
       <trans-unit id="SeparatorAddedAtEnd">
         <source>{separator} added at the end</source>
-        <target state="new">{separator} added at the end</target>
+        <target state="translated" state-qualifier="leveraged-mt">在末尾添加了 {separator}</target>
         <note>One change of separators: the text now ends with a separator it did not (LF, CRLF).</note>
       </trans-unit>
       <trans-unit id="SeparatorRemovedFromEnd">
         <source>{separator} removed from the end</source>
-        <target state="new">{separator} removed from the end</target>
+        <target state="translated" state-qualifier="leveraged-mt">从末尾移除了 {separator}</target>
         <note>One change of separators: the text no longer ends with the separator it did (LF, CRLF).</note>
       </trans-unit>
       <trans-unit id="EditorConfigRoot">
         <source>Whether this is the top .editorconfig: none above its folder is read.</source>
-        <target state="new">Whether this is the top .editorconfig: none above its folder is read.</target>
+        <target state="translated" state-qualifier="leveraged-mt">是否为最顶层的 .editorconfig：不读取其文件夹之上的任何 .editorconfig。</target>
         <note>What the .editorconfig key root does, as its completion and hover card say it.</note>
       </trans-unit>
       <trans-unit id="EditorConfigIndentStyle">
         <source>Whether a line is indented with tabs or spaces.</source>
-        <target state="new">Whether a line is indented with tabs or spaces.</target>
+        <target state="translated" state-qualifier="leveraged-mt">行是用制表符还是空格缩进。</target>
         <note>What the .editorconfig key indent_style does, as its completion and hover card say it.</note>
       </trans-unit>
       <trans-unit id="EditorConfigIndentSize">
         <source>How many columns an indent is, or tab for tab_width's.</source>
-        <target state="new">How many columns an indent is, or tab for tab_width's.</target>
+        <target state="translated" state-qualifier="leveraged-mt">一个缩进占多少列，或用 tab 表示采用 tab_width 的值。</target>
         <note>What the .editorconfig key indent_size does; tab and tab_width are the format's own words, as written.</note>
       </trans-unit>
       <trans-unit id="EditorConfigTabWidth">
         <source>How many columns a tab is; indent_size's unless given.</source>
-        <target state="new">How many columns a tab is; indent_size's unless given.</target>
+        <target state="translated" state-qualifier="leveraged-mt">一个制表符占多少列；未指定时采用 indent_size 的值。</target>
         <note>What the .editorconfig key tab_width does; indent_size is the key's name, as written.</note>
       </trans-unit>
       <trans-unit id="EditorConfigEndOfLine">
         <source>The line break a save writes.</source>
-        <target state="new">The line break a save writes.</target>
+        <target state="translated" state-qualifier="leveraged-mt">保存时写入的换行符。</target>
         <note>What the .editorconfig key end_of_line does, as its completion and hover card say it.</note>
       </trans-unit>
       <trans-unit id="EditorConfigCharset">
         <source>The encoding a save writes.</source>
-        <target state="new">The encoding a save writes.</target>
+        <target state="translated" state-qualifier="leveraged-mt">保存时写入的编码。</target>
         <note>What the .editorconfig key charset does, as its completion and hover card say it.</note>
       </trans-unit>
       <trans-unit id="EditorConfigTrimTrailingWhitespace">
         <source>Whether a save takes the white space off each line's end.</source>
-        <target state="new">Whether a save takes the white space off each line's end.</target>
+        <target state="translated" state-qualifier="leveraged-mt">保存时是否删除每行末尾的空白。</target>
         <note>What the .editorconfig key trim_trailing_whitespace does, as its completion and hover card say it.</note>
       </trans-unit>
       <trans-unit id="EditorConfigInsertFinalNewline">
         <source>Whether a save ends the file with a line break (true) or none (false).</source>
-        <target state="new">Whether a save ends the file with a line break (true) or none (false).</target>
+        <target state="translated" state-qualifier="leveraged-mt">保存时是否以换行符结束文件（true）或不以换行符结束（false）。</target>
         <note>What the .editorconfig key insert_final_newline does; true and false are its values, as written.</note>
       </trans-unit>
       <trans-unit id="EditorConfigSays">
         <source>{key} = {value} in {file}</source>
-        <target state="new">{key} = {value} in {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中的 {key} = {value}</target>
         <note>Where an .editorconfig sets a key, as a status bar tip names it (end_of_line = lf in /src/.editorconfig).</note>
       </trans-unit>
     </body>

@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="NotInstalled">
         <source>is not a font installed on this computer</source>
-        <target state="new">is not a font installed on this computer</target>
+        <target state="translated" state-qualifier="leveraged-mt">不是此计算机上安装的字体</target>
         <note>Why a font family named in Settings (the editor's, the terminal's or the window's) gives no font, as words after its name.</note>
       </trans-unit>
       <trans-unit id="Unreadable">
         <source>is a font Passenger cannot draw: its tables can't be read</source>
-        <target state="new">is a font Passenger cannot draw: its tables can't be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">是 Passenger 无法绘制的字体：无法读取其字体表</target>
         <note>Why an installed font family named in Settings gives no font, as words after its name, where the system cannot read its tables.</note>
       </trans-unit>
       <trans-unit id="NotMonospaced">
         <source>is not monospaced: code's columns need every character one width</source>
-        <target state="new">is not monospaced: code's columns need every character one width</target>
+        <target state="translated" state-qualifier="leveraged-mt">不是等宽字体：代码的列要求每个字符宽度相同</target>
         <note>Why an installed font family named in Settings gives no code font, as words after its name.</note>
       </trans-unit>
     </body>

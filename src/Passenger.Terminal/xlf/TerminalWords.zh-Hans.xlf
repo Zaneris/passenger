@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="Copy">
         <source>Copy</source>
-        <target state="new">Copy</target>
+        <target state="translated" state-qualifier="leveraged-mt">复制</target>
         <note>The terminal's menu: copy the selected text.</note>
       </trans-unit>
       <trans-unit id="Paste">
         <source>Paste</source>
-        <target state="new">Paste</target>
+        <target state="translated" state-qualifier="leveraged-mt">粘贴</target>
         <note>The terminal's menu: paste the clipboard into the program.</note>
       </trans-unit>
       <trans-unit id="ClearBuffer">
         <source>Clear Buffer</source>
-        <target state="new">Clear Buffer</target>
+        <target state="translated" state-qualifier="leveraged-mt">清除缓冲区</target>
         <note>The terminal's menu: clear the screen and its scrollback.</note>
       </trans-unit>
     </body>

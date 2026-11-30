@@ -4,142 +4,142 @@
     <body>
       <trans-unit id="ShowLocalHistory">
         <source>Show Local History</source>
-        <target state="new">Show Local History</target>
+        <target state="translated" state-qualifier="leveraged-mt">显示本地历史记录</target>
         <note>The action that lists a file's or folder's versions, named in a sentence; {keys} may follow it in brackets.</note>
       </trans-unit>
       <trans-unit id="ListsVersionsHere">
         <source>{action} on a file or folder lists its versions here</source>
-        <target state="new">{action} on a file or folder lists its versions here</target>
+        <target state="translated" state-qualifier="leveraged-mt">对文件或文件夹执行 {action}，即可在此处列出其版本</target>
         <note>The Local History window's words while no history is open; {action} names the action with its keys.</note>
       </trans-unit>
       <trans-unit id="RevertSelectedAndLater">
         <source>Revert Selected and Later Changes</source>
-        <target state="new">Revert Selected and Later Changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">还原所选及之后的更改</target>
         <note>A history's button and row menu item: puts back what the chosen change set and those after it changed.</note>
       </trans-unit>
       <trans-unit id="RevertSelection">
         <source>Revert Selection</source>
-        <target state="new">Revert Selection</target>
+        <target state="translated" state-qualifier="leveraged-mt">还原所选内容</target>
         <note>A folder's history: puts back the chosen files alone, as they were before the chosen change set.</note>
       </trans-unit>
       <trans-unit id="SelectActivity">
         <source>Select activity to view changes</source>
-        <target state="new">Select activity to view changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">选择活动以查看更改</target>
         <note>The diff's place while no row of the history is chosen.</note>
       </trans-unit>
       <trans-unit id="SearchByFileName">
         <source>Search changes by file name</source>
-        <target state="new">Search changes by file name</target>
+        <target state="translated" state-qualifier="leveraged-mt">按文件名搜索更改</target>
         <note>A folder's history's search field.</note>
       </trans-unit>
       <trans-unit id="SearchByContent">
         <source>Search changes by content</source>
-        <target state="new">Search changes by content</target>
+        <target state="translated" state-qualifier="leveraged-mt">按内容搜索更改</target>
         <note>A file's history's search field.</note>
       </trans-unit>
       <trans-unit id="NoMatchingActivity">
         <source>No matching activity in {name} detected</source>
-        <target state="new">No matching activity in {name} detected</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 {name} 中未检测到匹配的活动</target>
         <note>A history's list where the search keeps no row; {name} is the file or folder.</note>
       </trans-unit>
       <trans-unit id="NoActivity">
         <source>No activity in {name} detected</source>
-        <target state="new">No activity in {name} detected</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 {name} 中未检测到活动</target>
         <note>A history's list where nothing was kept; {name} is the file or folder.</note>
       </trans-unit>
       <trans-unit id="NoChanges">
         <source>No changes detected</source>
-        <target state="new">No changes detected</target>
+        <target state="translated" state-qualifier="leveraged-mt">未检测到更改</target>
         <note>A folder's history where no file differs since the chosen change set.</note>
       </trans-unit>
       <trans-unit id="LabelVersion">
         <source>{title} · {when}</source>
-        <target state="new">{title} · {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{title} · {when}</target>
         <note>The diff's left side for a label: its name and when it was put.</note>
       </trans-unit>
       <trans-unit id="VersionBefore">
         <source>Before {title} · {when}</source>
-        <target state="new">Before {title} · {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{title} 之前 · {when}</target>
         <note>The diff's left side: the file before a change set, named by what the set did, and when.</note>
       </trans-unit>
       <trans-unit id="Current">
         <source>Current</source>
-        <target state="new">Current</target>
+        <target state="translated" state-qualifier="leveraged-mt">当前</target>
         <note>The diff's right side: the file as it stands now.</note>
       </trans-unit>
       <trans-unit id="FileGone">
         <source>File does not exist</source>
-        <target state="new">File does not exist</target>
+        <target state="translated" state-qualifier="leveraged-mt">文件不存在</target>
         <note>The diff's side, or its place, where the file did not exist then or does not now.</note>
       </trans-unit>
       <trans-unit id="ChangedFiles">
         <source>Change {file} + {more, number} more</source>
-        <target state="new">Change {file} + {more, number} more</target>
+        <target state="translated" state-qualifier="leveraged-mt">更改 {file} + 另外 {more, number} 个</target>
         <note>A change set's title in a folder's history where it changed several files: the last, and how many others.</note>
       </trans-unit>
       <trans-unit id="Created">
         <source>Create {file}</source>
-        <target state="new">Create {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">创建 {file}</target>
         <note>A change set's title where it made a file.</note>
       </trans-unit>
       <trans-unit id="Deleted">
         <source>Delete {file}</source>
-        <target state="new">Delete {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">删除 {file}</target>
         <note>A change set's title where it deleted a file.</note>
       </trans-unit>
       <trans-unit id="Renamed">
         <source>Rename {file} to {name}</source>
-        <target state="new">Rename {file} to {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">将 {file} 重命名为 {name}</target>
         <note>A change set's title where it renamed a file in its folder.</note>
       </trans-unit>
       <trans-unit id="Moved">
         <source>Move {file} to {folder}</source>
-        <target state="new">Move {file} to {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">将 {file} 移动到 {folder}</target>
         <note>A change set's title where it moved a file to another folder.</note>
       </trans-unit>
       <trans-unit id="Changed">
         <source>Change</source>
-        <target state="new">Change</target>
+        <target state="translated" state-qualifier="leveraged-mt">更改</target>
         <note>A change set's title in a file's own history, where it changed the file.</note>
       </trans-unit>
       <trans-unit id="Modified">
         <source>Modify {file}</source>
-        <target state="new">Modify {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">修改 {file}</target>
         <note>A change set's title in a folder's history where it changed one file.</note>
       </trans-unit>
       <trans-unit id="RecentChanges">
         <source>Recent Changes</source>
-        <target state="new">Recent Changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">最近的更改</target>
         <note>The popup listing the open folder's change sets.</note>
       </trans-unit>
       <trans-unit id="SearchByName">
         <source>Search by name</source>
-        <target state="new">Search by name</target>
+        <target state="translated" state-qualifier="leveraged-mt">按名称搜索</target>
         <note>Recent Changes' search field.</note>
       </trans-unit>
       <trans-unit id="NoRecentChanges">
         <source>There are no changes</source>
-        <target state="new">There are no changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">没有更改</target>
         <note>Recent Changes where Local History kept none.</note>
       </trans-unit>
       <trans-unit id="PutLabelTitle">
         <source>Put Label</source>
-        <target state="new">Put Label</target>
+        <target state="translated" state-qualifier="leveraged-mt">添加标签</target>
         <note>The title of Put Label's box, which takes the label's name.</note>
       </trans-unit>
       <trans-unit id="LabelNeedsName">
         <source>A label needs a name</source>
-        <target state="new">A label needs a name</target>
+        <target state="translated" state-qualifier="leveraged-mt">标签需要名称</target>
         <note>Why Put Label made no label: its name is empty.</note>
       </trans-unit>
       <trans-unit id="LabelCreated">
         <source>Label {label} created</source>
-        <target state="new">Label {label} created</target>
+        <target state="translated" state-qualifier="leveraged-mt">已创建标签 {label}</target>
         <note>The status bar once Put Label made a label in Local History.</note>
       </trans-unit>
       <trans-unit id="ReadingRecentChanges">
         <source>Reading the recent changes…</source>
-        <target state="new">Reading the recent changes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取最近的更改…</target>
         <note>Recent Changes' work while it reads Local History.</note>
       </trans-unit>
     </body>

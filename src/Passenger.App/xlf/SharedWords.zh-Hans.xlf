@@ -4,152 +4,152 @@
     <body>
       <trans-unit id="Ok">
         <source>OK</source>
-        <target state="new">OK</target>
+        <target state="translated" state-qualifier="leveraged-mt">确定</target>
         <note>A dialog's default button where its words say no more of what it does.</note>
       </trans-unit>
       <trans-unit id="Cancel">
         <source>Cancel</source>
-        <target state="new">Cancel</target>
+        <target state="translated" state-qualifier="leveraged-mt">取消</target>
         <note>A dialog's or a popup's Cancel, which Escape clicks too.</note>
       </trans-unit>
       <trans-unit id="DontAskAgain">
         <source>Don't ask again</source>
-        <target state="new">Don't ask again</target>
+        <target state="translated" state-qualifier="leveraged-mt">不再询问</target>
         <note>A question's check box beside its answers: ticked, the answer is kept in Settings and the question not asked again.</note>
       </trans-unit>
       <trans-unit id="Close">
         <source>Close</source>
-        <target state="new">Close</target>
+        <target state="translated" state-qualifier="leveraged-mt">关闭</target>
         <note>The tip of a tab's ×, which closes it.</note>
       </trans-unit>
       <trans-unit id="GoToSource">
         <source>Go to Source</source>
-        <target state="new">Go to Source</target>
+        <target state="translated" state-qualifier="leveraged-mt">转到源代码</target>
         <note>A list's row menu item going to where the row's code is written, which F4 does.</note>
       </trans-unit>
       <trans-unit id="WithKeys">
         <source>{name} ({keys})</source>
-        <target state="new">{name} ({keys})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({keys})</target>
         <note>A tip naming what a button or tab does and, after it, the keys that do the same (Step Over (F10)).</note>
       </trans-unit>
       <trans-unit id="Refused">
         <source>{name}: {why}</source>
-        <target state="new">{name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}：{why}</target>
         <note>A greyed button's tip: what it does, then why it cannot do it now (Delete: main is checked out).</note>
       </trans-unit>
       <trans-unit id="KeysToFilter">
         <source>{keys} to filter</source>
-        <target state="new">{keys} to filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">按 {keys} 筛选</target>
         <note>A tool window's filter field while it is empty: the keys that take it there (⌘F to filter).</note>
       </trans-unit>
       <trans-unit id="Finder">
         <source>Finder</source>
-        <target state="new">Finder</target>
+        <target state="translated" state-qualifier="leveraged-mt">访达</target>
         <note>macOS's file manager, as the system names it in this language.</note>
       </trans-unit>
       <trans-unit id="Explorer">
         <source>Explorer</source>
-        <target state="new">Explorer</target>
+        <target state="translated" state-qualifier="leveraged-mt">文件资源管理器</target>
         <note>Windows' file manager (File Explorer), as the system names it in this language.</note>
       </trans-unit>
       <trans-unit id="FileManager">
         <source>File Manager</source>
-        <target state="new">File Manager</target>
+        <target state="translated" state-qualifier="leveraged-mt">文件管理器</target>
         <note>A Linux desktop's file manager, whichever it has.</note>
       </trans-unit>
       <trans-unit id="ZoomIn">
         <source>Zoom In</source>
-        <target state="new">Zoom In</target>
+        <target state="translated" state-qualifier="leveraged-mt">放大</target>
         <note>A zoomed picture's button (a diagram, an image, the dependency map).</note>
       </trans-unit>
       <trans-unit id="ZoomOut">
         <source>Zoom Out</source>
-        <target state="new">Zoom Out</target>
+        <target state="translated" state-qualifier="leveraged-mt">缩小</target>
         <note>A zoomed picture's button.</note>
       </trans-unit>
       <trans-unit id="ActualSize">
         <source>Actual Size</source>
-        <target state="new">Actual Size</target>
+        <target state="translated" state-qualifier="leveraged-mt">实际大小</target>
         <note>A zoomed picture's button showing it at its own size.</note>
       </trans-unit>
       <trans-unit id="FitZoom">
         <source>Fit Zoom to Window</source>
-        <target state="new">Fit Zoom to Window</target>
+        <target state="translated" state-qualifier="leveraged-mt">适应窗口</target>
         <note>A zoomed picture's button fitting it whole in its place.</note>
       </trans-unit>
       <trans-unit id="CopyName">
         <source>Copy Name</source>
-        <target state="new">Copy Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">复制名称</target>
         <note>A list's row menu item copying the row's name.</note>
       </trans-unit>
       <trans-unit id="CopyPath">
         <source>Copy Path</source>
-        <target state="new">Copy Path</target>
+        <target state="translated" state-qualifier="leveraged-mt">复制路径</target>
         <note>A list's row menu item copying the row's path.</note>
       </trans-unit>
       <trans-unit id="NothingMatches">
         <source>Nothing matches</source>
-        <target state="new">Nothing matches</target>
+        <target state="translated" state-qualifier="leveraged-mt">没有匹配项</target>
         <note>A list's words where its search keeps nothing.</note>
       </trans-unit>
       <trans-unit id="UsageDeclaration">
         <source>Declaration</source>
-        <target state="new">Declaration</target>
+        <target state="translated" state-qualifier="leveraged-mt">声明</target>
         <note>What a usage does where it is: declares the symbol (Show Usages' rows, the Find window's groups).</note>
       </trans-unit>
       <trans-unit id="UsageWrite">
         <source>Write</source>
-        <target state="new">Write</target>
+        <target state="translated" state-qualifier="leveraged-mt">写入</target>
         <note>What a usage does where it is: writes the symbol.</note>
       </trans-unit>
       <trans-unit id="UsageRead">
         <source>Read</source>
-        <target state="new">Read</target>
+        <target state="translated" state-qualifier="leveraged-mt">读取</target>
         <note>What a usage does where it is: reads the symbol.</note>
       </trans-unit>
       <trans-unit id="UsageInvocation">
         <source>Invocation</source>
-        <target state="new">Invocation</target>
+        <target state="translated" state-qualifier="leveraged-mt">调用</target>
         <note>What a usage does where it is: calls the symbol.</note>
       </trans-unit>
       <trans-unit id="UsageImport">
         <source>Import</source>
-        <target state="new">Import</target>
+        <target state="translated" state-qualifier="leveraged-mt">导入</target>
         <note>What a usage does where it is: imports the symbol.</note>
       </trans-unit>
       <trans-unit id="OpenWindow">
         <source>open the {window} window</source>
-        <target state="new">open the {window} window</target>
+        <target state="translated" state-qualifier="leveraged-mt">打开 {window} 窗口</target>
         <note>What a click on the status bar's words does, after "Click to": a tool window shown.</note>
       </trans-unit>
       <trans-unit id="SeeInProblems">
         <source>see it in Problems, {tab}</source>
-        <target state="new">see it in Problems, {tab}</target>
+        <target state="translated" state-qualifier="leveraged-mt">在“问题”的 {tab} 中查看</target>
         <note>What a click on the status bar's words does, after "Click to": Problems shown on one of its tabs.</note>
       </trans-unit>
       <trans-unit id="Failed">
         <source>{action} failed: {why}</source>
-        <target state="new">{action} failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action} 失败：{why}</target>
         <note>An action that failed, by its title, and why: as the C# language server's answer says it.</note>
       </trans-unit>
       <trans-unit id="Sentences">
         <source>{first}. {then}</source>
-        <target state="new">{first}. {then}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}。{then}</target>
         <note>Two sentences said one after the other: what a banner says of several needs, each its own sentence.</note>
       </trans-unit>
       <trans-unit id="Copy">
         <source>Copy</source>
-        <target state="new">Copy</target>
+        <target state="translated" state-qualifier="leveraged-mt">复制</target>
         <note>A button that copies words to the clipboard (each agent's setup in Settings › Agents).</note>
       </trans-unit>
       <trans-unit id="CopyDone">
         <source>Copied</source>
-        <target state="new">Copied</target>
+        <target state="translated" state-qualifier="leveraged-mt">已复制</target>
         <note>What a button that copies words to the clipboard says once it has copied them.</note>
       </trans-unit>
       <trans-unit id="Apply">
         <source>Apply</source>
-        <target state="new">Apply</target>
+        <target state="translated" state-qualifier="leveraged-mt">应用</target>
         <note>A dialog's button that puts its changes in force, keeping it open: Settings', Edit Configurations'.</note>
       </trans-unit>
     </body>
