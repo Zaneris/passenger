@@ -457,11 +457,11 @@ public sealed class VcsController : IDisposable
         using Working? held = work;
         using IDisposable busy = BackgroundWork.Scope();
         bool wrote = false;
-        string? unwritten = null;
+        Words? unwritten = null;
         if (!ignoring)
         {
-            (string? text, string? unmade) = await RepositoryFiles.GitIgnoreAsync(folder);
-            (IReadOnlyList<string> written, string? refused) = text is null ? ((IReadOnlyList<string>)[], unmade) : await RepositoryFiles.WriteAsync(folder, [(RepositoryFile.GitIgnore, text)]);
+            (string? text, Words? unmade) = await RepositoryFiles.GitIgnoreAsync(folder);
+            (IReadOnlyList<string> written, Words? refused) = text is null ? ((IReadOnlyList<string>)[], unmade) : await RepositoryFiles.WriteAsync(folder, [(RepositoryFile.GitIgnore, text)]);
             wrote = written.Count > 0;
             unwritten = refused;
         }
@@ -478,7 +478,7 @@ public sealed class VcsController : IDisposable
         await OpenAsync(folder);
         Words named = Words.Verbatim(Path.GetFileName(folder));
         return git is null ? Report(false, NoRepository)
-            : Report(true, unwritten is null ? VcsWords.CreatedRepository(named) : VcsWords.CreatedRepositoryNoIgnore(named, Words.Verbatim(unwritten)));
+            : Report(true, unwritten is null ? VcsWords.CreatedRepository(named) : VcsWords.CreatedRepositoryNoIgnore(named, unwritten));
     }
 
     /// <summary>Takes away the .gitignore Create Git Repository wrote for a repository git could not make.</summary>

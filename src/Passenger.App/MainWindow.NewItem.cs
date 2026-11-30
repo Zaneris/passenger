@@ -107,10 +107,10 @@ public partial class MainWindow
         {
             if (ProjectNames.Problem(name, "Item", namesCode: false) is { } problem)
             {
-                return problem;
+                return problem.Shown;
             }
             MadeItem? made;
-            string? whyNot;
+            Words? whyNot;
             try
             {
                 (made, whyNot) = await ItemKinds.RunAsync(kind, target.Folder, name, ItemKinds.Arguments(kind, variant, name, target.Folder, space, []), closed.Token);
@@ -121,7 +121,7 @@ public partial class MainWindow
             }
             if (made is null)
             {
-                return whyNot;
+                return whyNot?.Shown;
             }
             Task<string?> adding = AddItemAsync(made);
             ItemAdded = adding;

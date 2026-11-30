@@ -583,7 +583,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
         string id = OperatingSystem.IsLinux() ? "maui-android" : "maui";
         ProjectTemplate maui = offered.Single(t => t.ShortNames.Contains("maui"));
         Assert.True(maui.Pack is { IsWorkload: true } pack && pack.Id == id, $"The MAUI app is offered with {maui.Pack?.Id}");
-        Assert.Equal($"the .NET {id} workload", maui.Pack!.Named);
+        Assert.Equal($"the .NET {id} workload", maui.Pack!.Named.English);
         Assert.Equal($"dotnet workload install {id}", maui.Pack.Command);
         Assert.Equal("android", offered.Single(t => t.ShortNames.Contains("android")).Pack!.Id);
         Assert.Equal(!OperatingSystem.IsLinux(), offered.Any(t => t.ShortNames.Contains("ios") && t.Pack!.Id == "ios"));

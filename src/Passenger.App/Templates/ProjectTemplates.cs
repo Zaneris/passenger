@@ -22,7 +22,7 @@ public sealed record TemplateCatalog(string Sdk, IReadOnlyList<TemplateFamily> F
     private static string ShapeOf(string sdk, IReadOnlyList<TemplateFamily> families, IReadOnlyList<string> formats, string format, IReadOnlyList<ProjectTemplate> items)
     {
         static string Variant(TemplateVariant v) =>
-            $"{v.Identity}:{v.Language}:{string.Join(',', v.Frameworks)}:{v.DefaultFramework}:{v.OutputType}:{v.Description}:"
+            $"{v.Identity}:{v.Language}:{string.Join(',', v.Frameworks)}:{v.DefaultFramework}:{v.OutputType}:{v.Description.English}:"
             + string.Join(',', v.Options.Select(o => $"{o.Name}={o.Default}/{o.Label}/{o.Kind}/{o.Choices.Count}/{o.EnabledWhen}/{o.Through}"));
         static string Type(string family, ProjectTemplate t) =>
             $"{family}|{t.TypeName}|{t.Name}|{string.Join(',', t.ShortNames)}|{t.IsSolution}|{t.Pack?.Id}|{t.DefaultName}|{string.Join(';', t.Variants.Select(Variant))}";
@@ -101,7 +101,7 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
 
 /// <summary>One template of a group: its language, the frameworks it targets (with the option that sets them) and the
 /// options an IDE shows for it.</summary>
-public sealed record TemplateVariant(string Identity, string? Language, int Precedence, string Description, string? FrameworkOption,
+public sealed record TemplateVariant(string Identity, string? Language, int Precedence, Words Description, string? FrameworkOption,
     IReadOnlyList<string> Frameworks, string? DefaultFramework, IReadOnlyList<TemplateOption> Options)
 {
     /// <summary>The option that keeps dotnet new from restoring what it made (skipRestore's), when the template restores.</summary>
@@ -203,17 +203,17 @@ public static partial class ProjectTemplates
     /// <summary><c>dotnet restore</c> of a project a template made, run in a folder, with EnableWindowsTargeting for one that
     /// targets Windows off it (<paramref name="windowsTargeting"/>), as its builds have it: null once restored, else what
     /// dotnet said why not, or why it was not run (in a folder not trusted, whose MSBuild files it would run).</summary>
-    public static async Task<string?> RestoreAsync(string project, string folder, CancellationToken cancel = default, bool windowsTargeting = false)
+    public static async Task<Words?> RestoreAsync(string project, string folder, CancellationToken cancel = default, bool windowsTargeting = false)
     {
         if (!WorkspaceTrust.Trusts(project))
         {
-            return Refusals.Untrusted.Shown;
+            return Refusals.Untrusted;
         }
         IReadOnlyList<string> arguments = windowsTargeting ? ["restore", project, PropertySwitch.Of(MSBuildNames.EnableWindowsTargeting, "true")] : ["restore", project];
         Task<ChildResult> restore = ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(arguments, folder), limit: TimeSpan.FromMinutes(10), cancel: cancel);
         BackgroundWork.Track(restore);
         ChildResult restored = await restore;
-        return restored.Succeeded ? null : restored.Said;
+        return restored.Succeeded ? null : restored.Worded;
     }
 
     /// <summary>Lets go of the templates read, once a package is installed, so the next read lists its templates.</summary>
@@ -259,11 +259,11 @@ public static partial class ProjectTemplates
         ChildResult listed = await ChildProcesses.RunAsync(NewCommand(["list", "--type", "project"], folder), limit: TimeSpan.FromMinutes(3));
         if (!listed.Succeeded)
         {
-            throw new InvalidOperationException($"dotnet new list failed: {listed.Said}");
+            throw new RefusedException(TemplateWords.ListFailed(listed.Worded));
         }
         string root = TemplateRoot(custom)
-            ?? throw new InvalidOperationException("Neither DOTNET_CLI_HOME nor the home folder is set, so dotnet new keeps no templates to read");
-        string cache = CacheFile(root, sdk) ?? throw new InvalidOperationException($"dotnet new keeps no templates at {Path.Combine(root, "dotnetcli", sdk, "templatecache.json")}");
+            ?? throw new RefusedException(TemplateWords.NoTemplateHome);
+        string cache = CacheFile(root, sdk) ?? throw new RefusedException(TemplateWords.NoTemplateCache(Path.Combine(root, "dotnetcli", sdk, "templatecache.json")));
         return await ParseAsync(cache, sdk, folder);
     }
 
@@ -284,7 +284,7 @@ public static partial class ProjectTemplates
         using JsonDocument document = await ReadSharedAsync(cache);
         List<JsonElement> all = JsonMembers.Value(document.RootElement, "TemplateInfo") is { ValueKind: JsonValueKind.Array } listed
             ? [.. listed.EnumerateArray()]
-            : throw new InvalidOperationException($"dotnet new's template cache {cache} lists no templates");
+            : throw new RefusedException(TemplateWords.CacheListsNone(cache));
         using HostFiles ide = new();
         List<ProjectTemplate> templates = Groups(all.Where(t => Tag(t, "type") is "project" or "solution" && Usable(t)), ide);
         List<ProjectTemplate> items = Groups(all.Where(t => Tag(t, "type") == "item" && Usable(t)), ide);
@@ -436,7 +436,7 @@ public static partial class ProjectTemplates
                 options.Add(option with { More = folds && !option.Required });
             }
         }
-        return new TemplateVariant(JsonMembers.Scalar(template, "Identity", AnyCase)!, Tag(template, "language") is { Length: > 0 } language ? language : null, Int(template, "Precedence"), JsonMembers.Scalar(template, "Description", AnyCase) ?? string.Empty,
+        return new TemplateVariant(JsonMembers.Scalar(template, "Identity", AnyCase)!, Tag(template, "language") is { Length: > 0 } language ? language : null, Int(template, "Precedence"), Words.Verbatim(JsonMembers.Scalar(template, "Description", AnyCase) ?? string.Empty),
             frameworkOption, frameworks, defaultFramework, options)
         {
             SkipRestoreOption = parameters.ContainsKey("skipRestore") ? LongName(cli, "skipRestore") : null,

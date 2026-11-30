@@ -109,7 +109,7 @@ public static class RepositoryFiles
 
     /// <summary>The file's text as Passenger writes it for a folder (<see cref="GitIgnoreAsync"/>, <see cref="EditorConfigAsync"/>,
     /// <see cref="GitAttributes"/>), a .gitignore with the lines of <paramref name="besides"/> it lacks; else why not.</summary>
-    public static async Task<(string? Text, string? Why)> TextAsync(RepositoryFile file, string folder, CancellationToken cancel = default,
+    public static async Task<(string? Text, Words? Why)> TextAsync(RepositoryFile file, string folder, CancellationToken cancel = default,
         (string Heading, string Text)? besides = null) => file switch
         {
             RepositoryFile.GitIgnore => await GitIgnoreAsync(folder, cancel, besides),
@@ -120,23 +120,23 @@ public static class RepositoryFiles
     /// <summary>A .gitignore for a folder: dotnet new gitignore's, from the SDK the folder builds with, then Passenger's
     /// section (<see cref="PassengerIgnores"/>), then under its heading each line of <paramref name="besides"/> (a Godot
     /// game's own .gitignore) neither has; else why not, in dotnet's words.</summary>
-    public static async Task<(string? Text, string? Why)> GitIgnoreAsync(string folder, CancellationToken cancel = default, (string Heading, string Text)? besides = null)
+    public static async Task<(string? Text, Words? Why)> GitIgnoreAsync(string folder, CancellationToken cancel = default, (string Heading, string Text)? besides = null)
     {
-        (string? made, string? why) = await MadeAsync(TemplateOf(RepositoryFile.GitIgnore)!, NameOf(RepositoryFile.GitIgnore), folder, cancel);
+        (string? made, Words? why) = await MadeAsync(TemplateOf(RepositoryFile.GitIgnore)!, NameOf(RepositoryFile.GitIgnore), folder, cancel);
         return made is null ? (null, why) : (GitIgnoreOf(made, besides), null);
     }
 
     /// <summary>An .editorconfig for a folder: dotnet new editorconfig's, from the SDK the folder builds with, giving every
     /// file LF line breaks, a final one and UTF-8 (<see cref="LineEndingsSettled"/>); else why not, in dotnet's words.</summary>
-    public static async Task<(string? Text, string? Why)> EditorConfigAsync(string folder, CancellationToken cancel = default)
+    public static async Task<(string? Text, Words? Why)> EditorConfigAsync(string folder, CancellationToken cancel = default)
     {
-        (string? made, string? why) = await MadeAsync(TemplateOf(RepositoryFile.EditorConfig)!, NameOf(RepositoryFile.EditorConfig), folder, cancel);
+        (string? made, Words? why) = await MadeAsync(TemplateOf(RepositoryFile.EditorConfig)!, NameOf(RepositoryFile.EditorConfig), folder, cancel);
         return made is null ? (null, why) : (LineEndingsSettled(made), null);
     }
 
     /// <summary>Writes each file into a folder, the .editorconfig first so the others take its line breaks, each only where
     /// no file is there yet: those it wrote, by name, else why one could not be. Off the window's thread.</summary>
-    public static Task<(IReadOnlyList<string> Written, string? Why)> WriteAsync(string folder, IReadOnlyList<(RepositoryFile File, string Text)> files) =>
+    public static Task<(IReadOnlyList<string> Written, Words? Why)> WriteAsync(string folder, IReadOnlyList<(RepositoryFile File, string Text)> files) =>
         BackgroundWork.Run(() =>
         {
             List<string> written = [];
@@ -151,10 +151,10 @@ public static class RepositoryFiles
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return ((IReadOnlyList<string>)written, $"{NameOf(file)} could not be written: {error.Message}");
+                    return ((IReadOnlyList<string>)written, TemplateWords.FileNotWritten(NameOf(file), Words.Verbatim(error.Message)));
                 }
             }
-            return ((IReadOnlyList<string>)written, (string?)null);
+            return ((IReadOnlyList<string>)written, (Words?)null);
         });
 
     /// <summary>dotnet new's .gitignore with Passenger's section after it, then under its heading each line of
@@ -242,7 +242,7 @@ public static class RepositoryFiles
 
     /// <summary>The file dotnet new's template writes, made in a folder of the person's own temporary one and taken away
     /// after, run where the SDK the folder builds with makes it; else why not.</summary>
-    private static async Task<(string? Text, string? Why)> MadeAsync(string template, string name, string folder, CancellationToken cancel)
+    private static async Task<(string? Text, Words? Why)> MadeAsync(string template, string name, string folder, CancellationToken cancel)
     {
         string apart;
         try
@@ -251,7 +251,7 @@ public static class RepositoryFiles
         }
         catch (IOException refused)
         {
-            return (null, refused.Message);
+            return (null, Words.Verbatim(refused.Message));
         }
         try
         {
@@ -261,11 +261,11 @@ public static class RepositoryFiles
             ChildResult made = await run;
             if (!made.Succeeded)
             {
-                return (null, made.Said);
+                return (null, made.Worded);
             }
             return await BackgroundWork.Run(() => FileText.Load(Path.Combine(apart, name)) is { } file
-                ? (file.Text, (string?)null)
-                : ((string?)null, $"dotnet new {template} wrote no {name}"), cancel);
+                ? (file.Text, (Words?)null)
+                : ((string?)null, TemplateWords.WroteNoFile(template, name)), cancel);
         }
         finally
         {
