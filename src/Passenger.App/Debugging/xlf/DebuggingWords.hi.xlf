@@ -4,1903 +4,1903 @@
     <body>
       <trans-unit id="HotReloadOf">
         <source>{program}: {said}</source>
-        <target state="new">{program}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program}: {said}</target>
         <note>What Hot Reload came to for one program of several applied at once (a run's services, the Debug window's programs), after its name.</note>
       </trans-unit>
       <trans-unit id="RunsServices">
         <source>the run's services</source>
-        <target state="new">the run's services</target>
+        <target state="translated" state-qualifier="leveraged-mt">रन की सर्विसें</target>
         <note>Names a container or Aspire run's services together, as what Hot Reload applied to (HotReloadOf's program).</note>
       </trans-unit>
       <trans-unit id="HotReloadSaid">
         <source>Hot Reload: {said}</source>
-        <target state="new">Hot Reload: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {said}</target>
         <note>What Hot Reload came to, as a program's console and the status bar say it.</note>
       </trans-unit>
       <trans-unit id="RestartedToApply">
         <source>Restarted in {took} to apply changes: {said}</source>
-        <target state="new">Restarted in {took} to apply changes: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव लागू करने के लिए {took} में पुनरारंभ हुआ: {said}</target>
         <note>A program restarted to apply edits Hot Reload could not apply as it ran: how long the restart took, and what Hot Reload said of the edits.</note>
       </trans-unit>
       <trans-unit id="DebuggingStopped">
         <source>Debugging {name} was stopped as it started</source>
-        <target state="new">Debugging {name} was stopped as it started</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} की डीबगिंग शुरू होते ही रोक दी गई</target>
         <note>Debug of a program that Stop ended as it started.</note>
       </trans-unit>
       <trans-unit id="AttachingStopped">
         <source>Attaching to {name} was stopped</source>
-        <target state="new">Attaching to {name} was stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} से अटैच होना रोक दिया गया</target>
         <note>Attach to a program that Stop ended before the debugger had it.</note>
       </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
-        <target state="new">{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को छोड़ा नहीं जा सकता: Hot Reload ने इसका कोड बदला, जिसके बाद इसका रनटाइम किसी डीबगर को नहीं छोड़ता; इसे डीबगर के बिना चलाने के लिए पुनरारंभ करें</target>
         <note>Detach, or a tab's close, of a program Hot Reload changed, whose runtime would hold it for good once let go.</note>
       </trans-unit>
       <trans-unit id="FolderClosed">
         <source>Could not debug {name}: its folder was closed</source>
-        <target state="new">Could not debug {name}: its folder was closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} डीबग नहीं हो सका: इसका फ़ोल्डर बंद हो गया था</target>
         <note>A debugger's start that came after its folder was closed.</note>
       </trans-unit>
       <trans-unit id="EndedDuringLaunch">
         <source>The workspace ended during launch</source>
-        <target state="new">The workspace ended during launch</target>
+        <target state="translated" state-qualifier="leveraged-mt">लॉन्च के दौरान वर्कस्पेस ख़त्म हो गया</target>
         <note>A debugger's start whose folder ended as it started.</note>
       </trans-unit>
       <trans-unit id="EndedBeforeLaunch">
         <source>Debugging {name} ended before launch completed</source>
-        <target state="new">Debugging {name} ended before launch completed</target>
+        <target state="translated" state-qualifier="leveraged-mt">लॉन्च पूरा होने से पहले {name} की डीबगिंग ख़त्म हो गई</target>
         <note>A debugger's start whose session or tab ended before its launch completed.</note>
       </trans-unit>
       <trans-unit id="StoppedAsAttached">
         <source>Debugging {name} was stopped as the debugger attached, and it runs on</source>
-        <target state="new">Debugging {name} was stopped as the debugger attached, and it runs on</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर के अटैच होते समय {name} की डीबगिंग रोक दी गई, और यह चलता रहता है</target>
         <note>An attach that Stop ended as the debugger attached, the program running on.</note>
       </trans-unit>
       <trans-unit id="CouldNotDebug">
         <source>Could not debug {name}: {why}</source>
-        <target state="new">Could not debug {name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} डीबग नहीं हो सका: {why}</target>
         <note>A debugger's start that failed, and why (the debug adapter's reason, or the system's).</note>
       </trans-unit>
       <trans-unit id="StarterUnstarted">
         <source>{starter} could not start</source>
-        <target state="new">{starter} could not start</target>
+        <target state="translated" state-qualifier="leveraged-mt">{starter} शुरू नहीं हो सका</target>
         <note>Debug of a program another starts (func, Windows) where that starter could not start.</note>
       </trans-unit>
       <trans-unit id="StarterEnded">
         <source>{starter} ended before it started {name}</source>
-        <target state="new">{starter} ended before it started {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{starter} {name} को शुरू करने से पहले बंद हो गया</target>
         <note>Debug of a program another starts (func, Windows) where that starter ended before starting it.</note>
       </trans-unit>
       <trans-unit id="StarterEnds">
         <source>{why}; {starter} and all it started end, as {name} would wait for the debugger</source>
-        <target state="new">{why}; {starter} and all it started end, as {name} would wait for the debugger</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}; {starter} और उसका शुरू किया सब कुछ बंद होता है, क्योंकि {name} डीबगर की प्रतीक्षा करेगा</target>
         <note>Debug of a program another starts that failed ({why}): the starter is ended, as what it started would wait for good.</note>
       </trans-unit>
       <trans-unit id="NotRestartedToApply">
         <source>Could not restart to apply changes: {why}</source>
-        <target state="new">Could not restart to apply changes: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव लागू करने के लिए पुनरारंभ नहीं हो सका: {why}</target>
         <note>Hot Reload's restart of a debugged program, to apply edits it could not apply as it ran, that could not start it again, and why.</note>
       </trans-unit>
       <trans-unit id="AttachedTo">
         <source>Attached to {program}</source>
-        <target state="new">Attached to {program}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} से अटैच हुआ</target>
         <note>What Attach to Process came to once the debugger has the program, as an agent's ide_action answers.</note>
       </trans-unit>
       <trans-unit id="NotRunWithHotReload">
         <source>{program} is not run with Hot Reload</source>
-        <target state="new">{program} is not run with Hot Reload</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} Hot Reload के साथ नहीं चलाया गया</target>
         <note>Debug of a program through its Hot Reload session where it runs with none.</note>
       </trans-unit>
       <trans-unit id="HotReloadFolderClosed">
         <source>Could not attach to {name} for Hot Reload: its folder was closed</source>
-        <target state="new">Could not attach to {name} for Hot Reload: its folder was closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload के लिए {name} से अटैच नहीं हो सका: इसका फ़ोल्डर बंद हो गया था</target>
         <note>Hot Reload's quiet attach to a program that came after its folder was closed.</note>
       </trans-unit>
       <trans-unit id="HotReloadUnattached">
         <source>Could not attach to {name} for Hot Reload: {why}</source>
-        <target state="new">Could not attach to {name} for Hot Reload: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload के लिए {name} से अटैच नहीं हो सका: {why}</target>
         <note>Hot Reload's quiet attach to a program that failed, and why (the debug adapter's reason, or the system's).</note>
       </trans-unit>
       <trans-unit id="DebuggerStartedIt">
         <source>The debugger started this program: Stop ends it, and Detach lets go only of a program attached to</source>
-        <target state="new">The debugger started this program: Stop ends it, and Detach lets go only of a program attached to</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह प्रोग्राम डीबगर ने शुरू किया: रोकें इसे बंद करता है, और डिटैच करें केवल अटैच किए गए प्रोग्राम को छोड़ता है</target>
         <note>Detach of a program the debugger started, which Detach never lets go.</note>
       </trans-unit>
       <trans-unit id="StarterStartedIt">
         <source>Passenger started this program through the one that starts it, which ends with it: Stop ends both, and Detach lets go only of a program attached to as it ran</source>
-        <target state="new">Passenger started this program through the one that starts it, which ends with it: Stop ends both, and Detach lets go only of a program attached to as it ran</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ने यह प्रोग्राम उसे शुरू करने वाले प्रोग्राम के ज़रिए शुरू किया, जो इसके साथ बंद होता है: रोकें दोनों को बंद करता है, और डिटैच करें केवल चलते समय अटैच किए गए प्रोग्राम को छोड़ता है</target>
         <note>Detach of a program Passenger started through another (func, Windows), which ends with it.</note>
       </trans-unit>
       <trans-unit id="SavingGameScripts">
         <source>Saving the game's scripts…</source>
-        <target state="new">Saving the game's scripts…</target>
+        <target state="translated" state-qualifier="leveraged-mt">गेम की स्क्रिप्ट सहेजी जा रही हैं…</target>
         <note>Apply Hot Reload Changes' stage while it saves a Godot game's GDScript files, which Godot reloads as they are saved.</note>
       </trans-unit>
       <trans-unit id="ApplyingHotReload">
         <source>Applying Hot Reload changes…</source>
-        <target state="new">Applying Hot Reload changes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload बदलाव लागू हो रहे हैं…</target>
         <note>Apply Hot Reload Changes' stage while dotnet watch applies the saved edits.</note>
       </trans-unit>
       <trans-unit id="WaitsForNone">
         <source>No other breakpoint</source>
-        <target state="new">No other breakpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई अन्य ब्रेकपॉइंट नहीं</target>
         <note>A breakpoint's Wait for: it waits for no other breakpoint.</note>
       </trans-unit>
       <trans-unit id="BreakpointEnabled">
         <source>Enabled</source>
-        <target state="new">Enabled</target>
+        <target state="translated" state-qualifier="leveraged-mt">चालू</target>
         <note>A breakpoint's properties: whether it is on.</note>
       </trans-unit>
       <trans-unit id="SuspendExecution">
         <source>Suspend execution</source>
-        <target state="new">Suspend execution</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्ज़ीक्यूशन रोकें</target>
         <note>A breakpoint's properties: whether a hit stops the program.</note>
       </trans-unit>
       <trans-unit id="RemoveOnceHit">
         <source>Remove once hit</source>
-        <target state="new">Remove once hit</target>
+        <target state="translated" state-qualifier="leveraged-mt">हिट होने पर हटाएँ</target>
         <note>A breakpoint's properties: the breakpoint goes once it is hit.</note>
       </trans-unit>
       <trans-unit id="TakeSnapshot">
         <source>Take a snapshot</source>
-        <target state="new">Take a snapshot</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट लें</target>
         <note>A breakpoint's properties: each hit reads the stack and locals in place of stopping.</note>
       </trans-unit>
       <trans-unit id="CapturesPlaceholder">
         <source>Read at each snapshot: order.Total; items.Count</source>
-        <target state="new">Read at each snapshot: order.Total; items.Count</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर स्नैपशॉट पर पढ़ें: order.Total; items.Count</target>
         <note>A snapshot point's Also read field, empty: the expressions it reads, apart by semicolons.</note>
       </trans-unit>
       <trans-unit id="CSharpCondition">
         <source>A C# condition: count &gt; 2</source>
-        <target state="new">A C# condition: count &gt; 2</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# शर्त: count &gt; 2</target>
         <note>A breakpoint's Condition field, empty.</note>
       </trans-unit>
       <trans-unit id="PropertyCondition">
         <source>A C# condition: newValue != oldValue</source>
-        <target state="new">A C# condition: newValue != oldValue</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# शर्त: newValue != oldValue</target>
         <note>A property breakpoint's Condition field, empty: it reads the change it stops at.</note>
       </trans-unit>
       <trans-unit id="BindingCondition">
         <source>A C# condition: {name}.Path == "Name"</source>
-        <target state="new">A C# condition: {name}.Path == "Name"</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# शर्त: {name}.Path == "Name"</target>
         <note>XAML Binding Errors' Condition field, empty: {name} names the failed binding.</note>
       </trans-unit>
       <trans-unit id="GDScriptCondition">
         <source>A GDScript condition: counter &gt; 2</source>
-        <target state="new">A GDScript condition: counter &gt; 2</target>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript शर्त: counter &gt; 2</target>
         <note>A GDScript breakpoint's Condition field, empty.</note>
       </trans-unit>
       <trans-unit id="HitCountPlaceholder">
         <source>Stop on hits: ==3, &gt;=2, %2</source>
-        <target state="new">Stop on hits: ==3, &gt;=2, %2</target>
+        <target state="translated" state-qualifier="leveraged-mt">इन हिट पर रुकें: ==3, &gt;=2, %2</target>
         <note>A breakpoint's Hit count field, empty.</note>
       </trans-unit>
       <trans-unit id="LogPlaceholder">
         <source>Logged on each hit: count is '{count}'</source>
-        <target state="new">Logged on each hit: count is '{count}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर हिट पर लॉग: count is '{count}'</target>
         <note>A breakpoint's Log message field, empty: the quoted {count} is written as is, a value the message reads.</note>
       </trans-unit>
       <trans-unit id="BindingLogPlaceholder">
         <source>Logged on each hit: '{'{name}.Description,nq'}'</source>
-        <target state="new">Logged on each hit: '{'{name}.Description,nq'}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर हिट पर लॉग: '{'{name}.Description,nq'}'</target>
         <note>XAML Binding Errors' Log message field, empty: {name} names the failed binding, the quoted braces around it written as is.</note>
       </trans-unit>
       <trans-unit id="UserCode">
         <source>User code</source>
-        <target state="new">User code</target>
+        <target state="translated" state-qualifier="leveraged-mt">यूज़र कोड</target>
         <note>An exception breakpoint's Suspend If: the exception thrown, or handled, in the program's own code.</note>
       </trans-unit>
       <trans-unit id="ExternalCode">
         <source>External code</source>
-        <target state="new">External code</target>
+        <target state="translated" state-qualifier="leveraged-mt">बाहरी कोड</target>
         <note>An exception breakpoint's Suspend If: the exception thrown, or handled, in a library's code.</note>
       </trans-unit>
       <trans-unit id="Unhandled">
         <source>Unhandled</source>
-        <target state="new">Unhandled</target>
+        <target state="translated" state-qualifier="leveraged-mt">अनहैंडल्ड</target>
         <note>An exception breakpoint's Suspend If: the exception is handled nowhere.</note>
       </trans-unit>
       <trans-unit id="Condition">
         <source>Condition</source>
-        <target state="new">Condition</target>
+        <target state="translated" state-qualifier="leveraged-mt">शर्त</target>
         <note>A breakpoint's properties: its condition's label.</note>
       </trans-unit>
       <trans-unit id="HitCount">
         <source>Hit count</source>
-        <target state="new">Hit count</target>
+        <target state="translated" state-qualifier="leveraged-mt">हिट काउंट</target>
         <note>A breakpoint's properties: its hit count's label.</note>
       </trans-unit>
       <trans-unit id="LogMessage">
         <source>Log message</source>
-        <target state="new">Log message</target>
+        <target state="translated" state-qualifier="leveraged-mt">लॉग संदेश</target>
         <note>A breakpoint's properties: its log message's label.</note>
       </trans-unit>
       <trans-unit id="WaitFor">
         <source>Wait for</source>
-        <target state="new">Wait for</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसकी प्रतीक्षा करें</target>
         <note>A breakpoint's properties: the breakpoint it waits for.</note>
       </trans-unit>
       <trans-unit id="AlsoRead">
         <source>Also read</source>
-        <target state="new">Also read</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह भी पढ़ें</target>
         <note>A snapshot point's properties: what it reads besides the stack and locals.</note>
       </trans-unit>
       <trans-unit id="SnapshotsAtMost">
         <source>Snapshots at most</source>
-        <target state="new">Snapshots at most</target>
+        <target state="translated" state-qualifier="leveraged-mt">अधिकतम स्नैपशॉट</target>
         <note>A snapshot point's properties: how many snapshots it takes.</note>
       </trans-unit>
       <trans-unit id="WaitForTip">
         <source>Its hits are passed over until this breakpoint is hit in the same run</source>
-        <target state="new">Its hits are passed over until this breakpoint is hit in the same run</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसके हिट तब तक छोड़े जाते हैं जब तक यह ब्रेकपॉइंट उसी रन में हिट न हो</target>
         <note>Wait for's tip.</note>
       </trans-unit>
       <trans-unit id="SnapshotTip">
         <source>Each hit reads the stack and locals and lets the program go on, never stopping it</source>
-        <target state="new">Each hit reads the stack and locals and lets the program go on, never stopping it</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर हिट स्टैक और लोकल पढ़ता है और प्रोग्राम को आगे चलने देता है, कभी रोकता नहीं</target>
         <note>Take a snapshot's tip.</note>
       </trans-unit>
       <trans-unit id="SnapshotLimitTip">
         <source>Its later hits in the session pass by, so a busy line holds the program a bounded while</source>
-        <target state="new">Its later hits in the session pass by, so a busy line holds the program a bounded while</target>
+        <target state="translated" state-qualifier="leveraged-mt">सेशन में इसके बाद के हिट छोड़ दिए जाते हैं, इसलिए व्यस्त पंक्ति प्रोग्राम को सीमित समय तक ही रोकती है</target>
         <note>Snapshots at most's tip.</note>
       </trans-unit>
       <trans-unit id="ExceptionThrownIn">
         <source>Exception thrown in</source>
-        <target state="new">Exception thrown in</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेप्शन यहाँ throw हुआ</target>
         <note>An exception breakpoint's Suspend If: where the exception was thrown.</note>
       </trans-unit>
       <trans-unit id="ExceptionHandler">
         <source>Exception handler</source>
-        <target state="new">Exception handler</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेप्शन हैंडलर</target>
         <note>An exception breakpoint's Suspend If: where the exception is handled.</note>
       </trans-unit>
       <trans-unit id="SuspendIf">
         <source>Suspend If</source>
-        <target state="new">Suspend If</target>
+        <target state="translated" state-qualifier="leveraged-mt">कब रोकें</target>
         <note>An exception breakpoint's panel of where it stops.</note>
       </trans-unit>
       <trans-unit id="SnapshotLimitProblem">
         <source>A snapshot point takes from 1 to {most, number} snapshots</source>
-        <target state="new">A snapshot point takes from 1 to {most, number} snapshots</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट पॉइंट 1 से {most, number} स्नैपशॉट लेता है</target>
         <note>Under Snapshots at most, a number it cannot take.</note>
       </trans-unit>
       <trans-unit id="More">
         <source>More</source>
-        <target state="new">More</target>
+        <target state="translated" state-qualifier="leveraged-mt">और</target>
         <note>The breakpoint popup's button to the Breakpoints window.</note>
       </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
-        <target state="new">Remove</target>
+        <target state="translated" state-qualifier="leveraged-mt">हटाएँ</target>
         <note>A button removing the breakpoint chosen.</note>
       </trans-unit>
       <trans-unit id="Done">
         <source>Done</source>
-        <target state="new">Done</target>
+        <target state="translated" state-qualifier="leveraged-mt">हो गया</target>
         <note>A button closing the breakpoint popup or the Breakpoints window.</note>
       </trans-unit>
       <trans-unit id="AddMethodBreakpoint">
         <source>Method Breakpoint…</source>
-        <target state="new">Method Breakpoint…</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेथड ब्रेकपॉइंट…</target>
         <note>The Breakpoints window's + menu: add a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionBreakpoints">
         <source>CLR Exception Breakpoints…</source>
-        <target state="new">CLR Exception Breakpoints…</target>
+        <target state="translated" state-qualifier="leveraged-mt">CLR एक्सेप्शन ब्रेकपॉइंट…</target>
         <note>The Breakpoints window's + menu: add exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="SearchExceptionTypes">
         <source>Search exception types</source>
-        <target state="new">Search exception types</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेप्शन टाइप खोजें</target>
         <note>Add CLR Exception Breakpoints' search field.</note>
       </trans-unit>
       <trans-unit id="ExceptionTypePlaceholder">
         <source>An exception type: InvalidOperationException</source>
-        <target state="new">An exception type: InvalidOperationException</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक एक्सेप्शन टाइप: InvalidOperationException</target>
         <note>Add CLR Exception Breakpoints' search field, empty.</note>
       </trans-unit>
       <trans-unit id="MethodPlaceholder">
         <source>A method: Calculator.Add, or Calculator.Add(int, int)</source>
-        <target state="new">A method: Calculator.Add, or Calculator.Add(int, int)</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक मेथड: Calculator.Add, या Calculator.Add(int, int)</target>
         <note>Add Method Breakpoint's field, empty.</note>
       </trans-unit>
       <trans-unit id="AddBreakpoint">
         <source>Add Breakpoint</source>
-        <target state="new">Add Breakpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट जोड़ें</target>
         <note>The Breakpoints window's + button's tip.</note>
       </trans-unit>
       <trans-unit id="Import">
         <source>Import…</source>
-        <target state="new">Import…</target>
+        <target state="translated" state-qualifier="leveraged-mt">इम्पोर्ट…</target>
         <note>The Breakpoints window's button reading breakpoints from a file.</note>
       </trans-unit>
       <trans-unit id="Export">
         <source>Export…</source>
-        <target state="new">Export…</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सपोर्ट…</target>
         <note>The Breakpoints window's button writing breakpoints to a file.</note>
       </trans-unit>
       <trans-unit id="ImportTip">
         <source>Adds the breakpoints a file of them holds</source>
-        <target state="new">Adds the breakpoints a file of them holds</target>
+        <target state="translated" state-qualifier="leveraged-mt">किसी फ़ाइल में रखे ब्रेकपॉइंट जोड़ता है</target>
         <note>Import…'s tip.</note>
       </trans-unit>
       <trans-unit id="ExportTip">
         <source>Writes every line, method and exception breakpoint to a file</source>
-        <target state="new">Writes every line, method and exception breakpoint to a file</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर पंक्ति, मेथड और एक्सेप्शन ब्रेकपॉइंट को फ़ाइल में लिखता है</target>
         <note>Export…'s tip.</note>
       </trans-unit>
       <trans-unit id="Disable">
         <source>Disable</source>
-        <target state="new">Disable</target>
+        <target state="translated" state-qualifier="leveraged-mt">अक्षम करें</target>
         <note>A breakpoint's menu item turning it off.</note>
       </trans-unit>
       <trans-unit id="Enable">
         <source>Enable</source>
-        <target state="new">Enable</target>
+        <target state="translated" state-qualifier="leveraged-mt">सक्षम करें</target>
         <note>A breakpoint's menu item turning it on.</note>
       </trans-unit>
       <trans-unit id="RemoveBreakpoint">
         <source>Remove Breakpoint</source>
-        <target state="new">Remove Breakpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट हटाएँ</target>
         <note>A breakpoint's menu item removing it.</note>
       </trans-unit>
       <trans-unit id="Add">
         <source>Add</source>
-        <target state="new">Add</target>
+        <target state="translated" state-qualifier="leveraged-mt">जोड़ें</target>
         <note>A button adding the method or exception type chosen as a breakpoint.</note>
       </trans-unit>
       <trans-unit id="MethodNote">
         <source>Stops as each method of that name begins (a constructor's is Type..ctor), in every module loaded; its parameters as C# writes them name one overload.</source>
-        <target state="new">Stops as each method of that name begins (a constructor's is Type..ctor), in every module loaded; its parameters as C# writes them name one overload.</target>
+        <target state="translated" state-qualifier="leveraged-mt">उस नाम का हर मेथड शुरू होते ही रुकता है (कंस्ट्रक्टर का Type..ctor है), हर लोड हुए मॉड्यूल में; C# की तरह लिखे इसके पैरामीटर एक ओवरलोड चुनते हैं।</target>
         <note>Add Method Breakpoint's note under its field.</note>
       </trans-unit>
       <trans-unit id="AddMethodTitle">
         <source>Add Method Breakpoint</source>
-        <target state="new">Add Method Breakpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेथड ब्रेकपॉइंट जोड़ें</target>
         <note>The Breakpoints window's pane adding a method breakpoint.</note>
       </trans-unit>
       <trans-unit id="AddExceptionsTitle">
         <source>Add CLR Exception Breakpoints</source>
-        <target state="new">Add CLR Exception Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">CLR एक्सेप्शन ब्रेकपॉइंट जोड़ें</target>
         <note>The Breakpoints window's pane adding exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="Breakpoints">
         <source>Breakpoints</source>
-        <target state="new">Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट</target>
         <note>The Breakpoints window's title.</note>
       </trans-unit>
       <trans-unit id="HotReloadNeedsServer">
         <source>Hot Reload needs the C# language server, which has not started</source>
-        <target state="new">Hot Reload needs the C# language server, which has not started</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload को C# लैंग्वेज सर्वर चाहिए, जो शुरू नहीं हुआ है</target>
         <note>Why Hot Reload could not begin for a debugged program.</note>
       </trans-unit>
       <trans-unit id="DebuggingSessionEnded">
         <source>The debugging session ended</source>
-        <target state="new">The debugging session ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगिंग सेशन ख़त्म हो गया</target>
         <note>Why Hot Reload could not begin: the program's session ended as it began.</note>
       </trans-unit>
       <trans-unit id="HotReloadCouldNotStart">
         <source>Hot Reload could not start: {why}</source>
-        <target state="new">Hot Reload could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload शुरू नहीं हो सका: {why}</target>
         <note>The C# language server failed as Hot Reload began, and its words.</note>
       </trans-unit>
       <trans-unit id="ServerRestartedSinceLaunch">
         <source>The C# language server restarted since the program was launched: restart to apply changes</source>
-        <target state="new">The C# language server restarted since the program was launched: restart to apply changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम लॉन्च होने के बाद C# लैंग्वेज सर्वर पुनरारंभ हुआ: बदलाव लागू करने के लिए पुनरारंभ करें</target>
         <note>Apply Changes refused: the server holding the program's Hot Reload session restarted.</note>
       </trans-unit>
       <trans-unit id="DebuggerCouldNotSay">
         <source>The debugger could not say what the program can take: {why}</source>
-        <target state="new">The debugger could not say what the program can take: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर नहीं बता सका कि प्रोग्राम क्या ले सकता है: {why}</target>
         <note>Apply Changes failed asking the debugger which edits the program takes.</note>
       </trans-unit>
       <trans-unit id="RuntimeDidNotSay">
         <source>The program's runtime did not say which edits it can take</source>
-        <target state="new">The program's runtime did not say which edits it can take</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम के रनटाइम ने नहीं बताया कि वह कौन से बदलाव ले सकता है</target>
         <note>Apply Changes failed: the runtime gave no Edit and Continue capabilities.</note>
       </trans-unit>
       <trans-unit id="HotReloadFailedInServer">
         <source>Hot Reload failed in the C# language server: {why}</source>
-        <target state="new">Hot Reload failed in the C# language server: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर में Hot Reload विफल: {why}</target>
         <note>Apply Changes failed in the server, and its words.</note>
       </trans-unit>
       <trans-unit id="HotReloadFailed">
         <source>Hot Reload failed: {why}</source>
-        <target state="new">Hot Reload failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload विफल: {why}</target>
         <note>Apply Changes failed, the server's words why.</note>
       </trans-unit>
       <trans-unit id="RestartNeededToApply">
         <source>Restart is needed to apply the changes: {edits}</source>
-        <target state="new">Restart is needed to apply the changes: {edits}</target>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव लागू करने के लिए पुनरारंभ ज़रूरी है: {edits}</target>
         <note>Apply Changes: the edits named ({edits}, each with its file and line) the runtime cannot take while the program runs.</note>
       </trans-unit>
       <trans-unit id="CompilationErrors">
         <source>Unable to apply changes due to compilation errors: {errors}</source>
-        <target state="new">Unable to apply changes due to compilation errors: {errors}</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंपाइलेशन त्रुटियों के कारण बदलाव लागू नहीं हो सके: {errors}</target>
         <note>Apply Changes: the code does not compile; the first errors with their files and lines.</note>
       </trans-unit>
       <trans-unit id="DebuggerCouldNotApply">
         <source>The debugger could not apply the changes: {why}</source>
-        <target state="new">The debugger could not apply the changes: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर बदलाव लागू नहीं कर सका: {why}</target>
         <note>Apply Changes failed in the debugger, and its words.</note>
       </trans-unit>
       <trans-unit id="RuntimeRefusedUpdate">
         <source>The runtime refused the update to {module}: restart to apply changes</source>
-        <target state="new">The runtime refused the update to {module}: restart to apply changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">रनटाइम ने {module} का अपडेट अस्वीकार किया: बदलाव लागू करने के लिए पुनरारंभ करें</target>
         <note>Apply Changes: the runtime refused a module's update without saying why.</note>
       </trans-unit>
       <trans-unit id="CSharpApplied">
         <source>C# changes applied in {ms} ms ({methods, plural, one {# method} other {# methods}} updated)</source>
-        <target state="new">C# changes applied in {ms} ms ({methods, plural, one {# method} other {# methods}} updated)</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# बदलाव {ms} ms में लागू हुए ({methods, plural, one {# मेथड} other {# मेथड}} अपडेट हुए)</target>
         <note>Apply Changes applied C# edits: how long it took in milliseconds, and how many methods changed.</note>
       </trans-unit>
       <trans-unit id="CSharpAppliedTo">
         <source>C# changes applied in {ms} ms: {files} ({methods, plural, one {# method} other {# methods}} updated)</source>
-        <target state="new">C# changes applied in {ms} ms: {files} ({methods, plural, one {# method} other {# methods}} updated)</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# बदलाव {ms} ms में लागू हुए: {files} ({methods, plural, one {# मेथड} other {# मेथड}} अपडेट हुए)</target>
         <note>Apply Changes applied C# edits: how long it took in milliseconds, the files changed, and how many methods changed.</note>
       </trans-unit>
       <trans-unit id="NoChangesToApply">
         <source>No managed code changes to apply.</source>
-        <target state="new">No managed code changes to apply.</target>
+        <target state="translated" state-qualifier="leveraged-mt">लागू करने को कोई मैनेज्ड कोड बदलाव नहीं।</target>
         <note>Apply Changes found no edit to apply.</note>
       </trans-unit>
       <trans-unit id="NoChangesToApplyBecause">
         <source>No managed code changes to apply: {said}{more, plural, =0 {} other {; and # more}}.</source>
-        <target state="new">No managed code changes to apply: {said}{more, plural, =0 {} other {; and # more}}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">लागू करने को कोई मैनेज्ड कोड बदलाव नहीं: {said}{more, plural, =0 {} other {; और # और}}।</target>
         <note>Apply Changes applied nothing, with what the C# language server said why ({said}, the first two) and how many more it said.</note>
       </trans-unit>
       <trans-unit id="AndMore">
         <source>{first}; and {more, number} more</source>
-        <target state="new">{first}; and {more, number} more</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}; और {more, number} और</target>
         <note>The first edits named, and how many more there are.</note>
       </trans-unit>
       <trans-unit id="HotReloadNotAttached">
         <source>Hot Reload applies changes to a program the debugger launched, not to one it attached to</source>
-        <target state="new">Hot Reload applies changes to a program the debugger launched, not to one it attached to</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload उस प्रोग्राम में बदलाव लागू करता है जिसे डीबगर ने लॉन्च किया, उसमें नहीं जिससे अटैच हुआ</target>
         <note>Apply Hot Reload Changes refused for a program the debugger attached to.</note>
       </trans-unit>
       <trans-unit id="NotDebuggedWithHotReload">
         <source>{name} is not debugged with Hot Reload</source>
-        <target state="new">{name} is not debugged with Hot Reload</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} Hot Reload के साथ डीबग नहीं हो रहा</target>
         <note>Apply Changes for a debugged program that takes no Hot Reload.</note>
       </trans-unit>
       <trans-unit id="PausedAlready">
         <source>The program is paused already</source>
-        <target state="new">The program is paused already</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम पहले से रुका हुआ है</target>
         <note>Pause refused: the program is paused.</note>
       </trans-unit>
       <trans-unit id="PausedWithoutSource">
         <source>Where the program is paused has no source</source>
-        <target state="new">Where the program is paused has no source</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम जहाँ रुका है वहाँ कोई सोर्स नहीं है</target>
         <note>Show Execution Point refused: the stop has no source file.</note>
       </trans-unit>
       <trans-unit id="NothingAttached">
         <source>Nothing has been attached to in this window: Attach to Process chooses a program</source>
-        <target state="new">Nothing has been attached to in this window: Attach to Process chooses a program</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस विंडो में अभी किसी से अटैच नहीं किया गया: प्रोसेस से अटैच करें एक प्रोग्राम चुनता है</target>
         <note>Reattach to Process refused: nothing was attached to yet.</note>
       </trans-unit>
       <trans-unit id="Attaching">
         <source>Attaching to {program}…</source>
-        <target state="new">Attaching to {program}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} से अटैच हो रहा है…</target>
         <note>Attach to Process' stage while it attaches.</note>
       </trans-unit>
       <trans-unit id="CouldNotAttach">
         <source>Could not attach to {name}: {why}</source>
-        <target state="new">Could not attach to {name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} से अटैच नहीं हो सका: {why}</target>
         <note>Attaching to a program in a container failed, and why.</note>
       </trans-unit>
       <trans-unit id="DebuggingNoted">
         <source>Debugging {name}: {note}</source>
-        <target state="new">Debugging {name}: {note}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} डीबग हो रहा है: {note}</target>
         <note>The status bar once attached, with what is known of the program's debugging (a container's caveat).</note>
       </trans-unit>
       <trans-unit id="LookingToAttach">
         <source>Looking for {program} to attach to…</source>
-        <target state="new">Looking for {program} to attach to…</target>
+        <target state="translated" state-qualifier="leveraged-mt">अटैच करने के लिए {program} ढूँढा जा रहा है…</target>
         <note>Reattach to Process' stage while it looks for the program last attached to.</note>
       </trans-unit>
       <trans-unit id="LookingToAttachSaid">
         <source>Looking for {program} to attach to</source>
-        <target state="new">Looking for {program} to attach to</target>
+        <target state="translated" state-qualifier="leveraged-mt">अटैच करने के लिए {program} ढूँढा जा रहा है</target>
         <note>The status bar while Reattach to Process looks for the program last attached to.</note>
       </trans-unit>
       <trans-unit id="NoneRunning">
         <source>Reattach to Process: no .NET process named {program} is running</source>
-        <target state="new">Reattach to Process: no .NET process named {program} is running</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस से फिर से अटैच करें: {program} नाम का कोई .NET प्रोसेस नहीं चल रहा</target>
         <note>Reattach to Process found no program of the name last attached to.</note>
       </trans-unit>
       <trans-unit id="NoneRunningIn">
         <source>Reattach to Process: no .NET process named {program} is running in {container}</source>
-        <target state="new">Reattach to Process: no .NET process named {program} is running in {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस से फिर से अटैच करें: {container} में {program} नाम का कोई .NET प्रोसेस नहीं चल रहा</target>
         <note>Reattach to Process found no program of the name last attached to in its container.</note>
       </trans-unit>
       <trans-unit id="SeveralNamed">
         <source>Reattach to Process: {count, number} programs are named {program}; choose one</source>
-        <target state="new">Reattach to Process: {count, number} programs are named {program}; choose one</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस से फिर से अटैच करें: {count, number} प्रोग्राम का नाम {program} है; एक चुनें</target>
         <note>Reattach to Process found several programs of the name, and opens Attach to Process to choose.</note>
       </trans-unit>
       <trans-unit id="SavedForWatch">
         <source>Hot Reload: saved for dotnet watch to apply</source>
-        <target state="new">Hot Reload: saved for dotnet watch to apply</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: dotnet watch के लागू करने के लिए सहेजा गया</target>
         <note>The status bar once Apply Hot Reload Changes saved the files for dotnet watch, before it said anything of them.</note>
       </trans-unit>
       <trans-unit id="HotReloadUnsaved">
         <source>Hot Reload: {why}</source>
-        <target state="new">Hot Reload: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {why}</target>
         <note>Apply Hot Reload Changes could not save the files for dotnet watch, and why.</note>
       </trans-unit>
       <trans-unit id="RunsWithoutHotReload">
         <source>This program runs without Hot Reload: Run it with Hot Reload on ({settings}), or Debug it</source>
-        <target state="new">This program runs without Hot Reload: Run it with Hot Reload on ({settings}), or Debug it</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह प्रोग्राम Hot Reload के बिना चलता है: इसे Hot Reload चालू करके चलाएँ ({settings}), या डीबग करें</target>
         <note>Apply Hot Reload Changes refused: what Run runs takes no Hot Reload; {settings} is the Settings page that turns it on.</note>
       </trans-unit>
       <trans-unit id="NothingRunsForHotReload">
         <source>Nothing runs: Debug the program, or Run it with Hot Reload on ({settings})</source>
-        <target state="new">Nothing runs: Debug the program, or Run it with Hot Reload on ({settings})</target>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं चल रहा: प्रोग्राम डीबग करें, या इसे Hot Reload चालू करके चलाएँ ({settings})</target>
         <note>Apply Hot Reload Changes refused: nothing runs; {settings} is the Settings page that turns Hot Reload on.</note>
       </trans-unit>
       <trans-unit id="WatchApplied">
         <source>Hot Reload: dotnet watch applied the changes</source>
-        <target state="new">Hot Reload: dotnet watch applied the changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: dotnet watch ने बदलाव लागू किए</target>
         <note>dotnet watch said it applied the saved edits.</note>
       </trans-unit>
       <trans-unit id="WatchNothingToApply">
         <source>Hot Reload: no managed code changes to apply</source>
-        <target state="new">Hot Reload: no managed code changes to apply</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: लागू करने को कोई मैनेज्ड कोड बदलाव नहीं</target>
         <note>dotnet watch said the saved edits changed no code.</note>
       </trans-unit>
       <trans-unit id="WatchRestarting">
         <source>Hot Reload: dotnet watch is restarting the application to apply the changes</source>
-        <target state="new">Hot Reload: dotnet watch is restarting the application to apply the changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: बदलाव लागू करने के लिए dotnet watch ऐप्लिकेशन को पुनरारंभ कर रहा है</target>
         <note>dotnet watch restarts the program to apply the saved edits.</note>
       </trans-unit>
       <trans-unit id="WatchDeletedMethodCalled">
         <source>Hot Reload: the program called a method as it was before the edit changed its signature: dotnet watch is restarting the application to apply the changes</source>
-        <target state="new">Hot Reload: the program called a method as it was before the edit changed its signature: dotnet watch is restarting the application to apply the changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: प्रोग्राम ने किसी मेथड को उसके सिग्नेचर बदलने से पहले की तरह कॉल किया: बदलाव लागू करने के लिए dotnet watch ऐप्लिकेशन को पुनरारंभ कर रहा है</target>
         <note>dotnet watch restarts the program, which called a method whose signature an edit changed.</note>
       </trans-unit>
       <trans-unit id="WatchDoesNotCompile">
         <source>Hot Reload: dotnet watch could not apply the changes: the code does not compile</source>
-        <target state="new">Hot Reload: dotnet watch could not apply the changes: the code does not compile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: dotnet watch बदलाव लागू नहीं कर सका: कोड कंपाइल नहीं होता</target>
         <note>dotnet watch could not apply the saved edits: they do not compile.</note>
       </trans-unit>
       <trans-unit id="TheGame">
         <source>the game</source>
-        <target state="new">the game</target>
+        <target state="translated" state-qualifier="leveraged-mt">गेम</target>
         <note>A game named no other way, in a sentence of its scripts saved.</note>
       </trans-unit>
       <trans-unit id="ScriptsNotAllSaved">
         <source>Not every script of {game} was saved, so not every edit reaches it: {why}</source>
-        <target state="new">Not every script of {game} was saved, so not every edit reaches it: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} की हर स्क्रिप्ट सहेजी नहीं गई, इसलिए हर बदलाव उस तक नहीं पहुँचता: {why}</target>
         <note>Saving a Godot game's scripts for Hot Reload left some unsaved, and why.</note>
       </trans-unit>
       <trans-unit id="CouldNotBeSaved">
         <source>{scripts} could not be saved</source>
-        <target state="new">{scripts} could not be saved</target>
+        <target state="translated" state-qualifier="leveraged-mt">{scripts} सहेजी नहीं जा सकीं</target>
         <note>The scripts a save refused.</note>
       </trans-unit>
       <trans-unit id="ScriptsSaved">
         <source>Saved {scripts}: Godot reloads {count, plural, one {it} other {them}} in {game}</source>
-        <target state="new">Saved {scripts}: Godot reloads {count, plural, one {it} other {them}} in {game}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{scripts} सहेजी गईं: Godot {count, plural, one {इसे} other {इन्हें}} {game} में फिर से लोड करता है</target>
         <note>Apply Hot Reload Changes saved a Godot game's scripts ({scripts}, {count} of them), which Godot reloads in the game.</note>
       </trans-unit>
       <trans-unit id="RestartingToApply">
         <source>Restarting application to apply changes…</source>
-        <target state="new">Restarting application to apply changes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव लागू करने के लिए ऐप्लिकेशन पुनरारंभ हो रहा है…</target>
         <note>The status bar while the debugged program restarts for edits Hot Reload could not apply.</note>
       </trans-unit>
       <trans-unit id="PinCard">
         <source>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</source>
-        <target state="new">Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस पंक्ति पर पिन किया गया: {file} में फ़्रेम वाले हर ठहराव पर फिर से पढ़ा जाता है। यहाँ एक्सप्रेशन पर कर्सर रखकर फिर से {action} करने पर यह अनपिन होता है।</target>
         <note>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</note>
       </trans-unit>
       <trans-unit id="HeldApply">
         <source>Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</source>
-        <target state="new">Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {name} बदलाव लेते समय रुका है: इनका क्या हुआ यह इसके आगे चलने पर बताया जाएगा</target>
         <note>The status bar and the program's console: a program the debugger holds while Hot Reload applies changes, {name} the program.</note>
       </trans-unit>
       <trans-unit id="DebuggingName">
         <source>Debugging {name}</source>
-        <target state="new">Debugging {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} डीबग हो रहा है</target>
         <note>The status bar: a program the debugger starts, or the state of one starting.</note>
       </trans-unit>
       <trans-unit id="StopNotShown">
         <source>The debugger could not show the stop: {why}</source>
-        <target state="new">The debugger could not show the stop: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर ठहराव नहीं दिखा सका: {why}</target>
         <note>The status bar: the debugger's stop could not be shown, {why} as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="ResumeVerb">
         <source>resume</source>
-        <target state="new">resume</target>
+        <target state="translated" state-qualifier="leveraged-mt">जारी नहीं रख सका</target>
         <note>Run › Resume, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="StepOverVerb">
         <source>step over</source>
-        <target state="new">step over</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्टेप ओवर नहीं कर सका</target>
         <note>Run › Step Over, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="StepIntoVerb">
         <source>step into</source>
-        <target state="new">step into</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्टेप इनटू नहीं कर सका</target>
         <note>Run › Step Into, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="StepOutVerb">
         <source>step out</source>
-        <target state="new">step out</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्टेप आउट नहीं कर सका</target>
         <note>Run › Step Out, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="RunToCursorVerb">
         <source>run to the cursor</source>
-        <target state="new">run to the cursor</target>
+        <target state="translated" state-qualifier="leveraged-mt">कर्सर तक नहीं चला सका</target>
         <note>Run › Run to Cursor, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="SmartStepIntoVerb">
         <source>smart step into</source>
-        <target state="new">smart step into</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्मार्ट स्टेप इनटू नहीं कर सका</target>
         <note>Run › Smart Step Into, as 'Could not {action}' says it.</note>
       </trans-unit>
       <trans-unit id="CouldNotGoOn">
         <source>Could not {action}: {why}</source>
-        <target state="new">Could not {action}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action}: {why}</target>
         <note>The status bar: a step or resume the debugger refused, {action} what was asked (ResumeVerb, StepOverVerb…), {why} as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="SmartStepIntoFailed">
         <source>Smart Step Into: {why}</source>
-        <target state="new">Smart Step Into: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्मार्ट स्टेप इनटू: {why}</target>
         <note>The status bar: Smart Step Into could not list the calls, {why} as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="SmartStepIntoChoose">
         <source>Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave</source>
-        <target state="new">Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्मार्ट स्टेप इनटू: तीर कुंजियों या {next} से कॉल चुनें, उसमें स्टेप इनटू करने के लिए {take}, छोड़ने के लिए {leave}</target>
         <note>The status bar while Smart Step Into's calls are marked: the keys that choose one ({next}), step into it ({take}) and leave ({leave}).</note>
       </trans-unit>
       <trans-unit id="SetNextStatementFailed">
         <source>Set Next Statement: {why}</source>
-        <target state="new">Set Next Statement: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">अगला स्टेटमेंट सेट करें: {why}</target>
         <note>The status bar: Set Next Statement could not move the program, {why} as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="Told">
         <source>{said}; {programs, plural, one {# program} other {# programs}} debugged</source>
-        <target state="new">{said}; {programs, plural, one {# program} other {# programs}} debugged</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}; {programs, plural, one {# प्रोग्राम} other {# प्रोग्राम}} डीबग हो रहे हैं</target>
         <note>The status bar: the chosen program's state ({said}) while several programs are debugged.</note>
       </trans-unit>
       <trans-unit id="ToldPaused">
         <source>{said}; {programs, plural, one {# program} other {# programs}} debugged, {paused} paused</source>
-        <target state="new">{said}; {programs, plural, one {# program} other {# programs}} debugged, {paused} paused</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}; {programs, plural, one {# प्रोग्राम} other {# प्रोग्राम}} डीबग हो रहे हैं, {paused} रुके हैं</target>
         <note>The status bar: the chosen program's state ({said}) while several programs are debugged, naming those paused.</note>
       </trans-unit>
       <trans-unit id="PausedFor">
         <source>{name}: paused ({reason})</source>
-        <target state="new">{name}: paused ({reason})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: रुका ({reason})</target>
         <note>The status bar: a debugged program paused, {reason} the debugger's word for why (breakpoint, step, pause…).</note>
       </trans-unit>
       <trans-unit id="PausedOn">
         <source>{name}: paused on {exception}</source>
-        <target state="new">{name}: paused on {exception}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {exception} पर रुका</target>
         <note>The status bar: a debugged program paused on an exception, {exception} its type and message.</note>
       </trans-unit>
       <trans-unit id="PausedOnUndescribed">
         <source>{name}: paused on an exception the debugger could not describe ({why})</source>
-        <target state="new">{name}: paused on an exception the debugger could not describe ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: ऐसे एक्सेप्शन पर रुका जिसका वर्णन डीबगर नहीं कर सका ({why})</target>
         <note>The status bar: a debugged program paused on an exception the debugger could not read.</note>
       </trans-unit>
       <trans-unit id="DataBreakpointHit">
         <source>{name}: Data Breakpoint Hit: {location} is changed</source>
-        <target state="new">{name}: Data Breakpoint Hit: {location} is changed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: डेटा ब्रेकपॉइंट हिट: {location} बदला</target>
         <note>The status bar: a data breakpoint stopped the program, {location} the value watched.</note>
       </trans-unit>
       <trans-unit id="DataBreakpointHitChange">
         <source>{name}: Data Breakpoint Hit: {location} is changed ({change})</source>
-        <target state="new">{name}: Data Breakpoint Hit: {location} is changed ({change})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: डेटा ब्रेकपॉइंट हिट: {location} बदला ({change})</target>
         <note>The status bar: a data breakpoint stopped the program, {change} its value before and after.</note>
       </trans-unit>
       <trans-unit id="PropertyBreakpointHit">
         <source>{name}: Property Breakpoint Hit: {location} is changed</source>
-        <target state="new">{name}: Property Breakpoint Hit: {location} is changed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: प्रॉपर्टी ब्रेकपॉइंट हिट: {location} बदला</target>
         <note>The status bar: a property breakpoint stopped the program, {location} the property watched.</note>
       </trans-unit>
       <trans-unit id="PropertyBreakpointHitChange">
         <source>{name}: Property Breakpoint Hit: {location} is changed ({change})</source>
-        <target state="new">{name}: Property Breakpoint Hit: {location} is changed ({change})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: प्रॉपर्टी ब्रेकपॉइंट हिट: {location} बदला ({change})</target>
         <note>The status bar: a property breakpoint stopped the program, {change} its value before and after.</note>
       </trans-unit>
       <trans-unit id="PausedOnBindingError">
         <source>{name}: paused on a binding error: {error}</source>
-        <target state="new">{name}: paused on a binding error: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: बाइंडिंग त्रुटि पर रुका: {error}</target>
         <note>The status bar: a debugged app paused on a XAML binding error, {error} what failed.</note>
       </trans-unit>
       <trans-unit id="PausedOnBindingErrorAt">
         <source>{name}: paused on a binding error at {where}: {error}</source>
-        <target state="new">{name}: paused on a binding error at {where}: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {where} पर बाइंडिंग त्रुटि पर रुका: {error}</target>
         <note>The status bar: a debugged app paused on a XAML binding error, {where} its place in the XAML.</note>
       </trans-unit>
       <trans-unit id="PausedOnBindingErrorUndescribed">
         <source>{name}: paused on a binding error the debugger could not describe</source>
-        <target state="new">{name}: paused on a binding error the debugger could not describe</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: ऐसी बाइंडिंग त्रुटि पर रुका जिसका वर्णन डीबगर नहीं कर सका</target>
         <note>The status bar: a debugged app paused on a XAML binding error the debugger could not read.</note>
       </trans-unit>
       <trans-unit id="WaitsForDebugger">
         <source>{name} waits at its stop: {work}…</source>
-        <target state="new">{name} waits at its stop: {work}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} अपने ठहराव पर प्रतीक्षा कर रहा है: {work}…</target>
         <note>The status bar and an agent's state: a debugged program held at a stop while the debugger works to show it; {work} what the debugger does (Decompiling System.Private.CoreLib).</note>
       </trans-unit>
       <trans-unit id="DebuggerBusy">
         <source>{work}…</source>
-        <target state="new">{work}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{work}…</target>
         <note>The status bar beside its spinner while the debugger works to show a stop; {work} what it does (Decompiling System.Private.CoreLib).</note>
       </trans-unit>
       <trans-unit id="DebuggerBusyBanner">
         <source>{work}… The program waits where it stopped, shown once this is done.</source>
-        <target state="new">{work}… The program waits where it stopped, shown once this is done.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{work}… प्रोग्राम जहाँ रुका वहीं प्रतीक्षा कर रहा है, यह पूरा होने पर दिखेगा।</target>
         <note>The Debug window's banner while the debugger works to show a stop; {work} what it does (Decompiling System.Private.CoreLib).</note>
       </trans-unit>
       <trans-unit id="DownloadingLibraryFile">
         <source>Downloading {file} through its library's Source Link</source>
-        <target state="new">Downloading {file} through its library's Source Link</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} अपनी लाइब्रेरी के Source Link से डाउनलोड हो रही है</target>
         <note>The status bar beside its spinner: a library's source file a frame is in, downloaded from where the library's Source Link points; {file} its name.</note>
       </trans-unit>
       <trans-unit id="LibraryFileUnshown">
         <source>{file} cannot be shown: {why}</source>
-        <target state="new">{file} cannot be shown: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} दिखाई नहीं जा सकती: {why}</target>
         <note>The status bar: a library's source file a frame is in could not be had; {why} why, as said.</note>
       </trans-unit>
       <trans-unit id="FrameUnresolved">
         <source>{frame} has no source to show: {why}</source>
-        <target state="new">{frame} has no source to show: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{frame} के पास दिखाने को कोई सोर्स नहीं: {why}</target>
         <note>The status bar: a frame chosen in a library could not be given its decompiled source; {frame} the frame's method, {why} why, as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="Running">
         <source>{name}: running</source>
-        <target state="new">{name}: running</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: चल रहा है</target>
         <note>The status bar: a debugged program running.</note>
       </trans-unit>
       <trans-unit id="RunningRecorded">
         <source>{name}: running, its calls recorded, each holding it while it is read</source>
-        <target state="new">{name}: running, its calls recorded, each holding it while it is read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: चल रहा है, इसकी कॉल रिकॉर्ड हो रही हैं, हर एक पढ़े जाते समय इसे रोकती है</target>
         <note>The status bar: a debugged program running while Record Calls records its calls, which slows it.</note>
       </trans-unit>
       <trans-unit id="DebuggingRecorded">
         <source>Debugging {name}, its calls recorded, each holding it while it is read</source>
-        <target state="new">Debugging {name}, its calls recorded, each holding it while it is read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} डीबग हो रहा है, इसकी कॉल रिकॉर्ड हो रही हैं, हर एक पढ़े जाते समय इसे रोकती है</target>
         <note>The status bar: a program the debugger starts while Record Calls records its calls, which slows it.</note>
       </trans-unit>
       <trans-unit id="DetachedRunsOn">
         <source>Detached from {name}, which runs on</source>
-        <target state="new">Detached from {name}, which runs on</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} से डिटैच हुआ, जो चलता रहता है</target>
         <note>The status bar: the debugger let a program go and it runs on.</note>
       </trans-unit>
       <trans-unit id="DebuggingEndedWhy">
         <source>Debugging {name} ended: {why}</source>
-        <target state="new">Debugging {name} ended: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} की डीबगिंग ख़त्म: {why}</target>
         <note>The status bar: a debugging session ended, {why} what ended it.</note>
       </trans-unit>
       <trans-unit id="DebuggingEndedWith">
         <source>Debugging {name} ended with {exit}</source>
-        <target state="new">Debugging {name} ended with {exit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} की डीबगिंग {exit} के साथ ख़त्म हुई</target>
         <note>The status bar: a debugging session ended, {exit} its exit code in words (exit code 1).</note>
       </trans-unit>
       <trans-unit id="DebuggerItselfStopped">
         <source>the debugger itself stopped ({code})</source>
-        <target state="new">the debugger itself stopped ({code})</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर खुद रुक गया ({code})</target>
         <note>Why debugging ended: Passenger's debugger's own process ended unexpectedly; {code} how it ended (exit code 3, killed by SIGSEGV…).</note>
       </trans-unit>
       <trans-unit id="DebuggingEnded">
         <source>Debugging {name} ended</source>
-        <target state="new">Debugging {name} ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} की डीबगिंग ख़त्म हुई</target>
         <note>The status bar: a debugging session ended.</note>
       </trans-unit>
       <trans-unit id="Unmarked">
         <source>{mark} is unmarked</source>
-        <target state="new">{mark} is unmarked</target>
+        <target state="translated" state-qualifier="leveraged-mt">{mark} अब मार्क नहीं है</target>
         <note>The status bar: an object the person marked is no longer marked, {mark} its label.</note>
       </trans-unit>
       <trans-unit id="Marked">
         <source>{expression} is marked {label}: {label} names it in any expression, at every stop, until it is collected</source>
-        <target state="new">{expression} is marked {label}: {label} names it in any expression, at every stop, until it is collected</target>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} को {label} मार्क किया गया: {label} इसे किसी भी एक्सप्रेशन में, हर ठहराव पर, इसके कलेक्ट होने तक नाम देता है</target>
         <note>The status bar: an object the person marked (Mark Object), {label} the name it is given.</note>
       </trans-unit>
       <trans-unit id="RunWithThreadsFailed">
         <source>Could not run {expression} with every thread: {why}</source>
-        <target state="new">Could not run {expression} with every thread: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} को सभी थ्रेड के साथ नहीं चला सका: {why}</target>
         <note>The status bar: Run with Every Thread could not evaluate the expression, {why} as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="DataBreakpointNotSet">
         <source>Set Data Breakpoint: {why}</source>
-        <target state="new">Set Data Breakpoint: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">डेटा ब्रेकपॉइंट सेट करें: {why}</target>
         <note>The status bar: Set Data Breakpoint could not watch the value, {why} as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="DataBreakpointRefused">
         <source>Data breakpoint on {location}: {why}</source>
-        <target state="new">Data breakpoint on {location}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{location} पर डेटा ब्रेकपॉइंट: {why}</target>
         <note>The status bar: the debugger refused a data breakpoint, {why} as it said it.</note>
       </trans-unit>
       <trans-unit id="KindBreakpoint">
         <source>Breakpoint</source>
-        <target state="new">Breakpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट</target>
         <note>A breakpoint that stops the program, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindTracepoint">
         <source>Tracepoint</source>
-        <target state="new">Tracepoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">ट्रेसपॉइंट</target>
         <note>A breakpoint that logs and goes on, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindSnapshotPoint">
         <source>Snapshot point</source>
-        <target state="new">Snapshot point</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट पॉइंट</target>
         <note>A snapshot point, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindMethodBreakpoint">
         <source>Method breakpoint</source>
-        <target state="new">Method breakpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेथड ब्रेकपॉइंट</target>
         <note>A method breakpoint that stops the program, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindMethodTracepoint">
         <source>Method tracepoint</source>
-        <target state="new">Method tracepoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेथड ट्रेसपॉइंट</target>
         <note>A method breakpoint that logs and goes on, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindMethodSnapshotPoint">
         <source>Method snapshot point</source>
-        <target state="new">Method snapshot point</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेथड स्नैपशॉट पॉइंट</target>
         <note>A method breakpoint taking snapshots, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="BreakpointOff">
         <source>{kind}, off: it does not {does, select, captures {capture its hits} other {stop the program}}</source>
-        <target state="new">{kind}, off: it does not {does, select, captures {capture its hits} other {stop the program}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}, बंद: यह {does, select, captures {अपने हिट कैप्चर नहीं करता} other {प्रोग्राम को नहीं रोकता}}</target>
         <note>A breakpoint's hover: it is off; {kind} is KindBreakpoint, KindTracepoint and the like, {does} captures for a snapshot point.</note>
       </trans-unit>
       <trans-unit id="BreakpointMuted">
         <source>{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{does, select, captures { or captures its hits} other {}}</source>
-        <target state="new">{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{does, select, captures { or captures its hits} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}, म्यूट: ब्रेकपॉइंट म्यूट करें चालू है, इसलिए कोई ब्रेकपॉइंट प्रोग्राम को नहीं रोकता{does, select, captures { या अपने हिट कैप्चर नहीं करता} other {}}</target>
         <note>A breakpoint's hover: Run › Mute Breakpoints is on; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</note>
       </trans-unit>
       <trans-unit id="BreakpointSet">
         <source>{kind}: it binds as the program is debugged</source>
-        <target state="new">{kind}: it binds as the program is debugged</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}: प्रोग्राम डीबग होने पर यह बाइंड होता है</target>
         <note>A breakpoint's hover while nothing is debugged; {kind} is KindBreakpoint and the like.</note>
       </trans-unit>
       <trans-unit id="BreakpointBound">
         <source>{kind}, bound: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} here</source>
-        <target state="new">{kind}, bound: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}, बाइंड: यहाँ {does, select, captures {प्रोग्राम के आगे चलते हुए हर हिट कैप्चर होता है} other {प्रोग्राम रुकता है}}</target>
         <note>A breakpoint's hover: the debugger bound it at its line; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</note>
       </trans-unit>
       <trans-unit id="BreakpointPending">
         <source>{kind}, pending: not bound yet</source>
-        <target state="new">{kind}, pending: not bound yet</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}, लंबित: अभी बाइंड नहीं हुआ</target>
         <note>A breakpoint's hover: the debugger has not bound it yet; {kind} is KindBreakpoint and the like.</note>
       </trans-unit>
       <trans-unit id="BreakpointNotBound">
         <source>{kind}, not bound: it will not {does, select, captures {capture its hits} other {stop the program}}</source>
-        <target state="new">{kind}, not bound: it will not {does, select, captures {capture its hits} other {stop the program}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}, बाइंड नहीं: यह {does, select, captures {अपने हिट कैप्चर नहीं करेगा} other {प्रोग्राम को नहीं रोकेगा}}</target>
         <note>A breakpoint's hover: the debugger could not bind it, its words why on the next line; {kind} is KindBreakpoint and the like.</note>
       </trans-unit>
       <trans-unit id="BreakpointMoved">
         <source>{kind}, moved to line {line}, the nearest line with code: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} there</source>
-        <target state="new">{kind}, moved to line {line}, the nearest line with code: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}, पंक्ति {line} पर ले जाया गया, कोड वाली सबसे पास की पंक्ति: वहाँ {does, select, captures {प्रोग्राम के आगे चलते हुए हर हिट कैप्चर होता है} other {प्रोग्राम रुकता है}}</target>
         <note>A breakpoint's hover: the debugger bound it at the nearest line with code; {kind} is KindBreakpoint and the like.</note>
       </trans-unit>
       <trans-unit id="BreakpointMovesTo">
         <source>{kind}: no code runs on this line, so it moves to line {line}, the next that may, as the program is debugged</source>
-        <target state="new">{kind}: no code runs on this line, so it moves to line {line}, the next that may, as the program is debugged</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}: इस पंक्ति पर कोई कोड नहीं चलता, इसलिए प्रोग्राम डीबग होने पर यह पंक्ति {line} पर जाता है, अगली जिस पर चल सकता है</target>
         <note>A breakpoint's hover while nothing is debugged, on a C# line no code runs on; {kind} is KindBreakpoint, KindTracepoint or KindSnapshotPoint.</note>
       </trans-unit>
       <trans-unit id="BreakpointMovesNowhere">
         <source>{kind}: no code runs on this line or after it, so it will not {does, select, captures {capture its hits} other {stop the program}}</source>
-        <target state="new">{kind}: no code runs on this line or after it, so it will not {does, select, captures {capture its hits} other {stop the program}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}: इस पंक्ति पर या इसके बाद कोई कोड नहीं चलता, इसलिए यह {does, select, captures {अपने हिट कैप्चर नहीं करेगा} other {प्रोग्राम को नहीं रोकेगा}}</target>
         <note>A breakpoint's hover while nothing is debugged, on a C# line with no code on or after it; {kind} is KindBreakpoint, KindTracepoint or KindSnapshotPoint.</note>
       </trans-unit>
       <trans-unit id="BreakpointCondition">
         <source>Condition: {condition}</source>
-        <target state="new">Condition: {condition}</target>
+        <target state="translated" state-qualifier="leveraged-mt">शर्त: {condition}</target>
         <note>A breakpoint's hover: its condition, as written.</note>
       </trans-unit>
       <trans-unit id="BreakpointHitCount">
         <source>Hit count: {hits}</source>
-        <target state="new">Hit count: {hits}</target>
+        <target state="translated" state-qualifier="leveraged-mt">हिट काउंट: {hits}</target>
         <note>A breakpoint's hover: its hit count, as written.</note>
       </trans-unit>
       <trans-unit id="SnapshotCapturesWith">
         <source>Captures the stack and locals with {expressions} at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</source>
-        <target state="new">Captures the stack and locals with {expressions} at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर हिट पर {expressions} के साथ स्टैक और लोकल कैप्चर करता है और आगे बढ़ता है, एक सेशन में अधिकतम {most, plural, one {# स्नैपशॉट} other {# स्नैपशॉट}}</target>
         <note>A snapshot point's hover: what it captures, its own expressions as written, and how many times.</note>
       </trans-unit>
       <trans-unit id="SnapshotCaptures">
         <source>Captures the stack and locals at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</source>
-        <target state="new">Captures the stack and locals at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर हिट पर स्टैक और लोकल कैप्चर करता है और आगे बढ़ता है, एक सेशन में अधिकतम {most, plural, one {# स्नैपशॉट} other {# स्नैपशॉट}}</target>
         <note>A snapshot point's hover: what it captures and how many times.</note>
       </trans-unit>
       <trans-unit id="BreakpointLogs">
         <source>Logs: {message}</source>
-        <target state="new">Logs: {message}</target>
+        <target state="translated" state-qualifier="leveraged-mt">लॉग करता है: {message}</target>
         <note>A breakpoint's hover: the message it logs, as written.</note>
       </trans-unit>
       <trans-unit id="BreakpointLogsReached">
         <source>Logs "Breakpoint reached" and goes on</source>
-        <target state="new">Logs "Breakpoint reached" and goes on</target>
+        <target state="translated" state-qualifier="leveraged-mt">"Breakpoint reached" लॉग करता है और आगे बढ़ता है</target>
         <note>A tracepoint's hover: it has no message of its own; Breakpoint reached is the console's English, as it logs it.</note>
       </trans-unit>
       <trans-unit id="BreakpointWaitsFor">
         <source>Waits for {location} to be hit first</source>
-        <target state="new">Waits for {location} to be hit first</target>
+        <target state="translated" state-qualifier="leveraged-mt">पहले {location} के हिट होने की प्रतीक्षा करता है</target>
         <note>A breakpoint's hover: the one it waits for, by its file and line or method.</note>
       </trans-unit>
       <trans-unit id="BreakpointTemporary">
         <source>Temporary: removed once hit</source>
-        <target state="new">Temporary: removed once hit</target>
+        <target state="translated" state-qualifier="leveraged-mt">अस्थायी: हिट होने पर हट जाता है</target>
         <note>A temporary breakpoint's hover.</note>
       </trans-unit>
       <trans-unit id="BreakpointProblem">
         <source>Breakpoint not bound: {why}</source>
-        <target state="new">Breakpoint not bound: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट बाइंड नहीं हुआ: {why}</target>
         <note>Problems' Breakpoints: a breakpoint the debugger could not bind; {why} the debugger's words, saying how to put it right.</note>
       </trans-unit>
       <trans-unit id="BreakpointProblemOfMethod">
         <source>{problem} ({method})</source>
-        <target state="new">{problem} ({method})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{problem} ({method})</target>
         <note>Problems' Breakpoints: a method breakpoint's line, {problem} BreakpointProblem, {method} its name as written.</note>
       </trans-unit>
       <trans-unit id="DebuggerSaidNoWhy">
         <source>the debugger did not say why</source>
-        <target state="new">the debugger did not say why</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर ने कारण नहीं बताया</target>
         <note>Problems' Breakpoints: why a breakpoint was not bound, where the debugger gave no words.</note>
       </trans-unit>
       <trans-unit id="GoneOnFromStop">
         <source>The program has gone on from the stop this value was read at</source>
-        <target state="new">The program has gone on from the stop this value was read at</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम उस ठहराव से आगे बढ़ चुका है जिस पर यह मान पढ़ा गया था</target>
         <note>A hover card's row opened after the program went on from the stop its value was read at.</note>
       </trans-unit>
       <trans-unit id="DebuggerNotStarted">
         <source>The debugger has not started</source>
-        <target state="new">The debugger has not started</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर शुरू नहीं हुआ है</target>
         <note>Why Set Data Breakpoint is greyed: the debugger has not said yet whether it sets data breakpoints.</note>
       </trans-unit>
       <trans-unit id="NoDataBreakpoints">
         <source>The debugger sets no data breakpoints</source>
-        <target state="new">The debugger sets no data breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर कोई डेटा ब्रेकपॉइंट सेट नहीं करता</target>
         <note>Why Set Data Breakpoint is greyed: the debugger gave no reason of its own.</note>
       </trans-unit>
       <trans-unit id="LineNotBuilt">
         <source>Its line was written after the program being debugged was built: restart debugging to build it</source>
-        <target state="new">Its line was written after the program being debugged was built: restart debugging to build it</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसकी पंक्ति डीबग हो रहे प्रोग्राम के बिल्ड होने के बाद लिखी गई: इसे बिल्ड करने के लिए डीबगिंग पुनरारंभ करें</target>
         <note>Why a breakpoint will not be hit: its line is newer than the program's build.</note>
       </trans-unit>
       <trans-unit id="LineNotLoaded">
         <source>Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it</source>
-        <target state="new">Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसकी पंक्ति गेम के इसकी स्क्रिप्ट लोड करने के बाद लिखी गई: इसे Hot Reload चालू रखकर सहेजें, और गेम इसे फिर से लोड करेगा</target>
         <note>Why a GDScript breakpoint will not be hit: its line is newer than the script the game loaded.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
         <source>No Avalonia or WPF app has started under the debugger with the Live Visual Tree's inspector, which tells of its failed bindings</source>
-        <target state="new">No Avalonia or WPF app has started under the debugger with the Live Visual Tree's inspector, which tells of its failed bindings</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई Avalonia या WPF ऐप लाइव विज़ुअल ट्री के इंस्पेक्टर के साथ डीबगर के तहत शुरू नहीं हुआ, जो इसकी विफल बाइंडिंग बताता है</target>
         <note>Why XAML Binding Errors is not bound yet: no app it can stop in has started.</note>
       </trans-unit>
       <trans-unit id="XamlLineMakesNothing">
         <source>Line {line} of {file} makes no element and sets no property</source>
-        <target state="new">Line {line} of {file} makes no element and sets no property</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} की पंक्ति {line} कोई एलिमेंट नहीं बनाती और कोई प्रॉपर्टी सेट नहीं करती</target>
         <note>Why a XAML breakpoint will not be hit: its line has no element or property; {line} its number, {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="CouldNotSet">
         <source>Could not set {expression}: {why}</source>
-        <target state="new">Could not set {expression}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} सेट नहीं हो सका: {why}</target>
         <note>The status bar: a value could not be set, {why} as the debugger said it.</note>
       </trans-unit>
       <trans-unit id="RecordingOn">
         <source>Recording the calls of the programs debugged: Step Back goes back through them at a stop</source>
-        <target state="new">Recording the calls of the programs debugged: Step Back goes back through them at a stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग हो रहे प्रोग्राम की कॉल रिकॉर्ड हो रही हैं: स्टेप बैक किसी ठहराव पर इनमें पीछे जाता है</target>
         <note>The status bar: Record Calls turned on (step back debugging).</note>
       </trans-unit>
       <trans-unit id="RecordingOff">
         <source>Calls are no longer recorded; what was recorded stays</source>
-        <target state="new">Calls are no longer recorded; what was recorded stays</target>
+        <target state="translated" state-qualifier="leveraged-mt">कॉल अब रिकॉर्ड नहीं होतीं; जो रिकॉर्ड हुआ वह रहता है</target>
         <note>The status bar: Record Calls turned off.</note>
       </trans-unit>
       <trans-unit id="OnThisMachine">
         <source>on this machine</source>
-        <target state="new">on this machine</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस मशीन पर</target>
         <note>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</note>
       </trans-unit>
       <trans-unit id="InAContainer">
         <source>in a container</source>
-        <target state="new">in a container</target>
+        <target state="translated" state-qualifier="leveraged-mt">किसी कंटेनर में</target>
         <note>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</note>
       </trans-unit>
       <trans-unit id="InContainer">
         <source>in container {container}</source>
-        <target state="new">in container {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर {container} में</target>
         <note>Attach to Process: where the programs listed run, one container by name.</note>
       </trans-unit>
       <trans-unit id="Anywhere">
         <source>anywhere</source>
-        <target state="new">anywhere</target>
+        <target state="translated" state-qualifier="leveraged-mt">कहीं भी</target>
         <note>Attach to Process: where the programs listed run, every place.</note>
       </trans-unit>
       <trans-unit id="AttachToProcessTitle">
         <source>Attach to Process</source>
-        <target state="new">Attach to Process</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस से अटैच करें</target>
         <note>The Attach to Process dialog's title.</note>
       </trans-unit>
       <trans-unit id="AttachProfilerTitle">
         <source>Attach Profiler</source>
-        <target state="new">Attach Profiler</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइलर अटैच करें</target>
         <note>The Attach Profiler dialog's title and its button.</note>
       </trans-unit>
       <trans-unit id="AttachWithDebugger">
         <source>Attach with .NET Debugger</source>
-        <target state="new">Attach with .NET Debugger</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET डीबगर से अटैच करें</target>
         <note>Attach to Process: the button attaching the debugger to the program chosen.</note>
       </trans-unit>
       <trans-unit id="SearchProcesses">
         <source>Search processes</source>
-        <target state="new">Search processes</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस खोजें</target>
         <note>Attach to Process: the search field's accessible name.</note>
       </trans-unit>
       <trans-unit id="SearchProcessesPlaceholder">
         <source>Search processes by name, ID, user, command line or container</source>
-        <target state="new">Search processes by name, ID, user, command line or container</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस को नाम, ID, यूज़र, कमांड लाइन या कंटेनर से खोजें</target>
         <note>Attach to Process: what the empty search field shows.</note>
       </trans-unit>
       <trans-unit id="RefreshProcesses">
         <source>Refresh</source>
-        <target state="new">Refresh</target>
+        <target state="translated" state-qualifier="leveraged-mt">रीफ़्रेश करें</target>
         <note>Attach to Process: the button listing the programs again.</note>
       </trans-unit>
       <trans-unit id="ShowProcessesRunning">
         <source>Show Processes Running…</source>
-        <target state="new">Show Processes Running…</target>
+        <target state="translated" state-qualifier="leveraged-mt">जहाँ चल रहे प्रोसेस दिखाएँ…</target>
         <note>Attach to Process: the menu in the search choosing where the programs listed run.</note>
       </trans-unit>
       <trans-unit id="ExecutableColumn">
         <source>Executable</source>
-        <target state="new">Executable</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्ज़ीक्यूटेबल</target>
         <note>Attach to Process: the column of programs' executables.</note>
       </trans-unit>
       <trans-unit id="ProcessIdColumn">
         <source>Process ID</source>
-        <target state="new">Process ID</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस ID</target>
         <note>Attach to Process: the column of process ids.</note>
       </trans-unit>
       <trans-unit id="UserColumn">
         <source>User</source>
-        <target state="new">User</target>
+        <target state="translated" state-qualifier="leveraged-mt">यूज़र</target>
         <note>Attach to Process: the column of the users running them.</note>
       </trans-unit>
       <trans-unit id="CommandLineColumn">
         <source>Command Line</source>
-        <target state="new">Command Line</target>
+        <target state="translated" state-qualifier="leveraged-mt">कमांड लाइन</target>
         <note>Attach to Process: the column of command lines.</note>
       </trans-unit>
       <trans-unit id="LookingForProcesses">
         <source>Looking for .NET processes…</source>
-        <target state="new">Looking for .NET processes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET प्रोसेस खोजे जा रहे हैं…</target>
         <note>Attach to Process: while the programs are listed.</note>
       </trans-unit>
       <trans-unit id="RecentlyAttached">
         <source>Recently attached</source>
-        <target state="new">Recently attached</target>
+        <target state="translated" state-qualifier="leveraged-mt">हाल में अटैच किए गए</target>
         <note>Attach to Process: the heading over the programs attached to before.</note>
       </trans-unit>
       <trans-unit id="OtherProcesses">
         <source>Other processes</source>
-        <target state="new">Other processes</target>
+        <target state="translated" state-qualifier="leveraged-mt">अन्य प्रोसेस</target>
         <note>Attach to Process: the heading over the other programs on this machine.</note>
       </trans-unit>
       <trans-unit id="ThisMachineHeading">
         <source>This machine</source>
-        <target state="new">This machine</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह मशीन</target>
         <note>Attach to Process: the heading over the programs on this machine.</note>
       </trans-unit>
       <trans-unit id="ContainerHeading">
         <source>Container {container}</source>
-        <target state="new">Container {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर {container}</target>
         <note>Attach to Process: the heading over a container's programs, and its choice in Show Processes Running…</note>
       </trans-unit>
       <trans-unit id="ContainerCopiesTools">
         <source>Container {container}: attaching copies Passenger's container tools into it ({folder})</source>
-        <target state="new">Container {container}: attaching copies Passenger's container tools into it ({folder})</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर {container}: अटैच करना Passenger के कंटेनर टूल इसमें कॉपी करता है ({folder})</target>
         <note>Attach to Process: the heading over a container's programs where its tools are not in it yet, {folder} where they go.</note>
       </trans-unit>
       <trans-unit id="NoProcessMatches">
         <source>No .NET process matches ''{typed}''</source>
-        <target state="new">No .NET process matches ''{typed}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई .NET प्रोसेस “{typed}” से मेल नहीं खाता</target>
         <note>Attach to Process: a search that keeps nothing; '' is a quote mark, as ICU writes one.</note>
       </trans-unit>
       <trans-unit id="NoProcessThereMatches">
         <source>No .NET process {where} matches ''{typed}''</source>
-        <target state="new">No .NET process {where} matches ''{typed}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} कोई .NET प्रोसेस “{typed}” से मेल नहीं खाता</target>
         <note>Attach to Process: a search that keeps nothing of where the list is narrowed to ({where}: OnThisMachine, InAContainer, InContainer).</note>
       </trans-unit>
       <trans-unit id="NoProcessRuns">
         <source>No .NET process runs {where}</source>
-        <target state="new">No .NET process runs {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} कोई .NET प्रोसेस नहीं चल रहा</target>
         <note>Attach to Process: nothing runs where the list is narrowed to.</note>
       </trans-unit>
       <trans-unit id="NothingToProfile">
         <source>Nothing of the folder's runs, and no .NET program runs in a container, to profile</source>
-        <target state="new">Nothing of the folder's runs, and no .NET program runs in a container, to profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर का कुछ नहीं चल रहा, और किसी कंटेनर में कोई .NET प्रोग्राम नहीं चल रहा जिसे प्रोफ़ाइल किया जाए</target>
         <note>Attach Profiler: nothing to profile.</note>
       </trans-unit>
       <trans-unit id="NoProcesses">
         <source>No .NET processes to attach to</source>
-        <target state="new">No .NET processes to attach to</target>
+        <target state="translated" state-qualifier="leveraged-mt">अटैच करने के लिए कोई .NET प्रोसेस नहीं</target>
         <note>Attach to Process: no .NET program runs.</note>
       </trans-unit>
       <trans-unit id="AllProcesses">
         <source>All Processes</source>
-        <target state="new">All Processes</target>
+        <target state="translated" state-qualifier="leveraged-mt">सभी प्रोसेस</target>
         <note>Attach to Process › Show Processes Running…: every place.</note>
       </trans-unit>
       <trans-unit id="ThisMachineChoice">
         <source>This Machine</source>
-        <target state="new">This Machine</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह मशीन</target>
         <note>Attach to Process › Show Processes Running…: this machine alone.</note>
       </trans-unit>
       <trans-unit id="AllContainers">
         <source>All Containers</source>
-        <target state="new">All Containers</target>
+        <target state="translated" state-qualifier="leveraged-mt">सभी कंटेनर</target>
         <note>Attach to Process › Show Processes Running…: every container.</note>
       </trans-unit>
       <trans-unit id="OpenInEditor">
         <source>Open in Editor</source>
-        <target state="new">Open in Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">एडिटर में खोलें</target>
         <note>The Variables list's menu: opens a query's SQL in a tab.</note>
       </trans-unit>
       <trans-unit id="ViewMemory">
         <source>View Memory</source>
-        <target state="new">View Memory</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेमोरी देखें</target>
         <note>The Variables list's menu: opens the Memory window at the value's address.</note>
       </trans-unit>
       <trans-unit id="RunWithThreads">
         <source>Run with every thread</source>
-        <target state="new">Run with every thread</target>
+        <target state="translated" state-qualifier="leveraged-mt">सभी थ्रेड के साथ चलाएँ</target>
         <note>The Variables list: the link on a row whose evaluation needs other threads to run.</note>
       </trans-unit>
       <trans-unit id="RunWithThreadsItem">
         <source>Run Again with Every Thread</source>
-        <target state="new">Run Again with Every Thread</target>
+        <target state="translated" state-qualifier="leveraged-mt">सभी थ्रेड के साथ फिर से चलाएँ</target>
         <note>The Variables list's menu: evaluates the row again with every thread running.</note>
       </trans-unit>
       <trans-unit id="RunWithThreadsTip">
         <source>Evaluates it again with every other thread of the program running meanwhile, which changes what they hold</source>
-        <target state="new">Evaluates it again with every other thread of the program running meanwhile, which changes what they hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका फिर से मूल्यांकन करता है, इस दौरान प्रोग्राम के बाकी सभी थ्रेड चलते रहते हैं, जिससे उनके मान बदल जाते हैं</target>
         <note>The Variables list: the tip of Run with every thread.</note>
       </trans-unit>
       <trans-unit id="SetValue">
         <source>Set Value…</source>
-        <target state="new">Set Value…</target>
+        <target state="translated" state-qualifier="leveraged-mt">मान सेट करें…</target>
         <note>The Variables list's menu: edits the value.</note>
       </trans-unit>
       <trans-unit id="CopyValue">
         <source>Copy Value</source>
-        <target state="new">Copy Value</target>
+        <target state="translated" state-qualifier="leveraged-mt">मान कॉपी करें</target>
         <note>The Variables list's menu: copies the value.</note>
       </trans-unit>
       <trans-unit id="AddToWatches">
         <source>Add to Watches</source>
-        <target state="new">Add to Watches</target>
+        <target state="translated" state-qualifier="leveraged-mt">वॉच में जोड़ें</target>
         <note>The Variables list's menu: adds the row's expression to the watches.</note>
       </trans-unit>
       <trans-unit id="Inspect">
         <source>Inspect</source>
-        <target state="new">Inspect</target>
+        <target state="translated" state-qualifier="leveraged-mt">जाँचें</target>
         <note>The Variables list's menu: evaluates the row's expression on its own.</note>
       </trans-unit>
       <trans-unit id="RemoveWatch">
         <source>Remove Watch</source>
-        <target state="new">Remove Watch</target>
+        <target state="translated" state-qualifier="leveraged-mt">वॉच हटाएँ</target>
         <note>The Variables list's menu: removes a watch.</note>
       </trans-unit>
       <trans-unit id="ScopeNoValue">
         <source>A scope groups the frame's values and is no value of its own</source>
-        <target state="new">A scope groups the frame's values and is no value of its own</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्कोप फ़्रेम के मानों को समूह में रखता है और खुद कोई मान नहीं है</target>
         <note>The Variables list: why a scope's row cannot be set, watched or inspected.</note>
       </trans-unit>
       <trans-unit id="ResultNoVariable">
         <source>An evaluated result is no variable: its expression is the one evaluated</source>
-        <target state="new">An evaluated result is no variable: its expression is the one evaluated</target>
+        <target state="translated" state-qualifier="leveraged-mt">मूल्यांकन का परिणाम कोई वेरिएबल नहीं है: इसका एक्सप्रेशन वही है जिसका मूल्यांकन हुआ</target>
         <note>The Variables list: why an evaluation's result row cannot be set.</note>
       </trans-unit>
       <trans-unit id="ErrorRowNoValue">
         <source>This row says why a value could not be read and is no value of its own</source>
-        <target state="new">This row says why a value could not be read and is no value of its own</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह पंक्ति बताती है कि कोई मान क्यों नहीं पढ़ा जा सका और खुद कोई मान नहीं है</target>
         <note>The Variables list: why a row saying a read failed cannot be set, watched or inspected.</note>
       </trans-unit>
       <trans-unit id="GroupingRow">
         <source>The debugger adds this row to group the values under it, and no expression reaches it</source>
-        <target state="new">The debugger adds this row to group the values under it, and no expression reaches it</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर यह पंक्ति इसके नीचे के मानों को समूह में रखने के लिए जोड़ता है, और कोई एक्सप्रेशन इस तक नहीं पहुँचता</target>
         <note>The Variables list: why a grouping row (Raw View, Static members) cannot be set, watched or inspected.</note>
       </trans-unit>
       <trans-unit id="NoExpressionReaches">
         <source>No C# expression reaches this value from the frame</source>
-        <target state="new">No C# expression reaches this value from the frame</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़्रेम से कोई C# एक्सप्रेशन इस मान तक नहीं पहुँचता</target>
         <note>The Variables list: why a value cannot be set, watched or inspected.</note>
       </trans-unit>
       <trans-unit id="ValueIsCopy">
         <source>The debugger shows this value from a copy it made, so a value set here would leave the program's own unchanged</source>
-        <target state="new">The debugger shows this value from a copy it made, so a value set here would leave the program's own unchanged</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर यह मान अपनी बनाई कॉपी से दिखाता है, इसलिए यहाँ सेट किया मान प्रोग्राम के अपने मान को नहीं बदलेगा</target>
         <note>The Variables list: why a value shown from a copy cannot be set.</note>
       </trans-unit>
       <trans-unit id="NotStarted">
         <source>The debugger has not started</source>
-        <target state="new">The debugger has not started</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर शुरू नहीं हुआ है</target>
         <note>Why a step that passes breakpoints by, or Mark Object, is greyed before the debugger has started.</note>
       </trans-unit>
       <trans-unit id="GDScriptForcesNoStep">
         <source>Godot's GDScript debugger has no Just My Code to step past nor a way to pass breakpoints by</source>
-        <target state="new">Godot's GDScript debugger has no Just My Code to step past nor a way to pass breakpoints by</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot के GDScript डीबगर में न छोड़ने के लिए Just My Code है न ब्रेकपॉइंट छोड़ने का कोई तरीका</target>
         <note>Why Force Step Over, Force Step Into and Force Run to Cursor are greyed for a GDScript game.</note>
       </trans-unit>
       <trans-unit id="BrowserForcesNoStep">
         <source>The browser's .NET debugger steps as it does and stops at each breakpoint</source>
-        <target state="new">The browser's .NET debugger steps as it does and stops at each breakpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्राउज़र का .NET डीबगर अपने तरीके से स्टेप करता है और हर ब्रेकपॉइंट पर रुकता है</target>
         <note>Why the forced steps are greyed for a WebAssembly app's code in the browser.</note>
       </trans-unit>
       <trans-unit id="ForcesNoStep">
         <source>The debugger forces no step</source>
-        <target state="new">The debugger forces no step</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर कोई स्टेप फ़ोर्स नहीं करता</target>
         <note>Why the forced steps are greyed where the debugger has none.</note>
       </trans-unit>
       <trans-unit id="GDScriptMarksNoObject">
         <source>Godot's GDScript debugger marks no object</source>
-        <target state="new">Godot's GDScript debugger marks no object</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot का GDScript डीबगर कोई ऑब्जेक्ट मार्क नहीं करता</target>
         <note>Why Mark Object is greyed for a GDScript game.</note>
       </trans-unit>
       <trans-unit id="BrowserMarksNoObject">
         <source>The browser's .NET debugger names an object for one stop alone, so none is marked</source>
-        <target state="new">The browser's .NET debugger names an object for one stop alone, so none is marked</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्राउज़र का .NET डीबगर किसी ऑब्जेक्ट को केवल एक ठहराव के लिए नाम देता है, इसलिए कोई मार्क नहीं होता</target>
         <note>Why Mark Object is greyed for a WebAssembly app's code in the browser.</note>
       </trans-unit>
       <trans-unit id="MarksNoObject">
         <source>The debugger marks no object</source>
-        <target state="new">The debugger marks no object</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर कोई ऑब्जेक्ट मार्क नहीं करता</target>
         <note>Why Mark Object is greyed where the debugger has none.</note>
       </trans-unit>
       <trans-unit id="CommandLineNoted">
         <source>{line}  ({note})</source>
-        <target state="new">{line}  ({note})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{line}  ({note})</target>
         <note>A program's command line in Attach to Process with what to know of it (why no debugger can attach, a Release build, an emulated image).</note>
       </trans-unit>
       <trans-unit id="CommandLineNotedTip">
         <source>{line}
 {note}</source>
-        <target state="new">{line}
+        <target state="translated" state-qualifier="leveraged-mt">{line}
 {note}</target>
         <note>The tip of a program's command line in Attach to Process, with what to know of it below.</note>
       </trans-unit>
       <trans-unit id="RecordedMomentSaid">
         <source>{kind, select, call {Recorded moment {index}: {what} called, at {time} on {thread}. Its arguments are as they were then.} return {Recorded moment {index}: {what}, at {time} on {thread}. Its arguments are as they were at its call.} other {Recorded moment {index}: {what}, at {time} on {thread}. Its values are as they were then.}}</source>
-        <target state="new">{kind, select, call {Recorded moment {index}: {what} called, at {time} on {thread}. Its arguments are as they were then.} return {Recorded moment {index}: {what}, at {time} on {thread}. Its arguments are as they were at its call.} other {Recorded moment {index}: {what}, at {time} on {thread}. Its values are as they were then.}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, call {रिकॉर्ड किया पल {index}: {what} कॉल हुआ, {time} पर {thread} पर। इसके आर्ग्युमेंट तब जैसे थे वैसे हैं।} return {रिकॉर्ड किया पल {index}: {what}, {time} पर {thread} पर। इसके आर्ग्युमेंट इसकी कॉल के समय जैसे थे वैसे हैं।} other {रिकॉर्ड किया पल {index}: {what}, {time} पर {thread} पर। इसके मान तब जैसे थे वैसे हैं।}}</target>
         <note>What a recorded moment of step back debugging is, over its values: {index} its number, {what} the debugger's words for it (Add() returned 5), {kind} call, return or other, {time} when (14:02:11.532), {thread} its thread.</note>
       </trans-unit>
       <trans-unit id="SnapshotSaid">
         <source>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</source>
-        <target state="new">Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{point} का स्नैपशॉट {number}, {time} पर {thread} पर लिया गया। प्रोग्राम {paused} रुका रहा।</target>
         <note>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</note>
       </trans-unit>
       <trans-unit id="ThreadNumbered">
         <source>thread {id}</source>
-        <target state="new">thread {id}</target>
+        <target state="translated" state-qualifier="leveraged-mt">थ्रेड {id}</target>
         <note>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</note>
       </trans-unit>
       <trans-unit id="ThreadNamed">
         <source>{name} ({id})</source>
-        <target state="new">{name} ({id})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({id})</target>
         <note>A thread by its name and its id, in the Snapshots tab's rows.</note>
       </trans-unit>
       <trans-unit id="RecordingReadsOwnFrame">
         <source>A recording reads the values of each call's own frame alone</source>
-        <target state="new">A recording reads the values of each call's own frame alone</target>
+        <target state="translated" state-qualifier="leveraged-mt">रिकॉर्डिंग केवल हर कॉल के अपने फ़्रेम के मान पढ़ती है</target>
         <note>Why a recorded moment's frame below its top shows no values.</note>
       </trans-unit>
       <trans-unit id="SnapshotReadsUserCode">
         <source>A snapshot reads the values of the user's code alone</source>
-        <target state="new">A snapshot reads the values of the user's code alone</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट केवल यूज़र कोड के मान पढ़ता है</target>
         <note>Why a snapshot's frame of code not the user's shows no values.</note>
       </trans-unit>
       <trans-unit id="SnapshotReadsTopFrames">
         <source>A snapshot reads the values of its top frames of the user's code</source>
-        <target state="new">A snapshot reads the values of its top frames of the user's code</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट यूज़र कोड के अपने ऊपरी फ़्रेम के मान पढ़ता है</target>
         <note>Why a snapshot's frame below its top frames shows no values.</note>
       </trans-unit>
       <trans-unit id="SaidAndCut">
         <source>{said} {cut}.</source>
-        <target state="new">{said} {cut}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} {cut}।</target>
         <note>A snapshot's or a recorded moment's words with what the debugger left unread after them (Not read: values past its first 1,000).</note>
       </trans-unit>
       <trans-unit id="NotRead">
         <source>Not read</source>
-        <target state="new">Not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा</target>
         <note>The name of the row the Variables list shows in place of a snapshot frame's values, which it did not read.</note>
       </trans-unit>
       <trans-unit id="NoPageToDebug">
         <source>Its configuration opens no page (a launch profile's applicationUrl or launchUrl names it), so there is nothing to debug in the browser</source>
-        <target state="new">Its configuration opens no page (a launch profile's applicationUrl or launchUrl names it), so there is nothing to debug in the browser</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका कॉन्फ़िगरेशन कोई पेज नहीं खोलता (लॉन्च प्रोफ़ाइल का applicationUrl या launchUrl इसका नाम देता है), इसलिए ब्राउज़र में डीबग करने को कुछ नहीं है</target>
         <note>Why no browser debugs a Blazor app's WebAssembly code: its run configuration names no page.</note>
       </trans-unit>
       <trans-unit id="NoBrowserProxy">
         <source>{project}'s restore brought no .NET browser debug proxy ({file}, in {pack}): restore it, then debug again</source>
-        <target state="new">{project}'s restore brought no .NET browser debug proxy ({file}, in {pack}): restore it, then debug again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} के रीस्टोर में कोई .NET ब्राउज़र डीबग प्रॉक्सी नहीं आया ({pack} में {file}): इसे रीस्टोर करें, फिर से डीबग करें</target>
         <note>Why no browser debugs a Blazor app's WebAssembly code: its restore lacks .NET's debug proxy ({file}) of the package {pack}.</note>
       </trans-unit>
       <trans-unit id="DidYouMean">
         <source>{message} Did you mean {nearest}?</source>
-        <target state="new">{message} Did you mean {nearest}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{message} क्या आपका मतलब {nearest} था?</target>
         <note>A failed binding's message from its framework ({message}), with the nearest members its source's type has ({nearest}, one or another).</note>
       </trans-unit>
       <trans-unit id="BindingStopped">
         <source>{binding} to {path} (DataContext {context}): {why}</source>
-        <target state="new">{binding} to {path} (DataContext {context}): {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} से {binding} (DataContext {context}): {why}</target>
         <note>A binding failure the debugger stopped at: {binding} the control's property (TextBlock#Caption.Text), {path} its path, {context} its control's DataContext's type, {why} the framework's message.</note>
       </trans-unit>
       <trans-unit id="BindingStoppedAt">
         <source>{binding} to {path} at {point} (DataContext {context}): {why}</source>
-        <target state="new">{binding} to {path} at {point} (DataContext {context}): {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{point} पर {path} से {binding} (DataContext {context}): {why}</target>
         <note>A binding failure the debugger stopped at, {point} the part of its path that failed; as BindingStopped.</note>
       </trans-unit>
       <trans-unit id="BindingError">
         <source>Binding error: {error}</source>
-        <target state="new">Binding error: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">बाइंडिंग त्रुटि: {error}</target>
         <note>The editor's line under a binding error the debugger stopped at: {error} says what failed.</note>
       </trans-unit>
       <trans-unit id="BindingErrorAt">
         <source>Binding error at {where}: {error}</source>
-        <target state="new">Binding error at {where}: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} पर बाइंडिंग त्रुटि: {error}</target>
         <note>The editor's line under a binding error the debugger stopped at, {where} its place in the XAML (MainWindow.axaml:10).</note>
       </trans-unit>
       <trans-unit id="ReadNothing">
         <source>The debugger read nothing</source>
-        <target state="new">The debugger read nothing</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर ने कुछ नहीं पढ़ा</target>
         <note>A lazy row's value in the Variables list where the debugger read no value and said no reason.</note>
       </trans-unit>
       <trans-unit id="LaunchedWithoutHotReload">
         <source>This program was launched with Hot Reload when debugging off ({place})</source>
-        <target state="new">This program was launched with Hot Reload when debugging off ({place})</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह प्रोग्राम डीबगिंग के दौरान Hot Reload बंद रखकर लॉन्च किया गया ({place})</target>
         <note>Why Apply Hot Reload Changes takes no changes into a debugged program: Settings had Hot Reload while debugging off as it launched; {place} names that Settings page.</note>
       </trans-unit>
       <trans-unit id="ScriptsReloadAsSaved">
         <source>Godot reloads each GDScript file of {name} in the game as it is saved, with nothing else to apply</source>
-        <target state="new">Godot reloads each GDScript file of {name} in the game as it is saved, with nothing else to apply</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {name} की हर GDScript फ़ाइल को सहेजे जाते ही गेम में फिर से लोड करता है, और लागू करने को कुछ और नहीं है</target>
         <note>Why Apply Hot Reload Changes has nothing to do for a Godot game ({name}) whose GDScript reloads as each file is saved.</note>
       </trans-unit>
       <trans-unit id="BrowserReload">
         <source>Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: Run the app with Hot Reload to have its page take changes</source>
-        <target state="new">Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: Run the app with Hot Reload to have its page take changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Blazor ऐप के WebAssembly हिस्से का Hot Reload dotnet watch के ब्राउज़र रीफ़्रेश से आता है, ब्राउज़र के डीबगर से नहीं: इसके पेज में बदलाव लाने के लिए ऐप को Hot Reload के साथ चलाएँ</target>
         <note>Why Apply Hot Reload Changes cannot reach a Blazor app's code debugged in the browser.</note>
       </trans-unit>
       <trans-unit id="StillTakingHold">
         <source>The debugger is still taking hold of the program</source>
-        <target state="new">The debugger is still taking hold of the program</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर अभी प्रोग्राम को पकड़ रहा है</target>
         <note>Why Apply Hot Reload Changes or Detach cannot run yet: the debugger still starts or attaches.</note>
       </trans-unit>
       <trans-unit id="X86Debugger">
         <source>Passenger's 32-bit debugger</source>
-        <target state="new">Passenger's 32-bit debugger</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का 32-बिट डीबगर</target>
         <note>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</note>
       </trans-unit>
       <trans-unit id="BreakpointsNotJson">
         <source>It is not JSON: {why}</source>
-        <target state="new">It is not JSON: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह JSON नहीं है: {why}</target>
         <note>Why a file of breakpoints could not be imported, after "… could not be imported:"; {why} is the JSON reader's words.</note>
       </trans-unit>
       <trans-unit id="NoBreakpointsFile">
         <source>It is no file of breakpoints: it begins with no "{name}" number</source>
-        <target state="new">It is no file of breakpoints: it begins with no "{name}" number</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह ब्रेकपॉइंट की फ़ाइल नहीं है: यह किसी "{name}" संख्या से शुरू नहीं होती</target>
         <note>Why a file could not be imported as breakpoints; {name} is the member a file of breakpoints begins with (passengerBreakpoints), as written.</note>
       </trans-unit>
       <trans-unit id="LaterBreakpointsFormat">
         <source>It is of a later format ({format, number, integer}) than this Passenger reads ({read, number, integer})</source>
-        <target state="new">It is of a later format ({format, number, integer}) than this Passenger reads ({read, number, integer})</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह इस Passenger के पढ़े जाने वाले फ़ॉर्मेट ({read, number, integer}) से नए फ़ॉर्मेट ({format, number, integer}) में है</target>
         <note>Why a file of breakpoints could not be imported: a later Passenger wrote it.</note>
       </trans-unit>
       <trans-unit id="MethodBreakpointUnnamed">
         <source>A method breakpoint names no method</source>
-        <target state="new">A method breakpoint names no method</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक मेथड ब्रेकपॉइंट किसी मेथड का नाम नहीं देता</target>
         <note>Why a file of breakpoints could not be imported.</note>
       </trans-unit>
       <trans-unit id="ExceptionBreakpointUntyped">
         <source>An exception breakpoint names no type</source>
-        <target state="new">An exception breakpoint names no type</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक एक्सेप्शन ब्रेकपॉइंट किसी टाइप का नाम नहीं देता</target>
         <note>Why a file of breakpoints could not be imported.</note>
       </trans-unit>
       <trans-unit id="ExceptionBreakpointScenarios">
         <source>The exception breakpoint on {type}: {why}</source>
-        <target state="new">The exception breakpoint on {type}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} पर एक्सेप्शन ब्रेकपॉइंट: {why}</target>
         <note>Why a file of breakpoints could not be imported: an exception breakpoint's scenarios do not read; {why} names the one not known.</note>
       </trans-unit>
       <trans-unit id="SnapshotLimitOutOfRange">
         <source>A snapshot point takes from 1 to {most, number} snapshots, not {limit, number}</source>
-        <target state="new">A snapshot point takes from 1 to {most, number} snapshots, not {limit, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट पॉइंट 1 से {most, number} स्नैपशॉट लेता है, {limit, number} नहीं</target>
         <note>Why a file of breakpoints could not be imported: a snapshot point's limit out of range.</note>
       </trans-unit>
       <trans-unit id="BreakpointNamesNoFile">
         <source>{what, select, line {A line breakpoint names no file} method {The method breakpoint on {method} names no file} other {What a breakpoint waits for names no file}}</source>
-        <target state="new">{what, select, line {A line breakpoint names no file} method {The method breakpoint on {method} names no file} other {What a breakpoint waits for names no file}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, line {एक पंक्ति ब्रेकपॉइंट किसी फ़ाइल का नाम नहीं देता} method {{method} पर मेथड ब्रेकपॉइंट किसी फ़ाइल का नाम नहीं देता} other {ब्रेकपॉइंट जिसकी प्रतीक्षा करता है वह किसी फ़ाइल का नाम नहीं देता}}</target>
         <note>Why a file of breakpoints could not be imported; {what} is line for a line breakpoint, method for a method breakpoint ({method} its method), else what a breakpoint waits for.</note>
       </trans-unit>
       <trans-unit id="BreakpointHasNoLine">
         <source>{what, select, line {A line breakpoint in {file} has no line from 1} method {The method breakpoint on {method} in {file} has no line from 1} other {What a breakpoint waits for in {file} has no line from 1}}</source>
-        <target state="new">{what, select, line {A line breakpoint in {file} has no line from 1} method {The method breakpoint on {method} in {file} has no line from 1} other {What a breakpoint waits for in {file} has no line from 1}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, line {{file} में एक पंक्ति ब्रेकपॉइंट की 1 से शुरू होने वाली कोई पंक्ति नहीं है} method {{file} में {method} पर मेथड ब्रेकपॉइंट की 1 से शुरू होने वाली कोई पंक्ति नहीं है} other {{file} में ब्रेकपॉइंट जिसकी प्रतीक्षा करता है उसकी 1 से शुरू होने वाली कोई पंक्ति नहीं है}}</target>
         <note>Why a file of breakpoints could not be imported; {what} is line for a line breakpoint, method for a method breakpoint ({method} its method), else what a breakpoint waits for, {file} the file it names.</note>
       </trans-unit>
       <trans-unit id="BreakpointsFileUnread">
         <source>It could not be read</source>
-        <target state="new">It could not be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह पढ़ी नहीं जा सकी</target>
         <note>Why a file of breakpoints could not be imported: it is not a text file.</note>
       </trans-unit>
       <trans-unit id="BreakpointsNotImported">
         <source>{file} could not be imported: {why}</source>
-        <target state="new">{file} could not be imported: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} इम्पोर्ट नहीं हो सकी: {why}</target>
         <note>Import Breakpoints failed, and why; {file} is the file picked.</note>
       </trans-unit>
       <trans-unit id="NoBreakpointImported">
         <source>{file} held no breakpoint that is not set already</source>
-        <target state="new">{file} held no breakpoint that is not set already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में ऐसा कोई ब्रेकपॉइंट नहीं था जो पहले से सेट न हो</target>
         <note>Import Breakpoints added nothing.</note>
       </trans-unit>
       <trans-unit id="BreakpointsImported">
         <source>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</source>
-        <target state="new">Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} से {count, plural, one {# ब्रेकपॉइंट} other {# ब्रेकपॉइंट}} इम्पोर्ट हुए</target>
         <note>Import Breakpoints done.</note>
       </trans-unit>
       <trans-unit id="BreakpointsExported">
         <source>Breakpoints exported to {file}</source>
-        <target state="new">Breakpoints exported to {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट {file} में एक्सपोर्ट हुए</target>
         <note>Export Breakpoints done.</note>
       </trans-unit>
       <trans-unit id="BreakpointsNotExported">
         <source>The breakpoints could not be exported: {why}</source>
-        <target state="new">The breakpoints could not be exported: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट एक्सपोर्ट नहीं हो सके: {why}</target>
         <note>Export Breakpoints failed, and why.</note>
       </trans-unit>
       <trans-unit id="ExportBreakpointsCommand">
         <source>Export Breakpoints</source>
-        <target state="new">Export Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट एक्सपोर्ट करें</target>
         <note>The name Undo and Local History give Export Breakpoints' writing of a file.</note>
       </trans-unit>
       <trans-unit id="BreakpointsFileType">
         <source>Breakpoints</source>
-        <target state="new">Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रेकपॉइंट</target>
         <note>The kind of file Export and Import Breakpoints' panels offer (*.json).</note>
       </trans-unit>
       <trans-unit id="BrowserEndedUndebuggable">
         <source>{browser} ended as it started, with no remote debugging</source>
-        <target state="new">{browser} ended as it started, with no remote debugging</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} शुरू होते ही बंद हो गया, बिना रिमोट डीबगिंग के</target>
         <note>A browser started to debug a Blazor app's WebAssembly code that ended at once; {browser} is its name (Google Chrome).</note>
       </trans-unit>
       <trans-unit id="ProxyMalformed">
         <source>{variable} takes a proxy's host and port (127.0.0.1:9), not ''{given}''</source>
-        <target state="new">{variable} takes a proxy's host and port (127.0.0.1:9), not ''{given}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} प्रॉक्सी का होस्ट और पोर्ट लेता है (127.0.0.1:9), “{given}” नहीं</target>
         <note>A malformed value of the environment variable naming a browser's proxy (a test run's); {variable} is its name, {given} the value.</note>
       </trans-unit>
       <trans-unit id="BrowserNotStarted">
         <source>Could not start {browser} ({program}): {why}</source>
-        <target state="new">Could not start {browser} ({program}): {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} ({program}) शुरू नहीं हो सका: {why}</target>
         <note>A browser to debug a Blazor app's WebAssembly code that the system could not start, and the system's words.</note>
       </trans-unit>
       <trans-unit id="BrowserEndedSaying">
         <source>{browser} ({program}) ended as it started with {how}, saying: {said}</source>
-        <target state="new">{browser} ({program}) ended as it started with {how}, saying: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} ({program}) शुरू होते ही {how} के साथ बंद हो गया, यह कहते हुए: {said}</target>
         <note>A browser to debug in that ended at once; {how} is how it ended (exit code 1), {said} its last lines.</note>
       </trans-unit>
       <trans-unit id="BrowserEndedSilent">
         <source>{browser} ({program}) ended as it started with {how}, saying nothing</source>
-        <target state="new">{browser} ({program}) ended as it started with {how}, saying nothing</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} ({program}) शुरू होते ही {how} के साथ बंद हो गया, कुछ कहे बिना</target>
         <note>A browser to debug in that ended at once, writing nothing; {how} is how it ended (exit code 1).</note>
       </trans-unit>
       <trans-unit id="BrowserEndedUncoded">
         <source>{browser} ({program}) ended as it started, saying: {said}</source>
-        <target state="new">{browser} ({program}) ended as it started, saying: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} ({program}) शुरू होते ही बंद हो गया, यह कहते हुए: {said}</target>
         <note>A browser to debug in that ended at once, its exit code unread; {said} its last lines.</note>
       </trans-unit>
       <trans-unit id="BrowserDebuggingSlow">
         <source>{browser} did not start its remote debugging within {while}</source>
-        <target state="new">{browser} did not start its remote debugging within {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} ने {while} में अपनी रिमोट डीबगिंग शुरू नहीं की</target>
         <note>A browser to debug in that did not open its remote debugging in time; {while} is how long it was waited for.</note>
       </trans-unit>
       <trans-unit id="BrowserProxyEnded">
         <source>.NET's browser debug proxy ({assembly}) ended before it listened: the IDE's log has what it said</source>
-        <target state="new">.NET's browser debug proxy ({assembly}) ended before it listened: the IDE's log has what it said</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET का ब्राउज़र डीबग प्रॉक्सी ({assembly}) सुनने से पहले बंद हो गया: इसने जो कहा वह IDE के लॉग में है</target>
         <note>.NET's browser debug proxy ended as it started; {assembly} is its file.</note>
       </trans-unit>
       <trans-unit id="BrowserProxySlow">
         <source>.NET's browser debug proxy did not listen within {while}</source>
-        <target state="new">.NET's browser debug proxy did not listen within {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET का ब्राउज़र डीबग प्रॉक्सी {while} में नहीं सुना</target>
         <note>.NET's browser debug proxy did not listen in time.</note>
       </trans-unit>
       <trans-unit id="BrowserNoPage">
         <source>The browser has no page to debug</source>
-        <target state="new">The browser has no page to debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्राउज़र में डीबग करने के लिए कोई पेज नहीं है</target>
         <note>A browser started to debug in that lists no page.</note>
       </trans-unit>
       <trans-unit id="SessionNotStarted">
         <source>The debugging session did not start</source>
-        <target state="new">The debugging session did not start</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगिंग सेशन शुरू नहीं हुआ</target>
         <note>An attach or launch in a tab of its own whose session never began.</note>
       </trans-unit>
       <trans-unit id="AttachedAnother">
         <source>The debugger attached to a different process</source>
-        <target state="new">The debugger attached to a different process</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर किसी दूसरे प्रोसेस से अटैच हुआ</target>
         <note>An attach whose session's process is not the one asked for.</note>
       </trans-unit>
       <trans-unit id="SessionEndedDuringLaunch">
         <source>The workspace or debugging session ended during launch</source>
-        <target state="new">The workspace or debugging session ended during launch</target>
+        <target state="translated" state-qualifier="leveraged-mt">लॉन्च के दौरान वर्कस्पेस या डीबगिंग सेशन ख़त्म हो गया</target>
         <note>A launch in a tab of its own whose folder or session ended first.</note>
       </trans-unit>
       <trans-unit id="HotReloadAttachEnded">
         <source>The workspace ended during Hot Reload attach</source>
-        <target state="new">The workspace ended during Hot Reload attach</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload अटैच के दौरान वर्कस्पेस ख़त्म हो गया</target>
         <note>Why a quiet attach for Hot Reload stopped: the folder ended first.</note>
       </trans-unit>
       <trans-unit id="AdapterMissing">
         <source>The debug adapter is not beside the app</source>
-        <target state="new">The debug adapter is not beside the app</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग एडैप्टर ऐप के बगल में नहीं है</target>
         <note>Passenger's own debug adapter is missing from its install.</note>
       </trans-unit>
       <trans-unit id="AdapterEnded">
         <source>The debug adapter has ended</source>
-        <target state="new">The debug adapter has ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग एडैप्टर बंद हो चुका है</target>
         <note>A message to the debug adapter after it ended.</note>
       </trans-unit>
       <trans-unit id="GdscriptHasNoModules">
         <source>Godot's GDScript debugger loads scripts, not .NET modules: a C# game's own session lists its modules</source>
-        <target state="new">Godot's GDScript debugger loads scripts, not .NET modules: a C# game's own session lists its modules</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot का GDScript डीबगर स्क्रिप्ट लोड करता है, .NET मॉड्यूल नहीं: C# गेम का अपना सेशन इसके मॉड्यूल दिखाता है</target>
         <note>Why the Modules window and an agent's debug_state list no modules of a GDScript session.</note>
       </trans-unit>
       <trans-unit id="BrowserHasNoModules">
         <source>The browser's .NET debugger tells of no modules</source>
-        <target state="new">The browser's .NET debugger tells of no modules</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्राउज़र का .NET डीबगर किसी मॉड्यूल के बारे में नहीं बताता</target>
         <note>Why the Modules window and an agent's debug_state list no modules of a WebAssembly session.</note>
       </trans-unit>
       <trans-unit id="ValuesMayHaveMoved">
         <source>Every thread ran while {expression} was evaluated, so the values read before it may have moved</source>
-        <target state="new">Every thread ran while {expression} was evaluated, so the values read before it may have moved</target>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} के मूल्यांकन के दौरान हर थ्रेड चला, इसलिए इससे पहले पढ़े गए मान बदल गए हो सकते हैं</target>
         <note>Over the Debug window's values after an evaluation that ran every thread; {expression} is what was evaluated.</note>
       </trans-unit>
       <trans-unit id="ValuesMayHaveMovedImplicitOff">
         <source>Every thread ran while {expression} was evaluated, so the values read before it may have moved, and implicit evaluation stays off until the program runs on</source>
-        <target state="new">Every thread ran while {expression} was evaluated, so the values read before it may have moved, and implicit evaluation stays off until the program runs on</target>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} के मूल्यांकन के दौरान हर थ्रेड चला, इसलिए इससे पहले पढ़े गए मान बदल गए हो सकते हैं, और प्रोग्राम के आगे चलने तक इम्प्लिसिट मूल्यांकन बंद रहता है</target>
         <note>Over the Debug window's values after an evaluation that ran every thread, which turned implicit evaluation off; {expression} is what was evaluated.</note>
       </trans-unit>
       <trans-unit id="HotReloadTitle">
         <source>Hot Reload</source>
-        <target state="new">Hot Reload</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload</target>
         <note>The title of the question asked when Hot Reload cannot apply an edit to the running program.</note>
       </trans-unit>
       <trans-unit id="RestartAppAsked">
         <source>Do you want to restart your app?</source>
-        <target state="new">Do you want to restart your app?</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्या आप अपना ऐप पुनरारंभ करना चाहते हैं?</target>
         <note>Hot Reload's question when it cannot apply an edit, as dotnet watch asks it.</note>
       </trans-unit>
       <trans-unit id="RestartAskedAfter">
         <source>{why}
 
 {question}</source>
-        <target state="new">{why}
+        <target state="translated" state-qualifier="leveraged-mt">{why}
 
 {question}</target>
         <note>Hot Reload's question: why the edit cannot be applied, then the question.</note>
       </trans-unit>
       <trans-unit id="RestartNever">
         <source>Never</source>
-        <target state="new">Never</target>
+        <target state="translated" state-qualifier="leveraged-mt">कभी नहीं</target>
         <note>Hot Reload's answer: never restart this session for an edit.</note>
       </trans-unit>
       <trans-unit id="RestartAlways">
         <source>Always</source>
-        <target state="new">Always</target>
+        <target state="translated" state-qualifier="leveraged-mt">हमेशा</target>
         <note>Hot Reload's answer: restart for such an edit from now on, without asking.</note>
       </trans-unit>
       <trans-unit id="RestartNo">
         <source>No</source>
-        <target state="new">No</target>
+        <target state="translated" state-qualifier="leveraged-mt">नहीं</target>
         <note>Hot Reload's answer: do not restart now.</note>
       </trans-unit>
       <trans-unit id="RestartYes">
         <source>Yes</source>
-        <target state="new">Yes</target>
+        <target state="translated" state-qualifier="leveraged-mt">हाँ</target>
         <note>Hot Reload's answer: restart now.</note>
       </trans-unit>
       <trans-unit id="RestartingToApplyLine">
         <source>Hot Reload: Restarting application to apply changes…</source>
-        <target state="new">Hot Reload: Restarting application to apply changes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: बदलाव लागू करने के लिए ऐप्लिकेशन पुनरारंभ हो रहा है…</target>
         <note>The debugged program's console as it restarts for edits Hot Reload could not apply.</note>
       </trans-unit>
       <trans-unit id="EditAt">
         <source>{edit} ({place})</source>
-        <target state="new">{edit} ({place})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{edit} ({place})</target>
         <note>An edit Hot Reload could not take, as the status bar names it: Roslyn's words (or Passenger's) and its file and line.</note>
       </trans-unit>
       <trans-unit id="ExceptionBreakpointInactive">
         <source>Exception breakpoint is currently inactive because all ''{options}'' options are disabled</source>
-        <target state="new">Exception breakpoint is currently inactive because all ''{options}'' options are disabled</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेप्शन ब्रेकपॉइंट अभी निष्क्रिय है क्योंकि सभी “{options}” विकल्प बंद हैं</target>
         <note>Under an exception breakpoint's Suspend If, where no box of a row is checked, so it never stops: the row's heading (Exception thrown in, Exception handler).</note>
       </trans-unit>
       <trans-unit id="NoThreadPaused">
         <source>No thread is paused</source>
-        <target state="new">No thread is paused</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई थ्रेड रुका नहीं है</target>
         <note>Why Set Next Statement did nothing: no thread of the program is paused.</note>
       </trans-unit>
       <trans-unit id="LineNotInPausedMethod">
         <source>Line {line} is not in the method the program is paused in</source>
-        <target state="new">Line {line} is not in the method the program is paused in</target>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्ति {line} उस मेथड में नहीं है जिसमें प्रोग्राम रुका है</target>
         <note>Why Set Next Statement did nothing: the caret's line, {line} (counted from 1), is outside the paused method.</note>
       </trans-unit>
       <trans-unit id="XamlUnplaced">
         <source>{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</source>
-        <target state="new">{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} का बिल्ड अपने XAML में किसी एलिमेंट की जगह दर्ज नहीं करता (XamlDebuggingInformation बंद है, जैसे Release बिल्ड में), इसलिए WPF कोई नहीं बताता और कोई XAML ब्रेकपॉइंट नहीं रुक सकता: Debug बिल्ड डीबग करें</target>
         <note>Why a WPF program's XAML breakpoints cannot stop, on each of them: its build, {project}'s, records no element's place in its XAML.</note>
       </trans-unit>
       <trans-unit id="AttachedConsole">
         <source>Console output is not available when the debugger is attached to a running process</source>
-        <target state="new">Console output is not available when the debugger is attached to a running process</target>
+        <target state="translated" state-qualifier="leveraged-mt">जब डीबगर किसी चल रहे प्रोसेस से अटैच हो, तब कंसोल आउटपुट उपलब्ध नहीं होता</target>
         <note>The Debug console of a program the debugger attached to, whose output goes where it always went.</note>
       </trans-unit>
       <trans-unit id="HandlersUnreached">
         <source>Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</source>
-        <target state="new">Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Passenger का हुक किसी कंटेनर या दूसरी मशीन के प्रोग्राम तक नहीं पहुँच सकता, इसलिए इसके update handler कॉल नहीं होते: Blazor कंपोनेंट बदलाव केवल अपने अगले रेंडर पर दिखाता है</target>
         <note>A Debug or Run console's line, once, where Hot Reload updated a program Passenger's hook cannot reach.</note>
       </trans-unit>
       <trans-unit id="ResourceNeedsRestartLine">
         <source>Hot Reload: This resource needs restart; restart it through its owner</source>
-        <target state="new">Hot Reload: This resource needs restart; restart it through its owner</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: इस संसाधन को पुनरारंभ चाहिए; इसे इसके मालिक के ज़रिए पुनरारंभ करें</target>
         <note>A Debug console's line where an edit needs an AppHost resource restarted, which its AppHost does.</note>
       </trans-unit>
       <trans-unit id="AttachedThroughStarter">
         <source>{program} runs as {by} starts it, whose output is shown here</source>
-        <target state="new">{program} runs as {by} starts it, whose output is shown here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} वैसे चलता है जैसे {by} इसे शुरू करता है, जिसका आउटपुट यहाँ दिखता है</target>
         <note>The Debug console of a program another program started and the debugger attached to: {by} names the starter.</note>
       </trans-unit>
       <trans-unit id="InputThroughStarter">
         <source>from {by}, which started it</source>
-        <target state="new">from {by}, which started it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{by} से, जिसने इसे शुरू किया</target>
         <note>Where a program attached to through its starter reads its standard input, said after a sentence that names the program.</note>
       </trans-unit>
       <trans-unit id="ThisMac">
         <source>this Mac</source>
-        <target state="new">this Mac</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह Mac</target>
         <note>Where a Mac Catalyst app runs, said in a sentence that names it.</note>
       </trans-unit>
       <trans-unit id="ItsDevice">
         <source>its device</source>
-        <target state="new">its device</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका डिवाइस</target>
         <note>Where an app runs that the debugger reached through its relay, where the device has no name.</note>
       </trans-unit>
       <trans-unit id="AttachedOnDevice">
         <source>{program} runs on {where}; what it logs there is shown here</source>
-        <target state="new">{program} runs on {where}; what it logs there is shown here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} {where} पर चलता है; वहाँ यह जो लॉग करता है वह यहाँ दिखता है</target>
         <note>The Debug console of an app on a device the debugger reached through its relay: {where} is the device's name, this Mac or its device.</note>
       </trans-unit>
       <trans-unit id="InputOnDevice">
         <source>on {where}</source>
-        <target state="new">on {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} पर</target>
         <note>Where an app on a device reads its standard input: {where} is the device's name, this Mac or its device.</note>
       </trans-unit>
       <trans-unit id="ScriptsDebuggedHere">
         <source>{name}'s GDScript is debugged here; what the game writes is in {name}'s tab</source>
-        <target state="new">{name}'s GDScript is debugged here; what the game writes is in {name}'s tab</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} का GDScript यहाँ डीबग होता है; गेम जो लिखता है वह {name} के टैब में है</target>
         <note>The Debug console of a Godot game's GDScript session: the game's output is in its other tab.</note>
       </trans-unit>
       <trans-unit id="ComponentsDebuggedHere">
         <source>{name}'s components in the browser are debugged here, in {browser}; what the server writes is in {name}'s tab</source>
-        <target state="new">{name}'s components in the browser are debugged here, in {browser}; what the server writes is in {name}'s tab</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्राउज़र में {name} के कंपोनेंट यहाँ {browser} में डीबग होते हैं; सर्वर जो लिखता है वह {name} के टैब में है</target>
         <note>The Debug console of a Blazor app's session in the browser: {browser} names the browser; the server's output is in the app's other tab.</note>
       </trans-unit>
       <trans-unit id="InputInContainer">
         <source>in its container, {container}</source>
-        <target state="new">in its container, {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">अपने कंटेनर, {container}, में</target>
         <note>Where a program in a container the debugger attached to reads its standard input.</note>
       </trans-unit>
       <trans-unit id="InputFromWhatStarted">
         <source>from what started it</source>
-        <target state="new">from what started it</target>
+        <target state="translated" state-qualifier="leveraged-mt">उससे, जिसने इसे शुरू किया</target>
         <note>Where a program the debugger attached to reads its standard input.</note>
       </trans-unit>
       <trans-unit id="BrowserUnkeptOldRuntime">
         <source>Hot Reload: the browser is not kept up: {program} runs on {framework}, older than the SDK's browser refresh (.NET 6)</source>
-        <target state="new">Hot Reload: the browser is not kept up: {program} runs on {framework}, older than the SDK's browser refresh (.NET 6)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: ब्राउज़र अपडेट नहीं रखा जाता: {program} {framework} पर चलता है, जो SDK के ब्राउज़र रीफ़्रेश (.NET 6) से पुराना है</target>
         <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {framework} is its target framework (net5.0).</note>
       </trans-unit>
       <trans-unit id="BrowserUnkeptNoRefresh">
         <source>Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has no browser refresh</source>
-        <target state="new">Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has no browser refresh</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: ब्राउज़र अपडेट नहीं रखा जाता: {program} जिस SDK {sdk} से बिल्ड होता है उसमें ब्राउज़र रीफ़्रेश नहीं है</target>
         <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {sdk} names the SDK's folder (10.0.100).</note>
       </trans-unit>
       <trans-unit id="BrowserUnkeptOtherRefresh">
         <source>Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has a browser refresh Passenger does not speak</source>
-        <target state="new">Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has a browser refresh Passenger does not speak</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: ब्राउज़र अपडेट नहीं रखा जाता: {program} जिस SDK {sdk} से बिल्ड होता है उसका ब्राउज़र रीफ़्रेश Passenger नहीं समझता</target>
         <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {sdk} names the SDK's folder (10.0.100).</note>
       </trans-unit>
       <trans-unit id="BrowserUnkeptNoTools">
         <source>Hot Reload: the browser is not kept up: {program}'s build made no browser tools for its pages, which the SDK makes in a build whose EnableHotReloadInRuntimeConfigDevFile is true, as a Debug build's is unless the project sets it to false</source>
-        <target state="new">Hot Reload: the browser is not kept up: {program}'s build made no browser tools for its pages, which the SDK makes in a build whose EnableHotReloadInRuntimeConfigDevFile is true, as a Debug build's is unless the project sets it to false</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: ब्राउज़र अपडेट नहीं रखा जाता: {program} के बिल्ड ने इसके पेज के लिए कोई ब्राउज़र टूल नहीं बनाए, जिन्हें SDK उस बिल्ड में बनाता है जिसका EnableHotReloadInRuntimeConfigDevFile true हो, जैसा Debug बिल्ड का होता है जब तक प्रोजेक्ट इसे false न करे</target>
         <note>A Debug console's line where a web app's pages cannot be kept up with its edits. EnableHotReloadInRuntimeConfigDevFile is an MSBuild property's name.</note>
       </trans-unit>
       <trans-unit id="BrowserUnkeptKeyGone">
         <source>Hot Reload: the browser is not kept up: the key {program}'s build made for its browser tools is gone ({key}): build {program} again</source>
-        <target state="new">Hot Reload: the browser is not kept up: the key {program}'s build made for its browser tools is gone ({key}): build {program} again</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: ब्राउज़र अपडेट नहीं रखा जाता: {program} के बिल्ड ने अपने ब्राउज़र टूल के लिए जो कुंजी बनाई वह नहीं है ({key}): {program} फिर से बिल्ड करें</target>
         <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {key} is the key file's path.</note>
       </trans-unit>
       <trans-unit id="ScopedCssNotTaken">
         <source>Hot Reload: {library}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it</source>
-        <target state="new">Hot Reload: {library}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {library} का scoped CSS {app} के पेज में नहीं है, क्योंकि {app} के बिल्ड ने इसका कुछ नहीं लिया: इसे पाने के लिए {app} फिर से बिल्ड करें</target>
         <note>A Debug console's line where an edited component's styles cannot reach the app's pages: {library} names the project whose styles changed.</note>
       </trans-unit>
       <trans-unit id="ScopedCssUnbundled">
         <source>Hot Reload: {library}'s scoped CSS could not be bundled again: {why}</source>
-        <target state="new">Hot Reload: {library}'s scoped CSS could not be bundled again: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {library} का scoped CSS फिर से बंडल नहीं हो सका: {why}</target>
         <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
       </trans-unit>
       <trans-unit id="StaticFileNoPage">
         <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
-        <target state="new">Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {url} बदला, और {kind, select, css {इसे लागू करने} other {रीलोड करने}} के लिए कोई पेज खुला नहीं</target>
         <note>A Debug console's line where a web app's static file changed and no page was open: {kind} is css for a stylesheet.</note>
       </trans-unit>
       <trans-unit id="StaticCssApplied">
         <source>Hot Reload: {url} applied in {pages, plural, one {# page} other {# pages}}</source>
-        <target state="new">Hot Reload: {url} applied in {pages, plural, one {# page} other {# pages}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {url} {pages, plural, one {# पेज} other {# पेज}} में लागू हुआ</target>
         <note>A Debug console's line where an edited stylesheet was applied in the open pages.</note>
       </trans-unit>
       <trans-unit id="StaticFileReloaded">
         <source>Hot Reload: {url} changed: {pages, plural, one {# page} other {# pages}} reloaded</source>
-        <target state="new">Hot Reload: {url} changed: {pages, plural, one {# page} other {# pages}} reloaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: {url} बदला: {pages, plural, one {# पेज} other {# पेज}} रीलोड हुए</target>
         <note>A Debug console's line where a web app's static file changed and its open pages reloaded.</note>
       </trans-unit>
       <trans-unit id="RunsInTerminalWindow">
         <source>{name} runs in the Terminal window, which it reads from and writes to</source>
-        <target state="new">{name} runs in the Terminal window, which it reads from and writes to</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} टर्मिनल विंडो में चलता है, जिससे यह पढ़ता और जिसमें लिखता है</target>
         <note>The Debug console of a program debugged in the Terminal window, where its input and output are.</note>
       </trans-unit>
       <trans-unit id="RowSnapshot">
         <source>snapshot</source>
-        <target state="new">snapshot</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्नैपशॉट</target>
         <note>The Breakpoints window's row: a snapshot point, which reads the stack and locals at each hit.</note>
       </trans-unit>
       <trans-unit id="RowLogs">
         <source>logs {message}</source>
-        <target state="new">logs {message}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{message} लॉग करता है</target>
         <note>The Breakpoints window's row: a tracepoint and the message it logs.</note>
       </trans-unit>
       <trans-unit id="RowGoesOn">
         <source>does not stop</source>
-        <target state="new">does not stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">नहीं रुकता</target>
         <note>The Breakpoints window's row: a breakpoint whose hits let the program go on.</note>
       </trans-unit>
       <trans-unit id="RowWhen">
         <source>when {condition}</source>
-        <target state="new">when {condition}</target>
+        <target state="translated" state-qualifier="leveraged-mt">जब {condition}</target>
         <note>The Breakpoints window's row: a breakpoint's condition, a C# expression.</note>
       </trans-unit>
       <trans-unit id="RowHits">
         <source>hits {hits}</source>
-        <target state="new">hits {hits}</target>
+        <target state="translated" state-qualifier="leveraged-mt">हिट {hits}</target>
         <note>The Breakpoints window's row: a breakpoint's hit count, as written (==3, &gt;=2, %2).</note>
       </trans-unit>
       <trans-unit id="RowAfter">
         <source>after {location}</source>
-        <target state="new">after {location}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{location} के बाद</target>
         <note>The Breakpoints window's row: the breakpoint (file:line or method) whose hit this one waits for.</note>
       </trans-unit>
       <trans-unit id="RowOnce">
         <source>once</source>
-        <target state="new">once</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक बार</target>
         <note>The Breakpoints window's row: a temporary breakpoint, removed once hit.</note>
       </trans-unit>
       <trans-unit id="LineGroup">
         <source>.NET Line Breakpoints</source>
-        <target state="new">.NET Line Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET पंक्ति ब्रेकपॉइंट</target>
         <note>The Breakpoints window's heading over .NET line breakpoints.</note>
       </trans-unit>
       <trans-unit id="ScriptLineGroup">
         <source>GDScript Line Breakpoints</source>
-        <target state="new">GDScript Line Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript पंक्ति ब्रेकपॉइंट</target>
         <note>The Breakpoints window's heading over GDScript line breakpoints.</note>
       </trans-unit>
       <trans-unit id="MethodGroup">
         <source>.NET Method Breakpoints</source>
-        <target state="new">.NET Method Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET मेथड ब्रेकपॉइंट</target>
         <note>The Breakpoints window's heading over method breakpoints.</note>
       </trans-unit>
       <trans-unit id="DataGroup">
         <source>Data Breakpoints</source>
-        <target state="new">Data Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">डेटा ब्रेकपॉइंट</target>
         <note>The Breakpoints window's heading over data breakpoints.</note>
       </trans-unit>
       <trans-unit id="PropertyGroup">
         <source>Avalonia Property Breakpoints</source>
-        <target state="new">Avalonia Property Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia प्रॉपर्टी ब्रेकपॉइंट</target>
         <note>The Breakpoints window's heading over Avalonia property breakpoints.</note>
       </trans-unit>
       <trans-unit id="ExceptionGroup">
         <source>CLR Exception Breakpoints</source>
-        <target state="new">CLR Exception Breakpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">CLR एक्सेप्शन ब्रेकपॉइंट</target>
         <note>The Breakpoints window's heading over exception breakpoints.</note>
       </trans-unit>
       <trans-unit id="BindingErrorGroup">
         <source>XAML Binding Errors</source>
-        <target state="new">XAML Binding Errors</target>
+        <target state="translated" state-qualifier="leveraged-mt">XAML बाइंडिंग त्रुटियाँ</target>
         <note>The Breakpoints window's heading over the breakpoint at XAML binding errors.</note>
       </trans-unit>
       <trans-unit id="ScriptErrorGroup">
         <source>GDScript Errors</source>
-        <target state="new">GDScript Errors</target>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript त्रुटियाँ</target>
         <note>The Breakpoints window's heading over the breakpoint at GDScript errors.</note>
       </trans-unit>
       <trans-unit id="RanSinceStart">
         <source>{time} since debugging began</source>
-        <target state="new">{time} since debugging began</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगिंग शुरू होने से {time}</target>
         <note>The chip after a stop's line: how long the program ran from its start to its first stop.</note>
       </trans-unit>
       <trans-unit id="RanSinceStop">
         <source>{time} since the last stop</source>
-        <target state="new">{time} since the last stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले ठहराव से {time}</target>
         <note>The chip after a stop's line: how long the program ran from the stop before to this one.</note>
       </trans-unit>
       <trans-unit id="UpdateHandlerFailed">
         <source>Hot Reload: the program's update handler {failure}</source>
-        <target state="new">Hot Reload: the program's update handler {failure}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: प्रोग्राम का update handler {failure}</target>
         <note>A Hot Reload program's console: an update handler of the program failed, {failure} the hook's own words of which handler and how (in English, as the program writes them).</note>
       </trans-unit>
       <trans-unit id="OutputUnfollowed">
         <source>Its output could not be followed: {why}</source>
-        <target state="new">Its output could not be followed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका आउटपुट फ़ॉलो नहीं हो सका: {why}</target>
         <note>A debugged program's console: its output, followed from outside (a container's log), could not be, and why.</note>
       </trans-unit>
       <trans-unit id="PlaceStopped">
         <source>{place} stopped</source>
-        <target state="new">{place} stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} रुक गया</target>
         <note>Why a debugging session ended: the place its debugger ran in (a container, by name) stopped.</note>
       </trans-unit>
       <trans-unit id="PlaceStoppedWithProgram">
         <source>{place} stopped, and {program} with it</source>
-        <target state="new">{place} stopped, and {program} with it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} रुक गया, और उसके साथ {program} भी</target>
         <note>A debugged program's console: the place its debugger ran in (a container, by name) stopped, taking the program with it.</note>
       </trans-unit>
       <trans-unit id="DebuggerStoppedUnexpectedly">
         <source>Passenger's debugger stopped unexpectedly with {code}</source>
-        <target state="new">Passenger's debugger stopped unexpectedly with {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का डीबगर {code} के साथ अचानक रुक गया</target>
         <note>A debugged program's console: Passenger's debugger crashed, {code} its exit code as the system writes it.</note>
       </trans-unit>
       <trans-unit id="DebuggerStoppedAfterEnd">
         <source>Passenger's debugger stopped with {code} after the program ended</source>
-        <target state="new">Passenger's debugger stopped with {code} after the program ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोग्राम बंद होने के बाद Passenger का डीबगर {code} के साथ रुक गया</target>
         <note>A debugged program's console: Passenger's debugger crashed after the program had ended, {code} its exit code as the system writes it.</note>
       </trans-unit>
       <trans-unit id="EndedLeftInTerminal">
         <source>{program} (process {id}) was left running in the terminal by the debugger, and is ended with it</source>
-        <target state="new">{program} (process {id}) was left running in the terminal by the debugger, and is ended with it</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर ने {program} (प्रोसेस {id}) को टर्मिनल में चलता छोड़ दिया, और यह उसके साथ बंद होता है</target>
         <note>A debugged program's console: the debugger went and left the program it ran in a terminal running, which Passenger ends; {id} its process id.</note>
       </trans-unit>
       <trans-unit id="EndedLeftRunning">
         <source>{program} (process {id}) was left running by the debugger, and is ended with it</source>
-        <target state="new">{program} (process {id}) was left running by the debugger, and is ended with it</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर ने {program} (प्रोसेस {id}) को चलता छोड़ दिया, और यह उसके साथ बंद होता है</target>
         <note>A debugged program's console: the debugger went and left the program it launched running, which Passenger ends; {id} its process id.</note>
       </trans-unit>
       <trans-unit id="WaitsEnded">
         <source>{freed} {count, plural, one {waits for no other breakpoint now and stops as a plain breakpoint: {gone}, which it waited for, was removed} other {wait for no other breakpoint now and stop as plain breakpoints: {gone}, which they waited for, was removed}}</source>
-        <target state="new">{freed} {count, plural, one {waits for no other breakpoint now and stops as a plain breakpoint: {gone}, which it waited for, was removed} other {wait for no other breakpoint now and stop as plain breakpoints: {gone}, which they waited for, was removed}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{freed} {count, plural, one {अब किसी दूसरे ब्रेकपॉइंट की प्रतीक्षा नहीं करता और सामान्य ब्रेकपॉइंट की तरह रुकता है: {gone}, जिसकी यह प्रतीक्षा करता था, हटा दिया गया} other {अब किसी दूसरे ब्रेकपॉइंट की प्रतीक्षा नहीं करते और सामान्य ब्रेकपॉइंट की तरह रुकते हैं: {gone}, जिसकी ये प्रतीक्षा करते थे, हटा दिया गया}}</target>
         <note>What the window says once a breakpoint others waited for is removed: {freed} those that waited for it, listed (Program.cs:6), {count} how many, {gone} the one removed (Program.cs:5).</note>
       </trans-unit>
       <trans-unit id="DataLocationTyped">
         <source>{member} on {owner} ({type})</source>
-        <target state="new">{member} on {owner} ({type})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{owner} पर {member} ({type})</target>
         <note>A data breakpoint's name: {member} the member watched, {owner} the object it is of as Variables names it, {type} its type, all as written (count on counter (Counter)).</note>
       </trans-unit>
       <trans-unit id="DataLocation">
         <source>{member} on {owner}</source>
-        <target state="new">{member} on {owner}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{owner} पर {member}</target>
         <note>A data breakpoint's name where the object's type is unknown: {member} the member watched, {owner} the object it is of, as written (count on counter).</note>
       </trans-unit>
       <trans-unit id="ProcessNamed">
         <source>process {id}</source>
-        <target state="new">process {id}</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोसेस {id}</target>
         <note>A program the debugger attached to, as its session names it where it knows no path: {id} its process id.</note>
       </trans-unit>
       <trans-unit id="ProcessIn">
         <source>process {id} in {place}</source>
-        <target state="new">process {id} in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} में प्रोसेस {id}</target>
         <note>A program the debugger attached to in a container, as its session names it: {id} its process id, {place} where it runs (a container, by name).</note>
       </trans-unit>
     </body>
