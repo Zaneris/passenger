@@ -130,7 +130,7 @@ public partial class MainWindow
         view.DiffRequested += (_, path) => IdeErrors.Observe(ShowChosenDiffAsync(path));
         view.ChoiceMoved += (_, path) => FollowCommitChoice(path);
         view.RollbackRequested += (_, changes) => IdeErrors.Observe(RollbackAsync(changes));
-        view.RollbackRefused += (_, why) => status.Text = why;
+        view.RollbackRefused += (_, why) => status.Text = why.Shown;
         view.DeleteRequested += (_, path) => IdeErrors.Observe(DeleteAsync(path));
         view.IgnoreRequested += (_, path) => IdeErrors.Observe(IgnoreAsync(path));
         view.ResolveRequested += (_, _) => ShowConflicts();
@@ -149,7 +149,7 @@ public partial class MainWindow
         view.ShowRepositories(session.Repositories);
         view.StashDiffRequested += (_, asked) => IdeErrors.Observe(ShowStashDiffAsync(asked.Stash, asked.File));
         view.DropStash = AskDropStashAsync;
-        view.Confirm = (title, text, yes) => Confirm(title, text, yes);
+        view.Confirm = (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown);
         return view;
     }
 

@@ -960,4 +960,181 @@
     <value>No differences</value>
     <comment>The comparison with the working tree's words while nothing differs.</comment>
   </data>
+  <data name="Rollback" xml:space="preserve">
+    <value>Rollback</value>
+    <comment>The tip of the Commit window's button putting the chosen files back as the last commit has them.</comment>
+  </data>
+  <data name="RollbackEllipsis" xml:space="preserve">
+    <value>Rollback…</value>
+    <comment>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</comment>
+  </data>
+  <data name="GroupBy" xml:space="preserve">
+    <value>Group By</value>
+    <comment>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Tests window's).</comment>
+  </data>
+  <data name="ByDirectory" xml:space="preserve">
+    <value>Directory</value>
+    <comment>An item of the Commit window's Group By menu: the files listed under their folders.</comment>
+  </data>
+  <data name="CommitMerge" xml:space="preserve">
+    <value>Merge…</value>
+    <comment>A conflicted file's menu item in the Commit window: the merge window on the file.</comment>
+  </data>
+  <data name="Amend" xml:space="preserve">
+    <value>Amend</value>
+    <comment>A check box over the commit message: the commit replaces the last one.</comment>
+  </data>
+  <data name="SignOff" xml:space="preserve">
+    <value>Sign-off</value>
+    <comment>A check box over the commit message: git's --signoff, a Signed-off-by line.</comment>
+  </data>
+  <data name="SignOffTip" xml:space="preserve">
+    <value>Adds a Signed-off-by line with your name and email to the message (git commit --signoff), kept for this folder</value>
+    <comment>The tip of the Sign-off check box.</comment>
+  </data>
+  <data name="Sign" xml:space="preserve">
+    <value>Sign</value>
+    <comment>A check box over the commit message: the commit is signed, before git's config is read.</comment>
+  </data>
+  <data name="SignWith" xml:space="preserve">
+    <value>Sign with {key}</value>
+    <comment>The Sign check box's words: {key} is the key git signs with (SSH key own.pub, GPG key 1234ABCD).</comment>
+  </data>
+  <data name="SignNoKey" xml:space="preserve">
+    <value>Sign: no key is set to sign with</value>
+    <comment>The Sign check box's words where git's config signs but names no key.</comment>
+  </data>
+  <data name="SignNotSetUp" xml:space="preserve">
+    <value>Sign: not set up</value>
+    <comment>The Sign check box's words where git's config sets up no signing.</comment>
+  </data>
+  <data name="MovesMessage" xml:space="preserve">
+    <value>Message of the moves' commit</value>
+    <comment>The placeholder and accessible name of the box holding the message of the commit that takes the moves first.</comment>
+  </data>
+  <data name="CommitMessage" xml:space="preserve">
+    <value>Commit Message</value>
+    <comment>The placeholder of the Commit window's message box.</comment>
+  </data>
+  <data name="CommitMessageName" xml:space="preserve">
+    <value>Commit message</value>
+    <comment>The accessible name of the Commit window's message box.</comment>
+  </data>
+  <data name="CommitButton" xml:space="preserve">
+    <value>Commit</value>
+    <comment>The Commit window's button that makes the commit.</comment>
+  </data>
+  <data name="ChangesTab" xml:space="preserve">
+    <value>Changes</value>
+    <comment>The Commit window's tab listing the changed files.</comment>
+  </data>
+  <data name="StashesTab" xml:space="preserve">
+    <value>Stashes</value>
+    <comment>The Commit window's tab listing the stashes.</comment>
+  </data>
+  <data name="RepositoryTab" xml:space="preserve">
+    <value>{repository} · {branch}</value>
+    <comment>A repository's tab in the Commit window, where the folder holds several: its name and its branch, no file changed.</comment>
+  </data>
+  <data name="RepositoryTabCounted" xml:space="preserve">
+    <value>{repository} · {branch} ({count, number, integer})</value>
+    <comment>A repository's tab in the Commit window: its name, its branch and how many files changed.</comment>
+  </data>
+  <data name="NoRepositoryName" xml:space="preserve">
+    <value>?</value>
+    <comment>A repository's tab in the Commit window, in the place of its name, while it has no repository.</comment>
+  </data>
+  <data name="Detached" xml:space="preserve">
+    <value>detached</value>
+    <comment>A repository's tab in the Commit window, in the place of its branch, while no branch is checked out.</comment>
+  </data>
+  <data name="ExcludedFromMerge" xml:space="preserve">
+    <value>Changes Excluded from Merge Commit</value>
+    <comment>The title of the question asked as a merge's commit leaves changed files out.</comment>
+  </data>
+  <data name="ExcludeFromMerge" xml:space="preserve">
+    <value>Are you sure you want to exclude these changed files from merge commit?</value>
+    <comment>The question asked as a merge's commit leaves changed files out.</comment>
+  </data>
+  <data name="MovesFirst" xml:space="preserve">
+    <value>Commit the moves first, then the edits</value>
+    <comment>The check box offering to commit the chosen files' moves in a commit of their own, before their edits.</comment>
+  </data>
+  <data name="MoveLost" xml:space="preserve">
+    <value>Committed with its edits, {file} would no longer be seen by Git as {moved}: too much of it changed. Committing the moves first, on their own, keeps its history.</value>
+    <comment>Why the Commit window offers to commit a move first: {file} is the file's name, {moved} where it came from (renamed from a.cs, moved from src/a.cs).</comment>
+  </data>
+  <data name="MovesLost" xml:space="preserve">
+    <value>Committed with their edits, {count, plural, one {# moved file} other {# moved files}} would no longer be seen by Git as moved: too much of them changed. Committing the moves first, on their own, keeps their history.</value>
+    <comment>Why the Commit window offers to commit the moves first, where several would be lost.</comment>
+  </data>
+  <data name="RenamedFrom" xml:space="preserve">
+    <value>renamed from {name}</value>
+    <comment>Where a file a commit would lose the move of came from, in its folder: its old name.</comment>
+  </data>
+  <data name="MovedFrom" xml:space="preserve">
+    <value>moved from {path}</value>
+    <comment>Where a file a commit would lose the move of came from, in another folder: its old path.</comment>
+  </data>
+  <data name="RollbackWhole" xml:space="preserve">
+    <value>Rollback puts back whole files, and only some changes to {file} are chosen: select the files to roll back</value>
+    <comment>Why the Commit window's Rollback puts nothing back while some of a file's changes are chosen.</comment>
+  </data>
+  <data name="NoChanges" xml:space="preserve">
+    <value>No changes</value>
+    <comment>The Commit window's words while no file changed.</comment>
+  </data>
+  <data name="StagedWhole" xml:space="preserve">
+    <value>{count, plural, one {It is staged whole already} other {They are staged whole already}}</value>
+    <comment>Why Stage is greyed: git's index holds the files chosen whole.</comment>
+  </data>
+  <data name="NothingStaged" xml:space="preserve">
+    <value>{count, plural, one {Nothing of it is staged} other {Nothing of them is staged}}</value>
+    <comment>Why Unstage is greyed: git's index holds nothing of the files chosen.</comment>
+  </data>
+  <data name="StagedGroup" xml:space="preserve">
+    <value>Staged</value>
+    <comment>The Commit window's group of the files git's index holds changes of.</comment>
+  </data>
+  <data name="UnstagedGroup" xml:space="preserve">
+    <value>Unstaged</value>
+    <comment>The Commit window's group of the files with changes git's index does not hold.</comment>
+  </data>
+  <data name="ChangesGroup" xml:space="preserve">
+    <value>Changes</value>
+    <comment>The Commit window's group of the changed files, while git's index holds nothing staged.</comment>
+  </data>
+  <data name="UnversionedGroup" xml:space="preserve">
+    <value>Unversioned Files</value>
+    <comment>The Commit window's group of the files Git does not track yet.</comment>
+  </data>
+  <data name="ConflictsGroup" xml:space="preserve">
+    <value>Merge Conflicts</value>
+    <comment>The Commit window's group of the files in conflict.</comment>
+  </data>
+  <data name="Resolve" xml:space="preserve">
+    <value>Resolve</value>
+    <comment>The link beside the Commit window's Merge Conflicts group: the Conflicts dialog.</comment>
+  </data>
+  <data name="FilesCounted" xml:space="preserve">
+    <value>{count, plural, one {# file} other {# files}}</value>
+    <comment>How many files a group or folder of the Commit window holds.</comment>
+  </data>
+  <data name="ChangeTip" xml:space="preserve">
+    <value>{kind}: {path}</value>
+    <comment>A changed file's tip in the Commit window: how it changed (Modified, Added) and its path.</comment>
+  </data>
+  <data name="MovedTip" xml:space="preserve">
+    <value>{kind}: {from} -&gt; {path}</value>
+    <comment>A moved file's tip in the Commit window: how it changed, where it came from and its path.</comment>
+  </data>
+  <data name="UncommittableTip" xml:space="preserve">
+    <value>{kind}: {path}
+{why}</value>
+    <comment>A changed file's tip in the Commit window where it has nothing to commit here: how it changed, its path and why.</comment>
+  </data>
+  <data name="DeleteFile" xml:space="preserve">
+    <value>Delete…</value>
+    <comment>A changed file's menu item in the Commit window: the file moved to the Trash, once the person agrees.</comment>
+  </data>
 </root>
