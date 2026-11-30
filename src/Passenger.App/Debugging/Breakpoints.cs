@@ -1231,20 +1231,7 @@ public sealed class BreakpointStore
     /// sent (off, or muted) go back to unknown.</summary>
     public void ReportMethods(object session, IReadOnlyList<(BreakpointStatus Status, Words? Message)> reports, IReadOnlyList<MethodBreakpoint> sent)
     {
-        foreach (MethodBreakpoint breakpoint in methods)
-        {
-            int at = -1;
-            for (int i = 0; i < sent.Count; i++)
-            {
-                if (ReferenceEquals(sent[i], breakpoint))
-                {
-                    at = i;
-                    break;
-                }
-            }
-            (BreakpointStatus status, Words? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
-            breakpoint.Tell(session, status, message);
-        }
+        TellSent(session, methods, reports, sent);
         foreach (string path in methods.Select(m => m.Path).OfType<string>().Distinct(StringComparer.Ordinal))
         {
             Changed?.Invoke(this, path);
@@ -1335,24 +1322,28 @@ public sealed class BreakpointStore
     /// not sent (off, or muted) go back to unknown.</summary>
     public void ReportExceptions(object session, IReadOnlyList<(BreakpointStatus Status, Words? Message)> reports, IReadOnlyList<ExceptionBreakpoint> sent)
     {
-        foreach (ExceptionBreakpoint breakpoint in exceptions)
-        {
-            int at = IndexOf(sent, breakpoint);
-            (BreakpointStatus status, Words? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
-            breakpoint.Tell(session, status, message);
-        }
+        TellSent(session, exceptions, reports, sent);
         ExceptionsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
-        static int IndexOf(IReadOnlyList<ExceptionBreakpoint> list, ExceptionBreakpoint item)
+    /// <summary>Tells each breakpoint what a session's debugger said of it, by its place among those sent; one not sent (off,
+    /// or muted) goes back to unknown.</summary>
+    private static void TellSent<T>(object session, IEnumerable<T> breakpoints, IReadOnlyList<(BreakpointStatus Status, Words? Message)> reports, IReadOnlyList<T> sent)
+        where T : Breakpoint
+    {
+        foreach (T breakpoint in breakpoints)
         {
-            for (int i = 0; i < list.Count; i++)
+            int at = -1;
+            for (int i = 0; i < sent.Count; i++)
             {
-                if (ReferenceEquals(list[i], item))
+                if (ReferenceEquals(sent[i], breakpoint))
                 {
-                    return i;
+                    at = i;
+                    break;
                 }
             }
-            return -1;
+            (BreakpointStatus status, Words? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
+            breakpoint.Tell(session, status, message);
         }
     }
 
@@ -1368,20 +1359,7 @@ public sealed class BreakpointStore
     /// sent (off, or muted) go back to unknown.</summary>
     public void ReportData(object session, IReadOnlyList<(BreakpointStatus Status, Words? Message)> reports, IReadOnlyList<DataBreakpoint> sent)
     {
-        foreach (DataBreakpoint breakpoint in data.Where(d => d.Session == session))
-        {
-            int at = -1;
-            for (int i = 0; i < sent.Count; i++)
-            {
-                if (ReferenceEquals(sent[i], breakpoint))
-                {
-                    at = i;
-                    break;
-                }
-            }
-            (BreakpointStatus status, Words? message) = at >= 0 && at < reports.Count ? reports[at] : (BreakpointStatus.Unknown, null);
-            breakpoint.Tell(session, status, message);
-        }
+        TellSent(session, data.Where(d => d.Session == session), reports, sent);
         DataChanged?.Invoke(this, EventArgs.Empty);
     }
 

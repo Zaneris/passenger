@@ -6,15 +6,9 @@ namespace Passenger.App.Debugging;
 
 /// <summary>An expression pinned to a line (from zero) of a file, carried with the file's text while it is open: its value
 /// is read again at each stop with a frame in the file and shown after the line.</summary>
-public sealed class PinnedValue(string path, int line, string expression)
+public sealed class PinnedValue(string path, int line, string expression) : AnchoredMark(path, line)
 {
-    public string Path { get; internal set; } = path;
-
     public string Expression { get; } = expression;
-
-    public int Line => At.Line;
-
-    internal AnchoredLine At { get; } = new(line);
 }
 
 /// <summary>An expression pinned as kept: its file, its line from zero and the expression.</summary>
@@ -22,30 +16,22 @@ public sealed record KeptPin(string Path, int Line, string Expression);
 
 /// <summary>A folder's pinned values: Pin to Line keeps an expression after a line of a file, read again at each stop. A pin
 /// in an open file moves with its line, by an anchor in its text; one expression is pinned to a line once.</summary>
-public sealed class PinnedValues
+public sealed class PinnedValues : AnchoredMarks<PinnedValue>
 {
-    private readonly List<PinnedValue> all = [];
-
-    /// <summary>The text of each file open, whose pins it carries.</summary>
-    private readonly Dictionary<string, TextDocument> open = new(StringComparer.Ordinal);
-
-    /// <summary>A file's pins were set or taken away.</summary>
-    public event EventHandler<string>? Changed;
-
     /// <summary>A file's pins moved with its text.</summary>
     public event EventHandler<string>? Moved;
 
     /// <summary>Every pin, in the order they were set.</summary>
-    public IReadOnlyList<PinnedValue> All => all;
+    public IReadOnlyList<PinnedValue> All => Marks;
 
-    public IReadOnlyList<PinnedValue> In(string path) => [.. all.Where(p => p.Path == path)];
+    public IReadOnlyList<PinnedValue> In(string path) => [.. Marks.Where(p => p.Path == path)];
 
     /// <summary>The pin of an expression on a line, if it is pinned there.</summary>
     public PinnedValue? At(string path, int line, string expression) =>
-        all.FirstOrDefault(p => p.Path == path && p.Line == line && p.Expression == expression);
+        Marks.FirstOrDefault(p => p.Path == path && p.Line == line && p.Expression == expression);
 
     /// <summary>Every pin as the folder keeps it, in the order they were set.</summary>
-    public List<KeptPin> Capture() => [.. all.Select(p => new KeptPin(p.Path, p.Line, p.Expression))];
+    public List<KeptPin> Capture() => [.. Marks.Select(p => new KeptPin(p.Path, p.Line, p.Expression))];
 
     /// <summary>Sets the pins a folder kept after those there are; one pinned already keeps its own.</summary>
     public void Restore(IEnumerable<KeptPin> kept)
@@ -53,27 +39,27 @@ public sealed class PinnedValues
         HashSet<string> paths = [];
         foreach (KeptPin pin in kept.Where(k => At(k.Path, k.Line, k.Expression) is null))
         {
-            all.Add(Made(pin.Path, pin.Line, pin.Expression));
+            Marks.Add(Made(pin.Path, pin.Line, pin.Expression));
             paths.Add(pin.Path);
         }
         foreach (string path in paths)
         {
-            Changed?.Invoke(this, path);
+            Tell(path);
         }
     }
 
     /// <summary>Takes every pin away, as another folder opens: each folder's are its own.</summary>
     public void Clear()
     {
-        List<string> paths = [.. all.Select(p => p.Path).Distinct(StringComparer.Ordinal)];
-        foreach (PinnedValue pin in all)
+        List<string> paths = [.. Marks.Select(p => p.Path).Distinct(StringComparer.Ordinal)];
+        foreach (PinnedValue pin in Marks)
         {
             pin.At.Detach();
         }
-        all.Clear();
+        Marks.Clear();
         foreach (string path in paths)
         {
-            Changed?.Invoke(this, path);
+            Tell(path);
         }
     }
 
@@ -85,8 +71,8 @@ public sealed class PinnedValues
             Remove(there);
             return false;
         }
-        all.Add(Made(path, line, expression));
-        Changed?.Invoke(this, path);
+        Marks.Add(Made(path, line, expression));
+        Tell(path);
         return true;
     }
 
@@ -101,51 +87,10 @@ public sealed class PinnedValues
 
     public void Remove(PinnedValue pin)
     {
-        if (all.Remove(pin))
+        if (Marks.Remove(pin))
         {
             pin.At.Detach();
-            Changed?.Invoke(this, pin.Path);
-        }
-    }
-
-    /// <summary>A file opened: its pins move with its text until it closes.</summary>
-    public void Attach(string path, TextDocument text)
-    {
-        open[path] = text;
-        foreach (PinnedValue pin in all.Where(p => p.Path == path))
-        {
-            pin.At.Attach(text);
-        }
-    }
-
-    /// <summary>A file closed: its pins stay on the lines they were carried to.</summary>
-    public void Detach(string path)
-    {
-        open.Remove(path);
-        foreach (PinnedValue pin in all.Where(p => p.Path == path))
-        {
-            pin.At.Detach();
-        }
-    }
-
-    /// <summary>Carries the pins of a file, or of every file in a folder, to where it moved.</summary>
-    public void Move(string from, string to)
-    {
-        HashSet<string> changed = [];
-        foreach (PinnedValue pin in all.Where(p => PathNames.Within(p.Path, from)))
-        {
-            changed.Add(pin.Path);
-            pin.Path = PathNames.Moved(pin.Path, from, to);
-            changed.Add(pin.Path);
-        }
-        foreach (string path in open.Keys.Where(p => PathNames.Within(p, from)).ToList())
-        {
-            open.Remove(path, out TextDocument? text);
-            open[PathNames.Moved(path, from, to)] = text!;
-        }
-        foreach (string path in changed)
-        {
-            Changed?.Invoke(this, path);
+            Tell(pin.Path);
         }
     }
 
@@ -154,7 +99,7 @@ public sealed class PinnedValues
     public void Follow(string path)
     {
         bool moved = false;
-        foreach (PinnedValue pin in all.Where(p => p.Path == path))
+        foreach (PinnedValue pin in Marks.Where(p => p.Path == path))
         {
             moved |= pin.At.Follow();
         }
@@ -162,15 +107,15 @@ public sealed class PinnedValues
         {
             return;
         }
-        List<PinnedValue> twice = [.. all.Where(p => p.Path == path).GroupBy(p => (p.Line, p.Expression)).SelectMany(g => g.Skip(1))];
+        List<PinnedValue> twice = [.. Marks.Where(p => p.Path == path).GroupBy(p => (p.Line, p.Expression)).SelectMany(g => g.Skip(1))];
         foreach (PinnedValue extra in twice)
         {
-            all.Remove(extra);
+            Marks.Remove(extra);
             extra.At.Detach();
         }
         if (twice.Count > 0)
         {
-            Changed?.Invoke(this, path);
+            Tell(path);
         }
         Moved?.Invoke(this, path);
     }
@@ -178,7 +123,7 @@ public sealed class PinnedValues
     private PinnedValue Made(string path, int line, string expression)
     {
         PinnedValue made = new(path, line, expression);
-        if (open.TryGetValue(path, out TextDocument? text))
+        if (Open.TryGetValue(path, out TextDocument? text))
         {
             made.At.Attach(text);
         }

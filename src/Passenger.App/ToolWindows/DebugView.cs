@@ -423,13 +423,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
     {
         RowExpander chevron = RowExpander.Of<TimelineRow>(ToggleMoment);
         TextBlock said = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock where = new()
-        {
-            Classes = { StyleClasses.Caption },
-            Margin = new Thickness(Gaps.Normal, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        where.Classes.Add(StyleClasses.Muted);
+        TextBlock where = After();
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, said, where } };
         return row.Showing<TimelineRow>(shown =>
         {
@@ -538,17 +532,19 @@ public sealed class DebugView : DockPanel, IOwnKeys
         moments.Retell();
     }
 
+    /// <summary>The muted words a row's own are followed by (where and when), a step after them.</summary>
+    private static TextBlock After() => new()
+    {
+        Classes = { StyleClasses.Caption, StyleClasses.Muted },
+        Margin = new Thickness(Gaps.Normal, 0, 0, 0),
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
     /// <summary>A snapshot's row: its point and number, then when, on which thread and how long the program was held, muted.</summary>
     private Control SnapshotRow()
     {
         TextBlock point = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock when = new()
-        {
-            Classes = { StyleClasses.Caption },
-            Margin = new Thickness(Gaps.Normal, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        when.Classes.Add(StyleClasses.Muted);
+        TextBlock when = After();
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { point, when } };
         return row.Showing<TakenSnapshot>(snapshot =>
         {
@@ -754,13 +750,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
     private Control FrameRow()
     {
         TextBlock method = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock where = new()
-        {
-            Classes = { StyleClasses.Caption },
-            Margin = new Thickness(Gaps.Normal, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        where.Classes.Add(StyleClasses.Muted);
+        TextBlock where = After();
         // Its place gives way first, then its name, each ending in an ellipsis.
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { method, where } };
         return row.Showing<DapStackFrame>(frame =>
