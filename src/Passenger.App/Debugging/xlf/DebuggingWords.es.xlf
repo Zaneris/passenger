@@ -1640,7 +1640,7 @@
       </trans-unit>
       <trans-unit id="HandlersUnreached">
         <source>Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Recarga activa: el enlace de Passenger no puede llegar a un programa en un contenedor o en otro equipo, así que no se llama a sus controladores de actualización: un componente de Blazor muestra una edición solo en su siguiente representación</target>
+        <target state="translated" state-qualifier="leveraged-mt">Recarga activa: el hook de Passenger no puede llegar a un programa en un contenedor o en otro equipo, así que no se llama a sus controladores de actualización: un componente de Blazor muestra una edición solo en su siguiente representación</target>
         <note>A Debug or Run console's line, once, where Hot Reload updated a program Passenger's hook cannot reach.</note>
       </trans-unit>
       <trans-unit id="ResourceNeedsRestartLine">

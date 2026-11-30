@@ -199,12 +199,12 @@
       </trans-unit>
       <trans-unit id="BuildTrimmed">
         <source>{name}'s build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler. Its Debug build keeps them whole with {property}</source>
-        <target state="translated" state-qualifier="leveraged-mt">La compilación de {name} recorta los propios ensamblados de .NET, así que el inspector de Passenger y el enlace de los controladores de actualización, que los necesitan completos, quedan fuera: el árbol visual dinámico y las herramientas de aplicación de un agente no llegan a ella, y Recarga activa no llama a ningún controlador de actualización. Su compilación Debug los mantiene completos con {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La compilación de {name} recorta los propios ensamblados de .NET, así que el inspector de Passenger y el hook de los controladores de actualización, que los necesitan completos, quedan fuera: el árbol visual dinámico y las herramientas de aplicación de un agente no llegan a ella, y Recarga activa no llama a ningún controlador de actualización. Su compilación Debug los mantiene completos con {property}</target>
         <note>A run's note for a Mac Catalyst app whose build trims .NET's assemblies; {property} is the project's property that keeps them whole (&lt;MtouchLink&gt;None&lt;/MtouchLink&gt;).</note>
       </trans-unit>
       <trans-unit id="DebugBuildTrimmed">
         <source>{name}'s Debug build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler</source>
-        <target state="translated" state-qualifier="leveraged-mt">La compilación Debug de {name} recorta los propios ensamblados de .NET, así que el inspector de Passenger y el enlace de los controladores de actualización, que los necesitan completos, quedan fuera: el árbol visual dinámico y las herramientas de aplicación de un agente no llegan a ella, y Recarga activa no llama a ningún controlador de actualización</target>
+        <target state="translated" state-qualifier="leveraged-mt">La compilación Debug de {name} recorta los propios ensamblados de .NET, así que el inspector de Passenger y el hook de los controladores de actualización, que los necesitan completos, quedan fuera: el árbol visual dinámico y las herramientas de aplicación de un agente no llegan a ella, y Recarga activa no llama a ningún controlador de actualización</target>
         <note>The Run window's offer, and an editor fix's detail, for a Mac Catalyst app whose Debug build trims .NET's assemblies.</note>
       </trans-unit>
       <trans-unit id="RelaySocketTooLong">

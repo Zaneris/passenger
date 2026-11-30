@@ -2401,12 +2401,12 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="NoHookRuns">
         <source>No hook runs for this</source>
-        <target state="translated" state-qualifier="leveraged-mt">No se ejecuta ningún enlace para esto</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se ejecuta ningún hook para esto</target>
         <note>Why Go to Declaration from a feature's, rule's or scenario's header goes nowhere: no hook runs for it.</note>
       </trans-unit>
       <trans-unit id="Hooks">
         <source>Hooks</source>
-        <target state="translated" state-qualifier="leveraged-mt">Enlaces</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hooks</target>
         <note>The title of the list of hooks Go to Declaration from a feature's header offers.</note>
       </trans-unit>
       <trans-unit id="NoStepBoundTo">

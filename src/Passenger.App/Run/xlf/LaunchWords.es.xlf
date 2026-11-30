@@ -3439,7 +3439,7 @@
       </trans-unit>
       <trans-unit id="HooksOff">
         <source>Its build turns startup hooks off (StartupHookSupport), so the inspector that puts it on Avalonia's headless platform cannot go in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Su compilación desactiva los enlaces de inicio (StartupHookSupport), así que no puede entrar el inspector que la pone en la plataforma sin interfaz gráfica de Avalonia</target>
+        <target state="translated" state-qualifier="leveraged-mt">Su compilación desactiva los hooks de inicio (StartupHookSupport), así que no puede entrar el inspector que la pone en la plataforma sin interfaz gráfica de Avalonia</target>
         <note>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</note>
       </trans-unit>
       <trans-unit id="WatchStartsUninspected">
