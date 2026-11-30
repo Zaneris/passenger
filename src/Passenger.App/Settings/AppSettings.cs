@@ -273,11 +273,11 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     public string SymbolServerAddresses { get; init; } = "https://msdl.microsoft.com/download/symbols; https://symbols.nuget.org/download/symbols";
 
     /// <summary>The symbol servers every request for a library's symbols asks, in turn: none unless the person allows them,
-    /// else the one <see cref="Passenger.Core.SymbolKey.Variable"/> names in place of those listed (a stand-in's), else
-    /// those listed.</summary>
+    /// else those <see cref="Passenger.Core.SymbolKey.Variable"/> names in place of those listed (a stand-in's, or none),
+    /// else those listed.</summary>
     public IReadOnlyList<string> SymbolServersInForce() =>
         !SymbolServers ? []
-        : Passenger.Core.SymbolKey.StandIn is { } standIn ? [standIn.AbsoluteUri]
+        : Passenger.Core.SymbolKey.StandIns is { } standIns ? [.. standIns.Select(standIn => standIn.AbsoluteUri)]
         : SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>Whether Run, Debug or Profile of a configuration that runs asks first, rather than stopping what runs of it

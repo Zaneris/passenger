@@ -1,11 +1,11 @@
 namespace Passenger.Core;
 
-/// <summary>What a <see cref="UsedCache"/> keeps: files with one extension, or folders, this many levels under its
+/// <summary>What a <see cref="UsedCache"/> keeps: files with the extensions given, or folders, this many levels under its
 /// folder. A folder may keep a mark, a file inside it whose time is the folder's last use; else the folder's own time
 /// is.</summary>
-public sealed record UsedEntries(int Depth, string? Extension, string? Mark)
+public sealed record UsedEntries(int Depth, IReadOnlyList<string>? Extensions, string? Mark)
 {
-    public static UsedEntries Files(int depth, string extension) => new(depth, extension, null);
+    public static UsedEntries Files(int depth, params IReadOnlyList<string> extensions) => new(depth, extensions, null);
 
     public static UsedEntries Folders(int depth, string? mark = null) => new(depth, null, mark);
 }
@@ -34,7 +34,7 @@ public sealed class UsedCache(string folder, UsedEntries entries, UsedLimits lim
     {
         try
         {
-            if (entries.Extension is not null)
+            if (entries.Extensions is not null)
             {
                 File.SetLastWriteTimeUtc(entry, DateTime.UtcNow);
             }
@@ -80,7 +80,7 @@ public sealed class UsedCache(string folder, UsedEntries entries, UsedLimits lim
     public void Write(string path, byte[] bytes) => Write(path, stream => stream.Write(bytes));
 
     /// <summary>Removes an entry now, or a temporary folder of the cache's; false when it could not be (held, on Windows).</summary>
-    public bool Remove(string entry) => entries.Extension is not null ? DeleteFile(entry) : RemoveFolder(entry);
+    public bool Remove(string entry) => entries.Extensions is not null ? DeleteFile(entry) : RemoveFolder(entry);
 
     /// <summary>Removes what no one needs (see the type), never <paramref name="kept"/>, the entry its caller is about to
     /// use. What it cannot remove waits for the next prune, and the cache is used all the same.</summary>
@@ -141,11 +141,11 @@ public sealed class UsedCache(string folder, UsedEntries entries, UsedLimits lim
     /// its size; a folder left by a removal that never finished removed, and a temporary one long abandoned.</summary>
     private IEnumerable<(string Path, DateTime Used, long Bytes)> Entries(DirectoryInfo parent, DateTime now)
     {
-        if (entries.Extension is { } extension)
+        if (entries.Extensions is { } extensions)
         {
             foreach (FileInfo file in parent.EnumerateFiles())
             {
-                if (file.Extension.Equals(extension, StringComparison.OrdinalIgnoreCase))
+                if (extensions.Any(extension => file.Extension.Equals(extension, StringComparison.OrdinalIgnoreCase)))
                 {
                     yield return (file.FullName, file.LastWriteTimeUtc, file.Length);
                 }

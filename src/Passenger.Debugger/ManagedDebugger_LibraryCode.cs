@@ -23,8 +23,8 @@ public partial class ManagedDebugger
     private IReadOnlyList<Uri> _symbolServers = [];
 
     /// <summary>The symbol servers a library with no symbols of its own has its PDB fetched from in this session, in turn,
-    /// before it is decompiled, given before the program starts: each by its address, one <see cref="SymbolKey.Servers"/>
-    /// refuses passed over, said in the log.</summary>
+    /// before a decompile of it is read or made, given before the program starts: each by its address, one
+    /// <see cref="SymbolKey.Servers"/> refuses passed over, said in the log.</summary>
     public void AllowSymbolServers(IReadOnlyList<string> addresses) => _symbolServers = SymbolKey.Servers(addresses, said => _logger?.Invoke(said));
 
     /// <summary>Long work of the debugger's begins, by an id of its own and in words (an assembly decompiled for a stop's
@@ -71,9 +71,9 @@ public partial class ManagedDebugger
     }
 
     /// <summary>What a breakpoint in a decompiled document needs: its assembly's version, where loaded, given symbols as a
-    /// stop in it would be (those the cache has, else a symbol server's where allowed, else decompiled), and where those are
-    /// others, its decompiled ones read beside them, from the cache or decompiled off the engine's lock; its breakpoints
-    /// bound once each is had. Under the engine's lock.</summary>
+    /// stop in it would be (a symbol server's where allowed, else decompiled, each from the cache where it has them), and
+    /// where those are others, its decompiled ones read beside them, from the cache or decompiled off the engine's lock; its
+    /// breakpoints bound once each is had. Under the engine's lock.</summary>
     private void DecompiledFor(string assembly, Guid mvid, ModuleInfo? loaded)
     {
         IEnumerable<ModuleInfo> candidates = loaded is null ? _modules.Values : [loaded];

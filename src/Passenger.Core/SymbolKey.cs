@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Net;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 
@@ -10,18 +11,22 @@ namespace Passenger.Core;
 /// one's (<see cref="FetchAsync"/>), of the servers <see cref="Servers"/> lets be asked.</summary>
 public sealed record SymbolKey(string Name, Guid Id, uint Stamp, IReadOnlyList<string> Checksums)
 {
-    /// <summary>The one symbol server every request for a library's symbols goes to in place of those Settings lists: a
-    /// stand-in's address (the test run's, where nothing listens).</summary>
+    /// <summary>The symbol server every request for a library's symbols goes to in place of those Settings lists: a
+    /// stand-in's address, or <see cref="None"/> (the test run's).</summary>
     [IdentifierHome]
     public const string Variable = "PASSENGER_SYMBOLS";
+
+    /// <summary>What <see cref="Variable"/> says for no symbol server at all, so no request is made of one.</summary>
+    public const string None = "none";
 
     /// <summary>A symbol server's answer may be some tens of megabytes, a slow server's some seconds coming.</summary>
     private static readonly HttpClient Served = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: 256L << 20);
 
-    /// <summary>The server <see cref="Variable"/> names (<see cref="EnvironmentValues.Address(string, string)"/>), its
-    /// folder's address; null while it is unset.</summary>
-    public static Uri? StandIn =>
-        EnvironmentValues.Address(Variable, "of the symbol server every request for a library's symbols goes to instead") is { } named ? WebAddress.Folder(named) : null;
+    /// <summary>The servers <see cref="Variable"/> names in place of those Settings lists: none for <see cref="None"/>, else
+    /// the one at its address (<see cref="EnvironmentValues.Address(string, string)"/>), its folder's; null while it is unset.</summary>
+    public static IReadOnlyList<Uri>? StandIns => Environment.GetEnvironmentVariable(Variable) == None ? []
+        : EnvironmentValues.Address(Variable, $"of the symbol server every request for a library's symbols goes to instead, or {None} for no server") is { } named
+            ? [WebAddress.Folder(named)] : null;
 
     /// <summary>A symbol server's address as requests are made of it, the folder it names: one that is HTTPS, or http on
     /// this machine; null for any other, which is never asked.</summary>
@@ -66,8 +71,9 @@ public sealed record SymbolKey(string Name, Guid Id, uint Stamp, IReadOnlyList<s
 
     /// <summary>The PDB asked of each symbol server in turn (<see cref="Servers"/>), the first answer that is the PDB this key
     /// names; null where none gives it. A server that cannot be reached, or gives something else, is passed over, said in
-    /// <paramref name="log"/>; <paramref name="cancel"/> ends the asking.</summary>
-    public async Task<byte[]?> FetchAsync(IReadOnlyList<Uri> servers, Action<string>? log, CancellationToken cancel)
+    /// <paramref name="log"/>, and one answering that it has no such PDB, or giving another, told to <paramref name="lacking"/>;
+    /// <paramref name="cancel"/> ends the asking.</summary>
+    public async Task<byte[]?> FetchAsync(IReadOnlyList<Uri> servers, Action<string>? log, Action<Uri>? lacking, CancellationToken cancel)
     {
         foreach (Uri server in servers)
         {
@@ -78,12 +84,18 @@ public sealed record SymbolKey(string Name, Guid Id, uint Stamp, IReadOnlyList<s
                 if (!response.IsSuccessStatusCode)
                 {
                     log?.Invoke($"Symbol server {server} has no {Name} of id {Id:N} ({(int)response.StatusCode})");
+                    // Any other refusal (a busy server's, a login asked) may be gone at the next request.
+                    if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+                    {
+                        lacking?.Invoke(server);
+                    }
                     continue;
                 }
                 byte[] bytes = await response.Content.ReadAsByteArrayAsync(cancel).ConfigureAwait(false);
                 if (!IsNamed(bytes))
                 {
                     log?.Invoke($"Symbol server {server} gave a {Name} that is not the one of id {Id:N}");
+                    lacking?.Invoke(server);
                     continue;
                 }
                 log?.Invoke($"Symbol server {server} gave {Name} of id {Id:N}");

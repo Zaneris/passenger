@@ -17,13 +17,17 @@ public sealed class UsedCacheTests : IDisposable
     public void A_prune_says_it_pruned_only_once_what_it_removed_and_the_folders_left_empty_are_gone()
     {
         string stale = Plant("Old.Library.pdb", TimeSpan.FromDays(40));
+        // An entry of the cache's other kind, as old, beside it: a symbol server's answer that it lacks the PDB.
+        string lacking = Path.Join(Path.GetDirectoryName(stale), "Old.Library.0123456789abcdef.lacking");
+        File.WriteAllBytes(lacking, []);
+        File.SetLastWriteTimeUtc(lacking, Now - TimeSpan.FromDays(40));
         string recent = Plant("Recent.Library.pdb", TimeSpan.FromDays(3));
         string abandoned = Plant("Killed.Library.pdb.0a1b.tmp", TimeSpan.FromHours(2));
         string writing = Plant("Writing.Library.pdb.2c3d.tmp", TimeSpan.FromMinutes(1));
-        string[] going = [stale, abandoned, .. new[] { stale, abandoned }.SelectMany(Above)];
+        string[] going = [stale, lacking, abandoned, .. new[] { stale, abandoned }.SelectMany(Above)];
         List<string> said = [];
         List<string> thereWhenSaid = [];
-        UsedCache cache = new(root, UsedEntries.Files(3, ".pdb"), new UsedLimits(TimeSpan.FromDays(30), TimeSpan.FromDays(1), 512L << 20, TimeSpan.FromHours(1)),
+        UsedCache cache = new(root, UsedEntries.Files(3, ".pdb", ".lacking"), new UsedLimits(TimeSpan.FromDays(30), TimeSpan.FromDays(1), 512L << 20, TimeSpan.FromHours(1)),
             line =>
             {
                 said.Add(line);

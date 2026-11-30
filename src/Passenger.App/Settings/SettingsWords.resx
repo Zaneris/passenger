@@ -613,7 +613,7 @@
     <comment>Settings row label: SymbolServers, a check box.</comment>
   </data>
   <data name="SymbolServersNote" xml:space="preserve">
-    <value>A library that ships no symbols has them downloaded from the symbol servers below, so its own source is shown through its Source Link: a stop in its code while debugging, before it is decompiled, and a theme's XAML Go to Declaration opens. Asking a server tells it the library's name. On at first.</value>
+    <value>A library that ships no symbols has them downloaded from the symbol servers below, so its own source is shown through its Source Link: a stop in its code while debugging, before it is decompiled, and a theme's XAML Go to Declaration opens. While debugging, a server that says it has none for a library is asked again only a week later, or once the list changes. Asking a server tells it the library's name. On at first.</value>
     <comment>Settings row note: SymbolServers.</comment>
   </data>
   <data name="SymbolServerAddressesLabel" xml:space="preserve">

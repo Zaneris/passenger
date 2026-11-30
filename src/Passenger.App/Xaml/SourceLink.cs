@@ -98,7 +98,7 @@ public sealed class SourceLink(Func<IReadOnlyList<string>> servers) : ILibraryFi
         {
             return (null, XamlWords.SymbolServersOff(Words.Verbatim(assemblyName), SettingsDialog.PlaceOf(SettingsDialog.DebuggerPage, Declared.SymbolServers.Row!.Label)));
         }
-        if (await key.FetchAsync(allowed, said => IdeLog.Write(IdeLog.Ide, said), cancel) is not { } bytes)
+        if (await key.FetchAsync(allowed, said => IdeLog.Write(IdeLog.Ide, said), lacking: null, cancel) is not { } bytes)
         {
             return (null, XamlWords.PdbNotServed(Words.Verbatim(assemblyName)));
         }

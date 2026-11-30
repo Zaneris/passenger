@@ -22,6 +22,7 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a frame whose decompile the killed adapter cut short is resolved by the next session", () => new DecompiledSymbolsTests(Output), t => t.A_frame_whose_decompile_the_killed_adapter_cut_short_is_resolved_by_the_next_session());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a cached PDB that does not load is decompiled again and a step into its code stops on its line, its text given and the decompile told", () => new DecompiledSymbolsTests(Output), t => t.A_cached_PDB_that_does_not_load_is_decompiled_again_and_a_step_into_its_code_stops_on_its_line_its_text_given_and_the_decompile_told());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a library without its PDB has it fetched from an allowed symbol server and a step into it shows its source and the next session binds there from the cache", () => new DecompiledSymbolsTests(Output), t => t.A_library_without_its_PDB_has_it_fetched_from_an_allowed_symbol_server_and_a_step_into_it_shows_its_source_and_the_next_session_binds_there_from_the_cache());
+        await Flow.StepApartAsync<DecompiledSymbolsTests>("a library decompiled with downloads off is asked of the symbol servers first once they are on, one lacking it asked again only once the list changes, and one having it gives its own source", () => new DecompiledSymbolsTests(Output), t => t.A_library_decompiled_with_downloads_off_is_asked_of_the_symbol_servers_first_once_they_are_on_one_lacking_it_asked_again_only_once_the_list_changes_and_one_having_it_gives_its_own_source());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a breakpoint in a decompiled copy whose decompiled symbols are gone binds beside the symbols a symbol server gives and stops where they place it", () => new DecompiledSymbolsTests(Output), t => t.A_breakpoint_in_a_decompiled_copy_whose_decompiled_symbols_are_gone_binds_beside_the_symbols_a_symbol_server_gives_and_stops_where_they_place_it());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("an adapter starting deletes symbols unused for a month and writes never finished and keeps those in use", () => new DecompiledSymbolsTests(Output), t => t.An_adapter_starting_deletes_symbols_unused_for_a_month_and_writes_never_finished_and_keeps_those_in_use());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a disconnect while CoreLib is decompiled is answered before it ends and leaves no symbols half written", () => new DecompiledSymbolsTests(Output), t => t.A_disconnect_while_CoreLib_is_decompiled_is_answered_before_it_ends_and_leaves_no_symbols_half_written());
@@ -121,6 +122,67 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
         Assert.True(Path.GetFullPath(stopped) == Path.GetFullPath(entry) && at == twice,
             $"The next session's breakpoint in LinkedLibrary's source stopped at {stopped}:{at}, not at {entry}:{twice}, where the PDB the cache keeps binds it");
         Assert.True(served.Asked.Length == 1, $"The next session asked the symbol server again, for the PDB the cache keeps: [{string.Join(", ", served.Asked)}]");
+    }
+
+    /// <summary>Without Just My Code a step into a library whose PDB lies beside no copy of it, decompiled into the cache while
+    /// no symbol server was allowed, asks the servers allowed later before it reads that decompile: one that says it lacks the
+    /// PDB is remembered in the cache, so the next session over the same servers asks none and reads the decompile at once,
+    /// until the list changes, when it is asked again, and the server that has the PDB gives the library's own source.</summary>
+    private async Task A_library_decompiled_with_downloads_off_is_asked_of_the_symbol_servers_first_once_they_are_on_one_lacking_it_asked_again_only_once_the_list_changes_and_one_having_it_gives_its_own_source()
+    {
+        string cache = TestFolders.Create("symbols");
+        await using ServedLibrary served = ServedLibrary.Make();
+        List<string> lacked = [];
+        await using StandInHttp lacking = new(async exchange =>
+        {
+            lock (lacked)
+            {
+                lacked.Add(exchange.Path);
+            }
+            await exchange.ReplyAsync(404, "text/plain", "no such PDB");
+        });
+        int Lacked()
+        {
+            lock (lacked)
+            {
+                return lacked.Count;
+            }
+        }
+        string entry = Debuggees.Source("LinkedLibrary", "Entry.cs");
+        int twice = Debuggees.Line("LinkedLibrary", "Entry.cs", "public static int Twice(int value)");
+
+        async Task<(string Path, int Line, string Progress)> StepIntoTwice(params string[] servers)
+        {
+            await using DebugSession session = DebugSession.ForLaunch(Output, cache);
+            await session.InitializeAsync()
+                .LaunchAsync(served.Program, stopAtEntry: false, justMyCode: false, arguments: ["linked"], symbolServers: servers)
+                .WaitForInitializedEvent();
+            await session.BreakpointsAsync(Debuggees.Line("PassengerCases", "int library = LinkedLibrary.Entry.Twice(3);"), Debuggees.Source("PassengerCases", "Program.cs"))
+                .ConfigurationDoneAsync();
+            thread = (await session.WaitForStoppedEvent()).ThreadId!.Value;
+            (string path, int line, _) = (await session.StepInAsync(thread).WaitForStoppedEvent()).ReadStopInfo();
+            return (path, line, string.Join(", ", session.Progress));
+        }
+
+        (string Path, int Line, string Progress) off = await StepIntoTwice();
+        Assert.True(DecompiledDocuments.Of(off.Path) is { Assembly: "LinkedLibrary" },
+            $"A step into LinkedLibrary, no symbol server allowed, stopped at {off.Path}:{off.Line}, not in its decompiled code");
+
+        (string Path, int Line, string Progress) missed = await StepIntoTwice(lacking.Root + "/");
+        Assert.True((missed.Path, missed.Line) == (off.Path, off.Line) && Lacked() == 1 && missed.Progress == $"Downloading the symbols of LinkedLibrary, {DebugSession.ProgressEnded}",
+            $"With a symbol server allowed that lacks LinkedLibrary's PDB, asked {Lacked()} times, a step into it waited for [{missed.Progress}] and stopped at {missed.Path}:{missed.Line}, "
+            + $"not once for the download, then in the decompile the cache kept, at {off.Path}:{off.Line}");
+
+        (string Path, int Line, string Progress) remembered = await StepIntoTwice(lacking.Root + "/");
+        Assert.True((remembered.Path, remembered.Line) == (off.Path, off.Line) && Lacked() == 1 && remembered.Progress.Length == 0,
+            $"The next session over the same symbol server, which said it lacks LinkedLibrary's PDB, asked it {Lacked() - 1} times more, waited for [{remembered.Progress}] "
+            + $"and stopped at {remembered.Path}:{remembered.Line}, where it asks nothing and stops in the decompile at once, at {off.Path}:{off.Line}");
+
+        (string Path, int Line, string Progress) own = await StepIntoTwice(lacking.Root + "/", served.Server.Root + "/");
+        Assert.True(Lacked() == 2 && served.Asked.Length == 1,
+            $"With the list of symbol servers changed, the one lacking LinkedLibrary's PDB was asked {Lacked() - 1} times more and the one having it {served.Asked.Length} times, not once each");
+        Assert.True(Path.GetFullPath(own.Path) == Path.GetFullPath(entry) && own.Line == twice,
+            $"With a symbol server allowed that has LinkedLibrary's PDB, a step into it, its decompile in the cache, stopped at {own.Path}:{own.Line}, not in its own source at {entry}:{twice}");
     }
 
     /// <summary>A breakpoint set in a library's decompiled document, in a later session whose cache no longer has the

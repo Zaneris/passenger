@@ -14,8 +14,8 @@ public class DecompiledSourceInfo
 }
 public record struct AssemblyPathAndMvid(string AssemblyPath, Guid Mvid);
 
-/// <summary>An assembly to make symbols for, its PDB fetched from a symbol server by its key where one is allowed, else
-/// decompiled: read under the engine's lock, made off it.</summary>
+/// <summary>An assembly to make symbols for, its PDB asked of the symbol servers by its <see cref="Key"/> first where
+/// there is one, else decompiled: read under the engine's lock, made off it.</summary>
 public sealed record SymbolsWanted(string AssemblyPath, string Name, Guid Mvid, IReadOnlyList<string> References, Core.SymbolKey? Key);
 
 public partial class ManagedDebugger
@@ -107,8 +107,9 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A module with no symbols of its own given those the cache has, read once: a symbol server's first, else its
-    /// decompiled ones; false while the cache has none, which only <see cref="MakeSymbolsAsync"/> makes, off the engine's
-    /// lock. One that does not load is deleted, to be made again once.</summary>
+    /// decompiled ones, but not while the servers are still to be asked for its own (<see cref="FetchFirst"/>); false while
+    /// the cache has none, which only <see cref="MakeSymbolsAsync"/> makes, off the engine's lock. One that does not load is
+    /// deleted, to be made again once.</summary>
     private bool LoadKeptSymbols(ModuleInfo module)
     {
         if (module.SymbolsFromDecompiled)
@@ -125,7 +126,7 @@ public partial class ManagedDebugger
             OnModuleChanged?.Invoke(Described(module));
             return true;
         }
-        if (_symbols.Find(name, module.MetadataReader.Mvid) is not { } pdb)
+        if (FetchFirst(module) is not null || _symbols.Find(name, module.MetadataReader.Mvid) is not { } pdb)
         {
             return false;
         }
@@ -157,17 +158,34 @@ public partial class ManagedDebugger
         return false;
     }
 
-    /// <summary>What a module needs made before its frames can show source: null when it has symbols (its own, or those the
-    /// cache has), when it cannot be decompiled, or when this session has made them already (once is enough: a second that
-    /// would not load either leaves it without source). Under the engine's lock.</summary>
+    /// <summary>What a module needs made before its frames can show source: its PDB asked of the symbol servers
+    /// (<see cref="FetchFirst"/>), else its decompile; null when it has symbols (its own, or those the cache has), when it
+    /// cannot be decompiled, or when this session has decompiled it already (once is enough: a second that would not load
+    /// either leaves it without source). Under the engine's lock.</summary>
     private SymbolsWanted? WantedFor(ModuleInfo module)
     {
         if (_symbols is null || module.IsDynamic || module.MetadataReader.HasSymbols || string.IsNullOrEmpty(module.ModulePath)
-            || LoadKeptSymbols(module) || !File.Exists(module.ModulePath) || Tried(_making, module.MetadataReader.Mvid))
+            || LoadKeptSymbols(module) || !File.Exists(module.ModulePath))
         {
             return null;
         }
-        return Wanting(module, _symbolServers.Count > 0 ? module.MetadataReader.PdbKey : null);
+        if (FetchFirst(module) is { } key)
+        {
+            return Wanting(module, key);
+        }
+        return Tried(_decompiling, module.MetadataReader.Mvid) ? null : Wanting(module, key: null);
+    }
+
+    /// <summary>The PDB a module with no symbols of its own is asked of the symbol servers by before a decompile of it is
+    /// read or made, as a library's own source is better than its decompiled code: null where none is allowed, its assembly
+    /// names none or is not on this disk, this session asked already, or every server said lately that it lacks it. Under
+    /// the engine's lock.</summary>
+    private Core.SymbolKey? FetchFirst(ModuleInfo module)
+    {
+        Guid mvid = module.MetadataReader.Mvid;
+        return _symbols is { } symbols && _symbolServers.Count > 0 && !string.IsNullOrEmpty(module.ModulePath) && !Tried(_fetching, mvid)
+            && module.MetadataReader.PdbKey is { } key && File.Exists(module.ModulePath)
+            && !symbols.Lacked(_symbolServers, key, Path.GetFileNameWithoutExtension(module.ModuleName), mvid) ? key : null;
     }
 
     /// <summary>What a module needs decompiled before a breakpoint in its decompiled documents binds beside the symbols it
@@ -201,10 +219,11 @@ public partial class ManagedDebugger
     }
 
     /// <summary>Makes an assembly's symbols into the cache, never under the engine's lock (CoreLib's decompile takes many
-    /// seconds, and a disconnect meanwhile must be answered): its PDB fetched from the symbol servers the session allows,
-    /// else decompiled; once per assembly a session, whoever asks, given up as the session ends. True when the cache has
-    /// them.</summary>
-    public Task<bool> MakeSymbolsAsync(SymbolsWanted wanted) => Once(_making, wanted.Mvid, () => MakeSymbolsOffTheLockAsync(wanted));
+    /// seconds, and a disconnect meanwhile must be answered): with a key, its PDB fetched from the symbol servers the
+    /// session allows, else the decompile the cache has, else one made; without, decompiled. Each once per assembly a
+    /// session, whoever asks, given up as the session ends. True when the cache has them.</summary>
+    public Task<bool> MakeSymbolsAsync(SymbolsWanted wanted) =>
+        wanted.Key is null ? DecompileAsync(wanted) : Once(_fetching, wanted.Mvid, () => FetchOffTheLockAsync(wanted));
 
     /// <summary>Decompiles an assembly's symbols into the cache, as <see cref="MakeSymbolsAsync"/> makes them, whether or not
     /// a symbol server has its own; once per assembly a session. True when the cache has them.</summary>
@@ -224,15 +243,15 @@ public partial class ManagedDebugger
         }
     }
 
-    private async Task<bool> MakeSymbolsOffTheLockAsync(SymbolsWanted wanted)
+    private async Task<bool> FetchOffTheLockAsync(SymbolsWanted wanted)
     {
-        if (wanted.Key is { } key && _symbolServers.Count > 0
-            && await ProgressingAsync(DebuggerWords.FetchingSymbols(wanted.Name), () => _symbols!.FetchAsync(_symbolServers, key, wanted.Name, wanted.Mvid, _ending.Token))
-                .ConfigureAwait(false))
+        if (await ProgressingAsync(DebuggerWords.FetchingSymbols(wanted.Name), () => _symbols!.FetchAsync(_symbolServers, wanted.Key!, wanted.Name, wanted.Mvid, _ending.Token))
+            .ConfigureAwait(false))
         {
             return true;
         }
-        return await DecompileAsync(wanted).ConfigureAwait(false);
+        // A decompile an earlier session made is read now none gave the PDB (LoadKeptSymbols), never made again.
+        return _symbols!.Find(wanted.Name, wanted.Mvid) is not null || await DecompileAsync(wanted).ConfigureAwait(false);
     }
 
     private async Task<bool> DecompileOffTheLockAsync(SymbolsWanted wanted)

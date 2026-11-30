@@ -264,12 +264,13 @@ public partial class ManagedDebugger
     /// assembly then shown without source.</summary>
     private readonly Decompilation.SymbolCache? _symbols;
 
-    /// <summary>Each assembly's symbols made this session (a symbol server's fetched, else decompiled), by its version
-    /// (MVID), running or done; locked itself, as they are asked for under the engine's lock and made off it.</summary>
-    private readonly Dictionary<Guid, Task<bool>> _making = [];
+    /// <summary>Each assembly's PDB asked of the symbol servers this session, by its version (MVID), running or done: kept
+    /// where one gave it, else the decompile the cache has read or one made; locked itself, as they are asked for under the
+    /// engine's lock and made off it.</summary>
+    private readonly Dictionary<Guid, Task<bool>> _fetching = [];
 
     /// <summary>Each assembly's decompile this session, by its version, running or done, whoever asked: its symbols made, or
-    /// a breakpoint in a decompiled document. Locked itself, as <see cref="_making"/>.</summary>
+    /// a breakpoint in a decompiled document. Locked itself, as <see cref="_fetching"/>.</summary>
     private readonly Dictionary<Guid, Task<bool>> _decompiling = [];
 
     /// <summary>Cancelled as the session ends, which gives up a decompile under way and a start still waiting for the
