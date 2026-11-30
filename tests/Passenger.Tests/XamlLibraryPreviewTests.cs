@@ -24,7 +24,7 @@ internal static class XamlLibraryPreviewTests
         string library = Path.Combine(folder, "XApp", "XApp.csproj");
         TimeSpan buildLimit = TimeSpan.FromMinutes(2);
         ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
-            ["build", library, "-p:GenerateRuntimeConfigurationFiles=true"], folder), limit: buildLimit)), "the shared library's build", buildLimit + TestFolders.Spare);
+            ["build", library, "-p:GenerateRuntimeConfigurationFiles=true"], folder), limit: buildLimit.Scaled())), "the shared library's build", buildLimit + TestFolders.Spare);
         Assert.True(built.Succeeded, built.Output + built.Error);
         Assert.True(File.Exists(Path.Combine(folder, "XApp", "bin", "Debug", TestProjects.Framework, "XApp.runtimeconfig.json")));
         MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
