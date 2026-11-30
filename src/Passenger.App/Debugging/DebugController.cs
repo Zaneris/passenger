@@ -1423,6 +1423,7 @@ public sealed partial class DebugController : IDisposable
                 RecordFromStart(made);
                 made.InBrowser = inBrowser ?? (plan is { InBrowser.Count: > 0, Project: { } project, Browser: null } ? (plan.InBrowser, project) : null);
                 made.XamlAtRunTime = tab.App?.Kind == LiveAppKind.Wpf;
+                made.XamlCompiled = tab.App?.Kind == LiveAppKind.WinUI;
                 // A MAUI app's XAML is code its build wrote, whether or not its inspector went in (a trimmed build takes none).
                 if (plan is { Built: { } program, Project: { } built } && (tab.App?.Kind == LiveAppKind.Maui
                     || plan.Workspace?.Projects.FirstOrDefault(p => PathNames.Same(p.Path, built))?.Property(MSBuildNames.UseMaui) is { } maui

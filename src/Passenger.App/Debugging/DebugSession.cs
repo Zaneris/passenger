@@ -1935,6 +1935,10 @@ public sealed class DebugSession
     /// element starts on that line; given as the session starts, from the file's text as the editor has it.</summary>
     public Func<string, int, string?, int?, (int Line, int? Column)?>? XamlElementPlace { get; set; }
 
+    /// <summary>Whether the program is a WinUI app, whose build compiles its XAML into code that names none of its lines: a
+    /// breakpoint in it the debugger does not bind says why it cannot stop. Set as the session starts.</summary>
+    public bool XamlCompiled { get; set; }
+
     /// <summary>Why a WPF program's XAML breakpoints cannot stop, where its build records no element's place in its XAML
     /// (XamlDebuggingInformation off, as in a Release build); null where they can. Set as the session starts.</summary>
     public string? XamlUnplaced { get; set; }
@@ -2094,6 +2098,10 @@ public sealed class DebugSession
     private (BreakpointStatus, Words?, int?) Status(string path, DapBreakpoint breakpoint)
     {
         (BreakpointStatus status, Words? message, int? line) = Status(breakpoint);
+        if (XamlCompiled && MauiXaml is null && IsRunTimeXaml(path) && status != BreakpointStatus.Bound)
+        {
+            return (BreakpointStatus.Invalid, Refusals.WinUIXamlStopsNowhere, null);
+        }
         // A MAUI XAML breakpoint binds in generated code, whose lines are not the XAML's.
         line = MauiXaml is not null && IsRunTimeXaml(path) ? null : line;
         // A Blazor Web App's client code stops only where its server runs it, which the debugger cannot tell from the browser's.

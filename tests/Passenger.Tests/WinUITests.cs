@@ -94,11 +94,21 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
 
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "        System.Console.WriteLine(");
             Ui.Run(window, AppActions.ToggleBreakpoint);
+            string xaml = PathNames.Canonical(app.PathOf("MainWindow.xaml"));
+            window.OpenFile(xaml);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "<Button x:Name=\"Go\"");
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            window.OpenFile(app.PathOf("MainWindow.xaml.cs"));
             Ui.Launched(window, window.DebugAsync(), "the app's start under the debugger", Slow);
             Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.Debugger.Stop?.Top?.Name is { } top && top.Contains("MainWindow", StringComparison.Ordinal),
                 () => $"the stop at the breakpoint in MainWindow's constructor; the debugger is {window.Debugger.Session?.State.ToString() ?? "not debugging"}, stopped at "
                     + $"{window.Debugger.Stop?.Top?.Name}: {Ui.Said(window)}", Slow);
             Assert.Contains(window.BottomPanel.Debug.Tree.Rows, r => r.Depth == 0 && r.Name == "this");
+            // A breakpoint in the XAML WinUI compiled into the app says why it cannot stop.
+            LineBreakpoint unbindable = Assert.Single(window.Debugger.Breakpoints.In(xaml));
+            Assert.True(unbindable is { Status: BreakpointStatus.Invalid } && unbindable.Message?.English == Refusals.WinUIXamlStopsNowhere.English,
+                $"The breakpoint on the button's XAML is {unbindable.Status}, saying {unbindable.Message?.English ?? "nothing"}");
+            window.Debugger.Breakpoints.Remove(unbindable);
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "        System.Console.WriteLine(");
             Ui.Run(window, AppActions.ToggleBreakpoint);
             Ui.Run(window, AppActions.Resume);
@@ -112,7 +122,6 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Go");
             Ui.WaitFor(() => tree.Details?.Name == "Go", "the button's details");
             ElementDetails go = tree.Details!;
-            string xaml = PathNames.Canonical(app.PathOf("MainWindow.xaml"));
             int line = Array.FindIndex(File.ReadAllLines(xaml), l => l.Contains("x:Name=\"Go\"", StringComparison.Ordinal)) + 1;
             Assert.True(go.Source is { } made && PathNames.Same(made.File, xaml) && made.Line == line, $"The button's XAML is {go.Source?.File}:{go.Source?.Line}, not MainWindow.xaml:{line}");
             PropertyValue content = go.Properties.Single(p => p.Name == "Content");
