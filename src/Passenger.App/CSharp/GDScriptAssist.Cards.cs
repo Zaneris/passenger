@@ -1,5 +1,6 @@
 using Passenger.App.Godot;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Workspace.GDScript;
 
@@ -33,7 +34,7 @@ internal sealed partial class GDScriptAssist
             Describe(card, csharp.Member);
             return true;
         }
-        card.AddCode(SaidOf(typed, named), Languages.Language.GDScript);
+        card.AddCode(Words.Verbatim(SaidOf(typed, named)), Languages.Language.GDScript);
         if (WordsOf(typed, named, reference) is not { } words)
         {
             return false;
@@ -42,11 +43,11 @@ internal sealed partial class GDScriptAssist
         {
             if (part.Code)
             {
-                card.AddCode(part.Text, Languages.Language.GDScript);
+                card.AddCode(Words.Verbatim(part.Text), Languages.Language.GDScript);
             }
             else
             {
-                card.AddText(part.Text);
+                card.AddText(Words.Verbatim(part.Text));
             }
         }
         return true;
@@ -212,7 +213,7 @@ internal sealed partial class GDScriptAssist
             {
                 return false;
             }
-            card.AddCode(type.IsVariant ? name.Name : $"{name.Name}: {type}", Languages.Language.GDScript);
+            card.AddCode(Words.Verbatim(type.IsVariant ? name.Name : $"{name.Name}: {type}"), Languages.Language.GDScript);
             return true;
         }
         // The engine's words are Godot's server's to give until its class reference has been read.

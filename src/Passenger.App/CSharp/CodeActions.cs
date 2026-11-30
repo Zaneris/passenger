@@ -42,10 +42,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
 
     /// <summary>Asks the person for a value a fix sets (a title, what is asked, whether it is a secret, masked as typed);
     /// null when they gave none.</summary>
-    public Func<string, string, bool, Task<string?>>? AskValue { get; set; }
+    public Func<Words, Words, bool, Task<string?>>? AskValue { get; set; }
 
     /// <summary>Asks the person to agree to a fix (a title, what is asked, the button that agrees); whether they did.</summary>
-    public Func<string, string, string, Task<bool>>? ConfirmFix { get; set; }
+    public Func<Words, Words, Words, Task<bool>>? ConfirmFix { get; set; }
 
     /// <summary>The fixes Passenger offers itself at an offset of a file that a language server is asked for first (a fake of
     /// the type there), listed after <see cref="EditorFixes"/>; none by default.</summary>
@@ -120,7 +120,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     {
         try
         {
-            if (AskValue is null || await AskValue(title.Shown, asks.Question, asks.Secret) is not { } value)
+            if (AskValue is null || await AskValue(title, asks.Question, asks.Secret) is not { } value)
             {
                 return;
             }
@@ -155,7 +155,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     {
         try
         {
-            string? question;
+            Words? question;
             using (BackgroundWork.Scope())
             {
                 question = await confirms.Question();
@@ -165,7 +165,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 context.Say(AssistWords.NoLongerFits(title));
                 return;
             }
-            if (ConfirmFix is null || !await ConfirmFix(title.Shown, question, confirms.Yes))
+            if (ConfirmFix is null || !await ConfirmFix(title, question, confirms.Yes))
             {
                 return;
             }

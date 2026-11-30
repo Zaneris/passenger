@@ -80,11 +80,11 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
             return null;
         }
         return new Declared([.. declared.Select(k => new LspLocation(DocumentUris.FromPath(k.Path!), new LspRange(new LspPosition(k.At!.Line, k.At.Character), new LspPosition(k.End!.Line, k.End.Character))))],
-            $"No code {Plural.Either([.. projects.Select(p => p.Name)])} runs reads {key}") { Names = [.. declared.Select(k => (string?)(k.Owner ?? $"{k.Key} ({k.Kind})"))] };
+            AssistWords.NoCodeReads(Plural.Either(Words.Names(projects.Select(p => p.Name))), Words.Verbatim(key))) { Names = [.. declared.Select(k => (Words?)Words.Verbatim(k.Owner ?? $"{k.Key} ({k.Kind})"))] };
     }
 
     /// <summary>What the hover card says of a key in a settings file: the type the code reads it as and what declares it.</summary>
-    private async Task<string?> SettingsHoverAsync(OpenDocument document, IReadOnlyList<ConfigurationProject> projects, int offset, CancellationToken cancel)
+    private async Task<Words?> SettingsHoverAsync(OpenDocument document, IReadOnlyList<ConfigurationProject> projects, int offset, CancellationToken cancel)
     {
         if (SettingsKeyAt(document.Text.Snapshot.ToString(), offset) is not { } key)
         {
@@ -93,8 +93,13 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
         string[] segments = key.Split(':');
         ConfigurationKey? read = (await KeysOfAsync(context.CSharp, CodeOf(projects), cancel)).Where(k => k.Kind == ConfigurationKinds.Option ? ConfigurationFiles.Matches(k.Key, segments)
             : k.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).OrderBy(k => k.Kind == ConfigurationKinds.Option ? 0 : 1).FirstOrDefault();
-        return read is null ? null : $"{key}: {read.TypeName}" + (read.Owner is { } owner ? $" ({owner})" : read.Kind == ConfigurationKinds.Read ? " (read by the code)" : string.Empty)
-            + (read.Values is { Count: > 0 } names ? $"\nOne of {string.Join(", ", names)}" : string.Empty);
+        if (read is null)
+        {
+            return null;
+        }
+        Words typed = AssistWords.NameIs(Words.Verbatim(key), Words.Verbatim(read.TypeName));
+        Words said = read.Owner is { } owner ? AssistWords.OwnedBy(typed, Words.Verbatim(owner)) : read.Kind == ConfigurationKinds.Read ? AssistWords.ReadByCode(typed) : typed;
+        return read.Values is { Count: > 0 } names ? Clauses.Below(said, AssistWords.OneOf(Words.Verbatim(string.Join(", ", names)))) : said;
     }
 
     /// <summary>The projects whose code runs with the programs' configurations (<see cref="ConfigurationProject.Code"/>), each once.</summary>

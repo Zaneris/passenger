@@ -1,4 +1,5 @@
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -44,7 +45,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
         }
         TextSnapshot text = document.Text.Snapshot;
         int line = text.GetPosition(Math.Min(offset, text.Length)).Line;
-        return new Declared(HttpRouteTargets!(document.Path, line), "No route of the folder's web projects takes this request") { Title = "Routes" };
+        return new Declared(HttpRouteTargets!(document.Path, line), AssistWords.NoRouteTakesRequest) { Title = AssistWords.Routes };
     }
 
     /// <summary>Find Usages on a route's declaration: the .http requests that call it.</summary>
@@ -56,11 +57,11 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
         }
         if (callers.Requests.Count == 0)
         {
-            context.Say($"No .http request calls {callers.Title}");
+            context.Say(AssistWords.NoRequestCalls(Words.Verbatim(callers.Title)));
         }
         else
         {
-            context.ShowUsages($"Requests to {callers.Title}", callers.Requests, inPopup ? offset : null);
+            context.ShowUsages(AssistWords.RequestsTo(Words.Verbatim(callers.Title)), callers.Requests, inPopup ? offset : null);
         }
         return true;
     }

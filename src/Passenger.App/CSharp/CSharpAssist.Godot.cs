@@ -78,19 +78,19 @@ internal sealed partial class CSharpAssist
 
     /// <summary>What the hover card says of a string naming a member on a node of GDScript: each declaration of its name the
     /// node's scripts hold, as written, with where; null where none declares it.</summary>
-    private static string? MemberHover(GodotRead read, GodotStringRead named)
+    private static Words? MemberHover(GodotRead read, GodotStringRead named)
     {
         GodotChecks.Candidates members = GodotChecks.Members(read.Scenes, named.Kind, GodotChecks.ScriptsOf(read.Found, named.Class), named.Node, named.Export, _ => null);
-        List<string> lines = [];
+        List<Words> lines = [];
         foreach (GodotPlace place in members.Names.Where(n => n.Name == named.Name).SelectMany(n => n.Places))
         {
             if (read.Scenes.Texts.TryGetValue(place.Res, out string? text))
             {
                 TextSnapshot script = TextSnapshot.From(text);
-                lines.Add($"{script.GetLineText(script.GetLineFromOffset(place.Start)).Trim().TrimEnd(':')}\n{place.Shown}, on {members.Where.English}");
+                lines.Add(AssistWords.MemberDeclaredOn(Words.Verbatim(script.GetLineText(script.GetLineFromOffset(place.Start)).Trim().TrimEnd(':')), Words.Verbatim(place.Shown), members.Where));
             }
         }
-        return lines.Count == 0 ? null : string.Join("\n", lines.Distinct());
+        return lines.Count == 0 ? null : lines.Distinct().Aggregate(Clauses.Below);
     }
 
     /// <summary>The GetNode call whose string holds an offset, by the server's places; null for none.</summary>
@@ -232,14 +232,14 @@ internal sealed partial class CSharpAssist
 
     /// <summary>What the hover card says of a Godot project's C# (<see cref="GodotWords"/>), and the preview of the file a
     /// res:// path or uid:// name there names (<see cref="GodotPreviews"/>); neither for a file of no Godot project.</summary>
-    private async Task<(string? Words, FilePreview? Preview, bool OfString)> GodotHoverAsync(OpenDocument document, int offset, CancellationToken cancel)
+    private async Task<(Words? Words, FilePreview? Preview, bool OfString)> GodotHoverAsync(OpenDocument document, int offset, CancellationToken cancel)
     {
         if (context.WebOf(document) is not null || context.CSharp is not { } csharp || csharp.For(document)?.Lsp is not { } lsp
             || csharp.GodotOf?.Invoke(document.Path) is null || await csharp.GodotAsync(document.Path, cancel) is not { } read)
         {
             return (null, null, false);
         }
-        (string? words, bool ofString) = GodotWords(lsp, document, offset, read);
+        (Words? words, bool ofString) = GodotWords(lsp, document, offset, read);
         FilePreview? preview = read.Found.Resources.FirstOrDefault(r => OffsetOf(lsp, r.At) <= offset && offset <= OffsetOf(lsp, r.End)) is { } named
             ? await BackgroundWork.Run(() => GodotPreviews.Of(read.Scenes, named.Path, path => File.Exists(path)), cancel)
             : null;
@@ -250,7 +250,7 @@ internal sealed partial class CSharpAssist
     /// (<see cref="KindHover"/>); a GDScript member a string names; the node a GetNode path names in each scene its script
     /// runs in, or that none answers; the file a uid:// names; an <c>[Export]</c> member's value in each scene and resource
     /// that sets it. With whether it says what a string names, which the server would describe as System.String.</summary>
-    private static (string? Words, bool OfString) GodotWords(LspDocument lsp, OpenDocument document, int offset, GodotRead read)
+    private static (Words? Words, bool OfString) GodotWords(LspDocument lsp, OpenDocument document, int offset, GodotRead read)
     {
         (int start, _) = StringAround(lsp.Text.Snapshot, offset);
         if (KindAt(lsp, read, offset, start) is { Exact: true } kind)
@@ -263,25 +263,27 @@ internal sealed partial class CSharpAssist
         }
         if (CallAt(lsp, read, offset, start) is { } call && call.Class < read.Found.Classes.Count)
         {
-            List<string> lines = [];
+            List<Words> lines = [];
             foreach ((string scene, GodotTreeNode node) in read.Found.Classes[call.Class].Scripts.SelectMany(read.Scenes.RunsOf))
             {
                 GodotResolved resolved = GodotScenes.Resolve(node, call.Path);
-                lines.Add(resolved.Found is { } target ? $"{GodotChecks.Shown(target).English} '{target.Path}' in {GodotChecks.Place(read.Scenes, target.Declared.Scene, target)}"
-                    : resolved.Unknown ? $"Not known from {Path.GetFileName(scene)}: the path leaves what it holds" : $"No node in {Path.GetFileName(scene)}");
+                lines.Add(resolved.Found is { } target
+                    ? AssistWords.NodeAtPlace(GodotChecks.Shown(target), Words.Verbatim(target.Path), Words.Verbatim(GodotChecks.Place(read.Scenes, target.Declared.Scene, target)))
+                    : resolved.Unknown ? AssistWords.NotKnownFrom(Words.Verbatim(Path.GetFileName(scene))) : AssistWords.NoNodeIn(Words.Verbatim(Path.GetFileName(scene))));
             }
-            return (lines.Count == 0 ? null : string.Join('\n', [$"'{call.Path}' from {read.Found.Classes[call.Class].Name}:", .. lines.Distinct()]), lines.Count > 0);
+            return (lines.Count == 0 ? null : AssistWords.PathFrom(Words.Verbatim(call.Path), Words.Verbatim(read.Found.Classes[call.Class].Name), lines.Distinct().Aggregate(Clauses.Below)),
+                lines.Count > 0);
         }
         if (read.Found.Resources.FirstOrDefault(r => r.Path.StartsWith(GodotUids.Scheme, StringComparison.Ordinal) && OffsetOf(lsp, r.At) <= offset && offset <= OffsetOf(lsp, r.End)) is { } uid)
         {
-            return (read.Scenes.ResOfUid(uid.Path) is { } res ? $"{uid.Path} is {res}" : $"No file of the Godot project has {uid.Path}", true);
+            return (read.Scenes.ResOfUid(uid.Path) is { } res ? AssistWords.UidIs(Words.Verbatim(uid.Path), Words.Verbatim(res)) : AssistWords.NoFileHasUid(Words.Verbatim(uid.Path)), true);
         }
         foreach (GodotClassFound type in read.Found.Classes)
         {
             if (type.Exports.FirstOrDefault(e => PathNames.SameFile(e.Path, document.Path) && OffsetOf(lsp, e.At) <= offset && offset <= OffsetOf(lsp, e.End)) is { } export)
             {
                 IReadOnlyList<string> set = ExportValues(read.Scenes, type.Scripts, export.Name);
-                return (set.Count == 0 ? $"No scene or resource sets {export.Name}: each takes its default" : string.Join('\n', [$"{export.Name} is set in:", .. set]), false);
+                return (set.Count == 0 ? AssistWords.NoSceneSets(Words.Verbatim(export.Name)) : AssistWords.SetIn(Words.Verbatim(export.Name), Words.Verbatim(string.Join('\n', set))), false);
             }
         }
         return (null, false);
@@ -356,7 +358,7 @@ internal sealed partial class CSharpAssist
             string? file = read.Scenes.FileOf(named);
             bool there = file is not null && await BackgroundWork.Run(() => File.Exists(file));
             return new Declared(there ? [new LspLocation(DocumentUris.FromPath(file!), new LspRange(new LspPosition(0, 0), new LspPosition(0, 0)))] : [],
-                $"No file {named} is in the Godot project");
+                AssistWords.NoFileInGodotProject(Words.Verbatim(named)));
         }
         (int start, _) = StringAround(asked, offset);
         if (CallAt(lsp, read, offset, start) is not { } call || call.Class >= read.Found.Classes.Count)
@@ -364,20 +366,20 @@ internal sealed partial class CSharpAssist
             return null;
         }
         List<(string Path, TextPosition Position)> places = [];
-        List<string?> names = [];
+        List<Words?> names = [];
         foreach ((string scene, GodotTreeNode node) in read.Found.Classes[call.Class].Scripts.SelectMany(read.Scenes.RunsOf))
         {
             if (GodotScenes.Resolve(node, call.Path).Found is { } target && read.Scenes.FileOf(target.Declared.Scene) is { } file
                 && !places.Any(p => PathNames.Same(p.Path, file) && p.Position.Line == target.Declared.Node.Section.Line))
             {
                 places.Add((file, new TextPosition(target.Declared.Node.Section.Line, 0)));
-                names.Add($"{GodotChecks.Shown(target).English} {target.Name} in {GodotChecks.Place(read.Scenes, target.Declared.Scene, target)}");
+                names.Add(AssistWords.KindNameIn(GodotChecks.Shown(target), Words.Verbatim(target.Name), Words.Verbatim(GodotChecks.Place(read.Scenes, target.Declared.Scene, target))));
             }
         }
-        return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), $"No scene of {read.Found.Classes[call.Class].Name}'s has a node '{call.Path}'")
+        return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), AssistWords.NoSceneHasNode(Words.Verbatim(read.Found.Classes[call.Class].Name), Words.Verbatim(call.Path)))
         {
             Names = names,
-            Title = "Nodes",
+            Title = AssistWords.Nodes,
         };
     }
 
@@ -393,7 +395,7 @@ internal sealed partial class CSharpAssist
         }
         GodotChecks.Candidates members = GodotChecks.Members(read.Scenes, named.Kind, GodotChecks.ScriptsOf(read.Found, named.Class), named.Node, named.Export, _ => null);
         List<LspLocation> places = [];
-        List<string?> names = [];
+        List<Words?> names = [];
         foreach (GodotDefined member in members.Names.Where(n => n.Name == named.Name))
         {
             foreach (GodotPlace place in member.Places)
@@ -401,11 +403,11 @@ internal sealed partial class CSharpAssist
                 if (read.Scenes.FileOf(place.Res) is { } file && read.Scenes.Defined.TextOf(place.Res) is { } text)
                 {
                     places.Add(new LspLocation(DocumentUris.FromPath(file), ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(place.Start, place.End - place.Start))));
-                    names.Add($"{member.Detail} {member.Name} in {place.Shown}");
+                    names.Add(AssistWords.KindNameIn(Words.Verbatim(member.Detail), Words.Verbatim(member.Name), Words.Verbatim(place.Shown)));
                 }
             }
         }
-        return places.Count == 0 ? null : new Declared(places, Refusals.NoDeclaration) { Names = names, Title = "Declarations" };
+        return places.Count == 0 ? null : new Declared(places, Refusals.NoDeclaration) { Names = names };
     }
 
     /// <summary>The GDScript member a string of a Godot project's C# names at an offset, on a node the code tells it is
@@ -491,7 +493,7 @@ internal sealed partial class CSharpAssist
         {
             if (scenes.RenameProblem(node, name) is { } problem)
             {
-                return RefactorOutcome.Refused(problem);
+                return RefactorOutcome.Refused(Words.Verbatim(problem));
             }
         }
         PlacedRename placed = new(old, name);
@@ -555,7 +557,7 @@ internal sealed partial class CSharpAssist
         {
             if (paths is null)
             {
-                return RefactorOutcome.Refused(Refusals.NotRenamed(old, AssistWords.RawStringCannotSay(Words.Verbatim(Path.GetFileName(file)), Words.Verbatim(name))));
+                return RefactorOutcome.Refused(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.RawStringCannotSay(Words.Verbatim(Path.GetFileName(file)), Words.Verbatim(name))));
             }
             if (paths.Count > 0)
             {

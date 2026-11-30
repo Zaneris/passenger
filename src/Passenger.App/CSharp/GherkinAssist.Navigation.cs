@@ -24,7 +24,7 @@ internal sealed partial class GherkinAssist
         }
         if (!analysis.Matches.TryGetValue(step, out StepMatch? match))
         {
-            card.AddText(analysis.Steps is null ? "No Reqnroll project holds this feature, or its step definitions are still being read" : "This step is not read yet");
+            card.AddText(analysis.Steps is null ? AssistWords.NoReqnrollProjectHolds : AssistWords.StepNotRead);
             return true;
         }
         switch (match.Status)
@@ -32,16 +32,16 @@ internal sealed partial class GherkinAssist
             case MatchStatus.Defined:
                 foreach (BoundStep bound in match.Bindings)
                 {
-                    card.AddCode($"[{bound.Binding.Kind}({(bound.Binding.Expression is { } expression ? CSharpLiterals.Quoted(expression) : string.Empty)})]\n{bound.Binding.Shown}");
+                    card.AddCode(Words.Verbatim($"[{bound.Binding.Kind}({(bound.Binding.Expression is { } expression ? CSharpLiterals.Quoted(expression) : string.Empty)})]\n{bound.Binding.Shown}"));
                     if (bound.Binding.Summary is { } summary)
                     {
-                        card.AddText(summary);
+                        card.AddText(Words.Verbatim(summary));
                     }
                 }
                 card.AddText(match.Bindings.Count > 1 ? BddWords.StepCardExamples : BddWords.StepCardBound(step.Kind.ToString()));
                 break;
             case MatchStatus.Ambiguous:
-                card.AddCode(string.Join('\n', match.Bindings.Select(b => b.Binding.Shown)));
+                card.AddCode(Words.Verbatim(string.Join('\n', match.Bindings.Select(b => b.Binding.Shown))));
                 card.AddText(BddWords.StepCardAmbiguous);
                 break;
             default:
@@ -65,13 +65,13 @@ internal sealed partial class GherkinAssist
         {
             if (!analysis.Matches.TryGetValue(step, out StepMatch? match) || match.Bindings.Count == 0)
             {
-                return new Declared([], analysis.Steps is null ? "No Reqnroll project's step definitions are read for this feature" : "No step definition binds this step");
+                return new Declared([], analysis.Steps is null ? AssistWords.NoStepDefinitionsRead : AssistWords.NoStepDefinitionBinds);
             }
             BoundStep[] placed = [.. match.Bindings.Where(b => b.Binding.MethodPlace is not null)];
-            return new Declared([.. placed.Select(b => BddSource.PlaceOf(b.Binding.MethodPlace)!)], "The step definition is in no file of the solution")
+            return new Declared([.. placed.Select(b => BddSource.PlaceOf(b.Binding.MethodPlace)!)], AssistWords.StepDefinitionInNoFile)
             {
-                Names = [.. placed.Select(b => (string?)b.Binding.Shown)],
-                Title = "Step definitions",
+                Names = [.. placed.Select(b => (Words?)Words.Verbatim(b.Binding.Shown))],
+                Title = AssistWords.StepDefinitions,
             };
         }
         int line = analysis.Text.GetLineFromOffset(Math.Min(offset, analysis.Text.Length));
@@ -80,10 +80,10 @@ internal sealed partial class GherkinAssist
             return null;
         }
         StepHook[] found = [.. hooks.Where(h => h.MethodPlace is not null)];
-        return new Declared([.. found.Select(h => BddSource.PlaceOf(h.MethodPlace)!)], "No hook runs for this")
+        return new Declared([.. found.Select(h => BddSource.PlaceOf(h.MethodPlace)!)], AssistWords.NoHookRuns)
         {
-            Names = [.. found.Select(h => (string?)$"[{h.Kind}] {TypeNames.Short(h.Type)}.{h.Method}")],
-            Title = "Hooks",
+            Names = [.. found.Select(h => (Words?)Words.Verbatim($"[{h.Kind}] {TypeNames.Short(h.Type)}.{h.Method}"))],
+            Title = AssistWords.Hooks,
         };
     }
 
@@ -134,11 +134,11 @@ internal sealed partial class GherkinAssist
         }
         if (places.Count == 0)
         {
-            context.Say($"No feature's step is bound to {title}");
+            context.Say(AssistWords.NoStepBoundTo(Words.Verbatim(title)));
         }
         else
         {
-            context.ShowUsages($"Steps bound to {title}", places, inPopup ? offset : null);
+            context.ShowUsages(AssistWords.StepsBoundTo(Words.Verbatim(title)), places, inPopup ? offset : null);
         }
         return true;
     }
@@ -213,10 +213,10 @@ internal sealed partial class GherkinAssist
         IReadOnlyList<StepBinding> unused = await UnusedAsync(bdd);
         if (unused.Count == 0)
         {
-            context.Say(bdd.Session.Steps.Projects.Any(p => p.Bindings.Count > 0) ? "There are no unused step definitions" : "No step definitions are in the solution");
+            context.Say(bdd.Session.Steps.Projects.Any(p => p.Bindings.Count > 0) ? AssistWords.NoUnusedStepDefinitions : AssistWords.NoStepDefinitions);
             return;
         }
-        context.ShowUsages("Unused step definitions", [.. unused.Select(b => BddSource.PlaceOf(b.MethodPlace)!)], null);
+        context.ShowUsages(AssistWords.UnusedStepDefinitions, [.. unused.Select(b => BddSource.PlaceOf(b.MethodPlace)!)], null);
     }
 
     /// <summary>The step definitions written in the solution's code that no step binds, each once, the window's and an agent's alike.</summary>

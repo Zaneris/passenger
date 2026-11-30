@@ -589,7 +589,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             case XamlServed xaml:
                 return ByFile(inside, from, null, await XamlUsages(xaml, offset, cancel) is { Count: > 0 } uses ? uses
-                    : throw new InvalidOperationException($"No name, resource key or C# symbol at {place}: {XamlAssist.XamlUsesWhat}"));
+                    : throw new InvalidOperationException($"No name, resource key or C# symbol at {place}: {XamlAssist.XamlUsesWhat.English}"));
             case MSBuildServed:
                 throw Lacks(served, "Find Usages", MSBuildHas);
             case GodotServed:
@@ -4206,8 +4206,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new InvalidOperationException(down);
         }
-        (LspDocument? lsp, string? why) = Session.CSharp is { } service ? await service.Generated.AskableAsync(copy, cancel) : (null, Session.WhyNoCSharp);
-        return lsp is null ? throw new InvalidOperationException(why) : (copy, lsp);
+        (LspDocument? lsp, Words? why) = Session.CSharp is { } service ? await service.Generated.AskableAsync(copy, cancel) : (null, null);
+        return lsp is null ? throw new InvalidOperationException(why?.English ?? Session.WhyNoCSharp) : (copy, lsp);
     }
 
     /// <summary>Refuses at once, in the window's words, a source generator's code copied to read (<see cref="GeneratedCode"/>),

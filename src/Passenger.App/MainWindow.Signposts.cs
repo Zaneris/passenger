@@ -85,7 +85,7 @@ public partial class MainWindow
         {
             signposts?.Recount();
         }
-        await ShowUsagesAsync(new UsagesFound($"Usages of {word.Name}", [.. places.Select(Located)], null, name));
+        await ShowUsagesAsync(new UsagesFound(CSharp.AssistWords.UsagesOf(Words.Verbatim(word.Name)), [.. places.Select(Located)], null, name));
 
         static LspLocation Located(Passenger.Roslyn.Extension.UriSpan place) =>
             new(place.Uri, new LspRange(new LspPosition(place.Start.Line, place.Start.Character), new LspPosition(place.End.Line, place.End.Character)));

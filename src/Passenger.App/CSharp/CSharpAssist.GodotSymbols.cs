@@ -729,7 +729,7 @@ internal sealed partial class CSharpAssist
             IReadOnlyList<(string From, string To)> back = [.. paths.Select(p => (p.To, p.From))];
             if (await BackgroundWork.Run(() => GodotCacheMoved(cache, paths, null)) is { } ids)
             {
-                recording.Also(new CommandHistory.Part(Path.GetFileName(cache), _ => null, async redo =>
+                recording.Also(new CommandHistory.Part(Words.Verbatim(Path.GetFileName(cache)), _ => null, async redo =>
                 {
                     await BackgroundWork.Run(() => GodotCacheMoved(cache, redo ? paths : back, ids));
                     return null;

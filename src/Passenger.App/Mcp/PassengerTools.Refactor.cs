@@ -173,10 +173,10 @@ public sealed partial class PassengerTools
         CSharp.CodeActions actions = window.Assist.Actions;
         if (refactoring == CSharp.GDScriptRefactoring.ChangeSignature && (describe || given is null))
         {
-            (Signature? signature, string? why) = await actions.GDScriptSignatureAsync(document, start);
+            (Signature? signature, Words? why) = await actions.GDScriptSignatureAsync(document, start);
             if (signature is null)
             {
-                throw new InvalidOperationException($"Change Signature is not available here: {why}");
+                throw new InvalidOperationException($"Change Signature is not available here: {why?.English}");
             }
             return Described(kind, $"Change Signature of {signature.Name} in {signature.Container}", new
             {
@@ -203,8 +203,8 @@ public sealed partial class PassengerTools
         IReadOnlyList<Passenger.Workspace.GDScript.GDScriptParameterChange>? parameters = null;
         if (refactoring == CSharp.GDScriptRefactoring.ChangeSignature && given is { } signatureOptions)
         {
-            (Signature? signature, string? why) = await actions.GDScriptSignatureAsync(document, start);
-            Signature had = signature ?? throw new InvalidOperationException($"Change Signature is not available here: {why}");
+            (Signature? signature, Words? why) = await actions.GDScriptSignatureAsync(document, start);
+            Signature had = signature ?? throw new InvalidOperationException($"Change Signature is not available here: {why?.English}");
             name ??= had.Name;
             parameters = JsonMembers.Value(signatureOptions, "parameters") is { ValueKind: JsonValueKind.Array } asked
                 ? [.. asked.EnumerateArray().Select(p => GDScriptParameterOf(p, had))]
@@ -425,15 +425,15 @@ public sealed partial class PassengerTools
 
     private async Task<RefactorAnswer> SafeDeleteAsync(OpenDocument document, int offset, JsonElement? options, bool describing, CancellationToken cancel)
     {
-        (CSharp.CodeActions.Doomed? found, string? whyNot) = await window.Assist.Actions.FindDoomedAsync(document, offset);
+        (CSharp.CodeActions.Doomed? found, Words? whyNot) = await window.Assist.Actions.FindDoomedAsync(document, offset);
         if (found is not { } doomed)
         {
-            throw new InvalidOperationException(whyNot ?? "Nothing to delete here");
+            throw new InvalidOperationException(whyNot?.English ?? "Nothing to delete here");
         }
         using (doomed)
         {
             IReadOnlyList<Place> uses = await Places(doomed.Uses, cancel);
-            string what = $"the {doomed.Removal.Kind} '{doomed.Removal.Name}'";
+            string what = CSharp.CodeActions.Declared(doomed.Removal).English;
             if (describing)
             {
                 return new RefactorAnswer("safe_delete", $"Safe Delete would take {what} out of {Relative(doomed.Path)}, "
@@ -465,11 +465,11 @@ public sealed partial class PassengerTools
         IReadOnlyList<CodeAction> offered = await CSharp.CodeActions.OfferedAsync(lsp, range, refactoring);
         if (offered.Count == 0)
         {
-            throw new InvalidOperationException($"{refactoring.Name} is not available here: {refactoring.Missing}");
+            throw new InvalidOperationException(AssistWords.NotAvailableHereBecause(refactoring.Name, refactoring.Missing).English);
         }
         if (describing)
         {
-            return Described(kind, $"{refactoring.Name} here", new
+            return Described(kind, $"{refactoring.Name.English} here", new
             {
                 Actions = offered.Select(a => new { a.Title, Choices = CSharp.CodeActions.ChoicesOf(a, refactoring).Select(c => c.Text) }),
             });
@@ -477,13 +477,13 @@ public sealed partial class PassengerTools
         string? title = JsonMembers.Text(options, "action");
         string? choice = JsonMembers.Text(options, "choice");
         CodeAction action = title is null
-            ? offered.Count == 1 ? offered[0] : throw new ArgumentException($"{refactoring.Name} offers {Numbers.Said(offered.Count)} actions here; name one as action: {string.Join("; ", offered.Select(a => a.Title))}")
-            : offered.FirstOrDefault(a => a.Title == title) ?? throw new ArgumentException($"{refactoring.Name} offers no '{title}' here; it offers {string.Join("; ", offered.Select(a => a.Title))}");
+            ? offered.Count == 1 ? offered[0] : throw new ArgumentException($"{refactoring.Name.English} offers {Numbers.Said(offered.Count)} actions here; name one as action: {string.Join("; ", offered.Select(a => a.Title))}")
+            : offered.FirstOrDefault(a => a.Title == title) ?? throw new ArgumentException($"{refactoring.Name.English} offers no '{title}' here; it offers {string.Join("; ", offered.Select(a => a.Title))}");
         IReadOnlyList<ActionChoice> all = ClientCommands.Choices(action);
         IReadOnlyList<ActionChoice> choices = CSharp.CodeActions.ChoicesOf(action, refactoring);
         if (all.Count > 0 && choices.Count == 0)
         {
-            throw new InvalidOperationException($"{refactoring.Name} is not available here: the language server offers none of its kind");
+            throw new InvalidOperationException($"{refactoring.Name.English} is not available here: the language server offers none of its kind");
         }
         (CodeAction chosen, string? scope) = (action, null);
         if (choices.Count > 0)
@@ -495,7 +495,7 @@ public sealed partial class PassengerTools
             (chosen, scope) = (taken.Action, taken.Scope);
         }
         (RefactorOutcome made, _) = await window.Assist.Actions.ApplyAsync(document, chosen, scope, refactoring.Name, asked, patience);
-        return Applied(kind, !made.Said.IsEmpty || made.Problem is not null ? made : made with { Said = $"{refactoring.Name} done" });
+        return Applied(kind, !made.Said.IsEmpty || made.Problem is not null ? made : made with { Said = AssistWords.Done(refactoring.Name) });
     }
 
     /// <summary>Optimize Imports or Code Cleanup, as the window's command makes it, on a file or on each C# file of a

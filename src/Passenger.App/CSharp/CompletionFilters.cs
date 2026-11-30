@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Passenger.Core;
 using Passenger.Lsp;
 
 namespace Passenger.App.CSharp;
@@ -49,13 +50,13 @@ internal static class MemberKindsOf
     public static MemberKinds OfAction(string action) => All.FirstOrDefault(k => ActionOf(k) == action);
 
     /// <summary>What the filter of a kind is called, its tip and its name to a screen reader.</summary>
-    public static string Words(MemberKinds kind) => kind switch
+    public static Words Named(MemberKinds kind) => kind switch
     {
-        MemberKinds.Properties => "Properties",
-        MemberKinds.Methods => "Methods",
-        MemberKinds.ExtensionMethods => "Extension methods",
-        MemberKinds.Fields => "Fields and constants",
-        _ => "Events",
+        MemberKinds.Properties => AssistWords.FilterProperties,
+        MemberKinds.Methods => AssistWords.FilterMethods,
+        MemberKinds.ExtensionMethods => AssistWords.FilterExtensionMethods,
+        MemberKinds.Fields => AssistWords.FilterFields,
+        _ => AssistWords.FilterEvents,
     };
 
     /// <summary>The badge's letter and colour a kind's items show, which its filter shows too.</summary>
@@ -89,9 +90,9 @@ internal sealed class CompletionFilters : StackPanel
             Border badge = Tags.Kind(out TextBlock letter);
             (letter.Text, string brush) = MemberKindsOf.Badge(kind);
             badge.Bind(Border.BackgroundProperty, badge.GetResourceObservable(brush));
-            ToggleButton toggle = ToolButtons.Give(new ToggleButton(), badge, MemberKindsOf.Words(kind));
+            ToggleButton toggle = ToolButtons.Give(new ToggleButton(), badge, MemberKindsOf.Named(kind));
             // Its tip names its keys as the keymap in force has them.
-            ActionTips.Set(toggle, MemberKindsOf.ActionOf(kind), MemberKindsOf.Words(kind));
+            ActionTips.Set(toggle, MemberKindsOf.ActionOf(kind), MemberKindsOf.Named(kind));
             toggle.IsCheckedChanged += (_, _) =>
             {
                 if (!setting)

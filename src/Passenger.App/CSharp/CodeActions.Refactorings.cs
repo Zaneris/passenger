@@ -18,22 +18,22 @@ internal sealed partial class CodeActions
 {
     /// <summary>A refactoring the server offers as code actions in words of its own: which of its actions are it, which
     /// of their nested choices fit it, and what to say when the server offers none here.</summary>
-    public sealed record ServerRefactoring(string Name, Func<CodeAction, bool> Pick, string Missing, Func<ActionChoice, bool>? Keep = null);
+    public sealed record ServerRefactoring(Words Name, Func<CodeAction, bool> Pick, Words Missing, Func<ActionChoice, bool>? Keep = null);
 
     /// <summary>The server makes a field only of a constant (its Introduce constant, whose nested choices include a
     /// local constant) or of a field initializer's value; of anything else, a local.</summary>
-    public static readonly ServerRefactoring IntroduceField = new("Introduce Field",
+    public static readonly ServerRefactoring IntroduceField = new(ActionTitles.IntroduceField.TrimmedEnd('…'),
         a => a.Title.StartsWith(RoslynNames.IntroduceField, StringComparison.Ordinal) || a.Title.StartsWith(RoslynNames.IntroduceConstant, StringComparison.Ordinal),
-        "the C# language server makes a field only of a constant expression",
+        AssistWords.FieldOnlyOfConstant,
         c => !c.Text.Contains(RoslynNames.Local, StringComparison.OrdinalIgnoreCase));
 
-    public static readonly ServerRefactoring IntroduceParameter = new("Introduce Parameter",
+    public static readonly ServerRefactoring IntroduceParameter = new(ActionTitles.IntroduceParameter.TrimmedEnd('…'),
         a => a.Title.StartsWith(RoslynNames.IntroduceParameter, StringComparison.Ordinal),
-        "choose an expression in a method's body that uses none of its locals");
+        AssistWords.ChooseExpressionUsingNoLocals);
 
-    public static readonly ServerRefactoring EncapsulateField = new("Encapsulate Field",
+    public static readonly ServerRefactoring EncapsulateField = new(ActionTitles.EncapsulateField.TrimmedEnd('…'),
         a => a.Title.StartsWith(RoslynNames.EncapsulateField, StringComparison.Ordinal),
-        "put the caret on a field's declaration");
+        AssistWords.CaretOnFieldDeclaration);
 
     /// <summary>Extract Method's own action of the server's, which it makes and then names.</summary>
     public static readonly Func<CodeAction, bool> ExtractsMethod = a => a.Title == RoslynNames.ExtractMethod;
@@ -66,7 +66,7 @@ internal sealed partial class CodeActions
     /// action <paramref name="id"/>.</summary>
     public async Task Refactor(ServerRefactoring refactoring, string id)
     {
-        string name = refactoring.Name;
+        Words name = refactoring.Name;
         if (context.Ask(name) is not { } lsp || context.Editors.Active is not { } document)
         {
             return;
@@ -79,16 +79,16 @@ internal sealed partial class CodeActions
             IReadOnlyList<CodeAction> offered = await OfferedAsync(lsp, primary.Range, refactoring);
             if (offered.Count == 0)
             {
-                context.Say($"{name} is not available here: {refactoring.Missing}");
+                context.Say(AssistWords.NotAvailableHereBecause(name, refactoring.Missing));
                 return;
             }
-            Action done = () => context.Say($"{name} done");
+            Action done = () => context.Say(AssistWords.Done(name));
             if (offered.Count == 1)
             {
                 await Carry(document, offered[0], primary.Caret, name, id, asked, done, refactoring.Keep);
                 return;
             }
-            popups.ShowModal(new ChoicePopup(name, [.. offered.Select(a => new Choice(a.Title, string.Empty, a))]), primary.Caret, name,
+            popups.ShowModal(new ChoicePopup(name, [.. offered.Select(a => new Choice(Words.Verbatim(a.Title), string.Empty, a))]), primary.Caret, name,
                 choice => choice?.Value is CodeAction chosen ? Carry(document, chosen, primary.Caret, name, id, null, done, refactoring.Keep) : Task.CompletedTask);
         }
         catch (LanguageServerFailed failed)
@@ -166,7 +166,7 @@ internal sealed partial class CodeActions
     /// and it is deleted only if the person says Delete Anyway.</summary>
     public async Task SafeDelete()
     {
-        if (context.Ask("Safe Delete") is null || context.Editors.Active is not { } document)
+        if (context.Ask(SafeDeleting) is null || context.Editors.Active is not { } document)
         {
             return;
         }
@@ -176,7 +176,7 @@ internal sealed partial class CodeActions
         {
             try
             {
-                (doomed, string? whyNot) = await FindDoomedAsync(document, caret);
+                (doomed, Words? whyNot) = await FindDoomedAsync(document, caret);
                 if (whyNot is not null)
                 {
                     context.Say(whyNot);
@@ -184,7 +184,7 @@ internal sealed partial class CodeActions
             }
             catch (LanguageServerFailed failed)
             {
-                context.Failed("Safe Delete", failed);
+                context.Failed(SafeDeleting, failed);
                 return;
             }
         }
@@ -196,7 +196,7 @@ internal sealed partial class CodeActions
         {
             if (doomed.Uses.Count > 0 && !await DeleteAnyway(doomed))
             {
-                context.Say($"Safe Delete left the {doomed.Removal.Kind} '{doomed.Removal.Name}' where it is");
+                context.Say(AssistWords.SafeDeleteLeft(Declared(doomed.Removal)));
                 return;
             }
             context.Say((await DeleteAsync(doomed)).Said);
@@ -210,14 +210,14 @@ internal sealed partial class CodeActions
     /// <summary>What Safe Delete would take out of the symbol at an offset of a file (its declaration or a use of it), and
     /// the usages that would break, once the files come under the projects it reaches are in them; else why it cannot (no
     /// declaration, one outside the folder's code, a parameter). The caller disposes what it found.</summary>
-    public async Task<(Doomed? Doomed, string? WhyNot)> FindDoomedAsync(OpenDocument document, int caret)
+    public async Task<(Doomed? Doomed, Words? WhyNot)> FindDoomedAsync(OpenDocument document, int caret)
     {
         // Followed through what is typed while the files just made are waited for.
         using (ChangeTracker waited = new(document.Text))
         {
             if (await context.TakenInAsync(document, () => waited.MapOffset(caret)) is { } unloaded)
             {
-                return (null, $"Safe Delete was not applied: {unloaded}");
+                return (null, Refusals.NotApplied(SafeDeleting, unloaded));
             }
             caret = waited.MapOffset(caret);
         }
@@ -225,25 +225,25 @@ internal sealed partial class CodeActions
         IReadOnlyList<LspLocation> declared = await lsp.DefinitionAsync(caret);
         if (declared.Count != 1)
         {
-            return (null, declared.Count == 0 ? "Nothing to delete here: put the caret on a name" : $"Safe Delete cannot delete a symbol declared in {Numbers.Said(declared.Count)} places");
+            return (null, declared.Count == 0 ? AssistWords.NothingToDeleteHere : AssistWords.DeclaredInPlaces(declared.Count));
         }
         string path = DocumentUris.ToPath(declared[0].Uri);
         string? root = context.CSharp?.Session?.Folder;
         OpenDocument? open = context.Editors.Find(path);
         if (root is null || !PathNames.IsUnder(path, root) || !path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || open?.IsReadOnly == true)
         {
-            return (null, "Safe Delete deletes only what this folder's own code declares");
+            return (null, AssistWords.DeletesOnlyOwnCode);
         }
         ParsedText? syntax = open?.Syntax?.Current ?? (FileText.Load(path) is { } file ? SafeDeletion.Parse(file.Text, context.Editors.ParseOptions(path)) : null);
         if (syntax is null)
         {
-            return (null, $"Safe Delete cannot read {Path.GetFileName(path)} as text");
+            return (null, AssistWords.SafeDeleteCannotRead(Words.Verbatim(Path.GetFileName(path))));
         }
         ServerLines lines = ServerLines.Of(syntax.Text);
         int at = lines.OffsetOf(declared[0].Range.Start);
         if (SafeDeletion.At(syntax, at) is not { } removal)
         {
-            return (null, "Safe Delete removes a type, a member or a local, and none is declared here");
+            return (null, AssistWords.NoneDeclaredHere);
         }
         if (removal.WhyNot is { } why)
         {
@@ -305,9 +305,9 @@ internal sealed partial class CodeActions
             rows.Children.Add(code);
         }
         int count = doomed.Uses.Count;
-        string text = $"The {doomed.Removal.Kind} '{doomed.Removal.Name}' has {Plural.Of(count, "usage")} that would no longer compile once it is deleted:";
+        Words text = AssistWords.UsagesWouldBreak(Declared(doomed.Removal).Capitalized(), count);
         ScrollViewer list = new() { MaxHeight = 220, Content = rows, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
-        return await new ConfirmDialog("Safe Delete", text, "Delete Anyway", detail: list).ShowDialog<bool>(owner);
+        return await new ConfirmDialog(SafeDeleting, text, AssistWords.DeleteAnyway, detail: list).ShowDialog<bool>(owner);
     }
 
     /// <summary>A file not open written with the declaration taken out, off the window's thread, in its own encoding,
@@ -330,7 +330,7 @@ internal sealed partial class CodeActions
     public async Task<RefactorOutcome> DeleteAsync(Doomed doomed)
     {
         Removal removal = doomed.Removal;
-        string uses = doomed.Uses.Count == 0 ? string.Empty : $", leaving {Plural.Of(doomed.Uses.Count, "usage")} to fix";
+
         int first = doomed.Text.GetLineFromOffset(removal.Range.Start);
         int last = doomed.Text.GetLineFromOffset(Math.Max(removal.Range.Start, removal.Range.Start + removal.Range.Length - 1));
         try
@@ -340,33 +340,39 @@ internal sealed partial class CodeActions
                 if (!context.Editors.Documents.Contains(open) || open.Syntax is not { } parser
                     || SafeDeletion.At(parser.Current, doomed.Tracker!.MapOffset(doomed.Offset)) is not { WhyNot: null } now || now.Name != removal.Name)
                 {
-                    return RefactorOutcome.Refused($"Safe Delete was not applied: '{removal.Name}' was edited meanwhile");
+                    return RefactorOutcome.Refused(Refusals.NotApplied(SafeDeleting, AssistWords.NameEditedMeanwhile(Words.Verbatim(removal.Name))));
                 }
                 WorkspaceEdits.ApplyTo(context.Editors, open, [new TextEdit(now.Range.Start, now.Range.Length, string.Empty)]);
             }
             else
             {
                 // A command of its own, as the file has no undo: Undo in the Solution view puts the declaration back.
-                using Editors.CommandHistory.Recording recording = context.Editors.Commands.RecordWrites("Safe Delete");
+                using Editors.CommandHistory.Recording recording = context.Editors.Commands.RecordWrites(SafeDeleting);
                 TextSnapshot after = doomed.Text.Replace(removal.Range.Start, removal.Range.Length, string.Empty);
-                if (!await context.Editors.Commands.InTurnAsync("Safe Delete", [doomed.Path], wrote => Removed(doomed, after, wrote)))
+                if (!await context.Editors.Commands.InTurnAsync(SafeDeleting, [doomed.Path], wrote => Removed(doomed, after, wrote)))
                 {
-                    return RefactorOutcome.Refused($"Safe Delete was not applied: {Path.GetFileName(doomed.Path)} changed meanwhile");
+                    return RefactorOutcome.Refused(Refusals.NotApplied(SafeDeleting, AssistWords.FileChangedMeanwhile(Words.Verbatim(Path.GetFileName(doomed.Path)))));
                 }
                 recording.Wrote(doomed.Path, doomed.Text, after);
                 if (await recording.LandedAsync(said => context.Say(said)) is [(_, Exception refused), ..])
                 {
-                    return RefactorOutcome.Refused($"Safe Delete failed: {refused.Message}");
+                    return RefactorOutcome.Refused(SharedWords.Failed(SafeDeleting, Words.Verbatim(refused.Message)));
                 }
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return RefactorOutcome.Refused($"Safe Delete failed: {error.Message}");
+            return RefactorOutcome.Refused(SharedWords.Failed(SafeDeleting, Words.Verbatim(error.Message)));
         }
-        return new RefactorOutcome($"Deleted the {removal.Kind} '{removal.Name}'{uses}", null,
+        Words deleted = doomed.Uses.Count == 0 ? AssistWords.Deleted(Declared(removal)) : AssistWords.DeletedLeaving(Declared(removal), doomed.Uses.Count);
+        return new RefactorOutcome(deleted, null,
             [new RefactoredFile(doomed.Path, RefactoredChange.Changed, [.. Enumerable.Range(first + 1, last - first + 1)])], []);
     }
+
+    private static Words SafeDeleting => ActionTitles.SafeDelete.TrimmedEnd('…');
+
+    /// <summary>What Safe Delete takes out, said with its kind and name (the method 'Save').</summary>
+    public static Words Declared(Removal removal) => AssistWords.TheDeclared(removal.Kind.Replace(' ', '_'), Words.Verbatim(removal.Name));
 
     /// <summary>What Safe Delete takes out: the declaring file (its document when open, followed from when its usages were
     /// asked for), its text then, where the name is in it, what goes, and the usages that would break.</summary>

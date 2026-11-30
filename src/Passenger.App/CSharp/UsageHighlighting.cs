@@ -165,7 +165,7 @@ public sealed class UsageHighlighting
         }
         if (service() is { } csharp && csharp.For(document)?.Lsp is null)
         {
-            Message?.Invoke(this, csharp.Unready(ActionTitles.HighlightUsages.Shown, document));
+            Message?.Invoke(this, csharp.Unready(ActionTitles.HighlightUsages, document));
             return;
         }
         watch.Stop();
@@ -185,9 +185,9 @@ public sealed class UsageHighlighting
             editor.SetUsageHighlights(uses, keep: true);
             string name = editor.Document.Snapshot.GetText(uses.First(u => Covers(u.Range, point)).Range);
             // Each named by the keys the keymap in force gives it, or by its name while nothing runs it.
-            string escape = ActionTips.Keys(EditorActions.Escape) ?? "Escape";
-            Message?.Invoke(this, ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? AssistWords.UsagesFoundPress(uses.Count, name, keys, escape)
-                : AssistWords.UsagesFoundRun(uses.Count, name, ActionTitles.HighlightUsages, escape));
+            Words escape = ActionTips.Keys(EditorActions.Escape) is { } escapeKeys ? Words.Verbatim(escapeKeys) : AssistWords.EscapeKey;
+            Message?.Invoke(this, ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? AssistWords.UsagesFoundPress(uses.Count, Words.Verbatim(name), Words.Verbatim(keys), escape)
+                : AssistWords.UsagesFoundRun(uses.Count, Words.Verbatim(name), ActionTitles.HighlightUsages, escape));
         }
     }
 

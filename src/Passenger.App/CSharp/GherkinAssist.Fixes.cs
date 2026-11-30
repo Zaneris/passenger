@@ -14,8 +14,6 @@ namespace Passenger.App.CSharp;
 
 internal sealed partial class GherkinAssist
 {
-    public const string DefineStep = "Define step";
-
     /// <summary>The feature's reading brought up to its text before its fixes are asked for.</summary>
     public override async Task ReadyAsync(OpenDocument document)
     {
@@ -36,14 +34,14 @@ internal sealed partial class GherkinAssist
         }
         Target target = TargetOf(bdd, document.Path, analysis);
         TextRange range = analysis.WholeOf(step);
-        List<EditorFix> fixes = [new($"{DefineStep} '{step.Text}'", $"Writes its step definition {target.Shown}", range, string.Empty)
+        List<EditorFix> fixes = [new(AssistWords.DefineStepNamed(Words.Verbatim(step.Text)), AssistWords.WritesStepDefinition(target.Shown), range, string.Empty)
         {
             Elsewhere = (_, _) => DefineAsync(analysis, [step], target),
         }];
         FeatureStep[] missing = [.. analysis.Reading.Steps.Where(s => Undefined(analysis, s))];
         if (missing.Length > 1)
         {
-            fixes.Add(new EditorFix($"Define all {Numbers.Said(missing.Length)} missing steps of the feature", $"Writes their step definitions {target.Shown}", range, string.Empty)
+            fixes.Add(new EditorFix(AssistWords.DefineAllSteps(missing.Length), AssistWords.WritesStepDefinitions(target.Shown), range, string.Empty)
             {
                 Elsewhere = (_, _) => DefineAsync(analysis, missing, target),
             });
@@ -58,7 +56,7 @@ internal sealed partial class GherkinAssist
     /// steps), or a new file in the project's StepDefinitions folder (else its folder) named after the feature.</summary>
     private sealed record Target(string Path, string? Class, string? Namespace)
     {
-        public string Shown => Class is null ? $"in a new file, {System.IO.Path.GetFileName(Path)}" : $"into {Class} ({System.IO.Path.GetFileName(Path)})";
+        public Words Shown => Class is null ? AssistWords.InNewFile(Words.Verbatim(System.IO.Path.GetFileName(Path))) : AssistWords.IntoClass(Words.Verbatim(Class), Words.Verbatim(System.IO.Path.GetFileName(Path)));
     }
 
     private static Target TargetOf(BddSource bdd, string feature, FeatureAnalysis analysis)
@@ -110,7 +108,7 @@ internal sealed partial class GherkinAssist
         {
             change = new XamlFileChange(target.Path, text => InsertInto(text, target.Class, snippets));
         }
-        if (await actions.ApplyFileChangesAsync("Define Steps", [change]) is { } refused)
+        if (await actions.ApplyFileChangesAsync(AssistWords.DefineSteps, [change]) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
@@ -122,7 +120,7 @@ internal sealed partial class GherkinAssist
             int line = snapshot.GetLineFromOffset(at);
             context.Navigate((target.Path, new TextPosition(line, at - snapshot.GetLineStart(line))));
         }
-        string said = snippets.Count == 1 ? $"Defined {snippets[0].Method} {target.Shown}" : $"Defined {Numbers.Said(snippets.Count)} steps {target.Shown}";
+        Words said = snippets.Count == 1 ? AssistWords.DefinedMethod(Words.Verbatim(snippets[0].Method), target.Shown) : AssistWords.DefinedSteps(snippets.Count, target.Shown);
         return new RefactorOutcome(said, null, [new RefactoredFile(target.Path, target.Class is null ? RefactoredChange.Created : RefactoredChange.Changed, [])], []);
     }
 

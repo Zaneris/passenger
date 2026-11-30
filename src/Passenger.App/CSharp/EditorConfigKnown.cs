@@ -9,7 +9,7 @@ namespace Passenger.App.CSharp;
 /// <summary>A key an .editorconfig's readers take: its name, who reads it, what its value is
 /// (<see cref="EditorConfigValueKinds"/>), the values it takes where they are few, its default as written, whether a
 /// severity may follow its value, and what it does in a person's words, line by line.</summary>
-internal sealed record KnownKey(string Name, string From, string Kind, IReadOnlyList<string> Values, string? Default, bool Severity, IReadOnlyList<string> Said)
+internal sealed record KnownKey(string Name, string From, string Kind, IReadOnlyList<string> Values, string? Default, bool Severity, IReadOnlyList<Words> Said)
 {
     /// <summary>Whether a value it is given is one it takes; one whose readers pass over what they do not know (Passenger's
     /// own) takes any.</summary>
@@ -45,13 +45,13 @@ internal sealed class EditorConfigKnown
         Server = server;
         foreach (EditorConfig.StandardKey standard in EditorConfig.Standard)
         {
-            Add(new KnownKey(standard.Name, "EditorConfig", standard.Numbered ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Choice, standard.Values, null, false, [standard.Said.Shown]));
+            Add(new KnownKey(standard.Name, "EditorConfig", standard.Numbered ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Choice, standard.Values, null, false, [standard.Said]));
         }
         foreach (Setting setting in Settings.Declared.All.Where(s => s.Row?.Over is not null))
         {
             SettingRow row = setting.Row!;
             Words place = SettingsDialog.PlaceOf(row.Page, row.Label);
-            string said = (row.Note is { } note ? AssistWords.PlaceAndNote(place, note) : place).Shown;
+            Words said = row.Note is { } note ? AssistWords.PlaceAndNote(place, note) : place;
             foreach (string key in row.Over!.Keys.Concat(row.Over.Aliases))
             {
                 string kind = setting.EditorConfigValues.Count > 0 ? EditorConfigValueKinds.Choice : setting is NumberSetting ? EditorConfigValueKinds.Number : EditorConfigValueKinds.Text;
@@ -66,7 +66,7 @@ internal sealed class EditorConfigKnown
         DiagnosticSeverities = CompilerSeverities(server.Severities);
         foreach (EditorConfigOption option in server.Options)
         {
-            List<string> said = [option.Group is { Length: > 0 } group ? $"{option.Feature} › {group}" : option.Feature];
+            List<Words> said = [Words.Verbatim(option.Group is { Length: > 0 } group ? $"{option.Feature} › {group}" : option.Feature)];
             Add(new KnownKey(option.Name, Roslyn, option.Kind, option.Values, option.Default, option.Severity, said));
         }
         foreach (EditorConfigDiagnostic diagnostic in server.Diagnostics)
@@ -212,48 +212,49 @@ internal sealed class EditorConfigKnown
     }
 
     /// <summary>Why the server's own reading of an option refuses a value, in its words: the values it takes.</summary>
-    public string RefusedBy(string key, string value) => KeyOf(key) is { Values.Count: > 0 } known
-        ? $"Roslyn does not read {value.Trim()} as {key}: it takes {Plural.Either(known.Values)}{(known.Severity ? ", a severity after a colon" : string.Empty)}"
-        : $"Roslyn does not read {value.Trim()} as {key}";
+    public Words RefusedBy(string key, string value) => KeyOf(key) is { Values.Count: > 0 } known
+        ? AssistWords.RoslynTakes(Words.Verbatim(value.Trim()), Words.Verbatim(key), Plural.Either(Words.Names(known.Values)), known.Severity ? "true" : "false")
+        : AssistWords.RoslynDoesNotRead(Words.Verbatim(value.Trim()), Words.Verbatim(key));
 
     /// <summary>The lines a card says of a key: what it does, the values it takes, its default and who reads it; a
     /// diagnostic's title, category and default severity; null for a key nothing known reads.</summary>
-    public IReadOnlyList<string>? Said(string key)
+    public IReadOnlyList<Words>? Said(string key)
     {
         if (KeyOf(key) is { } known)
         {
-            List<string> said = [.. known.Said];
+            List<Words> said = [.. known.Said];
+            Words values = Plural.Either(Words.Names(known.Values));
             if (known.Values.Count > 0)
             {
-                said.Add(known.Kind == EditorConfigValueKinds.List ? $"Takes {Plural.Either(known.Values)}, or several of them parted by commas"
-                    : known.Kind == EditorConfigValueKinds.Number ? $"Takes a number or {Plural.Either(known.Values)}" : $"Takes {Plural.Either(known.Values)}");
+                said.Add(known.Kind == EditorConfigValueKinds.List ? AssistWords.TakesSeveral(values)
+                    : known.Kind == EditorConfigValueKinds.Number ? AssistWords.TakesNumberOr(values) : AssistWords.Takes(values));
             }
             else if (known.Kind == EditorConfigValueKinds.Number)
             {
-                said.Add("Takes a number");
+                said.Add(AssistWords.TakesNumber);
             }
             if (known.Severity && Severities.Count > 0)
             {
-                said.Add($"A severity may follow its value after a colon: {Plural.Either(Severities)}");
+                said.Add(AssistWords.SeverityMayFollow(Plural.Either(Words.Names(Severities))));
             }
             if (known.Default is { Length: > 0 } fallback)
             {
-                said.Add($"Default: {fallback}");
+                said.Add(AssistWords.DefaultIs(Words.Verbatim(fallback)));
             }
-            said.Add($"Read by {known.From}");
+            said.Add(AssistWords.ReadBy(Words.Verbatim(known.From)));
             return said;
         }
         if (DiagnosticOf(key) is { } diagnostic)
         {
-            return [$"{diagnostic.Id}: {diagnostic.Title}", $"Category {diagnostic.Category}, {diagnostic.Severity} by default{(diagnostic.Enabled ? string.Empty : ", off unless turned on")}",
-                $"Takes {Plural.Either(DiagnosticSeverities)}", $"Reported by {diagnostic.From}"];
+            return [Words.Verbatim($"{diagnostic.Id}: {diagnostic.Title}"),
+                AssistWords.DiagnosticCategory(Words.Verbatim(diagnostic.Category), Words.Verbatim(diagnostic.Severity), diagnostic.Enabled ? "true" : "false"),
+                AssistWords.Takes(Plural.Either(Words.Names(DiagnosticSeverities))), AssistWords.ReportedBy(Words.Verbatim(diagnostic.From))];
         }
         if (CategoryOf(key) is { } category && Server is not null)
         {
             int count = diagnostics.Values.Count(d => category.Length == 0 || d.Category.Equals(category, StringComparison.OrdinalIgnoreCase));
-            return [category.Length == 0 ? "The severity of every analyzer's diagnostics no key of its own or its category's sets"
-                : $"The severity of the {category} category's diagnostics no key of their own sets", $"{Plural.Of(count, "diagnostic")} the projects' analyzers report",
-                $"Takes {Plural.Either(DiagnosticSeverities)}"];
+            return [category.Length == 0 ? AssistWords.EveryAnalyzersSeverity : AssistWords.CategorySeverity(Words.Verbatim(category)), AssistWords.DiagnosticsReported(count),
+                AssistWords.Takes(Plural.Either(Words.Names(DiagnosticSeverities)))];
         }
         return null;
     }
@@ -262,7 +263,7 @@ internal sealed class EditorConfigKnown
     {
         if (keys.TryGetValue(key.Name, out KnownKey? first))
         {
-            keys[key.Name] = first with { Said = [.. first.Said, .. key.Said.Select(s => $"{s} ({key.From})")] };
+            keys[key.Name] = first with { Said = [.. first.Said, .. key.Said.Select(s => AssistWords.SaidBy(s, Words.Verbatim(key.From)))] };
             return;
         }
         keys[key.Name] = key;

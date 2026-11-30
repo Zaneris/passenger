@@ -179,7 +179,7 @@ internal sealed partial class CSharpAssist
         {
             TextSnapshot asked = shown.Text.Snapshot;
             IndentOptions indent = shown.Indentation.Options;
-            AutoInserted? answer = await AskedAsync(shown, asked, () => lsp.AutoInsertAsync(caret, typed, indent, shown.Conventions), "Writing the doc comment");
+            AutoInserted? answer = await AskedAsync(shown, asked, () => lsp.AutoInsertAsync(caret, typed, indent, shown.Conventions), AssistWords.WritingDocComment);
             if (answer is { TextEdit: { } made } && ReferenceEquals(shown.Text.Snapshot, asked)
                 && Placed(asked, ServerLines.Of(asked), made, answer.TextEditFormat, shown.LineEnding, indent) is ({ } written, int into))
             {
@@ -222,7 +222,7 @@ internal sealed partial class CSharpAssist
 
     /// <summary>The server's answer to a layout asked of the text <paramref name="asked"/>; default where it failed, said as
     /// <paramref name="what"/>'s unless the text has changed since, which makes the answer moot whatever the server said of it.</summary>
-    private async Task<T?> AskedAsync<T>(OpenDocument shown, TextSnapshot asked, Func<Task<T>> ask, string what = "Formatting as you type")
+    private async Task<T?> AskedAsync<T>(OpenDocument shown, TextSnapshot asked, Func<Task<T>> ask, Words? what = null)
     {
         try
         {
@@ -232,7 +232,7 @@ internal sealed partial class CSharpAssist
         {
             if (!failed.Outdated && ReferenceEquals(shown.Text.Snapshot, asked))
             {
-                context.Failed(what, failed);
+                context.Failed(what ?? AssistWords.FormattingAsTyped, failed);
             }
             return default;
         }

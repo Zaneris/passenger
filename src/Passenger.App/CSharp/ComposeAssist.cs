@@ -47,7 +47,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         ComposeAnswer answer = await ComposeDeclarationAsync(lsp, document, offset, texts, Projects?.Invoke() ?? []);
         return answer.Page is { } page ? new Declared([], answer.Said) { Page = page }
             : answer.Places.Count == 0 && answer.Said == Refusals.NoDeclaration ? null
-            : new Declared(Declared.Served(answer.Places.Select(p => (p.Path, p.Position)), texts), answer.Said) { Names = [.. answer.Places.Select(p => (string?)p.Name)] };
+            : new Declared(Declared.Served(answer.Places.Select(p => (p.Path, p.Position)), texts), answer.Said) { Names = [.. answer.Places.Select(p => (Words?)Words.Verbatim(p.Name))] };
     }
 
     /// <summary>A compose file's own name: where it is declared and every use, its override's too; else the server's (an anchor's).</summary>
@@ -57,7 +57,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         {
             return false;
         }
-        IdeErrors.Observe(popups.Carried("Rename", async () =>
+        IdeErrors.Observe(popups.Carried(ActionTitles.Rename.TrimmedEnd('…'), async () =>
         {
             if (!await ShowComposeRename(yaml, compose, caret) && context.Editors.Active == compose)
             {
@@ -84,7 +84,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
             }
             if (answer.Page is { } page)
             {
-                context.Say($"{answer.Said}: {page}");
+                context.Say(AssistWords.PageOf(answer.Said, Words.Verbatim(page.ToString())));
                 context.Browse(page);
                 return true;
             }
@@ -102,12 +102,12 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
             Func<string, TextSnapshot?> texts = ServerPlaces.Texts(context.Editors);
             navigation.Go([.. answer.Places.Select(p => new LspLocation(DocumentUris.FromPath(p.Path), new LspRange(
                 ServerPlaces.ServerPositionOf(texts(p.Path), p.Position), ServerPlaces.ServerPositionOf(texts(p.Path), p.Position))))],
-                offset, "Declarations", Refusals.NoDeclaration, [.. answer.Places.Select(p => (string?)p.Name)]);
+                offset, AssistWords.Declarations, Refusals.NoDeclaration, [.. answer.Places.Select(p => (Words?)Words.Verbatim(p.Name))]);
             return true;
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed("Go to Declaration", failed);
+            context.Failed(ActionTitles.GoToDeclaration, failed);
             return true;
         }
     }
@@ -184,7 +184,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     {
         if (context.WebOf(document) is not { Lsp: { } lsp })
         {
-            return RefactorOutcome.Refused(Refusals.NotRenamed(old, $"the YAML language server does not run for {document.Name}"));
+            return RefactorOutcome.Refused(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.YamlServerNotRunning(Words.Verbatim(document.Name))));
         }
         ComposeRenaming? renaming;
         try
@@ -193,11 +193,11 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         }
         catch (LanguageServerFailed failed)
         {
-            return RefactorOutcome.Refused(Refusals.NotRenamed(old, failed.Why));
+            return RefactorOutcome.Refused(Refusals.NotRenamed(Words.Verbatim(old), failed.Why));
         }
         if (renaming is null || renaming.Name != old)
         {
-            return RefactorOutcome.Refused(Refusals.NotRenamed(old, "the file no longer names it there"));
+            return RefactorOutcome.Refused(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.NoLongerNamedThere));
         }
         if (ComposeRename.Problem(renaming, name, context.ReadOpenOrDisk) is { } problem)
         {
@@ -230,7 +230,8 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
             .Where(m => m.Gap.Fix is not null).Select(m => ReadFix(file, m.Range, m.Gap))];
 
         EditorFix ReadFix(OpenDocument file, TextRange range, Containers.ComposeGap gap) =>
-            new($"Set {gap.Variable} in {gap.Service}'s environment", $"in {Path.GetFileName(gap.Compose)}, {gap.Fix!.Value.Detail}", range, string.Empty)
+            new(AssistWords.SetInEnvironment(Words.Verbatim(gap.Variable), Words.Verbatim(gap.Service)),
+                AssistWords.InFileTo(Words.Verbatim(Path.GetFileName(gap.Compose)), Words.Verbatim(gap.Fix!.Value.Detail)), range, string.Empty)
             {
                 // Its warning as it stands when chosen, refused once the compose file's check no longer finds the gap.
                 Again = _ => context.CSharp?.For(file)?.ComposeGapsOn(null).FirstOrDefault(m => m.Gap.Same(gap)) is { } now ? ReadFix(file, now.Range, now.Gap) : null,
@@ -244,20 +245,20 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     /// no longer has the service or sets the variable already.</summary>
     private async Task<RefactorOutcome> SetInComposeAsync(Containers.ComposeGap gap)
     {
-        string title = $"Set {gap.Variable} in {gap.Service}'s environment";
+        Words title = AssistWords.SetInEnvironment(Words.Verbatim(gap.Variable), Words.Verbatim(gap.Service));
         IReadOnlyList<TextEdit> Edits(string text) =>
             gap.Fix is { } fix && Containers.ComposeFixes.SetVariable(TextSnapshot.From(text), gap.Service, gap.Variable, fix.Value, fix.Detail) is [{ } made]
                 ? [new TextEdit(made.Range.Start, made.Range.Length, made.Text)] : [];
         string compose = Path.GetFileName(gap.Compose);
         if (Edits(context.ReadOpenOrDisk(gap.Compose)).Count == 0)
         {
-            return RefactorOutcome.Refused($"{title} was not made: {compose} no longer has the service {gap.Service}, or sets {gap.Variable} already");
+            return RefactorOutcome.Refused(AssistWords.NotMade(title, AssistWords.ServiceGoneOrSet(Words.Verbatim(compose), Words.Verbatim(gap.Service), Words.Verbatim(gap.Variable))));
         }
         if (await actions.ApplyFileChangesAsync(title, [new XamlFileChange(gap.Compose, Edits)]) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
-        return new RefactorOutcome($"{title} in {compose}", null, [new RefactoredFile(gap.Compose, RefactoredChange.Changed, [])], []);
+        return new RefactorOutcome(AssistWords.DoneIn(title, Words.Verbatim(compose)), null, [new RefactoredFile(gap.Compose, RefactoredChange.Changed, [])], []);
     }
 
     /// <summary>The kind a compose file's own names are listed as: a variable's, the file's own declarations.</summary>

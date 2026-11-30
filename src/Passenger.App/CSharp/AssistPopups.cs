@@ -249,7 +249,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
                 AddText(preview.Named);
                 break;
             case PreviewKind.Sound:
-                Button play = ToolButtons.Of(IconKeys.Run, "Play", () => Play?.Invoke(preview.File));
+                Button play = ToolButtons.Of(IconKeys.Run, AssistWords.Play, () => Play?.Invoke(preview.File));
                 parts.Children.Add(new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
@@ -954,7 +954,8 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
             return row.Showing<string>(offered => row.Text = offered);
         });
         suggestionList = list;
-        TextBlock label = new() { Text = "Suggested names", Classes = { StyleClasses.Muted, StyleClasses.Caption } };
+        TextBlock label = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption } };
+        ShownWords.Set(label, TextBlock.TextProperty, AssistWords.SuggestedNames);
         AutomationProperties.SetLabeledBy(list, label);
         StackPanel offered = new() { Spacing = Gaps.Tight, Children = { label, list } };
         body.Children.Insert(2, offered);
@@ -990,15 +991,16 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
     public void OfferFiles(IReadOnlyList<string> files, bool on)
     {
         Files = files;
-        renameFiles = PopupFrame.Option("Also rename files to reflect this change", on);
+        renameFiles = PopupFrame.Option(AssistWords.AlsoRenameFiles, on);
         renameFiles.IsCheckedChanged += (_, _) => RenamesFilesChanged?.Invoke(this, RenamesFiles);
         body.Children.Add(renameFiles);
-        body.Children.Add(new TextBlock
+        TextBlock corresponding = new()
         {
-            Text = $"Corresponding files to be renamed: {string.Join(", ", files.Select(Path.GetFileName))}",
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
             TextWrapping = TextWrapping.Wrap,
-        });
+        };
+        ShownWords.Set(corresponding, TextBlock.TextProperty, AssistWords.CorrespondingFiles(Words.Verbatim(string.Join(", ", files.Select(Path.GetFileName)))));
+        body.Children.Add(corresponding);
         // Measured again now, as it grew, so it is placed for its new size before the next layout.
         InvalidateMeasure();
     }

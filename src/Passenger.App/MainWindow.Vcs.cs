@@ -69,7 +69,7 @@ public partial class MainWindow
 
     /// <summary>Asks the person for a value a fix sets (an AppHost parameter's), as <see cref="Confirm"/> asks, with a box for
     /// it under the question, its characters masked for a secret; null when they cancel or give none.</summary>
-    private async Task<string?> AskValueAsync(string title, string text, bool secret)
+    private async Task<string?> AskValueAsync(Words title, Words text, bool secret)
     {
         TextBox box = new() { Name = "AskedValue", PasswordChar = secret ? '•' : default, RevealPassword = false };
         ConfirmDialog dialog = new(title, text, WindowWords.SetAnswer, detail: box);

@@ -69,7 +69,7 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
         {
             foreach (int refused in await service.EditorConfigRefusedAsync([.. options.Select(p => new EditorConfigPair(p.Key, p.Value))]))
             {
-                marks.Add(new Marker(options[refused].ValueAt, MarkerKind.Warning, known.RefusedBy(options[refused].Key, options[refused].Value)));
+                marks.Add(new Marker(options[refused].ValueAt, MarkerKind.Warning, known.RefusedBy(options[refused].Key, options[refused].Value).Shown));
             }
         }
         return [.. marks.OrderBy(m => m.Range.Start)];
@@ -106,7 +106,7 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
             (MarkerKind kind, Words why) = answer switch
             {
                 { UndoneBy: { } by } => (MarkerKind.Warning, WorkspaceWords.TakenBackByLine(Words.Verbatim(by.ToString(CultureInfo.InvariantCulture)))),
-                { Tracked.Count: > 0 } => (MarkerKind.Warning, Words.Verbatim(string.Join(". ", GitIgnoreAssist.Said(pattern, answer)))),
+                { Tracked.Count: > 0 } => (MarkerKind.Warning, GitIgnoreAssist.Said(pattern, answer).Aggregate(SharedWords.Sentences)),
                 _ => (MarkerKind.Unnecessary, pattern.StartsWith('!') ? WorkspaceWords.KeepsNothing : WorkspaceWords.IgnoresNothing),
             };
             marks.Add(Worded(written, kind, why));

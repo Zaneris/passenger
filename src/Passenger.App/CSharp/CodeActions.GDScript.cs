@@ -30,15 +30,15 @@ internal sealed partial class CodeActions
 {
     public static bool IsGDScript(OpenDocument? file) => file is not null && Godot.GodotScriptTypes.IsScript(file.Path);
 
-    private static string TitleOf(GDScriptRefactoring kind) => kind switch
+    private static Words TitleOf(GDScriptRefactoring kind) => kind switch
     {
-        GDScriptRefactoring.ExtractVariable => "Extract Variable",
-        GDScriptRefactoring.ExtractFunction => "Extract Function",
-        GDScriptRefactoring.IntroduceParameter => "Introduce Parameter",
-        GDScriptRefactoring.Inline => "Inline",
-        GDScriptRefactoring.SafeDelete => "Safe Delete",
-        GDScriptRefactoring.Move => "Move",
-        _ => "Change Signature",
+        GDScriptRefactoring.ExtractVariable => AssistWords.ExtractVariable,
+        GDScriptRefactoring.ExtractFunction => AssistWords.ExtractFunction,
+        GDScriptRefactoring.IntroduceParameter => ActionTitles.IntroduceParameter.TrimmedEnd('…'),
+        GDScriptRefactoring.Inline => ActionTitles.Inline.TrimmedEnd('…'),
+        GDScriptRefactoring.SafeDelete => ActionTitles.SafeDelete.TrimmedEnd('…'),
+        GDScriptRefactoring.Move => ActionTitles.Move.TrimmedEnd('…'),
+        _ => ActionTitles.ChangeSignature.TrimmedEnd('…'),
     };
 
     /// <summary>A GDScript refactoring at the caret or selection of the file shown, as its command runs it.</summary>
@@ -49,7 +49,7 @@ internal sealed partial class CodeActions
             return;
         }
         TextRange selection = Editor.Selections.Primary.Range;
-        string title = TitleOf(kind);
+        Words title = TitleOf(kind);
         switch (kind)
         {
             case GDScriptRefactoring.ExtractVariable or GDScriptRefactoring.ExtractFunction or GDScriptRefactoring.IntroduceParameter:
@@ -69,11 +69,11 @@ internal sealed partial class CodeActions
             case GDScriptRefactoring.Move:
                 if (await GDScriptsAsync(document) is not ({ } scripts, { } own, _) || GDScriptRefactorings.MemberAt(scripts, own, selection.Start) is not { Node: GDScriptFunction } moving)
                 {
-                    context.Say($"{title} is not available here: put the caret on a function");
+                    context.Say(AssistWords.NotAvailableHereBecause(title, AssistWords.CaretOnFunction));
                     return;
                 }
-                popups.ShowModal(new ChoicePopup($"Move {moving.Named} to", [.. scripts.Where(s => s.Script != moving.Script).OrderBy(s => s.Script, StringComparer.Ordinal)
-                    .Select(s => new Choice(s.Script, s.Tree.Class.Identifier?.Name ?? string.Empty, s.Script))]), selection.Start, title, async choice =>
+                popups.ShowModal(new ChoicePopup(AssistWords.MoveTo(Words.Verbatim(moving.Named)), [.. scripts.Where(s => s.Script != moving.Script).OrderBy(s => s.Script, StringComparer.Ordinal)
+                    .Select(s => new Choice(Words.Verbatim(s.Script), Words.Verbatim(s.Tree.Class.Identifier?.Name ?? string.Empty), s.Script))]), selection.Start, title, async choice =>
                 {
                     if (choice?.Value is string destination)
                     {
@@ -83,10 +83,10 @@ internal sealed partial class CodeActions
                 });
                 return;
             case GDScriptRefactoring.ChangeSignature:
-                (Signature? signature, string? why) = await GDScriptSignatureAsync(document, selection.Start);
+                (Signature? signature, Words? why) = await GDScriptSignatureAsync(document, selection.Start);
                 if (signature is null)
                 {
-                    context.Say($"{title} is not available here: {why}");
+                    context.Say(AssistWords.NotAvailableHereBecause(title, why ?? AssistWords.ScriptNotRead));
                     return;
                 }
                 await ShowAsync(new ChangeSignatureDialog(signature, (name, _, parameters) => Shown(GDScriptRefactorAsync(document, kind, selection, name,
@@ -131,11 +131,11 @@ internal sealed partial class CodeActions
 
     /// <summary>Change Signature's dialog's model of the function at an offset of a script: its name, return type and
     /// parameters as written; else why there is none.</summary>
-    internal async Task<(Signature? Signature, string? Why)> GDScriptSignatureAsync(OpenDocument document, int offset)
+    internal async Task<(Signature? Signature, Words? Why)> GDScriptSignatureAsync(OpenDocument document, int offset)
     {
         if (await GDScriptsAsync(document) is not ({ } scripts, { } own, _))
         {
-            return (null, "the script is not read yet");
+            return (null, AssistWords.ScriptNotRead);
         }
         GDScriptTarget? target = GDScriptRefactorings.MemberAt(scripts, own, offset);
         if (target is { Node: GDScriptSignal })
@@ -146,7 +146,7 @@ internal sealed partial class CodeActions
         }
         if (target is not { Node: GDScriptFunction function })
         {
-            return (null, "put the caret on a function or a signal");
+            return (null, AssistWords.CaretOnFunctionOrSignal);
         }
         GDScriptRead declaring = scripts.First(s => s.Script == target.Script);
         string returns = function.ReturnType is { } written ? declaring.Text[(target.Offset + written.Start)..(target.Offset + written.End)] : string.Empty;
@@ -160,14 +160,14 @@ internal sealed partial class CodeActions
     internal async Task<RefactorOutcome> GDScriptRefactorAsync(OpenDocument document, GDScriptRefactoring kind, TextRange selection, string? name,
         IReadOnlyList<GDScriptParameterChange>? parameters)
     {
-        string title = TitleOf(kind);
+        Words title = TitleOf(kind);
         if (document.ReadOnlyWhy is { } readOnly)
         {
-            return RefactorOutcome.Refused($"{title} was not applied: {readOnly}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, readOnly));
         }
         if (await GDScriptsAsync(document) is not ({ } scripts, { } own, var folder))
         {
-            return RefactorOutcome.Refused($"{title} was not applied: the script is not read yet");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.ScriptNotRead));
         }
         int caret = selection.Start;
         GDScriptTarget? target = GDScriptRefactorings.MemberAt(scripts, own, caret);
@@ -202,17 +202,23 @@ internal sealed partial class CodeActions
                 IReadOnlyList<GDScriptPlace> sets = target is { Node: GDScriptVariable exported } && folder is not null
                     && exported.Annotations.Any(a => a.Name.StartsWith("@export", StringComparison.Ordinal))
                     ? await context.Languages.CSharp.GodotSetsAsync(document.Path, target.Script, target.Named) : [];
-                made = target is null ? GDScriptRefactored.No("put the caret on a member of a script") : GDScriptRefactorings.SafeDelete(scripts, target, [.. elsewhere, .. sets]);
+                if (target is null)
+                {
+                    return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.CaretOnScriptMember));
+                }
+                made = GDScriptRefactorings.SafeDelete(scripts, target, [.. elsewhere, .. sets]);
                 break;
             case GDScriptRefactoring.Move:
-                made = target is null ? GDScriptRefactored.No("put the caret on a function")
-                    : GDScriptRefactorings.Move(scripts, target, name!, context.GodotScriptTypes?.Invoke() is { } types ? await types.AutoloadsAsync(document.Path) : new Dictionary<string, string>(), elsewhere);
+                if (target is null)
+                {
+                    return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.CaretOnFunction));
+                }
+                made = GDScriptRefactorings.Move(scripts, target, name!, context.GodotScriptTypes?.Invoke() is { } types ? await types.AutoloadsAsync(document.Path) : new Dictionary<string, string>(), elsewhere);
                 break;
             default:
                 if (target is null)
                 {
-                    made = GDScriptRefactored.No("put the caret on a function or a signal");
-                    break;
+                    return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.CaretOnFunctionOrSignal));
                 }
                 GDScriptRead declaring = scripts.First(s => s.Script == target.Script);
                 bool signal = target.Node is GDScriptSignal;
@@ -239,8 +245,7 @@ internal sealed partial class CodeActions
                     }));
                     if (unarranged is not null)
                     {
-                        beside.Clear();
-                        made = GDScriptRefactored.No($"Change Signature can't follow every use (a C# call {unarranged})");
+                        return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.CallUnfollowed(Words.Verbatim(unarranged))));
                     }
                     else if (name is not null && name != target.Named)
                     {
@@ -256,18 +261,18 @@ internal sealed partial class CodeActions
     /// parsing clean after it, the files <paramref name="beside"/> the scripts (the scenes' connections, C# strings) with
     /// them; what it came to, or why not, said as <paramref name="title"/>'s, <paramref name="patience"/> asking again for a
     /// file other than as it was read.</summary>
-    private async Task<RefactorOutcome> ApplyGDScriptAsync(string title, string command, GDScriptRefactored made, IReadOnlyList<GDScriptRead> scripts, string? folder,
-        OpenDocument document, List<PlacedEdits> beside, string? done = null, Patience? patience = null)
+    private async Task<RefactorOutcome> ApplyGDScriptAsync(Words title, Words command, GDScriptRefactored made, IReadOnlyList<GDScriptRead> scripts, string? folder,
+        OpenDocument document, List<PlacedEdits> beside, Words? done = null, Patience? patience = null)
     {
         if ((made.Refused ?? GDScriptRefactorings.WhyNotChanged(scripts)) is { } refused)
         {
-            return RefactorOutcome.Refused($"{title} was not applied: {refused}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, Words.Verbatim(refused)));
         }
         string PathOf(GDScriptRead script) => folder is not null && GodotResPaths.FileOf(folder, script.Script) is { } file ? file : document.Path;
         List<PlacedEdits> placed = [.. beside, .. made.Scripts.Select(e => scripts.First(s => s.Script == e.Script)).Select(s => new PlacedEdits(PathOf(s), [], s.Text))];
         if (await context.Languages.CSharp.GodotOutOfDateAsync(placed, null, patience) is { } unread)
         {
-            return RefactorOutcome.Refused($"{title} was not applied: {unread}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, unread));
         }
         // Every script it touches must read clean after it.
         List<XamlFileChange> changes = [];
@@ -278,7 +283,7 @@ internal sealed partial class CodeActions
             string after = TextSnapshot.From(read.Text).Apply(edits.Edits).ToString();
             if (GDScriptTree.Parse(after).Errors is [{ } error, ..] && read.Tree.Errors.Count == 0)
             {
-                return RefactorOutcome.Refused($"{title} was not applied: it would leave {Path.GetFileName(read.Script)} not parsing ({error.Message})");
+                return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.WouldLeaveNotParsing(Words.Verbatim(Path.GetFileName(read.Script)), Words.Verbatim(error.Message))));
             }
             string path = PathOf(read);
             string found = read.Text;
@@ -299,10 +304,10 @@ internal sealed partial class CodeActions
         }
         if (await ApplyFileChangesAsync(command, changes) is { } failed)
         {
-            return RefactorOutcome.Refused($"{title} was not applied: {failed}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, failed));
         }
-        string said = done ?? $"{title} done";
-        return new RefactorOutcome(files.Count > 1 ? $"{said} in {Numbers.Said(files.Count)} files" : said, null, files, []);
+        Words said = done ?? AssistWords.Done(title);
+        return new RefactorOutcome(files.Count > 1 ? AssistWords.DoneInFiles(said, files.Count) : said, null, files, []);
     }
 
 
@@ -317,10 +322,10 @@ internal sealed partial class CodeActions
             return null;
         }
         string old = TextNavigation.WordAt(document.Text.Snapshot, offset) is { Length: > 0 } word ? document.Text.Snapshot.GetText(word) : name;
-        string title = "Rename";
+        Words title = Renaming;
         if (document.ReadOnlyWhy is { } readOnly)
         {
-            return RefactorOutcome.Refused($"{title} was not applied: {readOnly}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, readOnly));
         }
         List<PlacedEdits> beside = [];
         GDScriptRefactored made;
@@ -330,16 +335,15 @@ internal sealed partial class CodeActions
             if (made.Unseen)
             {
                 TextSnapshot asked = document.Text.Snapshot;
-                IReadOnlyList<string> unseen = Shown(scripts, made.Places);
-                bool one = made.Places.Count == 1;
-                return RefactorOutcome.Refused($"{title} was not applied: {made.Refused}") with
+                IReadOnlyList<Words> unseen = Shown(scripts, made.Places);
+                return RefactorOutcome.Refused(Refusals.NotApplied(title, Words.Verbatim(made.Refused ?? string.Empty))) with
                 {
                     Anyway = new FixConfirmed(
-                        () => Task.FromResult(document.Text.Snapshot == asked ? $"Passenger can't see whether {(one ? "this place uses" : "these places use")} {old}:\n\n"
-                            + $"{string.Join("\n", unseen)}\n\nRename it to {name} anyway, leaving {(one ? "it as it is" : "them as they are")}?" : null),
-                        "Rename Anyway",
+                        () => Task.FromResult(document.Text.Snapshot == asked
+                            ? AssistWords.RenameUnseenQuestion(made.Places.Count, Words.Verbatim(old), unseen.Aggregate(Clauses.Below), Words.Verbatim(name)) : null),
+                        AssistWords.RenameAnyway,
                         async _ => document.Text.Snapshot == asked && await GDScriptRenameAsync(document, offset, name, anyway: true) is { } forced ? forced
-                            : RefactorOutcome.Refused($"{title} was not applied: the file changed, so it no longer fits")),
+                            : RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.FileChangedNoLongerFits))),
                 };
             }
             if (made.Refused is null && folder is not null && !target.Nested)
@@ -359,21 +363,22 @@ internal sealed partial class CodeActions
         {
             return null;
         }
-        RefactorOutcome renamed = await ApplyGDScriptAsync(title, $"Rename {old} to {name}", made, scripts, folder, document, beside, "Renamed", patience);
+        RefactorOutcome renamed = await ApplyGDScriptAsync(title, AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)), made, scripts, folder, document, beside,
+            AssistWords.Renamed, patience);
         return renamed.Problem is null && made.Places.Count > 0
-            ? renamed with { Said = AssistWords.RenamedLeaving(renamed.Said, made.Places.Count, string.Join("; ", Shown(scripts, made.Places))) }
+            ? renamed with { Said = AssistWords.RenamedLeaving(renamed.Said, made.Places.Count, Shown(scripts, made.Places).Aggregate(Clauses.Then)) }
             : renamed;
     }
 
     /// <summary>Places in the scripts as a person reads them: each script's path and line, and what is there, a few at most.</summary>
-    private static IReadOnlyList<string> Shown(IReadOnlyList<GDScriptRead> scripts, IReadOnlyList<GDScriptPlace> places)
+    private static IReadOnlyList<Words> Shown(IReadOnlyList<GDScriptRead> scripts, IReadOnlyList<GDScriptPlace> places)
     {
-        List<string> shown = [.. places.Take(8).Select(p => scripts.FirstOrDefault(s => s.Script == p.Script) is { } read
+        List<Words> shown = [.. places.Take(8).Select(p => Words.Verbatim(scripts.FirstOrDefault(s => s.Script == p.Script) is { } read
             ? $"{p.Script.Replace(GodotResPaths.Scheme, string.Empty, StringComparison.Ordinal)}:{read.Text.AsSpan(0, Math.Min(p.Start, read.Text.Length)).Count('\n') + 1}: {p.What}"
-            : $"{p.Script}: {p.What}")];
+            : $"{p.Script}: {p.What}"))];
         if (places.Count > 8)
         {
-            shown.Add($"and {Plural.Of(places.Count - 8, "more place")}");
+            shown.Add(AssistWords.AndMorePlaces(places.Count - 8));
         }
         return shown;
     }

@@ -26,7 +26,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
     public Func<(string Folder, IReadOnlyList<string> Files)?>? Indexed { get; set; }
 
     /// <summary>The words each item's card says, by the item.</summary>
-    private readonly Dictionary<CompletionItem, IReadOnlyList<string>> described = [];
+    private readonly Dictionary<CompletionItem, IReadOnlyList<Words>> described = [];
 
     /// <summary>Where the list now open puts its item, and what of the text it replaces.</summary>
     private Spot? listed;
@@ -69,7 +69,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         EditorConfigKnown known = await KnownAsync(shown);
         string text = asked.ToString();
         Spot spot = Spot.At(text, caret, known);
-        IReadOnlyList<(CompletionItem Item, IReadOnlyList<string> Said)> items = spot.Kind switch
+        IReadOnlyList<(CompletionItem Item, IReadOnlyList<Words> Said)> items = spot.Kind switch
         {
             SpotKind.Glob when Indexed?.Invoke() is { } indexed => await BackgroundWork.Run(() => GlobItems(shown.Path, indexed)),
             SpotKind.Key => KeyItems(known, spot.Preamble),
@@ -86,7 +86,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
             return true;
         }
         described.Clear();
-        foreach ((CompletionItem item, IReadOnlyList<string> said) in items)
+        foreach ((CompletionItem item, IReadOnlyList<Words> said) in items)
         {
             described[item] = said;
         }
@@ -121,11 +121,11 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
 
     public override bool Describe(CompletionItem item, IHoverCard card)
     {
-        if (!described.TryGetValue(item, out IReadOnlyList<string>? said) || said.Count == 0)
+        if (!described.TryGetValue(item, out IReadOnlyList<Words>? said) || said.Count == 0)
         {
             return false;
         }
-        card.AddText(string.Join('\n', said));
+        card.AddText(said.Aggregate(Clauses.Below));
         return true;
     }
 
@@ -143,7 +143,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
             (string, IReadOnlyList<string>)? indexed = Indexed?.Invoke();
             IReadOnlyList<string> files = await BackgroundWork.Run(() => Matched(document.Path, section.Glob, indexed));
             cancel.ThrowIfCancellationRequested();
-            card.AddCode($"[{section.Glob}]", Language.EditorConfig);
+            card.AddCode(Words.Verbatim($"[{section.Glob}]"), Language.EditorConfig);
             card.AddText(MatchedWords(section.Glob, files));
             return true;
         }
@@ -153,9 +153,9 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         }
         EditorConfigKnown known = await KnownAsync(document);
         cancel.ThrowIfCancellationRequested();
-        card.AddCode(spot.Key, Language.EditorConfig);
-        card.AddText(known.Said(spot.Key) is { } said ? string.Join('\n', said)
-            : known.Server is null && EditorConfigKnown.IsDotnet(spot.Key) ? "Roslyn's server has not said what it reads yet" : "Nothing Passenger knows of reads this key");
+        card.AddCode(Words.Verbatim(spot.Key), Language.EditorConfig);
+        card.AddText(known.Said(spot.Key) is { } said ? said.Aggregate(Clauses.Below)
+            : known.Server is null && EditorConfigKnown.IsDotnet(spot.Key) ? AssistWords.RoslynNotSaidYet : AssistWords.NothingReadsKey);
         return true;
     }
 
@@ -175,18 +175,18 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
             string folder = Path.GetDirectoryName(document.Path)!;
             (string, IReadOnlyList<string>)? indexed = Indexed?.Invoke();
             IReadOnlyList<string> files = await BackgroundWork.Run(() => Matched(document.Path, section.Glob, indexed));
-            return new Declared([.. files.Select(f => new LspLocation(DocumentUris.FromPath(Path.Join(folder, f)), Start))], $"[{section.Glob}] matches no file under its folder")
+            return new Declared([.. files.Select(f => new LspLocation(DocumentUris.FromPath(Path.Join(folder, f)), Start))], AssistWords.GlobMatchesNone(Words.Verbatim(section.Glob)))
             {
-                Names = [.. files.Select(f => (string?)f)],
-                Title = $"Files [{section.Glob}] matches",
+                Names = [.. files.Select(f => (Words?)Words.Verbatim(f))],
+                Title = AssistWords.FilesGlobMatches(Words.Verbatim(section.Glob)),
             };
         }
         if (Spot.At(text, offset, null) is { Kind: SpotKind.Key or SpotKind.Value } spot && EditorConfigKnown.IdOf(spot.Key) is { } id)
         {
             EditorConfigKnown known = await KnownAsync(document);
             return known.DiagnosticOf(spot.Key) is { Help: { } help } && Uri.TryCreate(help, UriKind.Absolute, out Uri? page)
-                ? new Declared([], $"{id}'s page") { Page = page }
-                : new Declared([], $"No analyzer the projects run gives a page of {id}");
+                ? new Declared([], AssistWords.DiagnosticPage(Words.Verbatim(id))) { Page = page }
+                : new Declared([], AssistWords.NoDiagnosticPage(Words.Verbatim(id)));
         }
         return null;
     }
@@ -213,49 +213,49 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         return files.Select(f => Path.Join(root, f)).Where(f => PathNames.IsUnder(f, folder)).Select(f => PathNames.Relative(f, folder)).OfType<string>();
     }
 
-    private static string MatchedWords(string glob, IReadOnlyList<string> files) =>
-        files.Count == 0 ? "Matches no file under this .editorconfig's folder"
-            : $"Matches {Plural.Of(files.Count, "file")} under this .editorconfig's folder: "
-                + Plural.Listed([.. files.Take(MostNamed), .. files.Count > MostNamed ? [$"{files.Count - MostNamed} more"] : Array.Empty<string>()]);
+    private static Words MatchedWords(string glob, IReadOnlyList<string> files) =>
+        files.Count == 0 ? AssistWords.MatchesNoFile
+            : AssistWords.MatchesFiles(files.Count, Plural.Listed([.. Words.Names(files.Take(MostNamed)), .. files.Count > MostNamed ? [AssistWords.MoreCount(files.Count - MostNamed)] : Array.Empty<Words>()]));
 
     /// <summary>The globs a section may take: every file, each extension among the files under the folder (the most
     /// written first), and each folder at the top. A worker's.</summary>
-    private static List<(CompletionItem, IReadOnlyList<string>)> GlobItems(string config, (string Folder, IReadOnlyList<string> Files) indexed)
+    private static List<(CompletionItem, IReadOnlyList<Words>)> GlobItems(string config, (string Folder, IReadOnlyList<string> Files) indexed)
     {
         List<string> files = [.. Under(Path.GetDirectoryName(config)!, indexed)];
-        List<(CompletionItem, IReadOnlyList<string>)> items = [Glob("*", "every file", 0, files.Count)];
+        List<(CompletionItem, IReadOnlyList<Words>)> items = [Glob("*", AssistWords.EveryFile, 0, files.Count)];
         foreach (IGrouping<string, string> kind in files.GroupBy(f => Path.GetExtension(f).ToLowerInvariant()).Where(g => g.Key.Length > 1).OrderByDescending(g => g.Count()))
         {
-            items.Add(Glob("*" + kind.Key, $"{kind.Key} files", items.Count, kind.Count()));
+            items.Add(Glob("*" + kind.Key, AssistWords.ExtensionFiles(Words.Verbatim(kind.Key)), items.Count, kind.Count()));
         }
         foreach (IGrouping<string, string> top in files.Where(f => f.Contains('/', StringComparison.Ordinal)).GroupBy(f => f[..f.IndexOf('/', StringComparison.Ordinal)]).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
-            items.Add(Glob(top.Key + "/**", $"files under {top.Key}/", items.Count, top.Count()));
+            items.Add(Glob(top.Key + "/**", AssistWords.FilesUnder(Words.Verbatim(top.Key + "/")), items.Count, top.Count()));
         }
         return items;
 
-        static (CompletionItem, IReadOnlyList<string>) Glob(string glob, string what, int rank, int count) =>
-            (new CompletionItem { Label = glob, Kind = CompletionItemKind.File, Detail = Plural.Of(count, "file"), SortText = $"{rank:D5}" }, [$"[{glob}]: {what}, {Plural.Of(count, "file")} here now"]);
+        static (CompletionItem, IReadOnlyList<Words>) Glob(string glob, Words what, int rank, int count) =>
+            (new CompletionItem { Label = glob, Kind = CompletionItemKind.File, Detail = AssistWords.FileCount(count).Shown, SortText = $"{rank:D5}" },
+                [AssistWords.GlobHereNow(Words.Verbatim($"[{glob}]"), what, count)]);
     }
 
     /// <summary>The keys a section takes, each with its card; before the first section, only <c>root</c>.</summary>
-    private static List<(CompletionItem, IReadOnlyList<string>)> KeyItems(EditorConfigKnown known, bool preamble)
+    private static List<(CompletionItem, IReadOnlyList<Words>)> KeyItems(EditorConfigKnown known, bool preamble)
     {
-        List<(CompletionItem, IReadOnlyList<string>)> items = [];
+        List<(CompletionItem, IReadOnlyList<Words>)> items = [];
         foreach (KnownKey key in known.Keys.Where(k => preamble == (k.Name == "root")))
         {
             int rank = key.From switch { "EditorConfig" => 0, "Passenger" => 1, _ => 2 };
-            items.Add((Key(key.Name, key.Said[0].Split(" › ")[^1], rank), known.Said(key.Name) ?? []));
+            items.Add((Key(key.Name, key.Said[0].Shown.Split(" › ")[^1], rank), known.Said(key.Name) ?? []));
         }
         if (preamble)
         {
             return items;
         }
-        items.Add((Key(EditorConfigKnown.AnalyzerDiagnostic + "severity", "every analyzer's diagnostics", 3), known.Said(EditorConfigKnown.AnalyzerDiagnostic + "severity") ?? []));
+        items.Add((Key(EditorConfigKnown.AnalyzerDiagnostic + "severity", AssistWords.EveryAnalyzersDiagnostics.Shown, 3), known.Said(EditorConfigKnown.AnalyzerDiagnostic + "severity") ?? []));
         foreach (string category in known.Categories)
         {
             string name = $"{EditorConfigKnown.AnalyzerDiagnostic}{EditorConfigKnown.Category}{category}{EditorConfigKnown.SeveritySuffix}";
-            items.Add((Key(name, $"{category} diagnostics", 3), known.Said(name) ?? []));
+            items.Add((Key(name, AssistWords.CategoryDiagnostics(Words.Verbatim(category)).Shown, 3), known.Said(name) ?? []));
         }
         foreach (EditorConfigDiagnostic diagnostic in known.Diagnostics)
         {
@@ -270,7 +270,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
 
     /// <summary>The values a key takes where it is typed: its own, a severity after a code style value's colon, or a
     /// diagnostic's severity.</summary>
-    private static List<(CompletionItem, IReadOnlyList<string>)> ValueItems(EditorConfigKnown known, Spot spot)
+    private static List<(CompletionItem, IReadOnlyList<Words>)> ValueItems(EditorConfigKnown known, Spot spot)
     {
         IReadOnlyList<string> values;
         string? fallback = null;
@@ -295,9 +295,9 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         {
             Label = v,
             Kind = CompletionItemKind.EnumMember,
-            Detail = string.Equals(v, fallback, StringComparison.OrdinalIgnoreCase) ? "default" : null,
+            Detail = string.Equals(v, fallback, StringComparison.OrdinalIgnoreCase) ? AssistWords.DefaultValue.Shown : null,
             SortText = $"{i:D3}",
-        }), (IReadOnlyList<string>)[]))];
+        }), (IReadOnlyList<Words>)[]))];
     }
 
     /// <summary>Where on an .editorconfig's line an offset is.</summary>

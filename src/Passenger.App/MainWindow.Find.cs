@@ -141,7 +141,7 @@ public partial class MainWindow
     /// Usages' go to its popup while the person still waits where they asked, else to the Find window.</summary>
     private async Task ShowUsagesAsync(UsagesFound found)
     {
-        (string title, IReadOnlyList<LspLocation> locations, string? note) = (found.Title, found.Usages, found.Note);
+        (string title, IReadOnlyList<LspLocation> locations, string? note) = (found.Title.Shown, found.Usages, found.Note?.Shown);
         int search = ++usageSearches;
         IReadOnlySet<string> generated = new HashSet<string>();
         if (session.CSharp is { } csharp)

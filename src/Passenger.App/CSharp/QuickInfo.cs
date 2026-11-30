@@ -114,7 +114,7 @@ internal sealed class QuickInfo
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed(what.Shown, failed);
+            context.Failed(what, failed);
             return;
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)

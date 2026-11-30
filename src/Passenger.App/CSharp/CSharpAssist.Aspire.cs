@@ -100,15 +100,15 @@ internal sealed partial class CSharpAssist
             .. features.AspireMissingOn(line).DistinctBy(m => (m.Service, m.Resource)).Select(m => Fix(m.Range, m.Service, m.Resource))];
 
         EditorFix Fix(TextRange range, string named, string resource) =>
-            new($"Add WithReference({resource}) to {named}", "Aspire AppHost reference", range, string.Empty)
+            new(AssistWords.AddWithReference(Words.Verbatim(resource), Words.Verbatim(named)), AssistWords.AppHostReference, range, string.Empty)
         {
             // Where its warning stands as it is chosen, while it does; the extension says when the reference is no longer missing.
             Again = _ => context.CSharp?.For(file)?.AspireMissingOn(null).FirstOrDefault(m => m.Service == named && m.Resource == resource) is { } now
                 ? Fix(now.Range, named, resource) : Fix(range, named, resource),
-            Elsewhere = (at, patience) => actions.MakeAsync("Add Aspire reference", file, at.Start,
+            Elsewhere = (at, patience) => actions.MakeAsync(AssistWords.AddAspireReference, file, at.Start,
                 current => current.ExtensionAsync<Refactored>(Handlers.AspireReferenceFix,
                     new AspireFixRequest(current.PlaceOf(at.Start), named, resource)),
-                _ => $"Added WithReference({resource}) to {named}", patience),
+                _ => AssistWords.AddedWithReference(Words.Verbatim(resource), Words.Verbatim(named)), patience),
         };
     }
 
@@ -117,7 +117,7 @@ internal sealed partial class CSharpAssist
     /// again as it is chosen at its warning as it then stands, and refused once the name is no longer written
     /// there.</summary>
     private EditorFix ConnectionFix(OpenDocument file, TextRange range, string name, string near) =>
-        new($"Change to {near}", "a resource the AppHost declares", range, near)
+        new(AssistWords.ChangeToResource(Words.Verbatim(near)), AssistWords.AppHostDeclaresResource, range, near)
         {
             Again = now => context.CSharp?.For(file)?.AspireUnknownOn(null).Where(u => u.Name == name && u.Near.Contains(near))
                 .OrderBy(u => Math.Abs(u.Range.Start - range.Start)).Select(u => u.Range).FirstOrDefault() is { Length: > 0 } current
@@ -129,11 +129,10 @@ internal sealed partial class CSharpAssist
     /// for a secret) and set in the AppHost's user secrets for a secret, else in its appsettings.json, as one command of global
     /// undo; worked out again as it is chosen, refused once the parameter has a value or is gone.</summary>
     private EditorFix ParameterFix(OpenDocument file, TextRange range, string name, bool secret) =>
-        new(secret ? $"Set {name} in the AppHost's user secrets…" : $"Set {name} in the AppHost's appsettings.json…", "Aspire AppHost parameter", range, string.Empty)
+        new(AssistWords.SetParameterIn(name: Words.Verbatim(name), where: secret ? "secrets" : "settings"), AssistWords.AppHostParameter, range, string.Empty)
         {
             Again = _ => context.CSharp?.For(file)?.AspireUnsetOn(null).FirstOrDefault(p => p.Name == name) is { } now ? ParameterFix(file, now.Range, name, secret) : null,
-            Asks = new ValueAsked(secret ? $"The value of {name}, kept in the AppHost's user secrets, out of the project's files"
-                : $"The value of {name}, kept in the AppHost's appsettings.json", secret, (value, _) => SetParameterAsync(file, name, secret, value)),
+            Asks = new ValueAsked(AssistWords.ParameterValueKept(name: Words.Verbatim(name), where: secret ? "secrets" : "settings"), secret, (value, _) => SetParameterAsync(file, name, secret, value)),
         };
 
     /// <summary>A parameter's value set in its AppHost's configuration (<see cref="AspireParameters.Setting"/>) as one command,
@@ -143,12 +142,12 @@ internal sealed partial class CSharpAssist
     {
         if (context.CSharp is not { } csharp || csharp.AspireAppHostOf?.Invoke(file.Path) is not { } host)
         {
-            return RefactorOutcome.Refused($"{name} was not set: {file.Name} is no longer an AppHost's");
+            return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(name), AssistWords.NoLongerAppHosts(Words.Verbatim(file.Name))));
         }
         Func<string, string?> text = context.Editors.Texts().Text;
         if (AspireParameters.HasValue(host, name, text))
         {
-            return RefactorOutcome.Refused($"{name} was not set: the AppHost's configuration has a value for it already");
+            return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(name), AssistWords.AppHostHasValue));
         }
         List<Passenger.Xaml.Features.XamlFileChange> changes = [];
         string path = host.Settings;
@@ -157,7 +156,7 @@ internal sealed partial class CSharpAssist
             (UserSecretsFile? secrets, Words? unkept) = UserSecrets.Ensure(host.AppHost, host.UserSecretsId, text);
             if (secrets is null)
             {
-                return RefactorOutcome.Refused($"{name} was not set: {unkept?.English}");
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(name), unkept ?? Words.Verbatim(string.Empty)));
             }
             path = secrets.File;
             if (secrets.Given is { } given)
@@ -168,7 +167,7 @@ internal sealed partial class CSharpAssist
         (string? changed, string? problem) = AspireParameters.Setting(path, text(path), name, secret, value);
         if (changed is null)
         {
-            return RefactorOutcome.Refused(problem ?? $"{name} was not set");
+            return RefactorOutcome.Refused(problem is not null ? Words.Verbatim(problem) : AssistWords.WasNotSet(Words.Verbatim(name)));
         }
         bool made = !File.Exists(path) && text(path) is null;
         changes.Add(made ? new(path, null, changed) : new(path, now =>
@@ -177,18 +176,20 @@ internal sealed partial class CSharpAssist
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         }
-        if (await actions.ApplyFileChangesAsync($"Set {name}", changes) is { } refused)
+        if (await actions.ApplyFileChangesAsync(AssistWords.SetName(Words.Verbatim(name)), changes) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
         csharp.For(file)?.RefreshDiagnostics();
-        string where = secret ? "the AppHost's user secrets" : $"the AppHost's {Path.GetFileName(path)}";
+
         List<RefactoredFile> files = [new RefactoredFile(path, made ? RefactoredChange.Created : RefactoredChange.Changed, [])];
         if (changes.Count > 1)
         {
             files.Add(new RefactoredFile(host.AppHost, RefactoredChange.Changed, []));
         }
-        return new RefactorOutcome($"Set {name} in {where}" + (changes.Count > 1 ? ", giving it a UserSecretsId" : string.Empty), null, files, []);
+        Words set = secret ? AssistWords.SetInSecrets(name: Words.Verbatim(name), made: changes.Count > 1 ? "given" : "had")
+            : AssistWords.SetInSettings(Words.Verbatim(name), Words.Verbatim(Path.GetFileName(path)));
+        return new RefactorOutcome(set, null, files, []);
     }
 
     /// <summary>Rename's box for the resource whose name the caret is on in an AppHost's or a service's string, placed at the
@@ -232,10 +233,10 @@ internal sealed partial class CSharpAssist
     /// <summary>A resource renamed from its name at an offset: where its AppHost declares it and wherever its services read it,
     /// worked out again by the extension as it is made, one command of global undo; shared with the agents' rename.</summary>
     internal Task<RefactorOutcome> RenameResourceAsync(OpenDocument document, int offset, string old, string name, Patience? patience) =>
-        actions.MakeAsync($"Rename {old} to {name}", document, offset,
+        actions.MakeAsync(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)), document, offset,
             async current => (await current.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(current.PlaceOf(offset), name))).Made
-                ?? new Refactored(Refusals.NotRenamed(old, "no resource is named there any longer").Shown, []),
-            files => $"Renamed {old} to {name} in {Passenger.Core.Plural.Of(files, "file")}", patience);
+                ?? new Refactored(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.NoResourceNamedThere).Shown, []),
+            files => AssistWords.RenamedInPlaced(Words.Verbatim(old), Words.Verbatim(name), files), patience);
 
     /// <summary>Aspire's Go to Declaration, in an AppHost's or a service's file: the project file a service is added by (its
     /// path, or its generated metadata type), and from a service's connection string or service-discovery name the AppHost's line that declares the
