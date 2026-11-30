@@ -22,8 +22,6 @@ public interface ILibraryFiles
 /// all and never outside its assembly version's folder.</summary>
 public sealed class SourceLink(Func<IReadOnlyList<string>> servers) : ILibraryFiles
 {
-    private static readonly Guid SourceLinkKind = new("CC110556-A091-4D38-9FEC-25AB9A351A6A");
-
     /// <summary>A library's source file is some kilobytes, the largest some megabytes.</summary>
     private static readonly HttpClient Http = OutboundHttp.Client(TimeSpan.FromSeconds(20), most: 256 * 1024 * 1024);
 
@@ -52,7 +50,7 @@ public sealed class SourceLink(Func<IReadOnlyList<string>> servers) : ILibraryFi
             }
             (Dictionary<string, string> map, string? project) = Read(pdb, assemblyName);
             string relative = PathNames.Relative(local, PathNames.Canonical(folder)) ?? Path.GetFileName(local);
-            if (project is null || Map(map, project + relative) is not { } url)
+            if (project is null || SourceLinkMaps.AddressOf(map, project + relative) is not { } url)
             {
                 why?.Report(XamlWords.NoSourceLink(Words.Verbatim(assemblyName), Words.Verbatim(path)));
                 return null;
@@ -143,20 +141,7 @@ public sealed class SourceLink(Func<IReadOnlyList<string>> servers) : ILibraryFi
         using FileStream stream = File.OpenRead(pdb);
         using MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbStream(stream);
         MetadataReader reader = provider.GetMetadataReader();
-        Dictionary<string, string> map = new(StringComparer.Ordinal);
-        foreach (CustomDebugInformationHandle handle in reader.GetCustomDebugInformation(EntityHandle.ModuleDefinition))
-        {
-            CustomDebugInformation information = reader.GetCustomDebugInformation(handle);
-            if (reader.GetGuid(information.Kind) != SourceLinkKind)
-            {
-                continue;
-            }
-            using JsonDocument json = JsonDocument.Parse(reader.GetBlobBytes(information.Value));
-            foreach (JsonProperty document in JsonMembers.Properties(json.RootElement, "documents"))
-            {
-                map[document.Name.Replace('\\', '/')] = document.Value.ValueKind == JsonValueKind.String ? document.Value.GetString()! : string.Empty;
-            }
-        }
+        Dictionary<string, string> map = SourceLinkMaps.Read(reader);
         List<string> folders = [.. reader.Documents.Select(d => reader.GetString(reader.GetDocument(d).Name).Replace('\\', '/'))
             .Select(p => p[..(p.LastIndexOf('/') + 1)])];
         string? project = folders.Where(f => f.EndsWith($"/{assemblyName}/", StringComparison.Ordinal)).OrderBy(f => f.Length).FirstOrDefault()
@@ -179,23 +164,5 @@ public sealed class SourceLink(Func<IReadOnlyList<string>> servers) : ILibraryFi
             }
         }
         return common.Length > 0 ? common : null;
-    }
-
-    /// <summary>A build path's URL by a Source Link map: an exact entry, else the longest pattern ending in * it starts
-    /// with, the rest put in the *'s place.</summary>
-    private static string? Map(Dictionary<string, string> map, string path)
-    {
-        if (map.TryGetValue(path, out string? exact))
-        {
-            return exact;
-        }
-        foreach ((string pattern, string url) in map.OrderByDescending(m => m.Key.Length))
-        {
-            if (pattern.EndsWith('*') && path.StartsWith(pattern[..^1], StringComparison.Ordinal) && url.Contains('*', StringComparison.Ordinal))
-            {
-                return url.Replace("*", path[(pattern.Length - 1)..], StringComparison.Ordinal);
-            }
-        }
-        return null;
     }
 }

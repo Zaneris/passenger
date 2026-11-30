@@ -85,6 +85,38 @@ public static class PreviewWire
     public static string? TooLarge(double width, double height, double scale) =>
         width * scale > Largest || height * scale > Largest ? string.Create(CultureInfo.InvariantCulture, $"The design is too large to draw: {width:0} × {height:0}") : null;
 
+    /// <summary>A previewer's exit code where the project's assembly did not load.</summary>
+    public const int ProjectUnloaded = 3;
+
+    /// <summary>The project's assembly a previewer draws, loaded by <paramref name="load"/>; null where it does not load, why
+    /// said on standard error, the previewer then ending with <see cref="ProjectUnloaded"/>.</summary>
+    public static System.Reflection.Assembly? Project(string path, Func<string, System.Reflection.Assembly> load)
+    {
+        try
+        {
+            return load(path);
+        }
+        catch (Exception error) when (error is IOException or BadImageFormatException or ArgumentException)
+        {
+            Console.Error.WriteLine($"The project's assembly {path} did not load: {error.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The project's assembly by its name, as its dependencies list it, so it is the one the runtime binds its types
+    /// to; from its path when they do not.</summary>
+    public static System.Reflection.Assembly ByName(string path)
+    {
+        try
+        {
+            return System.Reflection.Assembly.Load(new System.Reflection.AssemblyName(Path.GetFileNameWithoutExtension(path)));
+        }
+        catch (FileNotFoundException)
+        {
+            return System.Reflection.Assembly.LoadFrom(path);
+        }
+    }
+
     /// <summary>The previewer's start: an exception that ends it said whole on standard error, then in the one line Passenger
     /// shows of a previewer that ended; standard output the protocol's alone, in UTF-8, whatever else writes to the console
     /// (the project's own code included) going to standard error. The protocol's writer and the requests' reader.</summary>

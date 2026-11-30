@@ -340,7 +340,7 @@ public partial class MainWindow
     /// or program moved is read again at its new path. Null once they follow, else why one could not.</summary>
     private Words? FollowMoved(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording? recording)
     {
-        string Now(string path) => moved.FirstOrDefault(m => PathNames.Within(path, m.From)) is { From: not null } move ? PathNames.Moved(path, move.From, move.To) : path;
+        string Now(string path) => PathNames.AfterMoves(path, moved);
         // A file naming one moved names it, or the folder it was in, by name: those that cannot are never read further.
         bool Names(string path) => Editors.TextOf(path)?.ToString() is { } text
             && moved.Any(m => text.Contains(Path.GetFileName(m.From), StringComparison.OrdinalIgnoreCase));

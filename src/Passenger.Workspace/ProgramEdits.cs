@@ -23,8 +23,8 @@ public static class ProgramEdits
         FileText file = FileText.Load(program) ?? throw new IOException($"{Path.GetFileName(program)} is not a text file");
         string text = file.Text;
         string folder = Path.GetDirectoryName(program)!;
-        string Moved(string path) => moves.FirstOrDefault(m => PathNames.Within(path, m.From)) is { From: not null } move ? PathNames.Moved(path, move.From, move.To) : path;
-        string before = Path.GetDirectoryName(moves.FirstOrDefault(m => PathNames.Within(program, m.To)) is { To: not null } back ? PathNames.Moved(program, back.To, back.From) : program)!;
+        string Moved(string path) => PathNames.AfterMoves(path, moves);
+        string before = Path.GetDirectoryName(PathNames.BeforeMoves(program, moves))!;
         List<(int Start, int Length)> lines = [];
         List<(int Start, int Length, string With)> edits = [];
         foreach ((int line, string directive) in ProgramFiles.HeadAt(Lines(text, lines)))

@@ -32,15 +32,9 @@ public static class Program
         AppContext.SetSwitch("Microsoft.Maui.RuntimeFeature.EnableMauiDiagnostics", true);
         ProjectDependencies dependencies = ProjectDependencies.Of(options.Assembly, options.Packages);
         AssemblyLoadContext.Default.Resolving += (context, name) => dependencies.Find(name) is { } path ? context.LoadFromAssemblyPath(path) : null;
-        Assembly project;
-        try
+        if (PreviewWire.Project(options.Assembly, AssemblyLoadContext.Default.LoadFromAssemblyPath) is not { } project)
         {
-            project = AssemblyLoadContext.Default.LoadFromAssemblyPath(options.Assembly);
-        }
-        catch (Exception error) when (error is IOException or BadImageFormatException or ArgumentException)
-        {
-            Console.Error.WriteLine($"The project's assembly {options.Assembly} did not load: {error.Message}");
-            return 3;
+            return PreviewWire.ProjectUnloaded;
         }
         AppBuilder.Configure<PreviewApp>()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })

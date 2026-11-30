@@ -65,9 +65,9 @@ public static class SolutionEdits
     /// the rest of the file as it was. Whether it changed.</summary>
     public static bool MoveInFilter(string filter, IReadOnlyList<(string From, string To)> moves)
     {
-        string Now(string path) => moves.FirstOrDefault(m => PathNames.Within(path, m.From)) is { From: not null } move ? PathNames.Moved(path, move.From, move.To) : path;
+        string Now(string path) => PathNames.AfterMoves(path, moves);
         // Read from where it was, it names the paths as they were before the moves.
-        string was = moves.FirstOrDefault(m => PathNames.Within(filter, m.To)) is { To: not null } back ? PathNames.Moved(filter, back.To, back.From) : filter;
+        string was = PathNames.BeforeMoves(filter, moves);
         return EditFilter(filter, filter, was, (text, read) =>
         {
             string solution = Now(read.Solution);
@@ -110,7 +110,7 @@ public static class SolutionEdits
     public static bool Move(string solution, IReadOnlyList<(string From, string To)> moves)
     {
         SolutionText file = Open(solution);
-        if (!file.Move(path => moves.FirstOrDefault(m => PathNames.Within(path, m.From)) is { From: not null } move ? PathNames.Moved(path, move.From, move.To) : path))
+        if (!file.Move(path => PathNames.AfterMoves(path, moves)))
         {
             return false;
         }

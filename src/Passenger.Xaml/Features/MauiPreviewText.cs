@@ -1,3 +1,4 @@
+using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Syntax;
 
@@ -57,11 +58,6 @@ public static class MauiPreviewText
             string tag = string.Join(' ', [merged.Name, .. attributes]);
             inlined.Add((merged.Start, merged.End, $"<{tag}>{text[root.StartTagEnd..contentEnd]}</{merged.Name}>"));
         }
-        string written = xaml;
-        foreach ((int start, int end, string replacement) in inlined.OrderByDescending(i => i.Start))
-        {
-            written = string.Concat(written.AsSpan(0, start), replacement, written.AsSpan(end));
-        }
-        return written;
+        return TextEdit.Applied(xaml, inlined.Select(i => new TextEdit(i.Start, i.End - i.Start, i.Text)));
     }
 }

@@ -16,6 +16,21 @@ public static partial class AtomicFile
     /// never finished.</summary>
     public const string Temporary = ".tmp";
 
+    /// <summary>Why a folder takes no file, as a file made in it and deleted at once is refused; null where it takes one.</summary>
+    public static Exception? Unwritable(string folder)
+    {
+        try
+        {
+            using FileStream probe = new(Path.Combine(folder, $".{Guid.NewGuid():N}{Temporary}"), FileMode.CreateNew, FileAccess.Write,
+                FileShare.None, 1, FileOptions.DeleteOnClose);
+            return null;
+        }
+        catch (Exception refused) when (refused is UnauthorizedAccessException or IOException)
+        {
+            return refused;
+        }
+    }
+
     /// <summary>The file a write to a path goes to: where the path is a symbolic link (a settings or startup file kept in a
     /// dotfiles folder), the file at the end of its links, so the link stays one and that file takes the bytes, where a write
     /// to the link itself would put a file of its own in its place; the path itself where it is no link or not there.</summary>

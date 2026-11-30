@@ -542,14 +542,7 @@ public sealed partial class CodeEditor
                 {
                     Placeholders[start] = i;
                 }
-                if (ranges.Count > 0 && first <= ranges[^1].Last + 1)
-                {
-                    ranges[^1] = (ranges[^1].First, Math.Max(ranges[^1].Last, last));
-                }
-                else
-                {
-                    ranges.Add((first, last));
-                }
+                TextEditing.Join(ranges, first, last);
             }
             Hidden = [.. ranges];
             HiddenBefore = new int[Hidden.Length + 1];

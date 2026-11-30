@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Reflection.Metadata;
 using System.Text;
-using System.Text.Json;
 using Passenger.Core;
 
 namespace Passenger.Debugger;
@@ -12,7 +11,6 @@ namespace Passenger.Debugger;
 public partial class ModuleMetadataReader
 {
     private static readonly Guid EmbeddedSourceKind = new("0E8A571B-6926-466E-B4AD-8AB04611F5FE");
-    private static readonly Guid SourceLinkKind = new("CC110556-A091-4D38-9FEC-25AB9A351A6A");
     private static readonly Guid Sha256Kind = new("8829D00F-11B8-4213-878B-770E8597AC16");
     private static readonly Guid Sha1Kind = new("FF1816EC-AA5E-4D10-87F7-6F4963833460");
 
@@ -34,30 +32,7 @@ public partial class ModuleMetadataReader
         {
             documents.TryAdd(reader.GetString(reader.GetDocument(handle).Name), handle);
         }
-        Dictionary<string, string> map = new(StringComparer.Ordinal);
-        foreach (CustomDebugInformationHandle handle in reader.GetCustomDebugInformation(EntityHandle.ModuleDefinition))
-        {
-            CustomDebugInformation information = reader.GetCustomDebugInformation(handle);
-            if (reader.GetGuid(information.Kind) != SourceLinkKind)
-            {
-                continue;
-            }
-            try
-            {
-                using JsonDocument json = JsonDocument.Parse(reader.GetBlobBytes(information.Value));
-                foreach (JsonProperty document in JsonMembers.Properties(json.RootElement, "documents"))
-                {
-                    if (document.Value.ValueKind == JsonValueKind.String)
-                    {
-                        map[document.Name.Replace('\\', '/')] = document.Value.GetString()!;
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                // A map that does not read maps nothing.
-            }
-        }
+        Dictionary<string, string> map = SourceLinkMaps.Read(reader);
         _sources = (reader, documents, map);
         return (documents, map);
     }
@@ -117,19 +92,7 @@ public partial class ModuleMetadataReader
         {
             return null;
         }
-        string path = document.Replace('\\', '/');
-        if (sources.SourceLink.TryGetValue(path, out string? exact))
-        {
-            return exact;
-        }
-        foreach ((string pattern, string url) in sources.SourceLink.OrderByDescending(m => m.Key.Length))
-        {
-            if (pattern.EndsWith('*') && path.StartsWith(pattern[..^1], StringComparison.Ordinal) && url.Contains('*', StringComparison.Ordinal))
-            {
-                return url.Replace("*", path[(pattern.Length - 1)..], StringComparison.Ordinal);
-            }
-        }
-        return null;
+        return SourceLinkMaps.AddressOf(sources.SourceLink, document.Replace('\\', '/'));
     }
 
     /// <summary>The hash of a document's text the symbols record, by the protocol's name of its algorithm and in hex; null for

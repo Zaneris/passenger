@@ -639,9 +639,8 @@ public static class ProjectEdits
             return null;
         }
         string folder = Path.GetDirectoryName(project)!;
-        // In turn, as the moves were made: one may move again what one before it moved.
-        string Moved(string path) => moves.Aggregate(path, (at, move) => PathNames.Moved(at, move.From, move.To));
-        string before = Path.GetDirectoryName(Enumerable.Reverse(moves).Aggregate(project, (at, move) => PathNames.Moved(at, move.To, move.From)))!;
+        string Moved(string path) => PathNames.AfterMoves(path, moves);
+        string before = Path.GetDirectoryName(PathNames.BeforeMoves(project, moves))!;
         List<(int Start, int Length, string With)> edits = [];
         // Where the files an Include names went, which another item may take there.
         HashSet<string> arrived = new(PathNames.Comparer);

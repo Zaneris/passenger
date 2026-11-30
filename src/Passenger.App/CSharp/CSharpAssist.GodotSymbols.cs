@@ -651,7 +651,7 @@ internal sealed partial class CSharpAssist
                     continue;
                 }
                 // A C# file moved itself is written where it went, which the server may not know yet.
-                string Now(string file) => moved.FirstOrDefault(m => PathNames.Within(file, m.From)) is { From: not null } move ? PathNames.Moved(file, move.From, move.To) : file;
+                string Now(string file) => PathNames.AfterMoves(file, moved);
                 files.AddRange(found.Uses.Where(u => GodotScenes.Moved(paths, u.Path) is not null).GroupBy(u => Now(u.File), PathNames.Comparer).Select(file => (file.Key,
                     (IReadOnlyList<LspTextEdit>)[.. file.Select(u => new LspTextEdit(new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character)),
                         GodotScenes.Moved(paths, u.Path)!))])));
@@ -669,7 +669,7 @@ internal sealed partial class CSharpAssist
     {
         List<GodotRewritten> rewritten = [];
         List<string> left = [];
-        IEnumerable<string> now = listed.Select(f => File.Exists(f) ? f : moved.FirstOrDefault(m => PathNames.Within(f, m.From)) is { From: not null } move ? PathNames.Moved(f, move.From, move.To) : f);
+        IEnumerable<string> now = listed.Select(f => File.Exists(f) ? f : PathNames.AfterMoves(f, moved));
         foreach (string path in now.Concat(moved.Select(m => m.To)).Where(f => !GodotFileKinds.IsText(f) && !GodotUids.IsBeside(f)).Distinct(PathNames.Comparer))
         {
             try
@@ -681,7 +681,7 @@ internal sealed partial class CSharpAssist
                 byte[]? after = GodotScenes.MovedBinary(bytes, paths, was(res), out string? unread);
                 if (after is not null && after != bytes)
                 {
-                    string before = moved.FirstOrDefault(m => PathNames.Within(path, m.To)) is { To: not null } move ? PathNames.Moved(path, move.To, move.From) : path;
+                    string before = PathNames.BeforeMoves(path, moved);
                     rewritten.Add(new GodotRewritten(before, path, bytes, after));
                 }
                 else if (unread is not null)

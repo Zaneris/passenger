@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -15,19 +16,32 @@ public static class JsonText
 {
     internal static readonly JsonSerializerOptions Written = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+    /// <summary>Whether a text reads as JSON: its document, else where and why it does not.</summary>
+    internal static bool TryRead(string text, [NotNullWhen(true)] out Node? root, [NotNullWhen(false)] out string? problem)
+    {
+        try
+        {
+            (root, problem) = (new Reader(text).Document(), null);
+            return true;
+        }
+        catch (FormatException unreadable)
+        {
+            (root, problem) = (null, unreadable.Message);
+            return false;
+        }
+    }
+
+    /// <summary>A text's document; null where it does not read as JSON.</summary>
+    internal static Node? Read(string text) => TryRead(text, out Node? root, out _) ? root : null;
+
     /// <summary>The text with an entry of an object member of its root set (appsettings.json's <c>Parameters</c>'
     /// <c>password</c>), the member made when the root has none, or with a member of the root set when no entry is given;
     /// null with why when the text does not read as JSON or its root is no object.</summary>
     public static (string? Text, string? Problem) SetInRoot(string text, string property, string? entry, JsonNode? value)
     {
-        Node root;
-        try
+        if (!TryRead(text, out Node? root, out string? unread))
         {
-            root = new Reader(text).Document();
-        }
-        catch (FormatException unreadable)
-        {
-            return (null, $"it does not read as JSON: {unreadable.Message}");
+            return (null, $"it does not read as JSON: {unread}");
         }
         if (root.Kind != Kind.Object)
         {
@@ -44,14 +58,9 @@ public static class JsonText
     /// is no object or a section is a value.</summary>
     public static (string? Text, string? Problem) SetKey(string text, IReadOnlyList<string> path, JsonNode? value)
     {
-        Node root;
-        try
+        if (!TryRead(text, out Node? root, out string? unread))
         {
-            root = new Reader(text).Document();
-        }
-        catch (FormatException unreadable)
-        {
-            return (null, $"it does not read as JSON: {unreadable.Message}");
+            return (null, $"it does not read as JSON: {unread}");
         }
         if (root.Kind != Kind.Object)
         {
@@ -227,15 +236,11 @@ public static class JsonText
         {
             return ArrayAt(text, path);
         }
-        try
+        if (!TryRead(text, out Node? root, out string? unread))
         {
-            Node root = new Reader(text).Document();
-            return root.Kind == Kind.Array ? (root, root, 0, null) : (null, null, 0, "its root is not a list");
+            return (null, null, 0, $"it does not read as JSON: {unread}");
         }
-        catch (FormatException unreadable)
-        {
-            return (null, null, 0, $"it does not read as JSON: {unreadable.Message}");
-        }
+        return root.Kind == Kind.Array ? (root, root, 0, null) : (null, null, 0, "its root is not a list");
     }
 
     /// <summary>The text's root and the array a path of members from it names, or the object holding the first member the
@@ -243,14 +248,9 @@ public static class JsonText
     /// its root or a member on the path is no object, or the last no array.</summary>
     private static (Node? Root, Node? Holder, int Reached, string? Problem) ArrayAt(string text, IReadOnlyList<string> path)
     {
-        Node root;
-        try
+        if (!TryRead(text, out Node? root, out string? unread))
         {
-            root = new Reader(text).Document();
-        }
-        catch (FormatException unreadable)
-        {
-            return (null, null, 0, $"it does not read as JSON: {unreadable.Message}");
+            return (null, null, 0, $"it does not read as JSON: {unread}");
         }
         if (root.Kind != Kind.Object)
         {

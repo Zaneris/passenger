@@ -163,18 +163,7 @@ public partial class MainWindow
         }
         using (work)
         {
-            List<(int First, int Last)> runs = [];
-            foreach (int line in TextEditing.TouchedLines(shown.Text.Snapshot, Editors.CodeEditor.Selections))
-            {
-                if (runs.Count > 0 && runs[^1].Last == line - 1)
-                {
-                    runs[^1] = (runs[^1].First, line);
-                }
-                else
-                {
-                    runs.Add((line, line));
-                }
-            }
+            List<(int First, int Last)> runs = TextEditing.TouchedRuns(shown.Text.Snapshot, Editors.CodeEditor.Selections);
             await Assist.Actions.ReformatLinesAsync(shown, runs);
             work.Tell(true, WindowWords.IndentedLines(runs.Sum(r => r.Last - r.First + 1), shown.Name));
         }

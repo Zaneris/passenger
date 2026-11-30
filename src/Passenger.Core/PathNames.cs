@@ -163,6 +163,27 @@ public static partial class PathNames
     /// <summary>Where a path is once a file or folder moved: the new place when it was that or under it, else itself.</summary>
     public static string Moved(string path, string from, string to) => Within(path, from) ? to + path[from.Length..] : path;
 
+    /// <summary>Where a path is once files and folders moved, the moves taken in turn as they were made: one may move again
+    /// what one before it moved.</summary>
+    public static string AfterMoves(string path, IReadOnlyList<(string From, string To)> moves)
+    {
+        foreach ((string from, string to) in moves)
+        {
+            path = Moved(path, from, to);
+        }
+        return path;
+    }
+
+    /// <summary>Where a path was before files and folders moved (<see cref="AfterMoves"/> undone, the last move first).</summary>
+    public static string BeforeMoves(string path, IReadOnlyList<(string From, string To)> moves)
+    {
+        for (int i = moves.Count - 1; i >= 0; i--)
+        {
+            path = Moved(path, moves[i].To, moves[i].From);
+        }
+        return path;
+    }
+
     /// <summary>A path as the IDE shows it to a person: from the open folder when it is inside it ("src/App/App.cs"), the
     /// folder itself by its name, and anywhere else (or with no folder open) whole, which says where it is.</summary>
     public static string Shown(string path, string? folder)

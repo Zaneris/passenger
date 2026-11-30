@@ -245,12 +245,7 @@ public partial class ModuleMetadataReader
         TypeDefinitionHandle stateMachineHandle)
     {
         CustomAttribute attribute = _peMetadataReader.GetCustomAttribute(attributeHandle);
-        EntityHandle attributeType = attribute.Constructor.Kind switch
-        {
-            HandleKind.MethodDefinition => _peMetadataReader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).GetDeclaringType(),
-            HandleKind.MemberReference => _peMetadataReader.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Parent,
-            _ => default
-        };
+        EntityHandle attributeType = Core.AssemblyFacts.AttributeType(_peMetadataReader, attribute);
         if (attributeType.Kind is not (HandleKind.TypeDefinition or HandleKind.TypeReference))
         {
             return false;

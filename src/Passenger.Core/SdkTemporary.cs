@@ -45,10 +45,7 @@ public static class SdkTemporary
     /// <summary><see cref="Give(ProcessStartInfo)"/> of a given folder.</summary>
     internal static ProcessStartInfo Give(ProcessStartInfo start, string folder)
     {
-        if (!(start.Environment.TryGetValue(NuGetScratch.Variable, out string? named) && !string.IsNullOrEmpty(named)) && NuGetScratch.Shared() is { } scratch)
-        {
-            start.Environment[NuGetScratch.Variable] = scratch;
-        }
+        NuGetScratch.Give(start);
         foreach (string variable in Variables)
         {
             start.Environment[variable] = folder;

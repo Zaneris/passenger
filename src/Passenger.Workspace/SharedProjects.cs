@@ -123,7 +123,7 @@ public static class SharedProjects
     public static bool Follow(string projitems, IReadOnlyList<(string From, string To)> moves, Func<string, IEnumerable<string>> came)
     {
         string folder = Path.GetDirectoryName(projitems)!;
-        string was = moves.FirstOrDefault(m => PathNames.Within(projitems, m.To)) is { To: not null } back ? PathNames.Moved(folder, back.To, back.From) : folder;
+        string was = PathNames.BeforeMoves(folder, moves);
         bool changed = ProjectEdits.MoveItems(projitems, moves);
         List<string> left = [.. moves.Where(m => PathNames.IsUnder(m.From, was) && !PathNames.IsUnder(m.To, folder)).Select(m => m.To)];
         List<string> come = [.. moves.Where(m => !PathNames.IsUnder(m.From, was) && PathNames.IsUnder(m.To, folder)).SelectMany(m => came(m.To))];

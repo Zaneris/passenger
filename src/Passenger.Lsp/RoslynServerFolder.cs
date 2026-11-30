@@ -161,17 +161,7 @@ public static class RoslynServerFolder
     private static bool CanWrite(string carried)
     {
         string written = Path.Combine(carried, Written);
-        string folder = Directory.Exists(written) ? written : carried;
-        try
-        {
-            using FileStream probe = new(Path.Combine(folder, $".{Guid.NewGuid():N}{AtomicFile.Temporary}"), FileMode.CreateNew, FileAccess.Write,
-                FileShare.None, 1, FileOptions.DeleteOnClose);
-            return true;
-        }
-        catch (Exception refused) when (refused is UnauthorizedAccessException or IOException)
-        {
-            return false;
-        }
+        return AtomicFile.Unwritable(Directory.Exists(written) ? written : carried) is null;
     }
 
     /// <summary>The name of a build's copy: the server's version, and a hash of every file's path, length and time, so a

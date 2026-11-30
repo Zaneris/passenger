@@ -177,14 +177,9 @@ public static class LaunchSettingsEdits
     /// not read as JSON or has a profile of that name, its letter case aside, as dotnet run tells them apart.</summary>
     public static (string? Text, string? Problem) Added(string text, string profile, JsonObject values, string named)
     {
-        JsonText.Node root;
-        try
+        if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
         {
-            root = new JsonText.Reader(text).Document();
-        }
-        catch (FormatException unreadable)
-        {
-            return (null, $"{named} does not read as JSON: {unreadable.Message}");
+            return (null, $"{named} does not read as JSON: {unread}");
         }
         if (root.Kind != JsonText.Kind.Object)
         {
@@ -229,14 +224,9 @@ public static class LaunchSettingsEdits
     {
         foreach (Change change in changes)
         {
-            JsonText.Node root;
-            try
+            if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
             {
-                root = new JsonText.Reader(text).Document();
-            }
-            catch (FormatException unreadable)
-            {
-                return (null, $"{named} does not read as JSON: {unreadable.Message}");
+                return (null, $"{named} does not read as JSON: {unread}");
             }
             if (root.Member("profiles")?.Value is not { Kind: JsonText.Kind.Object } profiles || profiles.Member(profile)?.Value is not { Kind: JsonText.Kind.Object } found)
             {

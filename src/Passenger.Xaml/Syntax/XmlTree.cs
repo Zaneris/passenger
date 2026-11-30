@@ -528,18 +528,7 @@ public sealed class XmlElement
     }
 
     /// <summary>It and everything under it, in document order, walked with a stack of its own.</summary>
-    public IEnumerable<XmlElement> DescendantsAndSelf()
-    {
-        Stack<XmlElement> left = new([this]);
-        while (left.TryPop(out XmlElement? element))
-        {
-            yield return element;
-            for (int i = element.Children.Count - 1; i >= 0; i--)
-            {
-                left.Push(element.Children[i]);
-            }
-        }
-    }
+    public IEnumerable<XmlElement> DescendantsAndSelf() => Trees.DepthFirst([this], e => e.Children);
 
     public override string ToString() => $"<{Name}> at {Start}";
 

@@ -493,21 +493,8 @@ public static partial class MobileHeads
         return places;
 
         // The lines a change of a text stands on, between where the two first and last differ.
-        static TextRange? Changed(string was, string now)
-        {
-            int start = 0;
-            while (start < was.Length && start < now.Length && was[start] == now[start])
-            {
-                start++;
-            }
-            int end = 0;
-            while (end < was.Length - start && end < now.Length - start && was[^(end + 1)] == now[^(end + 1)])
-            {
-                end++;
-            }
-            return start == was.Length && start == now.Length ? null
-                : TextRange.FromBounds(TextNavigation.LineStart(was, start), TextNavigation.LineEnd(was, Math.Max(start, was.Length - end)));
-        }
+        static TextRange? Changed(string was, string now) => TextEdit.Between(was, now) is var edit && edit.Length == 0 && edit.Text.Length == 0 ? null
+            : TextRange.FromBounds(TextNavigation.LineStart(was, edit.Start), TextNavigation.LineEnd(was, edit.End));
     }
 
     /// <summary>An Android API level as Android names one (23 of the 23.0 an evaluation gives).</summary>
