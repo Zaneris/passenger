@@ -565,12 +565,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
-    /// <summary>The Syntax Tree window, at the right's top, shows the shown C# file's syntax as the window parsed it: the
-    /// node, token or trivia the editor's selection is in is chosen a moment after it moves, the editor keeping the keys; a
-    /// row clicked, or moved to by the keys, selects its code; a kind's description is its tip and its Properties' row;
-    /// unsaved edits and another file shown are followed, a row opened staying open through an edit, the divider kept where
-    /// it was dragged; a row deeper and longer than the tree is wide reads whole once the tree is scrolled sideways to it; a
-    /// file of no C# says so.</summary>
+    /// <summary>The Syntax Tree window, at the right's top, shows the shown C# file's syntax as parsed: the node, token or
+    /// trivia the selection is in is chosen a moment after it moves, the editor keeping the keys; a row clicked, or moved to
+    /// by the keys, selects its code; a kind's description is its tip and its Properties' row; unsaved edits and another file
+    /// are followed, an opened row staying open through an edit, the divider kept where dragged; a deep, long row reads whole
+    /// once the tree is scrolled sideways to it; a file of no C# says so.</summary>
     private void The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code()
     {
         const string code = "class Calculator\n{\n    int Combine(int left, int right)\n    {\n        // Combine the values.\n        return left + right;\n    }\n}\n";
@@ -3946,12 +3945,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string[] Listed() => [.. window.Hierarchy.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Item.Name} {Path.GetFileName(r.Node.Path)}:{r.Node.Where.Line + 1}")];
     }
 
-    /// <summary>Show Dependency Map in a method opens the map among the editors down to it, the project, its namespace, its
-    /// type and the method chosen, in the tree as in the picture; its edges say what it uses by kind as the compiler binds
-    /// the code (a call, a parameter's type), an open node counting what crosses it from below, a row cut short whole in its
-    /// tip; the types beside it say what they implement; a kind hidden leaves its edges out; Enter on a row and a double
-    /// click go to its code; an edit's new call shows once typing rests; a closed file opens it at its first type; its work
-    /// tells what it came to.</summary>
+    /// <summary>Show Dependency Map in a method opens the map among the editors down to it (project, namespace, type, method),
+    /// in the tree as in the picture; its edges say what it uses by kind as the compiler binds the code, an open node counting
+    /// what crosses it from below, a row cut short whole in its tip; the types beside it say what they implement; a kind
+    /// hidden leaves its edges out; Enter and a double click go to a row's code; an edit's new call shows once typing rests;
+    /// a closed file opens it at its first type; its work tells what it came to.</summary>
     private void The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them()
     {
         MainWindow window = project.Open("Gauges.cs");
