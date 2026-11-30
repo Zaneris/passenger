@@ -2944,7 +2944,7 @@
       </trans-unit>
       <trans-unit id="ToolFilesLabel">
         <source>Run for files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführen für Dateien</target>
+        <target state="translated" state-qualifier="leveraged-mt">Für Dateien ausführen</target>
         <note>Settings row label: Run for files, on the ESLint and Prettier pages.</note>
       </trans-unit>
       <trans-unit id="ToolFilesWords">
