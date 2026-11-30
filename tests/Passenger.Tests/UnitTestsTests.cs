@@ -312,10 +312,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     }
 
     /// <summary>Test sessions from the keys (#2311): New Session at the caret makes one of the test there, alone in its tab;
-    /// New Session in the window makes a second of the class chosen, Append to Session adds the theory at the caret, and Run
-    /// Current Session runs those tests alone; Delete takes a test out; the sessions come back with the folder, a tab shows
-    /// another, and sessions restored anew have tabs of their own; Go to Test goes from a type to its test class and back; and
-    /// a method appended inside a class left out is in.</summary>
+    /// New Session in the window makes a second of the class chosen, renamed from its tab's menu, Append to Session adds the
+    /// theory at the caret, and Run Current Session runs those tests alone; Delete takes a test out; the sessions come back
+    /// with the folder, a tab shows another, and sessions restored anew have tabs of their own; Go to Test goes from a type to
+    /// its test class and back; and a method appended inside a class left out is in.</summary>
     private void Test_sessions_made_appended_to_and_run_from_the_keys_run_their_tests_alone_and_come_back_with_the_folder()
     {
         string doubler = Write("Doubler.cs", "namespace Sums.Tests;\n\npublic static class Doubler\n{\n    public static int Twice(int value) => value * 2;\n}\n");
@@ -343,6 +343,15 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(["Two_and_two_make_four", "DoublerTests"], window.Tests.Tree.Sessions.Select(s => s.Name));
         Assert.Equal("DoublerTests", window.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    DoublerTests", "      Twice_two"], Shown(window));
+        // Renamed from its tab's menu in the naming popup, the session's tab takes the name.
+        Passenger.App.ToolWindows.ToolTabs.Strip<object> sessionTabs = window.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
+        Ui.ChooseFromMenu(sessionTabs.Toggles[2], "Rename Unit Test Session…");
+        Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup).Text = string.Empty;
+        window.KeyTextInput("Doubling");
+        Ui.Press(window, "ENTER");
+        Assert.True(window.Tests.Tree.Sessions.Select(s => s.Name).SequenceEqual(["Two_and_two_make_four", "Doubling"])
+            && window.BottomPanel.Tests.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Doubling" && t.IsEffectivelyVisible),
+            $"Rename Unit Test Session left the sessions [{string.Join(", ", window.Tests.Tree.Sessions.Select(s => s.Name))}], where the shown one is Doubling on its tab too");
 
         editor.Focus();
         Ui.PlaceAfter(editor, "public void Doubles");
@@ -368,8 +377,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
 
         MainWindow again = Keeping(settings, Folder);
         Ui.WaitFor(() => Method(again, "Doubles") is not null, "the tests read from the code");
-        Assert.Equal(["Two_and_two_make_four", "DoublerTests"], again.Tests.Tree.Sessions.Select(s => s.Name));
-        Assert.Equal("DoublerTests", again.Tests.Tree.Shown?.Name);
+        Assert.Equal(["Two_and_two_make_four", "Doubling"], again.Tests.Tree.Sessions.Select(s => s.Name));
+        Assert.Equal("Doubling", again.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    SumTests", "      Doubles"], Shown(again).Take(4));
         Passenger.App.ToolWindows.ToolTabs.Strip<object> tabs = again.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
         Assert.Equal(3, tabs.Toggles.Count);

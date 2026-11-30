@@ -746,6 +746,7 @@ public static class AppActions
     public const string RunTestSession = "app.tests.runSession";
     public const string ShowAllTests = "app.tests.showAll";
     public const string ShowTestSession = "app.tests.showSession";
+    public const string RenameTestSession = "app.tests.renameSession";
     public const string TestsQuickList = "app.tests.quickList";
     public const string GoToTest = "app.goToTest";
 

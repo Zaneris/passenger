@@ -215,12 +215,26 @@ public sealed class TestsView : DockPanel
             sessionTabs.Add(AllTests, ToolWindowWords.AllTests);
             foreach (TestSession session in Model.Sessions)
             {
-                sessionTabs.Add(session, Words.Verbatim(session.Name), () => Model.CloseSession(session), ToolWindowWords.CloseTestSession);
+                sessionTabs.Add(session, Words.Verbatim(session.Name), () => Model.CloseSession(session), ToolWindowWords.CloseTestSession).ContextMenu = SessionMenu(session);
             }
         }
         sessionTabs.Choice = (object?)Model.Shown ?? AllTests;
         sessionBar.IsVisible = sessions.Length > 0;
     }
+
+    /// <summary>A session's tab's menu: Rename… and Close of that session, whichever tab is chosen, the session renamed shown.</summary>
+    private ContextMenu SessionMenu(TestSession session) => new()
+    {
+        ItemsSource = (Control[])
+        [
+            ListMenus.Keyed(ActionTitles.RenameTestSession, AppActions.RenameTestSession, () =>
+            {
+                Model.ShowSession(session);
+                Request(AppActions.RenameTestSession);
+            }),
+            ListMenus.Item(ToolWindowWords.CloseTestSession, () => Model.CloseSession(session)),
+        ],
+    };
 
     /// <summary>Takes the chosen rows' tests out of the session shown, as Delete does there.</summary>
     private void TakeOutChosen()

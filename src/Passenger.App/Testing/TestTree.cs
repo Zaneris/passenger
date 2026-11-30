@@ -701,6 +701,19 @@ public sealed class TestTree
         return made;
     }
 
+    /// <summary>Renames a session, the name with a number after it where another has it; the name it took.</summary>
+    public string Rename(TestSession session, string name)
+    {
+        string unique = name;
+        for (int number = 2; sessions.Any(s => s != session && s.Name == unique); number++)
+        {
+            unique = $"{name} ({number})";
+        }
+        session.Name = unique;
+        ViewChanged?.Invoke(this, EventArgs.Empty);
+        return unique;
+    }
+
     /// <summary>Adds these tests to a session; false where it held them all already.</summary>
     public bool AddTo(TestSession session, IEnumerable<SessionTest> tests) => Changed(session, session.Add(tests));
 

@@ -24,6 +24,8 @@ public partial class MainWindow
         Add(A.ShowAllTests, ActionTitles.ShowAllTests, ActionGroups.UnitTests, _ => ShowTestsOf(null), NeedsFolder, ("Tests", 3, 3), words: ["Unit Test Explorer"]);
         Add(A.ShowTestSession, ActionTitles.ShowTestSession, ActionGroups.UnitTests, _ => ShowTestsOf(tree.Current),
             c => NeedsFolder(c) ?? (tree.Current is null ? Refusals.NoTestSession : null), ("Tests", 3, 4));
+        Add(A.RenameTestSession, ActionTitles.RenameTestSession, ActionGroups.UnitTests, _ => RenameTestSession(),
+            c => NeedsFolder(c) ?? (tree.Current is null ? Refusals.NoTestSession : null), ("Tests", 3, 5), words: ["Rename Session"]);
         Add(A.TestsQuickList, ActionTitles.TestsQuickList, ActionGroups.UnitTests, c => ShowTestOperations(c), NeedsFolder, words: ["Quick List", "Unit Test Quick List"]);
         Add(A.GoToTest, ActionTitles.GoToTest, ActionGroups.Navigate, c => IdeErrors.Observe(GoToTestAsync(c)), c => TypeAtCaret(c) is null ? Refusals.NoTypeForTest : null,
             ("Navigate", 1, 8), words: ["Go to Tested Type", "Linked Types", "Test Class"]);
@@ -50,7 +52,7 @@ public partial class MainWindow
         }
         return ([], string.Empty);
 
-        static string Named(string first, int count) => count == 1 ? first : $"{first} and {Numbers.Said(count - 1)} more";
+        static string Named(string first, int count) => count == 1 ? first : TestingWords.SessionOfSeveral(first, count - 1).Shown;
     }
 
     /// <summary>The tests of a method or class a file declares, as the tree has them: by their names in the file's projects, or
@@ -91,6 +93,28 @@ public partial class MainWindow
         Bottom.TestTree.ShowSession(current);
         ShowToolWindow(ToolWindowIds.Tests);
         Say(added ? TestingWords.AppendedTo(current.Name) : TestingWords.HeldAlready(current.Name), StatusPlace.Window(Dock, ToolWindowIds.Tests));
+    }
+
+    /// <summary>Rename Unit Test Session: the current session (the one shown, else the last) named anew in the naming popup
+    /// files are renamed in, its tab taking the name.</summary>
+    private void RenameTestSession()
+    {
+        if (Bottom.TestTree.Current is not { } current)
+        {
+            return;
+        }
+        AskName(TitleOf(A.RenameTestSession), current.Name, name =>
+        {
+            if (name.Trim().Length == 0)
+            {
+                return WindowWords.NameNeeded;
+            }
+            if (Bottom.TestTree.Sessions.Contains(current))
+            {
+                Say(TestingWords.SessionRenamed(Bottom.TestTree.Rename(current, name.Trim())), StatusPlace.Window(Dock, ToolWindowIds.Tests));
+            }
+            return null;
+        });
     }
 
     /// <summary>Runs the current session's tests, shown in the Unit Tests window as they run: each method it holds whole, and
