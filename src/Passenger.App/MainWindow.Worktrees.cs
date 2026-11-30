@@ -78,9 +78,9 @@ public partial class MainWindow
     }
 
     /// <summary>Why a worktree cannot be removed while a window of this Passenger shows it; null where none does.</summary>
-    private static string? WhyNotRemoveWorktree(WorktreeInfo worktree) =>
+    private static Words? WhyNotRemoveWorktree(WorktreeInfo worktree) =>
         PassengerApp.Windows.Any(w => w.Folder is { } shown && PathNames.Same(shown, PathNames.Canonical(worktree.Folder)))
-            ? VcsWords.WorktreeShownElsewhere(worktree.Name).Shown
+            ? VcsWords.WorktreeShownElsewhere(worktree.Name)
             : null;
 
     /// <summary>A worktree of a trusted repository trusted as it is, where trusting it trusts it alone (beside the

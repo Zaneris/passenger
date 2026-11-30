@@ -1137,4 +1137,184 @@
     <value>Delete…</value>
     <comment>A changed file's menu item in the Commit window: the file moved to the Trash, once the person agrees.</comment>
   </data>
+  <data name="AddRemote" xml:space="preserve">
+    <value>Add Remote…</value>
+    <comment>The menu item of the branches panel's Remote group: a remote to add, asked for in a dialog.</comment>
+  </data>
+  <data name="EditRemote" xml:space="preserve">
+    <value>Edit Remote…</value>
+    <comment>A remote's menu item in the branches panel: its name or URL to change, in a dialog.</comment>
+  </data>
+  <data name="RemoveRemote" xml:space="preserve">
+    <value>Remove Remote…</value>
+    <comment>A remote's menu item in the branches panel: the remote removed, once the person agrees.</comment>
+  </data>
+  <data name="FilterBranches" xml:space="preserve">
+    <value>Filter branches and tags</value>
+    <comment>The accessible name of the branches panel's search.</comment>
+  </data>
+  <data name="UpdateSelected" xml:space="preserve">
+    <value>Update Selected</value>
+    <comment>The tip of the branches panel's button bringing the chosen local branch up to the remote branch it tracks.</comment>
+  </data>
+  <data name="DeleteBranch" xml:space="preserve">
+    <value>Delete</value>
+    <comment>The tip of the branches panel's button, and the menu item, deleting the chosen branch or tag.</comment>
+  </data>
+  <data name="ToggleFavorite" xml:space="preserve">
+    <value>Mark/Unmark As Favorite</value>
+    <comment>The tip of the branches panel's button marking the chosen branch as a favourite, or no longer.</comment>
+  </data>
+  <data name="NavigateToBranch" xml:space="preserve">
+    <value>Navigate Log to Selected Branch Head</value>
+    <comment>The tip of the branches panel's button choosing the chosen branch's last commit in the log.</comment>
+  </data>
+  <data name="Checkout" xml:space="preserve">
+    <value>Checkout</value>
+    <comment>A branch's or tag's menu item: it checked out.</comment>
+  </data>
+  <data name="NewBranchFrom" xml:space="preserve">
+    <value>New Branch from ''{branch}''…</value>
+    <comment>A branch's or tag's menu item: a branch made from it, named in a popup.</comment>
+  </data>
+  <data name="NewTagAt" xml:space="preserve">
+    <value>New Tag at ''{branch}''…</value>
+    <comment>A branch's menu item: a tag made where it is, named in a dialog.</comment>
+  </data>
+  <data name="NewWorktreeFrom" xml:space="preserve">
+    <value>New Worktree from ''{branch}''…</value>
+    <comment>A branch's or tag's menu item: a working tree made from it.</comment>
+  </data>
+  <data name="CheckoutAndRebaseOntoCurrent" xml:space="preserve">
+    <value>Checkout and Rebase onto Current</value>
+    <comment>A local branch's menu item, while no branch is checked out: it checked out and rebased onto the commit checked out.</comment>
+  </data>
+  <data name="CheckoutAndRebaseOnto" xml:space="preserve">
+    <value>Checkout and Rebase onto ''{current}''</value>
+    <comment>A local branch's menu item: it checked out and rebased onto {current}, the branch checked out.</comment>
+  </data>
+  <data name="CompareWithCurrent" xml:space="preserve">
+    <value>Compare with Current</value>
+    <comment>A branch's or tag's menu item, while no branch is checked out: its commits beside those checked out.</comment>
+  </data>
+  <data name="CompareWith" xml:space="preserve">
+    <value>Compare with ''{current}''</value>
+    <comment>A branch's or tag's menu item: its commits beside those of {current}, the branch checked out.</comment>
+  </data>
+  <data name="DiffWithWorkingTree" xml:space="preserve">
+    <value>Show Diff with Working Tree</value>
+    <comment>A branch's or tag's menu item: its files beside the working tree's.</comment>
+  </data>
+  <data name="RebaseCurrentOntoSelected" xml:space="preserve">
+    <value>Rebase Current onto Selected</value>
+    <comment>A branch's menu item, while no branch is checked out: what is checked out rebased onto it.</comment>
+  </data>
+  <data name="RebaseOnto" xml:space="preserve">
+    <value>Rebase ''{current}'' onto ''{branch}''</value>
+    <comment>A branch's menu item: {current}, the branch checked out, rebased onto {branch}.</comment>
+  </data>
+  <data name="MergeIntoCurrent" xml:space="preserve">
+    <value>Merge into Current</value>
+    <comment>A branch's or tag's menu item, while no branch is checked out: it merged into what is checked out.</comment>
+  </data>
+  <data name="MergeInto" xml:space="preserve">
+    <value>Merge ''{branch}'' into ''{current}''</value>
+    <comment>A branch's or tag's menu item: {branch} merged into {current}, the branch checked out.</comment>
+  </data>
+  <data name="UpdateBranch" xml:space="preserve">
+    <value>Update</value>
+    <comment>A local branch's menu item: it brought up to the remote branch it tracks.</comment>
+  </data>
+  <data name="RenameBranch" xml:space="preserve">
+    <value>Rename…</value>
+    <comment>A local branch's menu item: it renamed, in a popup.</comment>
+  </data>
+  <data name="MoveTag" xml:space="preserve">
+    <value>Move Tag…</value>
+    <comment>A tag's menu item: it moved to another commit, in a dialog.</comment>
+  </data>
+  <data name="DeleteOnRemote" xml:space="preserve">
+    <value>Delete on Remote…</value>
+    <comment>A tag's menu item: it deleted on a remote, once the person agrees.</comment>
+  </data>
+  <data name="WorktreeShownHere" xml:space="preserve">
+    <value>This window shows {worktree}</value>
+    <comment>Why a working tree's Open items are greyed: this window shows it.</comment>
+  </data>
+  <data name="WorktreeGone" xml:space="preserve">
+    <value>{worktree} cannot be opened: {why}</value>
+    <comment>Why a working tree's Open items are greyed: its folder cannot be opened, and why.</comment>
+  </data>
+  <data name="OpenInNewWindow" xml:space="preserve">
+    <value>Open in New Window</value>
+    <comment>A working tree's menu item: it opened in a window of its own.</comment>
+  </data>
+  <data name="OpenInThisWindow" xml:space="preserve">
+    <value>Open in This Window</value>
+    <comment>A working tree's menu item: it opened in this window, in place of the folder open.</comment>
+  </data>
+  <data name="RemoveWorktree" xml:space="preserve">
+    <value>Remove Worktree…</value>
+    <comment>A working tree's menu item: it removed, once the person agrees.</comment>
+  </data>
+  <data name="MainWorktree" xml:space="preserve">
+    <value>{worktree} is the repository's main worktree, which holds the repository itself</value>
+    <comment>Why the main working tree cannot be removed.</comment>
+  </data>
+  <data name="WorktreeLocked" xml:space="preserve">
+    <value>{worktree} is locked</value>
+    <comment>Why a working tree git keeps locked cannot be removed.</comment>
+  </data>
+  <data name="WorktreeLockedFor" xml:space="preserve">
+    <value>{worktree} is locked: {reason}</value>
+    <comment>Why a working tree git keeps locked cannot be removed, with the reason it was locked for, as written.</comment>
+  </data>
+  <data name="WorktreeShownRemove" xml:space="preserve">
+    <value>This window shows {worktree}: open another to remove it</value>
+    <comment>Why the working tree this window shows cannot be removed from here.</comment>
+  </data>
+  <data name="HeadNode" xml:space="preserve">
+    <value>HEAD (Current Branch)</value>
+    <comment>The branches panel's first row: what is checked out, which filters the log to it.</comment>
+  </data>
+  <data name="LocalGroup" xml:space="preserve">
+    <value>Local</value>
+    <comment>The branches panel's group of local branches.</comment>
+  </data>
+  <data name="RemoteGroup" xml:space="preserve">
+    <value>Remote</value>
+    <comment>The branches panel's group of remote branches, by remote.</comment>
+  </data>
+  <data name="TagsGroup" xml:space="preserve">
+    <value>Tags</value>
+    <comment>The branches panel's group of tags.</comment>
+  </data>
+  <data name="WorktreesGroup" xml:space="preserve">
+    <value>Worktrees</value>
+    <comment>The branches panel's group of the repository's working trees.</comment>
+  </data>
+  <data name="DetachedAt" xml:space="preserve">
+    <value>detached at {commit}</value>
+    <comment>What a working tree has checked out, muted after its name, where it is no branch: the commit.</comment>
+  </data>
+  <data name="NoCommitYet" xml:space="preserve">
+    <value>no commit yet</value>
+    <comment>What a working tree has checked out, muted after its name, where its repository has no commit.</comment>
+  </data>
+  <data name="ThisWindow" xml:space="preserve">
+    <value>this window</value>
+    <comment>Muted after a working tree's name, where this window shows it.</comment>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>locked</value>
+    <comment>Muted after a working tree's name, where git keeps it locked.</comment>
+  </data>
+  <data name="FolderGone" xml:space="preserve">
+    <value>folder gone</value>
+    <comment>Muted after a working tree's name, where its folder is gone.</comment>
+  </data>
+  <data name="InWorktree" xml:space="preserve">
+    <value>in worktree {worktree}</value>
+    <comment>Muted after a local branch's name, where another working tree has it checked out.</comment>
+  </data>
 </root>
