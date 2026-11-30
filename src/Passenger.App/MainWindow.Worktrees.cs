@@ -25,7 +25,7 @@ public partial class MainWindow
             return;
         }
         WorktreeStart start;
-        using (Working? reading = BeginWork(AppActions.NewWorktree, "Reading the branches and worktrees…"))
+        using (Working? reading = BeginWork(AppActions.NewWorktree, VcsWords.ReadingBranchesAndWorktrees))
         {
             if (reading is null)
             {
@@ -64,14 +64,14 @@ public partial class MainWindow
     {
         VcsController vcs = session.Vcs;
         int? changes = await vcs.WorktreeChangesAsync(worktree);
-        string kept = worktree.BranchName is { } branch ? $" The branch {branch} and its commits stay." : string.Empty;
-        string moved = $"Move the folder of the worktree {worktree.Name}, {PathNames.Shown(worktree.Folder, null)}, to the Trash and have git forget the worktree?";
-        string text = worktree.Gone is not null
-            ? $"Forget the worktree {worktree.Name}? Its folder is gone already.{kept}"
+        string? branch = worktree.BranchName;
+        string folder = PathNames.Shown(worktree.Folder, null);
+        Words text = worktree.Gone is not null
+            ? branch is null ? VcsWords.ForgetWorktree(worktree.Name) : VcsWords.ForgetWorktreeBranchStays(worktree.Name, branch)
             : changes is int changed and > 0
-                ? $"{moved} {Plural.Of(changed, "file")} changed there that no commit holds {Plural.Agreeing(changed, "goes", "go")} to the Trash with it, to be found there.{kept}"
-                : $"{moved} Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it.{kept}";
-        if (await Confirm("Remove Worktree", text, "Remove"))
+                ? branch is null ? VcsWords.TrashWorktree(worktree.Name, folder, changed) : VcsWords.TrashWorktreeBranchStays(worktree.Name, folder, changed, branch)
+                : branch is null ? VcsWords.TrashCommittedWorktree(worktree.Name, folder) : VcsWords.TrashCommittedWorktreeBranchStays(worktree.Name, folder, branch);
+        if (await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null))
         {
             await vcs.RemoveWorktreeAsync(worktree);
         }
@@ -80,7 +80,7 @@ public partial class MainWindow
     /// <summary>Why a worktree cannot be removed while a window of this Passenger shows it; null where none does.</summary>
     private static string? WhyNotRemoveWorktree(WorktreeInfo worktree) =>
         PassengerApp.Windows.Any(w => w.Folder is { } shown && PathNames.Same(shown, PathNames.Canonical(worktree.Folder)))
-            ? $"A window shows {worktree.Name}: close it there first"
+            ? VcsWords.WorktreeShownElsewhere(worktree.Name).Shown
             : null;
 
     /// <summary>A worktree of a trusted repository trusted as it is, where trusting it trusts it alone (beside the

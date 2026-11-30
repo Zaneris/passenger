@@ -3,6 +3,7 @@ using Avalonia.Interactivity;
 using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App;
@@ -22,15 +23,14 @@ public partial class MainWindow
         VcsController vcs = session.Vcs;
         bool tree = vcs.Repository is not null;
         GitBranchButton.IsVisible = tree;
-        GitBranchText.Text = BranchWords;
-        ToolTip.SetTip(GitBranchButton, $"Git branch: {BranchWords}\n\nClick to check out another branch or make a new one");
+        GitBranchText[ShownWords.TextProperty] = BranchWords;
+        GitBranchButton[ShownWords.TipProperty] = VcsWords.GitBranchTip(BranchWords);
         GitChangesButton.IsVisible = tree;
         int changed = vcs.Changes.Count;
         int unversioned = vcs.Changes.Count(c => c.Kind is ChangeKind.Unversioned);
         GitChangesText.Text = Numbers.Said(changed);
-        string files = changed == 0 ? "No changes to commit"
-            : $"{Plural.Of(changed, "changed file")} to commit{(unversioned > 0 ? $", {Numbers.Said(unversioned)} of them unversioned" : string.Empty)}";
-        ToolTip.SetTip(GitChangesButton, $"{files}\n\nClick to open the Commit window");
+        GitChangesButton[ShownWords.TipProperty] = changed == 0 ? VcsWords.NoChangesToCommit
+            : unversioned > 0 ? VcsWords.ChangesToCommitUnversioned(changed, unversioned) : VcsWords.ChangesToCommit(changed);
         if (!tree || vcs.Branch is not { } branch || vcs.Upstream is not { } upstream || vcs.Divergence is not { } apart)
         {
             GitSyncButton.IsVisible = false;
@@ -39,8 +39,7 @@ public partial class MainWindow
         GitSyncButton.IsVisible = true;
         GitIncomingText.Text = Numbers.Said(apart.Behind);
         GitOutgoingText.Text = Numbers.Said(apart.Ahead);
-        ToolTip.SetTip(GitSyncButton, $"{Plural.Of(apart.Behind, "incoming commit")} from {upstream}, as last fetched\n"
-            + $"{Plural.Of(apart.Ahead, "outgoing commit")} of {branch} to push\n\nClick to compare {branch} with {upstream} in the Git window");
+        GitSyncButton[ShownWords.TipProperty] = VcsWords.SyncTip(apart.Behind, upstream, apart.Ahead, branch);
     }
 
     private void OnGitSyncClicked(object? sender, RoutedEventArgs e) => CompareWithUpstream();
@@ -54,7 +53,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Branch is not { } branch || session.Vcs.Upstream is not { } upstream)
         {
-            status.Text = (session.Vcs.Branch is { } untracked ? Refusals.Untracked(untracked) : "A detached head tracks no remote's branch").Shown;
+            status.Text = (session.Vcs.Branch is { } untracked ? Refusals.Untracked(untracked) : VcsWords.DetachedTracksNone).Shown;
             return null;
         }
         string current = $"refs/heads/{branch}";

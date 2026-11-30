@@ -44,14 +44,14 @@ public partial class MainWindow
         actions!.Add(new IdeAction(A.XamlPreview, ActionTitles.XamlPreview, ActionGroups.Editor, _ => TogglePreview())
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
-                : session.Xaml.For(context.File) is null ? "The previewer is for the XAML of an Avalonia, WPF or .NET MAUI project" : null,
+                : session.Xaml.For(context.File) is null ? WindowWords.XamlPreviewOnly : null,
             IsChecked = _ => previewing,
             Menus = [new MenuPlace("View", 4, 0)],
         });
         actions.Add(new IdeAction(A.BuildForPreview, ActionTitles.BuildForPreview, ActionGroups.Editor, context => IdeErrors.Observe(BuildForPreviewAsync(context.File!)))
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
-                : session.Xaml.For(context.File) is null || ProjectModel.Owning(session.Projects, context.File.Path) is null ? "The previewer is for the XAML of an Avalonia, WPF or .NET MAUI project"
+                : session.Xaml.For(context.File) is null || ProjectModel.Owning(session.Projects, context.File.Path) is null ? WindowWords.XamlPreviewOnly
                 : null,
             Words = ["preview", "build", "framework"],
         });
@@ -239,7 +239,7 @@ public partial class MainWindow
         if (session.Xaml.For(document)?.Loading.Builder is { IsCompletedSuccessfully: true } loaded && loaded.Result?.Dialect is Passenger.Xaml.Dialects.MauiDialect
             && MauiPreviewHost.PlainBuild(owning) is { } plain)
         {
-            if (work.Begin(A.BuildForPreview, $"Building {owning.Name} for no platform, which its preview draws…") is not { } plainWork)
+            if (work.Begin(A.BuildForPreview, WindowWords.BuildingForNoPlatform(owning.Name)) is not { } plainWork)
             {
                 Say(ActionWork.Busy(work.Of(A.BuildForPreview)!));
                 return;
@@ -254,7 +254,7 @@ public partial class MainWindow
         // A library's views are drawn in a program that runs them, whose build builds the library too.
         ProjectModel project = owning.IsRunnable ? owning : ProgramsOf(owning).FirstOrDefault() ?? owning;
         string? framework = session.Frameworks.Of(project);
-        if (work.Begin(A.BuildForPreview, framework is null ? $"Building {project.Name} for its preview…" : $"Building {project.Name} for {framework}, which its preview draws…")
+        if (work.Begin(A.BuildForPreview, framework is null ? WindowWords.BuildingForPreview(project.Name) : WindowWords.BuildingForFramework(project.Name, framework))
             is not { } working)
         {
             Say(ActionWork.Busy(work.Of(A.BuildForPreview)!));

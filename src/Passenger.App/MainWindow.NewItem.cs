@@ -103,11 +103,11 @@ public partial class MainWindow
         string? space = ItemKinds.TakesNamespace(variant) ? target.Namespace : null;
         // Closed while dotnet new runs, what it made meanwhile goes.
         CancellationTokenSource closed = new();
-        Vcs.NamePopup popup = new($"New {kind.Name}", string.Empty, async name =>
+        Vcs.NamePopup popup = new(WindowWords.NewItemTitle(kind.Name), string.Empty, async name =>
         {
             if (ProjectNames.Problem(name, "Item", namesCode: false) is { } problem)
             {
-                return problem.Shown;
+                return problem;
             }
             MadeItem? made;
             Words? whyNot;
@@ -117,16 +117,16 @@ public partial class MainWindow
             }
             catch (OperationCanceledException)
             {
-                return $"{name} was not made";
+                return WindowWords.ItemNotMade(name);
             }
             if (made is null)
             {
-                return whyNot?.Shown;
+                return whyNot;
             }
             Task<string?> adding = AddItemAsync(made);
             ItemAdded = adding;
             return await adding;
-        }, working: name => $"dotnet new {kind.ShortName} is making {name}…");
+        }, working: name => WindowWords.DotnetNewMaking(kind.ShortName, name));
         popup.DetachedFromVisualTree += (_, _) => closed.Cancel();
         popups.Show(popup, _ => { });
     }

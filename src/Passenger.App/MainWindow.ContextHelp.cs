@@ -43,7 +43,7 @@ public partial class MainWindow
             return;
         }
         (LspDocument Lsp, bool Script)? help = HelpServer(file);
-        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, "Finding the caret's class or member in Godot's class reference");
+        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, GodotWording.FindingInClassReference);
         int offset = Editors.CodeEditor.Selections.Primary.Caret;
         string? godot = settings.GodotExecutable;
         try
@@ -68,7 +68,7 @@ public partial class MainWindow
             string? version = (await BackgroundWork.Run(() => GodotLaunch.Found(godot)))?.Version;
             Uri page = GodotDocs.Page(GodotDocs.VersionOf(version), item);
             Browse(page);
-            Told(true, $"Opened {item.Class}{(item.Member is { } member ? $".{member}" : string.Empty)} in Godot's class reference: {page}");
+            Told(true, GodotWording.OpenedInClassReference(item.Member is { } member ? $"{item.Class}.{member}" : item.Class, page.ToString()));
         }
         catch (LanguageServerFailed failed)
         {
@@ -90,7 +90,7 @@ public partial class MainWindow
     /// <summary>Context Help in a shader: the place in Godot's shading reference of what is at the caret, browsed.</summary>
     private async Task ShaderHelpAsync(OpenDocument shader)
     {
-        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, "Finding the caret's built-in in Godot's shading reference");
+        using Working? work = actions!.Work.Begin(AppActions.ContextHelp, GodotWording.FindingInShadingReference);
         int offset = Editors.CodeEditor.Selections.Primary.Caret;
         string? godot = settings.GodotExecutable;
         string version = GodotDocs.VersionOf((await BackgroundWork.Run(() => GodotLaunch.Found(godot)))?.Version);
@@ -101,7 +101,7 @@ public partial class MainWindow
             return;
         }
         Browse(page);
-        string said = $"Opened {name} in Godot's shading reference: {page}";
+        Words said = GodotWording.OpenedInShadingReference(name, page.ToString());
         Say(said);
         ActionWork.Tell(true, said);
     }

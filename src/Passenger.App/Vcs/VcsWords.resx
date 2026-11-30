@@ -1969,4 +1969,747 @@ Save changes and mark the conflict resolved anyway?</value>
     <value>the stash {name}</value>
     <comment>What else Drop Stash changes, as the question before its Undo names it.</comment>
   </data>
+  <data name="ChooseFileInExplorer" xml:space="preserve">
+    <value>Choose a file in the Explorer</value>
+    <comment>Why an action on a file's history (Show History, Compare with…) is greyed in the Explorer: no file is chosen.</comment>
+  </data>
+  <data name="ChooseFileOrFolderInExplorer" xml:space="preserve">
+    <value>Choose a file or folder in the Explorer</value>
+    <comment>Why Show History is greyed in the Explorer: no file or folder is chosen.</comment>
+  </data>
+  <data name="HistoryOfLine" xml:space="preserve">
+    <value>{file}, line {line}</value>
+    <comment>The title of the Git window's tab of Show History for Selection over one line.</comment>
+  </data>
+  <data name="HistoryOfLines" xml:space="preserve">
+    <value>{file}, lines {first}–{last}</value>
+    <comment>The title of the Git window's tab of Show History for Selection over several lines.</comment>
+  </data>
+  <data name="NotInRepository" xml:space="preserve">
+    <value>{file} is not in the Git repository</value>
+    <comment>Why Git has no history to show of a file or folder: it is outside the folder's repository.</comment>
+  </data>
+  <data name="SelectionHistoryNeedsFile" xml:space="preserve">
+    <value>Show History for Selection needs a file, not a folder</value>
+    <comment>Why Show History for Selection has nothing to show: it was asked of a folder.</comment>
+  </data>
+  <data name="LinesNotCommitted" xml:space="preserve">
+    <value>The lines chosen are not committed yet</value>
+    <comment>Why Show History for Selection has nothing to show: no commit has the lines chosen.</comment>
+  </data>
+  <data name="ReadingBranchesAndTags" xml:space="preserve">
+    <value>Reading the branches and tags…</value>
+    <comment>Compare with Branch or Tag's and Get from Branch or Tag's work while they read the repository's branches and tags.</comment>
+  </data>
+  <data name="CompareWithBranchTitle" xml:space="preserve">
+    <value>Compare {file} with Branch or Tag</value>
+    <comment>The title of Compare with Branch or Tag's list.</comment>
+  </data>
+  <data name="GetFromBranchTitle" xml:space="preserve">
+    <value>Get {file} from Branch or Tag</value>
+    <comment>The title of Get from Branch or Tag's list.</comment>
+  </data>
+  <data name="SearchBranchesAndTags" xml:space="preserve">
+    <value>Search for branches and tags</value>
+    <comment>The search field of Compare with Branch or Tag's and Get from Branch or Tag's lists.</comment>
+  </data>
+  <data name="CurrentBranch" xml:space="preserve">
+    <value>current branch</value>
+    <comment>What a branch is, beside its name in Compare with Branch or Tag's list: the one checked out.</comment>
+  </data>
+  <data name="LocalBranch" xml:space="preserve">
+    <value>local branch</value>
+    <comment>What a branch is, beside its name in Compare with Branch or Tag's list.</comment>
+  </data>
+  <data name="RemoteBranch" xml:space="preserve">
+    <value>remote branch</value>
+    <comment>What a branch is, beside its name in Compare with Branch or Tag's list: a remote's.</comment>
+  </data>
+  <data name="TagKind" xml:space="preserve">
+    <value>tag</value>
+    <comment>What a tag is, beside its name in Compare with Branch or Tag's list.</comment>
+  </data>
+  <data name="NoBranchOrTagMatches" xml:space="preserve">
+    <value>No branch or tag matches</value>
+    <comment>Compare with Branch or Tag's list when nothing matches its search.</comment>
+  </data>
+  <data name="ReadingHistoryOf" xml:space="preserve">
+    <value>Reading the history of {file}…</value>
+    <comment>Compare with Revision's work while it reads the file's history.</comment>
+  </data>
+  <data name="CompareWithRevisionTitle" xml:space="preserve">
+    <value>Compare {file} with Revision</value>
+    <comment>The title of Compare with Revision's list.</comment>
+  </data>
+  <data name="SearchRevisions" xml:space="preserve">
+    <value>Search by message, author or hash</value>
+    <comment>The search field of Compare with Revision's list.</comment>
+  </data>
+  <data name="NoHistoryOf" xml:space="preserve">
+    <value>Git has no history of {file}</value>
+    <comment>Compare with Revision's list where git has no commit of the file.</comment>
+  </data>
+  <data name="NoRevisionMatches" xml:space="preserve">
+    <value>No revision matches</value>
+    <comment>Compare with Revision's list when nothing matches its search.</comment>
+  </data>
+  <data name="NotInVersion" xml:space="preserve">
+    <value>{file} is not in {version}</value>
+    <comment>The status bar as Compare with a branch, tag or revision finds no such file in it.</comment>
+  </data>
+  <data name="BinaryInVersion" xml:space="preserve">
+    <value>{file} is binary in {version}, so it has no lines to compare</value>
+    <comment>The status bar as Compare with a branch, tag or revision finds the file binary there.</comment>
+  </data>
+  <data name="LinkHere" xml:space="preserve">
+    <value>{file} is a symbolic link here: Get from Branch takes a text file's version alone</value>
+    <comment>Why Get from Branch or Tag took nothing: the file is a symbolic link in the working tree.</comment>
+  </data>
+  <data name="LinkInVersion" xml:space="preserve">
+    <value>{file} is a symbolic link in {version}: Get from Branch takes a text file's version alone</value>
+    <comment>Why Get from Branch or Tag took nothing: the file is a symbolic link in the version chosen.</comment>
+  </data>
+  <data name="BinaryInVersionTaken" xml:space="preserve">
+    <value>{file} is binary in {version}: Get from Branch takes a text file's version alone</value>
+    <comment>Why Get from Branch or Tag took nothing: the file is binary in the version chosen.</comment>
+  </data>
+  <data name="WindowLeftFolder" xml:space="preserve">
+    <value>The window left the folder</value>
+    <comment>Why a Git action stopped before it changed anything: the window opened another folder meanwhile.</comment>
+  </data>
+  <data name="GetFrom" xml:space="preserve">
+    <value>Get {files} from {version}</value>
+    <comment>The name Undo and Local History give Get from Branch or Tag's change: the files and the branch, tag or revision.</comment>
+  </data>
+  <data name="DidNotTakeVersion" xml:space="preserve">
+    <value>{files} did not take {version}'s version: {why}</value>
+    <comment>What Get from Branch or Tag came to where a file could not be written or moved to the Trash: why, and what was taken back.</comment>
+  </data>
+  <data name="NoTrashMove" xml:space="preserve">
+    <value>a file could not be moved to the Trash</value>
+    <comment>Why Get from Branch or Tag did not take a version, where nothing else says why.</comment>
+  </data>
+  <data name="TookVersion" xml:space="preserve">
+    <value>{count, plural, one {{files} now has {version}'s version} other {{files} now have {version}'s version}}</value>
+    <comment>Part of what Get from Branch or Tag came to: the files that took the version chosen.</comment>
+  </data>
+  <data name="TrashedNotInVersion" xml:space="preserve">
+    <value>{files}, which {version} has not, went to the Trash</value>
+    <comment>Part of what Get from Branch or Tag came to: the files the version chosen does not have.</comment>
+  </data>
+  <data name="UndoPutsYoursBack" xml:space="preserve">
+    <value>{said}: Undo puts yours back</value>
+    <comment>What Get from Branch or Tag came to: what it took and trashed, then that Undo puts the files back.</comment>
+  </data>
+  <data name="GitBranchTip" xml:space="preserve">
+    <value>Git branch: {branch}
+
+Click to check out another branch or make a new one</value>
+    <comment>The tip of the status bar's Git branch widget.</comment>
+  </data>
+  <data name="NoChangesToCommit" xml:space="preserve">
+    <value>No changes to commit
+
+Click to open the Commit window</value>
+    <comment>The tip of the status bar's Git changes widget where nothing is changed.</comment>
+  </data>
+  <data name="ChangesToCommit" xml:space="preserve">
+    <value>{count, plural, one {# changed file} other {# changed files}} to commit
+
+Click to open the Commit window</value>
+    <comment>The tip of the status bar's Git changes widget.</comment>
+  </data>
+  <data name="ChangesToCommitUnversioned" xml:space="preserve">
+    <value>{count, plural, one {# changed file} other {# changed files}} to commit, {unversioned, number} of them unversioned
+
+Click to open the Commit window</value>
+    <comment>The tip of the status bar's Git changes widget where some changed files are unversioned.</comment>
+  </data>
+  <data name="SyncTip" xml:space="preserve">
+    <value>{incoming, plural, one {# incoming commit} other {# incoming commits}} from {upstream}, as last fetched
+{outgoing, plural, one {# outgoing commit} other {# outgoing commits}} of {branch} to push
+
+Click to compare {branch} with {upstream} in the Git window</value>
+    <comment>The tip of the status bar's Git widget of commits to pull and push.</comment>
+  </data>
+  <data name="DetachedTracksNone" xml:space="preserve">
+    <value>A detached head tracks no remote's branch</value>
+    <comment>Why the branch cannot be compared with its upstream: a detached head tracks none.</comment>
+  </data>
+  <data name="AskingIgnoringLine" xml:space="preserve">
+    <value>Asking git which line decides {path}…</value>
+    <comment>Go to Ignoring Line's work.</comment>
+  </data>
+  <data name="IgnoresNothing" xml:space="preserve">
+    <value>Git ignores nothing of {path}: no line of an ignore file matches it</value>
+    <comment>What Go to Ignoring Line came to where no line matches the path.</comment>
+  </data>
+  <data name="IgnoringLine" xml:space="preserve">
+    <value>{path} {decides, select, tracked {matches} ignored {is ignored by} other {is kept by}} line {line} of {file} ({pattern}){decides, select, tracked {, but git tracks it, so it is not ignored} other {}}</value>
+    <comment>What Go to Ignoring Line came to: the line that decides the path, whether it ignores it (ignored), keeps it by a ! line (kept) or matches a file git tracks (tracked), the ignore file and its pattern.</comment>
+  </data>
+  <data name="ReadingBranchesAndWorktrees" xml:space="preserve">
+    <value>Reading the branches and worktrees…</value>
+    <comment>New Worktree's work while it reads the repository's branches and worktrees.</comment>
+  </data>
+  <data name="RemoveWorktreeTitle" xml:space="preserve">
+    <value>Remove Worktree</value>
+    <comment>The title of Remove Worktree's question.</comment>
+  </data>
+  <data name="ForgetWorktree" xml:space="preserve">
+    <value>Forget the worktree {name}? Its folder is gone already.</value>
+    <comment>Remove Worktree's question where the worktree's folder is gone.</comment>
+  </data>
+  <data name="ForgetWorktreeBranchStays" xml:space="preserve">
+    <value>Forget the worktree {name}? Its folder is gone already. The branch {branch} and its commits stay.</value>
+    <comment>Remove Worktree's question where the worktree's folder is gone, naming the branch that stays.</comment>
+  </data>
+  <data name="TrashWorktree" xml:space="preserve">
+    <value>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}}</value>
+    <comment>Remove Worktree's question where files changed in the worktree no commit holds.</comment>
+  </data>
+  <data name="TrashWorktreeBranchStays" xml:space="preserve">
+    <value>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}} The branch {branch} and its commits stay.</value>
+    <comment>Remove Worktree's question where files changed in the worktree no commit holds, naming the branch that stays.</comment>
+  </data>
+  <data name="TrashCommittedWorktree" xml:space="preserve">
+    <value>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it.</value>
+    <comment>Remove Worktree's question where every change in the worktree is committed.</comment>
+  </data>
+  <data name="TrashCommittedWorktreeBranchStays" xml:space="preserve">
+    <value>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it. The branch {branch} and its commits stay.</value>
+    <comment>Remove Worktree's question where every change in the worktree is committed, naming the branch that stays.</comment>
+  </data>
+  <data name="RemoveAnswer" xml:space="preserve">
+    <value>Remove</value>
+    <comment>The answer of Remove Worktree's question that removes it.</comment>
+  </data>
+  <data name="WorktreeShownElsewhere" xml:space="preserve">
+    <value>A window shows {name}: close it there first</value>
+    <comment>Why Remove Worktree is greyed: a window of Passenger has the worktree open.</comment>
+  </data>
+  <data name="Bring" xml:space="preserve">
+    <value>Bring</value>
+    <comment>The answer of a checkout's question of uncommitted changes that brings them to the branch checked out.</comment>
+  </data>
+  <data name="StashAnswer" xml:space="preserve">
+    <value>Stash</value>
+    <comment>The answer of a checkout's question of uncommitted changes that stashes them first.</comment>
+  </data>
+  <data name="DiscardAnswer" xml:space="preserve">
+    <value>Discard…</value>
+    <comment>The answer of a checkout's question of uncommitted changes that asks to discard them first.</comment>
+  </data>
+  <data name="UnstashOnReturn" xml:space="preserve">
+    <value>Unstash them as {branch} is checked out again</value>
+    <comment>The check box under a checkout's question of uncommitted changes: the stash is unstashed once the branch left is checked out again.</comment>
+  </data>
+  <data name="UncommittedChanges" xml:space="preserve">
+    <value>Uncommitted Changes</value>
+    <comment>The title of a checkout's question of uncommitted changes.</comment>
+  </data>
+  <data name="UncommittedAsked" xml:space="preserve">
+    <value>Your changes to {count, plural, one {{name}} other {these # files}} are not committed. Bring them to {to}, stash them, or discard them?</value>
+    <comment>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</comment>
+  </data>
+  <data name="CannotBringSentence" xml:space="preserve">
+    <value>{why}.</value>
+    <comment>Why Bring cannot bring the changes, as a sentence under a checkout's question.</comment>
+  </data>
+  <data name="DiscardChangesTitle" xml:space="preserve">
+    <value>Discard Changes</value>
+    <comment>The title of the question before a checkout discards uncommitted changes.</comment>
+  </data>
+  <data name="DiscardAsked" xml:space="preserve">
+    <value>Discard the changes to {count, plural, one {{name}} other {these # files}} and check out {to}?</value>
+    <comment>The question before a checkout discards uncommitted changes: {name} is the one file's name; {to} the branch checked out.</comment>
+  </data>
+  <data name="DiscardAnswerDo" xml:space="preserve">
+    <value>Discard</value>
+    <comment>The answer that discards uncommitted changes, then checks out.</comment>
+  </data>
+  <data name="AddedStayUnversioned" xml:space="preserve">
+    <value>Files added to Git stay on disk, unversioned.</value>
+    <comment>What discarding changes leaves: files added to Git are kept, no longer added.</comment>
+  </data>
+  <data name="UnversionedToTrash" xml:space="preserve">
+    <value>Unversioned files are deleted to the Trash, and Undo brings them back.</value>
+    <comment>What discarding changes does to unversioned files.</comment>
+  </data>
+  <data name="OthersCannotBeUndone" xml:space="preserve">
+    <value>The other changes cannot be undone.</value>
+    <comment>What discarding changes does to the rest, beside unversioned files Undo brings back.</comment>
+  </data>
+  <data name="CannotBeUndone" xml:space="preserve">
+    <value>This cannot be undone.</value>
+    <comment>What discarding changes of tracked files is.</comment>
+  </data>
+  <data name="UnstashedOnReturn" xml:space="preserve">
+    <value>{said}, and the changes left on it were unstashed</value>
+    <comment>What a checkout came to where it unstashed the changes left on the branch checked out again: what the checkout said first.</comment>
+  </data>
+  <data name="NoConflictsFound" xml:space="preserve">
+    <value>No conflicts found</value>
+    <comment>Why Resolve Conflicts is greyed, or what it says: no file is in conflict.</comment>
+  </data>
+  <data name="AbortRebaseTitle" xml:space="preserve">
+    <value>Abort Rebase</value>
+    <comment>The title of the question before a rebase is aborted.</comment>
+  </data>
+  <data name="AbortRebaseAsked" xml:space="preserve">
+    <value>Abort rebase in {repository}?</value>
+    <comment>The question before a rebase is aborted.</comment>
+  </data>
+  <data name="AbortMergeTitle" xml:space="preserve">
+    <value>Abort Merge</value>
+    <comment>The title of the question before a merge is aborted.</comment>
+  </data>
+  <data name="AbortMergeAsked" xml:space="preserve">
+    <value>Abort merge?</value>
+    <comment>The question before a merge is aborted.</comment>
+  </data>
+  <data name="AbortCherryPickTitle" xml:space="preserve">
+    <value>Abort Cherry-Pick</value>
+    <comment>The title of the question before a cherry-pick is aborted.</comment>
+  </data>
+  <data name="AbortCherryPickAsked" xml:space="preserve">
+    <value>Abort cherry-pick?</value>
+    <comment>The question before a cherry-pick is aborted.</comment>
+  </data>
+  <data name="AbortRevertTitle" xml:space="preserve">
+    <value>Abort Revert</value>
+    <comment>The title of the question before a revert is aborted.</comment>
+  </data>
+  <data name="AbortRevertAsked" xml:space="preserve">
+    <value>Abort revert?</value>
+    <comment>The question before a revert is aborted.</comment>
+  </data>
+  <data name="AbortAnswer" xml:space="preserve">
+    <value>Abort</value>
+    <comment>The answer that aborts a rebase, merge, cherry-pick or revert.</comment>
+  </data>
+  <data name="NoMergeInProgress" xml:space="preserve">
+    <value>No merge in progress</value>
+    <comment>Why Abort Merge is greyed.</comment>
+  </data>
+  <data name="NoCherryPickInProgress" xml:space="preserve">
+    <value>No cherry-pick in progress</value>
+    <comment>Why Abort Cherry-Pick is greyed.</comment>
+  </data>
+  <data name="NoRevertInProgress" xml:space="preserve">
+    <value>No revert in progress</value>
+    <comment>Why Abort Revert is greyed.</comment>
+  </data>
+  <data name="NoRebaseInProgressNow" xml:space="preserve">
+    <value>No rebase in progress</value>
+    <comment>Why Continue Rebase and Abort Rebase are greyed.</comment>
+  </data>
+  <data name="ResolveConflictsTitle" xml:space="preserve">
+    <value>Resolve Conflicts</value>
+    <comment>The title of the question, once the Conflicts dialog closes with a rebase's last conflict resolved, whether to continue it.</comment>
+  </data>
+  <data name="ContinueRebaseAsked" xml:space="preserve">
+    <value>All conflicts have been resolved. Do you want to continue rebase?</value>
+    <comment>The question, once a rebase's last conflict is resolved, whether to continue it.</comment>
+  </data>
+  <data name="ContinueRebaseAnswer" xml:space="preserve">
+    <value>Continue Rebase</value>
+    <comment>The answer that continues a rebase once its conflicts are resolved.</comment>
+  </data>
+  <data name="MergeRevisionsFor" xml:space="preserve">
+    <value>Merge Revisions for {file}</value>
+    <comment>The title of the merge window of a file in conflict.</comment>
+  </data>
+  <data name="BinaryNoLinesToMerge" xml:space="preserve">
+    <value>{file} is binary, so it has no lines to merge: Accept Yours or Accept Theirs keeps that side's file whole</value>
+    <comment>The status bar as a binary file in conflict is chosen to merge.</comment>
+  </data>
+  <data name="OnlyInYours" xml:space="preserve">
+    <value>{file} is only in yours, so there is nothing to merge: Accept Yours keeps it, Accept Theirs deletes it</value>
+    <comment>The status bar as a file in conflict that only your side has is chosen to merge.</comment>
+  </data>
+  <data name="OnlyInTheirs" xml:space="preserve">
+    <value>{file} is only in theirs, so there is nothing to merge: Accept Theirs keeps it, Accept Yours deletes it</value>
+    <comment>The status bar as a file in conflict that only their side has is chosen to merge.</comment>
+  </data>
+  <data name="InNeitherSide" xml:space="preserve">
+    <value>{file} is in neither side, so there is nothing to merge: Accept Yours or Accept Theirs deletes it</value>
+    <comment>The status bar as a file in conflict that neither side has is chosen to merge.</comment>
+  </data>
+  <data name="ReadingRemotes" xml:space="preserve">
+    <value>Reading the remotes…</value>
+    <comment>Manage Remotes' work while it reads the repository's remotes.</comment>
+  </data>
+  <data name="NoRemoteNow" xml:space="preserve">
+    <value>There is no remote {name} now</value>
+    <comment>The status bar as a remote chosen is no longer there.</comment>
+  </data>
+  <data name="RemoveRemoteTitle" xml:space="preserve">
+    <value>Remove Remote</value>
+    <comment>The title of Remove Remote's question.</comment>
+  </data>
+  <data name="RemoveRemoteAnswer" xml:space="preserve">
+    <value>Remove</value>
+    <comment>The answer of Remove Remote's question that removes it.</comment>
+  </data>
+  <data name="ReadingPush" xml:space="preserve">
+    <value>Reading what Push sends…</value>
+    <comment>Push's work while it reads what a push sends.</comment>
+  </data>
+  <data name="ForcePushTitle" xml:space="preserve">
+    <value>Force Push</value>
+    <comment>The title of the question before a force push, and its answer.</comment>
+  </data>
+  <data name="ForcePushAsked" xml:space="preserve">
+    <value>Force push {branch} to {there}? The commits there that {branch} lacks are replaced. Git replaces only what {branch} once held, as {there} was last fetched: where someone pushed there since, it refuses and nothing is replaced.</value>
+    <comment>The question before a force push: the branch and where it goes (origin/main).</comment>
+  </data>
+  <data name="StashBinary" xml:space="preserve">
+    <value>{file} is binary in the stash, so it has no lines to compare</value>
+    <comment>The status bar as a stash's binary file is chosen to compare.</comment>
+  </data>
+  <data name="NotThereBefore" xml:space="preserve">
+    <value>Not there before</value>
+    <comment>The left side's title in a stash's diff of a file the stash added.</comment>
+  </data>
+  <data name="BranchAsItWas" xml:space="preserve">
+    <value>{branch} as it was</value>
+    <comment>The left side's title in a stash's diff: the branch the stash was made on, before it.</comment>
+  </data>
+  <data name="BeforeTheStash" xml:space="preserve">
+    <value>Before the stash</value>
+    <comment>The left side's title in a stash's diff where its branch is not known.</comment>
+  </data>
+  <data name="Stashed" xml:space="preserve">
+    <value>Stashed</value>
+    <comment>The right side's title in a stash's diff.</comment>
+  </data>
+  <data name="StashDiffTitle" xml:space="preserve">
+    <value>{file}: stash "{message}"</value>
+    <comment>The title of a stash's diff of a file: the file and the stash's message.</comment>
+  </data>
+  <data name="DropStashTitle" xml:space="preserve">
+    <value>Drop Stash</value>
+    <comment>The title of Drop Stash's question.</comment>
+  </data>
+  <data name="DropStashAsked" xml:space="preserve">
+    <value>Drop the stash "{message}" without putting its changes back? Undo brings it back while git keeps its commit, {commit}.</value>
+    <comment>Drop Stash's question: the stash's message and its commit's short hash.</comment>
+  </data>
+  <data name="DropAnswer" xml:space="preserve">
+    <value>Drop</value>
+    <comment>The answer of Drop Stash's question that drops it.</comment>
+  </data>
+  <data name="DropStashNamed" xml:space="preserve">
+    <value>Drop Stash {name}</value>
+    <comment>The name Undo and Local History give Drop Stash's change.</comment>
+  </data>
+  <data name="ReadingRemotesAndSigning" xml:space="preserve">
+    <value>Reading the remotes and how tags are signed…</value>
+    <comment>New Tag's work while it reads the remotes and the repository's signing.</comment>
+  </data>
+  <data name="PushTagTo" xml:space="preserve">
+    <value>Push tag {tag} to</value>
+    <comment>The title of the list of remotes to push a tag to, where there are several.</comment>
+  </data>
+  <data name="ReplaceRemoteTagTitle" xml:space="preserve">
+    <value>Replace {remote}'s Tag {tag}</value>
+    <comment>The title of the question before a tag replaces the remote's own of its name.</comment>
+  </data>
+  <data name="ReplaceRemoteTagAsked" xml:space="preserve">
+    <value>{remote} has its own tag {tag}, naming another commit. Push this one in its place? Whoever fetches from {remote} gets this one from then on; whoever fetched {remote}'s keeps it until they fetch tags again with --force.</value>
+    <comment>The question before a tag replaces the remote's own of its name.</comment>
+  </data>
+  <data name="ReplaceAnswer" xml:space="preserve">
+    <value>Replace</value>
+    <comment>The answer that pushes a tag in place of the remote's own.</comment>
+  </data>
+  <data name="DeleteTagOn" xml:space="preserve">
+    <value>Delete tag {tag} on</value>
+    <comment>The title of the list of remotes to delete a tag on, where there are several.</comment>
+  </data>
+  <data name="DeleteRemoteTagTitle" xml:space="preserve">
+    <value>Delete Tag on Remote</value>
+    <comment>The title of the question before a tag is deleted on a remote.</comment>
+  </data>
+  <data name="DeleteRemoteTagAsked" xml:space="preserve">
+    <value>Delete tag {tag} on {remote}? Whoever fetches from {remote} gets it no more; a repository that fetched it, this one too, keeps its own until it is deleted there.</value>
+    <comment>The question before a tag is deleted on a remote.</comment>
+  </data>
+  <data name="DeleteAnswer" xml:space="preserve">
+    <value>Delete</value>
+    <comment>The answer that deletes a branch or a tag.</comment>
+  </data>
+  <data name="CreateBranchFrom" xml:space="preserve">
+    <value>Create Branch from {from}</value>
+    <comment>The title of the box naming a branch made from another branch or a tag.</comment>
+  </data>
+  <data name="RenameBranchNamed" xml:space="preserve">
+    <value>Rename Branch {branch}</value>
+    <comment>The title of the box renaming a local branch.</comment>
+  </data>
+  <data name="NotFullyMergedTitle" xml:space="preserve">
+    <value>Branch Was Not Fully Merged</value>
+    <comment>The title of the question before a branch with commits HEAD lacks is deleted.</comment>
+  </data>
+  <data name="NotFullyMergedAsked" xml:space="preserve">
+    <value>The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</value>
+    <comment>The question before a branch with commits HEAD lacks is deleted; {head} is the branch checked out, or HEAD.</comment>
+  </data>
+  <data name="DeleteRemoteBranchTitle" xml:space="preserve">
+    <value>Delete Remote Branch</value>
+    <comment>The title of the question before a remote's branch is deleted on the remote.</comment>
+  </data>
+  <data name="DeleteRemoteBranchAsked" xml:space="preserve">
+    <value>Delete remote branch {branch}?</value>
+    <comment>The question before a remote's branch is deleted on the remote.</comment>
+  </data>
+  <data name="NewBranchFrom" xml:space="preserve">
+    <value>New Branch from {commit}</value>
+    <comment>The title of the box naming a branch made at a commit of the Git log; {commit} is its short hash.</comment>
+  </data>
+  <data name="StashChangesTitle" xml:space="preserve">
+    <value>Stash Changes</value>
+    <comment>The title of Stash Changes' box, which takes the stash's message.</comment>
+  </data>
+  <data name="CreateNewBranch" xml:space="preserve">
+    <value>Create New Branch</value>
+    <comment>The title of the box naming a branch made at HEAD.</comment>
+  </data>
+  <data name="VersionControl" xml:space="preserve">
+    <value>Version control</value>
+    <comment>The toolbar's Git widget, and its tip, outside a Git repository.</comment>
+  </data>
+  <data name="ToolbarBranchTip" xml:space="preserve">
+    <value>Git branch: {branch}</value>
+    <comment>The tip of the toolbar's Git widget: the branch checked out.</comment>
+  </data>
+  <data name="DetachedHead" xml:space="preserve">
+    <value>Detached HEAD</value>
+    <comment>What the Git widgets name where no branch is checked out.</comment>
+  </data>
+  <data name="RepositoryBranch" xml:space="preserve">
+    <value>{repository}: {branch}</value>
+    <comment>What the Git widgets name where the folder holds several repositories: the repository and its branch.</comment>
+  </data>
+  <data name="ReadingBranches" xml:space="preserve">
+    <value>Reading the branches…</value>
+    <comment>Branches' work while it reads the repository's branches.</comment>
+  </data>
+  <data name="GitNotInstalled" xml:space="preserve">
+    <value>Git is not installed</value>
+    <comment>The Git widget's menu where git is not installed.</comment>
+  </data>
+  <data name="GitRefusesRepository" xml:space="preserve">
+    <value>Git refuses this folder's repository</value>
+    <comment>The Git widget's menu where git refuses the folder's repository (an owner it does not trust).</comment>
+  </data>
+  <data name="LocalHeading" xml:space="preserve">
+    <value>Local</value>
+    <comment>The heading of the local branches in the Git widget's menu.</comment>
+  </data>
+  <data name="RemoteHeading" xml:space="preserve">
+    <value>Remote</value>
+    <comment>The heading of the remotes' branches in the Git widget's menu.</comment>
+  </data>
+  <data name="MoreBranches" xml:space="preserve">
+    <value>More Branches…</value>
+    <comment>The item of the Git widget's menu that shows every branch in the Git window.</comment>
+  </data>
+  <data name="SearchRemotes" xml:space="preserve">
+    <value>Search for remotes</value>
+    <comment>The search field of the list of remotes to choose from.</comment>
+  </data>
+  <data name="NoRemoteMatches" xml:space="preserve">
+    <value>No remote matches</value>
+    <comment>The list of remotes when nothing matches its search.</comment>
+  </data>
+  <data name="WaitsForYou" xml:space="preserve">
+    <value>{agent} waits for you: {question}</value>
+    <comment>The status bar while git's question for an agent's call waits for the person: the agent and git's question's title.</comment>
+  </data>
+  <data name="ReadingStashes" xml:space="preserve">
+    <value>Reading the stashes…</value>
+    <comment>Unstash's work while it reads the repository's stashes.</comment>
+  </data>
+  <data name="HeadAndYours" xml:space="preserve">
+    <value>{file}: HEAD and your version</value>
+    <comment>The title of a diff of a submodule's change against the last commit.</comment>
+  </data>
+  <data name="VersionAndYours" xml:space="preserve">
+    <value>{file}: {version} and your version</value>
+    <comment>The title of a diff of a file against a branch, tag or revision.</comment>
+  </data>
+  <data name="FilesCompared" xml:space="preserve">
+    <value>{left} vs {right}</value>
+    <comment>The title of a diff of two files.</comment>
+  </data>
+  <data name="ReadOnlySide" xml:space="preserve">
+    <value>{side} (read-only)</value>
+    <comment>A diff side's title where its file is not open to edit.</comment>
+  </data>
+  <data name="CommitDiffTitle" xml:space="preserve">
+    <value>{file}: {commit} {subject}</value>
+    <comment>The title of a diff of a file in a commit: the file, the commit's short hash and its subject.</comment>
+  </data>
+  <data name="BeforeFirstCommit" xml:space="preserve">
+    <value>Before the first commit</value>
+    <comment>The left side's title in a diff of a file in a repository's first commit.</comment>
+  </data>
+  <data name="NotOnDisk" xml:space="preserve">
+    <value>{file} is not on disk</value>
+    <comment>Why Jump to Source is greyed in a diff: its file is not on disk.</comment>
+  </data>
+  <data name="NotTracked" xml:space="preserve">
+    <value>{file} is not tracked by Git</value>
+    <comment>The status bar as Annotate finds the file not tracked by Git.</comment>
+  </data>
+  <data name="AddSnapshotPoint" xml:space="preserve">
+    <value>Add Snapshot Point</value>
+    <comment>An item of the editor's gutter menu that adds a snapshot point on the line.</comment>
+  </data>
+  <data name="CloseAnnotations" xml:space="preserve">
+    <value>Close Annotations</value>
+    <comment>An item of the editor's gutter menu that hides Git blame's annotations.</comment>
+  </data>
+  <data name="AnnotateWithBlame" xml:space="preserve">
+    <value>Annotate with Git Blame</value>
+    <comment>An item of the editor's gutter menu that shows Git blame's annotations.</comment>
+  </data>
+  <data name="ChooseOldestCommit" xml:space="preserve">
+    <value>Choose the oldest commit to rebase in the Git log first</value>
+    <comment>Why Interactively Rebase from Here is greyed: no commit is chosen in the Git log.</comment>
+  </data>
+  <data name="NoDiffHasKeys" xml:space="preserve">
+    <value>No diff has the keys</value>
+    <comment>Why an action on a diff is greyed: no diff has the keys.</comment>
+  </data>
+  <data name="CommitMessageHistory" xml:space="preserve">
+    <value>Commit Message History</value>
+    <comment>The title of Commit Message History's list.</comment>
+  </data>
+  <data name="SearchMessages" xml:space="preserve">
+    <value>Search messages</value>
+    <comment>The search field of Commit Message History's list.</comment>
+  </data>
+  <data name="ReadingSigning" xml:space="preserve">
+    <value>Reading how commits are signed…</value>
+    <comment>Commit Signing's work while it reads how the repository signs.</comment>
+  </data>
+  <data name="ResetToHereTitle" xml:space="preserve">
+    <value>Reset Current Branch to Here</value>
+    <comment>The title of the question before a hard reset.</comment>
+  </data>
+  <data name="ResetToHereAsked" xml:space="preserve">
+    <value>Move {branch} to {commit} and drop every change since, committed or not?</value>
+    <comment>The question before a hard reset: the branch (or HEAD) and the commit's short hash.</comment>
+  </data>
+  <data name="ResetAnswer" xml:space="preserve">
+    <value>Reset</value>
+    <comment>The answer that makes a hard reset.</comment>
+  </data>
+  <data name="ReadingCommits" xml:space="preserve">
+    <value>Reading the commits…</value>
+    <comment>Interactively Rebase from Here's work while it reads the commits.</comment>
+  </data>
+  <data name="NoCommitsToRebase" xml:space="preserve">
+    <value>No commits to rebase</value>
+    <comment>What Interactively Rebase from Here came to where no commit is after the one chosen.</comment>
+  </data>
+  <data name="RollbackChangesTitle" xml:space="preserve">
+    <value>Rollback Changes</value>
+    <comment>The title of Rollback's question.</comment>
+  </data>
+  <data name="RollbackAsked" xml:space="preserve">
+    <value>Roll back the changes to {count, plural, one {{name}} other {these # files}}?</value>
+    <comment>Rollback's question: {name} is the one file's name.</comment>
+  </data>
+  <data name="RollbackAnswer" xml:space="preserve">
+    <value>Rollback</value>
+    <comment>The answer of Rollback's question that rolls the changes back.</comment>
+  </data>
+  <data name="NoChangesInFile" xml:space="preserve">
+    <value>No changes in this file</value>
+    <comment>The status bar as Next or Previous Change finds no change in the file.</comment>
+  </data>
+  <data name="NoLongerShown" xml:space="preserve">
+    <value>{file} is no longer shown</value>
+    <comment>Why Rollback Lines did nothing: the file changed tabs while its differences were read.</comment>
+  </data>
+  <data name="RolledBackLine" xml:space="preserve">
+    <value>Rolled back the change at line {line} of {file}</value>
+    <comment>What Rollback Lines came to.</comment>
+  </data>
+  <data name="RollBackOf" xml:space="preserve">
+    <value>Roll back {what} of {file} to {version}</value>
+    <comment>The name Undo and Local History give a diff's change put back in a file not open: the change (change 2), the file and the version.</comment>
+  </data>
+  <data name="OpenedSinceDiff" xml:space="preserve">
+    <value>{file} was opened since its diff was shown: roll the change back there</value>
+    <comment>Why a diff's change was not put back in a file: it was opened since.</comment>
+  </data>
+  <data name="ChangedSinceDiff" xml:space="preserve">
+    <value>{file} changed on disk since its diff read it: roll the change back again</value>
+    <comment>Why a diff's change was not put back in a file: it changed on disk since.</comment>
+  </data>
+  <data name="OnlyWorkingTreeDiffStages" xml:space="preserve">
+    <value>Only a diff of the working tree against the last commit stages its changes</value>
+    <comment>Why Stage is greyed in another diff.</comment>
+  </data>
+  <data name="NothingToStage" xml:space="preserve">
+    <value>No diff or Commit window has the keys to stage what they show</value>
+    <comment>Why Stage is greyed: neither a diff nor the Commit window has the keys.</comment>
+  </data>
+  <data name="NothingToUnstage" xml:space="preserve">
+    <value>No diff or Commit window has the keys to unstage what they show</value>
+    <comment>Why Unstage is greyed: neither a diff nor the Commit window has the keys.</comment>
+  </data>
+  <data name="Staging" xml:space="preserve">
+    <value>Staging…</value>
+    <comment>Stage's work.</comment>
+  </data>
+  <data name="Unstaging" xml:space="preserve">
+    <value>Unstaging…</value>
+    <comment>Unstage's work.</comment>
+  </data>
+  <data name="StageFiles" xml:space="preserve">
+    <value>Stage {files}</value>
+    <comment>The name Undo and Local History give Stage's change of files.</comment>
+  </data>
+  <data name="UnstageFiles" xml:space="preserve">
+    <value>Unstage {files}</value>
+    <comment>The name Undo and Local History give Unstage's change of files.</comment>
+  </data>
+  <data name="FileNoChangeToStage" xml:space="preserve">
+    <value>{file} has no change to stage</value>
+    <comment>What Stage came to where the file has no change.</comment>
+  </data>
+  <data name="FileNoChangeToUnstage" xml:space="preserve">
+    <value>{file} has no change to unstage</value>
+    <comment>What Unstage came to where the file has no change.</comment>
+  </data>
+  <data name="GitIgnoreUnchangedBreak" xml:space="preserve">
+    <value>.gitignore was not changed: {name} holds a line break, which no line of it can</value>
+    <comment>Why Add to .gitignore did nothing: the name holds a line break.</comment>
+  </data>
+  <data name="AddToGitIgnore" xml:space="preserve">
+    <value>Add {name} to .gitignore</value>
+    <comment>The name Undo and Local History give Add to .gitignore's change.</comment>
+  </data>
+  <data name="GitIgnoreNotText" xml:space="preserve">
+    <value>.gitignore is not a text file</value>
+    <comment>Why Add to .gitignore did nothing: .gitignore is not text.</comment>
+  </data>
+  <data name="GitIgnoreUnchanged" xml:space="preserve">
+    <value>.gitignore was not changed: {why}</value>
+    <comment>Why Add to .gitignore did nothing.</comment>
+  </data>
+  <data name="AddedToGitIgnore" xml:space="preserve">
+    <value>Added {name} to .gitignore</value>
+    <comment>What Add to .gitignore came to.</comment>
+  </data>
+  <data name="RevisionDetail" xml:space="preserve">
+    <value>{revision}  {author}  {when}</value>
+    <comment>Under a commit's subject in Compare with Revision's list: its short hash, its author and when it was made (Today 14:02).</comment>
+  </data>
 </root>

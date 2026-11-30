@@ -40,11 +40,11 @@ public sealed class ErrorsPopup : UserControl
         {
             IdeError? chosen = list.SelectedItem as IdeError;
             details.Text = chosen?.Details ?? string.Empty;
-            occurred.Text = chosen is null ? string.Empty : Occurred(chosen);
+            occurred[ShownWords.TextProperty] = chosen is null ? null : Occurred(chosen);
         };
         list.SelectedIndex = errors.Count - 1;
 
-        Button clear = new() { Content = "Clear All" };
+        Button clear = new() { [ShownWords.ContentProperty] = WindowWords.ClearAll };
         clear.Click += (_, _) =>
         {
             IdeErrors.Clear();
@@ -52,7 +52,7 @@ public sealed class ErrorsPopup : UserControl
         };
         Button log = new() { [ShownWords.ContentProperty] = ActionTitles.ShowLog(FileManager.Name) };
         log.Click += (_, _) => LogAsked?.Invoke(this, EventArgs.Empty);
-        Button close = new() { Content = "Close", Classes = { StyleClasses.Primary }, IsDefault = true };
+        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, Classes = { StyleClasses.Primary }, IsDefault = true };
         close.Click += (_, _) => Done?.Invoke(this, EventArgs.Empty);
         Content = new Border
         {
@@ -63,14 +63,12 @@ public sealed class ErrorsPopup : UserControl
                 Spacing = Gaps.Wide,
                 Children =
                 {
-                    new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "IDE Internal Errors" },
+                    new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = WindowWords.IdeInternalErrors },
                     new TextBlock
                     {
                         Classes = { StyleClasses.Muted },
                         TextWrapping = TextWrapping.Wrap,
-                        Text = unlisted == 0
-                            ? "Passenger caught these and kept running. Each is in the log with its details."
-                            : $"Passenger caught these and kept running. Each is in the log with its details, as are {Numbers.Said(unlisted)} more that came after the first {Numbers.Said(IdeErrors.Limit)}.",
+                        [ShownWords.TextProperty] = unlisted == 0 ? WindowWords.ErrorsCaught : WindowWords.ErrorsCaughtMore(unlisted, IdeErrors.Limit),
                     },
                     list,
                     occurred,
@@ -107,15 +105,15 @@ public sealed class ErrorsPopup : UserControl
         };
         return new DockPanel { Children = { count, what } }.Showing<IdeError>(error =>
         {
-            count.Text = error.Count == 1 ? string.Empty : $"{Numbers.Said(error.Count)} times";
-            what.Text = $"{error.At:HH:mm:ss}  {error.Kind}: {error.Message.ReplaceLineEndings(" ")}";
+            count[ShownWords.TextProperty] = error.Count == 1 ? null : WindowWords.ErrorTimes(error.Count);
+            what[ShownWords.TextProperty] = WindowWords.ErrorRow(error.At, error.Kind, error.Message.ReplaceLineEndings(" "));
         });
     }
 
     /// <summary>The line over an error's details: how often it came, and when.</summary>
-    private static string Occurred(IdeError error) => error.Count == 1
-        ? $"Occurred once, at {error.At:HH:mm:ss}"
-        : $"Occurred {Numbers.Said(error.Count)} times, from {error.At:HH:mm:ss} to {error.Last:HH:mm:ss}";
+    private static Words Occurred(IdeError error) => error.Count == 1
+        ? WindowWords.OccurredOnce(error.At)
+        : WindowWords.OccurredTimes(error.Count, error.At, error.Last);
 
     /// <summary>Show Log in Finder (Explorer on Windows) clicked.</summary>
     public event EventHandler? LogAsked;

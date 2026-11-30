@@ -136,7 +136,7 @@ public partial class MainWindow
             Unwrap(editor, csharp, choices[0]);
             return;
         }
-        Assist.OfferAtCaret(TitleOf(A.Unwrap), [.. choices.Select(c => new CSharp.Choice($"Unwrap '{c.Name}'", c.Header, c, DetailIsCode: true))], chosen =>
+        Assist.OfferAtCaret(TitleOf(A.Unwrap), [.. choices.Select(c => new CSharp.Choice(WindowWords.UnwrapNamed(c.Name), c.Header, c, DetailIsCode: true))], chosen =>
         {
             // The file as it stands once chosen: a choice made from an older parse takes nothing out.
             if (chosen?.Value is Unwrapping unwrapping && Editors.Active == shown && ReferenceEquals(shown.Syntax?.Current, csharp))
@@ -150,14 +150,14 @@ public partial class MainWindow
     private void Unwrap(CodeEditor editor, ParsedText csharp, Unwrapping unwrapping)
     {
         editor.ApplyPlan(TextEditing.Unwrapped(csharp.Text, editor.Selections, unwrapping.Whole, unwrapping.Kept, unwrapping.Strings));
-        status.Text = $"Unwrapped {unwrapping.Name}";
+        status.Text = WindowWords.Unwrapped(unwrapping.Name).Shown;
     }
 
     /// <summary>Auto-Indent Lines: the lines the carets touch laid out as Vim's = lays them out (<see cref="CSharp.CodeActions.ReformatLinesAsync"/>),
     /// its work held from its first moment.</summary>
     private async Task AutoIndentLinesAsync()
     {
-        if (Editors.Active is not { } shown || actions!.Work.Begin(A.AutoIndentLines, $"Indenting lines of {shown.Name}…", stoppable: false) is not { } work)
+        if (Editors.Active is not { } shown || actions!.Work.Begin(A.AutoIndentLines, WindowWords.IndentingLines(shown.Name), stoppable: false) is not { } work)
         {
             return;
         }
@@ -176,7 +176,7 @@ public partial class MainWindow
                 }
             }
             await Assist.Actions.ReformatLinesAsync(shown, runs);
-            work.Tell(true, $"Indented {Plural.Of(runs.Sum(r => r.Last - r.First + 1), "line")} of {shown.Name}");
+            work.Tell(true, WindowWords.IndentedLines(runs.Sum(r => r.Last - r.First + 1), shown.Name));
         }
     }
 }

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -12,7 +13,7 @@ public sealed class BrowseRow : Grid
     private BrowseRow(Control field, Func<Task> pick)
     {
         Field = field;
-        Browse = new Button { Content = "Browse…", Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+        Browse = new Button { [ShownWords.ContentProperty] = WindowWords.Browse, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         Browse.Click += (_, _) => IdeErrors.Observe(pick());
         ColumnDefinitions = new ColumnDefinitions("*,Auto");
         SetColumn(Browse, 1);

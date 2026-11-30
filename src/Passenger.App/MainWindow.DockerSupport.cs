@@ -109,7 +109,7 @@ public partial class MainWindow
     {
         if (Solution is not { } solution || DockerContext is not { } context)
         {
-            status.Text = "Add Docker Compose needs a solution: open one, and its projects become the compose file's services";
+            status.Text = Containers.ContainerWords.ComposeNeedsSolution.Shown;
             return null;
         }
         if (ComposeFileIn(context) is { } had)

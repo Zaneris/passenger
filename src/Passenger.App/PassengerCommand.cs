@@ -44,11 +44,11 @@ public static class PassengerCommand
         }
         string? bundle = BundleStandIn ?? MacBundles.Of(Environment.ProcessPath);
         string? launcher = bundle is null ? null : PathNames.Canonical(Path.Combine(bundle, "Contents", "Resources", "bin", Name));
-        string? unlinkable = (bundle is null ? Refusals.CommandOfNoBundle
+        Words? unlinkable = bundle is null ? Refusals.CommandOfNoBundle
             : bundle.Contains("/AppTranslocation/", StringComparison.Ordinal) ? Refusals.CommandOfTranslocated(bundle)
             : bundle.StartsWith("/Volumes/", StringComparison.Ordinal) && Libc.Access(Path.GetDirectoryName(bundle)!, Libc.MayWrite) != 0 ? Refusals.CommandOfDiskImage(bundle)
             : !File.Exists(launcher) ? Refusals.CommandNotCarried(launcher!)
-            : null)?.Shown;
+            : null;
         return new MacCommand(Link, launcher, unlinkable, Held(launcher), ShellPath.ForCommands(Folder, Name));
     }
 
@@ -82,11 +82,11 @@ public static class PassengerCommand
         MacCommand now = Read(shellRead: true);
         if (now.Unlinkable is { } why)
         {
-            throw new IOException(why);
+            throw new Workspace.FileRefusedException(why);
         }
         if (now.Held == CommandHeld.Others)
         {
-            throw new IOException(Refusals.CommandOthers(now.Link).English);
+            throw new Workspace.FileRefusedException(Refusals.CommandOthers(now.Link));
         }
         if (now.Held != CommandHeld.This)
         {
@@ -100,7 +100,7 @@ public static class PassengerCommand
             }
             else if (!AtomicFile.MoveNew(made, Link))
             {
-                throw new IOException(Refusals.CommandOthers(now.Link).English);
+                throw new Workspace.FileRefusedException(Refusals.CommandOthers(now.Link));
             }
         }
         now.OnPath?.Make();
@@ -131,4 +131,4 @@ public enum CommandHeld
 
 /// <summary>The command on macOS as read: its link, this Passenger's launcher (null for one in no bundle) and why none is
 /// linked to it, what is at the link's place, and the change putting its folder on the shell's PATH (null where it is).</summary>
-public sealed record MacCommand(string Link, string? Launcher, string? Unlinkable, CommandHeld Held, ShellPath? OnPath);
+public sealed record MacCommand(string Link, string? Launcher, Words? Unlinkable, CommandHeld Held, ShellPath? OnPath);

@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Passenger.App.Settings;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -77,7 +78,7 @@ public partial class MainWindow
         ToolbarContent.Margin = new Thickness(ShowsTrafficLights ? MacWindowButtons : Gaps.Normal, 0, WindowButtons.IsVisible ? 0 : Gaps.Normal, 0);
         bool maximized = WindowState == WindowState.Maximized;
         MaximizeGlyph.Data = Geometry.Parse(maximized ? "M0.5,2.5 H7.5 V9.5 H0.5 Z M2.5,2.5 V0.5 H9.5 V7.5 H7.5" : "M0.5,0.5 H9.5 V9.5 H0.5 Z");
-        AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
+        MaximizeButton[ShownWords.NameProperty] = maximized ? WindowWords.Restore : WindowWords.Maximize;
         bool framed = TitleBarMerged && TitleBars.Offered && !maximized && !fullScreen;
         Root.Margin = new Thickness(framed ? LinuxEdge : 0);
     }

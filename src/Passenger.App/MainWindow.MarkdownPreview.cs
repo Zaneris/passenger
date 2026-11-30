@@ -27,7 +27,7 @@ public partial class MainWindow
         AddMarkdownLayout(A.MarkdownPreviewOnly, ActionTitles.MarkdownPreviewOnly, PaneView.Preview, ["Markdown Preview Alone"]);
         actions.Add(new IdeAction(A.SvgPreview, ActionTitles.SvgPreview, ActionGroups.Editor, _ => ToggleSvgPreview())
         {
-            WhyNot = context => context.File is null ? Refusals.NoFile : !EditorArea.IsSvg(context.File) ? "The picture is for SVG files" : null,
+            WhyNot = context => context.File is null ? Refusals.NoFile : !EditorArea.IsSvg(context.File) ? WindowWords.SvgOnly : null,
             IsChecked = _ => Editors.ShowsSvgPreview,
             Menus = [new MenuPlace("View", 4, 2)],
             Words = ["Preview SVG", "SVG Picture"],
@@ -35,7 +35,7 @@ public partial class MainWindow
         actions.Add(new IdeAction(A.HtmlPreview, ActionTitles.HtmlPreview, ActionGroups.Editor, _ => ToggleHtmlPreview())
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
-                : context.File.Language != Languages.Language.Html ? "The preview is for HTML files" : null,
+                : context.File.Language != Languages.Language.Html ? WindowWords.HtmlOnly : null,
             IsChecked = _ => Editors.ShowsHtmlPreview,
             Menus = [new MenuPlace("View", 4, 3)],
             Words = ["Preview HTML", "Web Page Preview"],
@@ -53,7 +53,7 @@ public partial class MainWindow
     }
 
     private static Words? WhyNotMarkdown(ActionContext context) => context.File is null ? Refusals.NoFile
-        : context.File.Language != Languages.Language.Markdown ? "The preview is for Markdown files" : null;
+        : context.File.Language != Languages.Language.Markdown ? WindowWords.MarkdownOnly : null;
 
     /// <summary>A Markdown file's layout as an action, checked while it is in force: Editor and Preview chosen while it is
     /// turns the split, the preview under the editor or beside it, back to as the group's shape stands it.</summary>

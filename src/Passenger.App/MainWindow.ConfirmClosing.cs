@@ -15,6 +15,9 @@ public partial class MainWindow
     /// <summary>What the person's quit is called here, the question's title and answer: Quit on macOS, Exit elsewhere.</summary>
     public static readonly string QuitWord = OperatingSystem.IsMacOS() ? "Quit" : "Exit";
 
+    /// <summary>The quit's word as the person reads it: <see cref="QuitWord"/> in their language.</summary>
+    private static Words QuitSaid => OperatingSystem.IsMacOS() ? WindowWords.Quit : WindowWords.Exit;
+
     /// <summary>The answer of the question before a window closes.</summary>
     public const string CloseWord = "Close";
 
@@ -87,11 +90,9 @@ public partial class MainWindow
     internal async Task<bool> ConfirmedAsync(bool quits)
     {
         ConfirmDialog asked = quits
-            ? new ConfirmDialog($"{QuitWord} Passenger", "Passenger's windows close, and the programs, builds and terminals they run end with them.",
-                QuitWord, offersNotAgain: true) { PersonsAlone = Refusals.QuitIsThePersons }
-            : new ConfirmDialog("Close Window", Folder is null ? "This window closes."
-                : $"The window on {SolutionTitle} closes, and the programs, builds and terminals it runs end with it.",
-                CloseWord, offersNotAgain: true) { PersonsAlone = Refusals.CloseIsThePersons };
+            ? new ConfirmDialog(WindowWords.QuitAsked(QuitSaid), WindowWords.QuitEnds, QuitSaid, offersNotAgain: true) { PersonsAlone = Refusals.QuitIsThePersons }
+            : new ConfirmDialog(WindowWords.CloseWindowAsked, Folder is null ? WindowWords.WindowCloses : WindowWords.WindowOnCloses(SolutionTitle),
+                WindowWords.CloseAnswer, offersNotAgain: true) { PersonsAlone = Refusals.CloseIsThePersons };
         bool agreed = await asked.ShowDialog<bool>(this);
         if (agreed && asked.NotAgain)
         {

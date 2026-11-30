@@ -158,7 +158,7 @@ public partial class MainWindow
         ProjectSession current = session;
         using CancellationTokenSource asked = new();
         clonesAsked = asked;
-        using Working? work = actions!.Work.Begin(id, "Waiting for the C# language server to load the solution…");
+        using Working? work = actions!.Work.Begin(id, WindowWords.WaitingToLoadSolution);
         if (work is null)
         {
             return null;
@@ -168,13 +168,13 @@ public partial class MainWindow
         {
             if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, stop.Token) || csharp.Session is not { } roslyn)
             {
-                string why = (current.CSharp is null ? current.WhyNoCSharp : current.CSharp.IsStopped ? Refusals.CSharpStopped
-                    : current.CSharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : Refusals.NoCSharp).Shown;
+                Words why = current.CSharp is null ? current.WhyNoCSharp : current.CSharp.IsStopped ? Refusals.CSharpStopped
+                    : current.CSharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : Refusals.NoCSharp;
                 work.Tell(false, why);
                 Refuse(why);
                 return null;
             }
-            work.Say($"Finding code clones in {searched}…");
+            work.Say(WindowWords.FindingClones(searched));
             Dictionary<string, TextSnapshot> open = new(PathNames.Comparer);
             foreach (OpenDocument document in Editors.Documents.Where(d => d.HoldsText))
             {
@@ -203,7 +203,7 @@ public partial class MainWindow
         {
             if (work.IsStopped)
             {
-                Say("Find Code Clones stopped");
+                Say(WindowWords.FindClonesStopped);
             }
             return null;
         }
@@ -240,6 +240,9 @@ public partial class MainWindow
         return csharp.IsReady;
     }
 
+    /// <summary>A clone's first line, counted from one, as its place is written.</summary>
+    private static string Line(ClonePlace clone) => (clone.Start.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>A clone's file shown with its statements chosen.</summary>
     private void GoToClone(ClonePlace clone)
     {
@@ -274,7 +277,7 @@ public partial class MainWindow
         });
         string leftTitle = left.Shown(Folder);
         string rightTitle = right.Shown(Folder);
-        string title = $"{Path.GetFileName(left.Path)}:{left.Start.Line + 1} vs {Path.GetFileName(right.Path)}:{right.Start.Line + 1}";
+        string title = WindowWords.ClonesCompared(Path.GetFileName(left.Path), Line(left), Path.GetFileName(right.Path), Line(right)).Shown;
         ShowDiff(new DiffContent(title, $"clones\n{leftTitle}\n{rightTitle}", right.Path, null,
             () => Diffs.ForFile(title, diff, mine, null, (leftTitle, rightTitle), left.Path, right.Path)));
     }
@@ -313,7 +316,7 @@ public partial class MainWindow
             Refuse(session.CSharp is null ? session.WhyNoCSharp : Refusals.NoCSharp);
             return;
         }
-        using Working? work = actions!.Work.Begin(AppActions.ExtractClones, $"Extracting a method from {Plural.Of(set.Clones.Count, "clone")}…", stoppable: false);
+        using Working? work = actions!.Work.Begin(AppActions.ExtractClones, WindowWords.ExtractingFromClones(set.Clones.Count), stoppable: false);
         ClonePlace first = set.Clones[0];
         GoToClone(first);
         if (Editors.Active is not { Syntax: { } syntax } shown || !PathNames.Same(shown.Path, first.Path))
@@ -322,9 +325,9 @@ public partial class MainWindow
         }
         CodeEditor editor = Editors.CodeEditor;
         using ExtractedMethod made = new(editor.Document, syntax, editor.Selections.Primary);
-        RefactorOutcome outcome = await Assist.Actions.MakeAsync("Extract Method from Clones",
+        RefactorOutcome outcome = await Assist.Actions.MakeAsync(WindowWords.ExtractFromClones,
             () => roslyn.ExtensionAsync<Refactored>(Handlers.ExtractClones, new ClonesExtraction([.. set.Clones.Select(c => c.Run)], "NewMethod", Apply: true)),
-            files => $"Extracted a method from {Plural.Of(set.Clones.Count, "clone")} in {Plural.Of(files, "file")}", null);
+            files => WindowWords.ExtractedFromClones(set.Clones.Count, files), null);
         if (outcome.Problem is { } problem)
         {
             clonesExtracted.AddOrUpdate(set, new StrongBox<Words?>(problem));

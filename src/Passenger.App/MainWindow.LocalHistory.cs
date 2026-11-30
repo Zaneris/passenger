@@ -144,7 +144,7 @@ public partial class MainWindow
             status.Text = Refusals.NoFolder.Shown;
             return null;
         }
-        using Working? reading = BeginWork(AppActions.RecentChanges, "Reading the recent changes…");
+        using Working? reading = BeginWork(AppActions.RecentChanges, History.HistoryWords.ReadingRecentChanges);
         if (reading is null)
         {
             return null;
@@ -171,16 +171,16 @@ public partial class MainWindow
             status.Text = Refusals.NoFolder.Shown;
             return null;
         }
-        NamePopup popup = new("Put Label", string.Empty, name =>
+        NamePopup popup = new(History.HistoryWords.PutLabelTitle, string.Empty, name =>
         {
             string label = name.Trim();
             if (label.Length == 0)
             {
-                return Task.FromResult<string?>("A label needs a name");
+                return Task.FromResult<Words?>(History.HistoryWords.LabelNeedsName);
             }
             history.Label(label);
-            status.Text = $"Label {label} created";
-            return Task.FromResult<string?>(null);
+            status.Text = History.HistoryWords.LabelCreated(label).Shown;
+            return Task.FromResult<Words?>(null);
         });
         popups.Show(popup, _ => { });
         return popup;

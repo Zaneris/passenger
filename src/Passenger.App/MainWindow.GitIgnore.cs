@@ -1,3 +1,4 @@
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Vcs;
@@ -36,16 +37,16 @@ public partial class MainWindow
             return;
         }
         string name = PathNames.Shown(path, Folder);
-        using Working? work = actions!.Work.Begin(AppActions.GoToIgnoringLine, $"Asking git which line decides {name}…", stoppable: false);
+        using Working? work = actions!.Work.Begin(AppActions.GoToIgnoringLine, VcsWords.AskingIgnoringLine(name), stoppable: false);
         IgnoringLine? line = await git.IgnoringAsync(path);
-        string said = line is null ? $"Git ignores nothing of {name}: no line of an ignore file matches it"
-            : $"{name} {(line.Tracked ? "matches" : line.Ignored ? "is ignored by" : "is kept by")} line {line.Line} of {PathNames.Shown(line.File, Folder)} ({line.Pattern})"
-                + (line.Tracked ? ", but git tracks it, so it is not ignored" : string.Empty);
+        Words said = line is null ? VcsWords.IgnoresNothing(name)
+            : VcsWords.IgnoringLine(name, line.Tracked ? "tracked" : line.Ignored ? "ignored" : "kept", line.Line.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                PathNames.Shown(line.File, Folder), line.Pattern);
         if (line is not null && File.Exists(line.File))
         {
             NavigateTo(line.File, new TextPosition(line.Line - 1, 0));
         }
-        status.Text = said;
+        status.Text = said.Shown;
         work?.Tell(line is not null, said);
     }
 }

@@ -20,7 +20,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(A.TargetFramework, ActionTitles.TargetFramework, ActionGroups.Code, context => ShowTargetFrameworks(context.File!))
         {
             WhyNot = context => context.File is not { } file ? Refusals.NoFile
-                : file.ProjectContexts.Count < 2 ? $"{file.Name} is compiled for one target framework only"
+                : file.ProjectContexts.Count < 2 ? WindowWords.OneTargetFramework(file.Name)
                 : null,
         });
         Editors.Opened += (_, document) => FollowXamlFrameworks(document);

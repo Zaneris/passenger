@@ -131,7 +131,7 @@ public partial class MainWindow
         {
             return;
         }
-        using CommandHistory.Recording recording = Editors.Commands.Record("Folder Items Followed");
+        using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.FolderItemsFollowed);
         if (KeepFolders([], came, went, recording) is { } unkept)
         {
             status.Text = unkept;

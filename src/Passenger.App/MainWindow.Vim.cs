@@ -43,13 +43,14 @@ public partial class MainWindow
     {
         vimRegisters.Mappings = read;
         IReadOnlyList<Words> refused = Vim.SetAll(vimRegisters, read.Settings);
-        List<string> said = [.. read.Problems.Select(p => $"line {p.Line}: {p.Why.English}"), .. refused.Select(r => r.English)];
+        List<Words> said = [.. read.Problems.Select(p => WindowWords.VimMappingLine(p.Line.ToString(System.Globalization.CultureInfo.InvariantCulture), p.Why)), .. refused];
         if (said.Count > 0)
         {
-            Say($"Vim mode passed over {Plural.Of(said.Count, "line")} of {Passenger.App.Editors.VimMappingsFile.FileName}, {said[0]}{(said.Count > 1 ? " (and more: see the IDE log)" : string.Empty)}");
-            foreach (string line in said)
+            string file = Passenger.App.Editors.VimMappingsFile.FileName;
+            Say(said.Count > 1 ? WindowWords.VimMappingsPassedOverMore(said.Count, file, said[0]) : WindowWords.VimMappingsPassedOver(said.Count, file, said[0]));
+            foreach (Words line in said)
             {
-                IdeErrors.Write($"Vim mode: {VimMappingsPath} {line}");
+                IdeErrors.Write($"Vim mode: {VimMappingsPath} {line.English}");
             }
         }
     }

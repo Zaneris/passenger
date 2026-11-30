@@ -216,4 +216,8 @@
     <value>The dependency map could not find the code at the caret: {why}</value>
     <comment>Why the dependency map shows nothing of the caret's code: the C# language server failed; {why} the failure, as a clause.</comment>
   </data>
+  <data name="TheDependencyMap" xml:space="preserve">
+    <value>The dependency map</value>
+    <comment>What waits for the C# language server, as its state names it: The dependency map waits for the C# language server to load.</comment>
+  </data>
 </root>

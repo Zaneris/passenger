@@ -10,9 +10,6 @@ namespace Passenger.App;
 /// folder open. A Passenger nobody sees, or an agent's, never asks: they go with the folder.</summary>
 public partial class MainWindow
 {
-    private const string StopThem = "Stop";
-    private const string LeaveThemRunning = "Leave Running";
-
     /// <summary>Whether the window asks the person, closed, about the containers of runs let go of.</summary>
     private bool askingLetGo;
 
@@ -20,8 +17,9 @@ public partial class MainWindow
     private bool AsksOfLetGo => session.RunsLetGo.Count > 0 && !Unseen && !AgentsOwn;
 
     /// <summary>Asks, where a run let go of still has containers running, whether to stop them or leave them running as the
-    /// person's, <paramref name="leaving"/> the folder: true to go on (either answer, or none running), false for Cancel.</summary>
-    private async Task<bool> LetGoAskedAsync(string leaving)
+    /// person's, leaving the folder as <paramref name="leaving"/> says (<see cref="LeavingSolution"/> and its kin, opening
+    /// the folder <paramref name="opening"/>): true to go on (either answer, or none running), false for Cancel.</summary>
+    private async Task<bool> LetGoAskedAsync(string leaving, string? opening = null)
     {
         ProjectSession asked = session;
         List<(ContainerRun Run, IReadOnlyList<string> Containers, IReadOnlyList<string> Networks)> up = [];
@@ -42,17 +40,14 @@ public partial class MainWindow
             asked.RunsLetGo.Clear();
             return true;
         }
-        string names = Plural.Listed([.. up.Select(u => u.Run.Name)]);
-        string them = Plural.Agreeing(up.Count, "its", "their");
-        string? answer = await Choose("Containers Left Running",
-            $"Detach let go of {names}, and {them} containers still run.\n\nStop takes them down, {leaving}, as Passenger takes down all it started. "
-            + $"Leave Running leaves them running as yours, beyond Passenger, until you stop them (the Containers window lists them).",
-            [StopThem, LeaveThemRunning], StopThem);
+        Words names = Plural.Listed(Words.Names(up.Select(u => u.Run.Name)));
+        Words? answer = await AskAsync(WindowWords.ContainersLeftRunning, WindowWords.LetGoAsked(up.Count, names, leaving, opening ?? string.Empty),
+            [WindowWords.StopContainers, WindowWords.LeaveRunning], WindowWords.StopContainers);
         if (answer is null || session != asked)
         {
             return false;
         }
-        if (answer == LeaveThemRunning)
+        if (answer == WindowWords.LeaveRunning)
         {
             foreach ((ContainerRun run, IReadOnlyList<string> containers, IReadOnlyList<string> networks) in up)
             {
@@ -98,7 +93,7 @@ public partial class MainWindow
         bool goOn;
         try
         {
-            goOn = await LetGoAskedAsync(quit ? "as Passenger quits" : "as the window closes");
+            goOn = await LetGoAskedAsync(quit ? Quitting : LeavingWindow);
         }
         finally
         {
@@ -118,7 +113,7 @@ public partial class MainWindow
     /// <summary>Close Solution once the runs let go of are answered for.</summary>
     private async Task CloseSolutionLetGoAsync()
     {
-        if (await LetGoAskedAsync("as the solution closes"))
+        if (await LetGoAskedAsync(LeavingSolution))
         {
             CloseSolution();
         }
@@ -127,7 +122,7 @@ public partial class MainWindow
     /// <summary>Another folder opened here over runs let go of: asked, it opens once answered, else not at all.</summary>
     private async Task OpenLetGoAsync(string path, string folder, Action? opened)
     {
-        if (await LetGoAskedAsync($"as {Path.GetFileName(folder)} opens here"))
+        if (await LetGoAskedAsync(Opening, Path.GetFileName(folder)))
         {
             await OpenFolder(path, opened: opened);
         }

@@ -224,4 +224,12 @@
     <value>A line from 1 to {last}, and a column after a colon if wanted</value>
     <comment>Go to Line's words for a place it cannot go to; {last} is the file's last line.</comment>
   </data>
+  <data name="NoNumberedBookmark" xml:space="preserve">
+    <value>No bookmark {digit}</value>
+    <comment>Why Go to Numbered Bookmark is greyed: no line holds the bookmark of that digit.</comment>
+  </data>
+  <data name="NoBookmarks" xml:space="preserve">
+    <value>No bookmarks</value>
+    <comment>Why Next Bookmark and Previous Bookmark are greyed: no line holds a bookmark.</comment>
+  </data>
 </root>

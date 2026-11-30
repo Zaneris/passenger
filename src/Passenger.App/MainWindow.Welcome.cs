@@ -201,7 +201,7 @@ public partial class MainWindow
         if (windows.Count > 1)
         {
             items.Add(new Separator());
-            items.Add(ToolWindows.ListMenus.Heading("Open Solutions"));
+            items.Add(ToolWindows.ListMenus.Heading(WindowWords.OpenSolutions));
             items.AddRange(windows.Select(FlyoutListed));
         }
         IReadOnlyList<(string Title, Action Open)> recent = RecentMenu();
