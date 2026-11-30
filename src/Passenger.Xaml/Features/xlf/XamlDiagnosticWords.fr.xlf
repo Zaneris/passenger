@@ -89,7 +89,7 @@
       </trans-unit>
       <trans-unit id="NotColour">
         <source>''{value}'' is not a color</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">« {value} » n’est pas une couleur</target>
+        <target state="translated" state-qualifier="leveraged-mt">« {value} » n’est pas une couleur</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a colour property given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotEnumValue">
@@ -149,12 +149,12 @@
       </trans-unit>
       <trans-unit id="NotTranslatedYet">
         <source>''{key}'' is not translated to {language} yet ({file})</source>
-        <target state="translated" state-qualifier="leveraged-mt">« {key} » n’est pas encore traduit pour {language} ({file})</target>
+        <target state="translated" state-qualifier="leveraged-mt">« {key} » n’est pas encore traduit en {language} ({file})</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lists untranslated; {key} the key, {language} the language, {file} the .resx.</note>
       </trans-unit>
       <trans-unit id="NoTranslation">
         <source>''{key}'' has no {language} translation ({file})</source>
-        <target state="translated" state-qualifier="leveraged-mt">« {key} » n’a pas de traduction pour {language} ({file})</target>
+        <target state="translated" state-qualifier="leveraged-mt">« {key} » n’a pas de traduction en {language} ({file})</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lacks; {key} the key, {language} the language, {file} the .resx.</note>
       </trans-unit>
       <trans-unit id="FormatTooDeep">

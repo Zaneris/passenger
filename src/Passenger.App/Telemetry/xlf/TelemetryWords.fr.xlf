@@ -44,12 +44,12 @@
       </trans-unit>
       <trans-unit id="LiveTraces">
         <source>Live · {count, plural, one {# retained trace} other {# retained traces}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">En direct · {count, number} traces conservées</target>
+        <target state="translated" state-qualifier="leveraged-mt">En direct · {count, plural, one {# trace conservée} many {# de traces conservées} other {# traces conservées}}</target>
         <note>The traces page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="LiveLogs">
         <source>Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">En direct · {count, number} journaux structurés conservés</target>
+        <target state="translated" state-qualifier="leveraged-mt">En direct · {count, plural, one {# journal structuré conservé} many {# de journaux structurés conservés} other {# journaux structurés conservés}}</target>
         <note>The logs page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="Ended">
@@ -149,12 +149,12 @@
       </trans-unit>
       <trans-unit id="SentGoToDashboard">
         <source>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les signaux {sent} de {name} vont au tableau de bord Aspire ({dashboard}), que lisent l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les {sent} de {name} vont au tableau de bord Aspire ({dashboard}), que lisent l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent</target>
         <note>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="Signal">
         <source>{signal, select, logs {logs} traces {traces} other {metrics}}</source>
-        <target state="new">{signal, select, logs {logs} traces {traces} other {metrics}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{signal, select, logs {journaux} traces {traces} other {métriques}}</target>
         <note>A kind of telemetry a program sends, in a list after SentGoToDashboard's {name}'s ({signal}: logs, traces, metrics).</note>
       </trans-unit>
       <trans-unit id="RestElsewhere">

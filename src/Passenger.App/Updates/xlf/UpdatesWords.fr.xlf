@@ -409,7 +409,7 @@
       </trans-unit>
       <trans-unit id="DidNotInstallSeeLog">
         <source>Passenger {version} did not install: the log says why (Help | Show Log in {fileManager})</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger {version} n’a pas été installé : Aide | Afficher le journal en donne la raison</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} n’a pas été installé : le journal en donne la raison (Aide | Afficher le journal dans {fileManager})</target>
         <note>The status bar at the start after an update that was to install did not; {version} is its version, and the log says why; Help | Show Log in {fileManager} is the menu path to the action that shows it, {fileManager} the system's file manager: Finder, Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="DidNotInstall">

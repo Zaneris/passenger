@@ -1085,7 +1085,7 @@
       </trans-unit>
       <trans-unit id="NotAnObjectValue">
         <source>CorDebugValue is not a CorDebugObjectValue</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">CorDebugValue n’est pas un CorDebugObjectValue</target>
+        <target state="translated" state-qualifier="leveraged-mt">CorDebugValue n’est pas un CorDebugObjectValue</target>
         <note>Why a value could not be read or written: it is not an object as the runtime gives it; the interface names stay as written.</note>
       </trans-unit>
       <trans-unit id="ValueWrittenShort">
@@ -1555,7 +1555,7 @@
       </trans-unit>
       <trans-unit id="AlreadyDebugging">
         <source>A process is already being debugged: stop it or detach from it first.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Un processus est déjà en cours de débogage, vous devez d’abord l’arrêter ou vous en détacher.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un processus est déjà en cours de débogage : arrêtez-le ou détachez-vous-en d’abord.</target>
         <note>Why a launch or attach is refused: the session debugs a program already.</note>
       </trans-unit>
       <trans-unit id="RunningUnread">

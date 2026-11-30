@@ -323,12 +323,12 @@ Suit le fichier choisi dans la fenêtre Commit ; épinglez l’onglet ou modifi
       </trans-unit>
       <trans-unit id="NotesShownAgain">
         <source>Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Aide | Nouveautés affiche de nouveau ces notes.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aide | Nouveautés affiche de nouveau ces notes.</target>
         <note>Under the title of the release notes shown after an update.</note>
       </trans-unit>
       <trans-unit id="NotesFollow">
         <source>{versions} notes follow. Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Les notes de {versions} suivent. Aide | Nouveautés affiche de nouveau ces notes.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les notes de {versions} suivent. Aide | Nouveautés affiche de nouveau ces notes.</target>
         <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
       </trans-unit>
       <trans-unit id="VersionsOwn">

@@ -699,7 +699,7 @@
       </trans-unit>
       <trans-unit id="MessagesLeftOut">
         <source>{app}''s inspector left out {count, plural, one {# message of its own} other {# messages of its own}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{count, number} messages propres à l’inspecteur de {app} omis</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’inspecteur de {app} a omis {count, plural, one {# message qui lui est propre} many {# de messages qui lui sont propres} other {# messages qui lui sont propres}}</target>
         <note>Problems' Bindings: how many of the inspector's messages it did not send; {app} is the app's name.</note>
       </trans-unit>
       <trans-unit id="TooManyWaited">
