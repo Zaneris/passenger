@@ -24,7 +24,7 @@
       </trans-unit>
       <trans-unit id="RollingBackChange">
         <source>Rolling back the change at the caret…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Revirtiendo el cambio en el símbolo de intercalación…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Revirtiendo el cambio en el cursor…</target>
         <note>Rollback Lines' stage while it works.</note>
       </trans-unit>
       <trans-unit id="GitBusy">
