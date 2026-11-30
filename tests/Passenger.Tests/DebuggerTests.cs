@@ -754,7 +754,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Mark Object on a parameter's row marks the list it holds as $1, which Variables lists above the frame's values
     /// and the row shows beside its value; at the next stop, the parameter another list, its row shows no mark while $1 still
-    /// reads the first list, and an expression of $1 reads it; Unmark Object takes it away.</summary>
+    /// reads the first list, and an expression of $1 reads it; Unmark Object, on Toggle Bookmark's keys there, takes it away.</summary>
     private void An_object_marked_at_one_stop_is_known_by_its_label_at_the_next_and_in_any_expression_until_unmarked()
     {
         Write("Program.cs", "List<int> first = [1, 2];\nList<int> second = [3];\nCount(first);\nCount(second);\nConsole.WriteLine(first.Count);\nstatic int Count(List<int> items)\n{\n"
@@ -766,7 +766,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => Value(window, "items") is not null, "the first call's stop");
         VariablesList variables = window.DebugWindow.VariablesList;
         variables.SelectedItem = Row(window, "items");
-        Ui.ChooseFromMenu(variables, VariablesList.MarkObject.English);
+        Ui.ChooseFromMenu(variables, ActionTitles.MarkObject.English);
         Ui.WaitFor(() => Row(window, "$1") is { Value: "Count = 2" } && Row(window, "items")?.Mark == "$1",
             () => $"$1 listed with the first list and the parameter's row marked, not {string.Join(" | ", window.BottomPanel.Debug.Tree.Rows.Where(r => r.Depth == 0).Select(r => $"{r.Name} = {r.Value} {r.Mark}"))} ({Ui.Said(window)})");
 
@@ -778,8 +778,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         EvaluateResponse counted = Ui.Await(session.EvaluateAsync("$1.Count + items.Count", window.BottomPanel.Debug.SelectedFrame!.Id, EvaluateContexts.Watch), "$1 in an expression");
         Assert.Equal("3", counted.Result);
 
-        variables.SelectedItem = Row(window, "$1");
-        Ui.ChooseFromMenu(variables, DebuggingWords.UnmarkObjectNamed("$1").English);
+        // Toggle Bookmark's keys in Variables, as its menu's item shows them, unmark the row chosen.
+        Ui.Click(Ui.Row(variables, Row(window, "$1")!));
+        Assert.Equal(ActionTitles.UnmarkObject("$1").English, window.Actions[AppActions.MarkObject]!.TitleWhere(window.Actions.Context()).English);
+        Ui.Press(window, AppActions.Keymap().ShortcutsFor(AppActions.KeysIn(AppActions.MarkObject)).First().Notation());
         Ui.WaitFor(() => Row(window, "$1") is null, "$1 gone once unmarked");
         Assert.Empty(session.Marks);
         Ui.Run(window, AppActions.Stop);
@@ -789,8 +791,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Pin to Line keeps the expression at the caret after its line, alone while nothing is debugged; at each stop
     /// it is read again, its card saying it whole, and once the program has gone it shows the expression alone, never the
-    /// value read before; it goes with its line as one is added above, the folder keeps it, and the action, then titled
-    /// Unpin from Line, takes it away.</summary>
+    /// value read before; Variables' row of it unpins and pins it again; it goes with its line as one is added above, the
+    /// folder keeps it, and the action, then titled Unpin from Line, takes it away.</summary>
     private void A_value_pinned_to_a_line_reads_again_at_each_stop_goes_with_its_line_and_the_folder_keeps_it()
     {
         string settings = TestFolders.Create("settings-");
@@ -799,7 +801,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             MainWindow first = Keeping(settings);
             CodeEditor editor = first.EditorArea.CodeEditor;
             editor.GoTo(new TextPosition(3, 6));
-            Assert.Equal(DebugController.PinToLineTitle, first.Actions[AppActions.PinToLine]!.TitleWhere(first.Actions.Context()).English);
+            Assert.Equal(ActionTitles.PinToLine.English, first.Actions[AppActions.PinToLine]!.TitleWhere(first.Actions.Context()).English);
             Assert.True(first.Perform(AppActions.PinToLine), $"Pin to Line did not run: {Ui.Said(first)}");
             Assert.Equal([(3, "total")], Pinned(first));
             Ui.Run(first, AppActions.ToggleBreakpoint);
@@ -810,6 +812,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Hover(editor, chip.Center);
             Ui.WaitFor(() => first.Assist.HoverText?.Contains("Pinned to this line", StringComparison.Ordinal) == true, () => $"the pin's card, not \"{first.Assist.HoverText}\"");
             Assert.StartsWith("total = 0", first.Assist.HoverText, StringComparison.Ordinal);
+            // Variables' row of the expression pinned to the stop's line unpins it, then pins it again.
+            first.DebugWindow.VariablesList.SelectedItem = first.BottomPanel.Debug.Tree.Rows.First(r => r.Name == "total");
+            Ui.ChooseFromMenu(first.DebugWindow.VariablesList, ActionTitles.UnpinFromLine.English);
+            Assert.Empty(first.Debugger.Breakpoints.Pins.All);
+            Ui.ChooseFromMenu(first.DebugWindow.VariablesList, ActionTitles.PinToLine.English);
+            WaitDebugging(first, () => Pinned(first) is [(3, "total = 0")], "the pin Variables put back");
             Ui.Run(first, AppActions.Resume);
             WaitDebugging(first, () => Pinned(first) is [(3, "total = 1")], "the pin read again at the second stop");
             Ui.Run(first, AppActions.Stop);
@@ -828,7 +836,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             MainWindow second = Keeping(settings);
             Ui.WaitFor(() => Pinned(second) is [(3, "total")], () => $"the pin the folder kept, not {string.Join(" | ", Pinned(second))}");
             second.EditorArea.CodeEditor.GoTo(new TextPosition(3, 6));
-            Assert.Equal(DebugController.UnpinFromLineTitle, second.Actions[AppActions.PinToLine]!.TitleWhere(second.Actions.Context()).English);
+            Assert.Equal(ActionTitles.UnpinFromLine.English, second.Actions[AppActions.PinToLine]!.TitleWhere(second.Actions.Context()).English);
             Assert.True(second.Perform(AppActions.PinToLine), $"Unpin from Line did not run: {Ui.Said(second)}");
             Assert.Empty(second.Debugger.Breakpoints.Pins.All);
             Assert.Empty(Pinned(second));

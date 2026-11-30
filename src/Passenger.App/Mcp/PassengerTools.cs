@@ -3663,7 +3663,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun) : null,
             ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => $"{aheadIn}:{v.Line}: {v.Name} = {v.Value}")] : null,
-            Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran) : null,
+            Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran).English : null,
             BindingValues = shown ? await BindingValuesShownAsync() : null,
             Unbound = Unbound(),
         };

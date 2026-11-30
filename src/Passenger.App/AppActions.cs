@@ -762,6 +762,8 @@ public static class AppActions
     public const string ShowDebugMemory = "app.showDebugMemory";
     public const string ShowDebugSnapshots = "app.showDebugSnapshots";
     public const string ShowDebugTimeline = "app.showDebugTimeline";
+    // Mark Object on Variables' chosen row: Rider's Debugger.MarkObject, which takes Toggle Bookmark's keys there (KeysIn).
+    public const string MarkObject = "app.debug.markObject";
     public const string ShowIlViewer = "app.showIlViewer";
 
     // Code clones, which Rider's keymaps give no keys: found across the solution or for the selection, two compared side by
@@ -1051,6 +1053,7 @@ public static class AppActions
         NextOverload when Preset is not (KeymapPreset.VSCode or KeymapPreset.Emacs) => OverloadKeys(down: true),
         PreviousOverload when Preset is not (KeymapPreset.VSCode or KeymapPreset.Emacs) => OverloadKeys(down: false),
         FormDesignOnly when Preset == KeymapPreset.VisualStudio => SmartStepInto,
+        MarkObject => ToggleBookmark,
         _ => id,
     };
 

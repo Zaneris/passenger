@@ -924,18 +924,6 @@
     <value>View Memory</value>
     <comment>The Variables list's menu: opens the Memory window at the value's address.</comment>
   </data>
-  <data name="MarkObject" xml:space="preserve">
-    <value>Mark Object</value>
-    <comment>The Variables list's menu: gives the object a name every expression may use.</comment>
-  </data>
-  <data name="UnmarkObject" xml:space="preserve">
-    <value>Unmark Object</value>
-    <comment>The Variables list's menu: takes a mark off (alone, for tests and agents naming it).</comment>
-  </data>
-  <data name="UnmarkObjectNamed" xml:space="preserve">
-    <value>Unmark Object {mark}</value>
-    <comment>The Variables list's menu: takes the object's mark off, naming it ($1).</comment>
-  </data>
   <data name="RunWithThreads" xml:space="preserve">
     <value>Run with every thread</value>
     <comment>The Variables list: the link on a row whose evaluation needs other threads to run.</comment>
@@ -1474,5 +1462,13 @@
   <data name="ScriptErrorGroup" xml:space="preserve">
     <value>GDScript Errors</value>
     <comment>The Breakpoints window's heading over the breakpoint at GDScript errors.</comment>
+  </data>
+  <data name="RanSinceStart" xml:space="preserve">
+    <value>{time} since debugging began</value>
+    <comment>The chip after a stop's line: how long the program ran from its start to its first stop.</comment>
+  </data>
+  <data name="RanSinceStop" xml:space="preserve">
+    <value>{time} since the last stop</value>
+    <comment>The chip after a stop's line: how long the program ran from the stop before to this one.</comment>
   </data>
 </root>

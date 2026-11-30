@@ -182,11 +182,15 @@ public sealed class DebugModel
     /// <summary>A row to run again with every thread let go (<see cref="VariablesList.RunWithThreadsRequested"/>).</summary>
     public event EventHandler<VariableNode>? RunWithThreadsRequested;
 
-    /// <summary>A row's expression to pin to the line the chosen frame stands at (<see cref="VariablesList.PinRequested"/>).</summary>
+    /// <summary>A row's expression to pin to the line the chosen frame stands at, or to let go where it is pinned there
+    /// (<see cref="VariablesList.PinRequested"/>).</summary>
     public event EventHandler<VariableNode>? PinRequested;
 
     /// <summary>A row's object to mark, or a marked one to let go (<see cref="VariablesList.MarkRequested"/>).</summary>
     public event EventHandler<VariableNode>? MarkRequested;
+
+    /// <summary>Whether a row's expression is pinned already to the line the chosen frame stands at.</summary>
+    public Func<VariableNode, bool> Pinned { get; set; } = _ => false;
 
     /// <summary>Why the chosen session's debugger marks no object, where it cannot.</summary>
     public Func<Words?> MarksWhyNot { get; set; } = () => null;

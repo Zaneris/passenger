@@ -178,6 +178,7 @@ public sealed partial class DebugController : IDisposable
         view.PinRequested += pinned;
         view.MarkRequested += marked;
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
+        view.Pinned = node => PinPlace() is { } place && node.Expression is { } expression && Breakpoints.Pins.At(place.Path, place.Line, expression) is not null;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
         Breakpoints.DataChanged += (_, _) => TellRefusedData();
@@ -2818,7 +2819,8 @@ public sealed partial class DebugController : IDisposable
         list.TextOpened += (_, node) => TextOpened?.Invoke(this, node.Value);
         if (pinTo is { } line)
         {
-            list.PinRequested += (_, node) => Breakpoints.Pins.Pin(line.Path, line.Line, node.Expression!);
+            list.PinRequested += (_, node) => Breakpoints.Pins.Toggle(line.Path, line.Line, node.Expression!);
+            list.Pinned = node => node.Expression is { } pinned && Breakpoints.Pins.At(line.Path, line.Line, pinned) is not null;
         }
         list.MarkRequested += (_, node) => IdeErrors.Observe(MarkAsync(node, at));
         list.MarksWhyNot = () => session.MarksWhyNot;
@@ -3589,8 +3591,8 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>How long a program ran to its stop, as the stop's line and an agent's answer say it.</summary>
-    public static string Elapsed((TimeSpan Time, bool SinceStart) ran) =>
-        $"{Durations.Said(ran.Time)} since {(ran.SinceStart ? "debugging began" : "the last stop")}";
+    public static Words Elapsed((TimeSpan Time, bool SinceStart) ran) =>
+        ran.SinceStart ? DebuggingWords.RanSinceStart(Durations.Words(ran.Time)) : DebuggingWords.RanSinceStop(Durations.Words(ran.Time));
 
     /// <summary>Each pin's value as last read, whole, or what went wrong reading it, at the stop shown; none while it runs.</summary>
     private readonly Dictionary<PinnedValue, (string Value, bool Failed)> pinsRead = [];
@@ -3704,21 +3706,22 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>Pin to Line on a row of Variables: its expression pinned to the line the chosen frame stands at, in its file.</summary>
+    /// <summary>Pin to Line on a row of Variables: its expression pinned to the line the chosen frame stands at, in its file,
+    /// or let go where it is pinned there already (Unpin from Line).</summary>
     private void PinRow(VariableNode node)
     {
-        if (frame?.Source?.Path is not { } source || node.Expression is not { } expression)
+        if (PinPlace() is not { } place || node.Expression is not { } expression)
         {
             Message?.Invoke(this, Refusals.FrameUnplaced);
             return;
         }
-        string path = PathNames.Canonical(source);
-        Breakpoints.Pins.Pin(path, Current(path, frame).Line, expression);
+        Breakpoints.Pins.Toggle(place.Path, place.Line, expression);
     }
 
-    /// <summary>Pin to Line's title, and its title where the expression at the caret is pinned to its line already.</summary>
-    public const string PinToLineTitle = "Pin to Line";
-    public const string UnpinFromLineTitle = "Unpin from Line";
+    /// <summary>Where Pin to Line pins a row of Variables: the line the chosen frame stands at, in its file; null for a frame
+    /// of no file.</summary>
+    private (string Path, int Line)? PinPlace() => frame?.Source?.Path is { } source
+        ? (PathNames.Canonical(source), Current(PathNames.Canonical(source), frame).Line) : null;
 
     /// <summary>An exception as a stop names it: its type without the namespace, and its message.</summary>
     public static string Describe(ExceptionInfoResponse info)

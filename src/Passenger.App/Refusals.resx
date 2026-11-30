@@ -1299,6 +1299,10 @@
     <value>The coverage report names no file of this row's on this machine</value>
     <comment>The Coverage window's Go to Source on a project's or a namespace's row, or a type's whose file the report's paths did not lead to.</comment>
   </data>
+  <data name="NoValueChosen" xml:space="preserve">
+    <value>No value is chosen in Variables</value>
+    <comment>An action on Variables' chosen row (Mark Object) with none chosen.</comment>
+  </data>
   <data name="NoObjectToMark" xml:space="preserve">
     <value>The value is no object to mark: a number or a struct is copied as it goes</value>
     <comment>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</comment>

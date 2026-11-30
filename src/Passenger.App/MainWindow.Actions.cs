@@ -205,6 +205,13 @@ public partial class MainWindow
         {
             Menus = [new("Run", 1, 18)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
         });
+        // On the Debug window's Variables row chosen, as its menu's item.
+        actions.Add(new IdeAction(A.MarkObject, ActionTitles.MarkObject, ActionGroups.Debug, _ => debugView?.VariablesList.MarkChosen())
+        {
+            WhyNot = _ => Bottom.Debug.NotPaused() ?? (debugView is { } view ? view.VariablesList.WhyNotMark() : Refusals.NoValueChosen),
+            TitleIn = _ => Debugging.VariablesList.MarkTitle(debugView?.VariablesList.SelectedItem as Debugging.VariableNode),
+            KeysOf = () => AppActions.KeysIn(A.MarkObject),
+        });
         actions.Add(new IdeAction(A.RecentFiles, ActionTitles.RecentFiles, ActionGroups.Ide, _ => ShowRecentFiles()) { Menus = [new("File", 0, 4), new("View", 2, 0)] });
         Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), Refusals.NeedsUnsaved, ("File", 1, 0));
         Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) ? null : WindowWords.EveryFileSaved, ("File", 1, 1));
@@ -667,6 +674,7 @@ public partial class MainWindow
             ?? Here(A.CancelBuild, session.Builder.IsRunning)
             ?? Here(A.FormDesignOnly, context is { ToolWindow: null, File: { } form } && FormOf(form) is not null && session.Debug.Session is not { State: Debugging.DebugState.Paused })
             ?? Here(A.OpenInBrowser, PathOnDisk(context) is { } page && Languages.Language.ForPath(page) == Languages.Language.Html)
+            ?? Here(A.MarkObject, debugView?.VariablesList.IsKeyboardFocusWithin == true)
             ?? Here(A.NextOverload, assist.StepsOverloads)
             ?? Here(A.PreviousOverload, assist.StepsOverloads);
         if (taken is null)

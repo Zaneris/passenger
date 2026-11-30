@@ -1588,6 +1588,14 @@
     <value>Unpin from Line</value>
     <comment>Pin to Line's title on an expression pinned to the caret's line already.</comment>
   </data>
+  <data name="MarkObject" xml:space="preserve">
+    <value>Mark Object</value>
+    <comment>The title of the action app.debug.markObject, as the menus, Find Action and its tips show it: gives the chosen Variables row's object a name every expression may use.</comment>
+  </data>
+  <data name="UnmarkObject" xml:space="preserve">
+    <value>Unmark Object {mark}</value>
+    <comment>Mark Object's title on a row of a marked object: takes its mark ($1) off.</comment>
+  </data>
   <data name="ShowContextMenu" xml:space="preserve">
     <value>Show Context Menu</value>
     <comment>The title of the action app.contextMenu, as the menus, Find Action and its tips show it.</comment>

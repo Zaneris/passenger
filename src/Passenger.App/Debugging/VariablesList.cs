@@ -123,7 +123,8 @@ public sealed class VariablesList : TreeList
     /// link, or its menu's item, chosen.</summary>
     public event EventHandler<VariableNode>? RunWithThreadsRequested;
 
-    /// <summary>A row's expression to pin to the line its value was read at (Pin to Line), offered only where it is heard.</summary>
+    /// <summary>A row's expression to pin to the line its value was read at (Pin to Line), or to let go where it is pinned
+    /// there (<see cref="Pinned"/>), offered only where it is heard.</summary>
     public event EventHandler<VariableNode>? PinRequested;
 
     /// <summary>Mark Object on a row, or Unmark Object on a marked one; offered only where it is heard.</summary>
@@ -136,12 +137,27 @@ public sealed class VariablesList : TreeList
 
     internal Func<bool> CanReadMemory { get; set; } = () => false;
 
+    /// <summary>Whether a row's expression is pinned already to the line Pin to Line pins it to, the item then Unpin from Line.</summary>
+    public Func<VariableNode, bool> Pinned { get; set; } = _ => false;
+
     /// <summary>Why the debugger whose values the rows are marks no object, where it cannot; Mark Object greys saying so.</summary>
     public Func<Words?> MarksWhyNot { get; set; } = () => null;
 
-    /// <summary>The menu's items for a row's object: marked, or not yet.</summary>
-    public static Words MarkObject => DebuggingWords.MarkObject;
-    public static Words UnmarkObject => DebuggingWords.UnmarkObject;
+    /// <summary>Mark Object's title on a row: Unmark Object naming its mark where its object is marked.</summary>
+    public static Words MarkTitle(VariableNode? node) => node?.Mark is { } mark ? ActionTitles.UnmarkObject(mark) : ActionTitles.MarkObject;
+
+    /// <summary>Why Mark Object does nothing on the chosen row: none is, or its value is no object to mark; null on a marked row.</summary>
+    public Words? WhyNotMark() => SelectedItem is not VariableNode node ? Refusals.NoValueChosen
+        : node.Mark is not null ? null : MarksWhyNot() ?? node.NoExpression ?? (node.HasChildren ? null : Refusals.NoObjectToMark);
+
+    /// <summary>Mark Object on the chosen row, or Unmark Object on a marked one, where it is heard.</summary>
+    public void MarkChosen()
+    {
+        if (SelectedItem is VariableNode node && WhyNotMark() is null)
+        {
+            MarkRequested?.Invoke(this, node);
+        }
+    }
 
     /// <summary>What a row that needs another thread to run offers, as its link and its menu's item.</summary>
     public static Words RunWithThreads => DebuggingWords.RunWithThreads;
@@ -207,7 +223,7 @@ public sealed class VariablesList : TreeList
         ]);
         if (PinRequested is not null)
         {
-            items.Add(ListMenus.Item(DebugController.PinToLineTitle, () => PinRequested?.Invoke(this, node), node.NoExpression));
+            items.Add(ListMenus.Item(Pinned(node) ? ActionTitles.UnpinFromLine : ActionTitles.PinToLine, () => PinRequested?.Invoke(this, node), node.NoExpression));
         }
         if (MemoryRequested is not null && node is { Captured: false, MemoryReference: { } address } && CanReadMemory())
         {
@@ -215,9 +231,7 @@ public sealed class VariablesList : TreeList
         }
         if (MarkRequested is not null)
         {
-            items.Add(node.Mark is { } mark
-                ? ListMenus.Item(DebuggingWords.UnmarkObjectNamed(mark), () => MarkRequested?.Invoke(this, node))
-                : ListMenus.Item(MarkObject, () => MarkRequested?.Invoke(this, node), MarksWhyNot() ?? node.NoExpression ?? (node.HasChildren ? null : Refusals.NoObjectToMark)));
+            items.Add(ListMenus.Keyed(MarkTitle(node), AppActions.KeysIn(AppActions.MarkObject), MarkChosen, WhyNotMark()));
         }
         if (node.NeedsThreads)
         {
