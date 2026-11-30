@@ -219,6 +219,19 @@ internal static class Rules
             + "as written in every language (Godot's parser's errors, ported). Turned on in .editorconfig as PSG0012 is.",
         customTags: [WellKnownDiagnosticTags.CompilationEnd]);
 
+    public static readonly DiagnosticDescriptor LinkChain = new(
+        "PSG0018",
+        "A link's chain is followed past FileLinks",
+        "{0} follows a link's whole chain in one call, which on Windows goes round forever where a target is rooted on no drive (\\run): follow it through FileLinks.End, one link at a time",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The runtime's ResolveLinkTarget asked for a link's final target follows, on Windows, a link whose target "
+            + "is rooted on no drive (an extracted Linux root's var\\run to \\run) back to the link itself with no limit, and "
+            + "never returns. FileLinks.End follows a chain one link at a time, each target from its link's folder as the disk "
+            + "names it and one rooted on no drive from that folder's volume, and takes a chain past its limit for links that go "
+            + "round. One link read alone (LinkTarget, or ResolveLinkTarget with returnFinalTarget the constant false) passes.");
+
     public static readonly DiagnosticDescriptor KeysUnread = new(
         "PSG9001",
         "A resource keys file is not read",

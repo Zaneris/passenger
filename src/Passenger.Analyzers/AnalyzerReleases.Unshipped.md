@@ -22,6 +22,7 @@ PSG0014 | Passenger | Disabled | AgentsWords
 PSG0015 | Passenger | Warning | WordsGivenAsObjects
 PSG0016 | Passenger | Disabled | UnwordedFailures
 PSG0017 | Passenger | Disabled | WordsThroughStrings
+PSG0018 | Passenger | Warning | LinkChains
 PSG9001 | Passenger | Error | ResourceKeys
 PSG9002 | Passenger | Error | StyleClassNames
 PSG9003 | Passenger | Error | WordsResources

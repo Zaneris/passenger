@@ -103,7 +103,7 @@ public static class Processes
             {
                 return false;
             }
-            string path = Path.IsPathRooted(assembly) ? assembly : Path.Combine(new DirectoryInfo($"/proc/{process.Id}/cwd").ResolveLinkTarget(true)?.FullName ?? "/", assembly);
+            string path = Path.IsPathRooted(assembly) ? assembly : Path.Combine(new DirectoryInfo($"/proc/{process.Id}/cwd").LinkTarget ?? "/", assembly);
             return AssemblyFacts.Read(path) is { Optimized: true };
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)

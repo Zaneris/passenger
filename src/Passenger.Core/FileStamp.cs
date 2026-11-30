@@ -6,21 +6,26 @@ namespace Passenger.Core;
 /// as it was made whatever that file comes to hold.</summary>
 public readonly record struct FileStamp(long Length, DateTime Written)
 {
-    /// <summary>The stamp of the file a path names, through its links; null where it is not there, or its links lead to
-    /// nothing a read could open.</summary>
+    /// <summary>The stamp of the file a path names, through its links (<see cref="FileLinks.End(FileSystemInfo)"/>); null
+    /// where it is not there, or its links lead to nothing a read could open.</summary>
     public static FileStamp? Of(string path)
     {
         FileInfo file = new(path);
         try
         {
-            if (FileLinks.Is(file) && file.ResolveLinkTarget(returnFinalTarget: true) is FileInfo target)
+            if (FileLinks.Is(file))
             {
-                file = target;
+                // Links that go round: nothing a read could open.
+                if (FileLinks.End(file) is not { } end)
+                {
+                    return null;
+                }
+                file = new FileInfo(end);
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            // Links that go round, or through a folder that cannot be read: nothing a read could open.
+            // A folder that cannot be read: nothing a read could open.
             return null;
         }
         return file.Exists ? new FileStamp(file.Length, file.LastWriteTimeUtc) : null;

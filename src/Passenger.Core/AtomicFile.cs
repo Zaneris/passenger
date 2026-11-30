@@ -32,10 +32,10 @@ public static partial class AtomicFile
     }
 
     /// <summary>The file a write to a path goes to: where the path is a symbolic link (a settings or startup file kept in a
-    /// dotfiles folder), the file at the end of its links, so the link stays one and that file takes the bytes, where a write
-    /// to the link itself would put a file of its own in its place; the path itself where it is no link or not there.</summary>
-    public static string Target(string path) =>
-        new FileInfo(path).LinkTarget is not null ? File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path : path;
+    /// dotfiles folder), the file at the end of its links (<see cref="FileLinks.End(FileSystemInfo)"/>), so the link stays
+    /// one and that file takes the bytes, where a write to the link itself would put a file of its own in its place; the
+    /// path itself where it is no link or not there. An <see cref="IOException"/> where its links go round.</summary>
+    public static string Target(string path) => FileLinks.End(path) ?? throw FileLinks.Unending(path);
 
     /// <summary>Writes a file whole, the folder it goes in already there. <paramref name="mode"/> is its mode on macOS and
     /// Linux from its making (none: the system's default for a new file); Windows has none.</summary>

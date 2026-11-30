@@ -69,8 +69,7 @@ internal sealed class DotnetMerge(string version, Action<Words> stage, TimeSpan?
     }
 
     /// <summary>Whether a folder stands at a path, through a link too: Windows calls a link to nothing a folder.</summary>
-    private static bool IsFolder(string path) =>
-        Directory.Exists(path) && new DirectoryInfo(path).ResolveLinkTarget(returnFinalTarget: true) is not { Exists: false };
+    private static bool IsFolder(string path) => Directory.Exists(path) && FileLinks.End(path) is { } end && Directory.Exists(end);
 
     /// <summary>A folder put where it goes whole (<see cref="Land"/>), one from another volume carried beside it first and then
     /// put there as a folder of that volume is; on Windows, where a rename is refused while a file under the folder is open,
