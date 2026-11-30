@@ -274,7 +274,7 @@
       </trans-unit>
       <trans-unit id="Discard">
         <source>Discard</source>
-        <target state="new">Discard</target>
+        <target state="translated" state-qualifier="leveraged-mt">त्यागें</target>
         <note>The answer that drops a table's changes, or rolls a console's transaction back, as it closes.</note>
       </trans-unit>
       <trans-unit id="CloseConsole">
@@ -752,7 +752,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ConnectionName">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">नाम</target>
         <note>The label of a connection's name, renaming it.</note>
       </trans-unit>
       <trans-unit id="RemoveConnectionTitle">
@@ -772,7 +772,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
-        <target state="new">Remove</target>
+        <target state="translated" state-qualifier="leveraged-mt">निकालें</target>
         <note>The answer that removes a connection.</note>
       </trans-unit>
       <trans-unit id="ReadingDefinition">
@@ -1385,7 +1385,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="UserLabel">
         <source>User</source>
-        <target state="new">User</target>
+        <target state="translated" state-qualifier="leveraged-mt">यूज़र</target>
         <note>The connection dialog's label: the user signing in.</note>
       </trans-unit>
       <trans-unit id="ProfileOrAccessKeyLabel">
@@ -1395,12 +1395,12 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="PasswordLabel">
         <source>Password</source>
-        <target state="new">Password</target>
+        <target state="translated" state-qualifier="leveraged-mt">पासवर्ड</target>
         <note>The connection dialog's label: the user's password.</note>
       </trans-unit>
       <trans-unit id="KeyLabel">
         <source>Key</source>
-        <target state="new">Key</target>
+        <target state="translated" state-qualifier="leveraged-mt">कुंजी</target>
         <note>The connection dialog's label: Cosmos DB's account key.</note>
       </trans-unit>
       <trans-unit id="SecretKeyLabel">

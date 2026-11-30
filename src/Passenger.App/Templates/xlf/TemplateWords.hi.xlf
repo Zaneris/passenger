@@ -104,7 +104,7 @@
       </trans-unit>
       <trans-unit id="NameLabel">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">नाम</target>
         <note>New Item's label of the item's name.</note>
       </trans-unit>
       <trans-unit id="NamespaceLabel">
@@ -244,7 +244,7 @@
       </trans-unit>
       <trans-unit id="CreatingRepository">
         <source>Creating the Git repository…</source>
-        <target state="new">Creating the Git repository…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git रिपॉज़िटरी बनाई जा रही है…</target>
         <note>Create's stage.</note>
       </trans-unit>
       <trans-unit id="Installing">
@@ -429,7 +429,7 @@
       </trans-unit>
       <trans-unit id="SetupNone">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं</target>
         <note>A set-up: the project run as it is.</note>
       </trans-unit>
       <trans-unit id="SetupDockerfile">
