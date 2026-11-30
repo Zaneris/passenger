@@ -64,7 +64,7 @@ public partial class ManagedDebugger
 
     /// <summary>A method a recording records: its label, whether it returns a value, and its frame at its start (none for a
     /// generic one, whose frames name each instantiation).</summary>
-    private sealed record RecordedMethod(string Label, bool ReturnsValue, StackFrameInfo? Place);
+    private sealed record RecordedMethod(Core.Words Label, bool ReturnsValue, StackFrameInfo? Place);
 
     /// <summary>A recorded call not yet returned: its moment, where its frame and its caller's lie on the stack, the return
     /// address it goes back to, its method's frame where it began and its label, the frame it was called from, the
@@ -72,7 +72,7 @@ public partial class ManagedDebugger
     /// at its own closing brace, as for a call code that is not the user's made, and for a runtime-async method's, which
     /// may go on in another frame, what its arguments held (<see cref="ArgumentsKey"/>).</summary>
     private sealed record OpenCall(int Moment, StackRange Frame, StackRange? CallerFrame, (ulong Code, uint Offset)? Return, StackFrameInfo Place, ModuleInfo Module,
-        int Token, string Label, IReadOnlyList<StackFrameInfo> Callers, int? Parent, int Flow, bool AtItsEnd = false, bool Resumable = false, string? Arguments = null);
+        int Token, Core.Words Label, IReadOnlyList<StackFrameInfo> Callers, int? Parent, int Flow, bool AtItsEnd = false, bool Resumable = false, string? Arguments = null);
 
     /// <summary>A moment kept: what the timeline lists, the frame it was called from and the recorded call that is, the call it
     /// returns from, its values by references of its own, its top frame's rows, how long reading it held the program, the
@@ -222,7 +222,7 @@ public partial class ManagedDebugger
         int index = _momentsRecorded + 1;
         string args = string.Join(", ", top.Where(row => row.Name != "this").Select(row => Cut(row.Value)));
         // The method's name and the program's values, as written.
-        string said = method.Label.EndsWith("()", StringComparison.Ordinal) ? $"{method.Label[..^2]}({args})" : method.Label;
+        Core.Words said = method.Label.IsVerbatim && method.Label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{method.Label.Key[..^2]}({args})") : method.Label;
         Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, thread.Id, DateTimeOffset.Now, place, DepthUnder(parent, open.Count), said), ThreadNameOf(thread), callers, parent,
             capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, 0), capture.Said, flow));
         open.Add(new OpenCall(index, range, callerRange, atItsEnd || site?.Breakpoint is null ? null : site.Key, place, module, token, method.Label, callers, parent, flow, atItsEnd,
@@ -302,7 +302,7 @@ public partial class ManagedDebugger
     {
         KeptMoment? called = Find(call.Moment);
         (Capture capture, IReadOnlyList<VariableInfo> returned, IReadOnlyList<VariableInfo> top, int topReference) =
-            await ReturnedRowsAsync(thread, called, value, ReturnedRow(call.Label));
+            await ReturnedRowsAsync(thread, called, value, ReturnedRow(call.Label.English));
         Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(call.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(call.Label);
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, called?.Moment.Depth ?? depth, said), ThreadNameOf(thread), call.Callers,
             call.Parent, capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, called?.Values.Count ?? 0), capture.Said, call.Flow));
@@ -479,12 +479,12 @@ public partial class ManagedDebugger
 
     /// <summary>A method's label as a moment says it: a constructor by its type, a property's accessor by the property,
     /// a top-level program's entry point as Main.</summary>
-    private static string LabelOf(ModuleMetadataReader.CalledMethod? method) => method?.Name switch
+    private static Core.Words LabelOf(ModuleMetadataReader.CalledMethod? method) => method?.Name switch
     {
-        null => "a method",
-        ".ctor" or ".cctor" => $"new {method.DeclaringType}()",
-        "<Main>$" => "Main()",
-        _ => MethodLabel(method.Name),
+        null => DebuggerWords.AMethod,
+        ".ctor" or ".cctor" => Core.Words.Verbatim($"new {method.DeclaringType}()"),
+        "<Main>$" => Core.Words.Verbatim("Main()"),
+        _ => Core.Words.Verbatim(MethodLabel(method.Name)),
     };
 
     private static string Cut(string value) => value.Length <= SaidValueLength ? value : $"{value[..(SaidValueLength - 1)]}…";

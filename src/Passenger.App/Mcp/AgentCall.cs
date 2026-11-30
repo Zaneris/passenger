@@ -53,7 +53,7 @@ public sealed class AgentCall : IAsyncDisposable
     private ActionWork? followed;
     private EventHandler<WorkChange>? following;
 
-    private AgentCall(McpSession? agent, AgentConnection? connection, ProgressToken? token, string tool, string title, string agentName, string where, bool traced)
+    private AgentCall(McpSession? agent, AgentConnection? connection, ProgressToken? token, string tool, string title, Words agentName, string where, bool traced)
     {
         this.agent = agent;
         Connection = connection;
@@ -82,7 +82,7 @@ public sealed class AgentCall : IAsyncDisposable
     public string Tool { get; }
 
     /// <summary>The agent calling, as its client names itself.</summary>
-    public string Agent { get; }
+    public Words Agent { get; }
 
     /// <summary>The connection of the agent calling, by which what the call starts is known as that agent's; null in the relay.</summary>
     public AgentConnection? Connection { get; }
@@ -93,11 +93,11 @@ public sealed class AgentCall : IAsyncDisposable
 
     /// <summary>A call begun, which this flow serves from here on: told to its agent over <paramref name="agent"/> when
     /// <paramref name="token"/> is given, logged as <paramref name="where"/>'s when <paramref name="traced"/>.</summary>
-    public static AgentCall Begin(McpSession? agent, AgentConnection? connection, ProgressToken? token, string tool, string title, string agentName, string where, bool traced)
+    public static AgentCall Begin(McpSession? agent, AgentConnection? connection, ProgressToken? token, string tool, string title, Words agentName, string where, bool traced)
     {
         AgentCall call = new(agent, connection, token, tool, title, agentName, where, traced);
         Serving.Value = call;
-        call.Log($"began, from {agentName}{(token is null ? string.Empty : ", told progress")}");
+        call.Log($"began, from {agentName.English}{(token is null ? string.Empty : ", told progress")}");
         return call;
     }
 

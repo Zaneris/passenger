@@ -112,7 +112,7 @@ public static partial class Refusals
 
     /// <summary>A C# code tool's answer, empty, while projects the language server met an error loading may hold what it
     /// looked for.</summary>
-    public static Words NoneWhileUnloaded(string none, IReadOnlyList<(string Project, string Error)> failed) =>
+    public static Words NoneWhileUnloaded(Words none, IReadOnlyList<(string Project, string Error)> failed) =>
         NoneWhileProjectsUnloaded(none, Plural.Listed(Words.Names(failed.Select(f => f.Project))), string.Join("; ", failed.Select(f => $"{f.Project}: {f.Error}")));
 
     /// <summary>A C# code tool asked while the language server is still loading the folder's projects after the wait.</summary>
@@ -125,7 +125,7 @@ public static partial class Refusals
 
     /// <summary>A C# code tool asked while what a restore brought, or a load again, is still to reach the language server
     /// after the wait: <paramref name="coming"/> says what, as the agent was told it waited for.</summary>
-    public static Words StillComing(TimeSpan waited, string coming) => StillComingAfter(Durations.Words(waited), coming);
+    public static Words StillComing(TimeSpan waited, Words coming) => StillComingAfter(Durations.Words(waited), coming);
 
     /// <summary>An x64 Passenger the system translates found only a .NET SDK of the system's own processor, whose MSBuild it
     /// cannot load (<see cref="MissingSdk.ForOtherProcessor"/>).</summary>

@@ -132,4 +132,16 @@
     <value>An agent is using this window through Passenger's MCP server</value>
     <comment>The tip of the status bar's agent words while agents are connected.</comment>
   </data>
+  <data name="AnAgent" xml:space="preserve">
+    <value>An agent</value>
+    <comment>An agent connected through Passenger's MCP server whose client gives no name, named in a question to the person and in what the window says of it.</comment>
+  </data>
+  <data name="WindowOn" xml:space="preserve">
+    <value>the Passenger window on {folder}</value>
+    <comment>The Passenger window, named by the folder open in it, as a question an agent waits on says where the person is.</comment>
+  </data>
+  <data name="TheWindow" xml:space="preserve">
+    <value>the Passenger window</value>
+    <comment>The Passenger window with no folder open, as a question an agent waits on says where the person is.</comment>
+  </data>
 </root>

@@ -287,7 +287,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
 
     /// <summary>The agent as its client names itself (initialize's clientInfo: its title, else its name), once it has
     /// called a tool.</summary>
-    public string Agent { get; private set; } = "An agent";
+    public Words Agent { get; private set; } = McpWords.AnAgent;
 
     /// <summary>Let into the window, and so counted in its status bar until it goes.</summary>
     public bool Admitted { get; private set; }
@@ -296,8 +296,8 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
     internal void Named(Implementation? client) => Agent = NameOf(client);
 
     /// <summary>An agent's name as its client gives it (initialize's clientInfo: its title, else its name).</summary>
-    internal static string NameOf(Implementation? client) =>
-        client is not null && (client.Title is { Length: > 0 } title ? title : client.Name) is { Length: > 0 } name ? name : "An agent";
+    internal static Words NameOf(Implementation? client) =>
+        client is not null && (client.Title is { Length: > 0 } title ? title : client.Name) is { Length: > 0 } name ? Words.Verbatim(name) : McpWords.AnAgent;
 
     /// <summary>Lets the agent into a person's window before its call goes on, or says why not: at once while Enable
     /// MCP Server is on, the folder's Always holds or nobody is at the window; else the person is asked, once for every
@@ -322,7 +322,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         }
         Asked asked = asking;
         asked.Waiting++;
-        call.Waits($"Waiting for the person at {Where(window)} to let {Agent} in (at most {Limit(window)})");
+        call.Waits($"Waiting for the person at {Where(window).English} to let {Agent.English} in (at most {Limit(window)})");
         Admission said;
         try
         {
@@ -348,14 +348,14 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         }
         return said switch
         {
-            Admission.NotAllowed => $"The person at {Where(window)} did not let {Agent} work there. Ask them, or do without it; a later call asks them again.",
+            Admission.NotAllowed => $"The person at {Where(window).English} did not let {Agent.English} work there. Ask them, or do without it; a later call asks them again.",
             Admission.FolderChanged => Refusals.FolderChanged(asked.Folder).English,
-            _ => $"Nobody at {Where(window)} answered within {Limit(window)} whether {Agent} may work there. A later call asks again.",
+            _ => $"Nobody at {Where(window).English} answered within {Limit(window)} whether {Agent.English} may work there. A later call asks again.",
         };
     }
 
     /// <summary>The window as an answer names it.</summary>
-    internal static string Where(MainWindow window) => window.Folder is { } folder ? $"the Passenger window on {folder}" : "the Passenger window";
+    internal static Words Where(MainWindow window) => window.Folder is { } folder ? McpWords.WindowOn(folder) : McpWords.TheWindow;
 
     /// <summary>The window's limit on a question, as an answer says it.</summary>
     internal static string Limit(MainWindow window) => Durations.Said(window.AgentAnswerLimit);
@@ -408,9 +408,9 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         return said switch
         {
             Admission.Allowed or Admission.AllowedOnce => null,
-            Admission.NotAllowed => $"The person at {Where(window)} did not allow {named}. Ask them, or do without it; a later call asks them again.",
+            Admission.NotAllowed => $"The person at {Where(window).English} did not allow {named}. Ask them, or do without it; a later call asks them again.",
             Admission.FolderChanged => Refusals.FolderChanged(folder).English,
-            _ => $"Nobody at {Where(window)} answered within {Limit(window)} whether {Agent} may use {named}. A later call asks again.",
+            _ => $"Nobody at {Where(window).English} answered within {Limit(window)} whether {Agent.English} may use {named}. A later call asks again.",
         };
     }
 
@@ -426,16 +426,16 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         UiThread.Check();
         if (!Attached || window.AgentsUnattended)
         {
-            return (Attached ? $"Nobody is at {Where(window)} to ask: every tool goes on without a question." : NothingAsks, false);
+            return (Attached ? $"Nobody is at {Where(window).English} to ask: every tool goes on without a question." : NothingAsks, false);
         }
         string lasts = "until the agent disconnects or the window opens another folder";
         if (allowed.Contains(EveryTool))
         {
-            return ($"Every tool is allowed already: calls go on without asking the person at {Where(window)} {lasts}.", false);
+            return ($"Every tool is allowed already: calls go on without asking the person at {Where(window).English} {lasts}.", false);
         }
         if (everyToolDenied)
         {
-            return ($"The person at {Where(window)} denied every tool at once, so they are not asked again {lasts}; each tool still asks them at its call.", true);
+            return ($"The person at {Where(window).English} denied every tool at once, so they are not asked again {lasts}; each tool still asks them at its call.", true);
         }
         IEnumerable<string> asks = McpHost.Tools.Select(t => t.ProtocolTool).Where(ConnectedTool.Asks).Select(t => t.Name).Order(StringComparer.Ordinal);
         (Admission said, string? folder) = await AnswerAsync(window, EveryTool, "every tool", takenAway => window.AllowAgentEveryToolAsync(Agent, asks, takenAway), call, cancel);
@@ -447,15 +447,15 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
                 {
                     waiting.TakenAway.Cancel();
                 }
-                return ($"The person at {Where(window)} allowed every tool: calls go on without asking them {lasts}. Opening another folder in "
+                return ($"The person at {Where(window).English} allowed every tool: calls go on without asking them {lasts}. Opening another folder in "
                     + "their window still asks.", false);
             case Admission.NotAllowed:
                 everyToolDenied = true;
-                return ($"The person at {Where(window)} denied every tool at once: each tool still asks them at its call, and a later request is refused unasked {lasts}.", true);
+                return ($"The person at {Where(window).English} denied every tool at once: each tool still asks them at its call, and a later request is refused unasked {lasts}.", true);
             case Admission.FolderChanged:
                 return (Refusals.FolderChanged(folder).English, true);
             default:
-                return ($"Nobody at {Where(window)} answered within {Limit(window)} whether {Agent} may use every tool. A later request asks again.", true);
+                return ($"Nobody at {Where(window).English} answered within {Limit(window)} whether {Agent.English} may use every tool. A later request asks again.", true);
         }
     }
 
@@ -476,7 +476,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
                 asked = new(ask(takenAway.Token), takenAway, window.Folder);
                 allowing[key] = asked;
             }
-            call?.Waits($"Waiting for the person at {Where(window)} to allow {Agent} to use {named} (at most {Limit(window)})");
+            call?.Waits($"Waiting for the person at {Where(window).English} to allow {Agent.English} to use {named} (at most {Limit(window)})");
             Admission said;
             try
             {

@@ -304,7 +304,7 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>What an agent's question of a file, or with none of the whole solution, waits for while <see
     /// cref="ReloadingRestored"/> holds, in words; null when it waits for none of it.</summary>
-    public string? ReloadingWhat(string? path)
+    public Words? ReloadingWhat(string? path)
     {
         UiThread.Check();
         if (!ReloadingRestored(path))
@@ -313,21 +313,21 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         if (RestoredStillToLoad())
         {
-            return $"the C# language server to load {Path.GetFileNameWithoutExtension(restoredToLoad.First())} again with what its restore brought";
+            return AssistWords.ServerToLoadRestored(Path.GetFileNameWithoutExtension(restoredToLoad.First()));
         }
         if (reloadingRestored || restoredLoaded)
         {
-            return "the C# language server to load again the projects its restore brought packages to";
+            return AssistWords.ServerToLoadRestoredProjects;
         }
-        return unreadInputs.Count > 0 ? Reading(unreadInputs[0]) : "the C# language server's source generators to run again after its load";
+        return unreadInputs.Count > 0 ? Reading(unreadInputs[0]) : AssistWords.ServerGeneratorsToRun;
     }
 
     /// <summary>What a question waits for while the server holds a file its builds wrote otherwise than the disk, in words.</summary>
-    private static string Reading(string file) => $"the C# language server to read {Path.GetFileName(file)}, which a design-time build wrote again";
+    private static Words Reading(string file) => AssistWords.ServerToReadRewritten(Path.GetFileName(file));
 
     /// <summary>What the generators' wait last ran out still waiting for (<see cref="Reading"/>), and when, a timestamp of
     /// Stopwatch's: an agent's question waiting for it then is refused, as the server's answer would be of the text before.</summary>
-    public (string What, long At)? RanOutReading { get; private set; }
+    public (Words What, long At)? RanOutReading { get; private set; }
 
     /// <summary>How long after a load the generators are waited for, with no extension to say when they have run.</summary>
     private static readonly TimeSpan GeneratorsRerun = TimeSpan.FromSeconds(5);
@@ -555,12 +555,12 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// cref="AwaitsRestore"/> holds of a file's: one of the restore under way's (the folder's projects while it names none),
     /// else the first it has loaded whose assets file is not yet written; null for none. Only those it loaded, as it
     /// restores no other.</summary>
-    public string? RestoreAwaited()
+    public Words? RestoreAwaited()
     {
         UiThread.Check();
         if (restoringTheirs)
         {
-            return restoring.FirstOrDefault() is { } begun ? Path.GetFileNameWithoutExtension(begun) : "the folder's projects";
+            return restoring.FirstOrDefault() is { } begun ? Path.GetFileNameWithoutExtension(begun) : AssistWords.FolderProjects;
         }
         if (restoreFailed || workspace is not { } opened || session is not { } running || reported.Server != running.Server)
         {

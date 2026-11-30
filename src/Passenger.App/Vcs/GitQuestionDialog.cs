@@ -18,7 +18,7 @@ public sealed class GitQuestionDialog : IdeWindow
     private readonly TextBox? secret;
 
     /// <param name="agent">The agent whose call git asks for, or null for the person's own action.</param>
-    public GitQuestionDialog(GitQuestion question, string? agent)
+    public GitQuestionDialog(GitQuestion question, Words? agent)
     {
         FormRows.Scope(this);
         this.question = question;
@@ -58,7 +58,7 @@ public sealed class GitQuestionDialog : IdeWindow
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
             TextWrapping = TextWrapping.Wrap,
-            Text = (agent is null ? string.Empty : VcsWords.AskedForAgent(Words.Verbatim(agent)).Shown)
+            Text = (agent is null ? string.Empty : VcsWords.AskedForAgent(agent).Shown)
                 + (yesNo ? VcsWords.KnownHostsKept : question.Signs ? VcsWords.GivenToSign(Words.Verbatim(question.SignsWith)) : VcsWords.GivenToGit).Shown,
         };
         paragraphs.Add(kept);

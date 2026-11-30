@@ -77,7 +77,7 @@ public partial class ManagedDebugger
         List<(OpenCall Call, List<OpenCall> From)> same = [.. candidates.Where(each => each.Call.Arguments == key)];
         if ((same.Count == 1 ? same[0] : same.Count == 0 && candidates.Count == 1 ? candidates[0] : default) is not { Call: not null } chosen)
         {
-            _logger?.Invoke($"Recording: {candidates.Count} calls of {candidates[0].Call.Label} could be the one going on on thread {threadId}, so none is taken for it");
+            _logger?.Invoke($"Recording: {candidates.Count} calls of {candidates[0].Call.Label.English} could be the one going on on thread {threadId}, so none is taken for it");
             return null;
         }
         (OpenCall taken, List<OpenCall> from) = chosen;
@@ -85,7 +85,7 @@ public partial class ManagedDebugger
         StackRange? callerRange = frame.TryGetCaller(out ICorDebugFrame? up) is Cor.S_OK && up is not null ? RangeOf(up) : null;
         OpenCall resumed = taken with { Frame = range, CallerFrame = callerRange };
         open.Add(resumed);
-        _logger?.Invoke($"Recording: {taken.Label} of moment {taken.Moment} goes on on thread {threadId}{(taken.Arguments == key ? "" : ", its arguments since changed")}");
+        _logger?.Invoke($"Recording: {taken.Label.English} of moment {taken.Moment} goes on on thread {threadId}{(taken.Arguments == key ? "" : ", its arguments since changed")}");
         return resumed;
     }
 

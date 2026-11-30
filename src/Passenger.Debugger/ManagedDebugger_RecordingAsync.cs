@@ -35,7 +35,7 @@ public partial class ManagedDebugger
     /// a struct, which moves into a box at its first await), the frame it was called from and the recorded call that is,
     /// its run, its label, and how many recorded calls it began in.</summary>
     private sealed record PendingAsync(int Moment, ModuleInfo Module, int MoveNext, ICorDebugHandleValue? Machine, IReadOnlyList<StackFrameInfo> Callers, int? Parent, int Flow,
-        string Label, int Depth);
+        Core.Words Label, int Depth);
 
     private readonly List<PendingAsync> _openAsync = [];
 
@@ -188,7 +188,7 @@ public partial class ManagedDebugger
         ModuleInfo module = point.Module;
         StackFrameInfo place = DescribeFrame(0, frame);
         IReadOnlyList<StackFrameInfo> callers = CallersTo(caller is null ? null : DescribeFrame(0, caller), callerRange, parentFrame);
-        string label = LabelOf(module.MetadataReader.DescribeCall(point.Method.Kickoff));
+        Core.Words label = LabelOf(module.MetadataReader.DescribeCall(point.Method.Kickoff));
 
         Capture capture = NewRecordingCapture(null);
         List<VariableInfo> rows = [];
@@ -205,7 +205,7 @@ public partial class ManagedDebugger
         int index = _momentsRecorded + 1;
         string args = string.Join(", ", point.Method.Parameters.Select(name => top.FirstOrDefault(row => row.Name == name)?.Value ?? "?").Select(Cut));
         // The method's name and the program's values, as written.
-        string said = label.EndsWith("()", StringComparison.Ordinal) ? $"{label[..^2]}({args})" : label;
+        Core.Words said = label.IsVerbatim && label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{label.Key[..^2]}({args})") : label;
         int depth = DepthUnder(parent, open.Count);
         Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, thread.Id, DateTimeOffset.Now, place, depth, said), ThreadNameOf(thread), callers, parent,
             capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, 0), capture.Said, flow));
@@ -233,9 +233,9 @@ public partial class ManagedDebugger
             _openAsync.Remove(call);
             call.Machine?.TryDispose();
         }
-        string label = call?.Label ?? LabelOf(point.Module.MetadataReader.DescribeCall(point.Method.Kickoff));
+        Core.Words label = call?.Label ?? LabelOf(point.Module.MetadataReader.DescribeCall(point.Method.Kickoff));
         ICorDebugValue? value = point.Method.Result is int slot ? TryLocalOf(frame, slot) : null;
-        await KeepAsyncMomentAsync(thread, call, value, ReturnedRow(label), read => read is null ? DebuggerWords.MomentReturned(label) : DebuggerWords.MomentReturnedValue(label, read), DescribeFrame(0, frame), came);
+        await KeepAsyncMomentAsync(thread, call, value, ReturnedRow(label.English), read => read is null ? DebuggerWords.MomentReturned(label) : DebuggerWords.MomentReturnedValue(label, read), DescribeFrame(0, frame), came);
     }
 
     /// <summary>An async iterator's yield, on whatever thread its run goes on: the item read from its state machine's current
@@ -244,7 +244,7 @@ public partial class ManagedDebugger
     {
         if (TopFrame(thread) is ICorDebugILFrame frame && AsyncCallRunIn(frame) is { } call)
         {
-            await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), $"{call.Label} yielded",
+            await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), $"{call.Label.English} yielded",
                 read => read is null ? DebuggerWords.MomentYielded(call.Label) : DebuggerWords.MomentYieldedValue(call.Label, read), YieldPlace(frame, point), came);
         }
     }
