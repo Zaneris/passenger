@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../Dotnet.resx">
+    <body>
+      <trans-unit id="NotFound">
+        <source>No .NET command line found: install the .NET SDK, or set DOTNET_ROOT to where it is.</source>
+        <target state="new">No .NET command line found: install the .NET SDK, or set DOTNET_ROOT to where it is.</target>
+        <note>Why nothing that runs dotnet can start: no .NET installation was found on this machine.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

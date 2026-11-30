@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../DesignerCode.resx">
+    <body>
+      <trans-unit id="StatementTakenOut">
+        <source>a statement taken out of InitializeComponent is not undone in the running form</source>
+        <target state="new">a statement taken out of InitializeComponent is not undone in the running form</target>
+        <note>Why a form's designer code edit cannot fully reach the running app: a statement was removed; a clause after the file's and app's names.</note>
+      </trans-unit>
+      <trans-unit id="StatementsMoved">
+        <source>statements moved in InitializeComponent (a control's place among its siblings) keep their first order in the running form</source>
+        <target state="new">statements moved in InitializeComponent (a control's place among its siblings) keep their first order in the running form</target>
+        <note>Why a form's designer code edit cannot fully reach the running app: statements were reordered; a clause after the file's and app's names.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

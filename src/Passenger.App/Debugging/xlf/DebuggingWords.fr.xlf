@@ -1,0 +1,1883 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../DebuggingWords.resx">
+    <body>
+      <trans-unit id="HotReloadOf">
+        <source>{program}: {said}</source>
+        <target state="new">{program}: {said}</target>
+        <note>What Hot Reload came to for one program of several applied at once (a run's services, the Debug window's programs), after its name.</note>
+      </trans-unit>
+      <trans-unit id="RunsServices">
+        <source>the run's services</source>
+        <target state="new">the run's services</target>
+        <note>Names a container or Aspire run's services together, as what Hot Reload applied to (HotReloadOf's program).</note>
+      </trans-unit>
+      <trans-unit id="HotReloadSaid">
+        <source>Hot Reload: {said}</source>
+        <target state="new">Hot Reload: {said}</target>
+        <note>What Hot Reload came to, as a program's console and the status bar say it.</note>
+      </trans-unit>
+      <trans-unit id="RestartedToApply">
+        <source>Restarted in {took} to apply changes: {said}</source>
+        <target state="new">Restarted in {took} to apply changes: {said}</target>
+        <note>A program restarted to apply edits Hot Reload could not apply as it ran: how long the restart took, and what Hot Reload said of the edits.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingStopped">
+        <source>Debugging {name} was stopped as it started</source>
+        <target state="new">Debugging {name} was stopped as it started</target>
+        <note>Debug of a program that Stop ended as it started.</note>
+      </trans-unit>
+      <trans-unit id="AttachingStopped">
+        <source>Attaching to {name} was stopped</source>
+        <target state="new">Attaching to {name} was stopped</target>
+        <note>Attach to a program that Stop ended before the debugger had it.</note>
+      </trans-unit>
+      <trans-unit id="CannotLetGo">
+        <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
+        <target state="new">{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</target>
+        <note>Detach, or a tab's close, of a program Hot Reload changed, whose runtime would hold it for good once let go.</note>
+      </trans-unit>
+      <trans-unit id="FolderClosed">
+        <source>Could not debug {name}: its folder was closed</source>
+        <target state="new">Could not debug {name}: its folder was closed</target>
+        <note>A debugger's start that came after its folder was closed.</note>
+      </trans-unit>
+      <trans-unit id="EndedDuringLaunch">
+        <source>The workspace ended during launch</source>
+        <target state="new">The workspace ended during launch</target>
+        <note>A debugger's start whose folder ended as it started.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeLaunch">
+        <source>Debugging {name} ended before launch completed</source>
+        <target state="new">Debugging {name} ended before launch completed</target>
+        <note>A debugger's start whose session or tab ended before its launch completed.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAsAttached">
+        <source>Debugging {name} was stopped as the debugger attached, and it runs on</source>
+        <target state="new">Debugging {name} was stopped as the debugger attached, and it runs on</target>
+        <note>An attach that Stop ended as the debugger attached, the program running on.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotDebug">
+        <source>Could not debug {name}: {why}</source>
+        <target state="new">Could not debug {name}: {why}</target>
+        <note>A debugger's start that failed, and why (the debug adapter's reason, or the system's).</note>
+      </trans-unit>
+      <trans-unit id="StarterUnstarted">
+        <source>{starter} could not start</source>
+        <target state="new">{starter} could not start</target>
+        <note>Debug of a program another starts (func, Windows) where that starter could not start.</note>
+      </trans-unit>
+      <trans-unit id="StarterEnded">
+        <source>{starter} ended before it started {name}</source>
+        <target state="new">{starter} ended before it started {name}</target>
+        <note>Debug of a program another starts (func, Windows) where that starter ended before starting it.</note>
+      </trans-unit>
+      <trans-unit id="StarterEnds">
+        <source>{why}; {starter} and all it started end, as {name} would wait for the debugger</source>
+        <target state="new">{why}; {starter} and all it started end, as {name} would wait for the debugger</target>
+        <note>Debug of a program another starts that failed ({why}): the starter is ended, as what it started would wait for good.</note>
+      </trans-unit>
+      <trans-unit id="NotRestartedToApply">
+        <source>Could not restart to apply changes: {why}</source>
+        <target state="new">Could not restart to apply changes: {why}</target>
+        <note>Hot Reload's restart of a debugged program, to apply edits it could not apply as it ran, that could not start it again, and why.</note>
+      </trans-unit>
+      <trans-unit id="AttachedTo">
+        <source>Attached to {program}</source>
+        <target state="new">Attached to {program}</target>
+        <note>What Attach to Process came to once the debugger has the program, as an agent's ide_action answers.</note>
+      </trans-unit>
+      <trans-unit id="NotRunWithHotReload">
+        <source>{program} is not run with Hot Reload</source>
+        <target state="new">{program} is not run with Hot Reload</target>
+        <note>Debug of a program through its Hot Reload session where it runs with none.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadFolderClosed">
+        <source>Could not attach to {name} for Hot Reload: its folder was closed</source>
+        <target state="new">Could not attach to {name} for Hot Reload: its folder was closed</target>
+        <note>Hot Reload's quiet attach to a program that came after its folder was closed.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadUnattached">
+        <source>Could not attach to {name} for Hot Reload: {why}</source>
+        <target state="new">Could not attach to {name} for Hot Reload: {why}</target>
+        <note>Hot Reload's quiet attach to a program that failed, and why (the debug adapter's reason, or the system's).</note>
+      </trans-unit>
+      <trans-unit id="DebuggerStartedIt">
+        <source>The debugger started this program: Stop ends it, and Detach lets go only of a program attached to</source>
+        <target state="new">The debugger started this program: Stop ends it, and Detach lets go only of a program attached to</target>
+        <note>Detach of a program the debugger started, which Detach never lets go.</note>
+      </trans-unit>
+      <trans-unit id="StarterStartedIt">
+        <source>Passenger started this program through the one that starts it, which ends with it: Stop ends both, and Detach lets go only of a program attached to as it ran</source>
+        <target state="new">Passenger started this program through the one that starts it, which ends with it: Stop ends both, and Detach lets go only of a program attached to as it ran</target>
+        <note>Detach of a program Passenger started through another (func, Windows), which ends with it.</note>
+      </trans-unit>
+      <trans-unit id="SavingGameScripts">
+        <source>Saving the game's scripts…</source>
+        <target state="new">Saving the game's scripts…</target>
+        <note>Apply Hot Reload Changes' stage while it saves a Godot game's GDScript files, which Godot reloads as they are saved.</note>
+      </trans-unit>
+      <trans-unit id="ApplyingHotReload">
+        <source>Applying Hot Reload changes…</source>
+        <target state="new">Applying Hot Reload changes…</target>
+        <note>Apply Hot Reload Changes' stage while dotnet watch applies the saved edits.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForNone">
+        <source>No other breakpoint</source>
+        <target state="new">No other breakpoint</target>
+        <note>A breakpoint's Wait for: it waits for no other breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointEnabled">
+        <source>Enabled</source>
+        <target state="new">Enabled</target>
+        <note>A breakpoint's properties: whether it is on.</note>
+      </trans-unit>
+      <trans-unit id="SuspendExecution">
+        <source>Suspend execution</source>
+        <target state="new">Suspend execution</target>
+        <note>A breakpoint's properties: whether a hit stops the program.</note>
+      </trans-unit>
+      <trans-unit id="RemoveOnceHit">
+        <source>Remove once hit</source>
+        <target state="new">Remove once hit</target>
+        <note>A breakpoint's properties: the breakpoint goes once it is hit.</note>
+      </trans-unit>
+      <trans-unit id="TakeSnapshot">
+        <source>Take a snapshot</source>
+        <target state="new">Take a snapshot</target>
+        <note>A breakpoint's properties: each hit reads the stack and locals in place of stopping.</note>
+      </trans-unit>
+      <trans-unit id="CapturesPlaceholder">
+        <source>Read at each snapshot: order.Total; items.Count</source>
+        <target state="new">Read at each snapshot: order.Total; items.Count</target>
+        <note>A snapshot point's Also read field, empty: the expressions it reads, apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="CSharpCondition">
+        <source>A C# condition: count &gt; 2</source>
+        <target state="new">A C# condition: count &gt; 2</target>
+        <note>A breakpoint's Condition field, empty.</note>
+      </trans-unit>
+      <trans-unit id="PropertyCondition">
+        <source>A C# condition: newValue != oldValue</source>
+        <target state="new">A C# condition: newValue != oldValue</target>
+        <note>A property breakpoint's Condition field, empty: it reads the change it stops at.</note>
+      </trans-unit>
+      <trans-unit id="BindingCondition">
+        <source>A C# condition: {name}.Path == "Name"</source>
+        <target state="new">A C# condition: {name}.Path == "Name"</target>
+        <note>XAML Binding Errors' Condition field, empty: {name} names the failed binding.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptCondition">
+        <source>A GDScript condition: counter &gt; 2</source>
+        <target state="new">A GDScript condition: counter &gt; 2</target>
+        <note>A GDScript breakpoint's Condition field, empty.</note>
+      </trans-unit>
+      <trans-unit id="HitCountPlaceholder">
+        <source>Stop on hits: ==3, &gt;=2, %2</source>
+        <target state="new">Stop on hits: ==3, &gt;=2, %2</target>
+        <note>A breakpoint's Hit count field, empty.</note>
+      </trans-unit>
+      <trans-unit id="LogPlaceholder">
+        <source>Logged on each hit: count is '{count}'</source>
+        <target state="new">Logged on each hit: count is '{count}'</target>
+        <note>A breakpoint's Log message field, empty: the quoted {count} is written as is, a value the message reads.</note>
+      </trans-unit>
+      <trans-unit id="BindingLogPlaceholder">
+        <source>Logged on each hit: '{'{name}.Description,nq'}'</source>
+        <target state="new">Logged on each hit: '{'{name}.Description,nq'}'</target>
+        <note>XAML Binding Errors' Log message field, empty: {name} names the failed binding, the quoted braces around it written as is.</note>
+      </trans-unit>
+      <trans-unit id="UserCode">
+        <source>User code</source>
+        <target state="new">User code</target>
+        <note>An exception breakpoint's Suspend If: the exception thrown, or handled, in the program's own code.</note>
+      </trans-unit>
+      <trans-unit id="ExternalCode">
+        <source>External code</source>
+        <target state="new">External code</target>
+        <note>An exception breakpoint's Suspend If: the exception thrown, or handled, in a library's code.</note>
+      </trans-unit>
+      <trans-unit id="Unhandled">
+        <source>Unhandled</source>
+        <target state="new">Unhandled</target>
+        <note>An exception breakpoint's Suspend If: the exception is handled nowhere.</note>
+      </trans-unit>
+      <trans-unit id="Condition">
+        <source>Condition</source>
+        <target state="new">Condition</target>
+        <note>A breakpoint's properties: its condition's label.</note>
+      </trans-unit>
+      <trans-unit id="HitCount">
+        <source>Hit count</source>
+        <target state="new">Hit count</target>
+        <note>A breakpoint's properties: its hit count's label.</note>
+      </trans-unit>
+      <trans-unit id="LogMessage">
+        <source>Log message</source>
+        <target state="new">Log message</target>
+        <note>A breakpoint's properties: its log message's label.</note>
+      </trans-unit>
+      <trans-unit id="WaitFor">
+        <source>Wait for</source>
+        <target state="new">Wait for</target>
+        <note>A breakpoint's properties: the breakpoint it waits for.</note>
+      </trans-unit>
+      <trans-unit id="AlsoRead">
+        <source>Also read</source>
+        <target state="new">Also read</target>
+        <note>A snapshot point's properties: what it reads besides the stack and locals.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsAtMost">
+        <source>Snapshots at most</source>
+        <target state="new">Snapshots at most</target>
+        <note>A snapshot point's properties: how many snapshots it takes.</note>
+      </trans-unit>
+      <trans-unit id="WaitForTip">
+        <source>Its hits are passed over until this breakpoint is hit in the same run</source>
+        <target state="new">Its hits are passed over until this breakpoint is hit in the same run</target>
+        <note>Wait for's tip.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotTip">
+        <source>Each hit reads the stack and locals and lets the program go on, never stopping it</source>
+        <target state="new">Each hit reads the stack and locals and lets the program go on, never stopping it</target>
+        <note>Take a snapshot's tip.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimitTip">
+        <source>Its later hits in the session pass by, so a busy line holds the program a bounded while</source>
+        <target state="new">Its later hits in the session pass by, so a busy line holds the program a bounded while</target>
+        <note>Snapshots at most's tip.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionThrownIn">
+        <source>Exception thrown in</source>
+        <target state="new">Exception thrown in</target>
+        <note>An exception breakpoint's Suspend If: where the exception was thrown.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionHandler">
+        <source>Exception handler</source>
+        <target state="new">Exception handler</target>
+        <note>An exception breakpoint's Suspend If: where the exception is handled.</note>
+      </trans-unit>
+      <trans-unit id="SuspendIf">
+        <source>Suspend If</source>
+        <target state="new">Suspend If</target>
+        <note>An exception breakpoint's panel of where it stops.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimitProblem">
+        <source>A snapshot point takes from 1 to {most, number} snapshots</source>
+        <target state="new">A snapshot point takes from 1 to {most, number} snapshots</target>
+        <note>Under Snapshots at most, a number it cannot take.</note>
+      </trans-unit>
+      <trans-unit id="More">
+        <source>More</source>
+        <target state="new">More</target>
+        <note>The breakpoint popup's button to the Breakpoints window.</note>
+      </trans-unit>
+      <trans-unit id="Remove">
+        <source>Remove</source>
+        <target state="new">Remove</target>
+        <note>A button removing the breakpoint chosen.</note>
+      </trans-unit>
+      <trans-unit id="Done">
+        <source>Done</source>
+        <target state="new">Done</target>
+        <note>A button closing the breakpoint popup or the Breakpoints window.</note>
+      </trans-unit>
+      <trans-unit id="AddMethodBreakpoint">
+        <source>Method Breakpoint…</source>
+        <target state="new">Method Breakpoint…</target>
+        <note>The Breakpoints window's + menu: add a method breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="AddExceptionBreakpoints">
+        <source>CLR Exception Breakpoints…</source>
+        <target state="new">CLR Exception Breakpoints…</target>
+        <note>The Breakpoints window's + menu: add exception breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="SearchExceptionTypes">
+        <source>Search exception types</source>
+        <target state="new">Search exception types</target>
+        <note>Add CLR Exception Breakpoints' search field.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionTypePlaceholder">
+        <source>An exception type: InvalidOperationException</source>
+        <target state="new">An exception type: InvalidOperationException</target>
+        <note>Add CLR Exception Breakpoints' search field, empty.</note>
+      </trans-unit>
+      <trans-unit id="MethodPlaceholder">
+        <source>A method: Calculator.Add, or Calculator.Add(int, int)</source>
+        <target state="new">A method: Calculator.Add, or Calculator.Add(int, int)</target>
+        <note>Add Method Breakpoint's field, empty.</note>
+      </trans-unit>
+      <trans-unit id="AddBreakpoint">
+        <source>Add Breakpoint</source>
+        <target state="new">Add Breakpoint</target>
+        <note>The Breakpoints window's + button's tip.</note>
+      </trans-unit>
+      <trans-unit id="Import">
+        <source>Import…</source>
+        <target state="new">Import…</target>
+        <note>The Breakpoints window's button reading breakpoints from a file.</note>
+      </trans-unit>
+      <trans-unit id="Export">
+        <source>Export…</source>
+        <target state="new">Export…</target>
+        <note>The Breakpoints window's button writing breakpoints to a file.</note>
+      </trans-unit>
+      <trans-unit id="ImportTip">
+        <source>Adds the breakpoints a file of them holds</source>
+        <target state="new">Adds the breakpoints a file of them holds</target>
+        <note>Import…'s tip.</note>
+      </trans-unit>
+      <trans-unit id="ExportTip">
+        <source>Writes every line, method and exception breakpoint to a file</source>
+        <target state="new">Writes every line, method and exception breakpoint to a file</target>
+        <note>Export…'s tip.</note>
+      </trans-unit>
+      <trans-unit id="Disable">
+        <source>Disable</source>
+        <target state="new">Disable</target>
+        <note>A breakpoint's menu item turning it off.</note>
+      </trans-unit>
+      <trans-unit id="Enable">
+        <source>Enable</source>
+        <target state="new">Enable</target>
+        <note>A breakpoint's menu item turning it on.</note>
+      </trans-unit>
+      <trans-unit id="RemoveBreakpoint">
+        <source>Remove Breakpoint</source>
+        <target state="new">Remove Breakpoint</target>
+        <note>A breakpoint's menu item removing it.</note>
+      </trans-unit>
+      <trans-unit id="Add">
+        <source>Add</source>
+        <target state="new">Add</target>
+        <note>A button adding the method or exception type chosen as a breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="MethodNote">
+        <source>Stops as each method of that name begins (a constructor's is Type..ctor), in every module loaded; its parameters as C# writes them name one overload.</source>
+        <target state="new">Stops as each method of that name begins (a constructor's is Type..ctor), in every module loaded; its parameters as C# writes them name one overload.</target>
+        <note>Add Method Breakpoint's note under its field.</note>
+      </trans-unit>
+      <trans-unit id="AddMethodTitle">
+        <source>Add Method Breakpoint</source>
+        <target state="new">Add Method Breakpoint</target>
+        <note>The Breakpoints window's pane adding a method breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="AddExceptionsTitle">
+        <source>Add CLR Exception Breakpoints</source>
+        <target state="new">Add CLR Exception Breakpoints</target>
+        <note>The Breakpoints window's pane adding exception breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="Breakpoints">
+        <source>Breakpoints</source>
+        <target state="new">Breakpoints</target>
+        <note>The Breakpoints window's title.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadNeedsServer">
+        <source>Hot Reload needs the C# language server, which has not started</source>
+        <target state="new">Hot Reload needs the C# language server, which has not started</target>
+        <note>Why Hot Reload could not begin for a debugged program.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingSessionEnded">
+        <source>The debugging session ended</source>
+        <target state="new">The debugging session ended</target>
+        <note>Why Hot Reload could not begin: the program's session ended as it began.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadCouldNotStart">
+        <source>Hot Reload could not start: {why}</source>
+        <target state="new">Hot Reload could not start: {why}</target>
+        <note>The C# language server failed as Hot Reload began, and its words.</note>
+      </trans-unit>
+      <trans-unit id="ServerRestartedSinceLaunch">
+        <source>The C# language server restarted since the program was launched: restart to apply changes</source>
+        <target state="new">The C# language server restarted since the program was launched: restart to apply changes</target>
+        <note>Apply Changes refused: the server holding the program's Hot Reload session restarted.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerCouldNotSay">
+        <source>The debugger could not say what the program can take: {why}</source>
+        <target state="new">The debugger could not say what the program can take: {why}</target>
+        <note>Apply Changes failed asking the debugger which edits the program takes.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeDidNotSay">
+        <source>The program's runtime did not say which edits it can take</source>
+        <target state="new">The program's runtime did not say which edits it can take</target>
+        <note>Apply Changes failed: the runtime gave no Edit and Continue capabilities.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadFailedInServer">
+        <source>Hot Reload failed in the C# language server: {why}</source>
+        <target state="new">Hot Reload failed in the C# language server: {why}</target>
+        <note>Apply Changes failed in the server, and its words.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadFailed">
+        <source>Hot Reload failed: {why}</source>
+        <target state="new">Hot Reload failed: {why}</target>
+        <note>Apply Changes failed, the server's words why.</note>
+      </trans-unit>
+      <trans-unit id="RestartNeededToApply">
+        <source>Restart is needed to apply the changes: {edits}</source>
+        <target state="new">Restart is needed to apply the changes: {edits}</target>
+        <note>Apply Changes: the edits named ({edits}, each with its file and line) the runtime cannot take while the program runs.</note>
+      </trans-unit>
+      <trans-unit id="CompilationErrors">
+        <source>Unable to apply changes due to compilation errors: {errors}</source>
+        <target state="new">Unable to apply changes due to compilation errors: {errors}</target>
+        <note>Apply Changes: the code does not compile; the first errors with their files and lines.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerCouldNotApply">
+        <source>The debugger could not apply the changes: {why}</source>
+        <target state="new">The debugger could not apply the changes: {why}</target>
+        <note>Apply Changes failed in the debugger, and its words.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeRefusedUpdate">
+        <source>The runtime refused the update to {module}: restart to apply changes</source>
+        <target state="new">The runtime refused the update to {module}: restart to apply changes</target>
+        <note>Apply Changes: the runtime refused a module's update without saying why.</note>
+      </trans-unit>
+      <trans-unit id="CSharpApplied">
+        <source>C# changes applied in {ms} ms ({methods, plural, one {# method} other {# methods}} updated)</source>
+        <target state="new">C# changes applied in {ms} ms ({methods, plural, one {# method} other {# methods}} updated)</target>
+        <note>Apply Changes applied C# edits: how long it took in milliseconds, and how many methods changed.</note>
+      </trans-unit>
+      <trans-unit id="CSharpAppliedTo">
+        <source>C# changes applied in {ms} ms: {files} ({methods, plural, one {# method} other {# methods}} updated)</source>
+        <target state="new">C# changes applied in {ms} ms: {files} ({methods, plural, one {# method} other {# methods}} updated)</target>
+        <note>Apply Changes applied C# edits: how long it took in milliseconds, the files changed, and how many methods changed.</note>
+      </trans-unit>
+      <trans-unit id="NoChangesToApply">
+        <source>No managed code changes to apply.</source>
+        <target state="new">No managed code changes to apply.</target>
+        <note>Apply Changes found no edit to apply.</note>
+      </trans-unit>
+      <trans-unit id="NoChangesToApplyBecause">
+        <source>No managed code changes to apply: {said}{more, plural, =0 {} other {; and # more}}.</source>
+        <target state="new">No managed code changes to apply: {said}{more, plural, =0 {} other {; and # more}}.</target>
+        <note>Apply Changes applied nothing, with what the C# language server said why ({said}, the first two) and how many more it said.</note>
+      </trans-unit>
+      <trans-unit id="AndMore">
+        <source>{first}; and {more, number} more</source>
+        <target state="new">{first}; and {more, number} more</target>
+        <note>The first edits named, and how many more there are.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadNotAttached">
+        <source>Hot Reload applies changes to a program the debugger launched, not to one it attached to</source>
+        <target state="new">Hot Reload applies changes to a program the debugger launched, not to one it attached to</target>
+        <note>Apply Hot Reload Changes refused for a program the debugger attached to.</note>
+      </trans-unit>
+      <trans-unit id="NotDebuggedWithHotReload">
+        <source>{name} is not debugged with Hot Reload</source>
+        <target state="new">{name} is not debugged with Hot Reload</target>
+        <note>Apply Changes for a debugged program that takes no Hot Reload.</note>
+      </trans-unit>
+      <trans-unit id="PausedAlready">
+        <source>The program is paused already</source>
+        <target state="new">The program is paused already</target>
+        <note>Pause refused: the program is paused.</note>
+      </trans-unit>
+      <trans-unit id="PausedWithoutSource">
+        <source>Where the program is paused has no source</source>
+        <target state="new">Where the program is paused has no source</target>
+        <note>Show Execution Point refused: the stop has no source file.</note>
+      </trans-unit>
+      <trans-unit id="NothingAttached">
+        <source>Nothing has been attached to in this window: Attach to Process chooses a program</source>
+        <target state="new">Nothing has been attached to in this window: Attach to Process chooses a program</target>
+        <note>Reattach to Process refused: nothing was attached to yet.</note>
+      </trans-unit>
+      <trans-unit id="Attaching">
+        <source>Attaching to {program}…</source>
+        <target state="new">Attaching to {program}…</target>
+        <note>Attach to Process' stage while it attaches.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotAttach">
+        <source>Could not attach to {name}: {why}</source>
+        <target state="new">Could not attach to {name}: {why}</target>
+        <note>Attaching to a program in a container failed, and why.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingNoted">
+        <source>Debugging {name}: {note}</source>
+        <target state="new">Debugging {name}: {note}</target>
+        <note>The status bar once attached, with what is known of the program's debugging (a container's caveat).</note>
+      </trans-unit>
+      <trans-unit id="LookingToAttach">
+        <source>Looking for {program} to attach to…</source>
+        <target state="new">Looking for {program} to attach to…</target>
+        <note>Reattach to Process' stage while it looks for the program last attached to.</note>
+      </trans-unit>
+      <trans-unit id="LookingToAttachSaid">
+        <source>Looking for {program} to attach to</source>
+        <target state="new">Looking for {program} to attach to</target>
+        <note>The status bar while Reattach to Process looks for the program last attached to.</note>
+      </trans-unit>
+      <trans-unit id="NoneRunning">
+        <source>Reattach to Process: no .NET process named {program} is running</source>
+        <target state="new">Reattach to Process: no .NET process named {program} is running</target>
+        <note>Reattach to Process found no program of the name last attached to.</note>
+      </trans-unit>
+      <trans-unit id="NoneRunningIn">
+        <source>Reattach to Process: no .NET process named {program} is running in {container}</source>
+        <target state="new">Reattach to Process: no .NET process named {program} is running in {container}</target>
+        <note>Reattach to Process found no program of the name last attached to in its container.</note>
+      </trans-unit>
+      <trans-unit id="SeveralNamed">
+        <source>Reattach to Process: {count, number} programs are named {program}; choose one</source>
+        <target state="new">Reattach to Process: {count, number} programs are named {program}; choose one</target>
+        <note>Reattach to Process found several programs of the name, and opens Attach to Process to choose.</note>
+      </trans-unit>
+      <trans-unit id="SavedForWatch">
+        <source>Hot Reload: saved for dotnet watch to apply</source>
+        <target state="new">Hot Reload: saved for dotnet watch to apply</target>
+        <note>The status bar once Apply Hot Reload Changes saved the files for dotnet watch, before it said anything of them.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadUnsaved">
+        <source>Hot Reload: {why}</source>
+        <target state="new">Hot Reload: {why}</target>
+        <note>Apply Hot Reload Changes could not save the files for dotnet watch, and why.</note>
+      </trans-unit>
+      <trans-unit id="RunsWithoutHotReload">
+        <source>This program runs without Hot Reload: Run it with Hot Reload on ({settings}), or Debug it</source>
+        <target state="new">This program runs without Hot Reload: Run it with Hot Reload on ({settings}), or Debug it</target>
+        <note>Apply Hot Reload Changes refused: what Run runs takes no Hot Reload; {settings} is the Settings page that turns it on.</note>
+      </trans-unit>
+      <trans-unit id="NothingRunsForHotReload">
+        <source>Nothing runs: Debug the program, or Run it with Hot Reload on ({settings})</source>
+        <target state="new">Nothing runs: Debug the program, or Run it with Hot Reload on ({settings})</target>
+        <note>Apply Hot Reload Changes refused: nothing runs; {settings} is the Settings page that turns Hot Reload on.</note>
+      </trans-unit>
+      <trans-unit id="WatchApplied">
+        <source>Hot Reload: dotnet watch applied the changes</source>
+        <target state="new">Hot Reload: dotnet watch applied the changes</target>
+        <note>dotnet watch said it applied the saved edits.</note>
+      </trans-unit>
+      <trans-unit id="WatchNothingToApply">
+        <source>Hot Reload: no managed code changes to apply</source>
+        <target state="new">Hot Reload: no managed code changes to apply</target>
+        <note>dotnet watch said the saved edits changed no code.</note>
+      </trans-unit>
+      <trans-unit id="WatchRestarting">
+        <source>Hot Reload: dotnet watch is restarting the application to apply the changes</source>
+        <target state="new">Hot Reload: dotnet watch is restarting the application to apply the changes</target>
+        <note>dotnet watch restarts the program to apply the saved edits.</note>
+      </trans-unit>
+      <trans-unit id="WatchDeletedMethodCalled">
+        <source>Hot Reload: the program called a method as it was before the edit changed its signature: dotnet watch is restarting the application to apply the changes</source>
+        <target state="new">Hot Reload: the program called a method as it was before the edit changed its signature: dotnet watch is restarting the application to apply the changes</target>
+        <note>dotnet watch restarts the program, which called a method whose signature an edit changed.</note>
+      </trans-unit>
+      <trans-unit id="WatchDoesNotCompile">
+        <source>Hot Reload: dotnet watch could not apply the changes: the code does not compile</source>
+        <target state="new">Hot Reload: dotnet watch could not apply the changes: the code does not compile</target>
+        <note>dotnet watch could not apply the saved edits: they do not compile.</note>
+      </trans-unit>
+      <trans-unit id="TheGame">
+        <source>the game</source>
+        <target state="new">the game</target>
+        <note>A game named no other way, in a sentence of its scripts saved.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsNotAllSaved">
+        <source>Not every script of {game} was saved, so not every edit reaches it: {why}</source>
+        <target state="new">Not every script of {game} was saved, so not every edit reaches it: {why}</target>
+        <note>Saving a Godot game's scripts for Hot Reload left some unsaved, and why.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeSaved">
+        <source>{scripts} could not be saved</source>
+        <target state="new">{scripts} could not be saved</target>
+        <note>The scripts a save refused.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsSaved">
+        <source>Saved {scripts}: Godot reloads {count, plural, one {it} other {them}} in {game}</source>
+        <target state="new">Saved {scripts}: Godot reloads {count, plural, one {it} other {them}} in {game}</target>
+        <note>Apply Hot Reload Changes saved a Godot game's scripts ({scripts}, {count} of them), which Godot reloads in the game.</note>
+      </trans-unit>
+      <trans-unit id="RestartingToApply">
+        <source>Restarting application to apply changes…</source>
+        <target state="new">Restarting application to apply changes…</target>
+        <note>The status bar while the debugged program restarts for edits Hot Reload could not apply.</note>
+      </trans-unit>
+      <trans-unit id="PinCard">
+        <source>Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</source>
+        <target state="new">Pinned to this line: read again at each stop with a frame in {file}. {action} with the caret on the expression here again unpins it.</target>
+        <note>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</note>
+      </trans-unit>
+      <trans-unit id="HeldApply">
+        <source>Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</source>
+        <target state="new">Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</target>
+        <note>The status bar and the program's console: a program the debugger holds while Hot Reload applies changes, {name} the program.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingName">
+        <source>Debugging {name}</source>
+        <target state="new">Debugging {name}</target>
+        <note>The status bar: a program the debugger starts, or the state of one starting.</note>
+      </trans-unit>
+      <trans-unit id="StopNotShown">
+        <source>The debugger could not show the stop: {why}</source>
+        <target state="new">The debugger could not show the stop: {why}</target>
+        <note>The status bar: the debugger's stop could not be shown, {why} as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="ResumeVerb">
+        <source>resume</source>
+        <target state="new">resume</target>
+        <note>Run › Resume, as 'Could not {action}' says it.</note>
+      </trans-unit>
+      <trans-unit id="StepOverVerb">
+        <source>step over</source>
+        <target state="new">step over</target>
+        <note>Run › Step Over, as 'Could not {action}' says it.</note>
+      </trans-unit>
+      <trans-unit id="StepIntoVerb">
+        <source>step into</source>
+        <target state="new">step into</target>
+        <note>Run › Step Into, as 'Could not {action}' says it.</note>
+      </trans-unit>
+      <trans-unit id="StepOutVerb">
+        <source>step out</source>
+        <target state="new">step out</target>
+        <note>Run › Step Out, as 'Could not {action}' says it.</note>
+      </trans-unit>
+      <trans-unit id="RunToCursorVerb">
+        <source>run to the cursor</source>
+        <target state="new">run to the cursor</target>
+        <note>Run › Run to Cursor, as 'Could not {action}' says it.</note>
+      </trans-unit>
+      <trans-unit id="SmartStepIntoVerb">
+        <source>smart step into</source>
+        <target state="new">smart step into</target>
+        <note>Run › Smart Step Into, as 'Could not {action}' says it.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotGoOn">
+        <source>Could not {action}: {why}</source>
+        <target state="new">Could not {action}: {why}</target>
+        <note>The status bar: a step or resume the debugger refused, {action} what was asked (ResumeVerb, StepOverVerb…), {why} as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="SmartStepIntoFailed">
+        <source>Smart Step Into: {why}</source>
+        <target state="new">Smart Step Into: {why}</target>
+        <note>The status bar: Smart Step Into could not list the calls, {why} as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="SmartStepIntoChoose">
+        <source>Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave</source>
+        <target state="new">Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave</target>
+        <note>The status bar while Smart Step Into's calls are marked: the keys that choose one ({next}), step into it ({take}) and leave ({leave}).</note>
+      </trans-unit>
+      <trans-unit id="SetNextStatementFailed">
+        <source>Set Next Statement: {why}</source>
+        <target state="new">Set Next Statement: {why}</target>
+        <note>The status bar: Set Next Statement could not move the program, {why} as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="Told">
+        <source>{said}; {programs, plural, one {# program} other {# programs}} debugged</source>
+        <target state="new">{said}; {programs, plural, one {# program} other {# programs}} debugged</target>
+        <note>The status bar: the chosen program's state ({said}) while several programs are debugged.</note>
+      </trans-unit>
+      <trans-unit id="ToldPaused">
+        <source>{said}; {programs, plural, one {# program} other {# programs}} debugged, {paused} paused</source>
+        <target state="new">{said}; {programs, plural, one {# program} other {# programs}} debugged, {paused} paused</target>
+        <note>The status bar: the chosen program's state ({said}) while several programs are debugged, naming those paused.</note>
+      </trans-unit>
+      <trans-unit id="PausedFor">
+        <source>{name}: paused ({reason})</source>
+        <target state="new">{name}: paused ({reason})</target>
+        <note>The status bar: a debugged program paused, {reason} the debugger's word for why (breakpoint, step, pause…).</note>
+      </trans-unit>
+      <trans-unit id="PausedOn">
+        <source>{name}: paused on {exception}</source>
+        <target state="new">{name}: paused on {exception}</target>
+        <note>The status bar: a debugged program paused on an exception, {exception} its type and message.</note>
+      </trans-unit>
+      <trans-unit id="PausedOnUndescribed">
+        <source>{name}: paused on an exception the debugger could not describe ({why})</source>
+        <target state="new">{name}: paused on an exception the debugger could not describe ({why})</target>
+        <note>The status bar: a debugged program paused on an exception the debugger could not read.</note>
+      </trans-unit>
+      <trans-unit id="DataBreakpointHit">
+        <source>{name}: Data Breakpoint Hit: {location} is changed</source>
+        <target state="new">{name}: Data Breakpoint Hit: {location} is changed</target>
+        <note>The status bar: a data breakpoint stopped the program, {location} the value watched.</note>
+      </trans-unit>
+      <trans-unit id="DataBreakpointHitChange">
+        <source>{name}: Data Breakpoint Hit: {location} is changed ({change})</source>
+        <target state="new">{name}: Data Breakpoint Hit: {location} is changed ({change})</target>
+        <note>The status bar: a data breakpoint stopped the program, {change} its value before and after.</note>
+      </trans-unit>
+      <trans-unit id="PropertyBreakpointHit">
+        <source>{name}: Property Breakpoint Hit: {location} is changed</source>
+        <target state="new">{name}: Property Breakpoint Hit: {location} is changed</target>
+        <note>The status bar: a property breakpoint stopped the program, {location} the property watched.</note>
+      </trans-unit>
+      <trans-unit id="PropertyBreakpointHitChange">
+        <source>{name}: Property Breakpoint Hit: {location} is changed ({change})</source>
+        <target state="new">{name}: Property Breakpoint Hit: {location} is changed ({change})</target>
+        <note>The status bar: a property breakpoint stopped the program, {change} its value before and after.</note>
+      </trans-unit>
+      <trans-unit id="PausedOnBindingError">
+        <source>{name}: paused on a binding error: {error}</source>
+        <target state="new">{name}: paused on a binding error: {error}</target>
+        <note>The status bar: a debugged app paused on a XAML binding error, {error} what failed.</note>
+      </trans-unit>
+      <trans-unit id="PausedOnBindingErrorAt">
+        <source>{name}: paused on a binding error at {where}: {error}</source>
+        <target state="new">{name}: paused on a binding error at {where}: {error}</target>
+        <note>The status bar: a debugged app paused on a XAML binding error, {where} its place in the XAML.</note>
+      </trans-unit>
+      <trans-unit id="PausedOnBindingErrorUndescribed">
+        <source>{name}: paused on a binding error the debugger could not describe</source>
+        <target state="new">{name}: paused on a binding error the debugger could not describe</target>
+        <note>The status bar: a debugged app paused on a XAML binding error the debugger could not read.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForDebugger">
+        <source>{name} waits at its stop: {work}…</source>
+        <target state="new">{name} waits at its stop: {work}…</target>
+        <note>The status bar and an agent's state: a debugged program held at a stop while the debugger works to show it; {work} what the debugger does (Decompiling System.Private.CoreLib).</note>
+      </trans-unit>
+      <trans-unit id="DebuggerBusy">
+        <source>{work}…</source>
+        <target state="new">{work}…</target>
+        <note>The status bar beside its spinner while the debugger works to show a stop; {work} what it does (Decompiling System.Private.CoreLib).</note>
+      </trans-unit>
+      <trans-unit id="DebuggerBusyBanner">
+        <source>{work}… The program waits where it stopped, shown once this is done.</source>
+        <target state="new">{work}… The program waits where it stopped, shown once this is done.</target>
+        <note>The Debug window's banner while the debugger works to show a stop; {work} what it does (Decompiling System.Private.CoreLib).</note>
+      </trans-unit>
+      <trans-unit id="DownloadingLibraryFile">
+        <source>Downloading {file} through its library's Source Link</source>
+        <target state="new">Downloading {file} through its library's Source Link</target>
+        <note>The status bar beside its spinner: a library's source file a frame is in, downloaded from where the library's Source Link points; {file} its name.</note>
+      </trans-unit>
+      <trans-unit id="LibraryFileUnshown">
+        <source>{file} cannot be shown: {why}</source>
+        <target state="new">{file} cannot be shown: {why}</target>
+        <note>The status bar: a library's source file a frame is in could not be had; {why} why, as said.</note>
+      </trans-unit>
+      <trans-unit id="FrameUnresolved">
+        <source>{frame} has no source to show: {why}</source>
+        <target state="new">{frame} has no source to show: {why}</target>
+        <note>The status bar: a frame chosen in a library could not be given its decompiled source; {frame} the frame's method, {why} why, as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="Running">
+        <source>{name}: running</source>
+        <target state="new">{name}: running</target>
+        <note>The status bar: a debugged program running.</note>
+      </trans-unit>
+      <trans-unit id="RunningRecorded">
+        <source>{name}: running, its calls recorded, each holding it while it is read</source>
+        <target state="new">{name}: running, its calls recorded, each holding it while it is read</target>
+        <note>The status bar: a debugged program running while Record Calls records its calls, which slows it.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingRecorded">
+        <source>Debugging {name}, its calls recorded, each holding it while it is read</source>
+        <target state="new">Debugging {name}, its calls recorded, each holding it while it is read</target>
+        <note>The status bar: a program the debugger starts while Record Calls records its calls, which slows it.</note>
+      </trans-unit>
+      <trans-unit id="DetachedRunsOn">
+        <source>Detached from {name}, which runs on</source>
+        <target state="new">Detached from {name}, which runs on</target>
+        <note>The status bar: the debugger let a program go and it runs on.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingEndedWhy">
+        <source>Debugging {name} ended: {why}</source>
+        <target state="new">Debugging {name} ended: {why}</target>
+        <note>The status bar: a debugging session ended, {why} what ended it.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingEndedWith">
+        <source>Debugging {name} ended with {exit}</source>
+        <target state="new">Debugging {name} ended with {exit}</target>
+        <note>The status bar: a debugging session ended, {exit} its exit code in words (exit code 1).</note>
+      </trans-unit>
+      <trans-unit id="DebuggerItselfStopped">
+        <source>the debugger itself stopped ({code})</source>
+        <target state="new">the debugger itself stopped ({code})</target>
+        <note>Why debugging ended: Passenger's debugger's own process ended unexpectedly; {code} how it ended (exit code 3, killed by SIGSEGV…).</note>
+      </trans-unit>
+      <trans-unit id="DebuggingEnded">
+        <source>Debugging {name} ended</source>
+        <target state="new">Debugging {name} ended</target>
+        <note>The status bar: a debugging session ended.</note>
+      </trans-unit>
+      <trans-unit id="Unmarked">
+        <source>{mark} is unmarked</source>
+        <target state="new">{mark} is unmarked</target>
+        <note>The status bar: an object the person marked is no longer marked, {mark} its label.</note>
+      </trans-unit>
+      <trans-unit id="Marked">
+        <source>{expression} is marked {label}: {label} names it in any expression, at every stop, until it is collected</source>
+        <target state="new">{expression} is marked {label}: {label} names it in any expression, at every stop, until it is collected</target>
+        <note>The status bar: an object the person marked (Mark Object), {label} the name it is given.</note>
+      </trans-unit>
+      <trans-unit id="RunWithThreadsFailed">
+        <source>Could not run {expression} with every thread: {why}</source>
+        <target state="new">Could not run {expression} with every thread: {why}</target>
+        <note>The status bar: Run with Every Thread could not evaluate the expression, {why} as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="DataBreakpointNotSet">
+        <source>Set Data Breakpoint: {why}</source>
+        <target state="new">Set Data Breakpoint: {why}</target>
+        <note>The status bar: Set Data Breakpoint could not watch the value, {why} as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="DataBreakpointRefused">
+        <source>Data breakpoint on {location}: {why}</source>
+        <target state="new">Data breakpoint on {location}: {why}</target>
+        <note>The status bar: the debugger refused a data breakpoint, {why} as it said it.</note>
+      </trans-unit>
+      <trans-unit id="KindBreakpoint">
+        <source>Breakpoint</source>
+        <target state="new">Breakpoint</target>
+        <note>A breakpoint that stops the program, as its hover's first line begins.</note>
+      </trans-unit>
+      <trans-unit id="KindTracepoint">
+        <source>Tracepoint</source>
+        <target state="new">Tracepoint</target>
+        <note>A breakpoint that logs and goes on, as its hover's first line begins.</note>
+      </trans-unit>
+      <trans-unit id="KindSnapshotPoint">
+        <source>Snapshot point</source>
+        <target state="new">Snapshot point</target>
+        <note>A snapshot point, as its hover's first line begins.</note>
+      </trans-unit>
+      <trans-unit id="KindMethodBreakpoint">
+        <source>Method breakpoint</source>
+        <target state="new">Method breakpoint</target>
+        <note>A method breakpoint that stops the program, as its hover's first line begins.</note>
+      </trans-unit>
+      <trans-unit id="KindMethodTracepoint">
+        <source>Method tracepoint</source>
+        <target state="new">Method tracepoint</target>
+        <note>A method breakpoint that logs and goes on, as its hover's first line begins.</note>
+      </trans-unit>
+      <trans-unit id="KindMethodSnapshotPoint">
+        <source>Method snapshot point</source>
+        <target state="new">Method snapshot point</target>
+        <note>A method breakpoint taking snapshots, as its hover's first line begins.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointOff">
+        <source>{kind}, off: it does not {does, select, captures {capture its hits} other {stop the program}}</source>
+        <target state="new">{kind}, off: it does not {does, select, captures {capture its hits} other {stop the program}}</target>
+        <note>A breakpoint's hover: it is off; {kind} is KindBreakpoint, KindTracepoint and the like, {does} captures for a snapshot point.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointMuted">
+        <source>{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{does, select, captures { or captures its hits} other {}}</source>
+        <target state="new">{kind}, muted: Mute Breakpoints is on, so no breakpoint stops the program{does, select, captures { or captures its hits} other {}}</target>
+        <note>A breakpoint's hover: Run › Mute Breakpoints is on; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointSet">
+        <source>{kind}: it binds as the program is debugged</source>
+        <target state="new">{kind}: it binds as the program is debugged</target>
+        <note>A breakpoint's hover while nothing is debugged; {kind} is KindBreakpoint and the like.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointBound">
+        <source>{kind}, bound: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} here</source>
+        <target state="new">{kind}, bound: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} here</target>
+        <note>A breakpoint's hover: the debugger bound it at its line; {kind} is KindBreakpoint and the like, {does} captures for a snapshot point.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointPending">
+        <source>{kind}, pending: not bound yet</source>
+        <target state="new">{kind}, pending: not bound yet</target>
+        <note>A breakpoint's hover: the debugger has not bound it yet; {kind} is KindBreakpoint and the like.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointNotBound">
+        <source>{kind}, not bound: it will not {does, select, captures {capture its hits} other {stop the program}}</source>
+        <target state="new">{kind}, not bound: it will not {does, select, captures {capture its hits} other {stop the program}}</target>
+        <note>A breakpoint's hover: the debugger could not bind it, its words why on the next line; {kind} is KindBreakpoint and the like.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointMoved">
+        <source>{kind}, moved to line {line}, the nearest line with code: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} there</source>
+        <target state="new">{kind}, moved to line {line}, the nearest line with code: {does, select, captures {each hit is captured as the program goes on} other {the program stops}} there</target>
+        <note>A breakpoint's hover: the debugger bound it at the nearest line with code; {kind} is KindBreakpoint and the like.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointMovesTo">
+        <source>{kind}: no code runs on this line, so it moves to line {line}, the next that may, as the program is debugged</source>
+        <target state="new">{kind}: no code runs on this line, so it moves to line {line}, the next that may, as the program is debugged</target>
+        <note>A breakpoint's hover while nothing is debugged, on a C# line no code runs on; {kind} is KindBreakpoint, KindTracepoint or KindSnapshotPoint.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointMovesNowhere">
+        <source>{kind}: no code runs on this line or after it, so it will not {does, select, captures {capture its hits} other {stop the program}}</source>
+        <target state="new">{kind}: no code runs on this line or after it, so it will not {does, select, captures {capture its hits} other {stop the program}}</target>
+        <note>A breakpoint's hover while nothing is debugged, on a C# line with no code on or after it; {kind} is KindBreakpoint, KindTracepoint or KindSnapshotPoint.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointCondition">
+        <source>Condition: {condition}</source>
+        <target state="new">Condition: {condition}</target>
+        <note>A breakpoint's hover: its condition, as written.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointHitCount">
+        <source>Hit count: {hits}</source>
+        <target state="new">Hit count: {hits}</target>
+        <note>A breakpoint's hover: its hit count, as written.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotCapturesWith">
+        <source>Captures the stack and locals with {expressions} at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</source>
+        <target state="new">Captures the stack and locals with {expressions} at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</target>
+        <note>A snapshot point's hover: what it captures, its own expressions as written, and how many times.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotCaptures">
+        <source>Captures the stack and locals at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</source>
+        <target state="new">Captures the stack and locals at each hit and goes on, {most, plural, one {# snapshot} other {# snapshots}} at most a session</target>
+        <note>A snapshot point's hover: what it captures and how many times.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointLogs">
+        <source>Logs: {message}</source>
+        <target state="new">Logs: {message}</target>
+        <note>A breakpoint's hover: the message it logs, as written.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointLogsReached">
+        <source>Logs "Breakpoint reached" and goes on</source>
+        <target state="new">Logs "Breakpoint reached" and goes on</target>
+        <note>A tracepoint's hover: it has no message of its own; Breakpoint reached is the console's English, as it logs it.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointWaitsFor">
+        <source>Waits for {location} to be hit first</source>
+        <target state="new">Waits for {location} to be hit first</target>
+        <note>A breakpoint's hover: the one it waits for, by its file and line or method.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointTemporary">
+        <source>Temporary: removed once hit</source>
+        <target state="new">Temporary: removed once hit</target>
+        <note>A temporary breakpoint's hover.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointProblem">
+        <source>Breakpoint not bound: {why}</source>
+        <target state="new">Breakpoint not bound: {why}</target>
+        <note>Problems' Breakpoints: a breakpoint the debugger could not bind; {why} the debugger's words, saying how to put it right.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointProblemOfMethod">
+        <source>{problem} ({method})</source>
+        <target state="new">{problem} ({method})</target>
+        <note>Problems' Breakpoints: a method breakpoint's line, {problem} BreakpointProblem, {method} its name as written.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerSaidNoWhy">
+        <source>the debugger did not say why</source>
+        <target state="new">the debugger did not say why</target>
+        <note>Problems' Breakpoints: why a breakpoint was not bound, where the debugger gave no words.</note>
+      </trans-unit>
+      <trans-unit id="GoneOnFromStop">
+        <source>The program has gone on from the stop this value was read at</source>
+        <target state="new">The program has gone on from the stop this value was read at</target>
+        <note>A hover card's row opened after the program went on from the stop its value was read at.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerNotStarted">
+        <source>The debugger has not started</source>
+        <target state="new">The debugger has not started</target>
+        <note>Why Set Data Breakpoint is greyed: the debugger has not said yet whether it sets data breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="NoDataBreakpoints">
+        <source>The debugger sets no data breakpoints</source>
+        <target state="new">The debugger sets no data breakpoints</target>
+        <note>Why Set Data Breakpoint is greyed: the debugger gave no reason of its own.</note>
+      </trans-unit>
+      <trans-unit id="LineNotBuilt">
+        <source>Its line was written after the program being debugged was built: restart debugging to build it</source>
+        <target state="new">Its line was written after the program being debugged was built: restart debugging to build it</target>
+        <note>Why a breakpoint will not be hit: its line is newer than the program's build.</note>
+      </trans-unit>
+      <trans-unit id="LineNotLoaded">
+        <source>Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it</source>
+        <target state="new">Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it</target>
+        <note>Why a GDScript breakpoint will not be hit: its line is newer than the script the game loaded.</note>
+      </trans-unit>
+      <trans-unit id="NoInspectedApp">
+        <source>No Avalonia or WPF app has started under the debugger with the Live Visual Tree's inspector, which tells of its failed bindings</source>
+        <target state="new">No Avalonia or WPF app has started under the debugger with the Live Visual Tree's inspector, which tells of its failed bindings</target>
+        <note>Why XAML Binding Errors is not bound yet: no app it can stop in has started.</note>
+      </trans-unit>
+      <trans-unit id="XamlLineMakesNothing">
+        <source>Line {line} of {file} makes no element and sets no property</source>
+        <target state="new">Line {line} of {file} makes no element and sets no property</target>
+        <note>Why a XAML breakpoint will not be hit: its line has no element or property; {line} its number, {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotSet">
+        <source>Could not set {expression}: {why}</source>
+        <target state="new">Could not set {expression}: {why}</target>
+        <note>The status bar: a value could not be set, {why} as the debugger said it.</note>
+      </trans-unit>
+      <trans-unit id="RecordingOn">
+        <source>Recording the calls of the programs debugged: Step Back goes back through them at a stop</source>
+        <target state="new">Recording the calls of the programs debugged: Step Back goes back through them at a stop</target>
+        <note>The status bar: Record Calls turned on (step back debugging).</note>
+      </trans-unit>
+      <trans-unit id="RecordingOff">
+        <source>Calls are no longer recorded; what was recorded stays</source>
+        <target state="new">Calls are no longer recorded; what was recorded stays</target>
+        <note>The status bar: Record Calls turned off.</note>
+      </trans-unit>
+      <trans-unit id="OnThisMachine">
+        <source>on this machine</source>
+        <target state="new">on this machine</target>
+        <note>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</note>
+      </trans-unit>
+      <trans-unit id="InAContainer">
+        <source>in a container</source>
+        <target state="new">in a container</target>
+        <note>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</note>
+      </trans-unit>
+      <trans-unit id="InContainer">
+        <source>in container {container}</source>
+        <target state="new">in container {container}</target>
+        <note>Attach to Process: where the programs listed run, one container by name.</note>
+      </trans-unit>
+      <trans-unit id="Anywhere">
+        <source>anywhere</source>
+        <target state="new">anywhere</target>
+        <note>Attach to Process: where the programs listed run, every place.</note>
+      </trans-unit>
+      <trans-unit id="AttachToProcessTitle">
+        <source>Attach to Process</source>
+        <target state="new">Attach to Process</target>
+        <note>The Attach to Process dialog's title.</note>
+      </trans-unit>
+      <trans-unit id="AttachProfilerTitle">
+        <source>Attach Profiler</source>
+        <target state="new">Attach Profiler</target>
+        <note>The Attach Profiler dialog's title and its button.</note>
+      </trans-unit>
+      <trans-unit id="AttachWithDebugger">
+        <source>Attach with .NET Debugger</source>
+        <target state="new">Attach with .NET Debugger</target>
+        <note>Attach to Process: the button attaching the debugger to the program chosen.</note>
+      </trans-unit>
+      <trans-unit id="SearchProcesses">
+        <source>Search processes</source>
+        <target state="new">Search processes</target>
+        <note>Attach to Process: the search field's accessible name.</note>
+      </trans-unit>
+      <trans-unit id="SearchProcessesPlaceholder">
+        <source>Search processes by name, ID, user, command line or container</source>
+        <target state="new">Search processes by name, ID, user, command line or container</target>
+        <note>Attach to Process: what the empty search field shows.</note>
+      </trans-unit>
+      <trans-unit id="RefreshProcesses">
+        <source>Refresh</source>
+        <target state="new">Refresh</target>
+        <note>Attach to Process: the button listing the programs again.</note>
+      </trans-unit>
+      <trans-unit id="ShowProcessesRunning">
+        <source>Show Processes Running…</source>
+        <target state="new">Show Processes Running…</target>
+        <note>Attach to Process: the menu in the search choosing where the programs listed run.</note>
+      </trans-unit>
+      <trans-unit id="ExecutableColumn">
+        <source>Executable</source>
+        <target state="new">Executable</target>
+        <note>Attach to Process: the column of programs' executables.</note>
+      </trans-unit>
+      <trans-unit id="ProcessIdColumn">
+        <source>Process ID</source>
+        <target state="new">Process ID</target>
+        <note>Attach to Process: the column of process ids.</note>
+      </trans-unit>
+      <trans-unit id="UserColumn">
+        <source>User</source>
+        <target state="new">User</target>
+        <note>Attach to Process: the column of the users running them.</note>
+      </trans-unit>
+      <trans-unit id="CommandLineColumn">
+        <source>Command Line</source>
+        <target state="new">Command Line</target>
+        <note>Attach to Process: the column of command lines.</note>
+      </trans-unit>
+      <trans-unit id="LookingForProcesses">
+        <source>Looking for .NET processes…</source>
+        <target state="new">Looking for .NET processes…</target>
+        <note>Attach to Process: while the programs are listed.</note>
+      </trans-unit>
+      <trans-unit id="RecentlyAttached">
+        <source>Recently attached</source>
+        <target state="new">Recently attached</target>
+        <note>Attach to Process: the heading over the programs attached to before.</note>
+      </trans-unit>
+      <trans-unit id="OtherProcesses">
+        <source>Other processes</source>
+        <target state="new">Other processes</target>
+        <note>Attach to Process: the heading over the other programs on this machine.</note>
+      </trans-unit>
+      <trans-unit id="ThisMachineHeading">
+        <source>This machine</source>
+        <target state="new">This machine</target>
+        <note>Attach to Process: the heading over the programs on this machine.</note>
+      </trans-unit>
+      <trans-unit id="ContainerHeading">
+        <source>Container {container}</source>
+        <target state="new">Container {container}</target>
+        <note>Attach to Process: the heading over a container's programs, and its choice in Show Processes Running…</note>
+      </trans-unit>
+      <trans-unit id="ContainerCopiesTools">
+        <source>Container {container}: attaching copies Passenger's container tools into it ({folder})</source>
+        <target state="new">Container {container}: attaching copies Passenger's container tools into it ({folder})</target>
+        <note>Attach to Process: the heading over a container's programs where its tools are not in it yet, {folder} where they go.</note>
+      </trans-unit>
+      <trans-unit id="NoProcessMatches">
+        <source>No .NET process matches ''{typed}''</source>
+        <target state="new">No .NET process matches ''{typed}''</target>
+        <note>Attach to Process: a search that keeps nothing; '' is a quote mark, as ICU writes one.</note>
+      </trans-unit>
+      <trans-unit id="NoProcessThereMatches">
+        <source>No .NET process {where} matches ''{typed}''</source>
+        <target state="new">No .NET process {where} matches ''{typed}''</target>
+        <note>Attach to Process: a search that keeps nothing of where the list is narrowed to ({where}: OnThisMachine, InAContainer, InContainer).</note>
+      </trans-unit>
+      <trans-unit id="NoProcessRuns">
+        <source>No .NET process runs {where}</source>
+        <target state="new">No .NET process runs {where}</target>
+        <note>Attach to Process: nothing runs where the list is narrowed to.</note>
+      </trans-unit>
+      <trans-unit id="NothingToProfile">
+        <source>Nothing of the folder's runs, and no .NET program runs in a container, to profile</source>
+        <target state="new">Nothing of the folder's runs, and no .NET program runs in a container, to profile</target>
+        <note>Attach Profiler: nothing to profile.</note>
+      </trans-unit>
+      <trans-unit id="NoProcesses">
+        <source>No .NET processes to attach to</source>
+        <target state="new">No .NET processes to attach to</target>
+        <note>Attach to Process: no .NET program runs.</note>
+      </trans-unit>
+      <trans-unit id="AllProcesses">
+        <source>All Processes</source>
+        <target state="new">All Processes</target>
+        <note>Attach to Process › Show Processes Running…: every place.</note>
+      </trans-unit>
+      <trans-unit id="ThisMachineChoice">
+        <source>This Machine</source>
+        <target state="new">This Machine</target>
+        <note>Attach to Process › Show Processes Running…: this machine alone.</note>
+      </trans-unit>
+      <trans-unit id="AllContainers">
+        <source>All Containers</source>
+        <target state="new">All Containers</target>
+        <note>Attach to Process › Show Processes Running…: every container.</note>
+      </trans-unit>
+      <trans-unit id="OpenInEditor">
+        <source>Open in Editor</source>
+        <target state="new">Open in Editor</target>
+        <note>The Variables list's menu: opens a query's SQL in a tab.</note>
+      </trans-unit>
+      <trans-unit id="ViewMemory">
+        <source>View Memory</source>
+        <target state="new">View Memory</target>
+        <note>The Variables list's menu: opens the Memory window at the value's address.</note>
+      </trans-unit>
+      <trans-unit id="RunWithThreads">
+        <source>Run with every thread</source>
+        <target state="new">Run with every thread</target>
+        <note>The Variables list: the link on a row whose evaluation needs other threads to run.</note>
+      </trans-unit>
+      <trans-unit id="RunWithThreadsItem">
+        <source>Run Again with Every Thread</source>
+        <target state="new">Run Again with Every Thread</target>
+        <note>The Variables list's menu: evaluates the row again with every thread running.</note>
+      </trans-unit>
+      <trans-unit id="RunWithThreadsTip">
+        <source>Evaluates it again with every other thread of the program running meanwhile, which changes what they hold</source>
+        <target state="new">Evaluates it again with every other thread of the program running meanwhile, which changes what they hold</target>
+        <note>The Variables list: the tip of Run with every thread.</note>
+      </trans-unit>
+      <trans-unit id="SetValue">
+        <source>Set Value…</source>
+        <target state="new">Set Value…</target>
+        <note>The Variables list's menu: edits the value.</note>
+      </trans-unit>
+      <trans-unit id="CopyValue">
+        <source>Copy Value</source>
+        <target state="new">Copy Value</target>
+        <note>The Variables list's menu: copies the value.</note>
+      </trans-unit>
+      <trans-unit id="AddToWatches">
+        <source>Add to Watches</source>
+        <target state="new">Add to Watches</target>
+        <note>The Variables list's menu: adds the row's expression to the watches.</note>
+      </trans-unit>
+      <trans-unit id="Inspect">
+        <source>Inspect</source>
+        <target state="new">Inspect</target>
+        <note>The Variables list's menu: evaluates the row's expression on its own.</note>
+      </trans-unit>
+      <trans-unit id="RemoveWatch">
+        <source>Remove Watch</source>
+        <target state="new">Remove Watch</target>
+        <note>The Variables list's menu: removes a watch.</note>
+      </trans-unit>
+      <trans-unit id="ScopeNoValue">
+        <source>A scope groups the frame's values and is no value of its own</source>
+        <target state="new">A scope groups the frame's values and is no value of its own</target>
+        <note>The Variables list: why a scope's row cannot be set, watched or inspected.</note>
+      </trans-unit>
+      <trans-unit id="ResultNoVariable">
+        <source>An evaluated result is no variable: its expression is the one evaluated</source>
+        <target state="new">An evaluated result is no variable: its expression is the one evaluated</target>
+        <note>The Variables list: why an evaluation's result row cannot be set.</note>
+      </trans-unit>
+      <trans-unit id="ErrorRowNoValue">
+        <source>This row says why a value could not be read and is no value of its own</source>
+        <target state="new">This row says why a value could not be read and is no value of its own</target>
+        <note>The Variables list: why a row saying a read failed cannot be set, watched or inspected.</note>
+      </trans-unit>
+      <trans-unit id="GroupingRow">
+        <source>The debugger adds this row to group the values under it, and no expression reaches it</source>
+        <target state="new">The debugger adds this row to group the values under it, and no expression reaches it</target>
+        <note>The Variables list: why a grouping row (Raw View, Static members) cannot be set, watched or inspected.</note>
+      </trans-unit>
+      <trans-unit id="NoExpressionReaches">
+        <source>No C# expression reaches this value from the frame</source>
+        <target state="new">No C# expression reaches this value from the frame</target>
+        <note>The Variables list: why a value cannot be set, watched or inspected.</note>
+      </trans-unit>
+      <trans-unit id="ValueIsCopy">
+        <source>The debugger shows this value from a copy it made, so a value set here would leave the program's own unchanged</source>
+        <target state="new">The debugger shows this value from a copy it made, so a value set here would leave the program's own unchanged</target>
+        <note>The Variables list: why a value shown from a copy cannot be set.</note>
+      </trans-unit>
+      <trans-unit id="NotStarted">
+        <source>The debugger has not started</source>
+        <target state="new">The debugger has not started</target>
+        <note>Why a step that passes breakpoints by, or Mark Object, is greyed before the debugger has started.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptForcesNoStep">
+        <source>Godot's GDScript debugger has no Just My Code to step past nor a way to pass breakpoints by</source>
+        <target state="new">Godot's GDScript debugger has no Just My Code to step past nor a way to pass breakpoints by</target>
+        <note>Why Force Step Over, Force Step Into and Force Run to Cursor are greyed for a GDScript game.</note>
+      </trans-unit>
+      <trans-unit id="BrowserForcesNoStep">
+        <source>The browser's .NET debugger steps as it does and stops at each breakpoint</source>
+        <target state="new">The browser's .NET debugger steps as it does and stops at each breakpoint</target>
+        <note>Why the forced steps are greyed for a WebAssembly app's code in the browser.</note>
+      </trans-unit>
+      <trans-unit id="ForcesNoStep">
+        <source>The debugger forces no step</source>
+        <target state="new">The debugger forces no step</target>
+        <note>Why the forced steps are greyed where the debugger has none.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptMarksNoObject">
+        <source>Godot's GDScript debugger marks no object</source>
+        <target state="new">Godot's GDScript debugger marks no object</target>
+        <note>Why Mark Object is greyed for a GDScript game.</note>
+      </trans-unit>
+      <trans-unit id="BrowserMarksNoObject">
+        <source>The browser's .NET debugger names an object for one stop alone, so none is marked</source>
+        <target state="new">The browser's .NET debugger names an object for one stop alone, so none is marked</target>
+        <note>Why Mark Object is greyed for a WebAssembly app's code in the browser.</note>
+      </trans-unit>
+      <trans-unit id="MarksNoObject">
+        <source>The debugger marks no object</source>
+        <target state="new">The debugger marks no object</target>
+        <note>Why Mark Object is greyed where the debugger has none.</note>
+      </trans-unit>
+      <trans-unit id="CommandLineNoted">
+        <source>{line}  ({note})</source>
+        <target state="new">{line}  ({note})</target>
+        <note>A program's command line in Attach to Process with what to know of it (why no debugger can attach, a Release build, an emulated image).</note>
+      </trans-unit>
+      <trans-unit id="CommandLineNotedTip">
+        <source>{line}
+{note}</source>
+        <target state="new">{line}
+{note}</target>
+        <note>The tip of a program's command line in Attach to Process, with what to know of it below.</note>
+      </trans-unit>
+      <trans-unit id="RecordedMomentSaid">
+        <source>{kind, select, call {Recorded moment {index}: {what} called, at {time} on {thread}. Its arguments are as they were then.} return {Recorded moment {index}: {what}, at {time} on {thread}. Its arguments are as they were at its call.} other {Recorded moment {index}: {what}, at {time} on {thread}. Its values are as they were then.}}</source>
+        <target state="new">{kind, select, call {Recorded moment {index}: {what} called, at {time} on {thread}. Its arguments are as they were then.} return {Recorded moment {index}: {what}, at {time} on {thread}. Its arguments are as they were at its call.} other {Recorded moment {index}: {what}, at {time} on {thread}. Its values are as they were then.}}</target>
+        <note>What a recorded moment of step back debugging is, over its values: {index} its number, {what} the debugger's words for it (Add() returned 5), {kind} call, return or other, {time} when (14:02:11.532), {thread} its thread.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotSaid">
+        <source>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</source>
+        <target state="new">Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</target>
+        <note>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</note>
+      </trans-unit>
+      <trans-unit id="ThreadNumbered">
+        <source>thread {id}</source>
+        <target state="new">thread {id}</target>
+        <note>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</note>
+      </trans-unit>
+      <trans-unit id="ThreadNamed">
+        <source>{name} ({id})</source>
+        <target state="new">{name} ({id})</target>
+        <note>A thread by its name and its id, in the Snapshots tab's rows.</note>
+      </trans-unit>
+      <trans-unit id="RecordingReadsOwnFrame">
+        <source>A recording reads the values of each call's own frame alone</source>
+        <target state="new">A recording reads the values of each call's own frame alone</target>
+        <note>Why a recorded moment's frame below its top shows no values.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotReadsUserCode">
+        <source>A snapshot reads the values of the user's code alone</source>
+        <target state="new">A snapshot reads the values of the user's code alone</target>
+        <note>Why a snapshot's frame of code not the user's shows no values.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotReadsTopFrames">
+        <source>A snapshot reads the values of its top frames of the user's code</source>
+        <target state="new">A snapshot reads the values of its top frames of the user's code</target>
+        <note>Why a snapshot's frame below its top frames shows no values.</note>
+      </trans-unit>
+      <trans-unit id="SaidAndCut">
+        <source>{said} {cut}.</source>
+        <target state="new">{said} {cut}.</target>
+        <note>A snapshot's or a recorded moment's words with what the debugger left unread after them (Not read: values past its first 1,000).</note>
+      </trans-unit>
+      <trans-unit id="NotRead">
+        <source>Not read</source>
+        <target state="new">Not read</target>
+        <note>The name of the row the Variables list shows in place of a snapshot frame's values, which it did not read.</note>
+      </trans-unit>
+      <trans-unit id="NoPageToDebug">
+        <source>Its configuration opens no page (a launch profile's applicationUrl or launchUrl names it), so there is nothing to debug in the browser</source>
+        <target state="new">Its configuration opens no page (a launch profile's applicationUrl or launchUrl names it), so there is nothing to debug in the browser</target>
+        <note>Why no browser debugs a Blazor app's WebAssembly code: its run configuration names no page.</note>
+      </trans-unit>
+      <trans-unit id="NoBrowserProxy">
+        <source>{project}'s restore brought no .NET browser debug proxy ({file}, in {pack}): restore it, then debug again</source>
+        <target state="new">{project}'s restore brought no .NET browser debug proxy ({file}, in {pack}): restore it, then debug again</target>
+        <note>Why no browser debugs a Blazor app's WebAssembly code: its restore lacks .NET's debug proxy ({file}) of the package {pack}.</note>
+      </trans-unit>
+      <trans-unit id="DidYouMean">
+        <source>{message} Did you mean {nearest}?</source>
+        <target state="new">{message} Did you mean {nearest}?</target>
+        <note>A failed binding's message from its framework ({message}), with the nearest members its source's type has ({nearest}, one or another).</note>
+      </trans-unit>
+      <trans-unit id="BindingStopped">
+        <source>{binding} to {path} (DataContext {context}): {why}</source>
+        <target state="new">{binding} to {path} (DataContext {context}): {why}</target>
+        <note>A binding failure the debugger stopped at: {binding} the control's property (TextBlock#Caption.Text), {path} its path, {context} its control's DataContext's type, {why} the framework's message.</note>
+      </trans-unit>
+      <trans-unit id="BindingStoppedAt">
+        <source>{binding} to {path} at {point} (DataContext {context}): {why}</source>
+        <target state="new">{binding} to {path} at {point} (DataContext {context}): {why}</target>
+        <note>A binding failure the debugger stopped at, {point} the part of its path that failed; as BindingStopped.</note>
+      </trans-unit>
+      <trans-unit id="BindingError">
+        <source>Binding error: {error}</source>
+        <target state="new">Binding error: {error}</target>
+        <note>The editor's line under a binding error the debugger stopped at: {error} says what failed.</note>
+      </trans-unit>
+      <trans-unit id="BindingErrorAt">
+        <source>Binding error at {where}: {error}</source>
+        <target state="new">Binding error at {where}: {error}</target>
+        <note>The editor's line under a binding error the debugger stopped at, {where} its place in the XAML (MainWindow.axaml:10).</note>
+      </trans-unit>
+      <trans-unit id="ReadNothing">
+        <source>The debugger read nothing</source>
+        <target state="new">The debugger read nothing</target>
+        <note>A lazy row's value in the Variables list where the debugger read no value and said no reason.</note>
+      </trans-unit>
+      <trans-unit id="LaunchedWithoutHotReload">
+        <source>This program was launched with Hot Reload when debugging off ({place})</source>
+        <target state="new">This program was launched with Hot Reload when debugging off ({place})</target>
+        <note>Why Apply Hot Reload Changes takes no changes into a debugged program: Settings had Hot Reload while debugging off as it launched; {place} names that Settings page.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsReloadAsSaved">
+        <source>Godot reloads each GDScript file of {name} in the game as it is saved, with nothing else to apply</source>
+        <target state="new">Godot reloads each GDScript file of {name} in the game as it is saved, with nothing else to apply</target>
+        <note>Why Apply Hot Reload Changes has nothing to do for a Godot game ({name}) whose GDScript reloads as each file is saved.</note>
+      </trans-unit>
+      <trans-unit id="BrowserReload">
+        <source>Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: Run the app with Hot Reload to have its page take changes</source>
+        <target state="new">Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: Run the app with Hot Reload to have its page take changes</target>
+        <note>Why Apply Hot Reload Changes cannot reach a Blazor app's code debugged in the browser.</note>
+      </trans-unit>
+      <trans-unit id="StillTakingHold">
+        <source>The debugger is still taking hold of the program</source>
+        <target state="new">The debugger is still taking hold of the program</target>
+        <note>Why Apply Hot Reload Changes or Detach cannot run yet: the debugger still starts or attaches.</note>
+      </trans-unit>
+      <trans-unit id="X86Debugger">
+        <source>Passenger's 32-bit debugger</source>
+        <target state="new">Passenger's 32-bit debugger</target>
+        <note>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsNotJson">
+        <source>It is not JSON: {why}</source>
+        <target state="new">It is not JSON: {why}</target>
+        <note>Why a file of breakpoints could not be imported, after "… could not be imported:"; {why} is the JSON reader's words.</note>
+      </trans-unit>
+      <trans-unit id="NoBreakpointsFile">
+        <source>It is no file of breakpoints: it begins with no "{name}" number</source>
+        <target state="new">It is no file of breakpoints: it begins with no "{name}" number</target>
+        <note>Why a file could not be imported as breakpoints; {name} is the member a file of breakpoints begins with (passengerBreakpoints), as written.</note>
+      </trans-unit>
+      <trans-unit id="LaterBreakpointsFormat">
+        <source>It is of a later format ({format, number, integer}) than this Passenger reads ({read, number, integer})</source>
+        <target state="new">It is of a later format ({format, number, integer}) than this Passenger reads ({read, number, integer})</target>
+        <note>Why a file of breakpoints could not be imported: a later Passenger wrote it.</note>
+      </trans-unit>
+      <trans-unit id="MethodBreakpointUnnamed">
+        <source>A method breakpoint names no method</source>
+        <target state="new">A method breakpoint names no method</target>
+        <note>Why a file of breakpoints could not be imported.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionBreakpointUntyped">
+        <source>An exception breakpoint names no type</source>
+        <target state="new">An exception breakpoint names no type</target>
+        <note>Why a file of breakpoints could not be imported.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionBreakpointScenarios">
+        <source>The exception breakpoint on {type}: {why}</source>
+        <target state="new">The exception breakpoint on {type}: {why}</target>
+        <note>Why a file of breakpoints could not be imported: an exception breakpoint's scenarios do not read; {why} names the one not known.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimitOutOfRange">
+        <source>A snapshot point takes from 1 to {most, number} snapshots, not {limit, number}</source>
+        <target state="new">A snapshot point takes from 1 to {most, number} snapshots, not {limit, number}</target>
+        <note>Why a file of breakpoints could not be imported: a snapshot point's limit out of range.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointNamesNoFile">
+        <source>{what, select, line {A line breakpoint names no file} method {The method breakpoint on {method} names no file} other {What a breakpoint waits for names no file}}</source>
+        <target state="new">{what, select, line {A line breakpoint names no file} method {The method breakpoint on {method} names no file} other {What a breakpoint waits for names no file}}</target>
+        <note>Why a file of breakpoints could not be imported; {what} is line for a line breakpoint, method for a method breakpoint ({method} its method), else what a breakpoint waits for.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointHasNoLine">
+        <source>{what, select, line {A line breakpoint in {file} has no line from 1} method {The method breakpoint on {method} in {file} has no line from 1} other {What a breakpoint waits for in {file} has no line from 1}}</source>
+        <target state="new">{what, select, line {A line breakpoint in {file} has no line from 1} method {The method breakpoint on {method} in {file} has no line from 1} other {What a breakpoint waits for in {file} has no line from 1}}</target>
+        <note>Why a file of breakpoints could not be imported; {what} is line for a line breakpoint, method for a method breakpoint ({method} its method), else what a breakpoint waits for, {file} the file it names.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsFileUnread">
+        <source>It could not be read</source>
+        <target state="new">It could not be read</target>
+        <note>Why a file of breakpoints could not be imported: it is not a text file.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsNotImported">
+        <source>{file} could not be imported: {why}</source>
+        <target state="new">{file} could not be imported: {why}</target>
+        <note>Import Breakpoints failed, and why; {file} is the file picked.</note>
+      </trans-unit>
+      <trans-unit id="NoBreakpointImported">
+        <source>{file} held no breakpoint that is not set already</source>
+        <target state="new">{file} held no breakpoint that is not set already</target>
+        <note>Import Breakpoints added nothing.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsImported">
+        <source>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</source>
+        <target state="new">Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</target>
+        <note>Import Breakpoints done.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsExported">
+        <source>Breakpoints exported to {file}</source>
+        <target state="new">Breakpoints exported to {file}</target>
+        <note>Export Breakpoints done.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsNotExported">
+        <source>The breakpoints could not be exported: {why}</source>
+        <target state="new">The breakpoints could not be exported: {why}</target>
+        <note>Export Breakpoints failed, and why.</note>
+      </trans-unit>
+      <trans-unit id="ExportBreakpointsCommand">
+        <source>Export Breakpoints</source>
+        <target state="new">Export Breakpoints</target>
+        <note>The name Undo and Local History give Export Breakpoints' writing of a file.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsFileType">
+        <source>Breakpoints</source>
+        <target state="new">Breakpoints</target>
+        <note>The kind of file Export and Import Breakpoints' panels offer (*.json).</note>
+      </trans-unit>
+      <trans-unit id="BrowserEndedUndebuggable">
+        <source>{browser} ended as it started, with no remote debugging</source>
+        <target state="new">{browser} ended as it started, with no remote debugging</target>
+        <note>A browser started to debug a Blazor app's WebAssembly code that ended at once; {browser} is its name (Google Chrome).</note>
+      </trans-unit>
+      <trans-unit id="ProxyMalformed">
+        <source>{variable} takes a proxy's host and port (127.0.0.1:9), not ''{given}''</source>
+        <target state="new">{variable} takes a proxy's host and port (127.0.0.1:9), not ''{given}''</target>
+        <note>A malformed value of the environment variable naming a browser's proxy (a test run's); {variable} is its name, {given} the value.</note>
+      </trans-unit>
+      <trans-unit id="BrowserNotStarted">
+        <source>Could not start {browser} ({program}): {why}</source>
+        <target state="new">Could not start {browser} ({program}): {why}</target>
+        <note>A browser to debug a Blazor app's WebAssembly code that the system could not start, and the system's words.</note>
+      </trans-unit>
+      <trans-unit id="BrowserEndedSaying">
+        <source>{browser} ({program}) ended as it started with {how}, saying: {said}</source>
+        <target state="new">{browser} ({program}) ended as it started with {how}, saying: {said}</target>
+        <note>A browser to debug in that ended at once; {how} is how it ended (exit code 1), {said} its last lines.</note>
+      </trans-unit>
+      <trans-unit id="BrowserEndedSilent">
+        <source>{browser} ({program}) ended as it started with {how}, saying nothing</source>
+        <target state="new">{browser} ({program}) ended as it started with {how}, saying nothing</target>
+        <note>A browser to debug in that ended at once, writing nothing; {how} is how it ended (exit code 1).</note>
+      </trans-unit>
+      <trans-unit id="BrowserEndedUncoded">
+        <source>{browser} ({program}) ended as it started, saying: {said}</source>
+        <target state="new">{browser} ({program}) ended as it started, saying: {said}</target>
+        <note>A browser to debug in that ended at once, its exit code unread; {said} its last lines.</note>
+      </trans-unit>
+      <trans-unit id="BrowserDebuggingSlow">
+        <source>{browser} did not start its remote debugging within {while}</source>
+        <target state="new">{browser} did not start its remote debugging within {while}</target>
+        <note>A browser to debug in that did not open its remote debugging in time; {while} is how long it was waited for.</note>
+      </trans-unit>
+      <trans-unit id="BrowserProxyEnded">
+        <source>.NET's browser debug proxy ({assembly}) ended before it listened: the IDE's log has what it said</source>
+        <target state="new">.NET's browser debug proxy ({assembly}) ended before it listened: the IDE's log has what it said</target>
+        <note>.NET's browser debug proxy ended as it started; {assembly} is its file.</note>
+      </trans-unit>
+      <trans-unit id="BrowserProxySlow">
+        <source>.NET's browser debug proxy did not listen within {while}</source>
+        <target state="new">.NET's browser debug proxy did not listen within {while}</target>
+        <note>.NET's browser debug proxy did not listen in time.</note>
+      </trans-unit>
+      <trans-unit id="BrowserNoPage">
+        <source>The browser has no page to debug</source>
+        <target state="new">The browser has no page to debug</target>
+        <note>A browser started to debug in that lists no page.</note>
+      </trans-unit>
+      <trans-unit id="SessionNotStarted">
+        <source>The debugging session did not start</source>
+        <target state="new">The debugging session did not start</target>
+        <note>An attach or launch in a tab of its own whose session never began.</note>
+      </trans-unit>
+      <trans-unit id="AttachedAnother">
+        <source>The debugger attached to a different process</source>
+        <target state="new">The debugger attached to a different process</target>
+        <note>An attach whose session's process is not the one asked for.</note>
+      </trans-unit>
+      <trans-unit id="SessionEndedDuringLaunch">
+        <source>The workspace or debugging session ended during launch</source>
+        <target state="new">The workspace or debugging session ended during launch</target>
+        <note>A launch in a tab of its own whose folder or session ended first.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadAttachEnded">
+        <source>The workspace ended during Hot Reload attach</source>
+        <target state="new">The workspace ended during Hot Reload attach</target>
+        <note>Why a quiet attach for Hot Reload stopped: the folder ended first.</note>
+      </trans-unit>
+      <trans-unit id="AdapterMissing">
+        <source>The debug adapter is not beside the app</source>
+        <target state="new">The debug adapter is not beside the app</target>
+        <note>Passenger's own debug adapter is missing from its install.</note>
+      </trans-unit>
+      <trans-unit id="AdapterEnded">
+        <source>The debug adapter has ended</source>
+        <target state="new">The debug adapter has ended</target>
+        <note>A message to the debug adapter after it ended.</note>
+      </trans-unit>
+      <trans-unit id="GdscriptHasNoModules">
+        <source>Godot's GDScript debugger loads scripts, not .NET modules: a C# game's own session lists its modules</source>
+        <target state="new">Godot's GDScript debugger loads scripts, not .NET modules: a C# game's own session lists its modules</target>
+        <note>Why the Modules window and an agent's debug_state list no modules of a GDScript session.</note>
+      </trans-unit>
+      <trans-unit id="BrowserHasNoModules">
+        <source>The browser's .NET debugger tells of no modules</source>
+        <target state="new">The browser's .NET debugger tells of no modules</target>
+        <note>Why the Modules window and an agent's debug_state list no modules of a WebAssembly session.</note>
+      </trans-unit>
+      <trans-unit id="ValuesMayHaveMoved">
+        <source>Every thread ran while {expression} was evaluated, so the values read before it may have moved</source>
+        <target state="new">Every thread ran while {expression} was evaluated, so the values read before it may have moved</target>
+        <note>Over the Debug window's values after an evaluation that ran every thread; {expression} is what was evaluated.</note>
+      </trans-unit>
+      <trans-unit id="ValuesMayHaveMovedImplicitOff">
+        <source>Every thread ran while {expression} was evaluated, so the values read before it may have moved, and implicit evaluation stays off until the program runs on</source>
+        <target state="new">Every thread ran while {expression} was evaluated, so the values read before it may have moved, and implicit evaluation stays off until the program runs on</target>
+        <note>Over the Debug window's values after an evaluation that ran every thread, which turned implicit evaluation off; {expression} is what was evaluated.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadTitle">
+        <source>Hot Reload</source>
+        <target state="new">Hot Reload</target>
+        <note>The title of the question asked when Hot Reload cannot apply an edit to the running program.</note>
+      </trans-unit>
+      <trans-unit id="RestartAppAsked">
+        <source>Do you want to restart your app?</source>
+        <target state="new">Do you want to restart your app?</target>
+        <note>Hot Reload's question when it cannot apply an edit, as dotnet watch asks it.</note>
+      </trans-unit>
+      <trans-unit id="RestartAskedAfter">
+        <source>{why}
+
+{question}</source>
+        <target state="new">{why}
+
+{question}</target>
+        <note>Hot Reload's question: why the edit cannot be applied, then the question.</note>
+      </trans-unit>
+      <trans-unit id="RestartNever">
+        <source>Never</source>
+        <target state="new">Never</target>
+        <note>Hot Reload's answer: never restart this session for an edit.</note>
+      </trans-unit>
+      <trans-unit id="RestartAlways">
+        <source>Always</source>
+        <target state="new">Always</target>
+        <note>Hot Reload's answer: restart for such an edit from now on, without asking.</note>
+      </trans-unit>
+      <trans-unit id="RestartNo">
+        <source>No</source>
+        <target state="new">No</target>
+        <note>Hot Reload's answer: do not restart now.</note>
+      </trans-unit>
+      <trans-unit id="RestartYes">
+        <source>Yes</source>
+        <target state="new">Yes</target>
+        <note>Hot Reload's answer: restart now.</note>
+      </trans-unit>
+      <trans-unit id="RestartingToApplyLine">
+        <source>Hot Reload: Restarting application to apply changes…</source>
+        <target state="new">Hot Reload: Restarting application to apply changes…</target>
+        <note>The debugged program's console as it restarts for edits Hot Reload could not apply.</note>
+      </trans-unit>
+      <trans-unit id="EditAt">
+        <source>{edit} ({place})</source>
+        <target state="new">{edit} ({place})</target>
+        <note>An edit Hot Reload could not take, as the status bar names it: Roslyn's words (or Passenger's) and its file and line.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionBreakpointInactive">
+        <source>Exception breakpoint is currently inactive because all ''{options}'' options are disabled</source>
+        <target state="new">Exception breakpoint is currently inactive because all ''{options}'' options are disabled</target>
+        <note>Under an exception breakpoint's Suspend If, where no box of a row is checked, so it never stops: the row's heading (Exception thrown in, Exception handler).</note>
+      </trans-unit>
+      <trans-unit id="NoThreadPaused">
+        <source>No thread is paused</source>
+        <target state="new">No thread is paused</target>
+        <note>Why Set Next Statement did nothing: no thread of the program is paused.</note>
+      </trans-unit>
+      <trans-unit id="LineNotInPausedMethod">
+        <source>Line {line} is not in the method the program is paused in</source>
+        <target state="new">Line {line} is not in the method the program is paused in</target>
+        <note>Why Set Next Statement did nothing: the caret's line, {line} (counted from 1), is outside the paused method.</note>
+      </trans-unit>
+      <trans-unit id="XamlUnplaced">
+        <source>{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</source>
+        <target state="new">{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</target>
+        <note>Why a WPF program's XAML breakpoints cannot stop, on each of them: its build, {project}'s, records no element's place in its XAML.</note>
+      </trans-unit>
+      <trans-unit id="AttachedConsole">
+        <source>Console output is not available when the debugger is attached to a running process</source>
+        <target state="new">Console output is not available when the debugger is attached to a running process</target>
+        <note>The Debug console of a program the debugger attached to, whose output goes where it always went.</note>
+      </trans-unit>
+      <trans-unit id="HandlersUnreached">
+        <source>Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</source>
+        <target state="new">Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</target>
+        <note>A Debug or Run console's line, once, where Hot Reload updated a program Passenger's hook cannot reach.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNeedsRestartLine">
+        <source>Hot Reload: This resource needs restart; restart it through its owner</source>
+        <target state="new">Hot Reload: This resource needs restart; restart it through its owner</target>
+        <note>A Debug console's line where an edit needs an AppHost resource restarted, which its AppHost does.</note>
+      </trans-unit>
+      <trans-unit id="AttachedThroughStarter">
+        <source>{program} runs as {by} starts it, whose output is shown here</source>
+        <target state="new">{program} runs as {by} starts it, whose output is shown here</target>
+        <note>The Debug console of a program another program started and the debugger attached to: {by} names the starter.</note>
+      </trans-unit>
+      <trans-unit id="InputThroughStarter">
+        <source>from {by}, which started it</source>
+        <target state="new">from {by}, which started it</target>
+        <note>Where a program attached to through its starter reads its standard input, said after a sentence that names the program.</note>
+      </trans-unit>
+      <trans-unit id="ThisMac">
+        <source>this Mac</source>
+        <target state="new">this Mac</target>
+        <note>Where a Mac Catalyst app runs, said in a sentence that names it.</note>
+      </trans-unit>
+      <trans-unit id="ItsDevice">
+        <source>its device</source>
+        <target state="new">its device</target>
+        <note>Where an app runs that the debugger reached through its relay, where the device has no name.</note>
+      </trans-unit>
+      <trans-unit id="AttachedOnDevice">
+        <source>{program} runs on {where}; what it logs there is shown here</source>
+        <target state="new">{program} runs on {where}; what it logs there is shown here</target>
+        <note>The Debug console of an app on a device the debugger reached through its relay: {where} is the device's name, this Mac or its device.</note>
+      </trans-unit>
+      <trans-unit id="InputOnDevice">
+        <source>on {where}</source>
+        <target state="new">on {where}</target>
+        <note>Where an app on a device reads its standard input: {where} is the device's name, this Mac or its device.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsDebuggedHere">
+        <source>{name}'s GDScript is debugged here; what the game writes is in {name}'s tab</source>
+        <target state="new">{name}'s GDScript is debugged here; what the game writes is in {name}'s tab</target>
+        <note>The Debug console of a Godot game's GDScript session: the game's output is in its other tab.</note>
+      </trans-unit>
+      <trans-unit id="ComponentsDebuggedHere">
+        <source>{name}'s components in the browser are debugged here, in {browser}; what the server writes is in {name}'s tab</source>
+        <target state="new">{name}'s components in the browser are debugged here, in {browser}; what the server writes is in {name}'s tab</target>
+        <note>The Debug console of a Blazor app's session in the browser: {browser} names the browser; the server's output is in the app's other tab.</note>
+      </trans-unit>
+      <trans-unit id="InputInContainer">
+        <source>in its container, {container}</source>
+        <target state="new">in its container, {container}</target>
+        <note>Where a program in a container the debugger attached to reads its standard input.</note>
+      </trans-unit>
+      <trans-unit id="InputFromWhatStarted">
+        <source>from what started it</source>
+        <target state="new">from what started it</target>
+        <note>Where a program the debugger attached to reads its standard input.</note>
+      </trans-unit>
+      <trans-unit id="BrowserUnkeptOldRuntime">
+        <source>Hot Reload: the browser is not kept up: {program} runs on {framework}, older than the SDK's browser refresh (.NET 6)</source>
+        <target state="new">Hot Reload: the browser is not kept up: {program} runs on {framework}, older than the SDK's browser refresh (.NET 6)</target>
+        <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {framework} is its target framework (net5.0).</note>
+      </trans-unit>
+      <trans-unit id="BrowserUnkeptNoRefresh">
+        <source>Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has no browser refresh</source>
+        <target state="new">Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has no browser refresh</target>
+        <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {sdk} names the SDK's folder (10.0.100).</note>
+      </trans-unit>
+      <trans-unit id="BrowserUnkeptOtherRefresh">
+        <source>Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has a browser refresh Passenger does not speak</source>
+        <target state="new">Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has a browser refresh Passenger does not speak</target>
+        <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {sdk} names the SDK's folder (10.0.100).</note>
+      </trans-unit>
+      <trans-unit id="BrowserUnkeptNoTools">
+        <source>Hot Reload: the browser is not kept up: {program}'s build made no browser tools for its pages, which the SDK makes in a build whose EnableHotReloadInRuntimeConfigDevFile is true, as a Debug build's is unless the project sets it to false</source>
+        <target state="new">Hot Reload: the browser is not kept up: {program}'s build made no browser tools for its pages, which the SDK makes in a build whose EnableHotReloadInRuntimeConfigDevFile is true, as a Debug build's is unless the project sets it to false</target>
+        <note>A Debug console's line where a web app's pages cannot be kept up with its edits. EnableHotReloadInRuntimeConfigDevFile is an MSBuild property's name.</note>
+      </trans-unit>
+      <trans-unit id="BrowserUnkeptKeyGone">
+        <source>Hot Reload: the browser is not kept up: the key {program}'s build made for its browser tools is gone ({key}): build {program} again</source>
+        <target state="new">Hot Reload: the browser is not kept up: the key {program}'s build made for its browser tools is gone ({key}): build {program} again</target>
+        <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {key} is the key file's path.</note>
+      </trans-unit>
+      <trans-unit id="ScopedCssNotTaken">
+        <source>Hot Reload: {library}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it</source>
+        <target state="new">Hot Reload: {library}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it</target>
+        <note>A Debug console's line where an edited component's styles cannot reach the app's pages: {library} names the project whose styles changed.</note>
+      </trans-unit>
+      <trans-unit id="ScopedCssUnbundled">
+        <source>Hot Reload: {library}'s scoped CSS could not be bundled again: {why}</source>
+        <target state="new">Hot Reload: {library}'s scoped CSS could not be bundled again: {why}</target>
+        <note>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</note>
+      </trans-unit>
+      <trans-unit id="StaticFileNoPage">
+        <source>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</source>
+        <target state="new">Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</target>
+        <note>A Debug console's line where a web app's static file changed and no page was open: {kind} is css for a stylesheet.</note>
+      </trans-unit>
+      <trans-unit id="StaticCssApplied">
+        <source>Hot Reload: {url} applied in {pages, plural, one {# page} other {# pages}}</source>
+        <target state="new">Hot Reload: {url} applied in {pages, plural, one {# page} other {# pages}}</target>
+        <note>A Debug console's line where an edited stylesheet was applied in the open pages.</note>
+      </trans-unit>
+      <trans-unit id="StaticFileReloaded">
+        <source>Hot Reload: {url} changed: {pages, plural, one {# page} other {# pages}} reloaded</source>
+        <target state="new">Hot Reload: {url} changed: {pages, plural, one {# page} other {# pages}} reloaded</target>
+        <note>A Debug console's line where a web app's static file changed and its open pages reloaded.</note>
+      </trans-unit>
+      <trans-unit id="RunsInTerminalWindow">
+        <source>{name} runs in the Terminal window, which it reads from and writes to</source>
+        <target state="new">{name} runs in the Terminal window, which it reads from and writes to</target>
+        <note>The Debug console of a program debugged in the Terminal window, where its input and output are.</note>
+      </trans-unit>
+      <trans-unit id="RowSnapshot">
+        <source>snapshot</source>
+        <target state="new">snapshot</target>
+        <note>The Breakpoints window's row: a snapshot point, which reads the stack and locals at each hit.</note>
+      </trans-unit>
+      <trans-unit id="RowLogs">
+        <source>logs {message}</source>
+        <target state="new">logs {message}</target>
+        <note>The Breakpoints window's row: a tracepoint and the message it logs.</note>
+      </trans-unit>
+      <trans-unit id="RowGoesOn">
+        <source>does not stop</source>
+        <target state="new">does not stop</target>
+        <note>The Breakpoints window's row: a breakpoint whose hits let the program go on.</note>
+      </trans-unit>
+      <trans-unit id="RowWhen">
+        <source>when {condition}</source>
+        <target state="new">when {condition}</target>
+        <note>The Breakpoints window's row: a breakpoint's condition, a C# expression.</note>
+      </trans-unit>
+      <trans-unit id="RowHits">
+        <source>hits {hits}</source>
+        <target state="new">hits {hits}</target>
+        <note>The Breakpoints window's row: a breakpoint's hit count, as written (==3, &gt;=2, %2).</note>
+      </trans-unit>
+      <trans-unit id="RowAfter">
+        <source>after {location}</source>
+        <target state="new">after {location}</target>
+        <note>The Breakpoints window's row: the breakpoint (file:line or method) whose hit this one waits for.</note>
+      </trans-unit>
+      <trans-unit id="RowOnce">
+        <source>once</source>
+        <target state="new">once</target>
+        <note>The Breakpoints window's row: a temporary breakpoint, removed once hit.</note>
+      </trans-unit>
+      <trans-unit id="LineGroup">
+        <source>.NET Line Breakpoints</source>
+        <target state="new">.NET Line Breakpoints</target>
+        <note>The Breakpoints window's heading over .NET line breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="ScriptLineGroup">
+        <source>GDScript Line Breakpoints</source>
+        <target state="new">GDScript Line Breakpoints</target>
+        <note>The Breakpoints window's heading over GDScript line breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="MethodGroup">
+        <source>.NET Method Breakpoints</source>
+        <target state="new">.NET Method Breakpoints</target>
+        <note>The Breakpoints window's heading over method breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="DataGroup">
+        <source>Data Breakpoints</source>
+        <target state="new">Data Breakpoints</target>
+        <note>The Breakpoints window's heading over data breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="PropertyGroup">
+        <source>Avalonia Property Breakpoints</source>
+        <target state="new">Avalonia Property Breakpoints</target>
+        <note>The Breakpoints window's heading over Avalonia property breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionGroup">
+        <source>CLR Exception Breakpoints</source>
+        <target state="new">CLR Exception Breakpoints</target>
+        <note>The Breakpoints window's heading over exception breakpoints.</note>
+      </trans-unit>
+      <trans-unit id="BindingErrorGroup">
+        <source>XAML Binding Errors</source>
+        <target state="new">XAML Binding Errors</target>
+        <note>The Breakpoints window's heading over the breakpoint at XAML binding errors.</note>
+      </trans-unit>
+      <trans-unit id="ScriptErrorGroup">
+        <source>GDScript Errors</source>
+        <target state="new">GDScript Errors</target>
+        <note>The Breakpoints window's heading over the breakpoint at GDScript errors.</note>
+      </trans-unit>
+      <trans-unit id="RanSinceStart">
+        <source>{time} since debugging began</source>
+        <target state="new">{time} since debugging began</target>
+        <note>The chip after a stop's line: how long the program ran from its start to its first stop.</note>
+      </trans-unit>
+      <trans-unit id="RanSinceStop">
+        <source>{time} since the last stop</source>
+        <target state="new">{time} since the last stop</target>
+        <note>The chip after a stop's line: how long the program ran from the stop before to this one.</note>
+      </trans-unit>
+      <trans-unit id="UpdateHandlerFailed">
+        <source>Hot Reload: the program's update handler {failure}</source>
+        <target state="new">Hot Reload: the program's update handler {failure}</target>
+        <note>A Hot Reload program's console: an update handler of the program failed, {failure} the hook's own words of which handler and how (in English, as the program writes them).</note>
+      </trans-unit>
+      <trans-unit id="OutputUnfollowed">
+        <source>Its output could not be followed: {why}</source>
+        <target state="new">Its output could not be followed: {why}</target>
+        <note>A debugged program's console: its output, followed from outside (a container's log), could not be, and why.</note>
+      </trans-unit>
+      <trans-unit id="PlaceStopped">
+        <source>{place} stopped</source>
+        <target state="new">{place} stopped</target>
+        <note>Why a debugging session ended: the place its debugger ran in (a container, by name) stopped.</note>
+      </trans-unit>
+      <trans-unit id="PlaceStoppedWithProgram">
+        <source>{place} stopped, and {program} with it</source>
+        <target state="new">{place} stopped, and {program} with it</target>
+        <note>A debugged program's console: the place its debugger ran in (a container, by name) stopped, taking the program with it.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerStoppedUnexpectedly">
+        <source>Passenger's debugger stopped unexpectedly with {code}</source>
+        <target state="new">Passenger's debugger stopped unexpectedly with {code}</target>
+        <note>A debugged program's console: Passenger's debugger crashed, {code} its exit code as the system writes it.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerStoppedAfterEnd">
+        <source>Passenger's debugger stopped with {code} after the program ended</source>
+        <target state="new">Passenger's debugger stopped with {code} after the program ended</target>
+        <note>A debugged program's console: Passenger's debugger crashed after the program had ended, {code} its exit code as the system writes it.</note>
+      </trans-unit>
+      <trans-unit id="EndedLeftInTerminal">
+        <source>{program} (process {id}) was left running in the terminal by the debugger, and is ended with it</source>
+        <target state="new">{program} (process {id}) was left running in the terminal by the debugger, and is ended with it</target>
+        <note>A debugged program's console: the debugger went and left the program it ran in a terminal running, which Passenger ends; {id} its process id.</note>
+      </trans-unit>
+      <trans-unit id="EndedLeftRunning">
+        <source>{program} (process {id}) was left running by the debugger, and is ended with it</source>
+        <target state="new">{program} (process {id}) was left running by the debugger, and is ended with it</target>
+        <note>A debugged program's console: the debugger went and left the program it launched running, which Passenger ends; {id} its process id.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
