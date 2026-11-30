@@ -1114,7 +1114,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// lines dotnet writes shown as they come: null once installed, else what it came to and any command left the person to run.</summary>
     private async Task<(Words? Failed, string? ToRun)> InstallWorkloadAsync(TemplatePack pack, CancellationToken cancel)
     {
-        (bool installed, Words said, string? run) = await Workloads([pack.Id], stage => progress[ShownWords.TextProperty] = TemplateWords.StageUnderWay(stage),
+        (bool installed, Words said, string? run) = await Workloads([pack.Id], stage => Stage(TemplateWords.StageUnderWay(stage)),
             line => installOutput.Sink.Write($"{line}\n"), cancel);
         return installed ? (null, null) : (said, run);
     }
@@ -1939,7 +1939,7 @@ public sealed class NewProjectDialog : IdeWindow
             if (each is { Family: { } row, Recent: { } type })
             {
                 item[ShownWords.TipProperty] = type.Pack is not null ? TemplateWords.NotInstalledTip(type.Name, type.Pack.Named) : Words.Verbatim($"{row.Said.Shown}: {type.Name}");
-                name.Text = type.Name;
+                ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(type.Name));
                 Mark(mark, type.Pack is not null ? NotInstalled : type.WindowsOnly is not null ? WindowsOnly : null);
             }
             else if (each.Family is { } family)

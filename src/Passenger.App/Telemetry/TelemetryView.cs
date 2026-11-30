@@ -223,8 +223,8 @@ public sealed class TelemetryView : IDisposable
     public void Unavailable(string why)
     {
         Clear();
-        logsStatus.Text = why;
-        tracesStatus.Text = why;
+        ShownWords.Set(logsStatus, TextBlock.TextProperty, Words.Verbatim(why));
+        ShownWords.Set(tracesStatus, TextBlock.TextProperty, Words.Verbatim(why));
     }
 
     private void Stop()

@@ -550,7 +550,7 @@ public sealed class AspireView : DockPanel, IDisposable
             {
                 if (!disposed && !cancel.IsCancellationRequested && version == consoleGeneration)
                 {
-                    consoleStatus.Text = ended;
+                    ShownWords.Set(consoleStatus, TextBlock.TextProperty, Words.Verbatim(ended));
                 }
             });
         }
@@ -577,7 +577,7 @@ public sealed class AspireView : DockPanel, IDisposable
     {
         Console.Clear();
         Telemetry.Clear();
-        consoleStatus.Text = string.Empty;
+        ShownWords.Set(consoleStatus, TextBlock.TextProperty, Words.Verbatim(string.Empty));
     }
 
     /// <summary>A resource's row (<see cref="RunRows"/>): its state's dot, what it runs after its name, its health's tag and

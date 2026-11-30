@@ -233,13 +233,13 @@ public sealed class ProblemsView : DockPanel
                 : label.IndexOf(named.OriginalString, StringComparison.Ordinal);
             if (problem.Link is not { } link || at < 0)
             {
-                text.Text = label;
+                ShownWords.Set(text, TextBlock.TextProperty, Words.Verbatim(label));
                 text.MaxWidth = 900;
                 return;
             }
             // The link's words in the link colour, the words around them as they are.
             string address = problem.LinkText ?? link.OriginalString;
-            text.Text = label[..at];
+            ShownWords.Set(text, TextBlock.TextProperty, Words.Verbatim(label[..at]));
             text.MaxWidth = 700;
             open.Content = address;
             open.IsVisible = true;

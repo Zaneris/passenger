@@ -261,7 +261,7 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         string head = signature.Kind == "method"
             ? $"{signature.Modifiers} {ReturnTypeBox.Text?.Trim()} {NameBox.Text?.Trim()}"
             : $"{signature.Modifiers} {signature.Container}";
-        preview.Text = $"{head.Trim()}({string.Join(", ", parameters)})";
+        ShownWords.Set(preview, TextBlock.TextProperty, Words.Verbatim($"{head.Trim()}({string.Join(", ", parameters)})"));
         Changed();
     }
 

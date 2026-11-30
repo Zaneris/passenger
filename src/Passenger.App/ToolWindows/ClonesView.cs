@@ -220,9 +220,9 @@ public sealed class ClonesView : DockPanel
             name.Classes.Set(StyleClasses.Strong, shown.Clone is null);
             if (shown.Clone is { } clone)
             {
-                name.Text = clone.Shown(folder);
-                detail.Text = clone.Member;
-                ToolTip.SetTip(row, $"{clone.Path}:{clone.Start.Line + 1}–{clone.End.Line + 1}\n{clone.Member}");
+                ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(clone.Shown(folder)));
+                ShownWords.Set(detail, TextBlock.TextProperty, Words.Verbatim(clone.Member));
+                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim($"{clone.Path}:{clone.Start.Line + 1}–{clone.End.Line + 1}\n{clone.Member}"));
             }
             else
             {

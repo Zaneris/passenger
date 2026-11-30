@@ -31,14 +31,8 @@ public sealed class FormFold
     /// <summary>The folded rows, shown while open.</summary>
     public StackPanel Rows { get; } = new() { Spacing = FormRows.Between, IsVisible = false };
 
-    /// <summary>What the link says.</summary>
-    public string Title
-    {
-        get => title.Text ?? string.Empty;
-        set => title.Text = value;
-    }
-
-    /// <summary>What the link says, in the person's language, said again as the language changes.</summary>
+    /// <summary>What the link says, in the person's language, said again as the language changes; a name or a page's own
+    /// words as verbatim words.</summary>
     public Words? Said
     {
         get => ShownWords.Of(title, TextBlock.TextProperty);

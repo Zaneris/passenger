@@ -101,7 +101,7 @@ internal static partial class Markdown
     /// <summary>A <c>details</c>: its summary's words a fold's opener, its blocks the rows it opens.</summary>
     private static Control DetailsOf(Details details, MarkdownPage page, int depth)
     {
-        FormFold fold = new() { Title = Plain(details.Summary).Trim() };
+        FormFold fold = new() { Said = Passenger.Core.Words.Verbatim(Plain(details.Summary).Trim()) };
         StackPanel content = new() { Classes = { StyleClasses.MdItem } };
         Render(details.Blocks, content, page, depth);
         fold.Rows.Children.Add(content);

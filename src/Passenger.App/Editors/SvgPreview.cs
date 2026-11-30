@@ -91,7 +91,7 @@ public sealed class SvgPreview : DockPanel, IOwnKeys
         picture.Picture = null;
         problem.IsVisible = false;
         leftOut.Say(null);
-        size.Text = string.Empty;
+        ShownWords.Set(size, TextBlock.TextProperty, Words.Verbatim(string.Empty));
         if (next is null)
         {
             return;
@@ -124,7 +124,7 @@ public sealed class SvgPreview : DockPanel, IOwnKeys
         {
             picture.Picture = read;
             leftOut.Say(read.LeftOut);
-            size.Text = string.Create(CultureInfo.InvariantCulture, $"{read.Size.Width:0.##} × {read.Size.Height:0.##}");
+            ShownWords.Set(size, TextBlock.TextProperty, Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{read.Size.Width:0.##} × {read.Size.Height:0.##}")));
         }
     }
 }

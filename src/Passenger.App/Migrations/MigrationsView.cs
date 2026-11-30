@@ -293,7 +293,7 @@ public sealed class MigrationsView : DockPanel
             state.Classes.Set(StyleClasses.Muted, row.Applied != false);
             state.TextTrimming = row.Applied == false ? TextTrimming.None : TextTrimming.CharacterEllipsis;
             name.Text = row.Name;
-            when.Text = stamp;
+            ShownWords.Set(when, TextBlock.TextProperty, Words.Verbatim(stamp));
         });
     }
 

@@ -112,11 +112,14 @@ public sealed class StatusBar
         set => Tell(value, Urgency.Polite);
     }
 
-    /// <summary>Says something, heard the way <paramref name="urgency"/> says; the same words said again keep their mark
-    /// and place.</summary>
+    /// <summary>Says something, as verbatim words, heard the way <paramref name="urgency"/> says; the same words said again
+    /// keep their mark and place, and the words they were given, said again as the language changes.</summary>
     public void Tell(string? said, Urgency urgency)
     {
-        text.Text = said;
+        if (text.Text != said)
+        {
+            ShownWords.Set(text, TextBlock.TextProperty, said is null ? null : Words.Verbatim(said));
+        }
         Heard(said, urgency);
     }
 
@@ -168,7 +171,7 @@ public sealed class StatusBar
     {
         if (said.Text is not { } words)
         {
-            text.Text = null;
+            ShownWords.Set(text, TextBlock.TextProperty, null);
             return;
         }
         Show(Words.Verbatim(words), said.Severity, said.Place);
@@ -217,7 +220,7 @@ public sealed class StatusBar
         if (shownFile != (active, folder))
         {
             shownFile = (active, folder);
-            text.Text = active is not null ? string.Empty : folder is null ? WindowWords.NoSolution.Shown : Path.GetFileName(folder);
+            ShownWords.Set(text, TextBlock.TextProperty, active is not null ? Words.Verbatim(string.Empty) : folder is null ? WindowWords.NoSolution : Words.Verbatim(Path.GetFileName(folder)));
         }
         ShowStorage(active);
         OpenDocument? textual = Textual(active);
@@ -338,7 +341,7 @@ public sealed class StatusBar
         text.TextTrimming = line is null ? TextTrimming.CharacterEllipsis : TextTrimming.LeadingCharacterEllipsis;
         if (line is not null)
         {
-            text.Text = line;
+            ShownWords.Set(text, TextBlock.TextProperty, Words.Verbatim(line));
             icon.IsVisible = false;
         }
         else if (text.Text == shownLine && coveredBy is { } covered)

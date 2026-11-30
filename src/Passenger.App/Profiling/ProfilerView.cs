@@ -413,10 +413,10 @@ public sealed class ProfilerView : DockPanel
         placeholder.Offer(AppActions.Profile, ProfilingWords.ProfileOffer);
         if (why is not null)
         {
-            status.Text = why.Shown;
+            ShownWords.Set(status, TextBlock.TextProperty, why);
             if (Snapshot is null)
             {
-                placeholder.Text = why.Shown;
+                placeholder.Say(why);
                 ShowPage(ProfilerPage.CallTree);
             }
         }
@@ -612,7 +612,7 @@ public sealed class ProfilerView : DockPanel
             ShownWords.Set(what, TextBlock.TextProperty, ProfilingWords.CollectionNumbered(gc.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), gc.Generation.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             ShownWords.Set(when, TextBlock.TextProperty, ProfilingWords.CollectionAt(Numbers.Fixed(gc.AtMs, 0)));
             ShownWords.Set(pause, TextBlock.TextProperty, ProfilingWords.CollectionPaused(Numbers.Fixed(gc.PauseMs, 2)));
-            why.Text = gc.Reason;
+            ShownWords.Set(why, TextBlock.TextProperty, Words.Verbatim(gc.Reason));
         });
     }
 
@@ -813,7 +813,7 @@ public sealed class ProfilerView : DockPanel
             int dot = bare.LastIndexOf('.');
             string owner = dot > 0 ? bare[..(dot + 1)] : string.Empty;
             before.IsVisible = true;
-            before.Text = owner;
+            ShownWords.Set(before, TextBlock.TextProperty, Words.Verbatim(owner));
             own.Text = name[owner.Length..];
             own.Classes.Set(StyleClasses.Strong, true);
         }

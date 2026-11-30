@@ -602,7 +602,7 @@ public sealed class FindView : DockPanel
     {
         current = search;
         rows.Show([.. TreeRows<FindRow>.Shown(ShownGroups(search), r => r.Children)]);
-        note.Text = search.Without;
+        ShownWords.Set(note, TextBlock.TextProperty, search.Without);
         note.IsVisible = search.Without is not null;
         Body.IsVisible = true;
         placeholder.IsVisible = false;

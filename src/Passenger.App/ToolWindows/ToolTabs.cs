@@ -67,16 +67,8 @@ public static class ToolTabs
     {
         if (close is null)
         {
-            ChoiceToggle plain = new() { Classes = { StyleClasses.PanelTab } };
-            if (title is Words said)
-            {
-                plain[ShownWords.ContentProperty] = said;
-            }
-            else
-            {
-                plain.Content = title;
-            }
-            return plain;
+            return title is Control own ? new ChoiceToggle { Classes = { StyleClasses.PanelTab }, Content = own }
+                : new ChoiceToggle { Classes = { StyleClasses.PanelTab }, [ShownWords.ContentProperty] = title as Words ?? Words.Verbatim(title.ToString() ?? string.Empty) };
         }
         Control name = title as Control ?? new TextBlock { [ShownWords.TextProperty] = title as Words ?? Words.Verbatim(title.ToString() ?? string.Empty), VerticalAlignment = VerticalAlignment.Center };
         Button button = ToolButtons.Small(IconKeys.Close, closeTip ?? SharedWords.Close);

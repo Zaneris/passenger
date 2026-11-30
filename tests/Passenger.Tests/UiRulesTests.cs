@@ -1814,6 +1814,303 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             : formats.Matches(value).Any(m => holes.Replace(m.Groups["said"].Value, string.Empty).Any(char.IsLetter));
     }
 
+    /// <summary>A control's words are given one way: a property ShownWords gives a control (in code, in markup, or through a
+    /// method that makes it so) is set no other way anywhere (its own setter, SetValue, a binding, ToolTip.SetTip, an
+    /// initializer), or the words given last can stay stale. A control is known by its name where it is declared: a local
+    /// in its function, else a field of its type. C# is read by its syntax, a maker by what it returns.</summary>
+    [Fact]
+    public void A_property_ShownWords_gives_a_control_is_set_no_other_way()
+    {
+        List<(string Path, string Text)> files = [.. UiFiles(theme: true)];
+        List<(string Path, Syntax.CompilationUnitSyntax Root)> code = [.. files.Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))
+            .Select(f => (f.Path, (Syntax.CompilationUnitSyntax)Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(f.Text, cancellationToken: TestContext.Current.CancellationToken)
+                .GetRoot(TestContext.Current.CancellationToken)))];
+        // Each method returning a control ShownWords gives words, by its type's name and its own, with the properties it gives.
+        Dictionary<string, HashSet<string>> makers = new(StringComparer.Ordinal);
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (Syntax.MethodDeclarationSyntax method in code.SelectMany(f => f.Root.DescendantNodes().OfType<Syntax.MethodDeclarationSyntax>()))
+            {
+                IEnumerable<Syntax.ExpressionSyntax> returned = method.ExpressionBody is { } body ? [body.Expression]
+                    : method.Body?.DescendantNodes(n => !Function(n)).OfType<Syntax.ReturnStatementSyntax>().Select(r => r.Expression).OfType<Syntax.ExpressionSyntax>() ?? [];
+                HashSet<string> given = [.. returned.SelectMany(r => Made(Unwrapped(r), method))];
+                string key = $"{method.Ancestors().OfType<Syntax.BaseTypeDeclarationSyntax>().First().Identifier.ValueText}.{method.Identifier.ValueText}";
+                if (given.Count > 0 && (!makers.TryGetValue(key, out HashSet<string>? known) || !given.IsSubsetOf(known)))
+                {
+                    makers[key] = [.. given, .. known ?? []];
+                    more = true;
+                }
+            }
+        }
+        Dictionary<(string Scope, string Control, string Property), List<string>> gives = [];
+        Dictionary<(string Scope, string Control, string Property), List<string>> sets = [];
+        foreach ((string path, Syntax.CompilationUnitSyntax root) in code)
+        {
+            foreach (Microsoft.CodeAnalysis.SyntaxNode node in root.DescendantNodes())
+            {
+                switch (node)
+                {
+                    case Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax called, ArgumentList.Arguments: var arguments } call:
+                        string owner = Last(called.Expression);
+                        string name = called.Name.Identifier.ValueText;
+                        if (owner == "ShownWords" && name == "Set" && arguments.Count == 3)
+                        {
+                            Add(gives, arguments[0].Expression, call, Property(arguments[1].Expression).Name, path);
+                        }
+                        else if (owner == "ShownWords" && name.StartsWith("Set", StringComparison.Ordinal) && arguments.Count == 2)
+                        {
+                            Add(gives, arguments[0].Expression, call, name[3..], path);
+                        }
+                        else if ((owner, name) is ("ToolTip", "SetTip") or ("AutomationProperties", "SetName") or ("AutomationProperties", "SetHelpText") && arguments.Count == 2)
+                        {
+                            Add(sets, arguments[0].Expression, call, name[3..], path);
+                        }
+                        else if (name is "SetValue" or "SetCurrentValue" or "ClearValue" or "Bind" && arguments.Count > 0 && Property(arguments[0].Expression) is { Shown: false, Name: { } property })
+                        {
+                            Add(sets, called.Expression, call, property, path);
+                        }
+                        break;
+                    case Syntax.AssignmentExpressionSyntax { Left: Syntax.ElementAccessExpressionSyntax { ArgumentList.Arguments: [var key] } element } assigned:
+                        (string? keyed, bool shown) = Property(key.Expression);
+                        Add(shown ? gives : sets, element.Expression, assigned, keyed, path);
+                        break;
+                    case Syntax.AssignmentExpressionSyntax { Left: Syntax.MemberAccessExpressionSyntax member } assigned when Own(member.Name.Identifier.ValueText):
+                        Add(sets, member.Expression, assigned, member.Name.Identifier.ValueText, path);
+                        break;
+                    case Syntax.AssignmentExpressionSyntax { Left: Syntax.IdentifierNameSyntax { Identifier.ValueText: var bare } } assigned
+                        when Own(bare) && assigned.Parent is not Syntax.InitializerExpressionSyntax:
+                        Add(sets, Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ThisExpression(), assigned, bare, path);
+                        break;
+                    case Syntax.AssignmentExpressionSyntax { Parent: Syntax.InitializerExpressionSyntax { Parent: Syntax.BaseObjectCreationExpressionSyntax made } } assigned
+                        when Holder(made) is { } holder:
+                        if (assigned.Left is Syntax.ImplicitElementAccessSyntax { ArgumentList.Arguments: [var implicitKey] })
+                        {
+                            (string? implied, bool impliedShown) = Property(implicitKey.Expression);
+                            Add(impliedShown ? gives : sets, holder, made, implied, path);
+                        }
+                        else if (assigned.Left is Syntax.IdentifierNameSyntax { Identifier.ValueText: var set } && Own(set))
+                        {
+                            Add(sets, holder, made, set, path);
+                        }
+                        break;
+                }
+                if (node is Syntax.InvocationExpressionSyntax making && Holder(making) is { } held && Maker(making) is { } madeWith)
+                {
+                    foreach (string property in madeWith)
+                    {
+                        Add(gives, held, making, property, path);
+                    }
+                }
+            }
+        }
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        foreach ((string path, string text) in files.Where(f => f.Path.EndsWith(".axaml", StringComparison.Ordinal)))
+        {
+            XElement top = XDocument.Parse(text, LoadOptions.SetLineInfo).Root!;
+            if ((string?)top.Attribute(xaml + "Class") is not { } type)
+            {
+                continue;
+            }
+            foreach (XElement element in top.DescendantsAndSelf())
+            {
+                if (((string?)element.Attribute("Name") ?? (string?)element.Attribute(xaml + "Name")) is not { } named)
+                {
+                    continue;
+                }
+                foreach (XAttribute attribute in element.Attributes())
+                {
+                    (bool shown, string? property) = attribute.Name.LocalName.Split('.') switch
+                    {
+                        ["ShownWords", var given] => (true, given),
+                        [var bare] when Own(bare) => (false, bare),
+                        ["ToolTip", "Tip"] => (false, "Tip"),
+                        ["AutomationProperties", var automation] when automation is "Name" or "HelpText" => (false, automation),
+                        _ => (false, (string?)null),
+                    };
+                    if (property is not null)
+                    {
+                        Kept(shown ? gives : sets, ($"type {type.Split('.')[^1]}", named, property), $"{path}:{((System.Xml.IXmlLineInfo)attribute).LineNumber}");
+                    }
+                }
+            }
+        }
+        Assert.True(makers.Count >= 40 && gives.Count >= 500, $"Only {makers.Count} makers and {gives.Count} controls' words given through ShownWords were found: the search no longer reads them");
+        string[] found = [.. sets.Where(s => gives.ContainsKey(s.Key)).SelectMany(s => s.Value.Select(at => $"{at}: {s.Key.Control}'s {s.Key.Property}, given through ShownWords at {gives[s.Key][0]}"))
+            .Order(StringComparer.Ordinal)];
+        Assert.True(found.Length == 0, $"{found.Length} controls' words are set both through ShownWords and another way, so words given again as they were "
+            + $"given last can stay stale, or not follow a change of language: give each through ShownWords alone, a name or a value as verbatim words "
+            + $"(Words.Verbatim), or make the control one way where it is made:\n{string.Join("\n", found)}");
+
+        // Where a control's property is given or set, under the control's scope and name.
+        static void Kept(Dictionary<(string, string, string), List<string>> into, (string, string, string) key, string at)
+        {
+            if (!into.TryGetValue(key, out List<string>? list))
+            {
+                into[key] = list = [];
+            }
+            list.Add(at);
+        }
+
+        // A given or set place of a control named where it is declared; one made or found in place is passed over.
+        static void Add(Dictionary<(string, string, string), List<string>> into, Syntax.ExpressionSyntax? control, Microsoft.CodeAnalysis.SyntaxNode at, string? property, string path)
+        {
+            if (property is not null && control is not null && Named(control) is { } named)
+            {
+                Kept(into, (ScopeOf(named, at), named, property), $"{path}:{at.GetLocation().GetLineSpan().StartLinePosition.Line + 1}");
+            }
+        }
+
+        // Whether a control's own property of that name is one ShownWords gives.
+        static bool Own(string property) => property is "Text" or "Content" or "Header" or "Title" or "PlaceholderText";
+
+        // What a property names: ShownWords' own (Shown), or a control's that ShownWords gives (a tip, a name, a help); null else.
+        static (string? Name, bool Shown) Property(Syntax.ExpressionSyntax property)
+        {
+            Syntax.ExpressionSyntax read = property is Syntax.PrefixUnaryExpressionSyntax bound ? bound.Operand : property;
+            string named = read is Syntax.MemberAccessExpressionSyntax access ? access.Name.Identifier.ValueText : read is Syntax.IdentifierNameSyntax plain ? plain.Identifier.ValueText : string.Empty;
+            if (!named.EndsWith("Property", StringComparison.Ordinal))
+            {
+                return (null, false);
+            }
+            string name = named[..^"Property".Length];
+            return (read is Syntax.MemberAccessExpressionSyntax { Expression: var by } ? Last(by) : string.Empty) switch
+            {
+                "ShownWords" => (name, true),
+                "ToolTip" => (name == "Tip" ? name : null, false),
+                "AutomationProperties" => (name is "Name" or "HelpText" ? name : null, false),
+                _ => (Own(name) ? name : null, false),
+            };
+        }
+
+        // The last name of a dotted expression: a type's own however it is qualified.
+        static string Last(Syntax.ExpressionSyntax expression) => expression switch
+        {
+            Syntax.MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+            Syntax.SimpleNameSyntax name => name.Identifier.ValueText,
+            _ => expression.ToString(),
+        };
+
+        // A control as the code names it (a name, names after dots, this), without the this. before it; null for one made in place.
+        static string? Named(Syntax.ExpressionSyntax control) => control switch
+        {
+            Syntax.ThisExpressionSyntax => "this",
+            Syntax.IdentifierNameSyntax name => name.Identifier.ValueText,
+            Syntax.MemberAccessExpressionSyntax { Expression: Syntax.ThisExpressionSyntax, Name: Syntax.IdentifierNameSyntax name } => name.Identifier.ValueText,
+            Syntax.MemberAccessExpressionSyntax { Name: Syntax.IdentifierNameSyntax name } access when Named(access.Expression) is { } before => $"{before}.{name.Identifier.ValueText}",
+            _ => null,
+        };
+
+        // Whether a node is a function of its own, whose parameters and locals nothing outside it names.
+        static bool Function(Microsoft.CodeAnalysis.SyntaxNode node) => node is Syntax.BaseMethodDeclarationSyntax or Syntax.LocalFunctionStatementSyntax
+            or Syntax.AnonymousFunctionExpressionSyntax or Syntax.AccessorDeclarationSyntax or Syntax.ArrowExpressionClauseSyntax { Parent: Syntax.PropertyDeclarationSyntax or Syntax.IndexerDeclarationSyntax };
+
+        // The names of the types a node is inside, outermost first.
+        static string TypeOf(Microsoft.CodeAnalysis.SyntaxNode node) => string.Join('.', node.Ancestors().OfType<Syntax.BaseTypeDeclarationSyntax>().Reverse().Select(t => t.Identifier.ValueText));
+
+        // Where a control is named: the function declaring its first name (a local, a parameter), else its type (a field).
+        static string ScopeOf(string control, Microsoft.CodeAnalysis.SyntaxNode at)
+        {
+            string first = control.Split('.')[0];
+            foreach (Microsoft.CodeAnalysis.SyntaxNode function in at.AncestorsAndSelf().Where(Function))
+            {
+                bool parameter = function switch
+                {
+                    Syntax.BaseMethodDeclarationSyntax method => method.ParameterList.Parameters.Any(p => p.Identifier.ValueText == first),
+                    Syntax.LocalFunctionStatementSyntax local => local.ParameterList.Parameters.Any(p => p.Identifier.ValueText == first),
+                    Syntax.SimpleLambdaExpressionSyntax lambda => lambda.Parameter.Identifier.ValueText == first,
+                    Syntax.ParenthesizedLambdaExpressionSyntax lambda => lambda.ParameterList.Parameters.Any(p => p.Identifier.ValueText == first),
+                    Syntax.AnonymousMethodExpressionSyntax anonymous => anonymous.ParameterList?.Parameters.Any(p => p.Identifier.ValueText == first) == true,
+                    Syntax.AccessorDeclarationSyntax accessor => first == "value" && accessor.Keyword.ValueText is "set" or "init",
+                    _ => false,
+                };
+                if (parameter || function.DescendantNodes(n => n == function || !Function(n)).Any(n => n switch
+                {
+                    Syntax.VariableDeclaratorSyntax variable => variable.Identifier.ValueText == first,
+                    Syntax.SingleVariableDesignationSyntax designation => designation.Identifier.ValueText == first,
+                    Syntax.ForEachStatementSyntax each => each.Identifier.ValueText == first,
+                    Syntax.CatchDeclarationSyntax caught => caught.Identifier.ValueText == first,
+                    _ => false,
+                }))
+                {
+                    return $"{TypeOf(function)} {function.SpanStart}";
+                }
+            }
+            return $"type {TypeOf(at)}";
+        }
+
+        // What holds what an expression makes: the variable, field or property it is declared or assigned as.
+        static Syntax.ExpressionSyntax? Holder(Syntax.ExpressionSyntax made)
+        {
+            Microsoft.CodeAnalysis.SyntaxNode at = made;
+            while (at.Parent is Syntax.ParenthesizedExpressionSyntax or Syntax.CastExpressionSyntax)
+            {
+                at = at.Parent;
+            }
+            return at.Parent switch
+            {
+                Syntax.EqualsValueClauseSyntax { Parent: Syntax.VariableDeclaratorSyntax variable } => Microsoft.CodeAnalysis.CSharp.SyntaxFactory.IdentifierName(variable.Identifier),
+                Syntax.EqualsValueClauseSyntax { Parent: Syntax.PropertyDeclarationSyntax property } => Microsoft.CodeAnalysis.CSharp.SyntaxFactory.IdentifierName(property.Identifier),
+                Syntax.AssignmentExpressionSyntax assigned when assigned.Right == at && assigned.Left is Syntax.IdentifierNameSyntax or Syntax.MemberAccessExpressionSyntax => assigned.Left,
+                _ => null,
+            };
+        }
+
+        // What a maker's control is read through: past a Showing, which returns its row.
+        static Syntax.ExpressionSyntax Unwrapped(Syntax.ExpressionSyntax returned) =>
+            returned is Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Showing", Expression: var row } } ? Unwrapped(row) : returned;
+
+        // The properties ShownWords gives what a call returns, where it calls a maker of its own type's or the type it names.
+        HashSet<string>? Maker(Syntax.InvocationExpressionSyntax call)
+        {
+            string? name = call.Expression switch
+            {
+                Syntax.MemberAccessExpressionSyntax access => $"{Last(access.Expression)}.{access.Name.Identifier.ValueText}",
+                Syntax.SimpleNameSyntax plain => call.Ancestors().OfType<Syntax.BaseTypeDeclarationSyntax>().Select(t => $"{t.Identifier.ValueText}.{plain.Identifier.ValueText}").FirstOrDefault(makers.ContainsKey),
+                _ => null,
+            };
+            return name is not null && makers.TryGetValue(name, out HashSet<string>? given) ? given : null;
+        }
+
+        // The properties ShownWords gives a returned control: where it is made, through another maker, or by its name in the method.
+        IEnumerable<string> Made(Syntax.ExpressionSyntax returned, Syntax.MethodDeclarationSyntax method)
+        {
+            if (returned is Syntax.BaseObjectCreationExpressionSyntax { Initializer: { } initializer })
+            {
+                return initializer.Expressions.OfType<Syntax.AssignmentExpressionSyntax>()
+                    .Select(a => a.Left is Syntax.ImplicitElementAccessSyntax { ArgumentList.Arguments: [var key] } ? Property(key.Expression) : (Name: (string?)null, Shown: false))
+                    .Where(p => p.Shown && p.Name is not null).Select(p => p.Name!);
+            }
+            if (returned is Syntax.InvocationExpressionSyntax call)
+            {
+                return Maker(call) ?? [];
+            }
+            if (returned is not Syntax.IdentifierNameSyntax { Identifier.ValueText: var held } || method.Body is null)
+            {
+                return [];
+            }
+            List<string> given = [];
+            foreach (Microsoft.CodeAnalysis.SyntaxNode node in method.Body.DescendantNodes())
+            {
+                switch (node)
+                {
+                    case Syntax.VariableDeclaratorSyntax { Initializer.Value: var value } variable when variable.Identifier.ValueText == held:
+                        given.AddRange(Made(value, method));
+                        break;
+                    case Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Set", Expression: var owner }, ArgumentList.Arguments: [var target, var property, _] }
+                        when Last(owner) == "ShownWords" && target.Expression.ToString() == held && Property(property.Expression).Name is { } name:
+                        given.Add(name);
+                        break;
+                    case Syntax.AssignmentExpressionSyntax { Left: Syntax.ElementAccessExpressionSyntax { Expression: var target, ArgumentList.Arguments: [var key] } }
+                        when target.ToString() == held && Property(key.Expression) is { Shown: true, Name: { } name }:
+                        given.Add(name);
+                        break;
+                }
+            }
+            return given;
+        }
+    }
+
     /// <summary>A label that asks more before it acts ends in one ellipsis everywhere, "…": every action's title, as the
     /// menus, Find Action and the keymap list it and as a menu opened where it runs words it, macOS's application menu, a
     /// row's menu in the Explorer, and every button and menu item the tool windows show.</summary>

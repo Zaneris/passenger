@@ -172,10 +172,10 @@ public sealed class AppHostPublishDialog : IdeWindow
         string at = Destination ?? "…";
         DeployStep? step = (stepBox.SelectedItem as ComboBoxItem)?.Tag as DeployStep;
         ShownWords.Set(destination, TextBlock.TextProperty, Destination is null ? null : LaunchWords.WritesFilesTo(at));
-        command.Text = $"dotnet run --project {ChildProcesses.Quote(Path.GetRelativePath(open, project))} --no-launch-profile "
+        ShownWords.Set(command, TextBlock.TextProperty, Words.Verbatim($"dotnet run --project {ChildProcesses.Quote(Path.GetRelativePath(open, project))} --no-launch-profile "
             + string.Concat(configured.Select(word => $"{ChildProcesses.Quote(word)} ")) + "-- "
             + string.Join(' ', AppHostPipeline.RunArguments(step?.Name ?? AppHostPipeline.Publish, Destination is null ? at : Path.GetRelativePath(open, Destination))
-                .Select(ChildProcesses.Quote));
+                .Select(ChildProcesses.Quote))));
         IEnumerable<Words> refused = (offer?.Steps ?? []).Where(s => s.Missing is not null).GroupBy(s => s.Missing!)
             .Select(same => DeployLoginWords.Of([.. same.Select(s => s.Name)], same.Key));
         Words chosenSaid = (step is null ? LaunchWords.PublishersWrite : step.Description is { } described ? Words.Verbatim(described) : LaunchWords.RunsStep(step.Name)).TrimmedEnd('.');

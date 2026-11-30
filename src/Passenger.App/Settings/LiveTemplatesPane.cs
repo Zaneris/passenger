@@ -384,7 +384,7 @@ public sealed class LiveTemplatesPane : ListPane
             TypedText.Set(TextBox, shown.Text);
             ReformatBox.IsChecked = shown.Reformat;
             TypedText.Set(MnemonicBox, shown.Mnemonic?.ToString() ?? string.Empty);
-            mnemonicSaid.Text = string.Empty;
+            ShownWords.Set(mnemonicSaid, TextBlock.TextProperty, null);
             TemplateUse use = LiveTemplates.Availability(shown).Use;
             GenerationButton.IsChecked = use == TemplateUse.Generation;
             SurroundButton.IsChecked = use == TemplateUse.Surround;

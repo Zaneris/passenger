@@ -198,12 +198,12 @@ public sealed class GameFramesView : DockPanel
         rows.Clear();
         if (profile is not { } game || join is null || joined is null)
         {
-            summary.Text = string.Empty;
+            ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(string.Empty));
             return;
         }
         IReadOnlyList<GameFrame> over = Chosen is { } frame ? [frame] : frames;
         GameJoin within = Chosen is not null ? join(over) : joined;
-        summary.Text = Said(game, over, within);
+        ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(Said(game, over, within)));
         ShownWords.Set(frameLink, ContentControl.ContentProperty, Opened is not { } opened ? null
             : Chosen is not null ? ProfilingWords.OpenFrameCalls(opened.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))
             : ProfilingWords.OpenSlowestFrameCalls(opened.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), Numbers.Fixed(opened.FrameMs, 1)));
@@ -312,7 +312,7 @@ public sealed class GameFramesView : DockPanel
             chevron.IsOpen = shown.IsExpanded;
             name.Text = shown.Name;
             name.Classes.Set(StyleClasses.Strong, shown.Depth == 0);
-            place.Text = shown.Place ?? string.Empty;
+            ShownWords.Set(place, TextBlock.TextProperty, Words.Verbatim(shown.Place ?? string.Empty));
             named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
             FramesTable.Put(numbers[0], shown.Own is { } own ? $"{Numbers.Fixed(own, 1)} ms" : string.Empty);
             FramesTable.Put(numbers[1], shown.All is { } all ? $"{Numbers.Fixed(all, 1)} ms" : string.Empty);

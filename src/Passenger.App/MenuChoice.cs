@@ -11,15 +11,10 @@ public static class MenuChoice
 {
     public static MenuItem Of(object header, bool current, Action choose)
     {
-        MenuItem item = new() { ToggleType = MenuItemToggleType.Radio, IsChecked = current };
-        if (header is Words words)
-        {
-            item[ShownWords.HeaderProperty] = words;
-        }
-        else
-        {
-            item.Header = header;
-        }
+        // A control of its own is shown as it is, words (a name as verbatim words) through ShownWords.
+        MenuItem item = header is Control shown
+            ? new() { ToggleType = MenuItemToggleType.Radio, IsChecked = current, Header = shown }
+            : new() { ToggleType = MenuItemToggleType.Radio, IsChecked = current, [ShownWords.HeaderProperty] = header as Words ?? Words.Verbatim(header.ToString() ?? string.Empty) };
         item.Click += (_, _) =>
         {
             if (!current)
@@ -36,19 +31,29 @@ public static class MenuChoice
     /// local branch's upstream), giving way first where the menu is narrow; a screen reader names it by its name alone.</summary>
     public static MenuItem Holding(Words name, bool current, Func<IReadOnlyList<Control>> items, Words? detail = null)
     {
-        MenuItem item = new() { ToggleType = MenuItemToggleType.Radio, IsChecked = current };
-        if (detail is null)
-        {
-            item[ShownWords.HeaderProperty] = name;
-        }
-        else
-        {
-            TextBlock after = new() { [ShownWords.TextProperty] = detail, Classes = { StyleClasses.Caption, StyleClasses.Muted }, Margin = new Avalonia.Thickness(Gaps.Normal, 0, 0, 0),
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
-            item.Header = new ShrinkingRow { Children = { new TextBlock { [ShownWords.TextProperty] = name }, after } };
-            item[ShownWords.NameProperty] = name;
-            item[ShownWords.HelpTextProperty] = detail;
-        }
+        MenuItem item = detail is null
+            ? new() { ToggleType = MenuItemToggleType.Radio, IsChecked = current, [ShownWords.HeaderProperty] = name }
+            : new()
+            {
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = current,
+                Header = new ShrinkingRow
+                {
+                    Children =
+                    {
+                        new TextBlock { [ShownWords.TextProperty] = name },
+                        new TextBlock
+                        {
+                            [ShownWords.TextProperty] = detail,
+                            Classes = { StyleClasses.Caption, StyleClasses.Muted },
+                            Margin = new Avalonia.Thickness(Gaps.Normal, 0, 0, 0),
+                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        },
+                    },
+                },
+                [ShownWords.NameProperty] = name,
+                [ShownWords.HelpTextProperty] = detail,
+            };
         return ToolWindows.ListMenus.MadeOnOpen(item, items);
     }
 

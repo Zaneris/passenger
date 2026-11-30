@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
@@ -144,7 +145,7 @@ public sealed class FramesView : DockPanel
     private void Fill()
     {
         IReadOnlyList<UiFrame> over = Chosen is { } frame ? [frame] : frames;
-        summary.Text = Chosen is { } one ? Said(one) : Said(frames);
+        ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(Chosen is { } one ? Said(one) : Said(frames)));
         rows.Clear();
         foreach (LayoutCost type in UiFrames.ByType(over))
         {

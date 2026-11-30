@@ -61,10 +61,25 @@ public sealed class ExplorerViewTests : IDisposable
         Ui.Click(window.ExplorerView.ViewSwitchButton);
         Assert.Equal(ExplorerViewKind.Files, Shown(window));
 
-        Assert.Null(window.CloseSolution());
-        Ui.Settle();
-        string? named = window.FindControl<TextBlock>("ProjectName")!.Text;
-        Assert.True(named == WindowWords.NoSolution.Shown, $"Closed, the toolbar's solution widget still reads {named}, where no solution is open");
+        // Closed under another language, the toolbar and the status bar say No solution in it, and again as English comes back.
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            Assert.Null(window.CloseSolution());
+            Ui.Settle();
+            string? named = window.FindControl<TextBlock>("ProjectName")!.Text;
+            Assert.True(named == WindowWords.NoSolution.Shown, $"Closed, the toolbar's solution widget still reads {named}, where no solution is open");
+            Assert.True(window.Status == WindowWords.NoSolution.Shown && window.Status != WindowWords.NoSolution.English,
+                $"Closed under the pseudo-locale, the status bar reads \"{window.Status}\", not No solution in it");
+            UiLanguage.Put(UiLanguage.English);
+            Ui.Settle();
+            Assert.True(window.Status == WindowWords.NoSolution.English,
+                $"The status bar reads \"{window.Status}\" once English is in force: the No solution it gave itself as the folder closed is not said again as the language changes");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
         window.OpenFolder(shop);
         Ui.Settle();
         Assert.True(Shown(window) == ExplorerViewKind.Files, "Closed and opened again, the folder's Explorer went back to the Solution view the person switched away from");

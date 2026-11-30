@@ -234,7 +234,7 @@ public sealed class StepLibraryView : DockPanel
             {
                 case Heading shown:
                     ShownWords.Set(title, TextBlock.TextProperty, shown.Title);
-                    count.Text = Numbers.Said(shown.Count);
+                    ShownWords.Set(count, TextBlock.TextProperty, Numbers.Words(shown.Count));
                     break;
                 case LibraryStep shown:
                     showStep(shown);
@@ -313,7 +313,7 @@ public sealed class StepLibraryView : DockPanel
         {
             IReadOnlyList<string> tagged = StepLibrary.TagsOf(hook.Scopes);
             ShownWords.Set(when, TextBlock.TextProperty, StepLibrary.HookWords(hook.Kind));
-            method.Text = $"{TypeNames.Short(hook.Type)}.{hook.Method}";
+            ShownWords.Set(method, TextBlock.TextProperty, Words.Verbatim($"{TypeNames.Short(hook.Type)}.{hook.Method}"));
             tags.IsVisible = tagged.Count > 0;
             tagWords.Text = string.Join(' ', tagged);
             Words declared = Words.Verbatim($"[{hook.Kind}{(tagged.Count > 0 ? $"(\"{string.Join("\", \"", tagged)}\")" : string.Empty)}] {TypeNames.Short(hook.Type)}.{hook.Method}, order {hook.Order}");

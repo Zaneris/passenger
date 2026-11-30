@@ -277,7 +277,7 @@ public sealed class WorktreeDialog : IdeWindow
         bool current = looked.At == From;
         fromNote[ShownWords.TextProperty] = !fresh || !current || From.Length == 0 ? null
             : looked.Commit is { } commit ? Words.Verbatim($"{commit.Short} {commit.Subject}") : VcsWords.NamesNoCommit(Words.Verbatim(From));
-        folderNote.Text = Folder.Length > 0 && Path.IsPathFullyQualified(Folder) ? PathNames.Shown(Folder, null) : null;
+        folderNote[ShownWords.TextProperty] = Folder.Length > 0 && Path.IsPathFullyQualified(Folder) ? Words.Verbatim(PathNames.Shown(Folder, null)) : null;
         WorktreePlan? plan = Planned();
         said.Children.Clear();
         foreach (Words sentence in Sentences(plan))

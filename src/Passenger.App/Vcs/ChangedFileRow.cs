@@ -62,7 +62,7 @@ public sealed class ChangedFileRow
         letter.Resource(TextBlock.ForegroundProperty, ref letterColour, KindToken(kind));
         letter[ShownWords.TipProperty] = WordOf(kind);
         letter[ShownWords.NameProperty] = WordOf(kind);
-        folder.Text = where;
+        ShownWords.Set(folder, TextBlock.TextProperty, Words.Verbatim(where));
         came.IsVisible = false;
         came[ShownWords.TipProperty] = null;
         submodule.IsVisible = false;
@@ -83,7 +83,7 @@ public sealed class ChangedFileRow
         }
         if (change.Moved is { } moved)
         {
-            came.Text = $"{GitHashes.Short(moved.From) ?? "∅"} → {GitHashes.Short(moved.To) ?? "∅"}";
+            ShownWords.Set(came, TextBlock.TextProperty, Words.Verbatim($"{GitHashes.Short(moved.From) ?? "∅"} → {GitHashes.Short(moved.To) ?? "∅"}"));
             came.IsVisible = true;
             came[ShownWords.TipProperty] = Said(moved);
             return;
@@ -93,7 +93,7 @@ public sealed class ChangedFileRow
             return;
         }
         string was = repository?.Relative(from) ?? from;
-        came.Text = "← " + Came(relative ?? change.Path, was);
+        ShownWords.Set(came, TextBlock.TextProperty, Words.Verbatim("← " + Came(relative ?? change.Path, was)));
         came.IsVisible = true;
         came[ShownWords.TipProperty] = InPlace(relative ?? change.Path, was) ? VcsWords.RenamedFrom(Words.Verbatim(was)) : VcsWords.MovedFrom(Words.Verbatim(was));
     }

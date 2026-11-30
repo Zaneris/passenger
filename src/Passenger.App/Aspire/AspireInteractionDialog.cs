@@ -187,7 +187,7 @@ public sealed class AspireInteractionDialog : IdeWindow
                 }));
                 fields.Children.Add(link);
             }
-            Problem.Text = string.Join(Environment.NewLine, inputs.Values.SelectMany(input => input.ValidationErrors));
+            ShownWords.Set(Problem, TextBlock.TextProperty, Words.Verbatim(string.Join(Environment.NewLine, inputs.Values.SelectMany(input => input.ValidationErrors))));
             SetEnabled();
             if (focused is not null && controls.TryGetValue(focused, out Control? replacement) && replacement.IsEnabled)
             {
@@ -235,7 +235,7 @@ public sealed class AspireInteractionDialog : IdeWindow
                 errors.Add($"{input.Label} exceeds its maximum length.");
             }
         }
-        Problem.Text = string.Join(Environment.NewLine, errors);
+        ShownWords.Set(Problem, TextBlock.TextProperty, Words.Verbatim(string.Join(Environment.NewLine, errors)));
         if (errors.Count == 0 && !inputs.Values.Any(input => input.Loading))
         {
             await respond(InputResponse(false));
@@ -468,7 +468,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         }
         catch (Exception refused) when (refused is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            Problem.Text = refused.Message;
+            ShownWords.Set(Problem, TextBlock.TextProperty, Words.Verbatim(refused.Message));
         }
         finally
         {

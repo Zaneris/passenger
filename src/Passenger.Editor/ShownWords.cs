@@ -78,7 +78,9 @@ public sealed class ShownWords
     }
 
     /// <summary>Gives <paramref name="target"/>'s <paramref name="property"/> the words, said in the language in force; null
-    /// clears it. A property the control has no registration of is refused at once: it would hold words nobody sees.</summary>
+    /// clears it. A property the control has no registration of is refused at once: it would hold words nobody sees. An
+    /// attached property of words given the control before (<see cref="TextProperty"/>) takes these words too, as it says
+    /// only words other than those it holds.</summary>
     public static void Set(AvaloniaObject target, AvaloniaProperty property, Words? words)
     {
         if (!AvaloniaPropertyRegistry.Instance.IsRegistered(target, property))
@@ -90,11 +92,46 @@ public sealed class ShownWords
         {
             given.Remove(property);
             target.ClearValue(property);
-            return;
         }
-        string shown = words.Shown;
-        given[property] = new Given(words, shown);
-        target.SetValue(property, shown);
+        else
+        {
+            string shown = words.Shown;
+            given[property] = new Given(words, shown);
+            target.SetValue(property, shown);
+        }
+        if (Attached(target, property) is { } attached && !Equals(target.GetValue(attached), words))
+        {
+            // Its change comes back here as these same words, said already.
+            if (words is null)
+            {
+                target.ClearValue(attached);
+            }
+            else
+            {
+                target.SetValue(attached, words);
+            }
+        }
+    }
+
+    /// <summary>The attached property of words given the control that says them into <paramref name="property"/>; null
+    /// where it was given none.</summary>
+    private static AttachedProperty<Words?>? Attached(AvaloniaObject target, AvaloniaProperty property)
+    {
+        AttachedProperty<Words?>? attached = property == Avalonia.Controls.ToolTip.TipProperty ? TipProperty
+            : property == Avalonia.Automation.AutomationProperties.NameProperty ? NameProperty
+            : property == Avalonia.Automation.AutomationProperties.HelpTextProperty ? HelpTextProperty
+            : property.Name switch
+            {
+                "Text" => TextProperty,
+                "Content" => ContentProperty,
+                "Header" => HeaderProperty,
+                "Title" => TitleProperty,
+                "PlaceholderText" => PlaceholderTextProperty,
+                _ => null,
+            };
+        return attached is not null && target.IsSet(attached)
+            && (attached == TipProperty || attached == NameProperty || attached == HelpTextProperty || Targets.TryGetValue((target.GetType(), property.Name), out AvaloniaProperty? said) && said == property)
+            ? attached : null;
     }
 
     /// <summary>The words a control's property was last given here; null where it was given none.</summary>

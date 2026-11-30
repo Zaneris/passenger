@@ -451,7 +451,7 @@ public sealed class DependencyMapView : DockPanel
         Chosen = null;
         Picture.Chosen = null;
         tree.SelectedItem = null;
-        heading.Text = string.Empty;
+        ShownWords.Set(heading, TextBlock.TextProperty, Core.Words.Verbatim(string.Empty));
         edgeList.ItemsSource = (IReadOnlyList<MapEdgeRow>)[];
     }
 

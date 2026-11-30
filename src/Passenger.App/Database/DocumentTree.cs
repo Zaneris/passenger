@@ -177,7 +177,7 @@ public sealed class DocumentTree : DockPanel
             };
             name.Text = ContainerSecrets.InSaid(row.Name);
             ShownWords.Set(value, TextBlock.TextProperty, row.Said.IsVerbatim ? Words.Verbatim(ContainerSecrets.InSaid(row.Expands ? row.Value : Shortened(row.Value))) : row.Said);
-            kind.Text = row.Kind;
+            ShownWords.Set(kind, TextBlock.TextProperty, Words.Verbatim(row.Kind));
         });
     }
 

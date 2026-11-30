@@ -333,7 +333,7 @@ public sealed class MemoryView : DockPanel
         }
         if (shown.WhyNotComparable(other) is { } why)
         {
-            summary.Text = why;
+            ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(why));
             return;
         }
         int load = Begin("Comparing snapshots…");
@@ -507,7 +507,7 @@ public sealed class MemoryView : DockPanel
         Go(page is null ? from : [.. from, page]);
         if (gone is not null)
         {
-            summary.Text = gone;
+            ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(gone));
         }
     }
 
