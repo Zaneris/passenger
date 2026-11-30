@@ -54,9 +54,11 @@
          for the tests' local feed so the WPF app they make restores off Windows; another SDK's fails WpfXamlTests naming
          the version to pin. -->
     <WindowsDesktopRefVersion>11.0.0</WindowsDesktopRefVersion>
-    <!-- .NET MAUI's controls at the release of global.json's SDK: what the MAUI previewer (src/Passenger.MauiPreview) draws
-         a project's XAML with, and the MAUI XAML tests' app (tests/MauiGraphs), whose package graph builds a plain net11.0
-         project without MAUI's workload, which CI has not. -->
+    <!-- .NET MAUI's controls at the version the MAUI workload of global.json's SDK band pins, newer packages or not: the
+         MAUI inspector (src/Passenger.Inspector.Maui), compiled against it, loads into the person's app, built on that
+         MAUI, so it calls no member the app's lacks; it moves when the band's manifest does. Also what the MAUI previewer
+         (src/Passenger.MauiPreview) draws a project's XAML with, and the MAUI XAML tests' app (tests/MauiGraphs), a plain
+         net11.0 project that builds without MAUI's workload, which CI has not. -->
     <MauiVersion>11.0.0</MauiVersion>
     <!-- EF Core and the dotnet-ef tool for the Migrations window's tests, downloaded for the tests' local feed: at its
          version, and at the one before for a tool that does not match and a stand-in provider that trails it. -->
@@ -169,8 +171,8 @@
     <!-- The NuGet window's package sources, read by NuGet's own code, so they match the CLI's. -->
     <PackageVersion Include="NuGet.Configuration" Version="8.0.0" />
     <PackageVersion Include="StreamJsonRpc" Version="2.26.150" />
-    <!-- The app's JoinableTaskFactory (Synchronously.cs), at the version StreamJsonRpc takes. -->
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Only" Version="18.7.23" />
+    <!-- The app's JoinableTaskFactory (Synchronously.cs), which StreamJsonRpc takes too. -->
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Only" Version="18.12.1" />
     <PackageVersion Include="Porta.Pty" Version="2.2.4" />
     <!-- A Godot game's Ogg Vorbis and MP3 sounds decoded to WAV for the system's player; NVorbis's 0.10 line, as 1.0 is
          still a pre-release. -->
@@ -233,10 +235,6 @@
     <!-- At the versions Aspire's templates at AspireTemplatesVersion write, not their newest, so the test folders made
          from those templates restore from the package cache tests/AspireGraphs fills. -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
-    <!-- What writes a build's OpenAPI document, restored for the test of a document Passenger reads from the build: at
-         Microsoft.AspNetCore.OpenApi's version above, not its newest, as its dotnet-getdocument loads the Microsoft.OpenApi
-         it is built against beside the app's own and fails where the app's is older. -->
-    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.10.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.18.0" />
@@ -244,6 +242,10 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.18.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.18.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.18.0" />
+    <!-- What writes a build's OpenAPI document, restored for the test of a document Passenger reads from the build: at
+         Microsoft.AspNetCore.OpenApi's version above, not its newest, as its dotnet-getdocument loads the Microsoft.OpenApi
+         it is built against beside the app's own and fails where the app's is older. -->
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.15" />
     <!-- At the version the SDK's Blazor WebAssembly and Blazor Web App templates write for the tests' own target, so the
          apps they make from them restore from the package cache tests/BlazorGraphs fills. -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />

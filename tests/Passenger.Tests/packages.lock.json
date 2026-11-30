@@ -849,7 +849,7 @@
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Identity.Client": "[4.92.0, )",
           "Microsoft.TestPlatform.TranslationLayer": "[18.12.0, )",
-          "Microsoft.VisualStudio.Threading.Only": "[18.7.23, )",
+          "Microsoft.VisualStudio.Threading.Only": "[18.12.1, )",
           "ModelContextProtocol.Core": "[2.4.0, )",
           "MongoDB.Driver": "[3.14.1, )",
           "MySqlConnector": "[3.0.0, )",
@@ -1315,9 +1315,9 @@
       },
       "Microsoft.VisualStudio.Threading.Only": {
         "type": "CentralTransitive",
-        "requested": "[18.7.23, )",
-        "resolved": "18.7.23",
-        "contentHash": "iOaVAQLPt1KxFyYqZqKxqNu8BgQUiPLNeT8XhX+549eWaGw49e1MxjlkjTIBwvlfrU4lPp+Nm99oRpmsgN7RJw==",
+        "requested": "[18.12.1, )",
+        "resolved": "18.12.1",
+        "contentHash": "2i4Gy3X3M0W7KM9ZfAQBH0C5xEPXfy3JpgH8DPPkGcIe0bSEbuG1cIJlxlq2COGf8NeKGmUWRQOI1OjDVDndZg==",
         "dependencies": {
           "Microsoft.VisualStudio.Validation": "17.13.22"
         }
