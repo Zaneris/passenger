@@ -1609,7 +1609,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="AskCancelled">
         <source>{asks} was canceled</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Se canceló {asks}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se canceló {asks}</target>
         <note>Git's question cancelled; {asks} says what it asked for (the login to github.com).</note>
       </trans-unit>
       <trans-unit id="UrlNeeded">
@@ -1764,7 +1764,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="FetchesNow">
         <source>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Recupera sus ramas ahora: aparecen en Remoto › {name} en las ramas del registro de Git, y no cambia nada suyo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Recupera sus ramas ahora: aparecen en Remoto | {name} en las ramas del registro de Git, y no cambia nada suyo.</target>
         <note>Add Remote's preview, fetching.</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
@@ -2084,7 +2084,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="NoKeyToSign">
         <source>No key is set up to sign with: Git | {setUp} sets one up</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">No hay ninguna clave configurada con la que firmar: Git › {setUp} configura una</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ninguna clave configurada con la que firmar: Git | {setUp} configura una</target>
         <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
       </trans-unit>
       <trans-unit id="KeepInRepository">

@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="LacksSimulators">
         <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode | Settings | Components, or {commands})</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{count, plural, one {el runtime de simulador} other {los runtimes de simulador}} {runtimes}, que instala Xcode (Xcode › Settings › Components, o {commands})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {el runtime de simulador} other {los runtimes de simulador}} {runtimes}, que instala Xcode (Xcode | Settings | Components, o {commands})</target>
         <note>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), and the commands that download them.</note>
       </trans-unit>
       <trans-unit id="Needs">
@@ -339,12 +339,12 @@
       </trans-unit>
       <trans-unit id="ReadingLicences">
         <source>Reading the Android SDK's licenses</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Leyendo las licencias del SDK de Android</target>
+        <target state="translated" state-qualifier="leveraged-mt">Leyendo las licencias del SDK de Android</target>
         <note>What Install Android SDK and Java is doing first.</note>
       </trans-unit>
       <trans-unit id="LicencesUnread">
         <source>Nothing was installed: Google's licenses of the Android SDK could not be read ({why})</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">No se instaló nada: no se pudieron leer las licencias de Google del SDK de Android ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se instaló nada: no se pudieron leer las licencias de Google del SDK de Android ({why})</target>
         <note>What Install Android SDK and Java came to when the licences could not be fetched.</note>
       </trans-unit>
       <trans-unit id="OpenJdk">
@@ -359,27 +359,27 @@
       </trans-unit>
       <trans-unit id="AndroidInstallAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger ejecuta el instalador de la carga de trabajo android de .NET (InstallAndroidDependencies) en {project}, que descarga {what} e instala la parte del SDK de Android en {sdk}, solo para usted. Instalarlos significa que acepta {licences}, {count, plural, one {la licencia} other {las licencias}} de Google del SDK de Android, que se muestran a continuación.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ejecuta el instalador de la carga de trabajo android de .NET (InstallAndroidDependencies) en {project}, que descarga {what} e instala la parte del SDK de Android en {sdk}, solo para usted. Instalarlos significa que acepta {licences}, {count, plural, one {la licencia} other {las licencias}} de Google del SDK de Android, que se muestran a continuación.</target>
         <note>Install Android SDK and Java's question, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AndroidInstallWithJdkAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger ejecuta el instalador de la carga de trabajo android de .NET (InstallAndroidDependencies) en {project}, que descarga {what} e instala la parte del SDK de Android en {sdk} y el JDK en {jdk}, solo para usted. Instalarlos significa que acepta {licences}, {count, plural, one {la licencia} other {las licencias}} de Google del SDK de Android, que se muestran a continuación.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ejecuta el instalador de la carga de trabajo android de .NET (InstallAndroidDependencies) en {project}, que descarga {what} e instala la parte del SDK de Android en {sdk} y el JDK en {jdk}, solo para usted. Instalarlos significa que acepta {licences}, {count, plural, one {la licencia} other {las licencias}} de Google del SDK de Android, que se muestran a continuación.</target>
         <note>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AskingToAcceptLicences">
         <source>Asking to accept the Android SDK's licenses</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Preguntando si se aceptan las licencias del SDK de Android</target>
+        <target state="translated" state-qualifier="leveraged-mt">Preguntando si se aceptan las licencias del SDK de Android</target>
         <note>What Install Android SDK and Java is doing while it asks the person.</note>
       </trans-unit>
       <trans-unit id="AcceptLicencesTitle">
         <source>Accept the Android SDK's Licenses?</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">¿Aceptar las licencias del SDK de Android?</target>
+        <target state="translated" state-qualifier="leveraged-mt">¿Aceptar las licencias del SDK de Android?</target>
         <note>The title of Install Android SDK and Java's question.</note>
       </trans-unit>
       <trans-unit id="LicencesDeclined">
         <source>The Android SDK's licenses were not accepted, so nothing was installed</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">No se aceptaron las licencias del SDK de Android, así que no se instaló nada</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se aceptaron las licencias del SDK de Android, así que no se instaló nada</target>
         <note>What Install Android SDK and Java came to when declined.</note>
       </trans-unit>
       <trans-unit id="Installing">
