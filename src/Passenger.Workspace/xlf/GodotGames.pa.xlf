@@ -4,27 +4,27 @@
     <body>
       <trans-unit id="NeedsGodot">
         <source>A Godot game needs Godot, and {none}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game needs Godot, and {none}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot ਗੇਮ ਨੂੰ Godot ਚਾਹੀਦਾ ਹੈ, ਅਤੇ {none}। Godot 4 {downloads} ਤੋਂ ਮਿਲਦਾ ਹੈ</target>
         <note>Why New Project cannot make a Godot game: no Godot was found; {none} the words saying so ("none was found…"), {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NeedsGodotThere">
         <source>A Godot game needs Godot: {why}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game needs Godot: {why}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot ਗੇਮ ਨੂੰ Godot ਚਾਹੀਦਾ ਹੈ: {why}। Godot 4 {downloads} ਤੋਂ ਮਿਲਦਾ ਹੈ</target>
         <note>Why New Project cannot make a Godot game: the Godot named is not there; {why} why, {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NeedsGodot4">
         <source>A Godot game needs Godot 4: {why}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game needs Godot 4: {why}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot ਗੇਮ ਨੂੰ Godot 4 ਚਾਹੀਦਾ ਹੈ: {why}। Godot 4 {downloads} ਤੋਂ ਮਿਲਦਾ ਹੈ</target>
         <note>Why New Project cannot make a Godot game of GDScript: the Godot found is older; {why} why, {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NeedsDotnetBuild">
         <source>A Godot game in C# needs Godot's .NET build: {why}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game in C# needs Godot's .NET build: {why}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# ਵਿੱਚ Godot ਗੇਮ ਨੂੰ Godot ਦਾ .NET ਬਿਲਡ ਚਾਹੀਦਾ ਹੈ: {why}। Godot 4 {downloads} ਤੋਂ ਮਿਲਦਾ ਹੈ</target>
         <note>Why New Project cannot make a Godot game in C#: the Godot found cannot run C#; {why} why, {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NoVersion">
         <source>{executable} says no version, which its game's Godot.NET.Sdk takes</source>
-        <target state="new">{executable} says no version, which its game's Godot.NET.Sdk takes</target>
+        <target state="translated" state-qualifier="leveraged-mt">{executable} ਕੋਈ ਵਰਜ਼ਨ ਨਹੀਂ ਦੱਸਦਾ, ਜੋ ਇਸ ਦੀ ਗੇਮ ਦਾ Godot.NET.Sdk ਲੈਂਦਾ ਹੈ</target>
         <note>Why New Project cannot make a Godot game in C#: the Godot found says no version; {executable} its path; Godot.NET.Sdk is a name.</note>
       </trans-unit>
     </body>

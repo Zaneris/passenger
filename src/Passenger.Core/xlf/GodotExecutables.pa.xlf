@@ -4,37 +4,37 @@
     <body>
       <trans-unit id="NotThere">
         <source>{from} names {executable}, which is not there</source>
-        <target state="new">{from} names {executable}, which is not there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{from} {executable} ਦੱਸਦਾ ਹੈ, ਜੋ ਉੱਥੇ ਨਹੀਂ ਹੈ</target>
         <note>Why a Godot cannot run a project: the program named is not there; {from} what names it (a setting's place, GODOT, "the PATH"), {executable} the path.</note>
       </trans-unit>
       <trans-unit id="WithoutDotnet">
         <source>{executable} is a build of Godot without .NET, which cannot run C#: Godot's .NET build can</source>
-        <target state="new">{executable} is a build of Godot without .NET, which cannot run C#: Godot's .NET build can</target>
+        <target state="translated" state-qualifier="leveraged-mt">{executable} .NET ਤੋਂ ਬਿਨਾਂ Godot ਦਾ ਬਿਲਡ ਹੈ, ਜੋ C# ਨਹੀਂ ਚਲਾ ਸਕਦਾ: Godot ਦਾ .NET ਬਿਲਡ ਚਲਾ ਸਕਦਾ ਹੈ</target>
         <note>Why a Godot cannot run a project's C#: it is the build without .NET; {executable} its path; .NET and C# are names.</note>
       </trans-unit>
       <trans-unit id="OnMono">
         <source>{executable} is Godot {version}, whose C# runs on Mono: Passenger runs C# on Godot 4's .NET build</source>
-        <target state="new">{executable} is Godot {version}, whose C# runs on Mono: Passenger runs C# on Godot 4's .NET build</target>
+        <target state="translated" state-qualifier="leveraged-mt">{executable} Godot {version} ਹੈ, ਜਿਸ ਦਾ C# Mono 'ਤੇ ਚੱਲਦਾ ਹੈ: Passenger, C# ਨੂੰ Godot 4 ਦੇ .NET ਬਿਲਡ 'ਤੇ ਚਲਾਉਂਦਾ ਹੈ</target>
         <note>Why a Godot cannot run a project's C#: it is Godot 3, whose C# runs on Mono; {executable} its path, {version} its version ("3.6").</note>
       </trans-unit>
       <trans-unit id="Older">
         <source>{executable} is Godot {version}: Passenger runs Godot 4's projects</source>
-        <target state="new">{executable} is Godot {version}: Passenger runs Godot 4's projects</target>
+        <target state="translated" state-qualifier="leveraged-mt">{executable} Godot {version} ਹੈ: Passenger, Godot 4 ਦੇ ਪ੍ਰੋਜੈਕਟ ਚਲਾਉਂਦਾ ਹੈ</target>
         <note>Why a Godot cannot run a project of GDScript: it is older than Godot 4; {executable} its path, {version} its version ("3.6").</note>
       </trans-unit>
       <trans-unit id="OnThePath">
         <source>the PATH</source>
-        <target state="new">the PATH</target>
+        <target state="translated" state-qualifier="leveraged-mt">PATH</target>
         <note>Where a Godot was found, as a sentence names it: on the PATH (the variable's name).</note>
       </trans-unit>
       <trans-unit id="OtherMajor">
         <source>it builds with Godot.NET.Sdk {sdk}, for Godot {major}, and the Godot that runs it is {godot}</source>
-        <target state="new">it builds with Godot.NET.Sdk {sdk}, for Godot {major}, and the Godot that runs it is {godot}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ Godot {major} ਲਈ Godot.NET.Sdk {sdk} ਨਾਲ ਬਿਲਡ ਹੁੰਦਾ ਹੈ, ਅਤੇ ਇਸ ਨੂੰ ਚਲਾਉਣ ਵਾਲਾ Godot {godot} ਹੈ</target>
         <note>Why a Godot game cannot run, after "cannot run:": its project's Godot.NET.Sdk is for another major Godot; {sdk} that SDK's version, {major} its major version ("3"), {godot} the running Godot's version.</note>
       </trans-unit>
       <trans-unit id="NewerSdk">
         <source>it builds with Godot.NET.Sdk {sdk}, newer than the Godot {godot} that runs it: run it on Godot {sdk} or newer, or build it with Godot.NET.Sdk {godot}</source>
-        <target state="new">it builds with Godot.NET.Sdk {sdk}, newer than the Godot {godot} that runs it: run it on Godot {sdk} or newer, or build it with Godot.NET.Sdk {godot}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ Godot.NET.Sdk {sdk} ਨਾਲ ਬਿਲਡ ਹੁੰਦਾ ਹੈ, ਜੋ ਇਸ ਨੂੰ ਚਲਾਉਣ ਵਾਲੇ Godot {godot} ਤੋਂ ਨਵਾਂ ਹੈ: ਇਸ ਨੂੰ Godot {sdk} ਜਾਂ ਨਵੇਂ 'ਤੇ ਚਲਾਓ, ਜਾਂ Godot.NET.Sdk {godot} ਨਾਲ ਬਿਲਡ ਕਰੋ</target>
         <note>Why a Godot game cannot run, after "cannot run:": its project's Godot.NET.Sdk is newer than the Godot; {sdk} that SDK's version, {godot} the running Godot's version.</note>
       </trans-unit>
     </body>
