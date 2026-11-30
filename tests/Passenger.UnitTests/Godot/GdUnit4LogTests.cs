@@ -33,9 +33,9 @@ public class GdUnit4LogTests
         Assert.Null(log.Heard($"[GdUnit4] [Spinner] dotnet/out: {Path.GetFullPath("/game/Main.cs")}(4,9): error CS1002: ; expected [{Project}]"));
         Assert.Null(log.Why("Spinner"));
 
-        string? said = log.Heard("[GdUnit4] [Spinner] dotnet build failed with exit code: 1");
+        string? said = log.Heard("[GdUnit4] [Spinner] dotnet build failed with exit code: 1")?.English;
         Assert.Equal("GdUnit4's dotnet build of its test runner into Spinner failed, so Godot ran none of its tests that need the engine: Main.cs(4,9): error CS1002: ; expected.", said);
-        Assert.Equal(said, log.Why("Spinner"));
+        Assert.Equal(said, log.Why("Spinner")?.English);
         Assert.Null(log.Heard("[GdUnit4] [Spinner] dotnet build failed with exit code: 1"));
         Assert.Null(log.Why("Other"));
     }
@@ -44,7 +44,7 @@ public class GdUnit4LogTests
     {
         GdUnit4Log log = new();
         Assert.Null(log.Heard(OlderBase));
-        string said = log.Heard("[GdUnit4] [Spinner] dotnet build failed with exit code: 1")!;
+        string said = log.Heard("[GdUnit4] [Spinner] dotnet build failed with exit code: 1")!.English;
         Assert.StartsWith("GdUnit4's dotnet build of its test runner into Spinner failed, so Godot ran none of its tests that need the engine: "
             + "GdUnit4.TestRunner.GdUnit4TestRunnerScene_TrampolineCollectorDispatch.generated.cs(23,73): error CS0117: 'GdUnit4TestRunnerSceneCore' does not contain a definition for 'GodotInternal'.", said, StringComparison.Ordinal);
         Assert.Contains("This Godot's C# source generators cannot build a class whose base class an older Godot's built", said, StringComparison.Ordinal);
@@ -57,7 +57,7 @@ public class GdUnit4LogTests
         Assert.Null(log.Why("Spinner"));
         Assert.Null(log.Heard("[GdUnit4] [Spinner] Godot /err: ERROR: something Godot said"));
         Assert.Equal("GdUnit4's build through Godot's editor of its test runner into Spinner failed, so Godot ran none of its tests that need the engine: Rebuilding Godot Project ends with exit code: 1.",
-            log.Heard("[GdUnit4] [Spinner] Rebuilding Godot Project ends with exit code: 1"));
+            log.Heard("[GdUnit4] [Spinner] Rebuilding Godot Project ends with exit code: 1")?.English);
     }
 
 }

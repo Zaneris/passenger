@@ -1,4 +1,5 @@
 using Passenger.App.Run;
+using Passenger.Core;
 
 namespace Passenger.App.Testing;
 
@@ -17,11 +18,11 @@ public sealed class GdUnit4Log
 
     private readonly Dictionary<string, List<Problem>> errors = new(StringComparer.Ordinal);
 
-    private readonly Dictionary<string, string> causes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Words> causes = new(StringComparer.Ordinal);
 
     /// <summary>Takes in a message the adapter said: the words Passenger says of a build of its runner that failed, the first
     /// time the adapter says one failed for its assembly; else null.</summary>
-    public string? Heard(string message)
+    public Words? Heard(string message)
     {
         if (!message.StartsWith(Prefix, StringComparison.Ordinal) || message.IndexOf("] ", Prefix.Length, StringComparison.Ordinal) is not (> 0 and var close))
         {
@@ -46,20 +47,16 @@ public sealed class GdUnit4Log
             return null;
         }
         IReadOnlyList<Problem> had = errors.GetValueOrDefault(assembly) ?? [];
-        string cause = $"GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: "
-            + (had.Count == 0 ? said : string.Join("; ", had.Select(Shown))) + ".";
-        if (had.Any(OlderBase))
-        {
-            cause += " This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is:"
-                + " these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.";
-        }
+        Words errored = Words.Verbatim(had.Count == 0 ? said : string.Join("; ", had.Select(Shown)));
+        Words cause = had.Any(OlderBase) ? TestingWords.RunnerUnbuiltOnOlderBase(build, Words.Verbatim(assembly), errored)
+            : TestingWords.RunnerUnbuilt(build, Words.Verbatim(assembly), errored);
         causes[assembly] = cause;
         return cause;
     }
 
     /// <summary>Why the tests of a test assembly (by its name) that need the engine never ran, where the adapter said a build of
     /// its runner failed; else null.</summary>
-    public string? Why(string assembly) => causes.GetValueOrDefault(assembly);
+    public Words? Why(string assembly) => causes.GetValueOrDefault(assembly);
 
     /// <summary>A line a program the adapter ran wrote (dotnet's, Godot's), as the adapter passes it on; else null.</summary>
     private static string? Output(string said)
@@ -71,14 +68,14 @@ public sealed class GdUnit4Log
     }
 
     /// <summary>The build the adapter says failed, by the words that name it; else null.</summary>
-    private static string? Failed(string said)
+    private static Words? Failed(string said)
     {
         if (said.StartsWith("dotnet build failed with exit code: ", StringComparison.Ordinal))
         {
-            return "dotnet build";
+            return TestingWords.DotnetBuild;
         }
         const string editor = "Rebuilding Godot Project ends with exit code: ";
-        return said.StartsWith(editor, StringComparison.Ordinal) && said[editor.Length..].Trim() != "0" ? "build through Godot's editor" : null;
+        return said.StartsWith(editor, StringComparison.Ordinal) && said[editor.Length..].Trim() != "0" ? TestingWords.GodotEditorBuild : null;
     }
 
     private static string Shown(Problem problem) =>

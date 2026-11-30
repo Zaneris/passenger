@@ -180,7 +180,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
 
     public override Words? Describe(CompletionItem item) =>
         (offered.GetValueOrDefault(item)?.What ?? (GlobalsNamed.TryGetValue(item, out Named? global) ? global : null)) is { } named && listedFrom is { } typed
-            ? Words.Verbatim(SaidOf(typed, named)) : null;
+            ? SaidOf(typed, named) : null;
 
     /// <summary>A function's or signal's signature where a name is one: a script's as written, the engine's as its API gives
     /// it; null for any other.</summary>
@@ -213,19 +213,23 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
 
     /// <summary>How a card's first line writes what a name names: a function's or signal's signature, a variable's or
     /// constant's type, a class by what it is.</summary>
-    private static string SaidOf(GodotScriptTypes.Typed typed, Named named) => named switch
+    private static Words SaidOf(GodotScriptTypes.Typed typed, Named named) => named switch
     {
-        OfScript or OfEngine when SignatureOf(typed, named) is { } signature => signature.ToString(),
-        OfScript { Member: var member } => $"{member.Kind} {member.Name}{(member.Type.IsVariant ? string.Empty : $": {member.Type}")}",
-        OfEngine engine => $"{engine.Kind} {(engine.Owner == GlobalScope ? string.Empty : engine.Owner + ".")}{engine.Name}{(engine.Type.IsVariant ? string.Empty : $": {engine.Type}")}",
-        OfClass { Kind: "autoload" } autoload => $"{autoload.Name}, an autoload",
-        OfClass { Kind: "class_name" } scripted => $"class {scripted.Name}",
-        OfClass { Kind: "type" } builtin => $"{builtin.Name}, a built-in type",
-        OfClass engineClass => typed.Analyzer.Engine?.Classes.GetValueOrDefault(engineClass.Name)?.Inherits is { } inherits ? $"class {engineClass.Name} extends {inherits}" : $"class {engineClass.Name}",
-        OfCSharp csharp => csharp.Member.Shown,
+        OfScript or OfEngine when SignatureOf(typed, named) is { } signature => Code(signature.ToString()),
+        OfScript { Member: var member } => Code($"{member.Kind} {member.Name}{(member.Type.IsVariant ? string.Empty : $": {member.Type}")}"),
+        OfEngine engine => Code($"{engine.Kind} {(engine.Owner == GlobalScope ? string.Empty : engine.Owner + ".")}{engine.Name}{(engine.Type.IsVariant ? string.Empty : $": {engine.Type}")}"),
+        OfClass { Kind: "autoload" } autoload => AssistWords.GDScriptAutoload(Words.Verbatim(autoload.Name)),
+        OfClass { Kind: "class_name" } scripted => Code($"class {scripted.Name}"),
+        OfClass { Kind: "type" } builtin => AssistWords.GDScriptBuiltInType(Words.Verbatim(builtin.Name)),
+        OfClass engineClass => Code(typed.Analyzer.Engine?.Classes.GetValueOrDefault(engineClass.Name)?.Inherits is { } inherits
+            ? $"class {engineClass.Name} extends {inherits}" : $"class {engineClass.Name}"),
+        OfCSharp csharp => Words.Verbatim(csharp.Member.Shown),
         OfWords words => words.Said,
-        _ => string.Empty,
+        _ => Words.Verbatim(string.Empty),
     };
+
+    /// <summary>GDScript as a card's first line writes it (a declaration), said as written.</summary>
+    private static Words Code([VerbatimWords("GDScript code, written as GDScript reads it in every language")] string code) => Words.Verbatim(code);
 
     /// <summary>The GDScript code style as Settings leaves it, which a file's .editorconfig overrides.</summary>
     public GDScriptFormatSettings Format { get; set; } = new();

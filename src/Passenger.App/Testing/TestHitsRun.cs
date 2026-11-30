@@ -29,7 +29,7 @@ public static class TestHitsRun
     /// <summary>The modules beside a test assembly in a run's own copy instrumented in place (those named alone, where any
     /// are), the files their counts would be written to in <paramref name="hits"/>, and the map of where each count stands;
     /// null, with why said, where it failed, whatever map it wrote.</summary>
-    public static async Task<InstrumentedCode?> InstrumentAsync(string assembly, IReadOnlyList<string> modules, string hits, Action<string> log, CancellationToken cancel)
+    public static async Task<InstrumentedCode?> InstrumentAsync(string assembly, IReadOnlyList<string> modules, string hits, Action<Words> log, CancellationToken cancel)
     {
         Directory.CreateDirectory(hits);
         string map = Path.Combine(hits, $"{Path.GetFileNameWithoutExtension(assembly)}.{Guid.NewGuid():N}.map.json");
@@ -46,7 +46,7 @@ public static class TestHitsRun
             // A map written by an instrumenting that then failed is of modules instrumented in part.
             if (!result.Succeeded || !File.Exists(map))
             {
-                log($"{Path.GetFileName(assembly)}'s code could not be instrumented ({ExitCodes.Said(result.ExitCode)})");
+                log(TestingWords.NotInstrumented(Words.Verbatim(Path.GetFileName(assembly)), ExitCodes.Words(result.ExitCode)));
                 return null;
             }
             return InstrumentedCode.Of(await File.ReadAllBytesAsync(map, cancel), Canonical);
@@ -61,7 +61,7 @@ public static class TestHitsRun
     /// they come and the lines it ran, by canonical source file, told once it ends (<paramref name="ran"/>); the hook given the
     /// host through its environment. A host the hook never reaches runs its tests unmapped, said once.</summary>
     public static async Task<RunSummary> RunAsync(TestingPlatformRunner runner, IReadOnlyList<TestItem> tests, InstrumentedCode code, IReadOnlyDictionary<string, string> environment,
-        Action<IReadOnlyList<TestOutcome>> outcomes, Action<TestItem, Dictionary<string, HashSet<int>>> ran, Action<string> log, CancellationToken cancel)
+        Action<IReadOnlyList<TestOutcome>> outcomes, Action<TestItem, Dictionary<string, HashSet<int>>> ran, Action<Words> log, CancellationToken cancel)
     {
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
@@ -85,7 +85,7 @@ public static class TestHitsRun
                 }
                 else if (hook is null)
                 {
-                    log("The test host never reached Passenger's hook, so which lines its tests ran is not known");
+                    log(TestingWords.HookUnreached);
                 }
             }, async test => ran(test, hook is null ? [] : code.Ran(await hook.TakeAsync(cancel))), given, log, cancel);
         }
@@ -105,7 +105,7 @@ public static class TestHitsRun
     /// (<paramref name="ran"/>): the hook given the host among its in-process data collectors through the run's settings, which
     /// ask each framework to run its tests one at a time. A host the hook never reaches runs its tests unmapped.</summary>
     public static async Task<RunSummary> RunVsTestAsync(ITestRunner runner, IReadOnlyList<TestItem> tests, InstrumentedCode code, string folder,
-        Action<IReadOnlyList<TestOutcome>> outcomes, Action<string, Dictionary<string, HashSet<int>>> ran, Action<string> log, CancellationToken cancel)
+        Action<IReadOnlyList<TestOutcome>> outcomes, Action<string, Dictionary<string, HashSet<int>>> ran, Action<Words> log, CancellationToken cancel)
     {
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
@@ -124,7 +124,7 @@ public static class TestHitsRun
             }
             else if (!cancel.IsCancellationRequested)
             {
-                log("The test host never reached Passenger's hook, so which lines its tests ran is not known");
+                log(TestingWords.HookUnreached);
             }
             return summary;
         }

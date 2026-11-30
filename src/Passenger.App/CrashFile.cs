@@ -46,7 +46,7 @@ public static class CrashFile
             File.Delete(path);
             if (CrashText.Read(text, written) is { } crash)
             {
-                IdeErrors.Recall(new IdeError(crash.At, crash.Kind, crash.Message, crash.Details));
+                IdeErrors.Recall(new IdeError(crash.At, crash.Kind, crash.Message.English, crash.Details) { Worded = crash.Message });
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

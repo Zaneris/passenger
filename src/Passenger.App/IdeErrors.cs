@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Logging;
 using Avalonia.Threading;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -223,6 +224,10 @@ public static class IdeErrors
 /// and how many times it came since the list was cleared, the last when.</summary>
 public sealed record IdeError(DateTime At, string Kind, string Message, string Details)
 {
+    /// <summary>What it says in each reader's language where Passenger said it (an error the last run ended on, kept);
+    /// <see cref="Message"/> is then its English. Null for the exception's own message.</summary>
+    public Words? Worded { get; init; }
+
     public int Count { get; init; } = 1;
 
     public DateTime Last { get; init; } = At;

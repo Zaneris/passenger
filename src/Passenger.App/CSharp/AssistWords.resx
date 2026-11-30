@@ -2836,4 +2836,36 @@ Click to toggle the increments at the ends of lines</value>
     <value>the C# language server to read {file} as it is on disk</value>
     <comment>What an agent's C# question waits for: the language server reading a file written a moment before.</comment>
   </data>
+  <data name="GDScriptAutoload" xml:space="preserve">
+    <value>{name}, an autoload</value>
+    <comment>A GDScript completion item's or card's first line: an autoload, by its name.</comment>
+  </data>
+  <data name="GDScriptBuiltInType" xml:space="preserve">
+    <value>{name}, a built-in type</value>
+    <comment>A GDScript completion item's or card's first line: one of Godot's built-in types (Vector2), by its name.</comment>
+  </data>
+  <data name="GDScriptAnnotation" xml:space="preserve">
+    <value>{name}, an annotation</value>
+    <comment>A GDScript completion item's card: an annotation (@export), by its name.</comment>
+  </data>
+  <data name="GDScriptKeyword" xml:space="preserve">
+    <value>{name}, a GDScript keyword</value>
+    <comment>A GDScript completion item's card: a keyword (func), as written.</comment>
+  </data>
+  <data name="GDScriptVoid" xml:space="preserve">
+    <value>void: the function returns nothing</value>
+    <comment>A GDScript completion item's card for void, after a function's arrow; void as written.</comment>
+  </data>
+  <data name="RestoreFailed" xml:space="preserve">
+    <value>Restore failed: {said}</value>
+    <comment>A project load problem: the C# language server's restore of the project failed; {said} what NuGet or MSBuild said of it, in their words, or why nothing was said.</comment>
+  </data>
+  <data name="RestoreEndedUnsaid" xml:space="preserve">
+    <value>dotnet restore ended with an error; the C# language server's log has what it said</value>
+    <comment>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</comment>
+  </data>
+  <data name="FolderUnwritable" xml:space="preserve">
+    <value>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</value>
+    <comment>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</comment>
+  </data>
 </root>

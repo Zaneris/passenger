@@ -59,7 +59,7 @@ public sealed class MigrationsPostgresTests
             Ui.WaitFor(() => window.Migrations.Busy is null && window.Perform(AppActions.MigrationsRefresh), "Refresh Migrations to run");
             Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null && window.Migrations.Database is not null,
                 () => $"the migrations listed against the run's Postgres ({Said(window)})", TimeSpan.FromMinutes(2));
-            Assert.Equal("db at localhost:" + Published(project), window.Migrations.Database!.Split(',')[0]);
+            Assert.Equal("db at localhost:" + Published(project), window.Migrations.Database!.English.Split(',')[0]);
 
             window.Migrations.ChooseContext("ShopContext");
             Ui.Click(window.MigrationsView.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.Name == AppActions.AddMigration), settle: false);

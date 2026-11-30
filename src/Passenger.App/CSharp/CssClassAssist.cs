@@ -57,7 +57,7 @@ internal sealed class CssClassAssist(AssistContext context, CodeCompletion compl
             {
                 Label = d.Name,
                 Kind = CompletionItemKind.Value,
-                Detail = d.Sheet,
+                Detail = d.Sheet.Shown,
                 Documentation = System.Text.Json.JsonSerializer.SerializeToElement(new { kind = "markdown", value = $"```css\n{d.Text.Describe(d.Rule, ItemDeclarations, ItemWidth)}\n```" }),
                 // A class the file's own scoped stylesheet gives comes before the pages'.
                 SortText = (ScopedOwn(markup, d.Path) ? "!0" : "!1") + d.Name,
@@ -73,7 +73,7 @@ internal sealed class CssClassAssist(AssistContext context, CodeCompletion compl
         foreach (IGrouping<string, DefinedClass> sheet in defined.GroupBy(d => d.Path, PathNames.Comparer))
         {
             List<DefinedClass> rules = [.. sheet];
-            card.AddText(rules.Count == 1 ? Words.Verbatim(rules[0].Sheet) : AssistWords.SheetRules(Words.Verbatim(rules[0].Sheet), rules.Count));
+            card.AddText(rules.Count == 1 ? rules[0].Sheet : AssistWords.SheetRules(rules[0].Sheet, rules.Count));
             card.AddCode(Words.Verbatim(string.Join("\n\n", rules.Take(MostShown).Select(d => d.Text.Describe(d.Rule)))), Languages.Language.Css);
             if (rules.Count > MostShown)
             {
@@ -101,7 +101,7 @@ internal sealed class CssClassAssist(AssistContext context, CodeCompletion compl
             foreach (DefinedClass rule in sheet)
             {
                 places.Add((rule.Path, text.GetPosition(rule.Rule.At)));
-                names.Add(AssistWords.NameIn(Words.Verbatim(Selector(rule)), Words.Verbatim(rule.Sheet)));
+                names.Add(AssistWords.NameIn(Words.Verbatim(Selector(rule)), rule.Sheet));
             }
         }
         return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), said ?? Words.Verbatim(string.Empty)) { Names = names, Title = AssistWords.Rules };

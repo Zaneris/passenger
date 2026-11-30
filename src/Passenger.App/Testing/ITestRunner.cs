@@ -96,11 +96,11 @@ public interface ITestRunner : IDisposable
 
     /// <summary>The tests in built assemblies, each with its assembly's project and target framework, and the assemblies whose
     /// tests could not be found, with why: one such hides none of the others' tests.</summary>
-    Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<string>? log = null, CancellationToken cancel = default);
+    Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<Words>? log = null, CancellationToken cancel = default);
 
     /// <summary>Runs tests it discovered, their outcomes told a batch at a time as they come; under the debugger when a
     /// launcher is given, with these variables in the test hosts' environment, and a Godot it starts started as
     /// <paramref name="godot"/> says.</summary>
-    Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log = null,
+    Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default);
 }

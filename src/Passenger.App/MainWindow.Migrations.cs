@@ -291,7 +291,7 @@ public partial class MainWindow
         {
             return;
         }
-        MigrationScriptDialog dialog = new(controller.Migrations, controller.Context ?? controller.Project?.Name ?? "the context");
+        MigrationScriptDialog dialog = new(controller.Migrations, (controller.Context ?? controller.Project?.Name) is { } named ? Words.Verbatim(named) : MigrationsWords.TheContext);
         if (await dialog.ShowDialog<MigrationScript?>(this) is not { } asked)
         {
             return;
@@ -407,7 +407,7 @@ public partial class MainWindow
                 + (controller.Listed ? $": {Core.Plural.Of(controller.Migrations.Count, "migration")}" : ": not listed yet")
                 + (controller.OutputFolders is { Count: > 0 } folders ? $" in {string.Join(", ", folders)}" : string.Empty)
                 + (controller.KeptFolder is { } kept ? $"; Add Migration's output folder {kept}" : string.Empty)
-                + (controller.Database is { } database ? $", against {database}" : string.Empty));
+                + (controller.Database is { } database ? $", against {database.English}" : string.Empty));
         }
         lines.AddRange(controller.Migrations.Select(m => $"- {m.Id}: {m.Applied switch { true => "applied", false => "pending", null => "not read" }}"));
         IEnumerable<EfGap> gaps = controller.Gaps.Concat(controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),

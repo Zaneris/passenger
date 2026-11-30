@@ -85,7 +85,7 @@ public sealed class CoverageRun(string folder)
     }
 
     /// <summary>The run's reports read and merged, and its folder let go of. A worker's.</summary>
-    public CoverageReport Read(Action<string>? unread)
+    public CoverageReport Read(Action<Words>? unread)
     {
         CoverageReport report = CoverageReport.Read(Reports.Where(File.Exists), DateTimeOffset.Now, unread);
         try

@@ -458,7 +458,11 @@ public sealed class DebugSession
     /// the adapter there with it), rather than of itself or by the debugger.</summary>
     public Words? Gone { get; private set; }
 
-    public string Program { get; private set; } = string.Empty;
+    /// <summary>The program it debugs: its path, or the process it attached to, in English for the log.</summary>
+    public string Program => ProgramNamed.English;
+
+    /// <summary>The program it debugs as words: its path, or the process it attached to ("process 4321"), in each reader's language.</summary>
+    public Words ProgramNamed { get; private set; } = Words.Verbatim(string.Empty);
 
     /// <summary>The debugger attached to a program already running, rather than starting it: one Detach can let go of.</summary>
     public bool Attached { get; private init; }
@@ -530,7 +534,8 @@ public sealed class DebugSession
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
         bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
-            place is null ? $"process {processId}" : $"process {processId} in {place.Where}", DapCommands.Attach,
+            place is null ? DebuggingWords.ProcessNamed(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)))
+                : DebuggingWords.ProcessIn(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), place.Where), DapCommands.Attach,
             new AttachArguments
             {
                 ProcessId = processId, JustMyCode = justMyCode, SymbolServers = symbolServers, HotReload = hotReload ? true : null,
@@ -589,16 +594,16 @@ public sealed class DebugSession
     /// <summary>Opens the session: the adapter told what to start, the breakpoints sent (a quiet session's none, and no
     /// exception to stop at), then configurationDone, whose answer waits for the program's runtime however long it takes. A
     /// session stopped meanwhile ends the start at once, failing it with <see cref="StoppedStarting"/>.</summary>
-    private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, string program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
+    private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, Words program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
         Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
         Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed)
     {
         UiThread.Check();
         // A Stop meanwhile finds the tab still opening, which its session closes.
         AdapterEnd adapter = await start();
-        DebugSession session = new(adapter, breakpoints, lines, log, output, columns, elsewhere, place, quiet, engine) { Program = program, Attached = request == DapCommands.Attach };
+        DebugSession session = new(adapter, breakpoints, lines, log, output, columns, elsewhere, place, quiet, engine) { ProgramNamed = program, Attached = request == DapCommands.Attach };
         session.JustMyCode = session.justMyCodeSent = arguments is LaunchArguments { JustMyCode: false } or AttachArguments { JustMyCode: false } ? false : true;
-        IdeLog.Write(IdeLog.Debugger, $"[{session.connection.Name}] {request} {program}");
+        IdeLog.Write(IdeLog.Debugger, $"[{session.connection.Name}] {request} {program.English}");
         if (runInTerminal is not null)
         {
             // Asked inside configurationDone, on the connection's thread: the terminal is the window's.
@@ -971,7 +976,7 @@ public sealed class DebugSession
         if (State != DebugState.Ended && !programEnded)
         {
             Gone = DebuggingWords.PlaceStopped(place.Where);
-            log(DebuggingWords.PlaceStoppedWithProgram(place.Where, Program));
+            log(DebuggingWords.PlaceStoppedWithProgram(place.Where, ProgramNamed));
         }
         EndLaunched(log);
         IdeErrors.Observe(EndAfterTerminal());

@@ -2896,4 +2896,8 @@
     <value>restarted from its window</value>
     <comment>Why a service of a run is restarted, as its console says after its name: the person restarted it from the Aspire or Containers window.</comment>
   </data>
+  <data name="ConfigurationAppsRunning" xml:space="preserve">
+    <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
+    <comment>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</comment>
+  </data>
 </root>

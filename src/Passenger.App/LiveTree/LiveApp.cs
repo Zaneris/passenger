@@ -70,12 +70,12 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     private readonly Dictionary<string, string> designerFiles = new(StringComparer.Ordinal);
     private NetworkStream? stream;
 
-    private LiveApp(string name, string socket, Socket? listener, LaunchPlan? plan, IReadOnlyList<string> overlays, LiveAppKind kind = LiveAppKind.Avalonia,
+    private LiveApp(Words name, string socket, Socket? listener, LaunchPlan? plan, IReadOnlyList<string> overlays, LiveAppKind kind = LiveAppKind.Avalonia,
         Words? uninspected = null, Run.Devices.DeviceInspector? device = null)
     {
         this.listener = listener;
         SocketPath = socket;
-        Name = name;
+        Named = name;
         Overlays = overlays;
         Kind = kind;
         Device = device;
@@ -212,7 +212,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             throw new LiveAppException(LiveTreeWords.StartedByAnother);
         }
-        (string socket, Socket? listener, Words? problem) = Listen("Passenger");
+        (string socket, Socket? listener, Words? problem) = Listen(LiveTreeWords.OwnApp);
         if (listener is null)
         {
             throw new LiveAppException(problem ?? LiveTreeWords.CouldNotListenOwn);
@@ -220,7 +220,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         // Kept for the process, it starts in no call's context, whose window would ride along in its reads and threads for good.
         using (ExecutionContext.SuppressFlow())
         {
-            LiveApp app = new("Passenger", socket, listener, plan: null, []);
+            LiveApp app = new(LiveTreeWords.OwnApp, socket, listener, plan: null, []);
             try
             {
                 Assembly inspector = AssemblyLoadContext.Default.LoadFromAssemblyPath(InspectorPath);
@@ -242,7 +242,10 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     }
 
     /// <summary>The run configuration's name, as the window says it.</summary>
-    public string Name { get; }
+    public string Name => Named.Shown;
+
+    /// <summary>Its name as words: the run configuration's as written, a XAML file's preview's in each reader's language.</summary>
+    public Words Named { get; }
 
     /// <summary>The socket's file, while it waits for the app.</summary>
     public string SocketPath { get; }
@@ -433,7 +436,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// null when this build carries no inspector, or no socket could be made.</summary>
     public static (LiveApp Live, Dictionary<string, string> Environment)? ForPreview(string file, IReadOnlyDictionary<string, string> environment)
     {
-        string name = $"Preview of {Path.GetFileName(file)}";
+        Words name = LiveTreeWords.PreviewOf(Words.Verbatim(Path.GetFileName(file)));
         if (!File.Exists(InspectorPath) || Listen(name) is not (string socket, Socket listener, _))
         {
             return null;
@@ -488,7 +491,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>A socket of its own in Passenger's socket folder for one app's inspector to connect to; where it cannot be
     /// made (its path too long for a socket's address, the folder not the user's), no listener and why the app runs
     /// uninspected.</summary>
-    private static (string Socket, Socket? Listener, Words? Problem) Listen(string name)
+    private static (string Socket, Socket? Listener, Words? Problem) Listen(Words name)
     {
         string socket = $"{Environment.ProcessId}-{Interlocked.Increment(ref made)}.inspector";
         Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -508,7 +511,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         catch (Exception error) when (error is SocketException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             listener.Dispose();
-            IdeErrors.Write($"The Live Visual Tree could not listen for {name} at {socket}, so it runs uninspected: {error.Message}");
+            IdeErrors.Write($"The Live Visual Tree could not listen for {name.English} at {socket}, so it runs uninspected: {error.Message}");
             return (socket, null, LiveTreeWords.CouldNotListen(name, socket, Words.Verbatim(error.Message)));
         }
         return (socket, listener, null);

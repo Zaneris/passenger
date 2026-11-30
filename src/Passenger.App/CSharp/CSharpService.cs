@@ -1869,16 +1869,15 @@ public sealed partial class CSharpService : IAsyncDisposable
             {
                 LoadReport report = read.Problem is { } problem ? read with { Problem = Bdd.FeatureLoadProblems.Said(problem) } : read;
                 string? unwritable = report.Problem is { Severity: ProblemSeverity.Error } error ? FolderAccess.Unwritable(error, folder) : null;
-                UiThread.Post(() => OnLoadReport(server, unwritable is null ? report
-                    : report with { Problem = report.Problem! with { Message = Unwritable(unwritable, report.Problem.Message) } }));
+                UiThread.Post(() => OnLoadReport(server, unwritable is null ? report : report with { Problem = Unwritable(unwritable, report.Problem!) }));
             }
-            foreach (LoadReport failure in restores.Hear(message.Message))
+            foreach (LoadReport failure in restores.Hear(message.Message, InFolder))
             {
                 ProjectLoadProblem failed = failure.Problem!;
                 string? unwritable = FolderAccess.Unwritable(failed, folder);
                 UiThread.Post(() => OnLoadReport(server, failure with
                 {
-                    Problem = failed with { Message = unwritable is null ? InFolder(failed.Message) : Unwritable(unwritable, failed.Message) },
+                    Problem = unwritable is null ? failed with { Message = InFolder(failed.Message) } : Unwritable(unwritable, failed),
                 }));
             }
         };
@@ -2192,7 +2191,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         int more = batch.Distinct().Count() - 1;
         string kind = first.Severity == ProblemSeverity.Error ? "error" : "warning";
         Words project = Words.Verbatim(Shown(first.Project));
-        Words message = Words.Verbatim(first.Message);
+        Words message = first.Said;
         Said?.Invoke(this, new ServerSaid(more == 0 ? AssistWords.MetLoading(kind, project, message)
             : AssistWords.MetLoadingAndMore(kind, project, message, first.Message.EndsWith('.') ? "sentence" : "clause", more), first.Severity, first));
     }
@@ -2320,8 +2319,11 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>A load's error met where MSBuild cannot write, said as that folder's being read-only and the way on, the
     /// error's own words after.</summary>
-    private string Unwritable(string folder, string error) =>
-        $"{Shown(folder)} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({InFolder(error)})";
+    private ProjectLoadProblem Unwritable(string folder, ProjectLoadProblem error)
+    {
+        Words said = AssistWords.FolderUnwritable(Words.Verbatim(Shown(folder)), error.Worded ?? Words.Verbatim(InFolder(error.Message)));
+        return error with { Message = said.English, Worded = said };
+    }
 
     /// <summary>Words with the open folder's paths in them made relative to it.</summary>
     private string InFolder(string text) =>

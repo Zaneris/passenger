@@ -344,7 +344,7 @@ public static class RunsFile
             JsonObject made = new() { [FormatKey] = Format, [RunsKey] = new JsonArray([.. values]) };
             return (JsonText.Laid(made) + "\n", null);
         }
-        (string? written, string? problem) = JsonText.ItemsInPlace(text, [RunsKey], [.. runs.Select((r, i) => (r.Read is not null ? r.Index : -1, values[i]))], IsRun, Holds);
+        (string? written, Words? problem) = JsonText.ItemsInPlace(text, [RunsKey], [.. runs.Select((r, i) => (r.Read is not null ? r.Index : -1, values[i]))], IsRun, Holds);
         return problem is null ? (written, null) : (null, RunFileWords.FileSays(FileName, problem));
     }
 

@@ -1511,4 +1511,24 @@
     <value>{program} (process {id}) was left running by the debugger, and is ended with it</value>
     <comment>A debugged program's console: the debugger went and left the program it launched running, which Passenger ends; {id} its process id.</comment>
   </data>
+  <data name="WaitsEnded" xml:space="preserve">
+    <value>{freed} {count, plural, one {waits for no other breakpoint now and stops as a plain breakpoint: {gone}, which it waited for, was removed} other {wait for no other breakpoint now and stop as plain breakpoints: {gone}, which they waited for, was removed}}</value>
+    <comment>What the window says once a breakpoint others waited for is removed: {freed} those that waited for it, listed (Program.cs:6), {count} how many, {gone} the one removed (Program.cs:5).</comment>
+  </data>
+  <data name="DataLocationTyped" xml:space="preserve">
+    <value>{member} on {owner} ({type})</value>
+    <comment>A data breakpoint's name: {member} the member watched, {owner} the object it is of as Variables names it, {type} its type, all as written (count on counter (Counter)).</comment>
+  </data>
+  <data name="DataLocation" xml:space="preserve">
+    <value>{member} on {owner}</value>
+    <comment>A data breakpoint's name where the object's type is unknown: {member} the member watched, {owner} the object it is of, as written (count on counter).</comment>
+  </data>
+  <data name="ProcessNamed" xml:space="preserve">
+    <value>process {id}</value>
+    <comment>A program the debugger attached to, as its session names it where it knows no path: {id} its process id.</comment>
+  </data>
+  <data name="ProcessIn" xml:space="preserve">
+    <value>process {id} in {place}</value>
+    <comment>A program the debugger attached to in a container, as its session names it: {id} its process id, {place} where it runs (a container, by name).</comment>
+  </data>
 </root>

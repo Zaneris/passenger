@@ -122,7 +122,7 @@ public sealed class VsTestRunner : ITestRunner
     /// <summary>The tests in built test assemblies, as their adapters find them, each with its project's run settings, and
     /// those VSTest could not look through, with what it said. Canceled, VSTest stops finding them and ends its test hosts;
     /// one that does not within a few seconds leaves the runner unusable, to be ended.</summary>
-    public async Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<string>? log = null, CancellationToken cancel = default)
+    public async Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<Words>? log = null, CancellationToken cancel = default)
     {
         List<TestCase> found = [];
         List<UnfoundTests> unfound = [];
@@ -153,7 +153,7 @@ public sealed class VsTestRunner : ITestRunner
     /// look through, so each it did not look through whole is looked through again alone: one aborted alone is one whose
     /// tests cannot be found, said with VSTest's words; what the first look said is not said again.</summary>
     private async Task<(List<TestCase> Found, List<UnfoundTests> Unfound)> DiscoverWith(IReadOnlyList<TestAssembly> assemblies, string settings,
-        Action<string>? log, CancellationToken cancel)
+        Action<Words>? log, CancellationToken cancel)
     {
         Looked all = await LookAsync([.. assemblies.Select(a => a.Path)], settings, log, cancel);
         if (!all.Aborted)
@@ -166,9 +166,9 @@ public sealed class VsTestRunner : ITestRunner
         }
         HashSet<string> whole = new(all.Whole, PathNames.Comparer);
         HashSet<string> saidOnce = new(all.Notable, StringComparer.Ordinal);
-        Action<string>? saidAgain = log is null ? null : line =>
+        Action<Words>? saidAgain = log is null ? null : line =>
         {
-            if (!saidOnce.Contains(line))
+            if (!saidOnce.Contains(line.English))
             {
                 log(line);
             }
@@ -190,7 +190,7 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>One discovery of assemblies with these settings: what VSTest found and said.</summary>
-    private async Task<Looked> LookAsync(List<string> assemblies, string settings, Action<string>? log, CancellationToken cancel)
+    private async Task<Looked> LookAsync(List<string> assemblies, string settings, Action<Words>? log, CancellationToken cancel)
     {
         Discovery handler = new(log);
         VsTestConsoleWrapper session = console;
@@ -227,7 +227,7 @@ public sealed class VsTestRunner : ITestRunner
     /// time and whether it was stopped, which cancellation does, keeping the outcomes of what has run. The tests of each
     /// project's run settings run with them, the environment given set in the test hosts VSTest starts as the settings'
     /// EnvironmentVariables are.</summary>
-    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log = null,
+    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default)
     {
         // xUnit gives a test the same id in each target framework's assembly: its assembly tells them apart.
@@ -283,7 +283,7 @@ public sealed class VsTestRunner : ITestRunner
 
     /// <summary>Runs test cases with these settings (<see cref="RunAsync"/>).</summary>
     private async Task<RunSummary> RunWith(List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
-        Action<string>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, CoverageRun? coverage, CancellationToken cancel, TestHostReload? reload = null)
+        Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, CoverageRun? coverage, CancellationToken cancel, TestHostReload? reload = null)
     {
         DebugLauncher? launcher = debugger is null ? null : new DebugLauncher(debugger, environment, reload);
         try
@@ -301,7 +301,7 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     private async Task<RunSummary> RunWith(List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
-        Action<string>? log, DebugLauncher? debugger, CoverageRun? coverage, CancellationToken cancel)
+        Action<Words>? log, DebugLauncher? debugger, CoverageRun? coverage, CancellationToken cancel)
     {
         Run handler = new(running, outcomes, log, coverage);
         VsTestConsoleWrapper session = console;
@@ -398,7 +398,7 @@ public sealed class VsTestRunner : ITestRunner
     /// XML cannot hold is left out and said, as is a file that cannot be read; GdUnit4's Godot given <paramref name="godot"/>
     /// ahead of the settings' own parameters, and run headless where <paramref name="headless"/> says; with Coverlet's collector
     /// where a run's coverage is measured. A worker's: it reads the file.</summary>
-    private static string Settings(IReadOnlyDictionary<string, string>? environment, Action<string>? log, string? file, IReadOnlyList<string> godot, bool headless,
+    private static string Settings(IReadOnlyDictionary<string, string>? environment, Action<Words>? log, string? file, IReadOnlyList<string> godot, bool headless,
         CoverageRun? coverage = null)
     {
         if (environment is not { Count: > 0 } && file is null && !headless && godot.Count == 0 && coverage is null)
@@ -428,7 +428,7 @@ public sealed class VsTestRunner : ITestRunner
                 }
                 catch (XmlException)
                 {
-                    log?.Invoke($"The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name");
+                    log?.Invoke(TestingWords.VariableUnnamable(Words.Verbatim(name)));
                 }
             }
         }
@@ -581,7 +581,7 @@ public sealed class VsTestRunner : ITestRunner
     /// its errors as one text.</summary>
     private sealed record Looked(IReadOnlyList<TestCase> Found, bool Aborted, IReadOnlyList<string> Whole, IReadOnlyList<string> Notable, string Said);
 
-    private sealed class Discovery(Action<string>? log) : ITestDiscoveryEventsHandler2
+    private sealed class Discovery(Action<Words>? log) : ITestDiscoveryEventsHandler2
     {
         private readonly List<TestCase> found = [];
         private readonly List<string> notable = [];
@@ -627,7 +627,7 @@ public sealed class VsTestRunner : ITestRunner
         public void HandleRawMessage(string rawMessage) => Raw(rawMessage);
     }
 
-    private sealed class Run(IReadOnlyDictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log, CoverageRun? coverage)
+    private sealed class Run(IReadOnlyDictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log, CoverageRun? coverage)
         : ITestRunEventsHandler
     {
         private readonly List<TestOutcome> all = [];
@@ -719,7 +719,7 @@ public sealed class VsTestRunner : ITestRunner
 
         public void HandleLogMessage(TestMessageLevel level, string? message)
         {
-            string? cause = null;
+            Words? cause = null;
             if (message is not null)
             {
                 lock (all)
@@ -743,12 +743,13 @@ public sealed class VsTestRunner : ITestRunner
             {
                 return outcome;
             }
-            string? why;
+            Words? why;
             lock (all)
             {
                 why = gdUnit.Why(Path.GetFileNameWithoutExtension(result.TestCase.Source));
             }
-            return why is null ? outcome : outcome with { Message = outcome.Message is { Length: > 0 } message ? $"{message}\n{why}" : why };
+            return why is null ? outcome
+                : outcome with { Message = null, Said = outcome.Message is { Length: > 0 } message ? Clauses.Below(outcome.Said ?? Words.Verbatim(message), why) : why };
         }
 
         public void HandleRawMessage(string rawMessage) => Raw(rawMessage);
@@ -811,7 +812,7 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>What VSTest or a test adapter said: a warning or an error is notable.</summary>
-    private static void Said(TestMessageLevel level, string? message, Action<string>? log)
+    private static void Said(TestMessageLevel level, string? message, Action<Words>? log)
     {
         if (message is not null)
         {

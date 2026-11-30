@@ -627,10 +627,11 @@ internal sealed class DockerfileCheck(EngineChecks owner, OpenDocument document,
         foreach (JsonElement warning in JsonMembers.Items(root, "warnings"))
         {
             string? rule = JsonMembers.Scalar(warning, "ruleName");
-            string said = JsonMembers.Scalar(warning, "detail") ?? JsonMembers.Scalar(warning, "description") ?? rule ?? "BuildKit's check failed";
+            string? said = JsonMembers.Scalar(warning, "detail") ?? JsonMembers.Scalar(warning, "description") ?? rule;
             Uri? page = JsonMembers.Scalar(warning, "url") is { } url && Uri.TryCreate(url, UriKind.Absolute, out Uri? link) && link.Scheme == Uri.UriSchemeHttps ? link : null;
-            found.Add(At(snapshot, path, warning, ProblemSeverity.Warning, rule is null ? $"BuildKit: {said}" : $"BuildKit: {said} ({rule})")
-                with { Link = page, LinkText = page is null ? null : rule });
+            Words? unsaid = said is null ? ContainerWords.BuildKitCheckFailed : null;
+            found.Add(At(snapshot, path, warning, ProblemSeverity.Warning, unsaid?.English ?? (rule is null ? $"BuildKit: {said}" : $"BuildKit: {said} ({rule})"))
+                with { Link = page, LinkText = page is null ? null : rule, Worded = unsaid });
         }
         if (JsonMembers.Object(root, "buildError") is { } error && JsonMembers.Scalar(error, "message") is { } message && Shown(message))
         {

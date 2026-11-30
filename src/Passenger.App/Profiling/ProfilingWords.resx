@@ -601,4 +601,8 @@
     <value>GPU {ms} ms</value>
     <comment>A render stage's time on the GPU, beside its row on the Godot Frames page, in milliseconds.</comment>
   </data>
+  <data name="ObjectsLetGo" xml:space="preserve">
+    <value>objects let go</value>
+    <comment>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</comment>
+  </data>
 </root>

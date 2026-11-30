@@ -180,7 +180,7 @@ public static class SolutionLaunch
         {
             return (null, RunFileWords.NoProfileList(fileName));
         }
-        (string? written, string? problem) = JsonText.ItemsInPlace(text, [], [.. profiles.Select((p, i) => (p is { Read: not null } ? p.Index : -1, values[i]))], IsProfile, Holds);
+        (string? written, Words? problem) = JsonText.ItemsInPlace(text, [], [.. profiles.Select((p, i) => (p is { Read: not null } ? p.Index : -1, values[i]))], IsProfile, Holds);
         return problem is null ? (written, null) : (null, RunFileWords.FileSays(fileName, problem));
     }
 

@@ -1,10 +1,11 @@
 using System.Globalization;
+using Passenger.Core;
 
 namespace Passenger.App;
 
 /// <summary>A crash as <c>crash.log</c> keeps it in the log folder: a line saying when, the process and the version
 /// that ended on it, then the exception whole, as the runtime writes it; and what the next start says of it.</summary>
-public static class CrashText
+public static partial class CrashText
 {
     /// <summary>How the first line ends, after the time, the process and the version.</summary>
     private const string Ended = "ended on this error:";
@@ -34,9 +35,8 @@ public static class CrashText
     }
 
     /// <summary>What the window says of an exception a run before this one ended on.</summary>
-    public static string Said(string message) =>
-        message.Length > 0 ? $"Passenger ended on this error as it last ran: {message}" : "Passenger ended on this error as it last ran";
+    public static Words Said(string message) => message.Length > 0 ? LastRunEndedOn(Words.Verbatim(message)) : LastRunEnded;
 }
 
 /// <summary>An exception a run ended on: when, its type's name, what the window says of it, and the file's text whole.</summary>
-public sealed record KeptCrash(DateTime At, string Kind, string Message, string Details);
+public sealed record KeptCrash(DateTime At, string Kind, Words Message, string Details);

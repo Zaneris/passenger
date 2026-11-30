@@ -15,6 +15,10 @@ public sealed class TerminalRun : INamedRun
 
     private readonly TaskCompletionSource<int> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ProcessStartInfo start;
+
+    /// <summary>The lines it said of itself on its tab's screen (why it could not start, how it ended): each one's words and
+    /// its text as shown, which an agent reads in English (<see cref="ForAgents"/>).</summary>
+    private readonly List<(Words Said, string Shown)> said = [];
     private long began;
     private bool stopping;
 
@@ -88,9 +92,9 @@ public sealed class TerminalRun : INamedRun
     }
 
     /// <summary>The program could not start, its tab saying why.</summary>
-    public void Failed(string problem)
+    public void Failed(Words problem)
     {
-        Session.Say($"{problem}\r\n");
+        Session.Say($"{Shown(problem)}\r\n");
         ended.TrySetResult(-1);
     }
 
@@ -101,7 +105,20 @@ public sealed class TerminalRun : INamedRun
         int exitCode = stopping && code == 0 && !OperatingSystem.IsWindows() ? Killed : code;
         ChildProcesses.Exited(ProcessId, start, exitCode, Stopwatch.GetElapsedTime(began));
         // After a blank line wherever the program left the cursor, in the terminal's colours, and the cursor hidden.
-        Session.Say($"\x1b[0m{(Session.Screen.CursorColumn > 0 ? "\r\n" : string.Empty)}\r\nProcess finished with {ExitCodes.Said(exitCode)}.\r\n\x1b[?25l");
+        Session.Say($"\x1b[0m{(Session.Screen.CursorColumn > 0 ? "\r\n" : string.Empty)}\r\n{Shown(LaunchWords.ProcessFinished(ExitCodes.Words(exitCode)))}\r\n\x1b[?25l");
         ended.TrySetResult(exitCode);
     }
+
+    /// <summary>Words it says of itself on its tab's screen, in the person's language, kept for an agent's reading.</summary>
+    private string Shown(Words words)
+    {
+        string shown = words.Shown;
+        said.Add((words, shown));
+        return shown;
+    }
+
+    /// <summary>Its tab's lines as an agent reads them: each line it said of itself in English where it still reads as it
+    /// was shown, the program's as they stand.</summary>
+    public IEnumerable<string> ForAgents(IEnumerable<string> lines) =>
+        lines.Select(line => said.FindLast(s => s.Shown == line) is { Said: { } words } ? words.English : line);
 }

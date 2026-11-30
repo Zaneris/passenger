@@ -1163,8 +1163,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     public override bool BuildsAsItRestarts => Plan.Mode == ContainerMode.Images;
 
     /// <summary>In the run's console, beside the services' logs, named for the service.</summary>
-    public override void Say(IRunService service, Words line, bool error) =>
-        console.Write($"{service.Name}: {line.Shown}\n", error ? ConsoleStream.Error : ConsoleStream.Output);
+    public override void Say(IRunService service, Words line, bool error) => console.Say(ContainerWords.ServiceSays(Words.Verbatim(service.Name), line), error);
 
     public override bool Refused(Exception failure) => failure is IOException or UnauthorizedAccessException or ContainerToolsException or ContainerCommandException
         or TimeoutException;
@@ -1394,8 +1393,8 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
                 }
                 foreach ((string service, int was, int now) in again)
                 {
-                    console.Write($"{service}'s port {was.ToString(CultureInfo.InvariantCulture)} was taken before the engine could publish it: "
-                        + $"published on {now.ToString(CultureInfo.InvariantCulture)} instead\n");
+                    console.Say(ContainerWords.PortTakenFirst(Words.Verbatim(service), Words.Verbatim(was.ToString(CultureInfo.InvariantCulture)),
+                        Words.Verbatim(now.ToString(CultureInfo.InvariantCulture))));
                 }
                 try
                 {
@@ -1403,7 +1402,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
                 }
                 catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
                 {
-                    console.Write($"Passenger's override could not be written again: {unwritten.Message}\n", ConsoleStream.Error);
+                    console.Say(ContainerWords.OverrideUnwritten(Words.Verbatim(unwritten.Message)), error: true);
                     return up;
                 }
             }
@@ -1455,13 +1454,13 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
                 await started.WaitForExitAsync();
                 if (watching == started && !IsStopped)
                 {
-                    console.Write($"Compose's watch of {string.Join(", ", Plan.Watched)} ended with {ExitCodes.Said(started.ExitCode)}\n", ConsoleStream.Error);
+                    console.Say(ContainerWords.WatchEnded(Words.Verbatim(string.Join(", ", Plan.Watched)), ExitCodes.Words(started.ExitCode)), error: true);
                 }
             }
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            console.Write($"Compose's watch could not start: {failed.Message}\n", ConsoleStream.Error);
+            console.Say(ContainerWords.WatchUnstarted(Words.Verbatim(failed.Message)), error: true);
         }
     }
 
@@ -1583,11 +1582,12 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     {
         if (services.Count == 0)
         {
-            console.Write("No service's build changed: nothing restarted\n");
+            console.Say(ContainerWords.NoBuildChanged);
             return null;
         }
-        console.Write($"{(services.All(s => unmade.Contains(s.Name)) ? "Starting" : "Restarting")} {string.Join(", ", services.Select(s => s.Name))}: "
-            + $"{why?.English ?? Plural.Agreeing(services.Count, "its build changed", "their builds changed")}\n");
+        Words named = Words.Verbatim(string.Join(", ", services.Select(s => s.Name)));
+        Words because = why ?? ContainerWords.BuildsChanged(services.Count);
+        console.Say(services.All(s => unmade.Contains(s.Name)) ? ContainerWords.StartingBecause(named, because) : ContainerWords.RestartingBecause(named, because));
         // One started later has no container yet: made, as one whose hold changed since it was made is made anew.
         List<string> made = [.. services.Select(s => s.Name).Where(s => Plan.Mode == ContainerMode.Images || unmade.Contains(s)
             || madeHeld.Contains(s) != (HeldFor(s) is not null || heldOnce.Contains(s)))];

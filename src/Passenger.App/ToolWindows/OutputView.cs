@@ -391,20 +391,27 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// a burst of them (an app's failed bindings as its window opens).</summary>
     public void Say(IReadOnlyList<Words> lines, bool error = false)
     {
-        string[] shown = [.. lines.Select(line => line.Shown)];
+        List<ConsoleSaid> told = [];
         StringBuilder text = new();
-        foreach (string line in shown)
+        foreach (Words line in lines)
         {
-            text.Append(line).Append('\n');
+            string shown = line.Shown;
+            if (!line.IsVerbatim && shown.Length > 0)
+            {
+                told.Add(new ConsoleSaid(text.Length, line, shown));
+            }
+            text.Append(shown).Append('\n');
         }
         Put(text.ToString(), error, ownLine: true);
-        int start = typedFrom - text.Length;
-        for (int i = 0; i < shown.Length; start += shown[i++].Length + 1)
+        Remember(typedFrom - text.Length, told);
+    }
+
+    /// <summary>Keeps where the lines the IDE said stand in text just put in at <paramref name="at"/>, for an agent's reading.</summary>
+    private void Remember(int at, IReadOnlyList<ConsoleSaid> lines)
+    {
+        foreach (ConsoleSaid line in lines.Where(l => at + l.Start >= 0))
         {
-            if (!lines[i].IsVerbatim && shown[i].Length > 0 && start >= 0)
-            {
-                said.Add((Document.RangeAt(new TextRange(start, shown[i].Length), AnchorGravity.After, AnchorGravity.Before), lines[i], shown[i]));
-            }
+            said.Add((Document.RangeAt(new TextRange(at + line.Start, line.Shown.Length), AnchorGravity.After, AnchorGravity.Before), line.Said, line.Shown));
         }
     }
 
@@ -492,6 +499,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         if (fold is null)
         {
             Insert(batch.Text, batch.Runs);
+            Remember(typedFrom - batch.Text.Length, batch.Said);
         }
         else
         {

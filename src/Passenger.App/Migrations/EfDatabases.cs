@@ -9,7 +9,7 @@ namespace Passenger.App.Migrations;
 /// <summary>The database a run of the startup project uses, as this machine reaches it: the connection strings to give
 /// dotnet ef as the environment the app's configuration reads (never on its command line, which any process can read), and
 /// where it is, in words.</summary>
-public sealed record EfRunDatabase(IReadOnlyDictionary<string, string> Environment, string Where);
+public sealed record EfRunDatabase(IReadOnlyDictionary<string, string> Environment, Words Where);
 
 /// <summary>Finds the database a compose run or an AppHost gives the startup project, as this machine reaches it. A
 /// compose connection string names its database by a service only the containers reach, so it is given again at the port
@@ -42,8 +42,8 @@ public static class EfDatabases
         }
         string? endpoint = (await run.Engine.StateAsync(cancel: cancel)).Endpoint;
         Dictionary<string, string> environment = new(StringComparer.Ordinal);
-        string? where = null;
-        List<string> kept = [];
+        Words? where = null;
+        List<Words> kept = [];
         foreach ((string name, string value) in app.Environment.Where(e => e.Key.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)))
         {
             if (await ReachAsync(run, model, value, endpoint, cancel) is not { } reached)
@@ -53,14 +53,14 @@ public static class EfDatabases
             environment[name] = reached.Value ?? value;
             if (reached.Value is null)
             {
-                kept.Add($"{name} as {run.Name} writes it, which could not be given again to reach {reached.Where} from this machine");
+                kept.Add(MigrationsWords.UnreachedAsWritten(Words.Verbatim(name), Words.Verbatim(run.Name), Words.Verbatim(reached.Where)));
             }
             else
             {
-                where ??= $"{reached.Where}, as {run.Name} publishes it";
+                where ??= MigrationsWords.AsPublished(Words.Verbatim(reached.Where), Words.Verbatim(run.Name));
             }
         }
-        return environment.Count == 0 ? null : new EfRunDatabase(environment, string.Join("; ", new[] { where }.Concat(kept).OfType<string>()));
+        return environment.Count == 0 ? null : new EfRunDatabase(environment, new[] { where }.Concat(kept).OfType<Words>().Aggregate(Clauses.Then));
     }
 
     /// <summary>The key every Cosmos DB emulator signs in with, the same for each, as its documentation gives it.</summary>
@@ -148,7 +148,7 @@ public static class EfDatabases
                     .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal);
                 if (environment.Count > 0)
                 {
-                    return new EfRunDatabase(environment, $"the database {resource.ResourceName ?? startup.Name} of {app.Name} has");
+                    return new EfRunDatabase(environment, MigrationsWords.ResourceDatabase(Words.Verbatim(resource.ResourceName ?? startup.Name), Words.Verbatim(app.Name)));
                 }
             }
         }

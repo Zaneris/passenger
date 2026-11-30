@@ -156,4 +156,20 @@
     <value>{name}'s logs and traces stay in its Telemetry tab until Stop or its next run</value>
     <comment>A run's console, or the status bar, as its program ends by itself: the dashboard its run collected logs and traces in is kept.</comment>
   </data>
+  <data name="CountedMedianUnder" xml:space="preserve">
+    <value>{rate}/s, median {median}, 95% under {upper}</value>
+    <comment>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, {upper} what 95% of them were under, each in its unit.</comment>
+  </data>
+  <data name="CountedMedian" xml:space="preserve">
+    <value>{rate}/s, median {median}</value>
+    <comment>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, in its unit.</comment>
+  </data>
+  <data name="MedianUnder" xml:space="preserve">
+    <value>median {median}, 95% under {upper}</value>
+    <comment>A histogram's value in the Stats tab: {median} its median, {upper} what 95% of them were under, each in its unit.</comment>
+  </data>
+  <data name="Median" xml:space="preserve">
+    <value>median {median}</value>
+    <comment>A histogram's value in the Stats tab: {median} its median, in its unit.</comment>
+  </data>
 </root>

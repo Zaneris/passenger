@@ -34,7 +34,7 @@ internal sealed partial class GDScriptAssist
             Describe(card, csharp.Member);
             return true;
         }
-        card.AddCode(Words.Verbatim(SaidOf(typed, named)), Languages.Language.GDScript);
+        card.AddCode(SaidOf(typed, named), Languages.Language.GDScript);
         if (WordsOf(typed, named, reference) is not { } words)
         {
             return false;

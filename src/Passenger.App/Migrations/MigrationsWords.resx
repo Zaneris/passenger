@@ -632,4 +632,24 @@
     <value>Output Folder</value>
     <comment>The title of the system's panel that picks the folder a new migration is written into.</comment>
   </data>
+  <data name="TheContext" xml:space="preserve">
+    <value>the context</value>
+    <comment>Script Migrations…'s title where neither the context nor its project is named yet: the words in place of the context's name.</comment>
+  </data>
+  <data name="UnreachedAsWritten" xml:space="preserve">
+    <value>{variable} as {run} writes it, which could not be given again to reach {where} from this machine</value>
+    <comment>Where a migration command reached a database a running compose project gives: a connection string ({variable}, as written) kept as the run ({run}) writes it, as it could not be pointed at where the database is published ({where}).</comment>
+  </data>
+  <data name="AsPublished" xml:space="preserve">
+    <value>{where}, as {run} publishes it</value>
+    <comment>Where a migration command reached a database a running compose project gives: {where} the address, {run} the run's name.</comment>
+  </data>
+  <data name="ResourceDatabase" xml:space="preserve">
+    <value>the database {resource} of {apphost} has</value>
+    <comment>Where a migration command reached a database an AppHost gives: {resource} the resource, {apphost} the AppHost's name.</comment>
+  </data>
+  <data name="ModelUncovered" xml:space="preserve">
+    <value>{context}'s model has changes no migration covers: Add Migration… makes one</value>
+    <comment>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</comment>
+  </data>
 </root>

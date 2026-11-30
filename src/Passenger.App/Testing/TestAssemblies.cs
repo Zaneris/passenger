@@ -29,7 +29,7 @@ public static class TestAssemblies
     /// <paramref name="also"/> beside the properties their build is given (continuous testing's own output folder); a project
     /// MSBuild cannot evaluate is logged and left out.</summary>
     public static async Task<IReadOnlyList<TestAssembly>> ResolveAsync(IReadOnlyList<ProjectModel> projects, string folder, WorkspaceModel? workspace,
-        Action<string> log, CancellationToken cancel, IReadOnlyDictionary<string, string>? also = null)
+        Action<Words> log, CancellationToken cancel, IReadOnlyDictionary<string, string>? also = null)
     {
         if (projects.Count == 0)
         {
@@ -131,7 +131,7 @@ public static class TestAssemblies
     }
 
     /// <summary>What a run settings file says; null, said, for one that cannot be read. A worker's: it reads the file.</summary>
-    public static XElement? ReadRunSettings(string file, Action<string>? log)
+    public static XElement? ReadRunSettings(string file, Action<Words>? log)
     {
         try
         {
@@ -139,7 +139,7 @@ public static class TestAssemblies
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or XmlException)
         {
-            log?.Invoke($"The run settings {PathNames.Shown(file, null)} were left out: {unread.Message}");
+            log?.Invoke(TestingWords.RunSettingsLeftOut(Words.Verbatim(PathNames.Shown(file, null)), Words.Verbatim(unread.Message)));
             return null;
         }
     }

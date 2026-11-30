@@ -59,7 +59,12 @@ public sealed class AspireResource(JsonElement data)
 
     public IReadOnlyList<AspireResourceCommand> Commands => AspireJson.Properties(Data, "commands")
         .Select(p => new AspireResourceCommand(p.Name, p.Value)).ToArray();
-    public override string ToString() => $"{DisplayName} · {State ?? "Unknown"} · {HealthStatus ?? "No health report"}";
+
+    /// <summary>Its name, its state and its health as Aspire names them, as its row's tip says them.</summary>
+    public Words Said => AspireWords.ResourceTip(Words.Verbatim(DisplayName), State is { } at ? Words.Verbatim(at) : AspireWords.DetailsUnknown,
+        HealthStatus is { } health ? Words.Verbatim(health) : AspireWords.NoHealthReport);
+
+    public override string ToString() => Said.Shown;
 }
 
 public sealed class AspireResourceCommand(string name, JsonElement data)

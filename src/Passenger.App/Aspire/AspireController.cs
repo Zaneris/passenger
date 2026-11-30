@@ -988,7 +988,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         string path = PathNames.Canonical(request.ProjectPath);
         if (Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase))
         {
-            throw new LaunchException(AspireExecutionServer.FileServiceUnsupported);
+            throw new LaunchException(AspireWords.FileServiceUnsupported);
         }
         ProjectModel? known = workspace.Projects.FirstOrDefault(project => PathNames.Same(project.Path, path));
         bool referenced = workspace.Projects.Any(project => project.ProjectReferences.Any(reference => PathNames.Same(reference, path)));

@@ -60,4 +60,8 @@
     <value>a list</value>
     <comment>The kind of value a state file's setting of several values takes.</comment>
   </data>
+  <data name="AtLine" xml:space="preserve">
+    <value>{why}, at line {line}</value>
+    <comment>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</comment>
+  </data>
 </root>

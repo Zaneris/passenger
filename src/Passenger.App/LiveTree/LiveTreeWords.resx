@@ -628,4 +628,24 @@
     <value>{place}paused on a binding error: {why}</value>
     <comment>The Debug console's line as the debugger stops at a failed binding: {place} its XAML place as a compiler's message begins (empty where it has none), {why} what failed.</comment>
   </data>
+  <data name="ChangedAt" xml:space="preserve">
+    <value>{change} at {file}:{line}</value>
+    <comment>A property breakpoint's change with where what set it is written: {change} the values before and after, {file} the file, {line} the editor's line, as written.</comment>
+  </data>
+  <data name="NoDesignerCode" xml:space="preserve">
+    <value>No designer code of {type} was found under the project's folder</value>
+    <comment>Why a Windows Forms element has no place in the Live Visual Tree: {type} the class whose designer code would make it, as written.</comment>
+  </data>
+  <data name="MadeInCode" xml:space="preserve">
+    <value>Made in code: {file} does not make {field}</value>
+    <comment>Why a Windows Forms element has no place in the Live Visual Tree: its designer code ({file}, as written) does not make the field ({field}, as written).</comment>
+  </data>
+  <data name="PreviewOf" xml:space="preserve">
+    <value>Preview of {file}</value>
+    <comment>The name of a XAML file's preview, as the Live Visual Tree names it: {file} the file's name.</comment>
+  </data>
+  <data name="OwnApp" xml:space="preserve">
+    <value>Passenger</value>
+    <comment>Passenger itself, as the Live Visual Tree names the IDE inspecting its own windows: the product's name.</comment>
+  </data>
 </root>

@@ -284,8 +284,8 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         ];
         foreach ((string was, string name, bool secret, string key, string written) in cases)
         {
-            (string? text, string? problem) = Passenger.App.Aspire.AspireParameters.Setting("appsettings.json", was, name, secret, "Oslo");
-            Assert.True(text is not null, problem);
+            (string? text, Words? problem) = Passenger.App.Aspire.AspireParameters.Setting("appsettings.json", was, name, secret, "Oslo");
+            Assert.True(text is not null, problem?.English);
             Microsoft.Extensions.Configuration.IConfigurationRoot read;
             try
             {

@@ -43,7 +43,7 @@ public sealed class FunctionsStandInTests
                 string own = window.Configurations.First(c => c.LaunchProfile == "Fn").Name;
                 Assert.True(window.SelectConfiguration(own));
                 Ui.Launched(window, window.RunAsync(), "the Functions app's build and func's start", TimeSpan.FromMinutes(3));
-                Ui.WaitFor(() => window.Shown(window.Configuration!) == own && Output(window).Contains("stand-in func", StringComparison.Ordinal),
+                Ui.WaitFor(() => window.Shown(window.Configuration!).English == own && Output(window).Contains("stand-in func", StringComparison.Ordinal),
                     () => $"the stand-in func to say what it was given, and end:\n{Output(window)}\n{Ui.Said(window)}");
                 string given = Output(window).Split('\n').Select(l => l.Trim()).First(l => l.StartsWith("stand-in func ", StringComparison.Ordinal))["stand-in func ".Length..];
                 Assert.True(given.Replace("\"", string.Empty, StringComparison.Ordinal) == $"start --port 7071 {Words}",

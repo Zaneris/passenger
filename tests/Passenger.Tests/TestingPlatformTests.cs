@@ -730,7 +730,7 @@ public sealed class TestHostLastWordsTests
                 {
                     lock (said)
                     {
-                        said.Add(line);
+                        said.Add(line.English);
                     }
                 }, cancel);
                 string failure;
@@ -762,7 +762,7 @@ public sealed class TestHostLastWordsTests
         {
             lock (said)
             {
-                said.Add(line);
+                said.Add(line.English);
             }
         }, cancel);
         string failure;

@@ -1918,7 +1918,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A terminal's screen raises nothing an agent's wait can hear: looked at every 50 ms.
         await Until(() => each.All(e => e.Run.Ended.IsCompleted || e.Serving.Serves() || GameUpIn(e.Run)), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         IEnumerable<string> stands = each.Select(e => Stands(e.Run, e.Serving, GameUpIn(e.Run)));
-        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40) : Tail(((PartRun)e.Run).Runner.ForAgents(), 40))}"));
+        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40, terminal) : Tail(((PartRun)e.Run).Runner.ForAgents(), 40))}"));
         string games = each.Any(e => GameUpIn(e.Run)) ? $". {GameUp}, each game by its name as app" : string.Empty;
         return new RunResult(each.Any(e => !e.Run.Ended.IsCompleted), null,
             $"{BuildRunController.ProjectsStarted(name, debugged, [.. ran.Select(r => r.Name)], [.. ran.Select(r => r is TerminalRun)])}. {string.Join("; ", stands)}{games}{string.Concat(notes.Select(n => $"\nNote: {n}"))}", output);
@@ -1957,7 +1957,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             case "debug":
                 return DebugOutput(lines, session);
             case "terminal":
-                return window.TerminalPanel.Active is { } shell ? Tail(shell, lines) : throw new InvalidOperationException("The terminal has no shell running");
+                return window.TerminalPanel.ActiveTab is { } shell ? Tail(shell.Session, lines, shell.Run) : throw new InvalidOperationException("The terminal has no shell running");
             case not "run":
                 throw new ArgumentException($"No console '{of}'; there are run, debug, build and terminal", nameof(of));
         }
@@ -3318,7 +3318,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         ToolWindows.DebugTab? tab = TabFor(session);
         DebugSession? debugged = tab?.Session;
-        string output = debugged?.Terminal is { } inTerminal ? Tail(inTerminal.Session, lines) : Tail(Session.Debug.OutputForAgents(debugged), lines);
+        string output = debugged?.Terminal is { } inTerminal ? Tail(inTerminal.Session, lines, inTerminal) : Tail(Session.Debug.OutputForAgents(debugged), lines);
         return tab is not null ? $"{tab.Name}, debugged, {StateOf(tab)}:\n{output}"
             : output.Length > 0 ? output
             : "Nothing has been debugged yet, so the Debug console is empty: debug_start starts a configuration under the debugger";
@@ -4757,11 +4757,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// the one rule (<see cref="global::Passenger.App.Containers.ContainerSecrets.InSaid"/>), the open folder's .env among those it knows.</summary>
     private string Masked(string said) => global::Passenger.App.Containers.ContainerSecrets.InSaid(said, Session.Folder);
 
-    /// <summary>The last lines of a terminal's scrollback and screen, as a program in it left them, masked.</summary>
-    private string Tail(global::Passenger.Terminal.TerminalSession terminal, int lines)
+    /// <summary>The last lines of a terminal's scrollback and screen, as a program in it left them, masked; what the run in it
+    /// said of itself in English (<see cref="TerminalRun.ForAgents"/>).</summary>
+    private string Tail(global::Passenger.Terminal.TerminalSession terminal, int lines, TerminalRun? run = null)
     {
         global::Passenger.Terminal.TerminalScreen screen = terminal.Screen;
-        List<string> all = [.. screen.Scrollback.Select(l => l.Text()).Concat(screen.Lines.Select(l => l.Text()))];
+        IEnumerable<string> read = screen.Scrollback.Select(l => l.Text()).Concat(screen.Lines.Select(l => l.Text()));
+        List<string> all = [.. run?.ForAgents(read) ?? read];
         while (all.Count > 0 && all[^1].Length == 0)
         {
             all.RemoveAt(all.Count - 1);
@@ -4770,7 +4772,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>The last lines of what Run's program wrote, where it runs: its tab of the terminal, else the Run console.</summary>
-    private string RunOutput(int lines) => Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines) : Tail(Session.Runner.ForAgents(), lines);
+    private string RunOutput(int lines) => Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines, terminal) : Tail(Session.Runner.ForAgents(), lines);
 
     /// <summary>An agent's answer's own words, written in English, carried by words the window says too (a refusal's): said
     /// as written, as an agent reads every answer in English whatever the person's language.</summary>

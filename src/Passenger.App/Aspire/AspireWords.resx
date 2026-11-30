@@ -816,4 +816,16 @@
     <value>The AppHost's resource connection has ended.</value>
     <comment>An AppHost's resources could not be read: its connection to the AppHost ended.</comment>
   </data>
+  <data name="FileNotChanged" xml:space="preserve">
+    <value>{file} was not changed: {why}</value>
+    <comment>Why an AppHost parameter's value was not set in a configuration file: {file} the file's name, {why} the JSON editor's own words (its root is not an object).</comment>
+  </data>
+  <data name="SupportedVersions" xml:space="preserve">
+    <value>13.x (13.6.0 or newer) or 17.x</value>
+    <comment>The versions of Aspire Passenger supports, as the words about its CLI, dashboard and single-file AppHosts name them; the version numbers as written.</comment>
+  </data>
+  <data name="FileServiceUnsupported" xml:space="preserve">
+    <value>File-based Aspire services are not supported by Passenger</value>
+    <comment>Why an AppHost's service could not start: it is a file-based program, which Passenger does not run for Aspire.</comment>
+  </data>
 </root>

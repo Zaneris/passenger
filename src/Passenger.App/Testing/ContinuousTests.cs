@@ -23,7 +23,7 @@ public sealed class ContinuousTests : IDisposable
     private readonly TestController tests;
     private readonly Func<IReadOnlyList<ProjectModel>> projects;
     private readonly Func<WorkspaceModel?> workspace;
-    private readonly Action<string> log;
+    private readonly Action<Words> log;
     private readonly Debounce waiting;
     private readonly TestingPlatformRunner platform = new();
 
@@ -46,7 +46,7 @@ public sealed class ContinuousTests : IDisposable
     private CancellationTokenSource? round;
     private bool pending;
 
-    public ContinuousTests(TestController tests, Func<IReadOnlyList<ProjectModel>> projects, Func<WorkspaceModel?> workspace, Action<string> log)
+    public ContinuousTests(TestController tests, Func<IReadOnlyList<ProjectModel>> projects, Func<WorkspaceModel?> workspace, Action<Words> log)
     {
         this.tests = tests;
         this.projects = projects;
@@ -323,7 +323,7 @@ public sealed class ContinuousTests : IDisposable
         catch (Exception failed) when (failed is IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
             Said = TestingWords.ContinuousCouldNotRun(Words.Verbatim(failed.Message));
-            log(Said.English);
+            log(Said);
         }
         finally
         {
@@ -417,7 +417,7 @@ public sealed class ContinuousTests : IDisposable
             Checked(cancel);
             if (!PathNames.IsUnder(assembly.Path, built))
             {
-                log($"{assembly.Project.Name} builds where its project names, not in Passenger's own folder, so it is not tested continuously");
+                log(TestingWords.BuildsElsewhere(Words.Verbatim(assembly.Project.Name)));
                 continue;
             }
             string copy = Path.Combine(root, "run", $"{assembly.Project.Name}-{FileNames.Hash(assembly.Project.Path, 8)}", assembly.Framework);
@@ -564,7 +564,7 @@ public sealed class ContinuousTests : IDisposable
                 if (summary.Aborted)
                 {
                     brokeOff = TestingWords.ContinuousBrokeOff(summary.Error ?? Words.Verbatim(string.Empty));
-                    log(brokeOff.Shown);
+                    log(brokeOff);
                 }
                 cancel.ThrowIfCancellationRequested();
             }

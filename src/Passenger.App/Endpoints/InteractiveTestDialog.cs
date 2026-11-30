@@ -20,6 +20,7 @@ public sealed class InteractiveTestDialog : IdeWindow
     private static readonly Words[] TabNames = [EndpointWords.Params, EndpointWords.Headers, EndpointWords.Body, EndpointWords.Expected];
 
     /// <summary>Criteria as Expected takes them, shown while it is empty: written as the .http file writes them, in every language.</summary>
+    [VerbatimWords("criteria as an .http file writes them, the same in every language")]
     private const string CriteriaExamples = "status 2xx\ntime < 500\nheader Content-Type contains json\njson $.id exists";
     private readonly ToolWindows.ToolTabs.Strip<int> tabs = new();
     private readonly Control[] pages;

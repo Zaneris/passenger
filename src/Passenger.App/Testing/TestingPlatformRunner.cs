@@ -68,7 +68,7 @@ public sealed class TestingPlatformRunner : ITestRunner
 
     /// <summary>The tests in built Testing Platform applications, each asked in its own process, all at once. One whose
     /// program fails to start or answer is said in the log and told unfound; canceled, every one is ended.</summary>
-    public async Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<string>? log = null, CancellationToken cancel = default)
+    public async Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<Words>? log = null, CancellationToken cancel = default)
     {
         (TestAssembly Assembly, IReadOnlyList<PlatformNode> Nodes, TestHostFailed? Failed)[] asked =
             await Task.WhenAll(assemblies.Select(a => DiscoverIn(a, log, HoldsConnectionsUntilEnded, Devices, cancel)));
@@ -79,10 +79,10 @@ public sealed class TestingPlatformRunner : ITestRunner
 
     /// <summary>What a test host of an assembly starts with (<see cref="PlatformRunSettings.Given"/>), its project's run settings
     /// read from their file, one that cannot be read said and left out. A worker's: it reads the file.</summary>
-    private static IReadOnlyDictionary<string, string>? HostEnvironment(TestAssembly assembly, bool looking, IReadOnlyDictionary<string, string>? environment, Action<string>? log) =>
+    private static IReadOnlyDictionary<string, string>? HostEnvironment(TestAssembly assembly, bool looking, IReadOnlyDictionary<string, string>? environment, Action<Words>? log) =>
         PlatformRunSettings.Given(assembly.RunSettings is { } file ? TestAssemblies.ReadRunSettings(file, log) : null, looking, environment, Environment.GetEnvironmentVariable);
 
-    private static async Task<(TestAssembly, IReadOnlyList<PlatformNode>, TestHostFailed?)> DiscoverIn(TestAssembly assembly, Action<string>? log, bool held, DeviceTestHosts? devices,
+    private static async Task<(TestAssembly, IReadOnlyList<PlatformNode>, TestHostFailed?)> DiscoverIn(TestAssembly assembly, Action<Words>? log, bool held, DeviceTestHosts? devices,
         CancellationToken cancel)
     {
         List<PlatformNode> nodes = [];
@@ -119,7 +119,7 @@ public sealed class TestingPlatformRunner : ITestRunner
     /// <summary>Runs tests it discovered, an assembly at a time, each in a test host of its own (under the debugger when a
     /// launcher is given) with the environment given; their outcomes told a notification at a time as they come. Canceled,
     /// the test host is asked to stop and given a moment, then ended, keeping the outcomes of what had run.</summary>
-    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<string>? log = null,
+    public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default)
     {
         RunSummary summary = new(TimeSpan.Zero, false, false, null);
@@ -149,7 +149,7 @@ public sealed class TestingPlatformRunner : ITestRunner
     /// before the next is asked: what a hook in the host counted between two is the one test's. Canceled, the test under way
     /// is asked to stop and the host ended, keeping the outcomes of what had run.</summary>
     public async Task<RunSummary> RunEachAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Func<Task> started, Func<TestItem, Task> ran,
-        IReadOnlyDictionary<string, string>? environment, Action<string>? log, CancellationToken cancel)
+        IReadOnlyDictionary<string, string>? environment, Action<Words>? log, CancellationToken cancel)
     {
         RunSummary summary = new(TimeSpan.Zero, false, false, null);
         foreach (TestAssembly assembly in AssembliesOf(tests))
@@ -264,7 +264,7 @@ public sealed class TestingPlatformRunner : ITestRunner
 
     /// <summary>Runs an assembly's tests, the host's updates read by the tests asked for (<see cref="TestUpdate.ReaderOf"/>).</summary>
     private static async Task<RunSummary> RunIn(TestAssembly assembly, Dictionary<string, TestItem> byUid, List<Found> chosen, Action<IReadOnlyList<TestOutcome>> outcomes,
-        Action<string>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, bool held, DeviceTestHosts? devices, CoverageRun? coverage,
+        Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, bool held, DeviceTestHosts? devices, CoverageRun? coverage,
         CancellationToken cancel)
     {
         List<TestOutcome> all = new(chosen.Count);
@@ -347,7 +347,7 @@ public sealed class TestingPlatformRunner : ITestRunner
     }
 
     /// <summary>What the platform said of a test host: a warning, an error or worse is notable.</summary>
-    private static void Said(string level, string message, Action<string>? log) =>
+    private static void Said(string level, string message, Action<Words>? log) =>
         TestRunners.Said(level is "Warning" or "Error" or "Critical", level, message, log);
 
     /// <summary>A test the platform discovered: the node it is run by, in the assembly it is in.</summary>
@@ -441,7 +441,7 @@ public sealed class TestingPlatformRunner : ITestRunner
         /// Passenger's relay in it as Debug starts an app; any other under Coverlet's console where a run's coverage is
         /// measured, which a debugged host's never is.</summary>
         public static async Task<Host> StartAsync(TestAssembly assembly, IReadOnlyDictionary<string, string>? environment, ITestDebugLauncher? debugger,
-            Dictionary<string, TestItem>? asked, Action<string>? log, bool held, DeviceTestHosts? devices, CancellationToken cancel, CoverageRun? coverage = null)
+            Dictionary<string, TestItem>? asked, Action<Words>? log, bool held, DeviceTestHosts? devices, CancellationToken cancel, CoverageRun? coverage = null)
         {
             string name = $"{Path.GetFileNameWithoutExtension(assembly.Path)} ({assembly.Framework})";
             DeviceTestApp? onDevice = null;
@@ -807,7 +807,7 @@ public sealed class TestingPlatformRunner : ITestRunner
 
     /// <summary>What a test host sends: the test nodes a request changes, which the request under way takes, until the
     /// platform's update with no changes ends them; what its output device says.</summary>
-    private sealed class Notifications(string name, Action<string>? log)
+    private sealed class Notifications(string name, Action<Words>? log)
     {
         private readonly Lock gate = new();
         private (Guid Run, Action<IReadOnlyList<PlatformNode>> Changed, TaskCompletionSource Ended)? expected;

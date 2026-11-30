@@ -18,7 +18,7 @@ namespace Passenger.App.History;
 /// <summary>What the window lends a history: its editors, whose document of a file the diff's right side is (borrowed
 /// when the file is not open, so a change put back there is the file's), the revert of files to versions, made under
 /// an activity's name, and how its diffs are made.</summary>
-public sealed record HistoryHost(EditorArea Editors, Func<IReadOnlyList<(string Path, string? Version)>, string, Task> Revert, DiffPanes Diffs);
+public sealed record HistoryHost(EditorArea Editors, Func<IReadOnlyList<(string Path, string? Version)>, Words, Task> Revert, DiffPanes Diffs);
 
 /// <summary>One of the Local History window's tabs: what a file or folder went through, newest first, each change set
 /// with its name and time and the labels among them, narrowed by content (a file's) or by file name (a folder's). A
@@ -195,16 +195,13 @@ public sealed class HistoryTab : DockPanel
         {
             return Task.CompletedTask;
         }
-        string name = RevertName(row);
+        Words name = RevertName(row);
         return IsFolder ? host.Revert([.. files.Select(f => (f.Path, f.Then))], name) : host.Revert([(Path, row.Version)], name);
     }
 
     /// <summary>What Revert Selected and Later Changes names its activity: the row's label or time.</summary>
-    public static string RevertName(HistoryRow row)
-    {
-        string when = GitLogView.When(row.Time).English;
-        return row.Name is { } named ? $"Revert to '{named}' at {when}" : $"Revert to {when}";
-    }
+    public static Words RevertName(HistoryRow row) =>
+        row.Name is not null ? HistoryWords.RevertToNamed(row.Title, GitLogView.When(row.Time)) : HistoryWords.RevertTo(GitLogView.When(row.Time));
 
     /// <summary>Revert Selection: only the folder's files chosen, back as they were before the chosen row.</summary>
     public Task RevertSelectionAsync()
@@ -213,8 +210,8 @@ public sealed class HistoryTab : DockPanel
         {
             return Task.CompletedTask;
         }
-        string when = GitLogView.When(row.Time).English;
-        string name = row.Name is { } named ? $"Revert '{named}' at {when}" : $"Revert {when}";
+        Words when = GitLogView.When(row.Time);
+        Words name = row.Name is not null ? HistoryWords.RevertNamed(row.Title, when) : HistoryWords.RevertAt(when);
         return host.Revert([.. chosen.OfType<HistoryDifference>().Select(f => (f.Path, f.Then))], name);
     }
 

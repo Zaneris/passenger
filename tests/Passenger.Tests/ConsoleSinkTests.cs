@@ -1,6 +1,8 @@
 using Avalonia.Headless.XUnit;
 using Passenger.App.Containers;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -11,7 +13,7 @@ namespace Passenger.Tests;
 /// output copied once on its way in and once into the console's text; a flood past what the console keeps cut to its end;
 /// and a program's colours and styles drawn as it set them, every other control sequence showing nothing, a secret masked
 /// where a colour code splits it; a masked stream made one string a read for its mask, and shown alike however its reads
-/// split it.</summary>
+/// split it; and a line the IDE says through the sink shown in the person's language, an agent reading it in English.</summary>
 [SameOnEverySystem]
 public sealed class ConsoleSinkTests
 {
@@ -29,6 +31,7 @@ public sealed class ConsoleSinkTests
         Flow.StepApart<ConsoleSinkTests>("a programs colours and styles are its texts looks and every other control sequence shows nothing", t => t.A_programs_colours_and_styles_are_its_texts_looks_and_every_other_control_sequence_shows_nothing());
         Flow.StepApart<ConsoleSinkTests>("a merged logs source keeps its own colours its name plain", t => t.A_merged_logs_source_keeps_its_own_colours_its_name_plain());
         Flow.StepApart<ConsoleSinkTests>("a line the other stream writes into shows whole after it and a prompt with no line break as written", t => t.A_line_the_other_stream_writes_into_shows_whole_after_it_and_a_prompt_with_no_line_break_as_written());
+        Flow.StepApart<ConsoleSinkTests>("a line the sink says shows in the persons language between a programs and reads in english for an agent", t => t.A_line_the_sink_says_shows_in_the_persons_language_between_a_programs_and_reads_in_english_for_an_agent());
     }
 
     /// <summary>A secret in a program's output is masked wherever its reads or a colour code split it, the colours
@@ -210,6 +213,26 @@ public sealed class ConsoleSinkTests
         string errors = string.Concat(console.Editor.Highlighter!.GetSpans(text, 0, text.Length).Where(s => s.Kind == TokenKind.ErrorOutput).Select(s => text.GetText(s.Start, s.Length)));
         Assert.True(errors == "dotnet watch : Waiting for changes\nan error between\nhalf a line",
             $"Standard error's text drawn in the error colour is [{errors}], not its lines alone, whole");
+    }
+
+    private void A_line_the_sink_says_shows_in_the_persons_language_between_a_programs_and_reads_in_english_for_an_agent()
+    {
+        OutputView console = new(toolbar: false);
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            console.Sink.Write("a program's line\n");
+            console.Sink.Say(ContainerWords.NoBuildChanged);
+            console.Sink.Write("its next\n");
+            string shown = ContainerWords.NoBuildChanged.Shown;
+            Assert.Equal($"a program's line\n{shown}\nits next\n", Shown(console));
+            Assert.True(console.ForAgents().ToString() == "a program's line\nNo service's build changed: nothing restarted\nits next\n",
+                $"An agent read the line a container run said otherwise than in English: [{console.ForAgents()}]");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
     }
 
     private static string Shown(OutputView console)

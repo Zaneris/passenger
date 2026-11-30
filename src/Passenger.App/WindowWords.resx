@@ -2073,4 +2073,12 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Recursively</value>
     <comment>A search option's toggle: a directory's subdirectories searched too, its tip with its key.</comment>
   </data>
+  <data name="SearchHoldsNothing" xml:space="preserve">
+    <value>Nothing holds “{typed}”</value>
+    <comment>What a drop-down's or menu's search says over its list where no item holds what is typed ({typed}, as typed).</comment>
+  </data>
+  <data name="SearchMatches" xml:space="preserve">
+    <value>“{typed}”: {count, plural, one {# match} other {# matches}}</value>
+    <comment>What a drop-down's or menu's search says over its list: what is typed ({typed}) and how many items hold it.</comment>
+  </data>
 </root>

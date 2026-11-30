@@ -168,7 +168,7 @@ public static class HistoryRows
     {
         if (first.Name is { } name)
         {
-            return Words.Verbatim(name);
+            return name == LocalHistory.ExternalChange ? HistoryWords.ExternalChange : Words.Verbatim(name);
         }
         List<HistoryEvent> changes = [.. all.Where(e => e.Kind != HistoryKind.Seen)];
         if (changes.Count > 1)

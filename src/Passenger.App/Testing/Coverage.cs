@@ -116,7 +116,7 @@ public sealed class CoverageReport
 
     /// <summary>Coverlet's JSON reports read from their files and merged (<see cref="Of"/>), each source file the disk's,
     /// canonical, where it has one of that name. A worker's: it reads the files.</summary>
-    public static CoverageReport Read(IEnumerable<string> reports, DateTimeOffset taken, Action<string>? unread = null)
+    public static CoverageReport Read(IEnumerable<string> reports, DateTimeOffset taken, Action<Words>? unread = null)
     {
         Dictionary<string, string?> found = new(StringComparer.Ordinal);
         return Of(reports.Distinct(PathNames.Comparer).Select(r => (Path.GetFileName(r), (Func<byte[]>)(() => File.ReadAllBytes(r)))), taken, named =>
@@ -134,7 +134,7 @@ public sealed class CoverageReport
     /// branches together). A source file is the one <paramref name="fileOf"/> finds for the name a report gives, none where
     /// it finds none; a report that cannot be read is said through <paramref name="unread"/> and left out.</summary>
     public static CoverageReport Of(IEnumerable<(string Name, Func<byte[]> Bytes)> reports, DateTimeOffset taken, Func<string, string?> fileOf,
-        Action<string>? unread = null)
+        Action<Words>? unread = null)
     {
         Dictionary<(string Module, string? Path, string Class, string Method), MethodRun> runs = [];
         foreach ((string name, Func<byte[]> bytes) in reports)
@@ -146,7 +146,7 @@ public sealed class CoverageReport
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
             {
-                unread?.Invoke($"The coverage report {name} could not be read: {failed.Message}");
+                unread?.Invoke(TestingWords.CoverageUnread(Words.Verbatim(name), Words.Verbatim(failed.Message)));
             }
         }
         List<CoverageClass> classes = [];

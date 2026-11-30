@@ -9,7 +9,7 @@ namespace Passenger.App.Web;
 /// <summary>A class a page's stylesheets define, by one rule of one stylesheet: the stylesheet's file (as the editor opens
 /// it) and name (as completion shows it), its text and the rule; and whether completion offers it there, which another
 /// component's scoped class is not.</summary>
-public sealed record DefinedClass(string Name, string Sheet, string Path, CssSheet Text, CssClassRule Rule, bool Offered);
+public sealed record DefinedClass(string Name, Words Sheet, string Path, CssSheet Text, CssClassRule Rule, bool Offered);
 
 /// <summary>The classes the stylesheets a markup file's pages link define, with their rules; why each stylesheet or page that
 /// could not be read, or import cut off, was not; and whether every one was, so that a class none defines is one no
@@ -155,7 +155,7 @@ public sealed class PageStylesheets
             if (read.Style is { } inline)
             {
                 count++;
-                Take(page, $"<style> in {Path.GetFileName(page)}", inline, _ => true);
+                Take(page, WebWords.StyleIn(Words.Verbatim(Path.GetFileName(page))), inline, _ => true);
             }
             foreach (LinkedSheet link in read.Links)
             {
@@ -234,7 +234,7 @@ public sealed class PageStylesheets
             }
         }
 
-        void Take(string file, string name, CssSheet sheet, Func<CssClassRule, bool> offered)
+        void Take(string file, Words name, CssSheet sheet, Func<CssClassRule, bool> offered)
         {
             foreach (CssClassRule rule in sheet.Rules)
             {

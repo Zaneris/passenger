@@ -610,4 +610,64 @@
     <value>{why}: {said}</value>
     <comment>Why a test host failed, then what its program wrote last as one line, as the Unit Tests window says an assembly whose tests were not found.</comment>
   </data>
+  <data name="RanUnchosen" xml:space="preserve">
+    <value>{project}'s instrumentation runs all its tests at once, so it ran {count, plural, one {# test} other {# tests}} not chosen beside those chosen</value>
+    <comment>The Build console during a device test run: {project} the test project, {count} how many tests not chosen ran.</comment>
+  </data>
+  <data name="AssemblySays" xml:space="preserve">
+    <value>{name}: {said}</value>
+    <comment>The Build console during a device test run: why a test assembly's run went wrong, {name} the assembly, {said} why.</comment>
+  </data>
+  <data name="ResultsNotBrought" xml:space="preserve">
+    <value>The tests' results file could not be brought from the device, so their failures are told without their details: {said}</value>
+    <comment>The Build console during a device test run: {said} what adb said.</comment>
+  </data>
+  <data name="ResultsUnread" xml:space="preserve">
+    <value>The tests' results file {file} could not be read, so their failures are told without their details: {why}</value>
+    <comment>The Build console during a device test run: {file} the results file, {why} the system's words.</comment>
+  </data>
+  <data name="BuildsElsewhere" xml:space="preserve">
+    <value>{project} builds where its project names, not in Passenger's own folder, so it is not tested continuously</value>
+    <comment>The Build console as continuous testing starts: a test project whose build output its project file places, which continuous testing cannot build apart; {project} its name.</comment>
+  </data>
+  <data name="NotBuilt" xml:space="preserve">
+    <value>{project}: {file} ({framework}) has not been built</value>
+    <comment>The Build console before a test run: a test assembly not built yet; {project} its project, {file} the assembly's file, {framework} its target framework.</comment>
+  </data>
+  <data name="RunSettingsLeftOut" xml:space="preserve">
+    <value>The run settings {file} were left out: {why}</value>
+    <comment>The Build console before a test run: a .runsettings file that could not be read; {file} the file, {why} the system's words.</comment>
+  </data>
+  <data name="NotInstrumented" xml:space="preserve">
+    <value>{file}'s code could not be instrumented ({code})</value>
+    <comment>The Build console during a run that records which lines tests ran: an assembly ({file}) the instrumenter could not change; {code} its exit code.</comment>
+  </data>
+  <data name="HookUnreached" xml:space="preserve">
+    <value>The test host never reached Passenger's hook, so which lines its tests ran is not known</value>
+    <comment>The Build console after a run that records which lines tests ran: the test host never connected to Passenger.</comment>
+  </data>
+  <data name="VariableUnnamable" xml:space="preserve">
+    <value>The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name</value>
+    <comment>The Build console before a VSTest run: an environment variable whose name XML cannot hold; {name} as written.</comment>
+  </data>
+  <data name="RunnerUnbuilt" xml:space="preserve">
+    <value>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</value>
+    <comment>Why a test assembly's tests that need Godot's engine never ran: GdUnit4 could not build its test runner; {build} the build (dotnet build, or a build through Godot's editor), {assembly} the test assembly, {errors} the compiler's errors or what was said.</comment>
+  </data>
+  <data name="RunnerUnbuiltOnOlderBase" xml:space="preserve">
+    <value>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</value>
+    <comment>Why a test assembly's tests that need Godot's engine never ran, where the runner's base class was built by an older Godot; {build}, {assembly} and {errors} as in RunnerUnbuilt.</comment>
+  </data>
+  <data name="DotnetBuild" xml:space="preserve">
+    <value>dotnet build</value>
+    <comment>The build GdUnit4 runs first, named in RunnerUnbuilt: the command, as written in every language.</comment>
+  </data>
+  <data name="GodotEditorBuild" xml:space="preserve">
+    <value>build through Godot's editor</value>
+    <comment>The build GdUnit4 runs through Godot's headless editor, named in RunnerUnbuilt.</comment>
+  </data>
+  <data name="CoverageUnread" xml:space="preserve">
+    <value>The coverage report {file} could not be read: {why}</value>
+    <comment>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</comment>
+  </data>
 </root>

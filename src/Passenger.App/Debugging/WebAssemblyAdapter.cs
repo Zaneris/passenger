@@ -424,7 +424,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             ? await browser!.Page.SendAsync(CdpCommands.EvaluateOnCallFrame, new { callFrameId = frame.Id, expression })
             : await browser!.Page.SendAsync(CdpCommands.CallFunctionOn, new { objectId = owner, functionDeclaration = "function(e){return this[e]}", arguments = new[] { new { value = member } } });
         return JsonMembers.Object(evaluated, "exceptionDetails") is { } failed
-            ? new DapVariable { Name = member, Value = WebAssemblyValues.Failure(failed), EvaluateName = expression, PresentationHint = new DapPresentationHint(Attributes: [DapAttributes.FailedEvaluation]) }
+            ? new DapVariable { Name = member, ValueWords = WebAssemblyValues.Failure(failed), EvaluateName = expression, PresentationHint = new DapPresentationHint(Attributes: [DapAttributes.FailedEvaluation]) }
             : Row(member, expression, JsonMembers.Object(evaluated, "result") ?? default, frame);
     }
 
@@ -550,7 +550,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
                 Console(parameters);
                 break;
             case CdpEvents.ExceptionThrown:
-                Tell(DapEvents.Output, new OutputEvent($"{WebAssemblyValues.Failure(JsonMembers.Object(parameters, "exceptionDetails") ?? default)}\n", DapOutputCategories.Stderr));
+                Tell(DapEvents.Output, new OutputEvent($"{WebAssemblyValues.Failure(JsonMembers.Object(parameters, "exceptionDetails") ?? default).English}\n", DapOutputCategories.Stderr));
                 break;
         }
         return Task.CompletedTask;
@@ -641,7 +641,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     private Task<string> LoggedAsync(string message, WebAssemblyFrame frame) => BreakpointHits.LoggedAsync(message, async expression =>
     {
         JsonElement evaluated = await browser!.Page.SendAsync(CdpCommands.EvaluateOnCallFrame, new { callFrameId = frame.Id, expression });
-        return JsonMembers.Object(evaluated, "exceptionDetails") is { } failed ? DisplayValue.Said($"<{WebAssemblyValues.Failure(failed)}>")
+        return JsonMembers.Object(evaluated, "exceptionDetails") is { } failed ? DisplayValue.Said($"<{WebAssemblyValues.Failure(failed).English}>")
             : WebAssemblyValues.Displayed(JsonMembers.Object(evaluated, "result") ?? default);
     });
 

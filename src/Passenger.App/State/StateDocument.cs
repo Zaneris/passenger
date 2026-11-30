@@ -644,7 +644,7 @@ internal static class StateFile
         {
             bad = $"{file}.{n}.bad";
         }
-        string why = Why(reason);
+        string why = Why(reason).English;
         try
         {
             File.Move(file, bad);
@@ -663,7 +663,7 @@ internal static class StateFile
     /// force stand until it reads.</summary>
     public static void Unread(string file, Exception reason)
     {
-        Words said = StateWords.Unread(Words.Verbatim(Path.GetFileName(file)), Words.Verbatim(Why(reason)));
+        Words said = StateWords.Unread(Words.Verbatim(Path.GetFileName(file)), Why(reason));
         lock (Unsaid)
         {
             (Words? Passed, Words? Unread) last = LastSaid.GetValueOrDefault(file);
@@ -673,7 +673,7 @@ internal static class StateFile
             }
             LastSaid[file] = (last.Passed, said);
         }
-        Log($"{file} does not read as it is read again ({Why(reason)}): the values in force stand");
+        Log($"{file} does not read as it is read again ({Why(reason).English}): the values in force stand");
         Tell(file, said, file);
     }
 
@@ -763,7 +763,7 @@ internal static class StateFile
 
     /// <summary>Why a file did not read in its reader's words, with the line where its text stopped reading when it says
     /// one (a value read from the parsed document has no line of the file's).</summary>
-    public static string Why(Exception error)
+    public static Words Why(Exception error)
     {
         string words = error.Message;
         int place = words.IndexOf(" Path: ", StringComparison.Ordinal) is int path and >= 0 ? path : words.IndexOf(" LineNumber: ", StringComparison.Ordinal);
@@ -772,7 +772,8 @@ internal static class StateFile
             words = words[..place];
         }
         words = words.TrimEnd('.', ' ');
-        return error is JsonException { LineNumber: long line, Path: null } ? $"{words}, at line {line + 1}" : words;
+        return error is JsonException { LineNumber: long line, Path: null }
+            ? StateWords.AtLine(Words.Verbatim(words), Words.Verbatim((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))) : Words.Verbatim(words);
     }
 
     /// <summary>A value as the person wrote it, cut short past 40 characters.</summary>

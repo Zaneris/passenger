@@ -498,7 +498,7 @@ public sealed record ElementDetails(
     IReadOnlyList<string> Classes,
     IReadOnlyList<string> PseudoClasses,
     SourcePlace? Source,
-    string? NoSource,
+    [property: VerbatimWords("why the app's inspector found no place for an element, in English as the inspector writes it")] string? NoSource,
     string? TemplatedParent,
     LayoutInfo Layout,
     IReadOnlyList<PropertyValue> Properties,
