@@ -400,6 +400,21 @@ public static class Refusals
     /// <summary>Add .NET to the Shell's PATH where the shell's PATH has it already.</summary>
     public static string OnPathAlready(string root) => $"{PathNames.Shown(root, null)} is on your shell's PATH already";
 
+    /// <summary>What mise refused a folder's tools with, as the banner says it; null where mise answered, is off, was not
+    /// asked, or is nowhere and no config names tools for the folder (a machine without mise never hears of it).</summary>
+    public static string? Mise(MiseAnswer? answer, string? folder) => answer?.Problem switch
+    {
+        null or MiseProblem.Off => null,
+        MiseProblem.NotFound => Core.Mise.ConfigIn(folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) is { } config
+            ? $"mise is not found on the PATH Passenger reads, though {PathNames.Shown(config, folder)} names tools for this folder: add mise to the PATH a new terminal finds, or name it in {SettingsDialog.PlaceOfPage(SettingsDialog.MisePage)}"
+            : null,
+        MiseProblem.Untrusted => $"mise reads {PathNames.Shown(answer.File!, folder)}, which lies in a folder Passenger does not trust: trust {PathNames.Shown(Path.GetDirectoryName(answer.File!)!, folder)} in Settings' Trusted Folders, or move the file out of mise's chain",
+        MiseProblem.MiseTrust => $"mise does not trust {PathNames.Shown(answer.File!, folder)}, so it answers without the config's [env]: have mise trust it, with mise trust {answer.File}",
+        MiseProblem.Failed => $"mise answered nothing for this folder: {ChildResult.FirstLineOf(answer.Said ?? string.Empty)}",
+        MiseProblem.TimedOut => $"mise had not answered after {Durations.Said(TimeSpan.FromSeconds(10))}: what Passenger starts goes on without it",
+        _ => null,
+    };
+
     /// <summary>No run configuration to run, debug or profile (the <paramref name="verb"/>): the folder has no SDK to
     /// load its projects with (<see cref="NoSdk"/>), or no executable project.</summary>
     public static string NothingTo(string verb, MissingSdk? missing, string? folder) =>

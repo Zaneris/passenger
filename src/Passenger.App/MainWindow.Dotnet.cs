@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Passenger.App.Run;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -115,6 +116,44 @@ public partial class MainWindow
         IdeErrors.Observe(ReadDotnetAsync());
     }
 
+    /// <summary>What the banner says of mise for the folder, null while it says nothing: read off the window's thread.</summary>
+    private string? miseSaid;
+
+    /// <summary>Whether the folder's dotnet is mise's, so an SDK it lacks is mise's to install, not Passenger's: as the last
+    /// read of the machine found it.</summary>
+    private bool miseDotnet;
+
+    /// <summary>The session's mise answer followed: the banner says what it refuses, and what moved has the folder's server
+    /// and evaluations start again on it.</summary>
+    private void BindMise(ProjectSession next)
+    {
+        next.MiseChanged += (_, change) =>
+        {
+            if (session == next)
+            {
+                IdeErrors.Observe(MiseChangedAsync(change));
+            }
+        };
+    }
+
+    /// <summary>Mise's answer for the folder landed or moved: the banner's words of it, and where what moved must start
+    /// again, the dotnet each folder takes forgotten, the machine read again and the language server restarted as an SDK
+    /// installed by hand has it.</summary>
+    private async Task MiseChangedAsync(MiseChange change)
+    {
+        miseSaid = change.Said;
+        if (!change.Moved)
+        {
+            ShowDotnet();
+            return;
+        }
+        Dotnet.ForgetSdks();
+        if (!await ReadDotnetAsync())
+        {
+            DotnetCame();
+        }
+    }
+
     /// <summary>A read begun now, whose answer passes over any begun before it: whether an SDK came where there was none,
     /// which it has taken up (<see cref="DotnetCame"/>).</summary>
     private Task<bool> ReadDotnetAsync() => readingDotnet = ReadingDotnetAsync(++dotnetReads);
@@ -122,7 +161,7 @@ public partial class MainWindow
     private async Task<bool> ReadingDotnetAsync(int mine)
     {
         string? folder = Folder;
-        (DotnetMachine read, ShellPath? change) = await BackgroundWork.Run(() =>
+        (DotnetMachine read, ShellPath? change, string? mise, bool miseDotnetNow) = await BackgroundWork.Run(() =>
         {
             DotnetFound? first = Dotnet.Find();
             // One no PATH names is taken by what Passenger starts as one on the PATH would be.
@@ -132,7 +171,8 @@ public partial class MainWindow
             }
             // The folder's projects may take another, which its global.json asks for and the first lacks.
             DotnetMachine found = DotnetMachine.Read(folder);
-            return (found, found.Found is { Place: DotnetPlace.Installed } there ? ShellPath.For(there.Root) : null);
+            return (found, found.Found is { Place: DotnetPlace.Installed } there ? ShellPath.For(there.Root) : null, Refusals.Mise(session.Mise?.Answer, folder),
+                found.Found is { Place: DotnetPlace.Mise });
         });
         if (mine != dotnetReads)
         {
@@ -143,6 +183,8 @@ public partial class MainWindow
         bool came = machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null };
         machine = read;
         shellPath = change;
+        miseSaid = mise;
+        miseDotnet = miseDotnetNow;
         ShowDotnet();
         if (came)
         {
@@ -173,6 +215,17 @@ public partial class MainWindow
         {
             said = $"{said}. {Refusals.LooseWithoutSdk(loose)}";
         }
+        if (miseSaid is { } mise)
+        {
+            said = said is null ? mise : $"{mise}. {said}";
+        }
+        // Where mise gives the folder its dotnet, an SDK it lacks is mise's to install: Passenger's own would be one mise never names.
+        SdkWanted? lacking = miseDotnet ? DotnetWant.Install : null;
+        bool miseInstalls = lacking is not null;
+        if (lacking is { } wanted && said is not null)
+        {
+            said = $"{said}; have mise install it, with mise install dotnet@{wanted.Version ?? wanted.Channel}";
+        }
         DotnetBanner.Say(said);
         if (actions![AppActions.NewSolution] is not null)
         {
@@ -182,8 +235,8 @@ public partial class MainWindow
                 GreyNewSolution(shown);
             }
         }
-        installLink!.IsVisible = DotnetWant.Installs is not null;
-        downloadLink!.IsVisible = DotnetWant.Install is not null;
+        installLink!.IsVisible = DotnetWant.Installs is not null && !miseInstalls;
+        downloadLink!.IsVisible = DotnetWant.Install is not null && !miseInstalls;
         systemsOwnLink!.IsVisible = DotnetWant.Lack == DotnetLack.OtherProcessor;
         globalJsonLink!.IsVisible = said is not null && DotnetWant.GlobalJson is not null;
         pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null;

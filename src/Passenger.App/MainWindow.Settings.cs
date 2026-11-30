@@ -1,4 +1,5 @@
 using Avalonia.Interactivity;
+using Passenger.Core;
 using Passenger.App.Settings;
 using Passenger.Editor;
 
@@ -214,6 +215,12 @@ public partial class MainWindow
         session.Web?.UseRuntime(next.WebRuntime, next.NodeInterpreter);
         session.Web?.UseTools();
         session.Web?.UseDockerHub(next.DockerHubTags);
+        // What belongs to the process, every window's folders alike: mise's program and what of its answer reaches what starts.
+        Mise.Named = next.MisePath;
+        Mise.Used = next.UseMise;
+        Mise.TakeEnv = next.MiseEnv;
+        Mise.Servers = next.MiseServers;
+        session.Mise?.Follow(before.UseMise, before.MisePath, next.UseMise, next.MisePath, before.MiseEnv != next.MiseEnv || before.MiseServers != next.MiseServers);
         if (next.DownloadStylesheets != before.DownloadStylesheets)
         {
             session.Stylesheets.DownloadsChanged();

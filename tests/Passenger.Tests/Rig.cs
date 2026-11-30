@@ -180,6 +180,9 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Godot.GodotUserFolders.HomeVariable, Path.Combine(Root, "godot"));
         // Nor the person's Biome: its daemon's socket, cache and logs, under the run's shortest folder, as its socket's path is long.
         Environment.SetEnvironmentVariable(Passenger.App.Web.WebTool.BiomeHomeVariable, Temporary != PersonsTemporary ? Temporary : Path.Combine(Root, "biome"));
+        // Nor the person's mise, whose answer would move every folder's tools: a test's mise is its stand-in alone (MiseTests).
+        Mise.ProgramSearch = () => null;
+        Mise.PersonalStandIn = [];
         string gitConfig = Path.Combine(Root, "gitconfig");
         File.WriteAllText(gitConfig, string.Empty);
         Environment.SetEnvironmentVariable(StateStore.Variable, Settings);

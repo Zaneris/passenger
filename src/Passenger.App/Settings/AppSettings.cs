@@ -322,6 +322,22 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// or Deno's, else Node.js), or Node.js, Bun or Deno whatever it says.</summary>
     public RuntimeChoice WebRuntime { get; init; } = RuntimeChoice.FromLockfile;
 
+    /// <summary>"Use mise": a folder's tools and environment are mise's, as a terminal finds them there, asked of mise
+    /// itself for each folder trusted, and given to what Passenger starts for it. Off, mise is never asked and the dotnet
+    /// found for the machine, the PATH and the installers' places serves every folder.</summary>
+    public bool UseMise { get; init; } = true;
+
+    /// <summary>"Take the config's [env] too": what Passenger starts for a folder takes the variables its mise config's
+    /// <c>[env]</c> sets beside the tools' own. Off, the tools' variables and PATH alone.</summary>
+    public bool MiseEnv { get; init; } = true;
+
+    /// <summary>"Passenger's own servers take it": the project hosts, the C# server's builds and the Node.js servers for a
+    /// folder start with its mise environment. Off, only what the person runs does.</summary>
+    public bool MiseServers { get; init; } = true;
+
+    /// <summary>The mise to ask for a folder's tools, or null for the first on the PATH as the login shell finds it.</summary>
+    public string? MisePath { get; init; }
+
     /// <summary>The browser a web app's page opens in, and Debug drives to debug a Blazor app's WebAssembly half, with
     /// arguments given every start of it, as one command line (<see cref="Run.PageBrowsers"/>); null for the system's default
     /// browser, and for debugging the Chromium one found (<see cref="Passenger.Core.ChromiumBrowsers"/>).</summary>
@@ -515,7 +531,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// packages): the person's alone to change, which settings_set refuses an agent.</summary>
     public static IReadOnlySet<string> NamingPrograms { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(EslintPackage), nameof(PrettierPackage),
+        nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(EslintPackage), nameof(PrettierPackage), nameof(MisePath),
     };
 
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>

@@ -32,6 +32,7 @@ public sealed partial class SettingsDialog : IdeWindow
     public const string RunPage = "Run";
     public const string HotReloadPage = "Hot Reload";
     public const string NodePage = "Node.js";
+    public const string MisePage = "mise";
     public const string EslintPage = "ESLint";
     public const string PrettierPage = "Prettier";
     public const string SchemasPage = "Remote JSON Schemas";
@@ -58,7 +59,7 @@ public sealed partial class SettingsDialog : IdeWindow
     public static readonly string[] DiscordChoices = ["Passenger only", "The solution", "The solution and the file"];
 
     private static readonly string[] Order = [Appearance, SystemPage, AccessibilityPage, TrustPage, UpdatesPage, ExplorerPage, EditorPage, CodeFoldingPage, PostfixPage, XamlCodeStylePage, GDScriptCodeStylePage, LiveTemplatesPage,
-        VersionControlPage, BuildPage, RunPage, HotReloadPage, NodePage, EslintPage, PrettierPage, SchemasPage, StylesheetsPage, DockerPage, GodotPage, TerminalPage, McpPage, DiscordPage, DiagnosticsPage, KeymapPage];
+        VersionControlPage, BuildPage, RunPage, HotReloadPage, MisePage, NodePage, EslintPage, PrettierPage, SchemasPage, StylesheetsPage, DockerPage, GodotPage, TerminalPage, McpPage, DiscordPage, DiagnosticsPage, KeymapPage];
 
     /// <summary>The names of Attributes format's choices, in <see cref="Passenger.Xaml.Features.XamlAttributeStyle"/>'s
     /// order.</summary>
@@ -420,6 +421,11 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(Declared.AskBeforeRerun);
         Add(Declared.ConsoleBufferKb);
         Add(Declared.Browser);
+
+        Add(Declared.UseMise);
+        Add(Declared.MiseEnv);
+        Add(Declared.MiseServers);
+        Add(Declared.MisePath);
 
         Add(Declared.WebRuntime);
         string? onPath = Passenger.Core.Programs.Node();

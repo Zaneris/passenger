@@ -148,13 +148,13 @@ public static partial class Dotnet
         {
             return Find();
         }
-        // Trusted later, the folder's global.json may name a dotnet of its own.
-        string key = $"{folder}\n{GlobalJsonOver(folder)}\n{first.Host}\n{TakesOnlyTrusted(folder)}";
+        // Trusted later, the folder's global.json may name a dotnet of its own; mise's answer kept later or changed, another.
+        string key = $"{folder}\n{GlobalJsonOver(folder)}\n{first.Host}\n{TakesOnlyTrusted(folder)}\n{Mise.KeptFor(folder)?.GetHashCode() ?? 0}";
         if (Taken.TryGetValue(key, out DotnetFound? kept))
         {
             return kept;
         }
-        (DotnetFound? chosen, bool takes) = Choose(Candidates(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), folder, DotnetInstallation.Read);
+        (DotnetFound? chosen, bool takes) = Choose(Candidates(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), folder), folder, DotnetInstallation.Read);
         if (chosen is not null && takes)
         {
             Taken[key] = chosen;
@@ -218,11 +218,16 @@ public static partial class Dotnet
             : Path.Join(asked.Place(path), HostName) is { } host && File.Exists(host) ? [new DotnetFound(host, DotnetPlace.GlobalJson)] : []);
     }
 
-    /// <summary>Every dotnet there is, in the order <see cref="Find()"/> takes them, the installers' places under
-    /// <paramref name="home"/> for the person's own.</summary>
-    internal static IEnumerable<DotnetFound> Candidates(string home)
+    /// <summary>Every dotnet there is, in the order <see cref="Find()"/> takes them: for a folder, those its kept mise answer
+    /// puts on its PATH first (<see cref="Mise.DotnetsIn"/>), then the installers' places under <paramref name="home"/> for
+    /// the person's own.</summary>
+    internal static IEnumerable<DotnetFound> Candidates(string home, string? folder = null)
     {
         string name = HostName;
+        foreach (DotnetFound mise in Mise.DotnetsIn(folder))
+        {
+            yield return mise;
+        }
         if (Chosen is { } own && File.Exists(Path.Combine(own, name)))
         {
             yield return new DotnetFound(Path.Combine(own, name), DotnetPlace.Installed);
@@ -367,8 +372,9 @@ public static partial class Dotnet
 }
 
 /// <summary>How <see cref="Dotnet.Find()"/> found a dotnet: the one running this app, DOTNET_ROOT's, the PATH's, or one
-/// neither names, where an installer puts it or <see cref="Dotnet.Use"/> chose it; or, for a process the system translates,
-/// the x64 one beside the system's own; or, for a folder, where its global.json's sdk paths say.</summary>
+/// neither names, where an installer puts it or <see cref="Dotnet.Use"/> chose it; mise's for a folder whose kept answer
+/// names one, which the shell's PATH reaches through mise, so no banner asks to add it; or, for a process the system
+/// translates, the x64 one beside the system's own; or, for a folder, where its global.json's sdk paths say.</summary>
 public enum DotnetPlace
 {
     Runtime,
@@ -376,6 +382,9 @@ public enum DotnetPlace
     Path,
     Installed,
     Translated,
+
+    /// <summary>On the PATH mise answered for the folder.</summary>
+    Mise,
 
     /// <summary>Installed in a folder a global.json's sdk paths name.</summary>
     GlobalJson,

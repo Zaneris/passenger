@@ -296,6 +296,9 @@ public sealed class ProjectSession : IAsyncDisposable
         // And the .editorconfig files Settings says the keys of.
         session.Index.Walked += (_, _) => session.EditorConfigs.Walked();
         session.Index.Changed += (_, change) => session.EditorConfigs.CameAndWent(change.Came, change.Gone);
+        // And the config files mise reads by name, which have it asked again.
+        session.Mise = new MiseEnvironment(session);
+        session.Index.Changed += (_, change) => session.Mise?.CameAndWent(change.Came, change.Gone);
         // And the .http and .rest files the Endpoints window sends.
         session.Index.Walked += (_, _) => IdeErrors.Observe(session.LookForRequestsAsync(session.Index.Files));
         session.Index.Changed += (_, change) => session.RequestsCameOrWent(change.Came, change.Gone);
@@ -326,6 +329,20 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The folder came to be trusted, and what the session held back began; or its trust was taken back, and what
     /// trusting began ended where it could be.</summary>
     public event EventHandler? TrustChanged;
+
+    /// <summary>The folder's tools as mise answers for it, asked once trusted; null for a window with no folder.</summary>
+    public MiseEnvironment? Mise { get; private set; }
+
+    /// <summary>Mise's answer for the folder landed or moved: whether what chose the folder's dotnet or its environment starts
+    /// again, and what the banner says of it.</summary>
+    public event EventHandler<MiseChange>? MiseChanged;
+
+    /// <summary><see cref="MiseChanged"/> raised by the folder's <see cref="Mise"/>.</summary>
+    internal void MiseAnswerChanged(MiseChange change) => MiseChanged?.Invoke(this, change);
+
+    /// <summary>The first ask of mise for the folder under way: a language server asked for meanwhile waits for it
+    /// (<see cref="WithMiseAsync"/>), to start on the dotnet mise names.</summary>
+    private Task? miseAsking;
 
     /// <summary>The folders a trusted folder's solution and AppHosts reach outside it, the projects' beside it that its
     /// solution names and that its AppHosts name as services by path (<see cref="AspireFiles.Named"/>): trusted with it while
@@ -418,8 +435,11 @@ public sealed class ProjectSession : IAsyncDisposable
         IdeErrors.Write($"Trusted {Folder}: its code runs from now on");
         // Git's reads take the repository's own configuration from now on.
         IdeErrors.Observe(Vcs.RefreshAsync());
-        StartCSharp();
-        Evaluate();
+        IdeErrors.Observe(WithMiseAsync(() =>
+        {
+            StartCSharp();
+            Evaluate();
+        }));
         ReadBuildChoices();
         Web?.Trust();
         TrustChanged?.Invoke(this, EventArgs.Empty);
@@ -439,6 +459,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Trusted = false;
         WorkspaceTrust.Lend(this, folder, []);
         IdeErrors.Write($"Trust taken back from {folder}: none of its code runs from now on");
+        Mise?.Forget();
         // Untrusted, it ends the server and starts none.
         StartCSharp();
         IdeErrors.Observe(EndAhead());
@@ -1942,13 +1963,34 @@ public sealed class ProjectSession : IAsyncDisposable
     public void Start()
     {
         IdeErrors.Observe(Vcs.OpenAsync(Folder!));
-        StartCSharp();
         // The walk begun ahead is the first, and what the session has not taken of the opening once it lands is ended.
         WalkForProjects(ahead?.Read);
-        // Once the files it opens with are open, so the one shown's project is evaluated first.
-        UiThread.Post(Evaluate);
         // Its solution's configurations, or its projects' as the evaluations it opened with say them.
         ReadBuildChoices();
+        IdeErrors.Observe(WithMiseAsync(() =>
+        {
+            StartCSharp();
+            // Once the files it opens with are open, so the one shown's project is evaluated first.
+            UiThread.Post(Evaluate);
+        }));
+    }
+
+    /// <summary>Runs <paramref name="then"/>, what chooses the folder's dotnet (the language server, the evaluations), once
+    /// mise's first answer for the folder has landed: it is begun here where the folder is trusted and none was asked, so
+    /// neither starts on another dotnet to restart; a server asked for meanwhile waits for it (<see cref="StartCSharp"/>).</summary>
+    private async Task WithMiseAsync(Action then)
+    {
+        if (Trusted && Mise is { } mise && !mise.Asked)
+        {
+            Task asking = mise.AskAsync(first: true);
+            miseAsking = asking;
+            await asking;
+            miseAsking = null;
+        }
+        if (!IsEnded)
+        {
+            then();
+        }
     }
 
     /// <summary>Walks the folder for its projects off the window's thread, as background work, or takes the walk given
@@ -2045,6 +2087,11 @@ public sealed class ProjectSession : IAsyncDisposable
     /// folder with neither a solution nor a project, one not trusted, nor in a window that starts none.</summary>
     private void StartCSharp()
     {
+        if (miseAsking is { IsCompleted: false })
+        {
+            // Started by WithMiseAsync once mise's answer lands, on the dotnet it names.
+            return;
+        }
         IdeErrors.Observe(CSharp?.DisposeAsync().AsTask() ?? Task.CompletedTask);
         CSharp = null;
         Tests.Finder.ServerLoading = false;
@@ -2233,6 +2280,8 @@ public sealed class ProjectSession : IAsyncDisposable
         parts.Add(("the language server started ahead", EndAhead()));
         parts.Add(("the web language servers", Web?.DisposeAsync().AsTask() ?? Task.CompletedTask));
         Web = null;
+        Mise?.Dispose();
+        Mise = null;
         // No child holds a container: the engine ends what the folder started, once Compose has stopped making them.
         Task abandoned = ContainerRun?.Abandon() ?? Task.CompletedTask;
         parts.Add(("the folder's containers", Containers.EndAsync(Task.WhenAll(debuggers, abandoned))));

@@ -514,6 +514,33 @@ public static class Declared
             + "As the folder's lockfile says, a folder with a bun.lock (or a packageManager field naming Bun) runs them on Bun, one "
             + "with a deno.lock on Deno, any other on Node.js. Bun and Deno are the first on the PATH."));
 
+    public static readonly ToggleSetting UseMise = new(s => s.UseMise, (s, v) => s with { UseMise = v },
+        new(D.MisePage, "Use mise",
+            "mise version manager tools dotnet node bun rust java sdk per folder environment path terminal asdf",
+            "A folder's tools and environment are mise's, as a terminal finds them there: Passenger asks mise for each folder you "
+            + "trust, and what it starts for the folder (builds, runs, the debugger, its own servers) takes them. Off, mise is never "
+            + "asked, and the .NET found for the machine serves every folder."));
+
+    public static readonly ToggleSetting MiseEnv = new(s => s.MiseEnv, (s, v) => s with { MiseEnv = v },
+        new(D.MisePage, "Take the config's [env] too", "mise env environment variables config secrets database_url api keys",
+            "What Passenger starts for a folder takes the variables its mise config's [env] sets beside the tools' own, as a terminal "
+            + "gives a program run there. Off, the tools' variables and PATH alone.")
+        { When = new(s => s.UseMise, "Use mise is off") });
+
+    public static readonly ToggleSetting MiseServers = new(s => s.MiseServers, (s, v) => s with { MiseServers = v },
+        new(D.MisePage, "Passenger's own servers take it", "mise servers project host msbuild roslyn c# language server node eslint prettier environment",
+            "The project hosts, the C# server's builds and the Node.js servers for a folder start with its mise environment. Off, only "
+            + "what you run for the folder does.")
+        { When = new(s => s.UseMise, "Use mise is off") });
+
+    public static readonly ProgramSetting MisePath = new(s => s.MisePath, (s, v) => s with { MisePath = v },
+        () => Core.Mise.OnPath() ?? "Not found on the PATH",
+        new(D.MisePage, "mise executable", "mise executable path program version manager tools env dotnet sdk node",
+            "The mise asked for a folder's tools. Empty, it is the first on the PATH, as the login shell finds it. One too old to "
+            + "answer in JSON (2024.10 or newer) is said under it.")
+        { When = new(s => s.UseMise, "Use mise is off") },
+        Core.Mise.DescribedAsync);
+
     public static readonly ToggleSetting DockerHubTags = new(s => s.DockerHubTags, (s, v) => s with { DockerHubTags = v },
         new(D.DockerPage, "Complete image tags from Docker Hub",
             "docker hub dockerfile containerfile image images tag tags from completion registry remote download web network",

@@ -211,7 +211,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     /// why where Settings names no program. Where the folder's projects take another .NET installation than the one found
     /// for every folder (<see cref="Dotnet.Apart"/>), the shell finds its dotnet first, through the installation's folder
     /// where it holds .NET's layout alone, else one lending it that dotnet alone (<see cref="Dotnet.PathFolder"/>), and has
-    /// the installation as DOTNET_ROOT; elsewhere its environment is the IDE's.</summary>
+    /// the installation as DOTNET_ROOT; where mise gives the folder its dotnet the shell's own mise gives it; elsewhere the IDE's.</summary>
     private static async Task StartShellAsync(TerminalSession session, string at, (string App, string[] Arguments)? shell)
     {
         if (shell is { } given && string.IsNullOrWhiteSpace(given.App))
@@ -221,7 +221,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         (FirstOnPath? first, string zsh) = await BackgroundWork.Run(() =>
         {
             string zsh = FirstOnPath.ZshFolder(Path.Combine(State.StateStore.DefaultRoot, "cache", "terminal"));
-            return (Dotnet.Apart(at) is { } root ? new FirstOnPath(Dotnet.PathFolder(root, State.StateStore.DefaultRoot), RuntimeVariables.Root, root, zsh) : null, zsh);
+            return (Dotnet.Apart(at) is { } root && Dotnet.Find(at) is not { Place: DotnetPlace.Mise } ? new FirstOnPath(Dotnet.PathFolder(root, State.StateStore.DefaultRoot), RuntimeVariables.Root, root, zsh) : null, zsh);
         });
         await session.StartAsync(at, shell?.App, shell?.Arguments, first: first, marks: zsh);
     }

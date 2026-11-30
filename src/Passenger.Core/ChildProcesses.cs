@@ -48,9 +48,15 @@ public static class ChildProcesses
     public static Func<ProcessStartInfo, string> Shown { get; set; } = Display;
 
     /// <summary>A program and its arguments, to run in a folder (the IDE's own when none is given), its PWD that folder as
-    /// the disk names it (<see cref="NameFolder"/>). A headless Godot goes without its HID gamepads
-    /// (<see cref="GodotExecutables.HidGamepads"/>), here so that none is started with them.</summary>
-    public static ProcessStartInfo Command(string program, IEnumerable<string> arguments, string? folder = null)
+    /// the disk names it (<see cref="NameFolder"/>) and, for a folder, the environment mise answered for it (<see cref="Mise.Give"/>).
+    /// A headless Godot goes without its HID gamepads (<see cref="GodotExecutables.HidGamepads"/>), here so that none is
+    /// started with them.</summary>
+    public static ProcessStartInfo Command(string program, IEnumerable<string> arguments, string? folder = null) =>
+        Mise.Give(CommandAlone(program, arguments, folder), folder);
+
+    /// <summary><see cref="Command(string, IEnumerable{string}, string?)"/> with the environment it inherits alone: mise's
+    /// own starts, which give the environment (<see cref="Mise.AskAsync"/>).</summary>
+    internal static ProcessStartInfo CommandAlone(string program, IEnumerable<string> arguments, string? folder)
     {
         ProcessStartInfo start = new(program, arguments);
         if (folder is not null)
@@ -193,8 +199,8 @@ public static class ChildProcesses
     /// <summary>One of Passenger's own helper programs (an assembly the app carries: Roslyn's server, the project host, the
     /// debug adapter) with these arguments, on the runtime Passenger itself runs on, never the person's dotnet: run by the
     /// helper host's apphost beside the app, which beside a self-contained app takes its runtime, else by the muxer of the
-    /// runtime this build runs on, at its version, with the .NET command line's environment (<see cref="DotnetCommand(IEnumerable{string}, string?)"/>).
-    /// A <see cref="FileNotFoundException"/> when the host is missing.</summary>
+    /// runtime this build runs on, with the .NET command line's environment (<see cref="DotnetCommand(IEnumerable{string}, string?)"/>)
+    /// and, where <see cref="Mise.Servers"/>, the folder's mise environment; <see cref="FileNotFoundException"/> when the host is missing.</summary>
     public static ProcessStartInfo HelperCommand(string assembly, IEnumerable<string> arguments, string? folder = null)
     {
         string runtime = Path.TrimEndingDirectorySeparator(RuntimeEnvironment.GetRuntimeDirectory());
@@ -213,7 +219,8 @@ public static class ChildProcesses
         {
             throw new FileNotFoundException($"Passenger's helper host is missing from {beside}", program);
         }
-        return AsDotnet(Command(program, [.. words, assembly, .. arguments], folder), sdk: false);
+        ProcessStartInfo start = AsDotnet(CommandAlone(program, [.. words, assembly, .. arguments], folder), sdk: false);
+        return Mise.Servers ? Mise.Give(start, folder) : start;
     }
 
     /// <summary>A helper of the solution's (Roslyn's server, the project host) started with the runtime compacting its heap,
