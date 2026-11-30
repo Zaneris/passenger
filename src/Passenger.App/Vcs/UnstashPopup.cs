@@ -188,7 +188,7 @@ public sealed class UnstashPopup : UserControl
         row.Children.Add(message);
         return row.Showing<StashInfo>(stash =>
         {
-            when.Text = ToolWindows.GitLogView.When(stash.Time);
+            ShownWords.Set(when, TextBlock.TextProperty, ToolWindows.GitLogView.When(stash.Time));
             message.Text = stash.Message;
         });
     }

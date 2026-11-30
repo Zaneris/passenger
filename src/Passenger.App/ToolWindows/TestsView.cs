@@ -683,6 +683,6 @@ public sealed class TestsView : DockPanel
 
         /// <summary>When an earlier session's run began, as short as a row can say it: today's by its time alone.</summary>
         private static string Earlier(DateTimeOffset ran) =>
-            ran.ToLocalTime().Date == DateTime.Today ? ran.ToLocalTime().ToString("t", System.Globalization.CultureInfo.CurrentCulture) : GitLogView.When(ran);
+            ran.ToLocalTime().Date == DateTime.Today ? ran.ToLocalTime().ToString("t", System.Globalization.CultureInfo.CurrentCulture) : GitLogView.When(ran).Shown;
     }
 }

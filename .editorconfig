@@ -230,5 +230,5 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/Endpoints/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/ToolWindows/{BookmarksView,ClonesView,ConsoleCommand,ConsoleLines,ConsoleLinks,ConsoleSink,CoverageView,DebugMemoryView,DebugModel,DebugView,DetailsTables,EmptyState,FilterMenu,FindView,FrameViewer,HierarchyView,ListMenus,MemoryByteGrid,MemoryDataInspector,MergedLog,ModulesView,OutputView,OverlaysButton,PaneSplit,ProblemFilter,ProblemsModel,ProblemsView,RunPane,RunRows,RunWindowFrame,RunWindows,StructureView,SyntaxTreeView,TerminalPanel,TestFramesStrip,ToolBars,ToolColumn,ToolFlow,ToolLayout,ToolTabs,ToolViews}.cs]
+[src/Passenger.App/ToolWindows/{BookmarksView,ClonesView,ConsoleCommand,ConsoleLines,ConsoleLinks,ConsoleSink,CoverageView,DebugMemoryView,DebugModel,DebugView,DetailsTables,EmptyState,FilterMenu,FindView,FrameViewer,GitLogView,GitView,HierarchyView,ListMenus,MemoryByteGrid,MemoryDataInspector,MergedLog,ModulesView,OutputView,OverlaysButton,PaneSplit,ProblemFilter,ProblemsModel,ProblemsView,RunPane,RunRows,RunWindowFrame,RunWindows,StashesView,StructureView,SyntaxTreeView,TerminalPanel,TestFramesStrip,ToolBars,ToolColumn,ToolFlow,ToolLayout,ToolTabs,ToolViews,WorkingTreeDiffView}.cs]
 dotnet_diagnostic.PSG0012.severity = warning

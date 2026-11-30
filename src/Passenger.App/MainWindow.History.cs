@@ -101,7 +101,7 @@ public partial class MainWindow
         }
         ShowToolWindow(ToolWindowIds.Git);
         string lines = first == last ? $"line {first + 1}" : $"lines {first + 1}–{last + 1}";
-        return GitWindow.ShowHistory(scope, $"{Path.GetFileName(path)}, {lines}");
+        return GitWindow.ShowHistory(scope, Words.Verbatim($"{Path.GetFileName(path)}, {lines}"));
     }
 
     /// <summary>The history to read for a path, or null with the reason why there is none in the status bar.</summary>

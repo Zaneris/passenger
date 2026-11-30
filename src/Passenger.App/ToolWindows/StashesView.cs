@@ -1,11 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App.Vcs;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.ToolWindows;
@@ -77,11 +78,11 @@ public sealed class StashesView : DockPanel
         }, new ListActs { Remove = () => Act(DropChosen) });
         list.SelectionChanged += (_, _) => Lay();
         ListMenus.Attach(list, Menu);
-        pop = new Button { Content = "Pop", Classes = { StyleClasses.Primary } };
+        pop = new Button { [ShownWords.ContentProperty] = ToolWindowWords.PopStash, Classes = { StyleClasses.Primary } };
         pop.Click += (_, _) => Act(() => Chosen is { } stash ? UnstashAsync(stash, pop: true) : Task.CompletedTask);
-        apply = new Button { Content = "Apply" };
+        apply = new Button { [ShownWords.ContentProperty] = ToolWindowWords.ApplyStash };
         apply.Click += (_, _) => Act(() => Chosen is { } stash ? UnstashAsync(stash, pop: false) : Task.CompletedTask);
-        drop = new Button { Content = "Drop…" };
+        drop = new Button { [ShownWords.ContentProperty] = ToolWindowWords.DropStash };
         drop.Click += (_, _) => Act(DropChosen);
         actions = new Border
         {
@@ -107,9 +108,9 @@ public sealed class StashesView : DockPanel
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                ToolButtons.Of(AppActions.Stash, IconKeys.Add, "Stash Changes…", action => ActionRequested?.Invoke(this, action)),
-                ToolButtons.Of(IconKeys.Rerun, "Refresh", () => IdeErrors.Observe(LoadAsync())),
-                ToolButtons.Of(AppActions.ShowDiff, IconKeys.Diff, "Show Diff", _ =>
+                ToolButtons.Of(AppActions.Stash, IconKeys.Add, ActionTitles.Stash, action => ActionRequested?.Invoke(this, action)),
+                ToolButtons.Of(IconKeys.Rerun, ToolWindowWords.Refresh, () => IdeErrors.Observe(LoadAsync())),
+                ToolButtons.Of(AppActions.ShowDiff, IconKeys.Diff, ActionTitles.ShowDiff, _ =>
                 {
                     if (list.SelectedItem is StashNode { File: { } file } node)
                     {
@@ -176,14 +177,14 @@ public sealed class StashesView : DockPanel
         }
         List<Control> items =
         [
-            ListMenus.Item("Pop", () => Act(() => UnstashAsync(stash, pop: true)), WhyNotUnstash),
-            ListMenus.Item("Apply", () => Act(() => UnstashAsync(stash, pop: false)), WhyNotUnstash),
-            ListMenus.Item("Drop…", () => Act(DropChosen), WhyNotUnstash),
+            ListMenus.Item(ToolWindowWords.PopStash, () => Act(() => UnstashAsync(stash, pop: true)), WhyNotUnstash),
+            ListMenus.Item(ToolWindowWords.ApplyStash, () => Act(() => UnstashAsync(stash, pop: false)), WhyNotUnstash),
+            ListMenus.Item(ToolWindowWords.DropStash, () => Act(DropChosen), WhyNotUnstash),
         ];
         if (list.SelectedItem is StashNode { File: { } file })
         {
             items.Add(new Separator());
-            items.Add(ListMenus.Open("Show Diff", () => DiffRequested?.Invoke(this, (stash, file))));
+            items.Add(ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (stash, file))));
         }
         return items;
     }
@@ -243,7 +244,7 @@ public sealed class StashesView : DockPanel
         rows.Show([.. TreeRows<StashNode>.Shown(roots, r => r.IsExpanded ? r.Files : null)]);
         list.SelectedItem = rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit && r.File?.Path == chosen.File)
             ?? rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit) ?? rows.FirstOrDefault();
-        empty.Text = vcs.Repository is null ? vcs.NoRepository.Shown : "Nothing is stashed: Stash Changes… puts your changes away, to be popped back later";
+        empty.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NothingStashed);
         empty.IsVisible = roots.Count == 0;
         Lay();
     }
@@ -329,45 +330,45 @@ public sealed class StashesView : DockPanel
     private void Lay()
     {
         StashNode? stash = (list.SelectedItem as StashNode) is { } node ? roots.FirstOrDefault(r => r.Stash.Commit == node.Stash.Commit) : null;
-        string? why = stash is null ? "Choose a stash first" : WhyNotUnstash?.Shown;
+        Words? why = stash is null ? ToolWindowWords.ChooseStashFirst : WhyNotUnstash;
         foreach (Button button in (Button[])[pop, apply, drop])
         {
             ToolButtons.Grey(button, why);
         }
         actions.IsVisible = roots.Count > 0;
         said.Children.Clear();
-        foreach (string sentence in Sentences(stash))
+        foreach (Words sentence in Sentences(stash))
         {
-            said.Children.Add(new TextBlock { Text = sentence, TextWrapping = TextWrapping.Wrap });
+            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
         }
         string place = stash is null ? string.Empty : $"stash@{{{stash.Stash.Index}}}";
-        gitWords.Text = stash is null ? null : $"git stash pop {place}\ngit stash apply {place}\ngit stash drop {place}";
+        ShownWords.Set(gitWords, TextBlock.TextProperty, stash is null ? null : Words.Verbatim($"git stash pop {place}\ngit stash apply {place}\ngit stash drop {place}"));
         gitWords.IsVisible = stash is not null;
     }
 
     /// <summary>Pop's, Apply's and Drop's words for a stash: what it puts back, as far as its files are read.</summary>
-    private static IEnumerable<string> Sentences(StashNode? stash)
+    private static IEnumerable<Words> Sentences(StashNode? stash)
     {
         if (stash is null)
         {
-            yield return "Choose a stash to see what it holds and what Pop, Apply and Drop do with it.";
+            yield return ToolWindowWords.ChooseStash;
             yield break;
         }
-        string what = stash.Files is { } files ? Held(files) : "its changes";
-        yield return $"Pop puts {what} back into your files and drops the stash; Apply puts them back and keeps it.";
-        yield return "Where your files changed the same lines since, git stops for the conflicts and the stash stays.";
-        yield return "Drop deletes it without putting anything back; Undo brings it back while git keeps its commit.";
+        Words what = stash.Files is { } files ? Held(files) : ToolWindowWords.ItsChanges;
+        yield return ToolWindowWords.PopPutsBack(what);
+        yield return ToolWindowWords.StashConflicts;
+        yield return ToolWindowWords.DropDeletes;
     }
 
     /// <summary>A stash's files as Pop names them: the changes to some, the new files apart.</summary>
-    private static string Held(IReadOnlyList<StashNode> files)
+    private static Words Held(IReadOnlyList<StashNode> files)
     {
         string[] changed = [.. files.Where(f => f.File!.Kind is not ChangeKind.Unversioned).Select(f => f.File!.Name)];
         string[] added = [.. files.Where(f => f.File!.Kind is ChangeKind.Unversioned).Select(f => f.File!.Name)];
-        string Named(string[] names) => names.Length <= 3 ? Plural.Listed(names) : $"{string.Join(", ", names[..2])} and {Plural.Of(names.Length - 2, "more")}";
-        string changes = changed.Length == 0 ? string.Empty : $"the changes to {Named(changed)}";
-        string news = added.Length == 0 ? string.Empty : $"the new {Plural.Noun(added.Length, "file")} {Named(added)}";
-        return changes.Length > 0 && news.Length > 0 ? $"{changes} and {news}" : changes.Length > 0 ? changes : news.Length > 0 ? news : "nothing";
+        static Words Named(string[] names) => names.Length <= 3 ? Plural.Listed(Words.Names(names)) : ToolWindowWords.NamesAndMore(names[0], names[1], names.Length - 2);
+        Words? changes = changed.Length == 0 ? null : ToolWindowWords.ChangesTo(Named(changed));
+        Words? news = added.Length == 0 ? null : ToolWindowWords.NewFiles(added.Length, Named(added));
+        return changes is not null && news is not null ? ToolWindowWords.ChangesAndNew(changes, news) : changes ?? news ?? ToolWindowWords.NothingHeld;
     }
 
     /// <summary>A row for whichever stash or file the list hands its container: a stash's chevron, its message, and the
@@ -393,7 +394,7 @@ public sealed class StashesView : DockPanel
             chevron.Expands = true;
             chevron.IsOpen = node.IsExpanded;
             message.Text = node.Said.Message;
-            detail.Text = $"{(node.Said.Branch is { } branch ? $"on {branch}, " : string.Empty)}{GitLogView.When(node.Stash.Time)}";
+            ShownWords.Set(detail, TextBlock.TextProperty, node.Said.Branch is { } branch ? ToolWindowWords.StashedOn(branch, GitLogView.When(node.Stash.Time)) : GitLogView.When(node.Stash.Time));
         });
     }
 }

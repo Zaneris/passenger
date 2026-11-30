@@ -202,7 +202,7 @@ public sealed class HistoryTab : DockPanel
     /// <summary>What Revert Selected and Later Changes names its activity: the row's label or time.</summary>
     public static string RevertName(HistoryRow row)
     {
-        string when = GitLogView.When(row.Time);
+        string when = GitLogView.When(row.Time).English;
         return row.Name is { } named ? $"Revert to '{named}' at {when}" : $"Revert to {when}";
     }
 
@@ -213,7 +213,7 @@ public sealed class HistoryTab : DockPanel
         {
             return Task.CompletedTask;
         }
-        string when = GitLogView.When(row.Time);
+        string when = GitLogView.When(row.Time).English;
         string name = row.Name is { } named ? $"Revert '{named}' at {when}" : $"Revert {when}";
         return host.Revert([.. chosen.OfType<HistoryDifference>().Select(f => (f.Path, f.Then))], name);
     }
@@ -294,8 +294,8 @@ public sealed class HistoryTab : DockPanel
 
     /// <summary>A row's version, as the diff's left side names it.</summary>
     private static Words Before(HistoryRow row) => row.IsLabel
-        ? HistoryWords.LabelVersion(row.Title, Words.Verbatim(GitLogView.When(row.Time)))
-        : HistoryWords.VersionBefore(row.Title, Words.Verbatim(GitLogView.When(row.Time)));
+        ? HistoryWords.LabelVersion(row.Title, GitLogView.When(row.Time))
+        : HistoryWords.VersionBefore(row.Title, GitLogView.When(row.Time));
 
     /// <summary>A version of a file beside the file now: its document, borrowed when it is not open, so an arrow puts a
     /// change back in it; read-only and empty where the file is gone.</summary>
@@ -391,7 +391,7 @@ public sealed class HistoryTab : DockPanel
         line.Children.Add(title);
         return line.Showing<HistoryRow>(row =>
         {
-            time.Text = GitLogView.When(row.Time);
+            ShownWords.Set(time, TextBlock.TextProperty, GitLogView.When(row.Time));
             tag.IsVisible = row.IsLabel;
             tag.DataKey = row.IsLabel ? IconKeys.Label : null;
             tag.ForegroundKey = !row.IsLabel ? null : row.System ? TokenKeys.TextMuted : TokenKeys.Accent;

@@ -34,12 +34,12 @@ public sealed class FilterChip : Border
     public Button Clear { get; }
 
     /// <summary>What the filter is, shown while it is in force; null hides the chip.</summary>
-    public string? Words
+    public Words? Words
     {
-        get => words.Text;
+        get => Editor.ShownWords.Of(words, TextBlock.TextProperty);
         set
         {
-            words.Text = value;
+            Editor.ShownWords.Set(words, TextBlock.TextProperty, value);
             IsVisible = value is not null;
         }
     }
