@@ -2068,9 +2068,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             await Session.EndedOnDevicesAsync(tab.Name);
             return $"Stopped {tab.Name}";
         }
-        string? idle = Builds.WhyNotStop();
+        Words? idle = Builds.WhyNotStop();
         await Builds.StopAllAsync().WaitAsync(cancel);
-        return idle is null ? "Stopped" : $"{idle}, so nothing was stopped";
+        return idle is null ? "Stopped" : $"{idle.English}, so nothing was stopped";
     });
 
     // Unit tests

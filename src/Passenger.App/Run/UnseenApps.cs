@@ -20,8 +20,7 @@ public static class UnseenApps
 
     /// <summary>Why a plan's program cannot run here where nobody sees it, its windows bound for the person's screen; null
     /// where it can (an Avalonia app headless, a desktop app on Windows on a desktop of its own), or where people see the
-    /// window that runs it. Under <paramref name="watched"/> dotnet watch starts it, which no inspector goes through. Its
-    /// words are English in every language, as only a Passenger nobody sees, an agent's, says them; a package's are Refusals'.</summary>
+    /// window that runs it. Under <paramref name="watched"/> dotnet watch starts it, which no inspector goes through.</summary>
     public static Words? WhyNot(LaunchPlan plan, string verb, bool watched = false)
     {
         if (plan.Unseen && plan.Package is not null)
@@ -32,18 +31,15 @@ public static class UnseenApps
         {
             return null;
         }
-        string? past = watched ? "dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it" : app.PastHooks;
+        Words? past = watched ? LaunchWords.WatchStartsUninspected : app.PastHooks;
         if (app.Called == DesktopPrograms.Avalonia && past is null && File.Exists(LiveApp.InspectorPath))
         {
             return null;
         }
-        string unseen = OperatingSystem.IsWindows()
-            ? "Its configuration's Run console, not the Terminal, starts it on a desktop of its own, where nobody sees it"
-            : app.Called == DesktopPrograms.Avalonia
-            ? past ?? "This build of Passenger carries no inspector to start it on Avalonia's headless platform"
-            : $"Such an app runs where nobody sees it only on Windows, on a desktop of its own; an Avalonia {StartupHooks.AvaloniaMajor} app runs so everywhere, on Avalonia's headless platform";
-        return Words.Verbatim($"Could not {verb} {Path.GetFileNameWithoutExtension(app.File)} where nobody sees it: it is {app.Called}, whose windows would open on the person's "
-            + $"screen, and a Passenger nobody sees opens none there. {unseen}; a person's Passenger (--mcp-attach) runs it on their screen");
+        Words unseen = OperatingSystem.IsWindows() ? LaunchWords.UnseenOnOwnDesktop
+            : app.Called == DesktopPrograms.Avalonia ? past ?? LaunchWords.NoInspectorCarried
+            : LaunchWords.UnseenOnlyOnWindows(StartupHooks.AvaloniaMajor);
+        return LaunchWords.CouldNotUnseen(verb, Path.GetFileNameWithoutExtension(app.File), app.Called, unseen);
     }
 
     /// <summary>What desktop app a plan starts where nobody is to see it (<see cref="LaunchPlan.DesktopApp"/>); null

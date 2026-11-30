@@ -38,7 +38,7 @@ public sealed class DesktopProgramsTests : IDisposable
         string program = Write("gtk/Viewer");
         Write("gtk/GtkSharp.dll");
         DesktopProgram? found = DesktopPrograms.Started(program, [], root, built: null, target: null, declared: null);
-        Assert.True(found is { Called: "a GTK app" } && found.File == program, $"A named GTK program read as {found}, so a Passenger nobody sees would start it on the person's screen");
+        Assert.True(found is { } read && read.Called.English == "a GTK app" && read.File == program, $"A named GTK program read as {found}, so a Passenger nobody sees would start it on the person's screen");
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class DesktopProgramsTests : IDisposable
         Assert.True(DesktopPrograms.Started(Dotnet, [tool], root, tool, tool, null) is null && !DesktopPrograms.BesideAvalonia(tool),
             "A program taking Avalonia.Base alone read as an Avalonia app, so the inspector would go into a program with no windows for it");
         Write("tool/Avalonia.Controls.dll");
-        Assert.True(DesktopPrograms.Started(Dotnet, [tool], root, tool, tool, null) is { Called: DesktopPrograms.Avalonia } && DesktopPrograms.BesideAvalonia(tool),
+        Assert.True(DesktopPrograms.Started(Dotnet, [tool], root, tool, tool, null) is { } found && found.Called == DesktopPrograms.Avalonia && DesktopPrograms.BesideAvalonia(tool),
             "A program beside Avalonia's controls did not read as an Avalonia app");
     }
 
@@ -98,7 +98,7 @@ public sealed class DesktopProgramsTests : IDisposable
         Write("app/Avalonia.Controls.dll");
         string other = Write("other/Other");
         Write("other/GtkSharp.dll");
-        Assert.Equal("a GTK app", DesktopPrograms.Started(other, [], root, built, built, null)?.Called);
+        Assert.Equal("a GTK app", DesktopPrograms.Started(other, [], root, built, built, null)?.Called.English);
     }
 
     private void A_script_a_project_s_run_command_names_starts_the_project_s_app_a_hook_goes_through()
@@ -106,7 +106,7 @@ public sealed class DesktopProgramsTests : IDisposable
         string built = Write("app/App.dll");
         Write("app/Avalonia.Controls.dll");
         DesktopProgram? found = DesktopPrograms.Started(Write("run.sh"), [], root, built, built, null);
-        Assert.True(found is { Called: DesktopPrograms.Avalonia, PastHooks: null } && found.File == built, $"A script starting the project's app read as {found}");
+        Assert.True(found is { PastHooks: null } && found.Called == DesktopPrograms.Avalonia && found.File == built, $"A script starting the project's app read as {found}");
     }
 
     /// <summary>A .NET program takes a hook given to the start out of whatever it starts in turn, so the project's own app
@@ -130,7 +130,7 @@ public sealed class DesktopProgramsTests : IDisposable
         string target = Write("app/App.dll");
         Write("app/Avalonia.Controls.dll");
         DesktopProgram? found = DesktopPrograms.Started(Dotnet, [command, "--no-build"], root, built: null, target, declared: null);
-        Assert.True(found is { Called: DesktopPrograms.Avalonia, PastHooks: { } past } && past.StartsWith($"dotnet {command} ", StringComparison.Ordinal),
+        Assert.True(found is { PastHooks: { } past } && found.Called == DesktopPrograms.Avalonia && past.English.StartsWith($"dotnet {command} ", StringComparison.Ordinal),
             $"dotnet {command} of an Avalonia project read as {found}: the inspector it would be given stops in the .NET CLI, and the app opens on the person's screen");
     }
 
@@ -149,7 +149,7 @@ public sealed class DesktopProgramsTests : IDisposable
     public void A_project_says_what_it_is_by_its_packages_and_the_projects_it_references() => Cases.AllApart<DesktopProgramsTests>(
         ("a project says what it is by the packages it takes", _ => Cases.EachApart<DesktopProgramsTests, (string, string?)>(
         [
-            ("Avalonia.Desktop", DesktopPrograms.Avalonia),
+            ("Avalonia.Desktop", DesktopPrograms.Avalonia.English),
             ("GtkSharp", "a GTK app"),
             ("Eto.Parse", null),
             ("Serilog", null),
@@ -163,27 +163,27 @@ public sealed class DesktopProgramsTests : IDisposable
         ("a restore says a project takes xaml where a package of another name brings avalonia", test => test.A_restore_says_a_project_takes_xaml_where_a_package_of_another_name_brings_avalonia()));
 
     private void A_project_says_what_it_is_by_the_packages_it_takes(string package, string? called) =>
-        Assert.Equal(called, DesktopPrograms.OfProject(Model("App", "Exe", package), []));
+        Assert.Equal(called, DesktopPrograms.OfProject(Model("App", "Exe", package), [])?.English);
 
     private void A_project_takes_its_ui_framework_from_the_projects_it_references()
     {
         ProjectModel shared = Model("Shared", "Library", "Avalonia");
         ProjectModel head = Model("App", "Exe") with { ProjectReferences = [shared.Path] };
-        Assert.Equal(DesktopPrograms.Avalonia, DesktopPrograms.OfProject(head, [head, shared]));
+        Assert.True(DesktopPrograms.OfProject(head, [head, shared]) == DesktopPrograms.Avalonia, "A head taking Avalonia through a project it references did not read as an Avalonia app");
     }
 
     private void A_mac_program_linking_what_opens_windows_is_a_desktop_app(string library)
     {
         string program = WriteBytes("native/Viewer", MachOBytes.Universal(MachOBytes.Thin("/usr/lib/libSystem.B.dylib", library)));
         DesktopProgram? found = DesktopPrograms.Started(program, [], root, null, null, null);
-        Assert.True(found is { Called: "a native macOS app", PastHooks: null } && found.File == program, $"A native program linking {library} read as {found}, so a Passenger nobody sees would start it on the person's screen");
+        Assert.True(found is { PastHooks: null } && found.Called.English == "a native macOS app" && found.File == program, $"A native program linking {library} read as {found}, so a Passenger nobody sees would start it on the person's screen");
     }
 
     /// <summary>A bundle's program links what it likes, or is a script: an Electron app's links only the framework beside it.</summary>
     private void A_program_in_a_macs_app_bundle_is_a_desktop_app_whatever_it_links()
     {
-        Assert.Equal("a native macOS app", DesktopPrograms.Of(WriteBytes(Path.Join("Viewer.app", "Contents", "MacOS", "Viewer"), MachOBytes.Thin("@rpath/Electron Framework.framework/Electron Framework"))));
-        Assert.Equal("a native macOS app", DesktopPrograms.Of(Write(Path.Join("Script.app", "Contents", "MacOS", "Script"), "#!/bin/sh\n")));
+        Assert.Equal("a native macOS app", DesktopPrograms.Of(WriteBytes(Path.Join("Viewer.app", "Contents", "MacOS", "Viewer"), MachOBytes.Thin("@rpath/Electron Framework.framework/Electron Framework")))?.English);
+        Assert.Equal("a native macOS app", DesktopPrograms.Of(Write(Path.Join("Script.app", "Contents", "MacOS", "Script"), "#!/bin/sh\n"))?.English);
     }
 
     /// <summary>A single-file publish lists what it holds by name, with nothing beside it to read. The inspector reads an app's
@@ -192,7 +192,7 @@ public sealed class DesktopProgramsTests : IDisposable
     {
         string program = WriteBytes("single/App", [.. MachOBytes.Thin("/usr/lib/libSystem.B.dylib"), .. new byte[100], .. Encoding.UTF8.GetBytes("Avalonia.Controls.dll"), .. new byte[100]]);
         DesktopProgram? found = DesktopPrograms.Started(program, [], root, null, null, null);
-        Assert.True(found is { Called: "an Avalonia app, published as a single file" }, $"A single-file Avalonia app read as {found}");
+        Assert.True(found?.Called.English == "an Avalonia app, published as a single file", $"A single-file Avalonia app read as {found}");
         Assert.NotEqual(DesktopPrograms.Avalonia, found!.Called);
     }
 
@@ -204,7 +204,7 @@ public sealed class DesktopProgramsTests : IDisposable
         byte[] program = new byte[(2 * Read) + 100];
         header.CopyTo(program, 0);
         name.CopyTo(program, Read - 3);
-        Assert.Equal("an Eto.Forms app, published as a single file", DesktopPrograms.Of(WriteBytes("single/Large", program)));
+        Assert.Equal("an Eto.Forms app, published as a single file", DesktopPrograms.Of(WriteBytes("single/Large", program))?.English);
     }
 
     private void A_dotnet_run_naming_a_project_names_it_past_the_folder_it_starts_in(string command, string option, string project)
@@ -219,11 +219,11 @@ public sealed class DesktopProgramsTests : IDisposable
         string target = Write("console/Tool.dll");
         string other = Path.Combine(root, "gui", "Gui.csproj");
         ProjectModel gui = Model("Gui", "Exe", "GtkSharp") with { Path = other };
-        Assert.Equal("a GTK app", DesktopPrograms.OfNamed(other, [gui]));
-        Assert.Equal("a GTK app", DesktopPrograms.OfNamed(Path.GetDirectoryName(other)!, [gui]));
+        Assert.Equal("a GTK app", DesktopPrograms.OfNamed(other, [gui])?.English);
+        Assert.Equal("a GTK app", DesktopPrograms.OfNamed(Path.GetDirectoryName(other)!, [gui])?.English);
 
         DesktopProgram? found = DesktopPrograms.Started(Dotnet, ["run", "--project", other], root, null, target, "a GTK app", other);
-        Assert.True(found is { Called: "a GTK app", PastHooks: not null } && found.File == other, $"dotnet run of a GTK project read as {found}");
+        Assert.True(found is { PastHooks: not null } && found.Called.English == "a GTK app" && found.File == other, $"dotnet run of a GTK project read as {found}");
 
         string avalonia = Write("avalonia/App.dll");
         Write("avalonia/Avalonia.Controls.dll");

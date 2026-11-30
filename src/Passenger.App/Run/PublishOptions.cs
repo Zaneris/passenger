@@ -26,15 +26,15 @@ public sealed record ContainerImage(string Repository, string Tag, string? Regis
 {
     /// <summary>Why a platform named can't be made here, null where each can: the SDK builds and pushes an image of Linux or
     /// Windows alike, but one of Windows goes into no engine here, which runs Linux containers.</summary>
-    public string? WhyNotPlatform()
+    public Words? WhyNotPlatform()
     {
         string[] platforms = Runtimes.Split(';', StringSplitOptions.RemoveEmptyEntries);
         if (platforms.FirstOrDefault(r => !r.StartsWith("linux-", StringComparison.Ordinal) && !r.StartsWith("win-", StringComparison.Ordinal)) is { } other)
         {
-            return $"{other} is no platform of a container (linux-x64, linux-arm64, win-x64…)";
+            return LaunchWords.NoContainerPlatform(other);
         }
         return Registry is null && platforms.FirstOrDefault(r => r.StartsWith("win-", StringComparison.Ordinal)) is { } windows
-            ? $"The engine runs Linux containers: an image for {windows} can only be pushed to a registry"
+            ? LaunchWords.WindowsImagePushedOnly(windows)
             : null;
     }
 }

@@ -12,6 +12,7 @@ public static partial class GameCopies
 
     /// <summary>A copy's name, from one: the configuration's own for the first, then its place, said at more length where
     /// another configuration goes by that name (<paramref name="others"/>), as a run's tab is found by its name.</summary>
+    [VerbatimWords("a run's name, by which its tab and an agent's tools find it")]
     public static string Name(string configuration, int copy, IEnumerable<string>? others = null)
     {
         string name = copy <= 1 ? configuration : $"{configuration} #{copy}";

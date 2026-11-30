@@ -2071,4 +2071,8 @@
     <value>No other solution window is open</value>
     <comment>Why the actions that move among the solution windows are greyed: this window is the only one.</comment>
   </data>
+  <data name="NothingRunning" xml:space="preserve">
+    <value>Nothing is running</value>
+    <comment>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</comment>
+  </data>
 </root>

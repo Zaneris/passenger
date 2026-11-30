@@ -59,7 +59,7 @@ public sealed partial class BuildRunController
         {
             return Refused(ActionWork.Busy(parts.Work.Of(AppActions.Publish)!));
         }
-        (PublishRequest? resolved, string? unread) = (null, null);
+        (PublishRequest? resolved, Words? unread) = (null, null);
         using (BackgroundWork.Scope())
         {
             try

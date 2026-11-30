@@ -11,10 +11,14 @@ using Passenger.Workspace;
 
 namespace Passenger.App.Run;
 
+/// <summary>A project's properties as MSBuild evaluated them for a publish: the values asked for that have one, or why the
+/// project could not be evaluated (MSBuild's own words, or why its host could not ask).</summary>
+public sealed record PublishProperties(IReadOnlyDictionary<string, string> Values, Words? Problem);
+
 /// <summary>A publish profile of a project: its name, its .pubxml and, for one that publishes elsewhere than to a folder
-/// (Web Deploy, FTP, Azure: its WebPublishMethod), that method, which Passenger does not publish by yet; one whose method is
-/// Container publishes the project's image (<see cref="Container"/>).</summary>
-public sealed record PublishProfileFile(string Name, string Path, string? Remote, bool Container = false);
+/// (Web Deploy, FTP, Azure: its WebPublishMethod), that method, which Passenger does not publish by yet, or that the file does
+/// not read; one whose method is Container publishes the project's image (<see cref="Container"/>).</summary>
+public sealed record PublishProfileFile(string Name, string Path, Words? Remote, bool Container = false);
 
 /// <summary>What a publish makes: the app in a folder, its container image (the SDK's PublishContainer, into the engine on
 /// this machine or pushed to a registry), or an AppHost's files through Aspire's own publishers (Docker Compose's and the
@@ -215,6 +219,7 @@ public static partial class PublishProfiles
         {
             string? remote = null;
             bool container = false;
+            bool unread = false;
             try
             {
                 IReadOnlyDictionary<string, string> raw = PubXml.Read(File.ReadAllText(path));
@@ -224,9 +229,9 @@ public static partial class PublishProfiles
             }
             catch (Exception error) when (error is XmlException or IOException or UnauthorizedAccessException)
             {
-                remote = "a file that does not read";
+                unread = true;
             }
-            found.Add(new PublishProfileFile(System.IO.Path.GetFileNameWithoutExtension(path), PathNames.Canonical(path), remote, container));
+            found.Add(new PublishProfileFile(System.IO.Path.GetFileNameWithoutExtension(path), PathNames.Canonical(path), unread ? LaunchWords.ProfileFileUnread : remote, container));
         }
         return found;
     }
@@ -261,16 +266,17 @@ public static partial class PublishProfiles
 
     /// <summary>The project evaluated with these global properties, as the project host's MSBuild sees it: the values asked
     /// for that have one, or why it could not be.</summary>
-    public static async Task<PropertiesAnswer> EvaluateAsync(string folder, string project, IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
+    public static async Task<PublishProperties> EvaluateAsync(string folder, string project, IReadOnlyDictionary<string, string> globals, CancellationToken cancel)
     {
         try
         {
             ProjectHost host = await ProjectHosts.ForAsync(folder, cancel);
-            return await host.PropertiesAsync(project, globals, Names, cancel);
+            PropertiesAnswer answer = await host.PropertiesAsync(project, globals, Names, cancel);
+            return new PublishProperties(answer.Values, answer.Problem);
         }
         catch (ProjectHostFailed failed)
         {
-            return new PropertiesAnswer(new Dictionary<string, string>(), $"MSBuild could not read the project: {failed.Reason}");
+            return new PublishProperties(new Dictionary<string, string>(), LaunchWords.MSBuildUnread(failed.Why));
         }
     }
 
@@ -278,7 +284,7 @@ public static partial class PublishProfiles
     /// names none, as dotnet publish takes; a multi-targeted project's first framework when it names none), the folder it
     /// lands in, and a container profile's image and registry (the SDK's DefaultContainer one with no file of its own); or
     /// why it cannot be (no such profile, a project or profile that does not read).</summary>
-    public static async Task<(PublishRequest? Resolved, string? Problem)> ResolveAsync(string open, WorkspaceModel? workspace, ProjectModel project,
+    public static async Task<(PublishRequest? Resolved, Words? Problem)> ResolveAsync(string open, WorkspaceModel? workspace, ProjectModel project,
         PublishRequest request, CancellationToken cancel)
     {
         bool multi = project.TargetFrameworks.Count > 1;
@@ -291,10 +297,10 @@ public static partial class PublishProfiles
                 framework = PubXml.Read(File.ReadAllText(Path(project.Path, null, named))).GetValueOrDefault(MSBuildNames.TargetFramework);
             }
             framework = multi ? framework is { Length: > 0 } ? framework : project.TargetFrameworks[0] : null;
-            PropertiesAnswer read = await EvaluateAsync(open, project.Path, Globals(workspace, project, request.Profile, request.Configuration, framework), cancel);
+            PublishProperties read = await EvaluateAsync(open, project.Path, Globals(workspace, project, request.Profile, request.Configuration, framework), cancel);
             if (read.Problem is { } problem)
             {
-                return (null, $"{request.Name} could not be read: {problem}");
+                return (null, LaunchWords.PublishUnread(request.Name, problem));
             }
             string? configuration = request.Configuration;
             PublishKind kind = PublishKind.Folder;
@@ -314,7 +320,7 @@ public static partial class PublishProfiles
                 }
                 else
                 {
-                    return (null, $"{request.Name} has no publish profile {profile}: {file} is not there");
+                    return (null, LaunchWords.PublishProfileGone(request.Name, profile, file));
                 }
                 kind = string.Equals(raw.GetValueOrDefault(MSBuildNames.WebPublishMethod) ?? raw.GetValueOrDefault(MSBuildNames.PublishProtocol), ContainerMethod,
                     StringComparison.OrdinalIgnoreCase) ? PublishKind.Container : PublishKind.Folder;
@@ -339,7 +345,7 @@ public static partial class PublishProfiles
         }
         catch (Exception error) when (error is XmlException or IOException or UnauthorizedAccessException)
         {
-            return (null, $"{request.Name}'s publish profile {request.Profile} does not read: {error.Message}");
+            return (null, LaunchWords.PublishProfileUnread(request.Name, request.Profile ?? string.Empty, error.Message));
         }
     }
 
