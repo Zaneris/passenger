@@ -1187,13 +1187,18 @@ public sealed record ToolkitFound(
 
 /// <summary>The members source generators add to the types the solution's own files declare: every such type of the
 /// projects named by their files (<paramref name="Projects"/>), with the types generated code alone declares there, and each
-/// a C# file named declares (<paramref name="Files"/>).</summary>
+/// a C# file named declares (<paramref name="Files"/>); as the code of the project <paramref name="Asking"/> reaches them,
+/// another's internal ones only where its assembly gives that project's access.</summary>
 public sealed record GeneratedMembersAsked(
     [property: JsonPropertyName("projects")] IReadOnlyList<string> Projects,
-    [property: JsonPropertyName("files")] IReadOnlyList<string> Files);
+    [property: JsonPropertyName("files")] IReadOnlyList<string> Files,
+    [property: JsonPropertyName("asking")] string? Asking = null);
 
-/// <summary>Each type asked of that generators add members to.</summary>
-public sealed record GeneratedMembersFound([property: JsonPropertyName("types")] IReadOnlyList<GeneratedType> Types);
+/// <summary>Each type asked of that generators add members to; and the files the projects asked whole give their source
+/// generators (<paramref name="Inputs"/>: additional and analyzer config files), whose change changes what they make.</summary>
+public sealed record GeneratedMembersFound(
+    [property: JsonPropertyName("types")] IReadOnlyList<GeneratedType> Types,
+    [property: JsonPropertyName("inputs")] IReadOnlyList<string>? Inputs = null);
 
 /// <summary>A type of the solution's own files by its metadata name (a nested one's after its declaring type's and a '+'),
 /// the files of its own that declare it, and the members only generators declare; of a type generated code alone declares,

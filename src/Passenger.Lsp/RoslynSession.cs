@@ -504,11 +504,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             : null;
 
     /// <summary>The members source generators add to the types of the projects named by their files and to those the C# files
-    /// named declare (Passenger's extension's <see cref="Roslyn.Extension.GeneratedMembersAsked"/>), as the compilation has them
-    /// now; null when the server has no extension to ask.</summary>
-    public async Task<IReadOnlyList<Roslyn.Extension.GeneratedType>?> GeneratedMembersAsync(IReadOnlyList<string> projects, IReadOnlyList<string> files, CancellationToken cancel = default) =>
+    /// named declare, as the code of the project <paramref name="asking"/> reaches them, with the files the projects give
+    /// their generators (Passenger's extension's <see cref="Roslyn.Extension.GeneratedMembersAsked"/>), as the compilation has
+    /// them now; null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.GeneratedMembersFound?> GeneratedMembersAsync(IReadOnlyList<string> projects, IReadOnlyList<string> files, string asking,
+        CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? (await ExtensionAsync<Roslyn.Extension.GeneratedMembersFound>(Roslyn.Extension.Handlers.GeneratedMembers, new Roslyn.Extension.GeneratedMembersAsked(projects, files), cancel).ConfigureAwait(false)).Types
+            ? await ExtensionAsync<Roslyn.Extension.GeneratedMembersFound>(Roslyn.Extension.Handlers.GeneratedMembers, new Roslyn.Extension.GeneratedMembersAsked(projects, files, asking), cancel).ConfigureAwait(false)
             : null;
 
     /// <summary>Whether each document the server names is generated code as Roslyn's own check tells it (Passenger's

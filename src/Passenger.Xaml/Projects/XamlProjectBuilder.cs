@@ -35,9 +35,9 @@ public sealed class XamlProjectBuilder
     /// then stands for what they make in place of <see cref="beyond"/>.</summary>
     private bool told;
 
-    /// <summary>The types the newest builds of the project and those it references hold beyond their own C#
-    /// (<see cref="AssemblyTypes.MadeOutside"/>), as the load read them.</summary>
-    private IReadOnlyList<ClrType> beyond = [];
+    /// <summary>What the newest builds of the project and those it references hold beyond their own C#
+    /// (<see cref="AssemblyTypes.MadeOutside"/>), as the load read them: whole types, and members of the C#'s types.</summary>
+    private IReadOnlyList<MadeOutsideCode> beyond = [];
     private ProjectInputs inputs;
     private List<(ProjectInputs Inputs, List<string> Files)> referenced = [];
     private IReadOnlyList<AssemblyTypes> assemblies = [];
@@ -121,7 +121,7 @@ public sealed class XamlProjectBuilder
             themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             referenced = [];
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });
-            beyond = [.. Reading(() => Beyond(inputs, own: true)) ?? [], .. referenced.SelectMany(r => Reading(() => Beyond(r.Inputs, own: false)) ?? [])];
+            beyond = [.. new[] { Reading(() => Beyond(inputs, own: true)) }.Concat(referenced.Select(r => Reading(() => Beyond(r.Inputs, own: false)))).OfType<MadeOutsideCode>()];
             sources.Clear();
             List<(string Path, ProjectInputs Project)> cs = [.. inputs.SourceFiles.Select(f => (f, inputs))];
             cs.AddRange(referenced.SelectMany(r => r.Inputs.SourceFiles.Select(f => (f, r.Inputs))));
@@ -278,10 +278,12 @@ public sealed class XamlProjectBuilder
     private XamlProject Make()
     {
         IReadOnlyList<XmlnsDefinition> implied = [.. Dialect.ImpliedDefinitions(inputs.AssemblyName), .. Dialect.FrameworkDefinitions(assemblies.SelectMany(a => a.Types))];
-        IReadOnlyList<GeneratedPart> made = [.. generated.Values];
+        // Until the server tells, what the builds made stands for what the generators make, a type's members the first's.
+        IReadOnlyList<GeneratedPart> made = told ? [.. generated.Values]
+            : [.. generated.Values.Concat(beyond.SelectMany(b => b.Parts).Where(p => !generated.ContainsKey(p.FullName))).DistinctBy(p => p.FullName, StringComparer.Ordinal)];
         // A class a XAML file's x:Class names is that file's, its compiler's code for it in the build though it is.
         HashSet<string> named = [.. files.Values.Select(f => f.Class).OfType<string>()];
-        IReadOnlyList<ClrType> outside = told ? [] : [.. beyond.Where(t => !named.Contains(t.FullName))];
+        IReadOnlyList<ClrType> outside = told ? [] : [.. beyond.SelectMany(b => b.Types).Where(t => !named.Contains(t.FullName))];
         TypeSystem types = new(assemblies, [.. sources.Values], inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
         if (XamlClasses(types) is { Count: > 0 } declared)
         {
@@ -330,14 +332,14 @@ public sealed class XamlProjectBuilder
         return declared;
     }
 
-    /// <summary>The types a project's newest build holds that no file of its own folders declares (what its source generators
-    /// and build steps made): its internal ones too where they are the XAML's <paramref name="own"/> project's, each folder
-    /// asked once whether it is the project's own; none without a build.</summary>
-    private static IReadOnlyList<ClrType> Beyond(ProjectInputs project, bool own)
+    /// <summary>What a project's newest build holds that no file of its own folders declares (what its source generators and
+    /// build steps made), types and members of its C#'s types: its internal ones too where they are the XAML's
+    /// <paramref name="own"/> project's, each folder asked once whether it is the project's own; none without a build.</summary>
+    private static MadeOutsideCode Beyond(ProjectInputs project, bool own)
     {
         if (project.Builds() is not [{ } newest, ..] || (own ? AssemblyTypes.Own(newest) : AssemblyTypes.Get(newest)) is not { } assembly)
         {
-            return [];
+            return MadeOutsideCode.None;
         }
         Dictionary<string, bool> folders = new(PathNames.Comparer);
         return assembly.MadeOutside(document => Path.GetDirectoryName(document) is { } folder

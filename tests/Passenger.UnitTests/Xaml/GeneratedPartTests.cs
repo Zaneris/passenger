@@ -65,8 +65,8 @@ public sealed class GeneratedPartTests
         ("a type the language server says generated code alone declares is the project's own with its members",
             A_type_the_language_server_says_generated_code_alone_declares_is_the_projects_own_with_its_members),
         ("a type the C# declares stands over one of its name generated code is said to declare", A_type_the_csharp_declares_stands_over_one_of_its_name_generated_code_is_said_to_declare),
-        ("a build's types placed in no file of the project's own folders are its own until the language server tells what its generators make",
-            A_builds_types_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make));
+        ("a build's types and members placed in no file of the project's own folders are its own until the language server tells what its generators make",
+            A_builds_types_and_members_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make));
 
     private static GeneratedShape StaticClass(string name) =>
         new("App", name, null, ClrTypeKind.Class, TypeRef.Named("System.Object"), [], [], IsAbstract: false, IsStatic: true, HasDefaultConstructor: false, []);
@@ -92,8 +92,8 @@ public sealed class GeneratedPartTests
 
     /// <summary>A WPF project whose build was compiled from a C# file of its own folders, one deleted from them since, and a
     /// generator's file under obj/ declaring a static class, an internal enum and a class of constants alone (whose PDB
-    /// places them by the documents of a type with no method body).</summary>
-    private void A_builds_types_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make()
+    /// places them by the documents of a type with no method body), and a property and an event of the own file's class.</summary>
+    private void A_builds_types_and_members_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make()
     {
         string top = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
         try
@@ -101,14 +101,15 @@ public sealed class GeneratedPartTests
             string folder = Directory.CreateDirectory(Path.Join(top, "App")).FullName;
             string project = Path.Join(folder, "App.csproj");
             File.WriteAllText(project, "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <UseWPF>true</UseWPF>\n  </PropertyGroup>\n</Project>\n");
-            const string Kept = "namespace App;\n\npublic class Kept\n{\n    public int Size { get; set; }\n}\n";
+            const string Kept = "namespace App;\n\npublic partial class Kept\n{\n    public int Size { get; set; }\n}\n";
             File.WriteAllText(Path.Join(folder, "Kept.cs"), Kept);
             SyntaxTree[] trees =
             [
                 Parse(Kept, Path.Join(folder, "Kept.cs")),
                 Parse("namespace App;\n\npublic class Gone\n{\n    public int Size { get; set; }\n}\n", Path.Join(folder, "Gone.cs")),
                 Parse("namespace App;\n\npublic static class Words\n{\n    public static string Tea => \"Tea\";\n}\n\ninternal enum Sizes\n{\n    Small,\n    Large,\n}\n\n"
-                    + "public static class Names\n{\n    public const string Shop = \"Shop\";\n}\n", Path.Join(folder, "obj", "Debug", "net11.0", "Words", "Words.Generator", "Words.g.cs")),
+                    + "public static class Names\n{\n    public const string Shop = \"Shop\";\n}\n\npublic partial class Kept\n{\n    public string Weight { get => \"Heavy\"; set { } }\n\n"
+                    + "    public event System.EventHandler? Weighed { add { } remove { } }\n}\n", Path.Join(folder, "obj", "Debug", "net11.0", "Words", "Words.Generator", "Words.g.cs")),
             ];
             string output = Directory.CreateDirectory(Path.Join(folder, "bin", "Debug", "net11.0")).FullName;
             CSharpCompilation compilation = CSharpCompilation.Create("App", trees, [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
@@ -127,11 +128,15 @@ public sealed class GeneratedPartTests
             Assert.True(types.Find("App.Sizes")?.Members.Where(m => m.IsStatic).Select(m => m.Name).SequenceEqual(["Small", "Large"]), "the generated internal enum is not read from the build");
             Assert.True(types.Find("App.Names")?.Members.SingleOrDefault() is { Name: "Shop" }, "the generated class of constants alone is not read from the build");
             Assert.Null(types.Find("App.Gone"));
-            Assert.NotNull(types.Find("App.Kept")?.Origin.Place);
+            ClrType kept = types.Find("App.Kept")!;
+            Assert.NotNull(kept.Origin.Place);
+            Assert.True(kept.Members.OrderBy(m => m.Name, StringComparer.Ordinal).Select(m => (m.Name, m.Kind, Placed: m.Place is not null))
+                .SequenceEqual([("Size", MemberKind.Property, true), ("Weighed", MemberKind.Event, false), ("Weight", MemberKind.Property, false)]),
+                $"the own class's members are not its own file's and the generator's: {string.Join(", ", kept.Members.Select(m => $"{m.Kind} {m.Name} at {m.Place}"))}");
 
             TypeSystem told = builder.Generated([], files: null)!.Types;
             Assert.Null(told.Find("App.Words"));
-            Assert.NotNull(told.Find("App.Kept"));
+            Assert.Equal(["Size"], told.Find("App.Kept")!.Members.Select(m => m.Name));
         }
         finally
         {
