@@ -622,7 +622,7 @@ public sealed partial class PassengerTools
         {
             // Toolset is what the server said of each project's load, solution what it found: of the projects loaded as they stand.
             await SettledServer(cancel);
-            without = WentWithout(await UntakenAsync(cancel) ?? []);
+            without = WentWithout(await UntakenAsync(cancel) ?? [])?.English;
         }
         if (Session.CSharp is { SolutionWide: true })
         {

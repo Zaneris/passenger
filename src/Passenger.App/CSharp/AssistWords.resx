@@ -2836,6 +2836,22 @@ Click to toggle the increments at the ends of lines</value>
     <value>the C# language server to read {file} as it is on disk</value>
     <comment>What an agent's C# question waits for: the language server reading a file written a moment before.</comment>
   </data>
+  <data name="ServerToLoadSolution" xml:space="preserve">
+    <value>the C# language server to load the solution</value>
+    <comment>What a C# question of the whole solution waits for: the language server loading the solution.</comment>
+  </data>
+  <data name="ServerToLoadIntoProject" xml:space="preserve">
+    <value>the C# language server to load {file} into its project</value>
+    <comment>What a C# question of the whole solution waits for: the language server taking a file come under a project into it, {file} its path in the open folder.</comment>
+  </data>
+  <data name="ServerToLoadAgain" xml:space="preserve">
+    <value>the C# language server to load {project} again</value>
+    <comment>What a C# question of the whole solution waits for: the language server loading a project again once its file changed, {project} the project file's path in the open folder.</comment>
+  </data>
+  <data name="WaitingFor" xml:space="preserve">
+    <value>Waiting for {what}…</value>
+    <comment>The stage of an action that waits for the C# language server (Find Code Clones): {what} what it waits for, as "the C# language server to load Shop.cs into its project".</comment>
+  </data>
   <data name="GDScriptAutoload" xml:space="preserve">
     <value>{name}, an autoload</value>
     <comment>A GDScript completion item's or card's first line: an autoload, by its name.</comment>

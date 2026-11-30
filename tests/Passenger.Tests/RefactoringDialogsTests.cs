@@ -126,8 +126,8 @@ public sealed class RefactoringDialogsTests
 
     /// <summary>Find Code Clones lists each group of the solution's clones, how alike and where; two compare side by side;
     /// Extract Method from Clones makes them one method, the literal they differ in its parameter, as one command Undo takes
-    /// back whole; a group whose clones call different methods is refused; Find Clones of Selection finds the statements
-    /// chosen elsewhere; a group where one clone's variable stands for two of another's, set between their uses, is refused;
+    /// back whole, refused for clones calling different methods or one variable standing for two set between their uses;
+    /// Find Clones of Selection finds the statements chosen elsewhere; a file just written outside the editor is waited for;
     /// and a search finding more groups than the window lists says which it lists and how to find the rest, as on a file.</summary>
     private void CodeClones(MainWindow window, List<(string Title, string Text)> asked)
     {
@@ -212,13 +212,27 @@ public sealed class RefactoringDialogsTests
         Assert.Equal("a at Aliases.cs:14 stands for x and y at Aliases.cs:7 and is set there, which one method taking them apart can't do",
             window.Actions.WhyNot(AppActions.ExtractClones, window.Actions.Context())?.Shown);
 
+        // Many.cs written outside the editor and searched at once: the search waits for the server to take it in, saying so.
         string many = PathOf("Many.cs");
+        List<string> stages = [];
+        bool searched = false;
+        void Heard(object? sender, WorkChange change)
+        {
+            if (change.Work.Id == AppActions.FindClones)
+            {
+                searched |= change.Ended;
+                stages.Add(change.Work.Stage.Shown);
+            }
+        }
+        window.Actions.Work.Changed += Heard;
         File.WriteAllText(many, Many());
-        Assert.Empty(Ui.Await(window.Session.CSharp!.PlacedAsync(many, TimeSpan.FromMinutes(2).Scaled(), looking: true, null, CancellationToken.None), "the server to take in Many.cs"));
         Assert.True(window.Perform(AppActions.FindClones), Ui.Said(window));
-        Ui.Settle();
-        Ui.WaitFor(() => window.ClonesWindow.Found?.Total > 3, () => $"Many.cs's clones to be found, where the status bar says {window.Status}");
-        Assert.StartsWith("1,000 of 1,003 groups of code clones in the solution (", window.ClonesWindow.Summary, StringComparison.Ordinal);
+        Ui.WaitFor(() => searched, () => $"Find Code Clones to end, where it said {string.Join(" | ", stages)}");
+        window.Actions.Work.Changed -= Heard;
+        Assert.True(stages.Contains("Waiting for the C# language server to load Many.cs into its project…")
+            && window.ClonesWindow.Summary.StartsWith("1,000 of 1,003 groups of code clones in the solution (", StringComparison.Ordinal),
+            $"Find Code Clones asked as Many.cs was written outside the editor should wait, saying so, for the language server to take it in, and find its groups; "
+            + $"it said {string.Join(" | ", stages)}, then {window.ClonesWindow.Summary}");
         Assert.Equal("Listed here are the 1,000 groups with the most code repeated: Find Code Clones on a project, folder or file in the Explorer finds those within it",
             window.ClonesWindow.Cut);
         Ui.WaitFor(() => window.ExplorerView.Tree.Reveal(many) is not null, () => "Many.cs to show in the Explorer");

@@ -16,9 +16,10 @@ namespace Passenger.App;
 
 /// <summary>Code clones in the window: Find Code Clones over the solution, or over what the Explorer's menu is asked of,
 /// and Find Clones of Selection over the statements chosen, each through Passenger's extension in the C# language server
-/// off the window's thread, one search at a time (asked again, the one under way ends), its stages said; the Clones
-/// window listing what they found, two clones compared side by side, and Extract Method from Clones making a group share
-/// one method as one command of global Undo, its name then typed where the first clone was.</summary>
+/// off the window's thread once the server has taken in what was written a moment before, as an agent's clones waits,
+/// one search at a time (asked again, the one under way ends), its stages said; the Clones window listing what they
+/// found, two clones compared side by side, and Extract Method from Clones making a group share one method as one command
+/// of global Undo, its name then typed where the first clone was.</summary>
 public partial class MainWindow
 {
     private ClonesView? clones;
@@ -166,10 +167,27 @@ public partial class MainWindow
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(asked.Token, work.Stopping);
         try
         {
-            if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, stop.Token) || csharp.Session is not { } roslyn)
+            if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, stop.Token) || csharp.Session is null)
             {
                 Words why = current.CSharp is null ? current.WhyNoCSharp : current.CSharp.IsStopped ? Refusals.CSharpStopped
                     : current.CSharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : Refusals.NoCSharp;
+                work.Tell(false, why);
+                Refuse(why);
+                return null;
+            }
+            // What was written a moment before, by another program too, is waited for as an agent's clones waits for it.
+            Words waiting = AssistWords.Waiting(AssistWords.WaitingForCSharp);
+            work.Say(waiting);
+            Mcp.PassengerTools waits = new(this) { WaitsSaid = what => work.Say(what is null ? waiting : AssistWords.WaitingFor(what)) };
+            RoslynSession roslyn;
+            IReadOnlyList<(string Path, string Project)> untaken;
+            try
+            {
+                (roslyn, untaken) = await waits.WholeCodeServerAsync(stop.Token);
+            }
+            catch (Exception refused) when (refused is InvalidOperationException or TimeoutException)
+            {
+                Words why = RefusedException.Of(refused);
                 work.Tell(false, why);
                 Refuse(why);
                 return null;
@@ -180,7 +198,8 @@ public partial class MainWindow
             {
                 open.TryAdd(document.Path, document.Text.Snapshot);
             }
-            FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, within, selection, searched, CloneSearch.LeastTokens, 0, open, stop.Token), stop.Token);
+            FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, within, selection, searched, CloneSearch.LeastTokens, 0, open, stop.Token), stop.Token)
+                with { Without = waits.WentWithout(untaken) };
             if (session != current)
             {
                 return null;

@@ -1370,10 +1370,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new ArgumentException($"No kind '{kind}'; Go to Symbol's kinds are {string.Join(", ", SymbolKinds.All)}", nameof(kind));
         }
         // Found once the C# files come under the folder's projects are in them (one just made may declare it), saying any left out.
-        await SettledServer(cancel);
-        IReadOnlyList<(string Path, string Project)> untaken = await UntakenAsync(cancel) ?? [];
-        RoslynSession session = await Server(cancel);
-        string? without = WentWithout(untaken);
+        (RoslynSession session, IReadOnlyList<(string Path, string Project)> untaken) = await WholeCodeServerAsync(cancel);
+        string? without = WentWithout(untaken)?.English;
         if (exact || indexer)
         {
             SymbolsNamed named = await NamedAsync(session, query, kind, limit, cancel, waited: untaken);
@@ -1476,7 +1474,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             string none = $"No {kind ?? "symbol"} of the solution's own code is named {name}";
             throw new RefusedException(FailedLoads() is { Count: > 0 } failed ? Refusals.NoneWhileUnloaded(ToAgent(none), failed)
-                : ToAgent($"{none}: find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without}" : string.Empty)}"));
+                : ToAgent($"{none}: find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without.English}" : string.Empty)}"));
         }
         // A symbol only a source generator declares is at its place in a copy of the generator's code.
         IReadOnlyList<Place> places = await Places([.. kept.Select(s => new LspLocation(s.Path is { } path ? DocumentUris.FromPath(path) : s.Generated!,
@@ -4036,9 +4034,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // The session's server, which starts again when its projects change: each look is at the one there is then.
         if (Session.CSharp is { IsReady: false } && ServerDown() is null)
         {
-            AgentCall.Say("Waiting for the C# language server to load the solution");
+            SayWaiting(AssistWords.ServerToLoadSolution);
             await When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null || Unloadable() is not null, ServerLimit, cancel, ServerState(), SdkState());
-            AgentCall.Say(null);
+            SayWaiting(null);
         }
         if (Unloadable() is null && Session.CSharp is { IsReady: true })
         {
@@ -4128,14 +4126,39 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>What an answer of the solution's whole code went without (<see cref="UntakenAsync"/>): the files the server
     /// holds in no project yet, and the projects it answered from as they were; null for none.</summary>
-    private string? WentWithout(IReadOnlyList<(string Path, string Project)> untaken) => (untaken.Count == 0 ? null
+    internal Core.Words? WentWithout(IReadOnlyList<(string Path, string Project)> untaken) => untaken.Count == 0 ? null
         : Refusals.WentWithout([.. untaken.Where(u => !CSharpService.IsReload(u)).Select(u => Relative(u.Path))],
-            [.. untaken.Where(CSharpService.IsReload).Select(u => Path.GetFileNameWithoutExtension(u.Project))]))?.English;
+            [.. untaken.Where(CSharpService.IsReload).Select(u => Path.GetFileNameWithoutExtension(u.Project))]);
 
-    /// <summary>The agent's progress while a C# file is waited for (null once it is not).</summary>
-    private void SayTakingIn(string? file) => AgentCall.Say(file is null ? null
-        : global::Passenger.Workspace.WorkspaceModel.IsProjectFile(file) ? $"Waiting for the C# language server to load {Relative(file)} again"
-        : $"Waiting for the C# language server to load {Relative(file)} into its project");
+    /// <summary>The wait a question of the solution's whole code takes, an agent's or the window's (Find Code Clones): the
+    /// server once it answers for the projects as they stand (<see cref="SettledServer"/>), what another program wrote a
+    /// moment before taken in, and the C# files come under them since that it holds in no project yet when the time is up,
+    /// or whose project it has not loaded again (<see cref="UntakenAsync"/>), which the answer goes without, saying so (<see
+    /// cref="WentWithout"/>). Refused, saying why, as those refuse.</summary>
+    internal async Task<(RoslynSession Server, IReadOnlyList<(string Path, string Project)> Untaken)> WholeCodeServerAsync(CancellationToken cancel)
+    {
+        await SettledServer(cancel);
+        IReadOnlyList<(string Path, string Project)> untaken = await UntakenAsync(cancel) ?? [];
+        return (await Server(cancel), untaken);
+    }
+
+    /// <summary>Told what the waits for the C# language server wait for as they wait ("the C# language server to load
+    /// Shop.cs into its project"), and null once they do not, beside the agent's call: the window's work, where the window
+    /// waits as an agent does.</summary>
+    internal Action<Core.Words?>? WaitsSaid { get; init; }
+
+    /// <summary>Says what a wait for the C# language server waits for to the agent's call and <see cref="WaitsSaid"/>; null
+    /// once it waits no more.</summary>
+    private void SayWaiting(Core.Words? what)
+    {
+        AgentCall.Say(what is null ? null : $"Waiting for {what.English}");
+        WaitsSaid?.Invoke(what);
+    }
+
+    /// <summary>What is said while a C# file is waited for (null once it is not).</summary>
+    private void SayTakingIn(string? file) => SayWaiting(file is null ? null
+        : global::Passenger.Workspace.WorkspaceModel.IsProjectFile(file) ? AssistWords.ServerToLoadAgain(Relative(file))
+        : AssistWords.ServerToLoadIntoProject(Relative(file)));
 
     private string NotTakenIn(IReadOnlyList<(string Path, string Project)> left) => (CSharpService.IsReload(left[0])
         ? Refusals.NotLoadedAgain(Path.GetFileNameWithoutExtension(left[0].Project))
@@ -4204,7 +4227,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (reloading is not null)
         {
-            AgentCall.Say(null);
+            SayWaiting(null);
         }
         if (ServerDown() is { } down)
         {
@@ -4234,7 +4257,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 reloading = what;
                 waited |= what is not null;
-                AgentCall.Say(what is null ? null : $"Waiting for {what.English}");
+                SayWaiting(what);
             }
             return settled = csharp.IsReady && reloading is null && RestoreAwaited(csharp) is null && held(csharp);
         }
@@ -4284,8 +4307,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>The agent's progress while a file written on disk is waited for (null once it is not).</summary>
-    private void SayReading(string? file) => AgentCall.Say(file is null ? null : $"Waiting for the C# language server to read {Relative(file)} as it is on disk");
+    /// <summary>What is said while a file written on disk is waited for (null once it is not).</summary>
+    private void SayReading(string? file) => SayWaiting(file is null ? null : AssistWords.ServerToReadOnDisk(Relative(file)));
 
     /// <summary><see cref="Code"/>, or a source generator's code copied, as the document the server has now and only asked
     /// about (<see cref="GeneratedCode.AskableAsync"/>).</summary>

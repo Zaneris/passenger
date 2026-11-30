@@ -559,15 +559,14 @@ public sealed partial class PassengerTools
             [.. tidied.Changed.Select(c => new RefactorFile(Relative(c.Path), Words(RefactoredChange.Changed), [], c.Done.English))], [.. tidied.Left.Select(l => l.Said.English)]);
     }
 
-    /// <summary>The wait a change of the solution's whole code takes (<see cref="SettledServer"/>), then why each C# file the
-    /// server holds in no project yet, or whose project it has not loaded again, is left (<see cref="UntakenAsync"/>), by its
-    /// path: null for one it holds. An agent's Optimize Imports and Code Cleanup over a project and the window's runs over
-    /// the Explorer's choice take it alike.</summary>
+    /// <summary>The wait a change of the solution's whole code takes (<see cref="WholeCodeServerAsync"/>), then why each C#
+    /// file the server holds in no project yet, or whose project it has not loaded again, is left, by its path: null for one
+    /// it holds. An agent's Optimize Imports and Code Cleanup over a project and the window's runs over the Explorer's choice
+    /// take it alike.</summary>
     internal async Task<Func<string, string?>> WholeCodeAsync(CancellationToken cancel)
     {
         // Answers before the server has loaded the solution as it stands come from a file it knows alone, or from the code before.
-        await SettledServer(cancel);
-        IReadOnlyList<(string Path, string Project)> untaken = await UntakenAsync(cancel) ?? [];
+        (_, IReadOnlyList<(string Path, string Project)> untaken) = await WholeCodeServerAsync(cancel);
         return file => untaken.FirstOrDefault(u => PathNames.Same(u.Path, file)
             || CSharpService.IsReload(u) && Session.ProjectOf(file) is { } owner && PathNames.Same(owner.Path, u.Project)) is { Path: not null } waited
             ? NotTakenIn([waited]) : null;

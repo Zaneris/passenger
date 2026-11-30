@@ -12,8 +12,15 @@ namespace Passenger.App.CSharp;
 /// read, how long it took, and what it looked through, or why it could not look (a selection holding no statement).</summary>
 public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Total, int Files, TimeSpan Took, Words Searched, string? Problem = null)
 {
+    /// <summary>What the search went without: what the C# language server had still to take in when the wait for it ran
+    /// out (a file written a moment before, a project changed); null for nothing.</summary>
+    public Words? Without { get; init; }
+
     /// <summary>What the search came to, as the status bar and the window say it.</summary>
-    public Words Said => Problem is { } problem ? Words.Verbatim(problem) : Sets.Count == 0
+    public Words Said => Problem is { } problem ? Words.Verbatim(problem) : Without is { } without ? Clauses.Then(Came, without.Uncapitalized()) : Came;
+
+    /// <summary>What the search came to alone.</summary>
+    private Words Came => Sets.Count == 0
         ? ToolWindowWords.NoClonesIn(Searched, Files, Durations.Words(Took))
         : Sets.Count < Total ? ToolWindowWords.SomeClonesIn(Sets.Count, Total, Searched, Files, Durations.Words(Took))
         : ToolWindowWords.ClonesIn(Sets.Count, Searched, Files, Durations.Words(Took));
