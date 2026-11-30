@@ -886,7 +886,7 @@
   </data>
   <data name="DayAt" xml:space="preserve">
     <value>{date} {time}</value>
-    <comment>When a commit or stash was made, before yesterday: its date, then its time.</comment>
+    <comment>When something happened on another day (a commit or stash before yesterday, a container that exited, a health check, a resource that started): its date, then its time.</comment>
   </data>
   <data name="PopStash" xml:space="preserve">
     <value>Pop</value>
