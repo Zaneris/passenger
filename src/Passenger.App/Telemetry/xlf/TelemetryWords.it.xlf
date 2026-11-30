@@ -184,22 +184,22 @@
       </trans-unit>
       <trans-unit id="CountedMedianUnder">
         <source>{rate}/s, median {median}, 95% under {upper}</source>
-        <target state="new">{rate}/s, median {median}, 95% under {upper}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/s, mediana {median}, 95% sotto {upper}</target>
         <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, {upper} what 95% of them were under, each in its unit.</note>
       </trans-unit>
       <trans-unit id="CountedMedian">
         <source>{rate}/s, median {median}</source>
-        <target state="new">{rate}/s, median {median}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/s, mediana {median}</target>
         <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, in its unit.</note>
       </trans-unit>
       <trans-unit id="MedianUnder">
         <source>median {median}, 95% under {upper}</source>
-        <target state="new">median {median}, 95% under {upper}</target>
+        <target state="translated" state-qualifier="leveraged-mt">mediana {median}, 95% sotto {upper}</target>
         <note>A histogram's value in the Stats tab: {median} its median, {upper} what 95% of them were under, each in its unit.</note>
       </trans-unit>
       <trans-unit id="Median">
         <source>median {median}</source>
-        <target state="new">median {median}</target>
+        <target state="translated" state-qualifier="leveraged-mt">mediana {median}</target>
         <note>A histogram's value in the Stats tab: {median} its median, in its unit.</note>
       </trans-unit>
     </body>
