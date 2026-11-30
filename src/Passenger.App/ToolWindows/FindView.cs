@@ -710,7 +710,8 @@ public sealed class FindView : DockPanel
     private void Choose(FindRow row) => list.SelectedItem = row;
 
     /// <summary>A row for whichever group or usage the list hands its container: a group's chevron, a file's icon, its
-    /// name and count; a usage's line number and code.</summary>
+    /// name and count; a usage's line number and code. Narrowed, the name or code ends in an ellipsis, its whole words in
+    /// its tip, the line number and count kept whole.</summary>
     private Control Row()
     {
         TextBlock number = new TextBlock { Classes = { StyleClasses.Code }, MinWidth = 36, VerticalAlignment = VerticalAlignment.Center };
@@ -720,7 +721,9 @@ public sealed class FindView : DockPanel
         TextBlock label = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock count = new() { Classes = { StyleClasses.Caption }, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         count.Classes.Add(StyleClasses.Muted);
-        StackPanel panel = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Children = { number, chevron, icon, label, count } };
+        ShrinkingRow.SetKeepsWidth(number, true);
+        ShrinkingRow.SetKeepsWidth(count, true);
+        ShrinkingRow panel = new() { Height = ListRow.Height, Children = { number, chevron, icon, label, count } };
         return panel.Showing<FindRow>(row =>
         {
             panel.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);

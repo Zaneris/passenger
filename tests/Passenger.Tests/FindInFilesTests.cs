@@ -90,8 +90,8 @@ public sealed class FindInFilesTests : IDisposable
 
     /// <summary>Find in Files searches and replaces only in the scope chosen: a directory scope inside node_modules or
     /// bin is searched though the folder's search passes over it, Find and Replace in Files turn the open popup to each
-    /// other keeping what it was asked and found, and the popup closed is let go with its preview and the file it
-    /// showed.</summary>
+    /// other keeping what it was asked and found, the popup closed is let go with its preview and the file it showed, and
+    /// the matches it keeps in the Find window end a name too long for its row in an ellipsis.</summary>
     [AvaloniaFact]
     public void Find_in_files_searches_and_replaces_only_in_the_scope_chosen_and_lets_go_once_closed()
     {
@@ -100,6 +100,46 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("Find in Files closed is let go with its preview and the file it showed", t => t.Find_in_files_closed_is_let_go_with_its_preview_and_the_file_it_showed());
         Flow.StepApart<FindInFilesTests>("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups());
         Flow.StepApart<FindInFilesTests>("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists());
+        Flow.StepApart<FindInFilesTests>("in the pseudo locale at the least width a file's name too long for its row in the Find window ends in an ellipsis with its whole words in its tip and its count whole", t => t.In_the_pseudo_locale_at_the_least_width_a_files_name_too_long_for_its_row_in_the_find_window_ends_in_an_ellipsis_with_its_whole_words_in_its_tip_and_its_count_whole());
+    }
+
+    /// <summary>In the pseudo-locale's longer words, with the window at its least width, the matches Find in Files keeps in
+    /// the Find window cut no word and lay nothing over anything (LayoutFaults): a file's name too long for its row ends in
+    /// an ellipsis, its whole words in its tip as the pointer rests on it, its count of matches whole after it, where the
+    /// row ran on past the list's edge cut mid-letter (#2462).</summary>
+    private void In_the_pseudo_locale_at_the_least_width_a_files_name_too_long_for_its_row_in_the_find_window_ends_in_an_ellipsis_with_its_whole_words_in_its_tip_and_its_count_whole()
+    {
+        const string Named = "Every_count_the_weather_station_keeps_for_each_of_its_sensors_through_the_night.cs";
+        TestFolders.Write(folder, Named, "class Station\n{\n    int count;\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, MainWindow.SmallestWidth, 768, languageServer: false);
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
+        try
+        {
+            Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+            FindInFilesPopup popup = Assert.IsType<FindInFilesPopup>(window.Popup);
+            popup.Words = true;
+            Ui.Search(popup, "count");
+            Ui.Press(window, Ui.Command("ENTER"));
+            Passenger.App.ToolWindows.FindView find = window.Find;
+            Ui.Landed(() => find.Rows.Any(r => r.Label == Named), $"{Named}'s row in the Find window");
+            Passenger.App.ToolWindows.FindRow file = find.Rows.Single(r => r.Label == Named);
+            Control row = Ui.Row(find.GetVisualDescendants().OfType<TreeList>().Single(), file);
+            List<string> found = LayoutFaults.Of(window, find, $"The Find window, in the pseudo-locale at {MainWindow.SmallestWidth} wide,");
+            TextBlock name = row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Named);
+            TextBlock count = row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == file.Detail);
+            Assert.True(TrimmedTip.IsCutShort(name) && !TrimmedTip.IsCutShort(count),
+                $"The Find window's row {(TrimmedTip.IsCutShort(name) ? "ends" : "does not end")} {Named} in an ellipsis and {(TrimmedTip.IsCutShort(count) ? "cuts" : "keeps")} its count "
+                + $"'{count.Text}' {(TrimmedTip.IsCutShort(count) ? "short" : "whole")} in its {row.Bounds.Width:0} px, where a name too long for it ends in one and the count stays whole:\n{string.Join("\n", found)}");
+            Ui.Hover(name);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(name), $"the tip of {Named}, cut short in the Find window");
+            Assert.True(Ui.TipWords(name).Text == TrimmedTip.Parted(Named), $"The tip of {Named}, cut short in the Find window, says '{Ui.TipWords(name).Text}', not its whole name");
+            Assert.True(found.Count == 0, string.Join("\n", found));
+        }
+        finally
+        {
+            window.Close();
+            UiLanguage.Put(Passenger.App.Settings.LanguageSetting.InForce(null));
+        }
     }
 
     /// <summary>#1554: with no search in the Find window, Next and Previous Occurrence step through the problems Problems
