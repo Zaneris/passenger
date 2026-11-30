@@ -2383,7 +2383,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void The_layout_faults_check_finds_words_cut_and_controls_drawn_over_each_other_and_a_placeholder_cut_inside_its_scroller() => Cases.All(
         ("The layout faults check finds words cut and controls drawn over each other", The_layout_faults_check_finds_words_cut_and_controls_drawn_over_each_other),
-        ("A fields long placeholder ends in an ellipsis and the check finds one cut inside its scroller", A_fields_long_placeholder_ends_in_an_ellipsis_and_the_check_finds_one_cut_inside_its_scroller));
+        ("A fields long placeholder ends in an ellipsis and the check finds one cut inside its scroller", A_fields_long_placeholder_ends_in_an_ellipsis_and_the_check_finds_one_cut_inside_its_scroller),
+        ("A button narrower than its words ends them in an ellipsis and says them whole in its tip", A_button_narrower_than_its_words_ends_them_in_an_ellipsis_and_says_them_whole_in_its_tip));
 
     /// <summary>The layout faults' check finds what it is for, so its silence means something: words wider than their room
     /// with no ellipsis, laid past a row narrower than them, past their part's room or past the window's edge by a row
@@ -2594,6 +2595,32 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             ScrollViewer scroller = field.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Name == "PART_ScrollViewer");
             Assert.True(field.Text == Long && scroller.Extent.Width > scroller.Viewport.Width && scroller.Offset.X >= scroller.Extent.Width - scroller.Viewport.Width - 1,
                 $"Typed into, a field {scroller.Viewport.Width:0} px wide holding words {scroller.Extent.Width:0} px wide stands scrolled {scroller.Offset.X:0} px: its caret at their end is out of sight");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A button narrower than its words (a form's in a narrow dialog, as Add Aspire Orchestration's Install Aspire
+    /// Templates in a longer language) ends them in an ellipsis, where it cut them mid-letter at its edge, and says them
+    /// whole in its tip as the pointer rests on them.</summary>
+    private void A_button_narrower_than_its_words_ends_them_in_an_ellipsis_and_says_them_whole_in_its_tip()
+    {
+        const string Long = "Install the templates this dialog would add";
+        Button button = new() { Content = Long, Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
+        Window window = new() { Width = 400, Height = 200, Content = new StackPanel { Children = { button } } };
+        window.Show();
+        try
+        {
+            Ui.Settle();
+            TextBlock words = button.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Long);
+            Assert.True(TrimmedTip.IsCutShort(words), $"A button {button.Bounds.Width:0} px wide cuts its words at its edge, where words with no room end in an ellipsis");
+            List<string> found = LayoutFaults.Of(window, window, "The test window");
+            Assert.True(found.Count == 0, $"The check found faults in a button whose words end in an ellipsis:\n{string.Join("\n", found)}");
+            Ui.Hover(words);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(words), "the tip of the button's words, cut short");
+            Assert.Equal(TrimmedTip.Parted(Long), Ui.TipWords(words).Text);
         }
         finally
         {

@@ -69,6 +69,12 @@
     <Style Selector="Button:disabled">
         <Setter Property="Background" Value="{DynamicResource Passenger.Button}" />
     </Style>
+    <!-- A button narrower than its words (a footer's answers one under another, DialogFooter's FittingRow; a form's button
+         in a narrow dialog) ends them in an ellipsis rather than cutting them at its edge, its tip saying them whole
+         (TrimmedTip). -->
+    <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
     <!-- The presenter draws the button's own ground, edge and words in each state, where Fluent's lighten them. -->
     <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
@@ -195,12 +201,6 @@
     </Style>
     <Style Selector="StackPanel.footer > Button">
         <Setter Property="MinWidth" Value="80" />
-    </Style>
-    <!-- A footer's button whose words are wider than the dialog, its answers one under another, ends them in an ellipsis
-         rather than standing past the dialog's edge, as tall as the others (DialogFooter's FittingRow); a question's title
-         says them whole. -->
-    <Style Selector="StackPanel.footer > Button /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <!-- The bar a dialog's footer stands in under its page: on the frame's ground, told from the page by shade, with no
          rule between them. -->
