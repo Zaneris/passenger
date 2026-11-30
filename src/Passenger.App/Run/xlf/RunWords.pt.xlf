@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="InTerminal">
         <source>Run in the Terminal</source>
-        <target state="new">Run in the Terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">Executar no Terminal</target>
         <note>Beside a command line typed in Run Anything: Enter runs it in a Terminal tab.</note>
       </trans-unit>
       <trans-unit id="RecentInTerminal">
         <source>Run again in the Terminal</source>
-        <target state="new">Run again in the Terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">Executar novamente no Terminal</target>
         <note>Beside a command line Run Anything ran before: Enter runs it again in a Terminal tab.</note>
       </trans-unit>
       <trans-unit id="RunConfiguration">
         <source>Run configuration</source>
-        <target state="new">Run configuration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Configuração de execução</target>
         <note>Beside each run configuration Run Anything lists.</note>
       </trans-unit>
     </body>
