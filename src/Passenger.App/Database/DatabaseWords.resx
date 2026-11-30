@@ -669,7 +669,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The title of the question of a statement's parameters' values.</comment>
   </data>
   <data name="ConsoleIdle" xml:space="preserve">
-    <value>Run a statement, or the statements chosen, to see what they return here.</value>
+    <value>Run a statement, or the statements chosen, to see what they return here</value>
     <comment>On a query console's bar before anything ran.</comment>
   </data>
   <data name="StatementFailed" xml:space="preserve">
@@ -721,11 +721,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>A query console's filter box over its history, its placeholder.</comment>
   </data>
   <data name="NoHistory" xml:space="preserve">
-    <value>Nothing has run on this connection yet.</value>
+    <value>Nothing has run on this connection yet</value>
     <comment>A query console's history tab with no statement run.</comment>
   </data>
   <data name="NoHistoryMatch" xml:space="preserve">
-    <value>No statement run here holds these words.</value>
+    <value>No statement run here holds these words</value>
     <comment>A query console's history tab where the filter's words match no statement.</comment>
   </data>
   <data name="CostliestTag" xml:space="preserve">
@@ -989,7 +989,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>A tag after a connection marked read-only in DB Deck's tree.</comment>
   </data>
   <data name="NoConnectionsYet" xml:space="preserve">
-    <value>No database connections. New Connection… adds one.</value>
+    <value>No database connections: New Connection… adds one</value>
     <comment>DB Deck's tree with no connection. New Connection… is its toolbar's New Database Connection….</comment>
   </data>
   <data name="FindingFolderConnections" xml:space="preserve">

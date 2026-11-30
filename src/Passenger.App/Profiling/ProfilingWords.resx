@@ -434,7 +434,7 @@
     <comment>The Profiler window's status while a program starts.</comment>
   </data>
   <data name="ProfilingUntilSnapshot" xml:space="preserve">
-    <value>Profiling {name}. Get Snapshot when it has done what is to be measured.</value>
+    <value>Profiling {name}: Get Snapshot once it has done what is to be measured</value>
     <comment>The Profiler window's middle while a program is profiled.</comment>
   </data>
   <data name="ReadingStretch" xml:space="preserve">

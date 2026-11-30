@@ -51,11 +51,11 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <comment>The status bar while saves still land before files are handed to another program; {files} names the files, apart by commas.</comment>
   </data>
   <data name="OpenToStart" xml:space="preserve">
-    <value>Open a solution, project or folder to start.</value>
+    <value>Open a solution, project or folder to start</value>
     <comment>The editors' words while no folder is open, under Passenger's name.</comment>
   </data>
   <data name="OpenAFile" xml:space="preserve">
-    <value>Open a file from the Explorer or with {goToFile}.</value>
+    <value>Open a file from the Explorer or with {goToFile}</value>
     <comment>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</comment>
   </data>
   <data name="WindowTitle" xml:space="preserve">
