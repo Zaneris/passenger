@@ -1415,4 +1415,64 @@
     <value>{name} runs in the Terminal window, which it reads from and writes to</value>
     <comment>The Debug console of a program debugged in the Terminal window, where its input and output are.</comment>
   </data>
+  <data name="RowSnapshot" xml:space="preserve">
+    <value>snapshot</value>
+    <comment>The Breakpoints window's row: a snapshot point, which reads the stack and locals at each hit.</comment>
+  </data>
+  <data name="RowLogs" xml:space="preserve">
+    <value>logs {message}</value>
+    <comment>The Breakpoints window's row: a tracepoint and the message it logs.</comment>
+  </data>
+  <data name="RowGoesOn" xml:space="preserve">
+    <value>does not stop</value>
+    <comment>The Breakpoints window's row: a breakpoint whose hits let the program go on.</comment>
+  </data>
+  <data name="RowWhen" xml:space="preserve">
+    <value>when {condition}</value>
+    <comment>The Breakpoints window's row: a breakpoint's condition, a C# expression.</comment>
+  </data>
+  <data name="RowHits" xml:space="preserve">
+    <value>hits {hits}</value>
+    <comment>The Breakpoints window's row: a breakpoint's hit count, as written (==3, &gt;=2, %2).</comment>
+  </data>
+  <data name="RowAfter" xml:space="preserve">
+    <value>after {location}</value>
+    <comment>The Breakpoints window's row: the breakpoint (file:line or method) whose hit this one waits for.</comment>
+  </data>
+  <data name="RowOnce" xml:space="preserve">
+    <value>once</value>
+    <comment>The Breakpoints window's row: a temporary breakpoint, removed once hit.</comment>
+  </data>
+  <data name="LineGroup" xml:space="preserve">
+    <value>.NET Line Breakpoints</value>
+    <comment>The Breakpoints window's heading over .NET line breakpoints.</comment>
+  </data>
+  <data name="ScriptLineGroup" xml:space="preserve">
+    <value>GDScript Line Breakpoints</value>
+    <comment>The Breakpoints window's heading over GDScript line breakpoints.</comment>
+  </data>
+  <data name="MethodGroup" xml:space="preserve">
+    <value>.NET Method Breakpoints</value>
+    <comment>The Breakpoints window's heading over method breakpoints.</comment>
+  </data>
+  <data name="DataGroup" xml:space="preserve">
+    <value>Data Breakpoints</value>
+    <comment>The Breakpoints window's heading over data breakpoints.</comment>
+  </data>
+  <data name="PropertyGroup" xml:space="preserve">
+    <value>Avalonia Property Breakpoints</value>
+    <comment>The Breakpoints window's heading over Avalonia property breakpoints.</comment>
+  </data>
+  <data name="ExceptionGroup" xml:space="preserve">
+    <value>CLR Exception Breakpoints</value>
+    <comment>The Breakpoints window's heading over exception breakpoints.</comment>
+  </data>
+  <data name="BindingErrorGroup" xml:space="preserve">
+    <value>XAML Binding Errors</value>
+    <comment>The Breakpoints window's heading over the breakpoint at XAML binding errors.</comment>
+  </data>
+  <data name="ScriptErrorGroup" xml:space="preserve">
+    <value>GDScript Errors</value>
+    <comment>The Breakpoints window's heading over the breakpoint at GDScript errors.</comment>
+  </data>
 </root>

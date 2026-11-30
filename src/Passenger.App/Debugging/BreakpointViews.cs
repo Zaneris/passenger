@@ -755,8 +755,8 @@ public sealed class BreakpointsWindow : UserControl
     {
         list.Items.Clear();
         List<LineBreakpoint> all = [.. store.All.OrderBy(b => Path.GetFileName(b.Path), StringComparer.OrdinalIgnoreCase).ThenBy(b => b.Line)];
-        foreach ((string group, List<LineBreakpoint> lines) in new[] { (".NET Line Breakpoints", all.Where(b => !Godot.GodotScriptAdapter.Takes(b.Path)).ToList()),
-            ("GDScript Line Breakpoints", all.Where(b => Godot.GodotScriptAdapter.Takes(b.Path)).ToList()) })
+        foreach ((Words group, List<LineBreakpoint> lines) in new[] { (DebuggingWords.LineGroup, all.Where(b => !Godot.GodotScriptAdapter.Takes(b.Path)).ToList()),
+            (DebuggingWords.ScriptLineGroup, all.Where(b => Godot.GodotScriptAdapter.Takes(b.Path)).ToList()) })
         {
             if (lines.Count > 0)
             {
@@ -769,7 +769,7 @@ public sealed class BreakpointsWindow : UserControl
         }
         if (store.Methods.Count > 0)
         {
-            list.Items.Add(Group(".NET Method Breakpoints"));
+            list.Items.Add(Group(DebuggingWords.MethodGroup));
             foreach (MethodBreakpoint breakpoint in store.Methods)
             {
                 list.Items.Add(Item(breakpoint));
@@ -777,7 +777,7 @@ public sealed class BreakpointsWindow : UserControl
         }
         if (store.Data.Count > 0)
         {
-            list.Items.Add(Group("Data Breakpoints"));
+            list.Items.Add(Group(DebuggingWords.DataGroup));
             foreach (DataBreakpoint breakpoint in store.Data)
             {
                 list.Items.Add(Item(breakpoint));
@@ -785,29 +785,30 @@ public sealed class BreakpointsWindow : UserControl
         }
         if (store.Properties.Count > 0)
         {
-            list.Items.Add(Group("Avalonia Property Breakpoints"));
+            list.Items.Add(Group(DebuggingWords.PropertyGroup));
             foreach (PropertyBreakpoint breakpoint in store.Properties)
             {
                 list.Items.Add(Item(breakpoint));
             }
         }
-        list.Items.Add(Group("CLR Exception Breakpoints"));
+        list.Items.Add(Group(DebuggingWords.ExceptionGroup));
         foreach (ExceptionBreakpoint breakpoint in store.Exceptions)
         {
             list.Items.Add(Item(breakpoint));
         }
-        list.Items.Add(Group("XAML Binding Errors"));
+        list.Items.Add(Group(DebuggingWords.BindingErrorGroup));
         list.Items.Add(Item(store.BindingErrors));
-        list.Items.Add(Group("GDScript Errors"));
+        list.Items.Add(Group(DebuggingWords.ScriptErrorGroup));
         list.Items.Add(Item(store.ScriptErrors));
         list.SelectedItem = list.Items.OfType<ListBoxItem>().FirstOrDefault(i => chosen is not null && i.Tag == chosen) ?? list.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Tag is Breakpoint);
         ShowChosen();
     }
 
     /// <summary>A group's heading, one for each kind of breakpoint; it is never chosen.</summary>
-    private static ListBoxItem Group(string name)
+    private static ListBoxItem Group(Words name)
     {
-        TextBlock text = new() { Classes = { StyleClasses.Strong }, Text = name, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
+        TextBlock text = new() { Classes = { StyleClasses.Strong }, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
+        ShownWords.Set(text, TextBlock.TextProperty, name);
         // Disabled, so neither a click nor the arrow keys choose it, but in the list's own colour rather than greyed.
         text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable(TokenKeys.Text));
         return new ListBoxItem { IsEnabled = false, Content = text };
@@ -827,10 +828,8 @@ public sealed class BreakpointsWindow : UserControl
                 }
             }
         };
-        string what = breakpoint is CodeBreakpoint { Snapshot: not null } ? breakpoint.Condition is { } when ? $"snapshot when {when}" : "snapshot"
-            : breakpoint.LogMessage is { } message ? $"logs {message}" : breakpoint.Condition is { } condition ? $"when {condition}"
-            : breakpoint is CodeBreakpoint { WaitsFor: { } waited } ? $"after {waited.Location}" : breakpoint is CodeBreakpoint { Temporary: true } ? "once"
-            : breakpoint.Suspend ? string.Empty : "does not stop";
+        TextBlock what = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 160 };
+        ShownWords.Set(what, TextBlock.TextProperty, Kinds(breakpoint));
         return new ListBoxItem
         {
             Tag = breakpoint,
@@ -842,10 +841,27 @@ public sealed class BreakpointsWindow : UserControl
                 {
                     on,
                     new TextBlock { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 240 },
-                    new TextBlock { Text = what, Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 100 },
+                    what,
                 },
             },
         };
+    }
+
+    /// <summary>Every kind a breakpoint's row names, what a hit does first (a snapshot, a message logged, going on), then what
+    /// it waits for (a condition, a hit count, another breakpoint) and whether it goes once hit; null for a plain one.</summary>
+    internal static Words? Kinds(Breakpoint breakpoint)
+    {
+        CodeBreakpoint? code = breakpoint as CodeBreakpoint;
+        Words?[] kinds =
+        [
+            code?.Snapshot is not null ? DebuggingWords.RowSnapshot : breakpoint.LogMessage is { } message ? DebuggingWords.RowLogs(message)
+                : breakpoint.Suspend ? null : DebuggingWords.RowGoesOn,
+            breakpoint.Condition is { } condition ? DebuggingWords.RowWhen(condition) : null,
+            breakpoint.HitCondition is { } hits ? DebuggingWords.RowHits(hits) : null,
+            code?.WaitsFor is { } waited ? DebuggingWords.RowAfter(waited.Location) : null,
+            code is { Temporary: true } ? DebuggingWords.RowOnce : null,
+        ];
+        return kinds.OfType<Words>().Aggregate((Words?)null, (said, kind) => said is null ? kind : Clauses.Beside(said, kind));
     }
 
     private static Border Framed(Control content)

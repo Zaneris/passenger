@@ -89,6 +89,9 @@ public abstract class CodeBreakpoint : Breakpoint
 
     /// <summary>What it captures as a snapshot point, or null for a breakpoint that stops or logs.</summary>
     public SnapshotPoint? Snapshot { get; internal set; }
+
+    /// <summary>Whether a hit stops the program: it suspends and is no snapshot point.</summary>
+    public bool Stops => Suspend && Snapshot is null;
 }
 
 /// <summary>What a snapshot point asks of each hit it takes: the thread's frames and their values, read as a stop's and

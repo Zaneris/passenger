@@ -2618,7 +2618,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         DebugController debugger = Session.Debug;
         return [.. debugger.Breakpoints.Methods.Select(m => new BreakpointInfo(m.Path is { } path ? Relative(path) : null, m.Path is null ? null : m.Line + 1, m.Enabled,
-            BreakpointStates.StateOf(m, debugger.IsDebugging, debugger.Breakpoints.Muted), m.Condition, m.HitCondition, m.LogMessage, m.Suspend,
+            BreakpointStates.StateOf(m, debugger.IsDebugging, debugger.Breakpoints.Muted), m.Condition, m.HitCondition, m.LogMessage, m.Stops,
             m.Status == BreakpointStatus.Bound ? null : m.Message?.English, Method: m.Name, Temporary: m.Temporary ? true : null, WaitsFor: WaitPlace(m.WaitsFor), Snapshot: SnapshotOf(m)))];
     }
 
@@ -2750,7 +2750,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         Func<bool> going = () => Session.Debug.Session is { State: DebugState.Running or DebugState.Starting } chosen && !Companions(chosen).Any(b => b.State == DebugState.Paused);
         HeardServing serving = HeardServing.Debugged(Session.Debug);
         // A game's frames reach a breakpoint in its files once the debugger binds it, seconds after it connects: waited for as any stop.
-        bool breaks = game is not null && Session.Debug.Breakpoints.All.Any(b => b is { Enabled: true, Suspend: true } && PathNames.IsUnder(b.Path, game.Folder));
+        bool breaks = game is not null && Session.Debug.Breakpoints.All.Any(b => b is { Enabled: true, Stops: true } && PathNames.IsUnder(b.Path, game.Folder));
         string? stops = StopsWaitedFor(game?.Folder);
         AgentCall? call = AgentCall.Current;
         int? phase = null;
@@ -2866,7 +2866,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private string? StopsWaitedFor(string? folder)
     {
         List<LineBreakpoint> set = Session.Debug.Breakpoints.Muted ? []
-            : [.. Session.Debug.Breakpoints.All.Where(b => b is { Enabled: true, Suspend: true } && (folder is null || PathNames.IsUnder(b.Path, folder)))];
+            : [.. Session.Debug.Breakpoints.All.Where(b => b is { Enabled: true, Stops: true } && (folder is null || PathNames.IsUnder(b.Path, folder)))];
         return set.Count switch
         {
             0 => null,
@@ -3853,7 +3853,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         return [.. (path is null ? debugger.Breakpoints.All : debugger.Breakpoints.In(path))
             .Select(b => new BreakpointInfo(Relative(b.Path), b.Line + 1, b.Enabled, BreakpointStates.StateOf(b, debugger.IsDebugging, debugger.Breakpoints.Muted), b.Condition,
-                b.HitCondition, b.LogMessage, b.Suspend, b.Status == BreakpointStatus.Bound ? null
+                b.HitCondition, b.LogMessage, b.Stops, b.Status == BreakpointStatus.Bound ? null
                     : (b.Message ?? BreakpointStates.Moves(b, debugger.IsDebugging, debugger.Breakpoints.Muted, BreakpointStates.UnrunAt(parsed, b)))?.English,
                 Attribute: b.Attribute, Column: b.Column + 1, Temporary: b.Temporary ? true : null, WaitsFor: WaitPlace(b.WaitsFor), Snapshot: SnapshotOf(b)))];
     }

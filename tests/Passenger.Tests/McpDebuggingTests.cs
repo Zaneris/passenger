@@ -758,8 +758,8 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             + "    Queue<int> waiting = new([id, id + 1]);\n    Stack<int> undo = new([id, id + 1]);\n    return $\"{note} costs {total}\";\n});\napp.Run();\n");
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         JsonElement set = await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 10, ["snapshot"] = true, ["capture"] = new[] { "total + 1" } });
-        Assert.True(set.EnumerateArray().Single().GetProperty("snapshot").GetString()?.StartsWith("captures the stack and locals with total + 1", StringComparison.Ordinal) == true,
-            $"breakpoint_set of a snapshot point answered {set}");
+        Assert.True(set.EnumerateArray().Single().GetProperty("snapshot").GetString()?.StartsWith("captures the stack and locals with total + 1", StringComparison.Ordinal) == true
+            && !set.EnumerateArray().Single().GetProperty("suspend").GetBoolean(), $"breakpoint_set of a snapshot point, which never stops the app, answered {set}");
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Web: Serve", ["waitSeconds"] = 600 });
         Match listening = Regex.Match(started.GetProperty("status").GetString() ?? string.Empty, @"listening at (http://127\.0\.0\.1:\d+)");
         Assert.True(started.GetProperty("state").GetString() == "running" && listening.Success, $"debug_start of a web app answered: {started.GetRawText()}");
