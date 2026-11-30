@@ -777,6 +777,31 @@
         <target state="new">Output Folder</target>
         <note>The title of the system's panel that picks the folder a new migration is written into.</note>
       </trans-unit>
+      <trans-unit id="TheContext">
+        <source>the context</source>
+        <target state="new">the context</target>
+        <note>Script Migrations…'s title where neither the context nor its project is named yet: the words in place of the context's name.</note>
+      </trans-unit>
+      <trans-unit id="UnreachedAsWritten">
+        <source>{variable} as {run} writes it, which could not be given again to reach {where} from this machine</source>
+        <target state="new">{variable} as {run} writes it, which could not be given again to reach {where} from this machine</target>
+        <note>Where a migration command reached a database a running compose project gives: a connection string ({variable}, as written) kept as the run ({run}) writes it, as it could not be pointed at where the database is published ({where}).</note>
+      </trans-unit>
+      <trans-unit id="AsPublished">
+        <source>{where}, as {run} publishes it</source>
+        <target state="new">{where}, as {run} publishes it</target>
+        <note>Where a migration command reached a database a running compose project gives: {where} the address, {run} the run's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceDatabase">
+        <source>the database {resource} of {apphost} has</source>
+        <target state="new">the database {resource} of {apphost} has</target>
+        <note>Where a migration command reached a database an AppHost gives: {resource} the resource, {apphost} the AppHost's name.</note>
+      </trans-unit>
+      <trans-unit id="ModelUncovered">
+        <source>{context}'s model has changes no migration covers: Add Migration… makes one</source>
+        <target state="new">{context}'s model has changes no migration covers: Add Migration… makes one</target>
+        <note>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

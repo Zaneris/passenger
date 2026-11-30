@@ -232,6 +232,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Un submódulo de Git: un repositorio propio, que este registra en una confirmación. Actualizar submódulos hace checkout de cada uno en esa confirmación.</target>
         <note>A submodule folder's tip in the Explorer.</note>
       </trans-unit>
+      <trans-unit id="NothingChosen">
+        <source>Nothing is chosen in the Explorer</source>
+        <target state="new">Nothing is chosen in the Explorer</target>
+        <note>Why an Explorer action is greyed: no row of the Explorer is chosen.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -754,6 +754,81 @@
         <target state="new">{why}: {said}</target>
         <note>Why a test host failed, then what its program wrote last as one line, as the Unit Tests window says an assembly whose tests were not found.</note>
       </trans-unit>
+      <trans-unit id="RanUnchosen">
+        <source>{project}'s instrumentation runs all its tests at once, so it ran {count, plural, one {# test} other {# tests}} not chosen beside those chosen</source>
+        <target state="new">{project}'s instrumentation runs all its tests at once, so it ran {count, plural, one {# test} other {# tests}} not chosen beside those chosen</target>
+        <note>The Build console during a device test run: {project} the test project, {count} how many tests not chosen ran.</note>
+      </trans-unit>
+      <trans-unit id="AssemblySays">
+        <source>{name}: {said}</source>
+        <target state="new">{name}: {said}</target>
+        <note>The Build console during a device test run: why a test assembly's run went wrong, {name} the assembly, {said} why.</note>
+      </trans-unit>
+      <trans-unit id="ResultsNotBrought">
+        <source>The tests' results file could not be brought from the device, so their failures are told without their details: {said}</source>
+        <target state="new">The tests' results file could not be brought from the device, so their failures are told without their details: {said}</target>
+        <note>The Build console during a device test run: {said} what adb said.</note>
+      </trans-unit>
+      <trans-unit id="ResultsUnread">
+        <source>The tests' results file {file} could not be read, so their failures are told without their details: {why}</source>
+        <target state="new">The tests' results file {file} could not be read, so their failures are told without their details: {why}</target>
+        <note>The Build console during a device test run: {file} the results file, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="BuildsElsewhere">
+        <source>{project} builds where its project names, not in Passenger's own folder, so it is not tested continuously</source>
+        <target state="new">{project} builds where its project names, not in Passenger's own folder, so it is not tested continuously</target>
+        <note>The Build console as continuous testing starts: a test project whose build output its project file places, which continuous testing cannot build apart; {project} its name.</note>
+      </trans-unit>
+      <trans-unit id="NotBuilt">
+        <source>{project}: {file} ({framework}) has not been built</source>
+        <target state="new">{project}: {file} ({framework}) has not been built</target>
+        <note>The Build console before a test run: a test assembly not built yet; {project} its project, {file} the assembly's file, {framework} its target framework.</note>
+      </trans-unit>
+      <trans-unit id="RunSettingsLeftOut">
+        <source>The run settings {file} were left out: {why}</source>
+        <target state="new">The run settings {file} were left out: {why}</target>
+        <note>The Build console before a test run: a .runsettings file that could not be read; {file} the file, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotInstrumented">
+        <source>{file}'s code could not be instrumented ({code})</source>
+        <target state="new">{file}'s code could not be instrumented ({code})</target>
+        <note>The Build console during a run that records which lines tests ran: an assembly ({file}) the instrumenter could not change; {code} its exit code.</note>
+      </trans-unit>
+      <trans-unit id="HookUnreached">
+        <source>The test host never reached Passenger's hook, so which lines its tests ran is not known</source>
+        <target state="new">The test host never reached Passenger's hook, so which lines its tests ran is not known</target>
+        <note>The Build console after a run that records which lines tests ran: the test host never connected to Passenger.</note>
+      </trans-unit>
+      <trans-unit id="VariableUnnamable">
+        <source>The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name</source>
+        <target state="new">The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name</target>
+        <note>The Build console before a VSTest run: an environment variable whose name XML cannot hold; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="RunnerUnbuilt">
+        <source>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</source>
+        <target state="new">GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</target>
+        <note>Why a test assembly's tests that need Godot's engine never ran: GdUnit4 could not build its test runner; {build} the build (dotnet build, or a build through Godot's editor), {assembly} the test assembly, {errors} the compiler's errors or what was said.</note>
+      </trans-unit>
+      <trans-unit id="RunnerUnbuiltOnOlderBase">
+        <source>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</source>
+        <target state="new">GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</target>
+        <note>Why a test assembly's tests that need Godot's engine never ran, where the runner's base class was built by an older Godot; {build}, {assembly} and {errors} as in RunnerUnbuilt.</note>
+      </trans-unit>
+      <trans-unit id="DotnetBuild">
+        <source>dotnet build</source>
+        <target state="new">dotnet build</target>
+        <note>The build GdUnit4 runs first, named in RunnerUnbuilt: the command, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="GodotEditorBuild">
+        <source>build through Godot's editor</source>
+        <target state="new">build through Godot's editor</target>
+        <note>The build GdUnit4 runs through Godot's headless editor, named in RunnerUnbuilt.</note>
+      </trans-unit>
+      <trans-unit id="CoverageUnread">
+        <source>The coverage report {file} could not be read: {why}</source>
+        <target state="new">The coverage report {file} could not be read: {why}</target>
+        <note>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

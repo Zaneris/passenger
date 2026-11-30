@@ -2477,6 +2477,51 @@
         <target state="new">{game} is played by Godot's editor, whose Output shows what it prints; Stop here lets it go on in Godot</target>
         <note>The Debug console of a game Godot's editor played and the debugger attached to.</note>
       </trans-unit>
+      <trans-unit id="SceneChecker">
+        <source>Passenger's reading of its scene</source>
+        <target state="new">Passenger's reading of its scene</target>
+        <note>Who checks a scene, named in what waits for its check (an agent's diagnostics, the wait for its scripts' code).</note>
+      </trans-unit>
+      <trans-unit id="SetIn">
+        <source>Set in {scene}:{line}</source>
+        <target state="new">Set in {scene}:{line}</target>
+        <note>Where a node's property is set, in a scene's Properties: {scene} the scene's file, {line} the line, as written (Set in main.tscn:6).</note>
+      </trans-unit>
+      <trans-unit id="DefaultOf">
+        <source>Default of {script}</source>
+        <target state="new">Default of {script}</target>
+        <note>Where a node's property comes from, in a scene's Properties: the default its script ({script}, as written) gives the export.</note>
+      </trans-unit>
+      <trans-unit id="DefaultOfScript">
+        <source>Default of its script</source>
+        <target state="new">Default of its script</target>
+        <note>Where a node's property comes from, in a scene's Properties: the default its script gives the export, the script unnamed.</note>
+      </trans-unit>
+      <trans-unit id="DefaultValue">
+        <source>Default</source>
+        <target state="new">Default</target>
+        <note>Where a node's property comes from, in a scene's Properties: Godot's default for its class.</note>
+      </trans-unit>
+      <trans-unit id="CannotExport">
+        <source>It cannot be exported: {why}</source>
+        <target state="new">It cannot be exported: {why}</target>
+        <note>Why a Godot project's export cannot run: no Godot runs it, or the one found cannot; {why} why.</note>
+      </trans-unit>
+      <trans-unit id="VersionUnsaid">
+        <source>The Godot at {path} did not say its version, which names its export templates</source>
+        <target state="new">The Godot at {path} did not say its version, which names its export templates</target>
+        <note>Why a Godot project's export cannot run: the Godot found ({path}, as written) did not answer with its version.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesFolderUnknown">
+        <source>No folder for Godot's export templates is known: HOME (APPDATA on Windows) is not set</source>
+        <target state="new">No folder for Godot's export templates is known: HOME (APPDATA on Windows) is not set</target>
+        <note>Why Godot's export templates cannot be found or installed: the environment names no home folder. HOME and APPDATA are variables, as written.</note>
+      </trans-unit>
+      <trans-unit id="GameInGodot">
+        <source>{project} in Godot</source>
+        <target state="new">{project} in Godot</target>
+        <note>The name of a game Godot's editor plays, as Passenger's Run and Debug windows name it: {project} the Godot project's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
