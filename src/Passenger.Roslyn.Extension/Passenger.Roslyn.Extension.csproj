@@ -32,9 +32,10 @@
     <Compile Include="../Passenger.Core/Brackets.Code.cs" Link="Brackets.Code.cs" />
     <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
     <Compile Include="../Passenger.Languages/CSharp/CodeBrackets.cs" Link="CodeBrackets.cs" />
-    <!-- Godot's Variant types by name and number, and its paths' schemes, as the rest of Passenger reads them. -->
+    <!-- Godot's Variant types by name and number, its paths' schemes and its node paths, as the rest of Passenger reads them. -->
     <Compile Include="../Passenger.Workspace/GodotTypes.cs" Link="GodotTypes.cs" />
     <Compile Include="../Passenger.Workspace/GodotSchemes.cs" Link="GodotSchemes.cs" />
+    <Compile Include="../Passenger.Core/GodotNodePaths.cs" Link="GodotNodePaths.cs" />
     <!-- The names GodotSharp's engine classes give their members, read from its IL as the rest of Passenger reads them. -->
     <Compile Include="../Passenger.Workspace/GodotSharpIl.cs" Link="GodotSharpIl.cs" />
     <!-- The names the MVVM Toolkit's generators give, as Passenger's XAML reads them. -->

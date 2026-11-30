@@ -437,28 +437,12 @@ public sealed class OpenDocument : Observable
         get => Decorations.Markers;
         set
         {
-            if (!ReferenceEquals(Decorations.Markers, value) && !SameMarkers(Decorations.Markers, value))
+            if (!Lists.Same(Decorations.Markers, value))
             {
                 Decorations.SetMarkers(value);
                 Raise();
             }
         }
-    }
-
-    private static bool SameMarkers(IReadOnlyList<Marker> carried, IReadOnlyList<Marker> reported)
-    {
-        if (carried.Count != reported.Count)
-        {
-            return false;
-        }
-        for (int i = 0; i < carried.Count; i++)
-        {
-            if (carried[i] != reported[i])
-            {
-                return false;
-            }
-        }
-        return true;
     }
 
     private int checks;

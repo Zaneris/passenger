@@ -51,7 +51,7 @@ public sealed class GodotDefinitions
     public const string TreeParameters = "parameters/";
 
     /// <summary>The start of a node path through the tree's root, whose next name is an autoload's or the running scene's.</summary>
-    public const string RootPath = "/root/";
+    public const string RootPath = GodotNodePaths.Root;
 
     /// <summary>How deep a shader's includes are followed.</summary>
     private const int Deepest = 8;
@@ -617,7 +617,7 @@ public sealed class GodotDefinitions
         {
             foreach (GodotScriptToken token in tokens)
             {
-                string? name = token.Word ? token.AfterDot ? null : token.Text : RootName(token.Text);
+                string? name = token.Word ? token.AfterDot ? null : token.Text : GodotNodePaths.AutoloadOf(token.Text);
                 if (name is not null && named.Contains(name) && !(token.Word && (!IsSingleton(name) || Shadows(res, name, token.Start))))
                 {
                     int start = token.Word ? token.Start : token.Start + RootPath.Length;
@@ -631,7 +631,7 @@ public sealed class GodotDefinitions
             {
                 foreach ((string path, int start, int end) in file.CallsIn(entry.Value, "NodePath"))
                 {
-                    if (RootName(path) is { } name && named.Contains(name) && end - start == path.Length)
+                    if (GodotNodePaths.AutoloadOf(path) is { } name && named.Contains(name) && end - start == path.Length)
                     {
                         int at = start + RootPath.Length;
                         Add(more, name, new GodotPlace(res, at, at + name.Length, false, $"{Path.GetFileName(res)}:{file.LineOf(at) + 1}"));
@@ -640,17 +640,6 @@ public sealed class GodotDefinitions
             }
         }
         return [.. names.Select(n => more.TryGetValue(n.Name, out List<GodotPlace>? places) ? n with { Places = [.. n.Places, .. places] } : n)];
-
-        static string? RootName(string path)
-        {
-            if (!path.StartsWith(RootPath, StringComparison.Ordinal))
-            {
-                return null;
-            }
-            int end = path.IndexOfAny(['/', ':'], RootPath.Length);
-            string name = end < 0 ? path[RootPath.Length..] : path[RootPath.Length..end];
-            return name.Length > 0 ? name : null;
-        }
     }
 
     /// <summary>Whether a word of a GDScript names what the script's own class has rather than what the project defines: a

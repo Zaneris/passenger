@@ -642,13 +642,10 @@ public sealed class GodotShaderCode
                 }
                 tokens.Add(new Token(TokenKind.Word, text[start..at], start, at));
             }
-            else if (char.IsAsciiDigit(c) || c == '.' && at + 1 < text.Length && char.IsAsciiDigit(text[at + 1]))
+            else if (NumberLiterals.Starts(text, at))
             {
                 int start = at;
-                while (at < text.Length && (char.IsAsciiLetterOrDigit(text[at]) || text[at] == '.' || text[at] is '+' or '-' && text[at - 1] is 'e' or 'E'))
-                {
-                    at++;
-                }
+                at = NumberLiterals.End(text, at);
                 tokens.Add(new Token(TokenKind.Number, text[start..at], start, at));
             }
             else if (c == '"')

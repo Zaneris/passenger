@@ -1,4 +1,5 @@
 using System.Text;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.App.Database;
@@ -432,12 +433,9 @@ public static class SqlFormatter
                 }
                 kindOf = Kind.Word;
             }
-            else if (char.IsAsciiDigit(c) || c == '.' && i + 1 < sql.Length && char.IsAsciiDigit(sql[i + 1]))
+            else if (NumberLiterals.Starts(sql, i))
             {
-                while (i < sql.Length && (char.IsAsciiLetterOrDigit(sql[i]) || sql[i] == '.' || sql[i] is '+' or '-' && sql[i - 1] is 'e' or 'E'))
-                {
-                    i++;
-                }
+                i = NumberLiterals.End(sql, i);
                 kindOf = Kind.Number;
             }
             else if (c is '$' or ':' or '?' or '@' && i + 1 < sql.Length && (char.IsLetterOrDigit(sql[i + 1]) || sql[i + 1] == '_'))

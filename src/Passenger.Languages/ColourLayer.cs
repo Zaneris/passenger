@@ -101,7 +101,7 @@ public sealed class ColourLayer : CarriedColours
             answeredFor = snapshot;
         }
         if (answered.TryGetValue((start, length), out (IReadOnlyList<SyntaxSpan> Parsed, int Given, IReadOnlyList<SyntaxSpan> Merged) kept)
-            && kept.Given == given && Alike(kept.Parsed, parsed))
+            && kept.Given == given && Core.Lists.Same(kept.Parsed, parsed))
         {
             return kept.Merged;
         }
@@ -121,23 +121,4 @@ public sealed class ColourLayer : CarriedColours
         }
     }
 
-    private static bool Alike(IReadOnlyList<SyntaxSpan> a, IReadOnlyList<SyntaxSpan> b)
-    {
-        if (ReferenceEquals(a, b))
-        {
-            return true;
-        }
-        if (a.Count != b.Count)
-        {
-            return false;
-        }
-        for (int i = 0; i < a.Count; i++)
-        {
-            if (a[i] != b[i])
-            {
-                return false;
-            }
-        }
-        return true;
-    }
 }

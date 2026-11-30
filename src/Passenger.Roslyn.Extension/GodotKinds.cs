@@ -24,7 +24,7 @@ public sealed class GodotKindStrings : IExtensionWorkspaceMessageHandler<GodotKi
 /// <c>/root/Name</c> names an autoload; a constant a <c>layerNumber</c> takes names a layer.</summary>
 internal static class GodotKinds
 {
-    private const string Root = "/root/";
+    private const string Root = Core.GodotNodePaths.Root;
 
     /// <summary>The prefix of the property an AnimationTree takes each of its tree's parameters by.</summary>
     internal const string Parameters = "parameters/";
@@ -209,7 +209,7 @@ internal static class GodotKinds
                     continue;
                 }
                 List<SyntaxToken> strings = [.. root.DescendantTokens().Where(t => t.IsKind(SyntaxKind.StringLiteralToken) && Exact(t)
-                    && (asked.Kind == GodotStringKind.Autoload ? AutoloadOf(t.ValueText) == asked.Name : t.ValueText == asked.Name))];
+                    && (asked.Kind == GodotStringKind.Autoload ? Core.GodotNodePaths.AutoloadOf(t.ValueText) == asked.Name : t.ValueText == asked.Name))];
                 if (strings.Count == 0 || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
                 {
                     continue;
@@ -310,18 +310,6 @@ internal static class GodotKinds
             "Stylebox" => GodotStringKind.ThemeStyle,
             _ => null,
         };
-
-    /// <summary>The autoload a node path names by <c>/root/Name</c>; null for any other path.</summary>
-    internal static string? AutoloadOf(string path)
-    {
-        if (!path.StartsWith(Root, StringComparison.Ordinal))
-        {
-            return null;
-        }
-        int end = path.IndexOfAny(['/', ':'], Root.Length);
-        string name = end < 0 ? path[Root.Length..] : path[Root.Length..end];
-        return name.Length == 0 ? null : name;
-    }
 
     /// <summary>Whether a string literal is given to GodotSharp as a node path: a NodePath parameter's, or a NodePath made of it.</summary>
     private static bool IsNodePath(SyntaxToken token, SemanticModel model, CancellationToken cancel)
