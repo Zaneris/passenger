@@ -2069,7 +2069,7 @@
       </trans-unit>
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">MCP सर्वर सक्षम करें को सेटिंग्स में बदलना व्यक्ति का काम है, किसी एजेंट का कभी नहीं</target>
+        <target state="translated" state-qualifier="leveraged-mt">“MCP सर्वर सक्षम करें” को सेटिंग्स में बदलना व्यक्ति का काम है, किसी एजेंट का कभी नहीं</target>
         <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
