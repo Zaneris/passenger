@@ -116,36 +116,15 @@ public static class ThemeListing
             // A base pinned to its version is taken again only where another is kept; the rest take Open VSX's newest.
             foreach ((ThemeSource source, bool code, string name, VsCodeBase wanted) in bases)
             {
-                string? kept = VsCodeBases.KeptVersion(source, code, name);
-                if (wanted.Version is { } pinned && kept == pinned)
-                {
-                    continue;
-                }
-                (OpenVsxEntry? newest, Words? missing) = await OpenVsx.ExtensionAsync(wanted.Id!, wanted.Version, CancellationToken.None);
-                if (newest is null || newest.Version == kept)
-                {
-                    said.AddRange(newest is null ? [ThemeWords.BaseNotRefreshed(name, missing ?? Words.Verbatim(string.Empty))] : []);
-                    continue;
-                }
-                (VsCodeTaken? taken, Words? why) = await VsCodeBases.FetchAsync(wanted with { Version = newest.Version }, CancellationToken.None);
-                said.Add(taken is null ? why : KeptThemes.KeepBase(source, code, name, taken.Files));
+                said.AddRange(await RefreshedAsync(wanted, VsCodeBases.KeptVersion(source, code, name), missing => ThemeWords.BaseNotRefreshed(name, missing),
+                    VsCodeBases.FetchAsync, taken => KeptThemes.KeepBase(source, code, name, taken.Files)));
             }
             // Each icon set's kept version is read before any is taken anew: a dark and a light theme of one extension share it.
             foreach ((ThemeSource source, string name, VsCodeBase wanted, string? kept) in iconSets.Select(i =>
                 (i.Source, i.Name, i.IconTheme, VsCodeIconSets.KeptVersion(i.IconTheme, path => KeptThemes.Beside(i.Source, false, i.Name, path)))).ToList())
             {
-                if (wanted.Version is { } pinned && kept == pinned)
-                {
-                    continue;
-                }
-                (OpenVsxEntry? newest, Words? missing) = await OpenVsx.ExtensionAsync(wanted.Id!, wanted.Version, CancellationToken.None);
-                if (newest is null || newest.Version == kept)
-                {
-                    said.AddRange(newest is null ? [ThemeWords.IconThemeNotRefreshed(name, missing ?? Words.Verbatim(string.Empty))] : []);
-                    continue;
-                }
-                (VsCodeIconTaken? taken, Words? why) = await VsCodeIconSets.FetchAsync(wanted with { Version = newest.Version }, CancellationToken.None);
-                said.Add(taken is null ? why : KeptThemes.KeepUnder(source, false, name, VsCodeIconSets.KeptUnder(wanted), taken.Files));
+                said.AddRange(await RefreshedAsync(wanted, kept, missing => ThemeWords.IconThemeNotRefreshed(name, missing),
+                    VsCodeIconSets.FetchAsync, taken => KeptThemes.KeepUnder(source, false, name, VsCodeIconSets.KeptUnder(wanted), taken.Files)));
             }
             foreach ((ListedTheme listed, string name, byte[] bytes) in held)
             {
@@ -254,6 +233,25 @@ public static class ThemeListing
             keptLook = LookKeptAgainAsync();
         }
         return keptLook;
+    }
+
+    /// <summary>A theme's part by its extension's id taken anew where Open VSX's newest is not the version kept, but never
+    /// where it is pinned to the one kept: what keeping it said (or why it could not be fetched), why Open VSX could not be
+    /// asked in <paramref name="unrefreshed"/>'s words, or nothing where nothing changed.</summary>
+    private static async Task<Words?[]> RefreshedAsync<T>(VsCodeBase wanted, string? kept, Func<Words, Words> unrefreshed,
+        Func<VsCodeBase, CancellationToken, Task<(T? Taken, Words? Why)>> fetch, Func<T, Words?> keep) where T : class
+    {
+        if (wanted.Version is { } pinned && kept == pinned)
+        {
+            return [];
+        }
+        (OpenVsxEntry? newest, Words? missing) = await OpenVsx.ExtensionAsync(wanted.Id!, wanted.Version, CancellationToken.None);
+        if (newest is null || newest.Version == kept)
+        {
+            return newest is null ? [unrefreshed(missing ?? Words.Verbatim(string.Empty))] : [];
+        }
+        (T? taken, Words? why) = await fetch(wanted with { Version = newest.Version }, CancellationToken.None);
+        return [taken is null ? why : keep(taken)];
     }
 
     private static async Task LookKeptAgainAsync()

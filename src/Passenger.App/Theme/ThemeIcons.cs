@@ -29,16 +29,7 @@ public static class ThemeIcons
             ResourceDictionary icons = [];
             foreach ((string key, string path) in theme.IconsOf(dark))
             {
-                if (!made.TryGetValue(path, out IconPicture? picture))
-                {
-                    picture = read(path) is { } bytes && ThemeImages.IconWhyNot(path, bytes) is null ? new IconPicture(path, bytes) : null;
-                    if (picture is null)
-                    {
-                        IdeErrors.Write($"Themes: {theme.Name}'s icon {path} is not kept beside it or is no SVG, so Passenger's own shows in its place");
-                    }
-                    made[path] = picture;
-                }
-                if (picture is not null)
+                if (Picture(theme.Name, path, read, made) is { } picture)
                 {
                     icons[key] = picture;
                 }
@@ -57,6 +48,22 @@ public static class ThemeIcons
             laid.ThemeDictionaries[variant] = icons;
         }
         return laid;
+    }
+
+    /// <summary>A theme's icon by the path of its SVG, read through <paramref name="read"/> once into <paramref name="made"/>
+    /// however many keys it stands for: null, logged, where it is not kept beside the theme or is no SVG.</summary>
+    internal static IconPicture? Picture(string theme, string path, Func<string, byte[]?> read, Dictionary<string, IconPicture?> made)
+    {
+        if (!made.TryGetValue(path, out IconPicture? picture))
+        {
+            picture = read(path) is { } bytes && ThemeImages.IconWhyNot(path, bytes) is null ? new IconPicture(path, bytes) : null;
+            if (picture is null)
+            {
+                IdeErrors.Write($"Themes: {theme}'s icon {path} is not kept beside it or is no SVG, so Passenger's own shows in its place");
+            }
+            made[path] = picture;
+        }
+        return picture;
     }
 }
 
@@ -89,23 +96,8 @@ public sealed class IconThemeIcons(VsCodeIconTheme theme, Func<string, byte[]?> 
         return (Picture(match.Icon), match.Named);
     }
 
-    private IconPicture? Picture(string? icon)
-    {
-        if (icon is null || !theme.Icons.TryGetValue(icon, out string? path))
-        {
-            return null;
-        }
-        if (!pictures.TryGetValue(path, out IconPicture? picture))
-        {
-            picture = svg(path) is { } bytes && ThemeImages.IconWhyNot(path, bytes) is null ? new IconPicture(path, bytes) : null;
-            if (picture is null)
-            {
-                IdeErrors.Write($"Themes: {theme.Name}'s icon {path} is not kept or is no SVG, so Passenger's own shows in its place");
-            }
-            pictures[path] = picture;
-        }
-        return picture;
-    }
+    private IconPicture? Picture(string? icon) =>
+        icon is not null && theme.Icons.TryGetValue(icon, out string? path) ? ThemeIcons.Picture(theme.Name, path, svg, pictures) : null;
 }
 
 /// <summary>An icon a theme gives as an SVG, standing where Passenger's geometry of its key stands: its geometry a unit

@@ -76,20 +76,26 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
         key.Split('.') is [{ } major, { } minor, ..] && int.TryParse(major, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int high)
             && int.TryParse(minor, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int low) ? new Version(high, low) : null;
 
-    private async Task<GodotClassReference?> LoadReferenceAsync(GodotFound found, string key)
+    private Task<GodotClassReference?> LoadReferenceAsync(GodotFound found, string key) =>
+        KeptAsync(ReferenceFolder, key, "class reference", (kept, working) => DumpReferenceAsync(found, kept, working), GodotClassReference.Read);
+
+    /// <summary>What a headless Godot of a version (its <paramref name="key"/>) wrote once into a folder of the state's cache,
+    /// <paramref name="made"/> in a working folder of its own where not kept yet, then read; null where making or reading
+    /// it fails, a reading's failure logged.</summary>
+    private static async Task<T?> KeptAsync<T>(string folder, string key, string what, Func<string, string, Task<bool>> made, Func<byte[], T> read) where T : class
     {
-        string kept = Path.Combine(ReferenceFolder, $"{key}.json");
-        if (!File.Exists(kept) && !await InOwnFolderAsync(ReferenceFolder, working => DumpReferenceAsync(found, kept, working)))
+        string kept = Path.Combine(folder, $"{key}.json");
+        if (!File.Exists(kept) && !await InOwnFolderAsync(folder, working => made(kept, working)))
         {
             return null;
         }
         try
         {
-            return GodotClassReference.Read(await File.ReadAllBytesAsync(kept));
+            return read(await File.ReadAllBytesAsync(kept));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            IdeErrors.Write($"Godot's class reference kept at {kept} could not be read: {e.Message}");
+            IdeErrors.Write($"Godot's {what} kept at {kept} could not be read: {e.Message}");
             return null;
         }
     }
@@ -199,23 +205,8 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
             ? await ClassesRead.GetOrAdd(key, k => new Lazy<Task<GodotClassDefaults?>>(() => BackgroundWork.Run(() => LoadClassesAsync(found, k)))).Value
             : null;
 
-    private async Task<GodotClassDefaults?> LoadClassesAsync(GodotFound found, string key)
-    {
-        string kept = Path.Combine(ClassesFolder, $"{key}.json");
-        if (!File.Exists(kept) && !await InOwnFolderAsync(ClassesFolder, working => ReadClassesAsync(found, kept, working)))
-        {
-            return null;
-        }
-        try
-        {
-            return GodotClassDefaults.Read(await File.ReadAllBytesAsync(kept));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        {
-            IdeErrors.Write($"Godot's classes kept at {kept} could not be read: {e.Message}");
-            return null;
-        }
-    }
+    private Task<GodotClassDefaults?> LoadClassesAsync(GodotFound found, string key) =>
+        KeptAsync(ClassesFolder, key, "classes", (kept, working) => ReadClassesAsync(found, kept, working), bytes => GodotClassDefaults.Read(bytes));
 
     /// <summary>Godot's reading of its classes, its script run on an empty project in <paramref name="working"/>, kept.</summary>
     private async Task<bool> ReadClassesAsync(GodotFound found, string kept, string working)
@@ -272,21 +263,11 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
     private async Task<GodotShaderTable> LoadShaderTableAsync(GodotFound found, string key)
     {
         GodotShaderTable carried = GodotShaderTable.Carried;
-        string kept = Path.Combine(ShaderFolder, $"{key}.json");
-        if (!File.Exists(kept) && !await InOwnFolderAsync(ShaderFolder, working => ProbeShadersAsync(found, carried, kept, working)))
+        return await KeptAsync(ShaderFolder, key, "probe of its shading language", (kept, working) => ProbeShadersAsync(found, carried, kept, working), bytes =>
         {
-            return carried;
-        }
-        try
-        {
-            using System.Text.Json.JsonDocument read = System.Text.Json.JsonDocument.Parse(await File.ReadAllBytesAsync(kept));
+            using System.Text.Json.JsonDocument read = System.Text.Json.JsonDocument.Parse(bytes);
             return carried.Without(new HashSet<string>(read.RootElement.EnumerateArray().Select(e => e.GetString()).OfType<string>(), StringComparer.Ordinal));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
-        {
-            IdeErrors.Write($"Godot's probe of its shading language kept at {kept} could not be read: {e.Message}");
-            return carried;
-        }
+        }) ?? carried;
     }
 
     /// <summary>Godot's probe of the carried table, its script run on an empty project in <paramref name="working"/>, what it
@@ -316,23 +297,8 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
         return true;
     }
 
-    private async Task<GodotEngineApi?> LoadAsync(GodotFound found, string key)
-    {
-        string kept = Path.Combine(Folder, $"{key}.json");
-        if (!File.Exists(kept) && !await InOwnFolderAsync(Folder, working => DumpAsync(found, kept, working)))
-        {
-            return null;
-        }
-        try
-        {
-            return GodotEngineApi.Read(await File.ReadAllBytesAsync(kept));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        {
-            IdeErrors.Write($"Godot's API kept at {kept} could not be read: {e.Message}");
-            return null;
-        }
-    }
+    private Task<GodotEngineApi?> LoadAsync(GodotFound found, string key) =>
+        KeptAsync(Folder, key, "API", (kept, working) => DumpAsync(found, kept, working), bytes => GodotEngineApi.Read(bytes));
 
     /// <summary>Godot's dump written into <paramref name="working"/>, then moved into the cache.</summary>
     private async Task<bool> DumpAsync(GodotFound found, string kept, string working)

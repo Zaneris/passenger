@@ -11,13 +11,19 @@ public static class VsCodeBases
 {
     /// <summary>A base fetched from Open VSX: its extension at the version pinned (else its newest), its <c>.vsix</c> and the
     /// theme in it; why not, saying which.</summary>
-    public static async Task<(VsCodeTaken? Taken, Words? Why)> FetchAsync(VsCodeBase wanted, CancellationToken cancel)
+    public static Task<(VsCodeTaken? Taken, Words? Why)> FetchAsync(VsCodeBase wanted, CancellationToken cancel) =>
+        FromOpenVsxAsync(wanted, VsCodeThemes.FromVsix, ThemeWords.ExtensionThemeRefused, cancel);
+
+    /// <summary>What a theme by its extension's id is taken from (<paramref name="take"/>), fetched from Open VSX: the
+    /// extension at the version pinned (else its newest), its <c>.vsix</c> and the theme in it by its label; why not, saying
+    /// which, a refusal in <paramref name="refused"/>'s words.</summary>
+    internal static async Task<(T? Taken, Words? Why)> FromOpenVsxAsync<T>(VsCodeBase wanted, Func<byte[], string, (T? Taken, Words? Why)> take,
+        Func<Words, Words, Words, Words, Words> refused, CancellationToken cancel) where T : class
     {
         if (wanted is not { Id: { } id, Theme: { } label })
         {
             return (null, ThemeWords.BesideNotFetched(wanted.File ?? string.Empty));
         }
-        wanted = wanted with { Id = id, Theme = label };
         (OpenVsxEntry? entry, Words? missing) = await OpenVsx.ExtensionAsync(id, wanted.Version, cancel);
         if (entry is null)
         {
@@ -28,8 +34,8 @@ public static class VsCodeBases
         {
             return (null, ThemeWords.NotFromOpenVsx(id, why ?? Words.Verbatim(string.Empty)));
         }
-        (VsCodeTaken? taken, Words? refused) = VsCodeThemes.FromVsix(vsix, label);
-        return taken is null ? (null, ThemeWords.ExtensionThemeRefused(id, entry.Version, label, refused ?? Words.Verbatim(string.Empty))) : (taken, null);
+        (T? taken, Words? refusal) = take(vsix, label);
+        return taken is null ? (null, refused(id, entry.Version, label, refusal ?? Words.Verbatim(string.Empty))) : (taken, null);
     }
 
     /// <summary>The files of a theme's base named as a file beside it, the files it includes too, each read by its path

@@ -26,25 +26,8 @@ public static class VsCodeIconSets
 
     /// <summary>An icon theme fetched from Open VSX: its extension at the version pinned (else its newest), its <c>.vsix</c>
     /// and the theme in it with its SVGs; why not, saying which.</summary>
-    public static async Task<(VsCodeIconTaken? Taken, Words? Why)> FetchAsync(VsCodeBase wanted, CancellationToken cancel)
-    {
-        if (wanted is not { Id: { } id, Theme: { } label })
-        {
-            return (null, ThemeWords.BesideNotFetched(wanted.File ?? string.Empty));
-        }
-        (OpenVsxEntry? entry, Words? missing) = await OpenVsx.ExtensionAsync(id, wanted.Version, cancel);
-        if (entry is null)
-        {
-            return (null, ThemeWords.NotFromOpenVsx(id, missing ?? Words.Verbatim(string.Empty)));
-        }
-        (byte[]? vsix, Words? why) = await OpenVsx.VsixAsync(entry, cancel);
-        if (vsix is null)
-        {
-            return (null, ThemeWords.NotFromOpenVsx(id, why ?? Words.Verbatim(string.Empty)));
-        }
-        (VsCodeIconTaken? taken, Words? refused) = VsCodeIconThemes.FromVsix(vsix, label);
-        return taken is null ? (null, ThemeWords.ExtensionIconThemeRefused(id, entry.Version, label, refused ?? Words.Verbatim(string.Empty))) : (taken, null);
-    }
+    public static Task<(VsCodeIconTaken? Taken, Words? Why)> FetchAsync(VsCodeBase wanted, CancellationToken cancel) =>
+        VsCodeBases.FromOpenVsxAsync(wanted, VsCodeIconThemes.FromVsix, ThemeWords.ExtensionIconThemeRefused, cancel);
 
     /// <summary>The files of each icon theme a theme names as a file beside it, its JSON and every SVG it draws, each read by
     /// its path there through <paramref name="read"/> and named by where it is kept beside the theme's file (an SVG that
