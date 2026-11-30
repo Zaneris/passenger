@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../TableWords.resx">
+    <body>
+      <trans-unit id="Copy">
+        <source>Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉपी करें</target>
+        <note>A table's menu item copying the chosen cells as Copy does.</note>
+      </trans-unit>
+      <trans-unit id="CopyAs">
+        <source>Copy As</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस रूप में कॉपी करें</target>
+        <note>A table's submenu of the formats the chosen cells can be copied in.</note>
+      </trans-unit>
+      <trans-unit id="SelectAll">
+        <source>Select All</source>
+        <target state="translated" state-qualifier="leveraged-mt">सभी चुनें</target>
+        <note>A table's menu item choosing every cell.</note>
+      </trans-unit>
+      <trans-unit id="TabSeparated">
+        <source>Tab-Separated</source>
+        <target state="translated" state-qualifier="leveraged-mt">टैब-सेपरेटेड</target>
+        <note>Copy As's format writing the cells apart by tabs, as Copy does.</note>
+      </trans-unit>
+      <trans-unit id="SqlInserts">
+        <source>SQL Inserts</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL INSERT</target>
+        <note>Copy As's format writing the cells' rows as SQL inserts into their table.</note>
+      </trans-unit>
+      <trans-unit id="SortAscending">
+        <source>Sort Ascending</source>
+        <target state="translated" state-qualifier="leveraged-mt">आरोही क्रम में सॉर्ट करें</target>
+        <note>A table's menu choice sorting its rows by a column, smallest first.</note>
+      </trans-unit>
+      <trans-unit id="SortDescending">
+        <source>Sort Descending</source>
+        <target state="translated" state-qualifier="leveraged-mt">अवरोही क्रम में सॉर्ट करें</target>
+        <note>A table's menu choice sorting its rows by a column, largest first.</note>
+      </trans-unit>
+      <trans-unit id="FileOrder">
+        <source>File Order</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल का क्रम</target>
+        <note>A table's menu choice showing its rows in the file's own order.</note>
+      </trans-unit>
+      <trans-unit id="DeleteKeys">
+        <source>{count, plural, one {Delete Key} other {Delete Keys}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {कुंजी हटाएँ} other {कुंजियाँ हटाएँ}}</target>
+        <note>A resource table's menu item taking the chosen rows' keys out of the file; {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="KeyThere">
+        <source>''{key}'' is a key of {file} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}” पहले से {file} की कुंजी है</target>
+        <note>A key typed into a resource table that the file holds already.</note>
+      </trans-unit>
+      <trans-unit id="NoRoot">
+        <source>{file} has no &lt;root&gt; to hold ''{key}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में “{key}” रखने के लिए कोई &lt;root&gt; नहीं है</target>
+        <note>A key typed into a resource table whose file has no root element to hold it.</note>
+      </trans-unit>
+      <trans-unit id="KeyGone">
+        <source>''{key}'' is no longer in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}” अब {file} में नहीं है</target>
+        <note>A resource table's row whose key was taken out of the file meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="KeyNeedsName">
+        <source>A key of {file} needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} की कुंजी को नाम चाहिए</target>
+        <note>A resource table's key written over with nothing.</note>
+      </trans-unit>
+      <trans-unit id="ChangedMeanwhile">
+        <source>{file} changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस बीच {file} बदल गई</target>
+        <note>A resource table's rows not taken out because the file changed meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{file} could not be read as a table: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} को टेबल के रूप में पढ़ा नहीं जा सका: {why}</target>
+        <note>In a table's place, why its file could not be read as one.</note>
+      </trans-unit>
+      <trans-unit id="FirstRowHeader">
+        <source>First row is header</source>
+        <target state="translated" state-qualifier="leveraged-mt">पहली पंक्ति हेडर है</target>
+        <note>A CSV table's check box reading its first row as its columns' names.</note>
+      </trans-unit>
+      <trans-unit id="Reading">
+        <source>Reading…</source>
+        <target state="translated" state-qualifier="leveraged-mt">पढ़ा जा रहा है…</target>
+        <note>A table's place while its file is read.</note>
+      </trans-unit>
+      <trans-unit id="Size">
+        <source>{rows, plural, one {# row} other {# rows}} × {columns, plural, one {# column} other {# columns}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {# पंक्ति} other {# पंक्तियाँ}} × {columns, plural, one {# कॉलम} other {# कॉलम}}</target>
+        <note>Beside a table's bar: how many rows and columns it has.</note>
+      </trans-unit>
+      <trans-unit id="AsTable">
+        <source>Table</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेबल</target>
+        <note>The bar's segment showing a CSV's or a resource's file as a table.</note>
+      </trans-unit>
+      <trans-unit id="AsText">
+        <source>Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेक्स्ट</target>
+        <note>The bar's segment showing a CSV's or a resource's file as its text.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

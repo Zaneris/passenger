@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../LspWords.resx">
+    <body>
+      <trans-unit id="NotStarted">
+        <source>the C# language server has not started</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर शुरू नहीं हुआ है</target>
+        <note>Why Passenger's extension inside the C# language server is not in use, as a clause; the server has not started yet.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionNotActivated">
+        <source>the C# language server did not activate Passenger's extension: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर ने Passenger का एक्सटेंशन सक्रिय नहीं किया: {why}</target>
+        <note>Why Passenger's extension inside the C# language server is not in use, as a clause; {why} the server's failure.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionMissing">
+        <source>Passenger's extension to the C# language server is missing from the app's folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर का Passenger एक्सटेंशन ऐप के फ़ोल्डर में नहीं है</target>
+        <note>Why Passenger's extension inside the C# language server is not in use, as a clause; its assembly is missing.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionUnloaded">
+        <source>the C# language server could not load Passenger's extension: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर Passenger का एक्सटेंशन लोड नहीं कर सका: {why}</target>
+        <note>Why Passenger's extension inside the C# language server is not in use, as a clause; {why} what the server threw.</note>
+      </trans-unit>
+      <trans-unit id="HandlersMissing">
+        <source>the C# language server did not take Passenger's {handlers}</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर ने Passenger के {handlers} नहीं लिए</target>
+        <note>Why Passenger's extension inside the C# language server is not in use, as a clause; {handlers} the extension's handlers it did not take, by name, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="NothingListens">
+        <source>nothing listens on port {port}</source>
+        <target state="translated" state-qualifier="leveraged-mt">पोर्ट {port} पर कोई नहीं सुन रहा</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it started but listens on no port; {port} the port's number.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeListening">
+        <source>it ended ({ended}) before it listened on port {port}</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह पोर्ट {port} पर सुनने से पहले बंद हो गया ({ended})</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it ended as it started; {ended} how ("exit code 1"), {port} the port's number.</note>
+      </trans-unit>
+      <trans-unit id="PortTaken">
+        <source>port {port} was taken by {holder} before it listened there</source>
+        <target state="translated" state-qualifier="leveraged-mt">पोर्ट {port} पर इसके सुनने से पहले {holder} ने उसे ले लिया</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); another program took its port; {port} the port's number, {holder} that program.</note>
+      </trans-unit>
+      <trans-unit id="DidNotListen">
+        <source>it did not listen on port {port} in {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह {limit} में पोर्ट {port} पर नहीं सुना</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it did not start in time; {port} the port's number, {limit} how long it was given ("30 s").</note>
+      </trans-unit>
+      <trans-unit id="ServerCancelled">
+        <source>the language server cancelled it</source>
+        <target state="translated" state-qualifier="leveraged-mt">लैंग्वेज सर्वर ने इसे रद्द कर दिया</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server cancelled the request itself, as the code changed.</note>
+      </trans-unit>
+      <trans-unit id="StoppedResponding">
+        <source>the language server stopped responding, so it was ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">लैंग्वेज सर्वर ने उत्तर देना बंद कर दिया, इसलिए उसे बंद किया गया</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server hung and Passenger ended it.</note>
+      </trans-unit>
+      <trans-unit id="StoppedBeforeAnswering">
+        <source>the language server stopped before it answered</source>
+        <target state="translated" state-qualifier="leveraged-mt">लैंग्वेज सर्वर उत्तर देने से पहले रुक गया</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server ended while the request waited.</note>
+      </trans-unit>
+      <trans-unit id="ServerRefused">
+        <source>the language server refused it: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">लैंग्वेज सर्वर ने इसे अस्वीकार किया: {why}</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); {why} the server's words.</note>
+      </trans-unit>
+      <trans-unit id="InNoProject">
+        <source>the file is in no project the C# language server has loaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल ऐसे किसी प्रोजेक्ट में नहीं है जिसे C# लैंग्वेज सर्वर ने लोड किया हो</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the file belongs to no loaded project.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionFailed">
+        <source>Passenger's extension to the C# language server failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर का Passenger एक्सटेंशन विफल हुआ: {why}</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); {why} what the extension threw.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionNoAnswer">
+        <source>the C# language server gave no answer from Passenger's extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर ने Passenger के एक्सटेंशन से कोई उत्तर नहीं दिया</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the extension's handler gave nothing.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionAnsweredNothing">
+        <source>Passenger's extension answered with nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के एक्सटेंशन ने खाली उत्तर दिया</target>
+        <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the extension's answer was empty.</note>
+      </trans-unit>
+      <trans-unit id="RestartsOften">
+        <source>{times, plural, one {# time} other {# times}} in {while}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{while} में {times, plural, one {# बार} other {# बार}}</target>
+        <note>How often a language server left stopped stopped (4 times in 5 minutes); {while} is a while.</note>
+      </trans-unit>
+      <trans-unit id="StartedAgain">
+        <source>{what}; starting it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}; फिर से शुरू किया जा रहा है</target>
+        <note>The status bar where a language server was lost and is started again; {what} is what happened (The C# language server ended).</note>
+      </trans-unit>
+      <trans-unit id="LeftStopped">
+        <source>{what} {often}, so it was left stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} {often}, इसलिए इसे रुका छोड़ दिया गया</target>
+        <note>Why a language server was left stopped; {what} is what happened (The C# language server ended), {often} how often (4 times in 5 minutes).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

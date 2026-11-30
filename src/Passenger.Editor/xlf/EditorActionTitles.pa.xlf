@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../EditorActionTitles.resx">
+    <body>
+      <trans-unit id="Left">
+        <source>Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੱਬੇ</target>
+        <note>The title of the editor action Left, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Right">
+        <source>Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੱਜੇ</target>
+        <note>The title of the editor action Right, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Up">
+        <source>Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉੱਪਰ</target>
+        <note>The title of the editor action Up, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Down">
+        <source>Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੇਠਾਂ</target>
+        <note>The title of the editor action Down, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="WordLeft">
+        <source>Word Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਬਦ ਖੱਬੇ</target>
+        <note>The title of the editor action WordLeft, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="WordRight">
+        <source>Word Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਬਦ ਸੱਜੇ</target>
+        <note>The title of the editor action WordRight, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="LineStart">
+        <source>Line Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਦੀ ਸ਼ੁਰੂਆਤ</target>
+        <note>The title of the editor action LineStart, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="LineEnd">
+        <source>Line End</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਦਾ ਅੰਤ</target>
+        <note>The title of the editor action LineEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="TextStart">
+        <source>Text Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਕਸਟ ਦੀ ਸ਼ੁਰੂਆਤ</target>
+        <note>The title of the editor action TextStart, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="TextEnd">
+        <source>Text End</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਕਸਟ ਦਾ ਅੰਤ</target>
+        <note>The title of the editor action TextEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="PageUp">
+        <source>Page Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Page Up</target>
+        <note>The title of the editor action PageUp, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="PageDown">
+        <source>Page Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Page Down</target>
+        <note>The title of the editor action PageDown, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ScrollUp">
+        <source>Scroll Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉੱਪਰ ਸਕ੍ਰੋਲ ਕਰੋ</target>
+        <note>The title of the editor action ScrollUp, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ScrollDown">
+        <source>Scroll Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੇਠਾਂ ਸਕ੍ਰੋਲ ਕਰੋ</target>
+        <note>The title of the editor action ScrollDown, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Backspace">
+        <source>Backspace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Backspace</target>
+        <note>The title of the editor action Backspace, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Delete">
+        <source>Delete</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਿਟਾਓ</target>
+        <note>The title of the editor action Delete, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteWordLeft">
+        <source>Delete Word Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੱਬਾ ਸ਼ਬਦ ਮਿਟਾਓ</target>
+        <note>The title of the editor action DeleteWordLeft, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteWordRight">
+        <source>Delete Word Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੱਜਾ ਸ਼ਬਦ ਮਿਟਾਓ</target>
+        <note>The title of the editor action DeleteWordRight, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="NewLine">
+        <source>New Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਂ ਲਾਈਨ</target>
+        <note>The title of the editor action NewLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="StartNewLine">
+        <source>Start New Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਂ ਲਾਈਨ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <note>The title of the editor action StartNewLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="StartNewLineBefore">
+        <source>Start New Line Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉੱਪਰ ਨਵੀਂ ਲਾਈਨ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <note>The title of the editor action StartNewLineBefore, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Indent">
+        <source>Indent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਡੈਂਟ ਕਰੋ</target>
+        <note>The title of the editor action Indent, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Outdent">
+        <source>Outdent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਊਟਡੈਂਟ ਕਰੋ</target>
+        <note>The title of the editor action Outdent, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Duplicate">
+        <source>Duplicate</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੁਪਲੀਕੇਟ ਕਰੋ</target>
+        <note>The title of the editor action Duplicate, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteLine">
+        <source>Delete Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਮਿਟਾਓ</target>
+        <note>The title of the editor action DeleteLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="MoveLineUp">
+        <source>Move Line Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਉੱਪਰ ਭੇਜੋ</target>
+        <note>The title of the editor action MoveLineUp, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="MoveLineDown">
+        <source>Move Line Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਹੇਠਾਂ ਭੇਜੋ</target>
+        <note>The title of the editor action MoveLineDown, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleLineComment">
+        <source>Comment with Line Comment</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਟਿੱਪਣੀ ਨਾਲ ਟਿੱਪਣੀ ਕਰੋ</target>
+        <note>The title of the editor action ToggleLineComment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleBlockComment">
+        <source>Comment with Block Comment</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਲਾਕ ਟਿੱਪਣੀ ਨਾਲ ਟਿੱਪਣੀ ਕਰੋ</target>
+        <note>The title of the editor action ToggleBlockComment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Comment">
+        <source>Comment</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟਿੱਪਣੀ ਕਰੋ</target>
+        <note>The title of the editor action Comment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Uncomment">
+        <source>Uncomment</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟਿੱਪਣੀ ਹਟਾਓ</target>
+        <note>The title of the editor action Uncomment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="JoinLines">
+        <source>Join Lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨਾਂ ਜੋੜੋ</target>
+        <note>The title of the editor action JoinLines, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleCase">
+        <source>Toggle Case</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੇਸ ਟੌਗਲ ਕਰੋ</target>
+        <note>The title of the editor action ToggleCase, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CutToLineEnd">
+        <source>Cut to Line End</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਦੇ ਅੰਤ ਤੱਕ ਕੱਟੋ</target>
+        <note>The title of the editor action CutToLineEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SplitLine">
+        <source>Split Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਵੰਡੋ</target>
+        <note>The title of the editor action SplitLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteToLineStart">
+        <source>Delete to Line Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਦੀ ਸ਼ੁਰੂਆਤ ਤੱਕ ਮਿਟਾਓ</target>
+        <note>The title of the editor action DeleteToLineStart, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteToLineEnd">
+        <source>Delete to Line End</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ ਦੇ ਅੰਤ ਤੱਕ ਮਿਟਾਓ</target>
+        <note>The title of the editor action DeleteToLineEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Transpose">
+        <source>Transpose</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਦਲਾ-ਬਦਲੀ ਕਰੋ</target>
+        <note>The title of the editor action Transpose, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleOverwrite">
+        <source>Toggle Insert/Overwrite</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨਸਰਟ/ਓਵਰਰਾਈਟ ਟੌਗਲ ਕਰੋ</target>
+        <note>The title of the editor action ToggleOverwrite, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleColumnMode">
+        <source>Column Selection Mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਮ ਚੋਣ ਮੋਡ</target>
+        <note>The title of the editor action ToggleColumnMode, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Undo">
+        <source>Undo</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਣਕੀਤਾ ਕਰੋ</target>
+        <note>The title of the editor action Undo, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Redo">
+        <source>Redo</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਦੁਬਾਰਾ ਕਰੋ</target>
+        <note>The title of the editor action Redo, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Cut">
+        <source>Cut</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੱਟੋ</target>
+        <note>The title of the editor action Cut, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Copy">
+        <source>Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਪੀ ਕਰੋ</target>
+        <note>The title of the editor action Copy, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Paste">
+        <source>Paste</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਿਪਕਾਓ</target>
+        <note>The title of the editor action Paste, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="PasteAsPlainText">
+        <source>Paste as Plain Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਦੇ ਟੈਕਸਟ ਵਜੋਂ ਚਿਪਕਾਓ</target>
+        <note>The title of the editor action PasteAsPlainText, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ExpandWord">
+        <source>Cyclic Expand Word</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਬਦ ਨੂੰ ਚੱਕਰੀ ਢੰਗ ਨਾਲ ਪੂਰਾ ਕਰੋ</target>
+        <note>The title of the editor action ExpandWord, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ExpandWordBackward">
+        <source>Cyclic Expand Word (Backward)</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਬਦ ਨੂੰ ਚੱਕਰੀ ਢੰਗ ਨਾਲ ਪੂਰਾ ਕਰੋ (ਪਿੱਛੇ ਵੱਲ)</target>
+        <note>The title of the editor action ExpandWordBackward, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SelectAll">
+        <source>Select All</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰਾ ਚੁਣੋ</target>
+        <note>The title of the editor action SelectAll, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SelectNextOccurrence">
+        <source>Select Next Occurrence</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਗਲਾ ਮੇਲ ਚੁਣੋ</target>
+        <note>The title of the editor action SelectNextOccurrence, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnselectOccurrence">
+        <source>Unselect Occurrence</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੇਲ ਦੀ ਚੋਣ ਹਟਾਓ</target>
+        <note>The title of the editor action UnselectOccurrence, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SelectAllOccurrences">
+        <source>Select All Occurrences</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਮੇਲ ਚੁਣੋ</target>
+        <note>The title of the editor action SelectAllOccurrences, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CaretPerLine">
+        <source>Caret Per Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਲਾਈਨ 'ਤੇ ਕਰਸਰ</target>
+        <note>The title of the editor action CaretPerLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CloneCaretAbove">
+        <source>Clone Caret Above</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉੱਪਰ ਕਰਸਰ ਕਲੋਨ ਕਰੋ</target>
+        <note>The title of the editor action CloneCaretAbove, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CloneCaretBelow">
+        <source>Clone Caret Below</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੇਠਾਂ ਕਰਸਰ ਕਲੋਨ ਕਰੋ</target>
+        <note>The title of the editor action CloneCaretBelow, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Escape">
+        <source>Escape</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escape</target>
+        <note>The title of the editor action Escape, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleFold">
+        <source>Toggle Folding</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਿੰਗ ਟੌਗਲ ਕਰੋ</target>
+        <note>The title of the editor action ToggleFold, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Fold">
+        <source>Collapse</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਮੇਟੋ</target>
+        <note>The title of the editor action Fold, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Unfold">
+        <source>Expand</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੈਲਾਓ</target>
+        <note>The title of the editor action Unfold, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldAll">
+        <source>Collapse All</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਸਮੇਟੋ</target>
+        <note>The title of the editor action FoldAll, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAll">
+        <source>Expand All</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldAll, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldToDefinitions">
+        <source>Collapse to Definitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਰਿਭਾਸ਼ਾਵਾਂ ਤੱਕ ਸਮੇਟੋ</target>
+        <note>The title of the editor action FoldToDefinitions, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldDocComments">
+        <source>Expand Doc Comments</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੌਕ ਟਿੱਪਣੀਆਂ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldDocComments, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldDocComments">
+        <source>Collapse Doc Comments</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੌਕ ਟਿੱਪਣੀਆਂ ਸਮੇਟੋ</target>
+        <note>The title of the editor action FoldDocComments, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldRecursively">
+        <source>Expand Recursively</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਰਸਿਵ ਢੰਗ ਨਾਲ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldRecursively, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldRecursively">
+        <source>Collapse Recursively</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਰਸਿਵ ਢੰਗ ਨਾਲ ਸਮੇਟੋ</target>
+        <note>The title of the editor action FoldRecursively, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel1">
+        <source>Expand to Level 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੱਧਰ 1 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldToLevel1, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel2">
+        <source>Expand to Level 2</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੱਧਰ 2 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldToLevel2, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel3">
+        <source>Expand to Level 3</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੱਧਰ 3 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldToLevel3, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel4">
+        <source>Expand to Level 4</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੱਧਰ 4 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldToLevel4, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel5">
+        <source>Expand to Level 5</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੱਧਰ 5 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldToLevel5, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel1">
+        <source>Expand All to Level 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਪੱਧਰ 1 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldAllToLevel1, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel2">
+        <source>Expand All to Level 2</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਪੱਧਰ 2 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldAllToLevel2, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel3">
+        <source>Expand All to Level 3</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਪੱਧਰ 3 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldAllToLevel3, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel4">
+        <source>Expand All to Level 4</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਪੱਧਰ 4 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldAllToLevel4, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel5">
+        <source>Expand All to Level 5</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ ਪੱਧਰ 5 ਤੱਕ ਫੈਲਾਓ</target>
+        <note>The title of the editor action UnfoldAllToLevel5, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="MatchBrace">
+        <source>Move Caret to Matching Brace</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਰਸਰ ਨੂੰ ਮੇਲ ਖਾਂਦੀ ਬ੍ਰੈਕੇਟ 'ਤੇ ਲੈ ਜਾਓ</target>
+        <note>The title of the editor action MatchBrace, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="AddOrRemoveCaret">
+        <source>Add or Remove Caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਰਸਰ ਜੋੜੋ ਜਾਂ ਹਟਾਓ</target>
+        <note>The title of the mouse's editor action AddOrRemoveCaret, named where a gesture's keys conflict.</note>
+      </trans-unit>
+      <trans-unit id="ColumnSelectionFromCaret">
+        <source>Column Selection from Caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਰਸਰ ਤੋਂ ਕਾਲਮ ਚੋਣ</target>
+        <note>The title of the mouse's editor action ColumnSelectionFromCaret, named where a gesture's keys conflict.</note>
+      </trans-unit>
+      <trans-unit id="ColumnSelectionDrag">
+        <source>Column Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਮ ਚੋਣ</target>
+        <note>The title of the mouse's editor action ColumnSelectionDrag, named where a gesture's keys conflict.</note>
+      </trans-unit>
+      <trans-unit id="AddColumnSelectionDrag">
+        <source>Add Column Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਮ ਚੋਣ ਜੋੜੋ</target>
+        <note>The title of the mouse's editor action AddColumnSelectionDrag, named where a gesture's keys conflict.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,812 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../ExtensionWords.resx">
+    <body>
+      <trans-unit id="Quoted">
+        <source>''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”</target>
+        <note>A name in quotes, as the words around it quote one; {name} a type's or member's name.</note>
+      </trans-unit>
+      <trans-unit id="InNamespaceAlready">
+        <source>''{type}'' is already in namespace ''{space}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” पहले से नेमस्पेस “{space}” में है</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Namespace given the namespace the type is in; {type} the type's name, {space} the namespace.</note>
+      </trans-unit>
+      <trans-unit id="SpecifyNamespace">
+        <source>Specify namespace</source>
+        <target state="translated" state-qualifier="leveraged-mt">नेमस्पेस बताएँ</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Namespace given no namespace.</note>
+      </trans-unit>
+      <trans-unit id="NotANamespaceName">
+        <source>''{written}'' is not a valid namespace name</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{written}” मान्य नेमस्पेस नाम नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Namespace given a namespace that is no name; {written} as written.</note>
+      </trans-unit>
+      <trans-unit id="FileNameEmpty">
+        <source>file name is empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल का नाम खाली है</target>
+        <note>Why a C# refactoring refuses what it is asked: a new file given no name.</note>
+      </trans-unit>
+      <trans-unit id="NotASourceFileName">
+        <source>The new file name extension is not valid for source code files</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया फ़ाइल नाम एक्सटेंशन सोर्स कोड फ़ाइलों के लिए मान्य नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked: a new C# file's name not ending in .cs.</note>
+      </trans-unit>
+      <trans-unit id="NotAFileName">
+        <source>''{fileName}'' is not a file name</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{fileName}” फ़ाइल नाम नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked: a new file's name that is a path or holds characters no file name may; {fileName} as written.</note>
+      </trans-unit>
+      <trans-unit id="InterfaceUnnamed">
+        <source>The interface needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंटरफ़ेस को नाम चाहिए</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given no name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnInterfaceName">
+        <source>''{name}'' is not a valid interface name</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” मान्य इंटरफ़ेस नाम नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given a name C# takes for none; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="ChooseInterfaceMembers">
+        <source>Choose the members the interface is to have</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंटरफ़ेस में आने वाले मेंबर चुनें</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given no member.</note>
+      </trans-unit>
+      <trans-unit id="ChooseMembersToPullUp">
+        <source>Select the members to pull up</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऊपर ले जाने के लिए मेंबर चुनें</target>
+        <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no member.</note>
+      </trans-unit>
+      <trans-unit id="ChooseMembersToPushDown">
+        <source>Select the members to push down</source>
+        <target state="translated" state-qualifier="leveraged-mt">नीचे ले जाने के लिए मेंबर चुनें</target>
+        <note>Why a C# refactoring refuses what it is asked: Push Members Down given no member.</note>
+      </trans-unit>
+      <trans-unit id="ChooseDerivedClasses">
+        <source>Choose the classes derived from ''{type}'' to push members down to</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” से डिराइव होने वाली वे क्लास चुनें जिनमें मेंबर नीचे ले जाने हैं</target>
+        <note>Why a C# refactoring refuses what it is asked: Push Members Down given no class to push to; {type} the class the members leave.</note>
+      </trans-unit>
+      <trans-unit id="MethodUnnamed">
+        <source>Method name can not be empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">मेथड का नाम खाली नहीं हो सकता</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given no method name.</note>
+      </trans-unit>
+      <trans-unit id="NotAMethodName">
+        <source>''{name}'' is not a valid method name</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” मान्य मेथड नाम नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a method name C# takes for none; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="ReturnTypeTooDeep">
+        <source>The return type is nested too deeply to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिटर्न टाइप पढ़ने के लिए बहुत गहराई तक नेस्टेड है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a return type nested too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="ReturnTypeInvalid">
+        <source>The return type is invalid</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिटर्न टाइप अमान्य है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a return type that is no type.</note>
+      </trans-unit>
+      <trans-unit id="ParameterListedTwice">
+        <source>A parameter is listed twice</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक पैरामीटर दो बार सूचीबद्ध है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given one parameter twice.</note>
+      </trans-unit>
+      <trans-unit id="ParamsNotLast">
+        <source>''{name}'' parameter must appear after all other parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” पैरामीटर बाकी सभी पैरामीटर के बाद आना चाहिए</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a params parameter before others; {name} its name.</note>
+      </trans-unit>
+      <trans-unit id="OptionalBeforeRegular">
+        <source>Optional parameters must appear after all regular parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">वैकल्पिक पैरामीटर सभी सामान्य पैरामीटर के बाद आने चाहिए</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with a default value before one without.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionParameterFirst">
+        <source>The first parameter of the extension method ''{method}'' must stay first</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सटेंशन मेथड “{method}” का पहला पैरामीटर पहले ही रहना चाहिए</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature moving an extension method's first parameter; {method} the method's name.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypeTooDeep">
+        <source>A parameter''s type is nested too deeply to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी पैरामीटर का टाइप पढ़ने के लिए बहुत गहराई तक नेस्टेड है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type nested too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypeInvalid">
+        <source>A parameter has an invalid type</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी पैरामीटर का टाइप अमान्य है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type that is no type.</note>
+      </trans-unit>
+      <trans-unit id="ParameterUnnamed">
+        <source>Parameter name can not be empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">पैरामीटर का नाम खाली नहीं हो सकता</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with no name.</note>
+      </trans-unit>
+      <trans-unit id="ParameterNameInvalid">
+        <source>A parameter has an invalid name</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी पैरामीटर का नाम अमान्य है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's name C# takes for none.</note>
+      </trans-unit>
+      <trans-unit id="ParameterNamesSame">
+        <source>Parameters should have different names</source>
+        <target state="translated" state-qualifier="leveraged-mt">पैरामीटर के नाम अलग-अलग होने चाहिए</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given two parameters of one name.</note>
+      </trans-unit>
+      <trans-unit id="NotAModifier">
+        <source>''{modifier}'' is not a parameter modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{modifier}” पैरामीटर मॉडिफ़ायर नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a modifier C# has none of; {modifier} as written.</note>
+      </trans-unit>
+      <trans-unit id="ParameterValueTooDeep">
+        <source>A parameter''s value is nested too deeply to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी पैरामीटर का मान पढ़ने के लिए बहुत गहराई तक नेस्टेड है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's value nested too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="DefaultValueInvalid">
+        <source>Error in default value expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट मान के एक्सप्रेशन में त्रुटि</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a value that is no expression.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTooDeep">
+        <source>A parameter is nested too deeply to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक पैरामीटर पढ़ने के लिए बहुत गहराई तक नेस्टेड है</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter nested too deeply to read as its declaration.</note>
+      </trans-unit>
+      <trans-unit id="ConstructorNamed">
+        <source>constructor ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">कंस्ट्रक्टर “{type}”</target>
+        <note>A constructor as Change Signature's refusals name it; {type} its type's name.</note>
+      </trans-unit>
+      <trans-unit id="MethodNamed">
+        <source>method ''{type}.{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">मेथड “{type}.{name}”</target>
+        <note>A method as Change Signature's refusals name it; {type} its type's name, {name} its own.</note>
+      </trans-unit>
+      <trans-unit id="SignatureOfParameters">
+        <source>Unable to change signature of {method}: it is declared as a record''s or a type''s parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} का सिग्नेचर नहीं बदला जा सकता: यह record या टाइप के पैरामीटर के रूप में डिक्लेयर है</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method or constructor (constructor 'Point').</note>
+      </trans-unit>
+      <trans-unit id="SignatureImplementsOutside">
+        <source>Change Signature is applied to {method} that also implements {other} that will not be converted. Please resolve the conflict manually.</source>
+        <target state="translated" state-qualifier="leveraged-mt">सिग्नेचर बदलें {method} पर लागू होता है जो {other} को भी इम्प्लीमेंट करता है, जिसे नहीं बदला जाएगा। कृपया कॉन्फ़्लिक्ट खुद हल करें।</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the interface's method outside the solution's code it implements.</note>
+      </trans-unit>
+      <trans-unit id="SignatureOverridesOutside">
+        <source>Change Signature is applied to {method} that also overrides {other} that will not be changed. Please resolve the conflict manually.</source>
+        <target state="translated" state-qualifier="leveraged-mt">सिग्नेचर बदलें {method} पर लागू होता है जो {other} को भी ओवरराइड करता है, जिसे नहीं बदला जाएगा। कृपया कॉन्फ़्लिक्ट खुद हल करें।</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the method outside the solution's code it overrides.</note>
+      </trans-unit>
+      <trans-unit id="NoMethodHere">
+        <source>Change Signature changes a method or a constructor: put the caret on one, or on a call of one</source>
+        <target state="translated" state-qualifier="leveraged-mt">सिग्नेचर बदलें मेथड या कंस्ट्रक्टर बदलता है: कर्सर को किसी एक पर, या उसकी किसी कॉल पर रखें</target>
+        <note>Why a C# refactoring refuses what it is asked: no method or constructor at the caret.</note>
+      </trans-unit>
+      <trans-unit id="SignatureOutsideSolution">
+        <source>Unable to change signature of {method}: it is not declared in this solution''s code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} का सिग्नेचर नहीं बदला जा सकता: यह इस सॉल्यूशन के कोड में डिक्लेयर नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method or constructor (method 'List.Add').</note>
+      </trans-unit>
+      <trans-unit id="SameParameterTypes">
+        <source>{type} already has {other} with the parameter types of {method}: Change Signature cannot tell the two apart, so change one by hand first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में पहले से {method} के पैरामीटर टाइप वाला {other} है: सिग्नेचर बदलें दोनों में अंतर नहीं कर सकता, इसलिए पहले किसी एक को हाथ से बदलें</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {other} its other member as code names it, {method} the method changed.</note>
+      </trans-unit>
+      <trans-unit id="NameTaken">
+        <source>{type} already has the {kind, select, field {field} property {property} event {event} type {type} other {member}} {named}, whose name the new signature of {method} would take</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में पहले से {kind, select, field {फ़ील्ड} property {प्रॉपर्टी} event {इवेंट} type {टाइप} other {मेंबर}} {named} है, जिसका नाम {method} का नया सिग्नेचर लेगा</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {kind} what the member taking the name is, {named} that member as code names it, {method} the method changed.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypesTaken">
+        <source>{type} already has {other}, whose parameter types the new signature of {method} would take</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में पहले से {other} है, जिसके पैरामीटर टाइप {method} का नया सिग्नेचर लेगा</target>
+        <note>Why a C# refactoring refuses what it is asked: a constructor's new parameters those of another; {type} the type's name, {other} the other constructor as code names it, {method} the constructor changed.</note>
+      </trans-unit>
+      <trans-unit id="NameAndParameterTypesTaken">
+        <source>{type} already has {other}, whose name and parameter types the new signature of {method} would take</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में पहले से {other} है, जिसका नाम और पैरामीटर टाइप {method} का नया सिग्नेचर लेगा</target>
+        <note>Why a C# refactoring refuses what it is asked: a method's new name and parameters those of another; {type} the type's name, {other} the other method as code names it, {method} the method changed.</note>
+      </trans-unit>
+      <trans-unit id="ConstructorOf">
+        <source>{type}''s constructor</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} का कंस्ट्रक्टर</target>
+        <note>A constructor as a use Change Signature left names it; {type} its type's name.</note>
+      </trans-unit>
+      <trans-unit id="CalledUnnamed">
+        <source>{method}, called here without its name, which the new signature no longer fits</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method}, जिसे यहाँ बिना नाम के कॉल किया गया है, जिसमें नया सिग्नेचर अब फ़िट नहीं होता</target>
+        <note>A use Change Signature left as it was: a call written with no name (a collection's Add, a deconstruction); {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="CallLeft">
+        <source>a call of {method} {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} की एक कॉल {why}</target>
+        <note>A use Change Signature left as it was: a call whose arguments it could not move; {method} the method, {why} why (whose argument x cannot be passed by ref to 'count').</note>
+      </trans-unit>
+      <trans-unit id="ArgumentNotPassable">
+        <source>whose argument {argument} cannot be passed {passing} to ''{parameter}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">जिसका आर्ग्युमेंट {argument} “{parameter}” को {passing} नहीं दिया जा सकता</target>
+        <note>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {passing} how the parameter takes it (by ref), {parameter} the parameter's name.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentUnassigned">
+        <source>whose argument {argument} may have no value yet, which ''{parameter}'' passed {passing} would read</source>
+        <target state="translated" state-qualifier="leveraged-mt">जिसके आर्ग्युमेंट {argument} का अभी कोई मान नहीं हो सकता, जिसे {passing} दिया गया “{parameter}” पढ़ेगा</target>
+        <note>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {parameter} the parameter's name, {passing} how it would take it (by ref).</note>
+      </trans-unit>
+      <trans-unit id="PassedByValue">
+        <source>by value</source>
+        <target state="translated" state-qualifier="leveraged-mt">by value</target>
+        <note>How a parameter takes its argument, after 'passed'.</note>
+      </trans-unit>
+      <trans-unit id="PassedAsOut">
+        <source>as out</source>
+        <target state="translated" state-qualifier="leveraged-mt">out के रूप में</target>
+        <note>How a parameter takes its argument, after 'passed': as C#'s out.</note>
+      </trans-unit>
+      <trans-unit id="PassedByRef">
+        <source>by ref</source>
+        <target state="translated" state-qualifier="leveraged-mt">by ref</target>
+        <note>How a parameter takes its argument, after 'passed': as C#'s ref.</note>
+      </trans-unit>
+      <trans-unit id="PassedAsIn">
+        <source>as in</source>
+        <target state="translated" state-qualifier="leveraged-mt">in के रूप में</target>
+        <note>How a parameter takes its argument, after 'passed': as C#'s in.</note>
+      </trans-unit>
+      <trans-unit id="CallDynamic">
+        <source>a call of {method} bound as the program runs, whose arguments are dynamic</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} की एक कॉल जो प्रोग्राम चलते समय बाइंड होती है, जिसके आर्ग्युमेंट dynamic हैं</target>
+        <note>A use Change Signature left as it was; {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="CallUnmatched">
+        <source>a call of {method} whose arguments do not all match its parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} की एक कॉल जिसके सभी आर्ग्युमेंट उसके पैरामीटर से मेल नहीं खाते</target>
+        <note>A use Change Signature left as it was; {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="GroupAs">
+        <source>{method} as {made}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{made} के रूप में {method}</target>
+        <note>A method named where a delegate is made of it; {method} the method, {made} the delegate (a Func&lt;int&gt;).</note>
+      </trans-unit>
+      <trans-unit id="GroupNoLongerFits">
+        <source>{group}, which the new signature no longer fits</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group}, जिसमें नया सिग्नेचर अब फ़िट नहीं होता</target>
+        <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</note>
+      </trans-unit>
+      <trans-unit id="GroupMakesOther">
+        <source>{group}, which it now makes {made} instead</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group}, जो अब इसके बजाय {made} बनाता है</target>
+        <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;), {made} the delegate it would make now.</note>
+      </trans-unit>
+      <trans-unit id="GroupPassesElsewhere">
+        <source>{group}, whose calls would pass their arguments to other parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group}, जिसकी कॉल अपने आर्ग्युमेंट दूसरे पैरामीटर को देंगी</target>
+        <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</note>
+      </trans-unit>
+      <trans-unit id="CrefUnwritten">
+        <source>a documentation comment''s cref of {method}, whose new parameter types it could not write</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} का डॉक्यूमेंटेशन टिप्पणी cref, जिसके नए पैरामीटर टाइप यह नहीं लिख सका</target>
+        <note>A use Change Signature left as it was; {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="DelegateTyped">
+        <source>{start, select, vowel {an {type}} other {a {type}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{start, select, vowel {एक {type}} other {एक {type}}}</target>
+        <note>A delegate by its type (a Func&lt;int&gt;); {type} the type as code names it, {start} vowel where it begins with one.</note>
+      </trans-unit>
+      <trans-unit id="AnonymousDelegate">
+        <source>a delegate</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक डेलिगेट</target>
+        <note>A delegate of no type a name is given, made of a method.</note>
+      </trans-unit>
+      <trans-unit id="MethodGroup">
+        <source>a method group</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक मेथड ग्रुप</target>
+        <note>A method named where no delegate is made of it.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeForInterface">
+        <source>Extract Interface extracts from a class, a struct or a record: put the caret on one</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंटरफ़ेस एक्सट्रैक्ट करें क्लास, struct या record से एक्सट्रैक्ट करता है: कर्सर को किसी एक पर रखें</target>
+        <note>Why a C# refactoring refuses what it is asked: no class, struct or record at the caret.</note>
+      </trans-unit>
+      <trans-unit id="TypeInNamespace">
+        <source>A type named ''{type}'' already exists in namespace ''{space}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">नेमस्पेस “{space}” में “{type}” नाम का टाइप पहले से मौजूद है</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {space} the namespace.</note>
+      </trans-unit>
+      <trans-unit id="TypeInGlobalNamespace">
+        <source>A type named ''{type}'' already exists in the global namespace</source>
+        <target state="translated" state-qualifier="leveraged-mt">ग्लोबल नेमस्पेस में “{type}” नाम का टाइप पहले से मौजूद है</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnInterfaceMember">
+        <source>{member} is not a public member of ''{type}'' an interface can have</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} “{type}” का ऐसा public मेंबर नहीं है जो इंटरफ़ेस में हो सके</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given a member it cannot take; {member} the member's documentation id, {type} the type's name.</note>
+      </trans-unit>
+      <trans-unit id="FileNotOnDisk">
+        <source>The file is not on disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल डिस्क पर नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</note>
+      </trans-unit>
+      <trans-unit id="FileExists">
+        <source>Unable to move {type} because a file with the name ''{fileName}'' already exists</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} को नहीं ले जाया जा सकता क्योंकि “{fileName}” नाम की फ़ाइल पहले से मौजूद है</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {fileName} the new file's name.</note>
+      </trans-unit>
+      <trans-unit id="NoInterfaceMembers">
+        <source>''{type}'' has no public members an interface can have</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” का कोई ऐसा public मेंबर नहीं है जो इंटरफ़ेस में हो सके</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name.</note>
+      </trans-unit>
+      <trans-unit id="OnlyTypeInFile">
+        <source>''{type}'' is the only type in {file}: there is nothing to move it away from</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” {file} में अकेला टाइप है: इसे कहीं से अलग ले जाने को कुछ नहीं</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Another File; {type} the type's name, {file} its file's name.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeToMove">
+        <source>Move moves a type: put the caret on one</source>
+        <target state="translated" state-qualifier="leveraged-mt">ले जाएँ एक टाइप को ले जाता है: कर्सर को किसी एक पर रखें</target>
+        <note>Why a C# refactoring refuses what it is asked: no type at the caret.</note>
+      </trans-unit>
+      <trans-unit id="NoClassForMembers">
+        <source>Pull Members Up and Push Members Down move a class''s members: put the caret on one</source>
+        <target state="translated" state-qualifier="leveraged-mt">मेंबर ऊपर ले जाएँ और मेंबर नीचे ले जाएँ क्लास के मेंबर ले जाते हैं: कर्सर को किसी एक पर रखें</target>
+        <note>Why a C# refactoring refuses what it is asked: no class at the caret.</note>
+      </trans-unit>
+      <trans-unit id="ChooseBaseType">
+        <source>Choose a base type of ''{type}'' in this solution to pull members up to</source>
+        <target state="translated" state-qualifier="leveraged-mt">मेंबर ऊपर ले जाने के लिए इस सॉल्यूशन में “{type}” का कोई बेस टाइप चुनें</target>
+        <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no base type; {type} the class.</note>
+      </trans-unit>
+      <trans-unit id="OverridesAsGiven">
+        <source>''{member}'' overrides {overridden} as ''{shown}'' gives it, so it cannot take the place of that declaration in ''{target}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” {overridden} को उस तरह ओवरराइड करता है जैसा “{shown}” देता है, इसलिए यह “{target}” में उस डिक्लेरेशन की जगह नहीं ले सकता</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {overridden} what it overrides as code names it, {shown} the base type as the class names it, {target} the base type's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAbstractable">
+        <source>''{member}'' cannot be made abstract</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” को abstract नहीं बनाया जा सकता</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name.</note>
+      </trans-unit>
+      <trans-unit id="PushDownToo">
+        <source>: push it down to {classes} too</source>
+        <target state="translated" state-qualifier="leveraged-mt">: इसे {classes} में भी नीचे ले जाएँ</target>
+        <note>What a refusal of Push Members Down adds to say what would do; {classes} the classes, listed.</note>
+      </trans-unit>
+      <trans-unit id="KeepAbstractIn">
+        <source>: keep it abstract in ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">: इसे “{type}” में abstract रखें</target>
+        <note>What a refusal of Push Members Down adds to say what would do; {type} the class.</note>
+      </trans-unit>
+      <trans-unit id="OverriderLoses">
+        <source>''{holder}'' overrides {member}, which it would no longer have{hint}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{holder}” {member} को ओवरराइड करता है, जो इसके पास नहीं रहेगा{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {holder} the class, {member} the member as code names it, {hint} what would do, or nothing (: push it down to 'Circle' too).</note>
+      </trans-unit>
+      <trans-unit id="ImplementerLoses">
+        <source>''{holder}'' implements {implemented} with {member}, which it would no longer have{hint}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{holder}” {implemented} को {member} से इम्प्लीमेंट करता है, जो इसके पास नहीं रहेगा{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {holder} the class, {implemented} the interface's member, {member} the member as code names it, {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="WouldNotImplement">
+        <source>{classes} would not implement {member}, {how}{hint}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{classes} {member} को इम्प्लीमेंट नहीं करेंगे, {how}{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {classes} the classes, listed, {member} the member as code names it, {how} where it is abstract or declared (abstract in 'Shape'), {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="AbstractIn">
+        <source>abstract in ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” में abstract</target>
+        <note>Where a member is abstract; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="KeptAbstractIn">
+        <source>kept abstract in ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” में abstract रखा गया</target>
+        <note>Where a member would stay abstract; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="DeclaredIn">
+        <source>declared in ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” में डिक्लेयर</target>
+        <note>Where an interface's member is declared; {type} the interface.</note>
+      </trans-unit>
+      <trans-unit id="UseIn">
+        <source>{user} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {user}</target>
+        <note>A use of a member a refusal names; {user} the member or type using it, {file} its file's name.</note>
+      </trans-unit>
+      <trans-unit id="UseThrough">
+        <source>{use}, through ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{use}, “{type}” के ज़रिए</target>
+        <note>A use of a member a refusal names, made through a type; {use} the use (Shop.Total in Shop.cs), {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="SomeCode">
+        <source>code</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोड</target>
+        <note>What uses a member, where it is in no type or member.</note>
+      </trans-unit>
+      <trans-unit id="Apart">
+        <source>{first}; {rest}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first}; {rest}</target>
+        <note>Uses one after the other; {first} the first, {rest} the rest.</note>
+      </trans-unit>
+      <trans-unit id="AndMore">
+        <source>{uses}; and {count, number} more</source>
+        <target state="translated" state-qualifier="leveraged-mt">{uses}; और {count, number} और</target>
+        <note>Uses a refusal names, and how many more it leaves out; {uses} those named, {count} the rest's number.</note>
+      </trans-unit>
+      <trans-unit id="GoneFromCode">
+        <source>''{member}'' would be gone from code still using it: {uses}{hint}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” उस कोड से हट जाएगा जो अभी भी इसका उपयोग करता है: {uses}{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {uses} the uses, {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="MadeAbstractButMade">
+        <source>''{type}'' would be made abstract, but code makes one: {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” को abstract बनाया जाएगा, लेकिन कोड इसका एक बनाता है: {places}</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the class, {places} the code that makes one.</note>
+      </trans-unit>
+      <trans-unit id="FieldInInterface">
+        <source>''{member}'' is a field, which an interface cannot declare</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” एक फ़ील्ड है, जिसे इंटरफ़ेस डिक्लेयर नहीं कर सकता</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the field's name.</note>
+      </trans-unit>
+      <trans-unit id="NotPublicInstance">
+        <source>''{member}'' is not a public instance member, which an interface could declare</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” public इंस्टेंस मेंबर नहीं है, जिसे इंटरफ़ेस डिक्लेयर कर सके</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name.</note>
+      </trans-unit>
+      <trans-unit id="BetweenDeclares">
+        <source>''{between}'', between ''{type}'' and ''{target}'', also declares {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” और “{target}” के बीच का “{between}” भी {member} डिक्लेयर करता है</target>
+        <note>Why a C# refactoring refuses what it is asked; {between} the class between, {type} the class, {target} the base type, {member} the member as code names it.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyDeclares">
+        <source>''{target}'' already declares {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{target}” पहले से {member} डिक्लेयर करता है</target>
+        <note>Why a C# refactoring refuses what it is asked; {target} the base type, {member} the member as code names it.</note>
+      </trans-unit>
+      <trans-unit id="OwnTypeParameter">
+        <source>''{member}'' declares its own {parameter}, which ''{target}'' would read as another type parameter</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” अपना {parameter} डिक्लेयर करता है, जिसे “{target}” किसी अन्य टाइप पैरामीटर के रूप में पढ़ेगा</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the method's name, {parameter} its type parameter's, {target} the base type.</note>
+      </trans-unit>
+      <trans-unit id="UsesUnmoved">
+        <source>''{member}'' uses {name}, {whose}, which ''{target}'' does not have</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” {name} का उपयोग करता है, {whose}, जो “{target}” में नहीं है</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it uses, {whose} what that is (a type parameter of 'Shop'), {target} the base type.</note>
+      </trans-unit>
+      <trans-unit id="TypeParameterOf">
+        <source>a type parameter of ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” का एक टाइप पैरामीटर</target>
+        <note>What a member uses; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="PrimaryParameterOf">
+        <source>a parameter of the primary constructor of ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” के प्राइमरी कंस्ट्रक्टर का एक पैरामीटर</target>
+        <note>What a member uses; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="UsesBase">
+        <source>''{member}'' uses base.{name}, which in ''{target}'' would be another member</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” base.{name} का उपयोग करता है, जो “{target}” में कोई अन्य मेंबर होगा</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it calls through base, {target} the base type.</note>
+      </trans-unit>
+      <trans-unit id="UsesStaying">
+        <source>''{member}'' uses {names}, which {count, plural, one {stays} other {stay}} in {where}{hint}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” {names} का उपयोग करता है, जो {where} में {count, plural, one {रहता है} other {रहते हैं}}{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {names} what it uses, listed, {count} how many, {where} where they stay ('Circle', or the classes below 'Shape'), {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="ClassesBelow">
+        <source>the classes below ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{type}” के नीचे की क्लास</target>
+        <note>Where members stay; {type} the base type.</note>
+      </trans-unit>
+      <trans-unit id="PullUpWith">
+        <source>: pull {count, plural, one {it} other {them}} up with ''{member}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">: {count, plural, one {इसे} other {इन्हें}} “{member}” के साथ ऊपर ले जाएँ</target>
+        <note>What a refusal of Pull Members Up adds to say what would do; {count} how many members it uses, {member} the member's name.</note>
+      </trans-unit>
+      <trans-unit id="ToolkitMakesNoProperty">
+        <source>the MVVM Toolkit would make no property of ''{name}'' for {member}''s uses</source>
+        <target state="translated" state-qualifier="leveraged-mt">MVVM Toolkit {member} के उपयोगों के लिए “{name}” की कोई प्रॉपर्टी नहीं बनाएगा</target>
+        <note>Why a rename of a field whose property the MVVM Toolkit makes is refused, as a clause; {name} the new name, {member} the field's name.</note>
+      </trans-unit>
+      <trans-unit id="AspireFixStale">
+        <source>The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire संदर्भ नहीं जोड़ा गया: फ़िक्स दिए जाने के बाद सोर्स बदल गया, और वहाँ संदर्भ अब छूटा नहीं है; फ़िक्स फिर से माँगें</target>
+        <note>Why Aspire's fix of a missing reference was not made.</note>
+      </trans-unit>
+      <trans-unit id="AppHostNotLoaded">
+        <source>The AppHost is not loaded in the C# language server</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost C# लैंग्वेज सर्वर में लोड नहीं है</target>
+        <note>Why an Aspire AppHost's resources cannot be read.</note>
+      </trans-unit>
+      <trans-unit id="AppHostResourcesTwice">
+        <source>The AppHost declares multiple project resources with the same name</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost एक ही नाम के कई प्रोजेक्ट संसाधन डिक्लेयर करता है</target>
+        <note>Why an Aspire AppHost's resources cannot be read.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNamedAlready">
+        <source>The AppHost has a resource named {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost में {name} नाम का संसाधन पहले से है</target>
+        <note>Why an Aspire resource's rename is refused; {name} the new name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNotPlainlyNamed">
+        <source>{name} is not named by a plain string in the AppHost, so it is renamed by hand</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost में {name} का नाम सादी स्ट्रिंग से नहीं दिया गया, इसलिए इसका नाम हाथ से बदला जाता है</target>
+        <note>Why an Aspire resource's rename is refused; {name} the resource's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceReadEscaped">
+        <source>{file} reads {name} in a string written with escapes, so it is renamed by hand</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {name} को एस्केप वाली स्ट्रिंग में पढ़ती है, इसलिए इसका नाम हाथ से बदला जाता है</target>
+        <note>Why an Aspire resource's rename is refused; {file} the file's name, {name} the resource's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameLength">
+        <source>A resource''s name has 1 to 64 characters</source>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन के नाम में 1 से 64 अक्षर होते हैं</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameStart">
+        <source>A resource''s name begins with a letter</source>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन का नाम किसी अक्षर से शुरू होता है</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameCharacters">
+        <source>A resource''s name has only letters, digits and dashes</source>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन के नाम में केवल अक्षर, अंक और डैश होते हैं</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameDashes">
+        <source>A resource''s name has no dash at its end and no two together</source>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन के नाम के अंत में डैश नहीं होता और दो डैश साथ नहीं होते</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="NotInGodotProject">
+        <source>{file} is in no Godot project the C# language server has loaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} किसी ऐसे Godot प्रोजेक्ट में नहीं है जिसे C# लैंग्वेज सर्वर ने लोड किया हो</target>
+        <note>Why a Godot scene's fix in C# is refused; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="NoScriptClass">
+        <source>No class of the code is the script {script}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोड की कोई क्लास स्क्रिप्ट {script} नहीं है</target>
+        <note>Why a Godot scene's fix in C# is refused; {script} the script's path (res://player.cs).</note>
+      </trans-unit>
+      <trans-unit id="NoFileDeclares">
+        <source>No file of the code declares {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोड की कोई फ़ाइल {type} डिक्लेयर नहीं करती</target>
+        <note>Why a Godot scene's fix in C# is refused; {type} the class's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAMethodNameInCSharp">
+        <source>''{name}'' is not a name C# takes for a method</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” ऐसा नाम नहीं है जिसे C# मेथड के लिए लेता है</target>
+        <note>Why a Godot scene's fix in C# is refused; {name} the handler's name as asked.</note>
+      </trans-unit>
+      <trans-unit id="MemberNamedAlready">
+        <source>{type} has a member {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में पहले से मेंबर {name} है</target>
+        <note>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the handler's.</note>
+      </trans-unit>
+      <trans-unit id="NotAPropertyNameInCSharp">
+        <source>''{name}'' is not a name C# takes for a property</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” ऐसा नाम नहीं है जिसे C# प्रॉपर्टी के लिए लेता है</target>
+        <note>Why a Godot scene's fix in C# is refused; {name} the property's name as asked.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNamedAlready">
+        <source>{type} has a property {name} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में पहले से प्रॉपर्टी {name} है</target>
+        <note>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the property's.</note>
+      </trans-unit>
+      <trans-unit id="GetNodeNotFound">
+        <source>The GetNode call was not found</source>
+        <target state="translated" state-qualifier="leveraged-mt">GetNode कॉल नहीं मिली</target>
+        <note>Why a GetNode call's type was not fixed.</note>
+      </trans-unit>
+      <trans-unit id="GetNodeUntyped">
+        <source>The GetNode call no longer asks for a type there</source>
+        <target state="translated" state-qualifier="leveraged-mt">GetNode कॉल वहाँ अब कोई टाइप नहीं माँगती</target>
+        <note>Why a GetNode call's type was not fixed.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeNamed">
+        <source>No type of the code is {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोड का कोई टाइप {type} नहीं है</target>
+        <note>Why a GetNode call's type was not fixed; {type} the type asked.</note>
+      </trans-unit>
+      <trans-unit id="FillArgumentsWhere">
+        <source>Fill Arguments with Doubles fills the missing arguments of the call the caret is in with {library}''s doubles, where its project references it</source>
+        <target state="translated" state-qualifier="leveraged-mt">आर्ग्युमेंट को डबल से भरें उस कॉल के छूटे आर्ग्युमेंट जिसमें कर्सर है {library} के डबल से भरता है, जहाँ उसका प्रोजेक्ट इसका संदर्भ देता है</target>
+        <note>Why Fill Arguments with Doubles does nothing; {library} the mocking library (NSubstitute).</note>
+      </trans-unit>
+      <trans-unit id="CreateFakeWhere">
+        <source>Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ेक बनाएँ किसी इंटरफ़ेस का, या ऐसी क्लास का जिसके मेंबर फ़ेक ओवरराइड कर सके, फ़ेक बनाता है: कर्सर को उसके नाम पर रखें</target>
+        <note>Why Create Fake does nothing at the caret.</note>
+      </trans-unit>
+      <trans-unit id="ProjectDoesNotSee">
+        <source>{project} does not see {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} {type} को नहीं देखता</target>
+        <note>Why Create Fake is refused; {project} the test project's name, {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="FileAlreadyIn">
+        <source>{file} is already in {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} पहले से {project} में है</target>
+        <note>Why Create Fake is refused; {file} the fake's file name, {project} the test project's name.</note>
+      </trans-unit>
+      <trans-unit id="ClonesTwoOrMore">
+        <source>A group of clones has two or more</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन के समूह में दो या अधिक होते हैं</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="CloneGone">
+        <source>{place} no longer holds the clone''s statements: find the clones again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} में अब क्लोन के स्टेटमेंट नहीं हैं: क्लोन फिर से ढूँढें</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line (Shop.cs:12).</note>
+      </trans-unit>
+      <trans-unit id="ClonesUnlike">
+        <source>The clones are no longer alike: find the clones again</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन अब एक जैसे नहीं हैं: क्लोन फिर से ढूँढें</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="CloneInNoMember">
+        <source>The clone at {place} is in no type''s member, where no method can be added or called from</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} वाला क्लोन किसी टाइप के मेंबर में नहीं है, जहाँ कोई मेथड जोड़ा या कॉल किया जा सके</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="ClonesInTwoProjects">
+        <source>The clones are in two projects, {first} and {other}: one method can''t serve both</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन दो प्रोजेक्ट, {first} और {other}, में हैं: एक मेथड दोनों के काम नहीं आ सकता</target>
+        <note>Why Extract Method from clones is refused; {first} and {other} the projects' names.</note>
+      </trans-unit>
+      <trans-unit id="ClonesReturnAndSet">
+        <source>The clones return from their method and set {name}, which it passes out too; one method returns one</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन अपने मेथड से return करते हैं और {name} सेट करते हैं, जिसे यह भी बाहर देता है; एक मेथड एक ही लौटाता है</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="LambdaWrites">
+        <source>A lambda in the clones writes {name}, which a method would take as a copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन में एक lambda {name} लिखता है, जिसे मेथड कॉपी के रूप में लेगा</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="OwnMembersInStatic">
+        <source>The clones use {type}''s own members, which the clone at {place}, in a static member, can''t reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन {type} के अपने मेंबर उपयोग करते हैं, जिन तक {place} वाला क्लोन, एक static मेंबर में होने से, नहीं पहुँच सकता</target>
+        <note>Why Extract Method from clones is refused; {type} the type's name, {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="OwnMembersApart">
+        <source>The clones use {type}''s own members, which the clone in {other} can''t reach through one method</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन {type} के अपने मेंबर उपयोग करते हैं, जिन तक {other} वाला क्लोन एक मेथड से नहीं पहुँच सकता</target>
+        <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
+      </trans-unit>
+      <trans-unit id="GenericApart">
+        <source>The clones are in two types, and {type} is generic: a method of it can''t be called from {other} without its type arguments</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन दो टाइप में हैं, और {type} generic है: इसका मेथड {other} से इसके टाइप आर्ग्युमेंट के बिना कॉल नहीं हो सकता</target>
+        <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
+      </trans-unit>
+      <trans-unit id="TypeUnreached">
+        <source>{type} can''t be reached from the clone in {other}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{other} वाले क्लोन से {type} तक नहीं पहुँचा जा सकता</target>
+        <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
+      </trans-unit>
+      <trans-unit id="FlowUnknown">
+        <source>The C# language server could not tell how the clones'' code flows</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर नहीं बता सका कि क्लोन का कोड कैसे चलता है</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="ReturnsPartway">
+        <source>The clone at {place} returns from its method partway, which a method of its code can''t do for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} वाला क्लोन बीच में ही अपने मेथड से return करता है, जो उसके कोड का कोई मेथड उसके लिए नहीं कर सकता</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="ReturnUnknown">
+        <source>The C# language server could not tell what the clones return from</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर नहीं बता सका कि क्लोन किससे return करते हैं</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="ReturnDifferently">
+        <source>The clones return from {first} and {other}, which return differently</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन {first} और {other} से return करते हैं, जो अलग तरह से लौटाते हैं</target>
+        <note>Why Extract Method from clones is refused; {first} and {other} the methods' names.</note>
+      </trans-unit>
+      <trans-unit id="JumpsOut">
+        <source>The clones break, continue or go to a label outside them, which a method of their code can''t do for them</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन अपने बाहर break, continue या किसी लेबल पर goto करते हैं, जो उनके कोड का कोई मेथड उनके लिए नहीं कर सकता</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="YieldsValues">
+        <source>The clones yield their method''s values, which a method of their code can''t do for them</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन अपने मेथड के मान yield करते हैं, जो उनके कोड का कोई मेथड उनके लिए नहीं कर सकता</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="HoldsUnsafe">
+        <source>The clones hold unsafe code, which Passenger moves into no method</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन में unsafe कोड है, जिसे Passenger किसी मेथड में नहीं ले जाता</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="CallsLocalFunction">
+        <source>The clones call {name}, a local function only their method sees</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन {name} को कॉल करते हैं, एक लोकल फ़ंक्शन जिसे केवल उनका मेथड देखता है</target>
+        <note>Why Extract Method from clones is refused; {name} the local function.</note>
+      </trans-unit>
+      <trans-unit id="UsesQueryVariable">
+        <source>The clones use {name}, a query''s variable, which no method takes</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन {name} का उपयोग करते हैं, एक क्वेरी का वेरिएबल, जिसे कोई मेथड नहीं लेता</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="DeclaredOnlyHere">
+        <source>{name} at {place} is a variable the clone declares, but {theirs} at {other} is not</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {name} क्लोन का डिक्लेयर किया वेरिएबल है, लेकिन {other} पर {theirs} नहीं है</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="OutsideOnlyHere">
+        <source>{name} at {place} is a variable from outside it, but {theirs} at {other} is not</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {name} इसके बाहर का वेरिएबल है, लेकिन {other} पर {theirs} नहीं है</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="StandsForBoth">
+        <source>{name} at {place} stands for both {was} and {matched} at {other}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {name} {other} पर {was} और {matched} दोनों के लिए है</target>
+        <note>Why Extract Method from clones is refused; {name} the name, {place} and {other} the clones' files and lines, {was} and {matched} what it stands for.</note>
+      </trans-unit>
+      <trans-unit id="TypedApart">
+        <source>{name} at {place} is {type} where {theirs} at {other} is {theirType}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {name} {type} है जबकि {other} पर {theirs} {theirType} है</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines, {type} and {theirType} their types.</note>
+      </trans-unit>
+      <trans-unit id="RefLocal">
+        <source>{name} at {place} is a ref local, which a method takes only as a copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {name} एक ref local है, जिसे मेथड केवल कॉपी के रूप में लेता है</target>
+        <note>Why Extract Method from clones is refused; {name} the variable, {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="NamesDiffer">
+        <source>The clones name different things: {name} at {place}, {theirs} at {other}; one method can''t take both</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन अलग-अलग चीज़ों के नाम देते हैं: {place} पर {name}, {other} पर {theirs}; एक मेथड दोनों नहीं ले सकता</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="StandsForSet">
+        <source>{name} at {place} stands for {names} at {first} and is set there, which one method taking them apart can''t do</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {name} {first} पर {names} के लिए है और वहाँ सेट होता है, जो इन्हें अलग लेने वाला एक मेथड नहीं कर सकता</target>
+        <note>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</note>
+      </trans-unit>
+      <trans-unit id="StandsForFlowing">
+        <source>{name} at {place} stands for {names} at {first}, and its value flows on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {name} {first} पर {names} के लिए है, और इसका मान आगे जाता है</target>
+        <note>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</note>
+      </trans-unit>
+      <trans-unit id="ClonesLeaveMany">
+        <source>The clones leave {names} to the code after them, and one method returns one</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन {names} को अपने बाद के कोड के लिए छोड़ते हैं, और एक मेथड एक ही लौटाता है</target>
+        <note>Why Extract Method from clones is refused; {names} the variables, listed.</note>
+      </trans-unit>
+      <trans-unit id="Unreturnable">
+        <source>{name}''s value, which flows on, is of a type a method can''t return</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} का मान, जो आगे जाता है, ऐसे टाइप का है जिसे मेथड लौटा नहीं सकता</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="InterpolationDiffers">
+        <source>The clones'' strings differ inside an interpolated string, at {place}, which a parameter can''t stand for</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर क्लोन की स्ट्रिंग एक interpolated string के अंदर अलग हैं, जिनकी जगह पैरामीटर नहीं ले सकता</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="ConstantDiffers">
+        <source>{constant} at {place} is a constant, where another clone writes {other}; a parameter can''t stand for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {constant} एक कॉन्स्टेंट है, जहाँ दूसरा क्लोन {other} लिखता है; पैरामीटर इसकी जगह नहीं ले सकता</target>
+        <note>Why Extract Method from clones is refused; {constant} and {other} the code as written, {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="TypesDiffer">
+        <source>{value} at {place} and {theirs} at {other} are of different types, which one parameter can''t take</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} पर {value} और {other} पर {theirs} अलग-अलग टाइप के हैं, जिन्हें एक पैरामीटर नहीं ले सकता</target>
+        <note>Why Extract Method from clones is refused; {value} and {theirs} the code as written, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="NoVariable">
+        <source>{name} is no variable a method can take</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ऐसा वेरिएबल नहीं है जिसे मेथड ले सके</target>
+        <note>Why Extract Method from clones is refused; {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="TypeUnnamed">
+        <source>The clones'' code uses a value of {type}, a type the method could not name</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन का कोड {type} का मान उपयोग करता है, ऐसा टाइप जिसका नाम मेथड नहीं दे सका</target>
+        <note>Why Extract Method from clones is refused; {type} the type as code names it.</note>
+      </trans-unit>
+      <trans-unit id="SignatureNeedsRestart">
+        <source>Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, constructor {कंस्ट्रक्टर} operator {ऑपरेटर} indexer {इंडेक्सर} property {प्रॉपर्टी} event {इवेंट} other {मेथड}} “{member}” का सिग्नेचर बदलने के लिए ऐप्लिकेशन को पुनरारंभ करना होगा: {file}:{line} अभी भी इसे पहले की तरह कॉल करता है</target>
+        <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

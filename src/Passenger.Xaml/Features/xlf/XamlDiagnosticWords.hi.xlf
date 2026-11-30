@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../XamlDiagnosticWords.resx">
+    <body>
+      <trans-unit id="PrefixNotDeclared">
+        <source>Namespace prefix ''{prefix}'' is not declared</source>
+        <target state="translated" state-qualifier="leveraged-mt">नेमस्पेस प्रीफ़िक्स “{prefix}” डिक्लेयर नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; {prefix} the undeclared prefix.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveSymbol">
+        <source>Cannot resolve symbol ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">सिंबल “{name}” हल नहीं हो सका</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a type or name nothing resolves; {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="NameTaken">
+        <source>''{name}'' names another element already, on line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” पहले से किसी अन्य एलिमेंट का नाम है, पंक्ति {line} पर</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an x:Name given twice; {name} the name, {line} the line of the first.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveProperty">
+        <source>Cannot resolve property ''{property}'' on {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} पर प्रॉपर्टी “{property}” हल नहीं हो सकी</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; {property} the property's name, {type} the type it was looked for on.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveElement">
+        <source>Cannot resolve element ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">एलिमेंट “{name}” हल नहीं हो सका</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a setter's or trigger's TargetName or SourceName naming no element; {name} that name.</note>
+      </trans-unit>
+      <trans-unit id="PathNotFound">
+        <source>''{path}'' is not found</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{path}” नहीं मिला</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a file a value names is not there; {path} the path.</note>
+      </trans-unit>
+      <trans-unit id="NamespaceEmpty">
+        <source>Namespace ''{clr}'' holds no types</source>
+        <target state="translated" state-qualifier="leveraged-mt">नेमस्पेस “{clr}” में कोई टाइप नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an xmlns naming a CLR namespace with no types; {clr} the namespace.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveDirective">
+        <source>Cannot resolve directive ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">डायरेक्टिव “{name}” हल नहीं हो सका</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an x: directive XAML has not; {name} the directive.</note>
+      </trans-unit>
+      <trans-unit id="ClassOnRoot">
+        <source>x:Class is only allowed on the root element</source>
+        <target state="translated" state-qualifier="leveraged-mt">x:Class केवल रूट एलिमेंट पर हो सकता है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; x:Class on a nested element; x:Class is a name.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveClass">
+        <source>Cannot resolve class ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लास “{name}” हल नहीं हो सकी</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; x:Class naming no class; {name} the class's name.</note>
+      </trans-unit>
+      <trans-unit id="NotTrueOrFalse">
+        <source>''{value}'' is not True or False</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” True या False नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a boolean property given another value; {value} the value; True and False as XAML writes them.</note>
+      </trans-unit>
+      <trans-unit id="LoadNeedsName">
+        <source>x:Load needs the element's x:Name, by which it is made later</source>
+        <target state="translated" state-qualifier="leveraged-mt">x:Load को एलिमेंट का x:Name चाहिए, जिससे वह बाद में बनता है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Load on an element with no x:Name; x:Load and x:Name are names.</note>
+      </trans-unit>
+      <trans-unit id="NotPhase">
+        <source>''{value}'' is not a phase, a whole number from 0</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” फ़ेज़ नहीं है, जो 0 से शुरू होने वाली पूर्ण संख्या होती है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase given another value; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="PhaseInTemplate">
+        <source>x:Phase is read only in a data template</source>
+        <target state="translated" state-qualifier="leveraged-mt">x:Phase केवल डेटा टेम्पलेट में पढ़ा जाता है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase outside a data template; x:Phase is a name.</note>
+      </trans-unit>
+      <trans-unit id="NotOneOf">
+        <source>''{value}'' is not one of {choices}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” {choices} में से नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a value among set choices given another; {value} the value, {choices} the choices as an either-or list.</note>
+      </trans-unit>
+      <trans-unit id="NotLazy">
+        <source>''{value}'' is not Lazy</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” Lazy नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:DeferLoadStrategy given another value than Lazy; {value} the value; Lazy as written.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveMethod">
+        <source>Cannot resolve method ''{name}'' in {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में मेथड “{name}” हल नहीं हो सका</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an event handler the code-behind lacks; {name} the method, {type} the class.</note>
+      </trans-unit>
+      <trans-unit id="NotColour">
+        <source>''{value}'' is not a colour</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” रंग नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a colour property given another value; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotEnumValue">
+        <source>''{value}'' is not a value of {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” {type} का मान नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an enum property given another value; {value} the value, {type} the enum.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveExtension">
+        <source>Cannot resolve markup extension ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">मार्कअप एक्सटेंशन “{name}” हल नहीं हो सका</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a {…} markup extension nothing resolves; {name} its name.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveMember">
+        <source>Cannot resolve member ''{name}'' of {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} का मेंबर “{name}” हल नहीं हो सका</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an x:Static member the type lacks; {name} the member, {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNotFound">
+        <source>Resource ''{key}'' is not found</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिसोर्स “{key}” नहीं मिला</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a StaticResource or DynamicResource key no scope defines; {key} the key.</note>
+      </trans-unit>
+      <trans-unit id="NoDataType">
+        <source>No x:DataType gives this compiled binding the type it binds to</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई x:DataType इस कंपाइल्ड बाइंडिंग को वह टाइप नहीं देता जिससे यह बाइंड होती है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a compiled binding with no x:DataType to start from; x:DataType is a name.</note>
+      </trans-unit>
+      <trans-unit id="CannotResolveInDataContext">
+        <source>Cannot resolve property ''{property}'' in data context of type {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} टाइप के डेटा कॉन्टेक्स्ट में प्रॉपर्टी “{property}” हल नहीं हो सकी</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a binding's path step its data context's type lacks; {property} the step, {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="TakesNoText">
+        <source>A {element} element takes no {property} as text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{element} एलिमेंट कोई {property} टेक्स्ट के रूप में नहीं लेता</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an element given text it does not take; {element} the element's type, {property} the property.</note>
+      </trans-unit>
+      <trans-unit id="DefinedForNot">
+        <source>''{key}'' is defined for {defined} but not for {missing}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}” {defined} के लिए परिभाषित है लेकिन {missing} के लिए नहीं</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a resource a theme dictionary defines for some theme variants only; {key} the key, {defined} and {missing} the variants as lists ("Light and Dark").</note>
+      </trans-unit>
+      <trans-unit id="NotDefinedFor">
+        <source>''{key}'' is not defined for {missing}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}” {missing} के लिए परिभाषित नहीं है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a resource some theme variants lack; {key} the key, {missing} the variants as a list.</note>
+      </trans-unit>
+      <trans-unit id="BindTemplateType">
+        <source>x:Bind in a data template needs the template's x:DataType</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटा टेम्पलेट में x:Bind को टेम्पलेट का x:DataType चाहिए</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Bind in a template with no x:DataType; x:Bind and x:DataType are names.</note>
+      </trans-unit>
+      <trans-unit id="BindClass">
+        <source>x:Bind needs the file's x:Class, whose code it is compiled into</source>
+        <target state="translated" state-qualifier="leveraged-mt">x:Bind को फ़ाइल का x:Class चाहिए, जिसके कोड में यह कंपाइल होता है</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Bind in a file with no x:Class; x:Bind and x:Class are names.</note>
+      </trans-unit>
+      <trans-unit id="NotTranslatedYet">
+        <source>''{key}'' is not translated to {language} yet ({file})</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}” का अभी {language} में अनुवाद नहीं हुआ ({file})</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lists untranslated; {key} the key, {language} the language, {file} the .resx.</note>
+      </trans-unit>
+      <trans-unit id="NoTranslation">
+        <source>''{key}'' has no {language} translation ({file})</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}” का कोई {language} अनुवाद नहीं है ({file})</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a localized string a language's .resx lacks; {key} the key, {language} the language, {file} the .resx.</note>
+      </trans-unit>
+      <trans-unit id="FormatTooDeep">
+        <source>the XAML is nested too deeply for Passenger to read whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML इतना गहरा नेस्टेड है कि Passenger इसे पूरा नहीं पढ़ सकता</target>
+        <note>Why Reformat Code left a XAML file as it is, as a clause; it is nested too deeply.</note>
+      </trans-unit>
+      <trans-unit id="FormatNotWellFormed">
+        <source>the XAML is not well-formed: {problem} on line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML सही ढंग से बना नहीं है: पंक्ति {line} पर {problem}</target>
+        <note>Why Reformat Code left a XAML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</note>
+      </trans-unit>
+      <trans-unit id="FormatUnread">
+        <source>the XAML holds markup Reformat Code does not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML में ऐसा मार्कअप है जिसे कोड फिर से फ़ॉर्मेट करें नहीं पढ़ता</target>
+        <note>Why Reformat Code left a XAML file as it is, as a clause; it holds markup the formatter does not read; Reformat Code is an action's name.</note>
+      </trans-unit>
+      <trans-unit id="AddDataTypeFix">
+        <source>Add x:DataType ''{type}'' to {element}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{element} में x:DataType “{type}” जोड़ें</target>
+        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it gives an element the data type its compiled bindings resolve against; {type} the view model's name, {element} the element's (UserControl, DataTemplate); x:DataType is a name.</note>
+      </trans-unit>
+      <trans-unit id="UseBindingFix">
+        <source>Use {binding}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{binding} उपयोग करें</target>
+        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it turns a compiled binding into one read as the app runs; {binding} the markup extension's name (ReflectionBinding).</note>
+      </trans-unit>
+      <trans-unit id="BoundAsAppRuns">
+        <source>Bound as the app runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप चलते समय बाइंड</target>
+        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what using ReflectionBinding makes of the binding, one resolved as the app runs rather than compiled.</note>
+      </trans-unit>
+      <trans-unit id="CreatePropertyFix">
+        <source>Create property ''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रॉपर्टी “{name}” बनाएँ</target>
+        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it creates the property a binding names on the type that lacks it; {name} the property's name.</note>
+      </trans-unit>
+      <trans-unit id="CreateConverterFix">
+        <source>Create converter ''{key}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">कन्वर्टर “{key}” बनाएँ</target>
+        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it creates the converter a binding's StaticResource names, its class and its resource; {key} the resource's key.</note>
+      </trans-unit>
+      <trans-unit id="AddToVariantFix">
+        <source>Add ''{key}'' to {variant}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{key}” को {variant} में जोड़ें</target>
+        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it copies a resource into a theme dictionary that lacks it; {key} the resource's key, {variant} the theme variant (Light, Dark).</note>
+      </trans-unit>
+      <trans-unit id="MadeIn">
+        <source>{made} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {made}</target>
+        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what Create property writes and the file it writes it in; {made} what it writes ([ObservableProperty], Property with change notification), {file} the C# file.</note>
+      </trans-unit>
+      <trans-unit id="PlainProperty">
+        <source>Property</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रॉपर्टी</target>
+        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a plain property, one with no change notification.</note>
+      </trans-unit>
+      <trans-unit id="NotifyingProperty">
+        <source>Property with change notification</source>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव की सूचना वाली प्रॉपर्टी</target>
+        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a property that says when it changes (INotifyPropertyChanged).</note>
+      </trans-unit>
+      <trans-unit id="CommandProperty">
+        <source>ICommand property</source>
+        <target state="translated" state-qualifier="leveraged-mt">ICommand प्रॉपर्टी</target>
+        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a property of type ICommand, for a command a binding names; ICommand is a name.</note>
+      </trans-unit>
+      <trans-unit id="CompiledAsExtension">
+        <source>Compiled as '{'CompiledBinding'}' is</source>
+        <target state="translated" state-qualifier="leveraged-mt">'{'CompiledBinding'}' की तरह कंपाइल</target>
+        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what using Binding in place of a &lt;CompiledBinding&gt; element makes of it, a binding compiled as the {CompiledBinding} markup extension is; {CompiledBinding} as written, quoted.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

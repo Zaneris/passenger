@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../ActionGroups.resx">
+    <body>
+      <trans-unit id="Aspire">
+        <source>Aspire</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire</target>
+        <note>The group Find Action lists actions of Aspire under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Bookmarks">
+        <source>Bookmarks</source>
+        <target state="translated" state-qualifier="leveraged-mt">बुकमार्क</target>
+        <note>The group Find Action lists actions of Bookmarks under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Build">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड</target>
+        <note>The group Find Action lists actions of Build under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Code">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोड</target>
+        <note>The group Find Action lists actions of Code under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="CompiledCode">
+        <source>Compiled Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">कंपाइल किया गया कोड</target>
+        <note>The group Find Action lists actions of Compiled Code under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Containers">
+        <source>Containers</source>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर</target>
+        <note>The group Find Action lists actions of Containers under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Database">
+        <source>DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">DB डेक</target>
+        <note>The group Find Action lists DB Deck's actions under, after each title. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board; the same words as the DB Deck window's name.</note>
+      </trans-unit>
+      <trans-unit id="Debug">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग</target>
+        <note>The group Find Action lists actions of Debug under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Design">
+        <source>Design</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिज़ाइन</target>
+        <note>The group Find Action lists actions of Design under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Edit">
+        <source>Edit</source>
+        <target state="translated" state-qualifier="leveraged-mt">संपादन</target>
+        <note>The group Find Action lists actions of Edit under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Editor">
+        <source>Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">एडिटर</target>
+        <note>The group Find Action lists actions of Editor under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="EditorTabs">
+        <source>Editor Tabs</source>
+        <target state="translated" state-qualifier="leveraged-mt">एडिटर टैब</target>
+        <note>The group Find Action lists actions of Editor Tabs under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Endpoints">
+        <source>Endpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">एंडपॉइंट</target>
+        <note>The group Find Action lists actions of Endpoints under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Explorer">
+        <source>Explorer</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सप्लोरर</target>
+        <note>The group Find Action lists actions of Explorer under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Git">
+        <source>Git</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git</target>
+        <note>The group Find Action lists actions of Git under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Godot">
+        <source>Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot</target>
+        <note>The group Find Action lists actions of Godot under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Help">
+        <source>Help</source>
+        <target state="translated" state-qualifier="leveraged-mt">सहायता</target>
+        <note>The group Find Action lists actions of Help under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Ide">
+        <source>IDE</source>
+        <target state="translated" state-qualifier="leveraged-mt">IDE</target>
+        <note>The group Find Action lists actions of IDE under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="LineSeparators">
+        <source>Line Separators</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइन सेपरेटर</target>
+        <note>The group Find Action lists actions of Line Separators under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistory">
+        <source>Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास</target>
+        <note>The group Find Action lists actions of Local History under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Migrations">
+        <source>Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">माइग्रेशन</target>
+        <note>The group Find Action lists actions of Migrations under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Navigate">
+        <source>Navigate</source>
+        <target state="translated" state-qualifier="leveraged-mt">नेविगेट</target>
+        <note>The group Find Action lists actions of Navigate under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="NuGet">
+        <source>NuGet</source>
+        <target state="translated" state-qualifier="leveraged-mt">NuGet</target>
+        <note>The group Find Action lists actions of NuGet under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Requests">
+        <source>Requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">अनुरोध</target>
+        <note>The group Find Action lists actions of Requests under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Run">
+        <source>Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">रन</target>
+        <note>The group Find Action lists actions of Run under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Services">
+        <source>Services</source>
+        <target state="translated" state-qualifier="leveraged-mt">सेवाएँ</target>
+        <note>The group Find Action lists actions of Services under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="StepLibrary">
+        <source>Step Library</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्टेप लाइब्रेरी</target>
+        <note>The group Find Action lists actions of Step Library under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Terminal">
+        <source>Terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">टर्मिनल</target>
+        <note>The group Find Action lists actions of Terminal under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="ToolWindows">
+        <source>Tool Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">टूल विंडो</target>
+        <note>The group Find Action lists actions of Tool Windows under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="UnitTests">
+        <source>Unit Tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">यूनिट टेस्ट</target>
+        <note>The group Find Action lists actions of Unit Tests under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="View">
+        <source>View</source>
+        <target state="translated" state-qualifier="leveraged-mt">देखें</target>
+        <note>The group Find Action lists actions of View under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Window">
+        <source>Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">विंडो</target>
+        <note>The group Find Action lists actions of Window under, after each title.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

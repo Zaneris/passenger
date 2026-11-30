@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../WelcomeWords.resx">
+    <body>
+      <trans-unit id="WelcomeTitle">
+        <source>Welcome to Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger में आपका स्वागत है</target>
+        <note>The Welcome page's and the first start's title.</note>
+      </trans-unit>
+      <trans-unit id="Subtitle">
+        <source>Version {version}. Start a new solution, open a solution, project, folder or file, or clone a repository.</source>
+        <target state="translated" state-qualifier="leveraged-mt">संस्करण {version}। नया सॉल्यूशन शुरू करें, कोई सॉल्यूशन, प्रोजेक्ट, फ़ोल्डर या फ़ाइल खोलें, या कोई रिपॉज़िटरी क्लोन करें।</target>
+        <note>The Welcome page's words under its title; {version} is Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="NewSolution">
+        <source>New Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया सॉल्यूशन</target>
+        <note>The Welcome page's action making a new solution.</note>
+      </trans-unit>
+      <trans-unit id="FromTemplate">
+        <source>From a template</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट से</target>
+        <note>What New Solution makes its solution from.</note>
+      </trans-unit>
+      <trans-unit id="OpenSolution">
+        <source>Open Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन खोलें</target>
+        <note>The Welcome page's action opening a solution or project.</note>
+      </trans-unit>
+      <trans-unit id="SolutionOrProject">
+        <source>A solution or project</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई सॉल्यूशन या प्रोजेक्ट</target>
+        <note>What Open Solution opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFolder">
+        <source>Open Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर खोलें</target>
+        <note>The Welcome page's action opening a folder.</note>
+      </trans-unit>
+      <trans-unit id="FolderOfCode">
+        <source>A folder of code</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोड का कोई फ़ोल्डर</target>
+        <note>What Open Folder opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFile">
+        <source>Open File</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल खोलें</target>
+        <note>The Welcome page's action opening a file.</note>
+      </trans-unit>
+      <trans-unit id="AnyFile">
+        <source>Any file, on its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई भी फ़ाइल, अकेले</target>
+        <note>What Open File opens.</note>
+      </trans-unit>
+      <trans-unit id="CloneRepository">
+        <source>Clone Repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिपॉज़िटरी क्लोन करें</target>
+        <note>The Welcome page's action cloning a repository.</note>
+      </trans-unit>
+      <trans-unit id="FromGitUrl">
+        <source>From a Git URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git URL से</target>
+        <note>What Clone Repository clones from.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutions">
+        <source>Recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">हाल के सॉल्यूशन</target>
+        <note>The Welcome page's heading over what was opened before.</note>
+      </trans-unit>
+      <trans-unit id="SearchRecent">
+        <source>Search recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">हाल के सॉल्यूशन खोजें</target>
+        <note>The Welcome page's search field.</note>
+      </trans-unit>
+      <trans-unit id="Open">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">खोलें</target>
+        <note>A recent solution's row menu item opening it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFromRecent">
+        <source>Remove from Recent Solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">हाल के सॉल्यूशन से निकालें</target>
+        <note>A recent solution's row menu item.</note>
+      </trans-unit>
+      <trans-unit id="NoRecent">
+        <source>No recent solutions yet
+The solutions, projects and folders you open are listed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">अभी तक कोई हाल का सॉल्यूशन नहीं
+आप जो सॉल्यूशन, प्रोजेक्ट और फ़ोल्डर खोलते हैं, वे यहाँ सूचीबद्ध होते हैं</target>
+        <note>The Welcome page's list before anything was opened.</note>
+      </trans-unit>
+      <trans-unit id="Missing">
+        <source>Missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">अनुपलब्ध</target>
+        <note>A recent solution's mark where its file or folder is gone.</note>
+      </trans-unit>
+      <trans-unit id="SolutionFilter">
+        <source>Solution Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन फ़िल्टर</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Solution">
+        <source>Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Project">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Folder">
+        <source>Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Back">
+        <source>Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">पीछे</target>
+        <note>The first start's link to the question before.</note>
+      </trans-unit>
+      <trans-unit id="KeepDefaults">
+        <source>Keep the Defaults</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट रखें</target>
+        <note>The first start's link leaving every choice as it is.</note>
+      </trans-unit>
+      <trans-unit id="VimOverKeys">
+        <source>Vim mode over these keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">इन कुंजियों पर Vim मोड</target>
+        <note>The first start's switch turning Vim mode on over the keymap chosen.</note>
+      </trans-unit>
+      <trans-unit id="PassengerLook">
+        <source>Roomy and rounded, in deep blues</source>
+        <target state="translated" state-qualifier="leveraged-mt">खुला-खुला और गोलाकार, गहरे नीले रंगों में</target>
+        <note>Passenger's own theme in a few words, on its tile.</note>
+      </trans-unit>
+      <trans-unit id="ChooseThemeContrast">
+        <source>Your system asks for high contrast, so {contrast} shows while it does. Choose the theme for when it no longer asks, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपका सिस्टम उच्च कॉन्ट्रास्ट माँगता है, इसलिए जब तक वह माँगता है, {contrast} दिखती है। जब वह न माँगे तब के लिए थीम चुनें, फिर डार्क या लाइट। {place} इनमें से किसी को भी कभी भी बदलता है।</target>
+        <note>The first start's theme question while the system asks for high contrast; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseTheme">
+        <source>Choose a theme to begin, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">शुरू करने के लिए एक थीम चुनें, फिर डार्क या लाइट। {place} इनमें से किसी को भी कभी भी बदलता है।</target>
+        <note>The first start's theme question; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="DarkOrLight">
+        <source>Dark or light</source>
+        <target state="translated" state-qualifier="leveraged-mt">डार्क या लाइट</target>
+        <note>The first start's second question's title.</note>
+      </trans-unit>
+      <trans-unit id="ComesInBoth">
+        <source>{theme} comes in both. {place} changes it at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} दोनों में आती है। {place} इसे कभी भी बदलता है।</target>
+        <note>The first start's dark or light question.</note>
+      </trans-unit>
+      <trans-unit id="Dark">
+        <source>Dark</source>
+        <target state="translated" state-qualifier="leveraged-mt">डार्क</target>
+        <note>The first start's dark tile.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>Light</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइट</target>
+        <note>The first start's light tile.</note>
+      </trans-unit>
+      <trans-unit id="YourKeys">
+        <source>Your keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपकी कुंजियाँ</target>
+        <note>The first start's keymap question's title.</note>
+      </trans-unit>
+      <trans-unit id="ChooseKeys">
+        <source>Choose the keys your hands know. {keymap} changes them and any shortcut at any time, and {typing} turns Vim mode on or off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वे कुंजियाँ चुनें जिन्हें आपके हाथ जानते हैं। {keymap} इन्हें और किसी भी शॉर्टकट को कभी भी बदलता है, और {typing} Vim मोड चालू या बंद करता है।</target>
+        <note>The first start's keymap question; {keymap} and {typing} are where Settings changes them.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioMacKeys">
+        <source>Visual Studio for Mac's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio for Mac की कुंजियाँ</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioKeys">
+        <source>Visual Studio's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio की कुंजियाँ</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeMacKeys">
+        <source>VS Code's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS पर VS Code की कुंजियाँ</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeKeys">
+        <source>VS Code's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">VS Code की कुंजियाँ</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJMacKeys">
+        <source>IntelliJ IDEA's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS पर IntelliJ IDEA की कुंजियाँ</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJKeys">
+        <source>IntelliJ IDEA's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">IntelliJ IDEA की कुंजियाँ</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="EmacsKeys">
+        <source>Emacs's keys on every system</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर सिस्टम पर Emacs की कुंजियाँ</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystem">
+        <source>Follow the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">सिस्टम के अनुसार</target>
+        <note>The first start's choice following the system's dark or light.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystemNow">
+        <source>Follow the system ({variant, select, dark {dark} other {light}} now)</source>
+        <target state="translated" state-qualifier="leveraged-mt">सिस्टम के अनुसार (अभी {variant, select, dark {डार्क} other {लाइट}})</target>
+        <note>The first start's choice following the system, saying what it is now.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

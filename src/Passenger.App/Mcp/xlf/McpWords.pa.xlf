@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../McpWords.resx">
+    <body>
+      <trans-unit id="AllowOnce">
+        <source>Allow Once</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਵਾਰ ਇਜਾਜ਼ਤ ਦਿਓ</target>
+        <note>The answer to an agent's tool question letting this call alone go on.</note>
+      </trans-unit>
+      <trans-unit id="AllowForSession">
+        <source>Allow for This Session</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਸੈਸ਼ਨ ਲਈ ਇਜਾਜ਼ਤ ਦਿਓ</target>
+        <note>The answer to an agent's tool question letting it use the tool, or every tool, without asking until it disconnects.</note>
+      </trans-unit>
+      <trans-unit id="Deny">
+        <source>Deny</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨਕਾਰ ਕਰੋ</target>
+        <note>The answer to an agent's tool question refusing it.</note>
+      </trans-unit>
+      <trans-unit id="AllowTool">
+        <source>Allow {tool}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ {tool} ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ?</target>
+        <note>The title of the question whether an agent may use one of its tools; {tool} is the tool's name, as edit.</note>
+      </trans-unit>
+      <trans-unit id="AllowToolInOwnWindows">
+        <source>Allow {tool} in Passenger's windows?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ Passenger ਦੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ {tool} ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ?</target>
+        <note>The title of the question whether an agent may give input to Passenger's own windows; {tool} is the tool's name, as app_click.</note>
+      </trans-unit>
+      <trans-unit id="WantsTo">
+        <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool).</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ MCP ਸਰਵਰ ਨਾਲ ਜੁੜਿਆ {agent} ਇਹ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹੈ: {what} (ਇਸ ਦਾ {tool} ਟੂਲ)।</target>
+        <note>What an agent's call would do; {agent} is the agent's name, {what} what the tool does as its title says it in English (edit a file), {tool} the tool's name.</note>
+      </trans-unit>
+      <trans-unit id="WantsToInOwnWindows">
+        <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool), the app being Passenger's own windows, where its input does what yours would.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ MCP ਸਰਵਰ ਨਾਲ ਜੁੜਿਆ {agent} ਇਹ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹੈ: {what} (ਇਸ ਦਾ {tool} ਟੂਲ), ਐਪ Passenger ਦੀਆਂ ਆਪਣੀਆਂ ਵਿੰਡੋਆਂ ਹਨ, ਜਿੱਥੇ ਇਸ ਦਾ ਇਨਪੁੱਟ ਉਹੀ ਕਰਦਾ ਹੈ ਜੋ ਤੁਹਾਡਾ ਕਰਦਾ।</target>
+        <note>What an agent's call giving input to Passenger's own windows would do; {agent} is the agent's name, {what} what the tool does as its title says it in English, {tool} the tool's name.</note>
+      </trans-unit>
+      <trans-unit id="AllowOnceSays">
+        <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} without asking in this folder until it disconnects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“ਇੱਕ ਵਾਰ ਇਜਾਜ਼ਤ ਦਿਓ” ਸਿਰਫ਼ ਇਸ ਕਾਲ ਨੂੰ ਜਾਰੀ ਰਹਿਣ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਏਜੰਟ ਦੀ ਅਗਲੀ ਕਾਲ 'ਤੇ ਦੁਬਾਰਾ ਪੁੱਛਦਾ ਹੈ। “ਇਸ ਸੈਸ਼ਨ ਲਈ ਇਜਾਜ਼ਤ ਦਿਓ” ਇਸ ਨੂੰ ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਡਿਸਕਨੈਕਟ ਹੋਣ ਤੱਕ ਬਿਨਾਂ ਪੁੱਛੇ {tool} ਵਰਤਣ ਦਿੰਦਾ ਹੈ।</target>
+        <note>What a tool question's answers do; {tool} is the tool's name.</note>
+      </trans-unit>
+      <trans-unit id="AllowOnceSaysInOwnWindows">
+        <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} in Passenger's windows without asking in this folder until it disconnects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“ਇੱਕ ਵਾਰ ਇਜਾਜ਼ਤ ਦਿਓ” ਸਿਰਫ਼ ਇਸ ਕਾਲ ਨੂੰ ਜਾਰੀ ਰਹਿਣ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਏਜੰਟ ਦੀ ਅਗਲੀ ਕਾਲ 'ਤੇ ਦੁਬਾਰਾ ਪੁੱਛਦਾ ਹੈ। “ਇਸ ਸੈਸ਼ਨ ਲਈ ਇਜਾਜ਼ਤ ਦਿਓ” ਇਸ ਨੂੰ ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਡਿਸਕਨੈਕਟ ਹੋਣ ਤੱਕ ਬਿਨਾਂ ਪੁੱਛੇ Passenger ਦੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ {tool} ਵਰਤਣ ਦਿੰਦਾ ਹੈ।</target>
+        <note>What the answers of a question about input to Passenger's own windows do; {tool} is the tool's name.</note>
+      </trans-unit>
+      <trans-unit id="AllowEveryTool">
+        <source>Allow every tool?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਹਰ ਟੂਲ ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ?</target>
+        <note>The title of the question whether an agent may use every tool that changes something without asking.</note>
+      </trans-unit>
+      <trans-unit id="AsksEveryTool">
+        <source>{agent}, connected through Passenger's MCP server, asks to use the tools below without your leave at each call: to edit and refactor files, build, run, debug and evaluate code, commit, run commands, and click or type in the apps it runs and in Passenger's own windows, where its input does what yours would.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ MCP ਸਰਵਰ ਨਾਲ ਜੁੜਿਆ {agent} ਹੇਠਾਂ ਦਿੱਤੇ ਟੂਲ ਹਰ ਕਾਲ 'ਤੇ ਤੁਹਾਡੀ ਇਜਾਜ਼ਤ ਤੋਂ ਬਿਨਾਂ ਵਰਤਣਾ ਚਾਹੁੰਦਾ ਹੈ: ਫ਼ਾਈਲਾਂ ਸੋਧਣਾ ਅਤੇ ਰੀਫੈਕਟਰ ਕਰਨਾ, ਬਿਲਡ, ਰਨ, ਡੀਬੱਗ ਕਰਨਾ ਅਤੇ ਕੋਡ ਦਾ ਮੁਲਾਂਕਣ, ਕਮਿਟ, ਕਮਾਂਡਾਂ ਚਲਾਉਣਾ, ਅਤੇ ਉਸ ਦੇ ਚਲਾਏ ਐਪਾਂ ਵਿੱਚ ਅਤੇ Passenger ਦੀਆਂ ਆਪਣੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ ਕਲਿੱਕ ਜਾਂ ਟਾਈਪ ਕਰਨਾ, ਜਿੱਥੇ ਇਸ ਦਾ ਇਨਪੁੱਟ ਉਹੀ ਕਰਦਾ ਹੈ ਜੋ ਤੁਹਾਡਾ ਕਰਦਾ।</target>
+        <note>What an agent's request for every tool asks; {agent} is the agent's name. The tools' names follow it.</note>
+      </trans-unit>
+      <trans-unit id="EveryToolSays">
+        <source>Allow for This Session lets it use them all in this folder until it disconnects. Deny keeps each asking at its call, and refuses the agent's later requests for every tool until then.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“ਇਸ ਸੈਸ਼ਨ ਲਈ ਇਜਾਜ਼ਤ ਦਿਓ” ਇਸ ਨੂੰ ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਡਿਸਕਨੈਕਟ ਹੋਣ ਤੱਕ ਸਾਰੇ ਵਰਤਣ ਦਿੰਦਾ ਹੈ। “ਇਨਕਾਰ ਕਰੋ” ਹਰ ਇੱਕ ਨੂੰ ਉਸ ਦੀ ਕਾਲ 'ਤੇ ਪੁੱਛਦਾ ਰੱਖਦਾ ਹੈ, ਅਤੇ ਉਦੋਂ ਤੱਕ ਹਰ ਟੂਲ ਲਈ ਏਜੰਟ ਦੀਆਂ ਬਾਅਦ ਦੀਆਂ ਬੇਨਤੀਆਂ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ।</target>
+        <note>What the answers to an agent's request for every tool do.</note>
+      </trans-unit>
+      <trans-unit id="Allow">
+        <source>Allow</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਜਾਜ਼ਤ ਦਿਓ</target>
+        <note>The answer letting an agent work in the window, or open another folder there.</note>
+      </trans-unit>
+      <trans-unit id="DontAllow">
+        <source>Don't allow</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਜਾਜ਼ਤ ਨਾ ਦਿਓ</target>
+        <note>The answer refusing an agent work in the window, or opening another folder there.</note>
+      </trans-unit>
+      <trans-unit id="AlwaysHere">
+        <source>Always for this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਫੋਲਡਰ ਲਈ ਹਮੇਸ਼ਾ</target>
+        <note>The check box beside an agent's admission question keeping the answer for the folder.</note>
+      </trans-unit>
+      <trans-unit id="WantsWindow">
+        <source>{agent} wants to work in this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਇਸ ਵਿੰਡੋ ਵਿੱਚ ਕੰਮ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹੈ</target>
+        <note>The title of the question whether an agent may work in the window; {agent} is the agent's name.</note>
+      </trans-unit>
+      <trans-unit id="ThisWindow">
+        <source>this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਵਿੰਡੋ</target>
+        <note>What an agent may read and search where the window has no folder open, in the admission question.</note>
+      </trans-unit>
+      <trans-unit id="AdmissionSays">
+        <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨੇ Passenger ਦੇ MCP ਸਰਵਰ ਰਾਹੀਂ ਪੁੱਛਿਆ। ਇਜਾਜ਼ਤ ਮਿਲਣ 'ਤੇ, ਇਹ {where} ਨੂੰ ਪੜ੍ਹ ਅਤੇ ਖੋਜ ਸਕਦਾ ਹੈ, ਵਿੰਡੋ ਵੇਖ ਸਕਦਾ ਹੈ, ਫ਼ਾਈਲਾਂ ਸੰਭਾਲ ਸਕਦਾ ਹੈ, ਜੋ ਚੱਲ ਰਿਹਾ ਹੈ ਉਸ ਨੂੰ ਰੋਕ ਸਕਦਾ ਹੈ ਅਤੇ ਜੋ ਡੀਬੱਗ ਹੋ ਰਿਹਾ ਹੈ ਉਸ ਵਿੱਚ ਸਟੈੱਪ ਕਰ ਸਕਦਾ ਹੈ; ਹਰ ਹੋਰ ਕਿਸਮ ਦੀ ਤਬਦੀਲੀ ਤੋਂ ਪਹਿਲਾਂ Passenger ਤੁਹਾਨੂੰ ਪੁੱਛਦਾ ਹੈ, ਜਿਵੇਂ ਸੋਧ, ਬਿਲਡ, ਰਨ, ਬ੍ਰੇਕਪੁਆਇੰਟ ਜਾਂ ਡੀਬੱਗ ਹੋ ਰਹੇ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਚੱਲਣ ਵਾਲਾ ਕੋਡ, ਜਿਸ ਦੀ ਤੁਸੀਂ ਇੱਕ ਵਾਰ ਜਾਂ ਉਸ ਦੇ ਸੈਸ਼ਨ ਲਈ ਇਜਾਜ਼ਤ ਦਿੰਦੇ ਹੋ, ਜਾਂ ਉਸ ਦੇ ਮੰਗਣ 'ਤੇ ਸਾਰੇ ਟੂਲਾਂ ਦੀ ਇਕੱਠੇ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ “MCP ਸਰਵਰ ਸਮਰੱਥ ਕਰੋ” ਏਜੰਟਾਂ ਨੂੰ ਬਿਨਾਂ ਪੁੱਛੇ ਆਉਣ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ ਦਾ ਏਜੰਟ ਪੰਨਾ ਹਮੇਸ਼ਾ ਇਜਾਜ਼ਤ ਵਾਲੇ ਫੋਲਡਰ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ, ਹਰ ਇੱਕ ਵਾਪਸ ਲੈਣਯੋਗ।</target>
+        <note>What an agent let into the window may do; {where} is the folder's name, or this window.</note>
+      </trans-unit>
+      <trans-unit id="CannotReachWindow">
+        <source>Agents cannot reach this window: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ ਇਸ ਵਿੰਡੋ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੇ: {why}</target>
+        <note>The status bar where the window could not open its socket to agents; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="WaitsToLetIn">
+        <source>{agent} waits for you: let it in?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ: ਕੀ ਇਸ ਨੂੰ ਅੰਦਰ ਆਉਣ ਦੇਣਾ ਹੈ?</target>
+        <note>The status bar while an agent's call waits on the person's answer whether it may work in the window.</note>
+      </trans-unit>
+      <trans-unit id="OpenHere">
+        <source>Open {name} here?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ {name} ਇੱਥੇ ਖੋਲ੍ਹਣਾ ਹੈ?</target>
+        <note>The title of the question whether an agent may open another folder or solution in the window; {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="WantsToOpen">
+        <source>{agent} wants to open {opening} here, replacing {replacing}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਇੱਥੇ {replacing} ਦੀ ਥਾਂ {opening} ਖੋਲ੍ਹਣਾ ਚਾਹੁੰਦਾ ਹੈ।</target>
+        <note>The question whether an agent may open another folder or solution in the window; {opening} is its path, {replacing} what the window has open.</note>
+      </trans-unit>
+      <trans-unit id="WaitsToOpen">
+        <source>{agent} waits for you: open {name} here?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ: ਕੀ {name} ਇੱਥੇ ਖੋਲ੍ਹਣਾ ਹੈ?</target>
+        <note>The status bar while an agent's call waits on the person's answer whether it may open another folder or solution in the window.</note>
+      </trans-unit>
+      <trans-unit id="WaitsToAllow">
+        <source>{agent} waits for you: allow {tool}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ: ਕੀ {tool} ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ?</target>
+        <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {tool} is the tool's name.</note>
+      </trans-unit>
+      <trans-unit id="WaitsToAllowInOwnWindows">
+        <source>{agent} waits for you: allow {tool} in Passenger's windows?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ: ਕੀ Passenger ਦੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ {tool} ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ?</target>
+        <note>The status bar while an agent's call giving input to Passenger's own windows waits on the person's answer; {tool} is the tool's name.</note>
+      </trans-unit>
+      <trans-unit id="WaitsToAllowEveryTool">
+        <source>{agent} waits for you: allow every tool?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ: ਕੀ ਹਰ ਟੂਲ ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ?</target>
+        <note>The status bar while an agent's request to use every tool that changes something waits on the person's answer.</note>
+      </trans-unit>
+      <trans-unit id="AgentWorking">
+        <source>Agent: {work}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ: {work}</target>
+        <note>The status bar while an agent's call runs; {work} is what the tool does, as its title says it in English.</note>
+      </trans-unit>
+      <trans-unit id="AgentsConnected">
+        <source>{count, plural, one {Agent connected} other {# agents connected}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਏਜੰਟ ਜੁੜਿਆ ਹੈ} other {# ਏਜੰਟ ਜੁੜੇ ਹਨ}}</target>
+        <note>The status bar while agents are connected to the window; {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="AgentAskingTip">
+        <source>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ ਦੀ ਕਾਲ ਇਸ ਵਿੰਡੋ ਦੇ ਸਵਾਲ ਦੇ ਤੁਹਾਡੇ ਜਵਾਬ ਦੀ ਉਡੀਕ ਕਰ ਰਹੀ ਹੈ: ਇਸ ਨੂੰ ਵੇਖਣ ਲਈ ਕਲਿੱਕ ਕਰੋ। ਜਵਾਬ ਨਾ ਮਿਲਣ 'ਤੇ, ਸਮਾਂ ਪੂਰਾ ਹੋਣ 'ਤੇ ਏਜੰਟ ਨੂੰ ਇਹ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ</target>
+        <note>The tip of the status bar's agent words while an agent's call waits on a question.</note>
+      </trans-unit>
+      <trans-unit id="AgentUsingTip">
+        <source>An agent is using this window through Passenger's MCP server</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਏਜੰਟ Passenger ਦੇ MCP ਸਰਵਰ ਰਾਹੀਂ ਇਸ ਵਿੰਡੋ ਨੂੰ ਵਰਤ ਰਿਹਾ ਹੈ</target>
+        <note>The tip of the status bar's agent words while agents are connected.</note>
+      </trans-unit>
+      <trans-unit id="AnAgent">
+        <source>An agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਏਜੰਟ</target>
+        <note>An agent connected through Passenger's MCP server whose client gives no name, named in a question to the person and in what the window says of it.</note>
+      </trans-unit>
+      <trans-unit id="WindowOn">
+        <source>the Passenger window on {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਵਾਲੀ Passenger ਵਿੰਡੋ</target>
+        <note>The Passenger window, named by the folder open in it, as a question an agent waits on says where the person is.</note>
+      </trans-unit>
+      <trans-unit id="TheWindow">
+        <source>the Passenger window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਵਿੰਡੋ</target>
+        <note>The Passenger window with no folder open, as a question an agent waits on says where the person is.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

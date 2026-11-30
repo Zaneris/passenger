@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../MachineWords.resx">
+    <body>
+      <trans-unit id="DownloadPage">
+        <source>Download Page</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਊਨਲੋਡ ਪੰਨਾ</target>
+        <note>A link of the banner over the window saying what .NET the machine or folder lacks: the download page of the .NET SDK it wants.</note>
+      </trans-unit>
+      <trans-unit id="DownloadForAppleSilicon">
+        <source>Download Passenger for Apple Silicon</source>
+        <target state="translated" state-qualifier="leveraged-mt">Apple Silicon ਲਈ Passenger ਡਾਊਨਲੋਡ ਕਰੋ</target>
+        <note>A link of the banner over the window on a Mac whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Apple Silicon.</note>
+      </trans-unit>
+      <trans-unit id="DownloadForArm64">
+        <source>Download Passenger for Arm64</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arm64 ਲਈ Passenger ਡਾਊਨਲੋਡ ਕਰੋ</target>
+        <note>A link of the banner over the window on a Windows on Arm machine whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Arm64.</note>
+      </trans-unit>
+      <trans-unit id="OpenGlobalJson">
+        <source>Open global.json</source>
+        <target state="translated" state-qualifier="leveraged-mt">global.json ਖੋਲ੍ਹੋ</target>
+        <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
+      </trans-unit>
+      <trans-unit id="Hide">
+        <source>Hide</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲੁਕਾਓ</target>
+        <note>A link of the banner over the window saying the .NET SDK found is on no shell's PATH: hides that word for that installation.</note>
+      </trans-unit>
+      <trans-unit id="AskingWhichSdk">
+        <source>Asking Microsoft which .NET SDK to install</source>
+        <target state="translated" state-qualifier="leveraged-mt">Microsoft ਤੋਂ ਪੁੱਛਿਆ ਜਾ ਰਿਹਾ ਹੈ ਕਿ ਕਿਹੜਾ .NET SDK ਇੰਸਟਾਲ ਕਰਨਾ ਹੈ</target>
+        <note>Install .NET SDK's work while it reads Microsoft's metadata for the SDK that mends what the folder or machine lacks.</note>
+      </trans-unit>
+      <trans-unit id="NoSdkInstalledWhy">
+        <source>No .NET SDK was installed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ .NET SDK ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ: {why}</target>
+        <note>What Install .NET SDK came to where Microsoft's metadata named no SDK to install: why.</note>
+      </trans-unit>
+      <trans-unit id="NoSdkInstalledStopped">
+        <source>No .NET SDK was installed: stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ .NET SDK ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ: ਰੋਕਿਆ ਗਿਆ</target>
+        <note>What Install .NET SDK came to where it was stopped before it chose an SDK.</note>
+      </trans-unit>
+      <trans-unit id="NoSdkInstalled">
+        <source>No .NET SDK was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ .NET SDK ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ</target>
+        <note>What Install .NET SDK came to where the person said no to its question.</note>
+      </trans-unit>
+      <trans-unit id="AlsoAddToPath">
+        <source>Also add it to your shell's PATH: Passenger {change}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨੂੰ ਆਪਣੇ ਸ਼ੈੱਲ ਦੇ PATH ਵਿੱਚ ਵੀ ਜੋੜੋ: Passenger {change}</target>
+        <note>The check box under Install .NET SDK's question that also puts the SDK on the shell's PATH; {change} says the change (adds a line to the end of ~/.zprofile).</note>
+      </trans-unit>
+      <trans-unit id="AskingToInstallSdk">
+        <source>Asking to install the .NET SDK {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗੀ ਜਾ ਰਹੀ ਹੈ</target>
+        <note>Install .NET SDK's work while its question waits for the person.</note>
+      </trans-unit>
+      <trans-unit id="InstallSdkAsked">
+        <source>Install the .NET SDK {version}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ .NET SDK {version} ਇੰਸਟਾਲ ਕਰਨਾ ਹੈ?</target>
+        <note>The title of Install .NET SDK's question.</note>
+      </trans-unit>
+      <trans-unit id="InstallSdkSays">
+        <source>Passenger downloads the .NET SDK {version}{withRuntime, select, true { (with the .NET runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} from Microsoft ({host}), checks it against the SHA-512 Microsoft publishes, and installs it into {folder}, for you alone: no administrator rights are needed. Passenger, its terminal and the programs it starts use it at once{replacing, select, true { in place of the one in {found}} other {}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger Microsoft ({host}) ਤੋਂ .NET SDK {version}{withRuntime, select, true { (.NET ਰਨਟਾਈਮ {runtime} ਸਮੇਤ)} other {}}{sized, select, true {, {size},} other {}} ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ, Microsoft ਵੱਲੋਂ ਪ੍ਰਕਾਸ਼ਿਤ SHA-512 ਨਾਲ ਉਸ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ, ਅਤੇ ਉਸ ਨੂੰ {folder} ਵਿੱਚ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲਈ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ: ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਅਧਿਕਾਰਾਂ ਦੀ ਲੋੜ ਨਹੀਂ। Passenger, ਉਸ ਦਾ ਟਰਮੀਨਲ ਅਤੇ ਉਸ ਦੇ ਸ਼ੁਰੂ ਕੀਤੇ ਪ੍ਰੋਗਰਾਮ ਤੁਰੰਤ ਇਸ ਨੂੰ ਵਰਤਦੇ ਹਨ{replacing, select, true {, {found} ਵਾਲੇ ਦੀ ਬਜਾਏ} other {}}।</target>
+        <note>Install .NET SDK's question: the SDK, the runtime it carries (withRuntime true) and its download's size (sized true), the host it comes from, the folder it goes into, and the installation it takes the place of (replacing true, {found} its folder).</note>
+      </trans-unit>
+      <trans-unit id="Install">
+        <source>Install</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਾਲ ਕਰੋ</target>
+        <note>The answer of Install .NET SDK's question that installs the SDK.</note>
+      </trans-unit>
+      <trans-unit id="DontInstall">
+        <source>Don't Install</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਾਲ ਨਾ ਕਰੋ</target>
+        <note>The answer of an agent's question to install a .NET SDK that installs nothing.</note>
+      </trans-unit>
+      <trans-unit id="SdkNotInstalledStopped">
+        <source>The .NET SDK {version} was not installed: stopped, nothing of it left</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ: ਰੋਕਿਆ ਗਿਆ, ਇਸ ਦਾ ਕੁਝ ਨਹੀਂ ਬਚਿਆ</target>
+        <note>What Install .NET SDK came to where it was stopped while it downloaded or installed the SDK.</note>
+      </trans-unit>
+      <trans-unit id="SdkInstalled">
+        <source>The .NET SDK {version} is installed in {folder}: Passenger uses it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} {folder} ਵਿੱਚ ਇੰਸਟਾਲ ਹੈ: Passenger ਹੁਣ ਇਸ ਨੂੰ ਵਰਤਦਾ ਹੈ</target>
+        <note>What Install .NET SDK came to.</note>
+      </trans-unit>
+      <trans-unit id="SdkInstalledOnPath">
+        <source>The .NET SDK {version} is installed in {folder}: Passenger uses it now; {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} {folder} ਵਿੱਚ ਇੰਸਟਾਲ ਹੈ: Passenger ਹੁਣ ਇਸ ਨੂੰ ਵਰਤਦਾ ਹੈ; {path}</target>
+        <note>What Install .NET SDK came to where it also put the SDK on the shell's PATH: {path} says how (~/.zprofile puts it on the PATH of shells started from now on).</note>
+      </trans-unit>
+      <trans-unit id="AnAgent">
+        <source>an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਏਜੰਟ</target>
+        <note>An agent connected through Passenger's MCP server whose name is not known, as a question names it.</note>
+      </trans-unit>
+      <trans-unit id="AgentInstallAsked">
+        <source>Let {agent} install the .NET SDK {version}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ {agent} ਨੂੰ .NET SDK {version} ਇੰਸਟਾਲ ਕਰਨ ਦੇਣਾ ਹੈ?</target>
+        <note>The title of an agent's question to install a .NET SDK, put to the person at the window.</note>
+      </trans-unit>
+      <trans-unit id="AgentInstallSays">
+        <source>{agent}, connected through Passenger's MCP server, asks to install it. {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ MCP ਸਰਵਰ ਨਾਲ ਜੁੜਿਆ {agent} ਇਸ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗਦਾ ਹੈ। {text}</target>
+        <note>An agent's question to install a .NET SDK: who asks, then Install .NET SDK's question's words.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToAllowInstall">
+        <source>Waiting for the person to allow installing the .NET SDK {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਲਈ ਵਿਅਕਤੀ ਦੀ ਉਡੀਕ</target>
+        <note>Install .NET SDK's work while an agent's question waits for the person.</note>
+      </trans-unit>
+      <trans-unit id="WaitsToInstall">
+        <source>{agent} waits for you: install the .NET SDK {version}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ: ਕੀ .NET SDK {version} ਇੰਸਟਾਲ ਕਰਨਾ ਹੈ?</target>
+        <note>The status bar while an agent's question to install a .NET SDK waits for the person.</note>
+      </trans-unit>
+      <trans-unit id="InstallNotAllowed">
+        <source>The person did not allow installing the .NET SDK {version}, so nothing was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਿਅਕਤੀ ਨੇ .NET SDK {version} ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਦਿੱਤੀ, ਇਸ ਲਈ ਕੁਝ ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ</target>
+        <note>What an agent's Install .NET SDK came to where the person said no.</note>
+      </trans-unit>
+      <trans-unit id="InstallUnanswered">
+        <source>Nobody at the window answered within {limit} whether to install the .NET SDK {version}, so nothing was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਿੰਡੋ 'ਤੇ ਕਿਸੇ ਨੇ {limit} ਵਿੱਚ ਜਵਾਬ ਨਹੀਂ ਦਿੱਤਾ ਕਿ .NET SDK {version} ਇੰਸਟਾਲ ਕਰਨਾ ਹੈ ਜਾਂ ਨਹੀਂ, ਇਸ ਲਈ ਕੁਝ ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ</target>
+        <note>What an agent's Install .NET SDK came to where nobody answered its question in time.</note>
+      </trans-unit>
+      <trans-unit id="AskingToAddToPath">
+        <source>Asking to add .NET to your shell's PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET ਨੂੰ ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੇ PATH ਵਿੱਚ ਜੋੜਨ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗੀ ਜਾ ਰਹੀ ਹੈ</target>
+        <note>Add .NET to the Shell's PATH's work while its question waits.</note>
+      </trans-unit>
+      <trans-unit id="AddToPathAsked">
+        <source>Add .NET to your shell's PATH?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ .NET ਨੂੰ ਆਪਣੇ ਸ਼ੈੱਲ ਦੇ PATH ਵਿੱਚ ਜੋੜਨਾ ਹੈ?</target>
+        <note>The title of Add .NET to the Shell's PATH's question.</note>
+      </trans-unit>
+      <trans-unit id="AddToPathSays">
+        <source>Passenger {change}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {change}।</target>
+        <note>Add .NET to the Shell's PATH's question: the change it makes (adds a line to the end of ~/.zprofile).</note>
+      </trans-unit>
+      <trans-unit id="AddToPath">
+        <source>Add to PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">PATH ਵਿੱਚ ਜੋੜੋ</target>
+        <note>The answer of Add .NET to the Shell's PATH's question that makes the change.</note>
+      </trans-unit>
+      <trans-unit id="PathLeft">
+        <source>Your shell's PATH was left as it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦਾ PATH ਜਿਵੇਂ ਸੀ ਉਵੇਂ ਛੱਡਿਆ ਗਿਆ</target>
+        <note>What Add .NET to the Shell's PATH came to where the person said no, or the change failed.</note>
+      </trans-unit>
+      <trans-unit id="OnPath">
+        <source>{folder} is on your shell's PATH; {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੇ PATH 'ਤੇ ਹੈ; {path}</target>
+        <note>What Add .NET to the Shell's PATH came to: the installation's folder, and how it is on the PATH.</note>
+      </trans-unit>
+      <trans-unit id="PathUnchanged">
+        <source>Your shell's PATH could not be changed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦਾ PATH ਬਦਲਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ: {why}</target>
+        <note>The status bar where the change putting .NET on the shell's PATH failed: why, as the system words it.</note>
+      </trans-unit>
+      <trans-unit id="PathByFile">
+        <source>{file} puts it on the PATH of shells started from now on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਇਸ ਨੂੰ ਹੁਣ ਤੋਂ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੇ ਸ਼ੈੱਲਾਂ ਦੇ PATH 'ਤੇ ਰੱਖਦੀ ਹੈ</target>
+        <note>How .NET is on the shell's PATH: the startup file that puts it there.</note>
+      </trans-unit>
+      <trans-unit id="PathByUser">
+        <source>programs started from now on find it on your Path</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਤੋਂ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮ ਇਸ ਨੂੰ ਤੁਹਾਡੇ Path 'ਤੇ ਲੱਭਦੇ ਹਨ</target>
+        <note>How .NET is on the PATH on Windows: the user's own Path.</note>
+      </trans-unit>
+      <trans-unit id="AskingToAddCommand">
+        <source>Asking to add the {command} command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ਕਮਾਂਡ ਜੋੜਨ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗੀ ਜਾ ਰਹੀ ਹੈ</target>
+        <note>Add the passenger-ide Command's work while its question waits.</note>
+      </trans-unit>
+      <trans-unit id="AddCommandAsked">
+        <source>Add the {command} command?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ {command} ਕਮਾਂਡ ਜੋੜਨੀ ਹੈ?</target>
+        <note>The title of Add the passenger-ide Command's question.</note>
+      </trans-unit>
+      <trans-unit id="AddCommandSays">
+        <source>Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; Tools, Remove the {command} Command… takes it away.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {link} ਨੂੰ ਆਪਣੇ ਨਾਲ ਆਉਣ ਵਾਲੀ {command} ਸਕ੍ਰਿਪਟ ਨਾਲ ਲਿੰਕ ਕਰਦਾ ਹੈ{replacing, select, true {, ਉੱਥੇ ਕਿਸੇ ਹੋਰ Passenger ਦੇ ਲਿੰਕ ਦੀ ਥਾਂ} other {}}, ਤਾਂ ਜੋ ਟਰਮੀਨਲ ਵਿੱਚ {command} ਕਿਸੇ ਫੋਲਡਰ, ਸੋਲਿਊਸ਼ਨ ਜਾਂ ਫ਼ਾਈਲ ਨੂੰ Passenger ਵਿੱਚ ਖੋਲ੍ਹੇ, ਜਿੱਥੇ Passenger ਚੱਲ ਰਿਹਾ ਹੋਵੇ ਉੱਥੇ ਉਹੀ ਉਸ ਨੂੰ ਲਵੇ। {path} ਕਿਸੇ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਤੋਂ ਨਹੀਂ ਪੁੱਛਿਆ ਜਾਂਦਾ; ਟੂਲ, {command} ਕਮਾਂਡ ਹਟਾਓ… ਇਸ ਨੂੰ ਹਟਾਉਂਦਾ ਹੈ।</target>
+        <note>Add the passenger-ide Command's question: the link it makes, whether it replaces another Passenger's (replacing true), and how its folder is on the shell's PATH ({path}).</note>
+      </trans-unit>
+      <trans-unit id="CommandPathThen">
+        <source>It then {change}: a terminal open now finds the command once it reads that file again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫਿਰ ਇਹ {change}: ਹੁਣ ਖੁੱਲ੍ਹਾ ਟਰਮੀਨਲ ਉਸ ਫ਼ਾਈਲ ਨੂੰ ਦੁਬਾਰਾ ਪੜ੍ਹਨ 'ਤੇ ਕਮਾਂਡ ਲੱਭਦਾ ਹੈ।</target>
+        <note>In Add the passenger-ide Command's question, how its folder comes on the shell's PATH: the change it makes (adds a line to the end of ~/.zprofile).</note>
+      </trans-unit>
+      <trans-unit id="CommandPathAlready">
+        <source>{folder} is on your shell's PATH already.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਪਹਿਲਾਂ ਤੋਂ ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੇ PATH 'ਤੇ ਹੈ।</target>
+        <note>In Add the passenger-ide Command's question: its folder is on the shell's PATH already.</note>
+      </trans-unit>
+      <trans-unit id="AddCommand">
+        <source>Add Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਮਾਂਡ ਜੋੜੋ</target>
+        <note>The answer of Add the passenger-ide Command's question that makes the link.</note>
+      </trans-unit>
+      <trans-unit id="CommandNotAdded">
+        <source>The {command} command was not added</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ਕਮਾਂਡ ਨਹੀਂ ਜੋੜੀ ਗਈ</target>
+        <note>What Add the passenger-ide Command came to where the person said no.</note>
+      </trans-unit>
+      <trans-unit id="CommandNotAddedWhy">
+        <source>The {command} command was not added: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ਕਮਾਂਡ ਨਹੀਂ ਜੋੜੀ ਗਈ: {why}</target>
+        <note>What Add the passenger-ide Command came to where the link could not be made: why, as the system words it.</note>
+      </trans-unit>
+      <trans-unit id="CommandAdded">
+        <source>{link} leads to this Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{link} ਇਸ Passenger ਵੱਲ ਲੈ ਜਾਂਦਾ ਹੈ</target>
+        <note>What Add the passenger-ide Command came to.</note>
+      </trans-unit>
+      <trans-unit id="CommandAddedOnPath">
+        <source>{link} leads to this Passenger; {file} puts {folder} on the PATH of shells started from now on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{link} ਇਸ Passenger ਵੱਲ ਲੈ ਜਾਂਦਾ ਹੈ; {file} {folder} ਨੂੰ ਹੁਣ ਤੋਂ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੇ ਸ਼ੈੱਲਾਂ ਦੇ PATH 'ਤੇ ਰੱਖਦੀ ਹੈ</target>
+        <note>What Add the passenger-ide Command came to where it also put its folder on the shell's PATH through a startup file.</note>
+      </trans-unit>
+      <trans-unit id="AskingToRemoveCommand">
+        <source>Asking to remove the {command} command</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ਕਮਾਂਡ ਹਟਾਉਣ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗੀ ਜਾ ਰਹੀ ਹੈ</target>
+        <note>Remove the passenger-ide Command's work while its question waits.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommandAsked">
+        <source>Remove the {command} command?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ {command} ਕਮਾਂਡ ਹਟਾਉਣੀ ਹੈ?</target>
+        <note>The title of Remove the passenger-ide Command's question.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommandSays">
+        <source>Passenger removes {link}, which leads to {leads, select, this {this Passenger} other {another Passenger}}. {folder} stays on your shell's PATH, where other programs' commands may be.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {link} ਨੂੰ ਹਟਾਉਂਦਾ ਹੈ, ਜੋ {leads, select, this {ਇਸ Passenger} other {ਕਿਸੇ ਹੋਰ Passenger}} ਵੱਲ ਲੈ ਜਾਂਦਾ ਹੈ। {folder} ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੇ PATH 'ਤੇ ਬਣਿਆ ਰਹਿੰਦਾ ਹੈ, ਜਿੱਥੇ ਹੋਰ ਪ੍ਰੋਗਰਾਮਾਂ ਦੀਆਂ ਕਮਾਂਡਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ।</target>
+        <note>Remove the passenger-ide Command's question: the link it removes, whether it leads to this Passenger (this) or another, and the folder it leaves on the PATH.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommand">
+        <source>Remove Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਮਾਂਡ ਹਟਾਓ</target>
+        <note>The answer of Remove the passenger-ide Command's question that removes the link.</note>
+      </trans-unit>
+      <trans-unit id="CommandLeft">
+        <source>The {command} command was left as it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ਕਮਾਂਡ ਜਿਵੇਂ ਸੀ ਉਵੇਂ ਛੱਡੀ ਗਈ</target>
+        <note>What Remove the passenger-ide Command came to where the person said no.</note>
+      </trans-unit>
+      <trans-unit id="CommandNotRemoved">
+        <source>The {command} command was not removed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ਕਮਾਂਡ ਨਹੀਂ ਹਟਾਈ ਗਈ: {why}</target>
+        <note>What Remove the passenger-ide Command came to where the link could not be removed: why, as the system words it.</note>
+      </trans-unit>
+      <trans-unit id="CommandRemoved">
+        <source>{link} is removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{link} ਹਟਾ ਦਿੱਤਾ ਗਿਆ</target>
+        <note>What Remove the passenger-ide Command came to.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

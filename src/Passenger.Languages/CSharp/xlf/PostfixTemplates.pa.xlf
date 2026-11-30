@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../PostfixTemplates.resx">
+    <body>
+      <trans-unit id="ChecksTrue">
+        <source>Checks boolean expression to be 'true'</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਾਂਚਦਾ ਹੈ ਕਿ ਬੂਲੀਅਨ ਐਕਸਪ੍ਰੈਸ਼ਨ 'true' ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr).</note>
+      </trans-unit>
+      <trans-unit id="ChecksNull">
+        <source>Checks expression to be null</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਾਂਚਦਾ ਹੈ ਕਿ ਐਕਸਪ੍ਰੈਸ਼ਨ null ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr == null).</note>
+      </trans-unit>
+      <trans-unit id="ChecksNotNull">
+        <source>Checks expression to be not-null</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਾਂਚਦਾ ਹੈ ਕਿ ਐਕਸਪ੍ਰੈਸ਼ਨ null ਨਹੀਂ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr != null).</note>
+      </trans-unit>
+      <trans-unit id="IntroducesVariable">
+        <source>Introduces variable for expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਲਈ ਵੇਰੀਏਬਲ ਇੰਟ੍ਰੋਡਿਊਸ ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: var x = expr;.</note>
+      </trans-unit>
+      <trans-unit id="CreatesInstance">
+        <source>Creates an instance</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟੈਂਸ ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: new Type().</note>
+      </trans-unit>
+      <trans-unit id="IteratesCollection">
+        <source>Iterates over enumerable collection</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਨਿਊਮਰੇਬਲ ਕਲੈਕਸ਼ਨ 'ਤੇ ਇਟਰੇਟ ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: foreach (var x in expr).</note>
+      </trans-unit>
+      <trans-unit id="IteratesUpTo">
+        <source>Iterates with index up to expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਤੱਕ ਇੰਡੈਕਸ ਨਾਲ ਇਟਰੇਟ ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = 0; i &lt; expr; i++).</note>
+      </trans-unit>
+      <trans-unit id="IteratesReverse">
+        <source>Iterates in reverse with index from expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਤੋਂ ਇੰਡੈਕਸ ਨਾਲ ਉਲਟਾ ਇਟਰੇਟ ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = expr - 1; i &gt;= 0; i--).</note>
+      </trans-unit>
+      <trans-unit id="IteratesWhile">
+        <source>Iterating while boolean statement is 'true'</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਦੋਂ ਤੱਕ ਬੂਲੀਅਨ ਸਟੇਟਮੈਂਟ 'true' ਹੈ ਉਦੋਂ ਤੱਕ ਇਟਰੇਟ ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: while (expr).</note>
+      </trans-unit>
+      <trans-unit id="ReturnsExpression">
+        <source>Returns expression from current function</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੌਜੂਦਾ ਫੰਕਸ਼ਨ ਤੋਂ ਐਕਸਪ੍ਰੈਸ਼ਨ return ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: return expr;.</note>
+      </trans-unit>
+      <trans-unit id="ThrowsExpression">
+        <source>Throws expression of 'Exception' type</source>
+        <target state="translated" state-qualifier="leveraged-mt">'Exception' ਟਾਈਪ ਦਾ ਐਕਸਪ੍ਰੈਸ਼ਨ throw ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: throw expr;.</note>
+      </trans-unit>
+      <trans-unit id="WrapsUsing">
+        <source>Wraps resource with using statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਸੋਰਸ ਨੂੰ using ਸਟੇਟਮੈਂਟ ਨਾਲ ਲਪੇਟਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: using (expr).</note>
+      </trans-unit>
+      <trans-unit id="SurroundsLock">
+        <source>Surrounds expression with lock block</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਨੂੰ lock ਬਲਾਕ ਨਾਲ ਘੇਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: lock (expr).</note>
+      </trans-unit>
+      <trans-unit id="ProducesSwitch">
+        <source>Produces switch statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">switch ਸਟੇਟਮੈਂਟ ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: switch (expr).</note>
+      </trans-unit>
+      <trans-unit id="NegatesBoolean">
+        <source>Negates boolean expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੂਲੀਅਨ ਐਕਸਪ੍ਰੈਸ਼ਨ ਨੂੰ ਉਲਟਾਉਂਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: !expr.</note>
+      </trans-unit>
+      <trans-unit id="Parenthesizes">
+        <source>Parenthesizes current expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੌਜੂਦਾ ਐਕਸਪ੍ਰੈਸ਼ਨ ਨੂੰ ਬਰੈਕਟਾਂ ਵਿੱਚ ਰੱਖਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: (expr).</note>
+      </trans-unit>
+      <trans-unit id="AwaitsTask">
+        <source>Awaits expressions of 'Task' type</source>
+        <target state="translated" state-qualifier="leveraged-mt">'Task' ਟਾਈਪ ਦੇ ਐਕਸਪ੍ਰੈਸ਼ਨ ਨੂੰ await ਕਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: await expr.</note>
+      </trans-unit>
+      <trans-unit id="SurroundsInvocation">
+        <source>Surrounds expression with invocation</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਨੂੰ ਇਨਵੋਕੇਸ਼ਨ ਨਾਲ ਘੇਰਦਾ ਹੈ</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: Method(expr).</note>
+      </trans-unit>
+      <trans-unit id="SelectExpression">
+        <source>Select expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਚੁਣੋ</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot.</note>
+      </trans-unit>
+      <trans-unit id="SelectToInvert">
+        <source>Select expression to invert</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਲਟਾਉਣ ਲਈ ਐਕਸਪ੍ਰੈਸ਼ਨ ਚੁਣੋ</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot, for .not.</note>
+      </trans-unit>
+      <trans-unit id="SelectToParenthesize">
+        <source>Select expression to parenthesize</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਰੈਕਟਾਂ ਵਿੱਚ ਰੱਖਣ ਲਈ ਐਕਸਪ੍ਰੈਸ਼ਨ ਚੁਣੋ</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot, for .par.</note>
+      </trans-unit>
+      <trans-unit id="SelectArgument">
+        <source>Select argument expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਰਗੂਮੈਂਟ ਐਕਸਪ੍ਰੈਸ਼ਨ ਚੁਣੋ</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot, for .arg.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../SafeDeletion.resx">
+    <body>
+      <trans-unit id="ParameterLeftToChangeSignature">
+        <source>Safe Delete removes a type, a member or a local; a parameter is left to Change Signature</source>
+        <target state="translated" state-qualifier="leveraged-mt">सुरक्षित रूप से हटाएँ टाइप, मेंबर या लोकल हटाता है; पैरामीटर सिग्नेचर बदलें पर छोड़ा जाता है</target>
+        <note>Why Safe Delete does nothing on a parameter.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
