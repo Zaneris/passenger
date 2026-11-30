@@ -297,13 +297,14 @@ public sealed class SqlConsoleView : DockPanel
         TextBlock detail = MutedText.Of(string.Empty);
         detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         detail.VerticalAlignment = VerticalAlignment.Center;
-        detail.TextTrimming = TextTrimming.CharacterEllipsis;
         Border costliest = Tags.Said(DatabaseWords.CostliestTag, TokenKeys.Warning);
         costliest.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         TextBlock figures = MutedText.Of(string.Empty);
         figures.Margin = new Thickness(Gaps.Wide, 0, 0, 0);
         figures.VerticalAlignment = VerticalAlignment.Center;
-        StackPanel words = new() { Orientation = Orientation.Horizontal, Children = { operation, costliest, detail } };
+        // Narrowed, the detail gives way first, then the step; its mark stays whole.
+        ShrinkingRow.SetKeepsWidth(costliest, true);
+        ShrinkingRow words = new() { Children = { operation, costliest, detail } };
         DockPanel line = new() { Height = ListRow.Height, Children = { glyphs, figures, words } };
         SetDock(glyphs, Avalonia.Controls.Dock.Left);
         SetDock(figures, Avalonia.Controls.Dock.Right);

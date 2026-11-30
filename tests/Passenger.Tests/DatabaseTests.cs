@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Passenger.App;
@@ -62,8 +63,7 @@ public sealed class DatabaseTests
                 Assert.DoesNotContain(window.Database.Sources, s => window.Database.IsConnected(s));
                 Assert.False(File.Exists(Path.Combine(folder, "missing.db")), "Finding the connections made a SQLite file the folder names");
                 Assert.All(Explorer(window).Rows, r => Assert.DoesNotContain("database-test-secret", r.Title + r.Detail, StringComparison.Ordinal));
-                // The window is DB Deck on its header, as are its actions' group and its Tools submenu, and Find Action finds them by
-                // the older name too.
+                // DB Deck heads the window, its actions' group and its Tools submenu, and Find Action finds them by the older name too.
                 Assert.Contains("DB Deck", window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text is not null).Select(t => Ui.WordsOf(t)));
                 Assert.True(window.Perform(AppActions.FindAction));
                 Ui.Settle();
@@ -651,9 +651,17 @@ public sealed class DatabaseTests
             {
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
-                Ui.ChooseFromMenu(tree, "Production");
+                Ui.ChooseFromMenu(tree, "Production Connection");
                 Assert.Equal(DatabaseMark.Production, window.Database.Sources.Single(s => s.Name == "Shop").Mark);
                 Assert.Equal(DatabaseMark.Production, Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop").Mark);
+                // The row's menu is its actions': the mark ticked, F2 and Delete beside Edit and Remove; Stop, idle, greyed saying why.
+                Assert.True(RowMenuItem(window, "Production Connection").Ticked, "The connection's menu does not tick Production Connection on a production connection");
+                Assert.False(RowMenuItem(window, "Read-Only Connection").Ticked, "The connection's menu ticks Read-Only Connection on a production connection");
+                Assert.Equal(Key.F2, RowMenuItem(window, "Edit Database Connection…").Key);
+                Assert.Equal(ListKeys.RemoveKey, RowMenuItem(window, "Remove Database Connection…").Key);
+                Button stop = Explorer(window).GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DatabaseCancel);
+                Assert.False(stop.IsEnabled, "DB Deck's Stop is enabled with nothing running");
+                Assert.Contains(Refusals.NoDatabaseOperation.Shown, ToolTip.GetTip(stop) as string ?? string.Empty, StringComparison.Ordinal);
                 Ui.ChooseFromMenu(tree, "Open Query Console");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console is not null, "Shop's console");
                 Assert.Equal(DatabaseMark.Production, window.EditorArea.MarkOf!(window.EditorArea.Active!));
@@ -809,8 +817,12 @@ public sealed class DatabaseTests
                 Assert.Equal("a", own.Results[0].Sets[0].Cell(0, 0));
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !own.InTransaction && !own.Running, () => own.Said.English);
+                // F2 on the connection's row edits it, as its menu says.
+                ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == made.Id));
-                Assert.True(window.Perform(AppActions.DatabaseConnectionEdit), "Edit Database Connection did not run");
+                Ui.Settle();
+                Ui.Click(tree.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == tree.SelectedItem));
+                Ui.Press(window, "F2");
                 dialog = AskedConnection();
                 Field<TextBox>(dialog, "DatabaseConnectionString").Text = "Data Source=b.db;Foreign Keys=True";
                 Ui.ClickButton(dialog, "Save and Connect");
@@ -830,8 +842,11 @@ public sealed class DatabaseTests
                 Assert.NotNull(window.Folder);
                 Assert.Contains("FOREIGN KEY", own.Said.English, StringComparison.Ordinal);
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                // Delete on its row removes it, as its menu says, once asked.
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == made.Id));
-                Assert.True(window.Perform(AppActions.DatabaseConnectionRemove), "Remove Database Connection did not run");
+                Ui.Settle();
+                Ui.Click(tree.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == tree.SelectedItem));
+                Ui.Press(window, OperatingSystem.IsMacOS() ? "BACK_SPACE" : "DELETE");
                 Ui.ClickButton(Confirm(window), "Remove");
                 Ui.WaitFor(() => window.Database.Find(made.Id) is null, "the Shop made by hand removed");
             });
@@ -862,6 +877,9 @@ public sealed class DatabaseTests
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 3, () => $"sales.csv's rows among the editors ({window.Database.Said})");
                 Assert.NotNull(Data(window)!.WhyNotEdited?.Shown);
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "stock.duckdb"));
+                // Its menu greys what DuckDB's connection refuses, saying why, where it offered it.
+                Assert.Equal((false, Refusals.NoSchemaReads(DatabaseKinds.Title(DatabaseKind.DuckDb)).Shown), RowMenuItem(window, "Show Schema Diagram") is var diagram
+                    ? (diagram.Enabled, diagram.Why) : default);
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "stock.duckdb's console");
                 Run(window, "SELECT s.item, s.sold * k.count AS worth FROM 'data/sales.csv' s JOIN stock k USING (item) ORDER BY 1;");
@@ -930,6 +948,12 @@ public sealed class DatabaseTests
                     Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.DatabaseConnect)?.Stage.English.StartsWith($"Downloading {DatabaseWords.DuckDbEngineFor(DuckDbNative.Rid).English}", StringComparison.Ordinal) == true
                         || opening.IsCompleted, "the open's work to say it is downloading DuckDB's engine", TimeSpan.FromMinutes(1));
                     Assert.False(opening.IsCompleted, $"stock.duckdb's open ended before it downloaded its engine: {window.Database.Said}");
+                    // Meanwhile another row's chevron, Right or Enter is refused saying why, and Stop is there to end the read.
+                    DatabaseNode missing = Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Missing");
+                    Ui.Await(Explorer(window).ToggleAsync(missing), "Missing's open to be refused while stock.duckdb's runs");
+                    Assert.Equal(Refusals.DatabaseBusy.Shown, window.Database.Said.English);
+                    Assert.True(Explorer(window).GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DatabaseCancel).IsEnabled,
+                        "DB Deck's Stop is greyed while a read runs");
                     Assert.True(window.Perform(AppActions.DatabaseCancel), "Stop Database Operation did not run");
                     github.Let();
                     Ui.Await(opening, "stock.duckdb's open to end at Stop as its engine downloaded");
@@ -971,6 +995,27 @@ public sealed class DatabaseTests
     }
 
     private static DatabaseExplorer Explorer(MainWindow window) => window.DatabaseExplorer;
+
+    /// <summary>The item headed <paramref name="header"/> of the explorer's chosen row's menu as it shows while open: whether
+    /// it runs, why not, whether it is ticked and the key beside it.</summary>
+    internal static (bool Enabled, string? Why, bool Ticked, Key? Key) RowMenuItem(MainWindow window, string header)
+    {
+        ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+        ContextMenu menu = tree.ContextMenu ?? throw new Xunit.Sdk.XunitException($"The chosen row {Explorer(window).Chosen?.Title} has no menu");
+        tree.RaiseEvent(new ContextRequestedEventArgs());
+        Ui.Settle();
+        try
+        {
+            MenuItem item = menu.Items.OfType<MenuItem>().SingleOrDefault(i => i.Header as string == header)
+                ?? throw new Xunit.Sdk.XunitException($"The menu of {Explorer(window).Chosen?.Title} has no {header}: [{string.Join(", ", menu.Items.OfType<MenuItem>().Select(i => i.Header))}]");
+            return (item.IsEnabled, item.IsEnabled ? null : ToolTip.GetTip(item) as string, item.IsChecked, item.InputGesture?.Key);
+        }
+        finally
+        {
+            menu.Close();
+            Ui.Settle();
+        }
+    }
 
     private static DatabaseTableTab? Data(MainWindow window) => window.EditorArea.Active?.DatabaseTable;
 

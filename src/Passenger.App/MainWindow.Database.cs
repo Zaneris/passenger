@@ -19,13 +19,9 @@ public partial class MainWindow
         DatabaseController controller = database = new DatabaseController(work, said => status.Text = said);
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
-            DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened);
-            // What the window asks runs where it was asked, on its chosen row, wherever the keys are.
-            view.ActionRequested += (_, action) =>
-            {
-                ActionContext now = actions!.Context();
-                Request(action, new ActionContext(now.File, now.Editor, view, Dock[ToolWindowIds.Database], now.Debugging));
-            };
+            DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, id => RowMenuItem(id, DatabaseContext),
+                id => actions!.WhyNot(id, DatabaseContext()));
+            view.ActionRequested += (_, action) => Request(action, DatabaseContext());
             ActionButtons.ShowMarked(view, actions!);
             return view;
         }, Docking.ToolAnchor.RightTop)
@@ -107,7 +103,15 @@ public partial class MainWindow
         Add(AppActions.DatabaseConnectionRemove, ActionTitles.DatabaseConnectionRemove, RemoveDatabaseConnectionAsync,
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn());
         Add(AppActions.DatabaseOpenTable, ActionTitles.DatabaseOpenTable, OpenDatabaseTableAsync,
-            () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source) ?? PersonsOwn());
+            () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source) ?? PersonsOwn(),
+            // What a table holds, by the kind of its database: a Redis key's value, a collection's documents.
+            titled: _ => databaseExplorer?.Chosen is { Table: not null } chosen ? chosen.Source.Kind switch
+            {
+                DatabaseKind.Redis => DatabaseWords.OpenValue,
+                DatabaseKind.DynamoDb => DatabaseWords.OpenItems,
+                var kind when DatabaseKinds.HoldsDocuments(kind) => DatabaseWords.OpenDocuments,
+                _ => ActionTitles.DatabaseOpenTable,
+            } : ActionTitles.DatabaseOpenTable);
         Add(AppActions.DatabaseRefresh, ActionTitles.DatabaseRefresh, controller.RefreshAsync, () => Folder is null ? Refusals.NoFolder : null);
         Add(AppActions.DatabaseConnect, ActionTitles.DatabaseConnect, OpenChosenConnectionAsync,
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn());
@@ -254,16 +258,18 @@ public partial class MainWindow
             })
             {
                 WhyNot = _ => ChosenConnection() is null ? Refusals.NoDatabaseConnection : PersonsOwn(),
+                IsChecked = _ => ChosenConnection()?.Mark == mark,
                 Menus = [new MenuPlace("Tools/Database", 3, mark == DatabaseMark.ReadOnly ? 0 : 1)],
             });
         }
 
-        void Add(string id, Words title, Func<Task> run, Func<Words?> why, MenuPlace? menu = null)
+        void Add(string id, Words title, Func<Task> run, Func<Words?> why, MenuPlace? menu = null, Func<ActionContext, Words>? titled = null)
         {
             actions!.Add(new IdeAction(id, title, ActionGroups.Database, _ => IdeErrors.Observe(run()))
             {
                 WhyNot = _ => controller.Busy ? Refusals.DatabaseBusy : why(),
                 Menus = [menu ?? new MenuPlace("Tools/Database", 0, 0)],
+                TitleIn = titled,
             });
         }
 
@@ -367,6 +373,13 @@ public partial class MainWindow
             }
         }
         await controller.RefreshAsync();
+    }
+
+    /// <summary>Where DB Deck's buttons, row menu and keys ask for an action: on its chosen row, wherever the keys are.</summary>
+    private ActionContext DatabaseContext()
+    {
+        ActionContext now = actions!.Context();
+        return new ActionContext(now.File, now.Editor, databaseExplorer, Dock[ToolWindowIds.Database], now.Debugging);
     }
 
     /// <summary>The connection of the explorer's chosen row.</summary>

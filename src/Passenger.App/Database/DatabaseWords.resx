@@ -912,37 +912,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>SQL Scripts</value>
     <comment>DB Deck's submenu of scripts made from an object's definition.</comment>
   </data>
-  <data name="CreateScript" xml:space="preserve">
-    <value>Create</value>
-    <comment>DB Deck's SQL Scripts submenu: a CREATE script of the object.</comment>
-  </data>
-  <data name="AlterScript" xml:space="preserve">
-    <value>Alter</value>
-    <comment>DB Deck's SQL Scripts submenu: an ALTER script of the object.</comment>
-  </data>
-  <data name="DropScript" xml:space="preserve">
-    <value>Drop</value>
-    <comment>DB Deck's SQL Scripts submenu: a DROP script of the object.</comment>
-  </data>
-  <data name="ReadOnlyMark" xml:space="preserve">
-    <value>Read-Only</value>
-    <comment>DB Deck's menu on a connection: marks it read-only.</comment>
-  </data>
-  <data name="ProductionMark" xml:space="preserve">
-    <value>Production</value>
-    <comment>DB Deck's menu on a connection: marks it production, asking before a change.</comment>
-  </data>
   <data name="EditConnection" xml:space="preserve">
     <value>Edit Connection…</value>
     <comment>DB Deck's menu on a connection: its settings.</comment>
-  </data>
-  <data name="RenameConnection" xml:space="preserve">
-    <value>Rename Connection…</value>
-    <comment>DB Deck's menu on a connection: a name for it.</comment>
-  </data>
-  <data name="RemoveConnection" xml:space="preserve">
-    <value>Remove Connection</value>
-    <comment>DB Deck's menu on a connection: forgets it.</comment>
   </data>
   <data name="CopyName" xml:space="preserve">
     <value>Copy Name</value>

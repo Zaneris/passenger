@@ -97,9 +97,12 @@ public static class ListMenus
     /// <summary>What Delete does on a list's row (<see cref="ListActs.Remove"/>), in the list's words for it.</summary>
     public static MenuItem Remove(Words header, Action run, Words? whyNot = null) => Act(header, ListKeys.RemoveKey, run, whyNot);
 
-    private static MenuItem Act(Words header, Key key, Action run, Words? whyNot)
+    private static MenuItem Act(Words header, Key key, Action run, Words? whyNot) => OnKey(Item(header, run, whyNot), key);
+
+    /// <summary>Shows on an item made elsewhere (an action's) the list's key that does what it does on the chosen row: Enter
+    /// (<see cref="ListKeys.OpenKey"/>), F2 or Delete.</summary>
+    public static MenuItem OnKey(MenuItem item, Key key)
     {
-        MenuItem item = Item(header, run, whyNot);
         item.InputGesture = new KeyGesture(key);
         return item;
     }
