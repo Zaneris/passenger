@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="FileNotJson">
         <source>{file} does not read as JSON: {why}</source>
-        <target state="new">{file} does not read as JSON: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} JSON ਵਜੋਂ ਨਹੀਂ ਪੜ੍ਹੀ ਜਾਂਦੀ: {why}</target>
         <note>A file of launch profiles or runs that is not JSON, and the JSON reader's words; {file} is its name.</note>
       </trans-unit>
       <trans-unit id="NoProfileList">
