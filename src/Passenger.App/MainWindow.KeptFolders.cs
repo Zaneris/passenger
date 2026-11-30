@@ -33,7 +33,7 @@ public partial class MainWindow
     /// <paramref name="made"/> by New Folder kept, and let go of, each folder something <paramref name="came"/> into (or that
     /// came, moved out of its project) and each that <paramref name="went"/>, or lay in one that went. Null once written, else
     /// why not.</summary>
-    private string? KeepFolders(IReadOnlyCollection<string> made, IReadOnlyCollection<string> came, IReadOnlyCollection<string> went, CommandHistory.Recording recording)
+    private Words? KeepFolders(IReadOnlyCollection<string> made, IReadOnlyCollection<string> came, IReadOnlyCollection<string> went, CommandHistory.Recording recording)
     {
         foreach ((string project, IReadOnlyCollection<string> keep, Func<string, bool> letGo) in Keeping(made, came, went))
         {
@@ -46,7 +46,7 @@ public partial class MainWindow
                 recording.Watch(project);
                 if (SaveBeforeWriting([project]) is { } unsaved)
                 {
-                    return $"{Path.GetFileName(project)} could not follow its folders: {unsaved}";
+                    return WindowWords.FoldersNotFollowed(Path.GetFileName(project), unsaved);
                 }
                 if (ProjectEdits.KeepFolders(project, keep, letGo))
                 {
@@ -56,7 +56,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return $"{Path.GetFileName(project)} could not follow its folders: {error.Message}";
+                return WindowWords.FoldersNotFollowed(Path.GetFileName(project), error.Message);
             }
         }
         return null;
@@ -189,7 +189,7 @@ public partial class MainWindow
         using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.FolderItemsFollowed);
         if (KeepFolders([], came, went, recording) is { } unkept)
         {
-            status.Text = unkept;
+            status.Text = unkept.Shown;
         }
     }
 }

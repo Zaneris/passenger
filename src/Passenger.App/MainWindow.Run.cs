@@ -231,7 +231,7 @@ public partial class MainWindow
         using CommandHistory.Recording? made = changing.Count > 0 || ownChanging ? Editors.Commands.Record(LaunchWords.ChangeRunsCommand) : null;
         if (changing.Count > 0)
         {
-            string? refused = await ChangeFileAsync([.. changing.Select(c => c.File)], () =>
+            Words? refused = await ChangeFileAsync([.. changing.Select(c => c.File)], () =>
             {
                 // Read again as the change writes: what was open was saved first.
                 foreach ((string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds) each in changing)
@@ -239,7 +239,7 @@ public partial class MainWindow
                     (string? text, Words? problem) = Written(each);
                     if (problem is not null)
                     {
-                        return problem.Shown;
+                        return problem;
                     }
                     if (text is null)
                     {

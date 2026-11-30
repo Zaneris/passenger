@@ -253,7 +253,7 @@ public partial class MainWindow : IdeWindow
             return editor == Editors.CodeEditor && actions.WhyNot(action, context) is null && Request(action, context);
         });
         Editors.ForEachEditor(editor => editor.CaretLimitReached += (_, _) =>
-            status.Text = string.Create(CultureInfo.InvariantCulture, $"Cannot create more than {SelectionSet.MaxCount:N0} carets"));
+            status.Text = WindowWords.TooManyCarets(SelectionSet.MaxCount).Shown);
         Editors.ForEachGutter(gutter =>
         {
             CodeEditor editor = gutter.Editor;
@@ -354,8 +354,8 @@ public partial class MainWindow : IdeWindow
         Bottom.Run.StopClicked += (_, _) => buildRun.StopConsole();
         Bottom.Run.HotReloadClicked += (_, _) => Request(AppActions.ApplyHotReloadChanges);
         Bottom.Run.NameKeys(AppActions.Rerun, AppActions.Stop, AppActions.ApplyHotReloadChanges);
-        Bottom.Run.OfferWhenEmpty("A program's output shows here", AppActions.RunProgram, "Run");
-        Bottom.Build.OfferWhenEmpty("The build's output shows here", AppActions.Build, "Build Solution");
+        Bottom.Run.OfferWhenEmpty(WindowWords.RunOutputShowsHere, AppActions.RunProgram, ActionTitles.RunProgram);
+        Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
         Bottom.Run.ActionRequested += (_, action) => Request(action);
         Bottom.Build.ActionRequested += (_, action) => Request(action);
         AddUnitTests();
@@ -1255,8 +1255,9 @@ public partial class MainWindow : IdeWindow
         }
         Explorer.ShowProjectAgain(project);
         session.Configurations.Configure(Projects);
-        status.Text = $"{Path.GetFileNameWithoutExtension(project)} {(unloaded ? "unloaded" : "reloaded")}";
-        ActionWork.Tell(true, $"{Path.GetFileNameWithoutExtension(project)} {(unloaded ? "unloaded" : "reloaded")}");
+        Words done = unloaded ? WindowWords.ProjectUnloaded(Path.GetFileNameWithoutExtension(project)) : WindowWords.ProjectReloaded(Path.GetFileNameWithoutExtension(project));
+        status.Text = done.Shown;
+        ActionWork.Tell(true, done);
         FindTests();
         ShowSolutionProblems();
         KeepWorkspace();
@@ -1266,7 +1267,7 @@ public partial class MainWindow : IdeWindow
     /// next has none of it.</summary>
     private async Task LeaveLanguageServerAsync(string project)
     {
-        using Working? work = actions!.Work.Begin(AppActions.UnloadProject, $"Unloading {Path.GetFileNameWithoutExtension(project)}", stoppable: false);
+        using Working? work = actions!.Work.Begin(AppActions.UnloadProject, WindowWords.UnloadingProject(Path.GetFileNameWithoutExtension(project)), stoppable: false);
         await (session.CSharp?.UnloadAsync([project]) ?? Task.CompletedTask);
     }
 
@@ -1296,7 +1297,7 @@ public partial class MainWindow : IdeWindow
     {
         Debugging.BreakpointStore store = session.Debug.Breakpoints;
         Debugging.LineBreakpoint? own = store.In(document.Path).FirstOrDefault(b => b.Line == line && !b.OnPart);
-        List<Control> items = [Choice("Line", own is not null, () =>
+        List<Control> items = [Choice(WindowWords.LineBreakpointChoice, own is not null, () =>
         {
             if (own is null)
             {
@@ -1307,32 +1308,32 @@ public partial class MainWindow : IdeWindow
                 store.Remove(own);
             }
         })];
-        List<(string Name, Debugging.LineBreakpoint Breakpoint)> set = own is null ? [] : [("Line Breakpoint", own)];
+        List<(Words Name, Debugging.LineBreakpoint Breakpoint)> set = own is null ? [] : [(WindowWords.LineBreakpointNamed, own)];
         foreach (Debugging.LambdaBreakpoints.Lambda lambda in lambdas)
         {
             string name = Debugging.LambdaBreakpoints.Named(text, lambda);
             Debugging.LineBreakpoint? inside = session.Debug.OnLambda(document, lambda);
-            MenuItem choice = Choice(name, inside is not null, () => session.Debug.ToggleLambda(document, lambda));
+            MenuItem choice = Choice(Words.Verbatim(name), inside is not null, () => session.Debug.ToggleLambda(document, lambda));
             // Its code as the editor draws it.
             choice.Classes.Add(StyleClasses.Code);
             choice.FontFeatures = CSharp.Fonts.Features(settings.Ligatures);
             items.Add(choice);
             if (inside is not null)
             {
-                set.Add(($"Breakpoint in {name}", inside));
+                set.Add((WindowWords.BreakpointIn(name), inside));
             }
         }
         if (set.Count > 0)
         {
             items.Add(new Separator());
         }
-        foreach ((string name, Debugging.LineBreakpoint breakpoint) in set)
+        foreach ((Words name, Debugging.LineBreakpoint breakpoint) in set)
         {
-            items.Add(ToolWindows.ListMenus.Item(set.Count == 1 ? "Edit Breakpoint…" : $"Edit {name}…", () => ShowBreakpointPopup(breakpoint)));
+            items.Add(ToolWindows.ListMenus.Item(set.Count == 1 ? ActionTitles.EditBreakpoint : WindowWords.EditNamedBreakpoint(name), () => ShowBreakpointPopup(breakpoint)));
         }
         return items;
 
-        static MenuItem Choice(string name, bool on, Action toggle) => ToolWindows.ListMenus.Toggle(name, on, _ => toggle());
+        static MenuItem Choice(Words name, bool on, Action toggle) => ToolWindows.ListMenus.Toggle(name, on, _ => toggle());
     }
 
     /// <summary>A press on an icon of the gutter's marks: a test's menu, a route's or an .http request's, a run
@@ -1425,7 +1426,9 @@ public partial class MainWindow : IdeWindow
     {
         string? named = Folder is not { } folder ? null : session.Workspace?.Name ?? Path.GetFileName(folder);
         OpenDocument? shown = Editors.ShownInMain;
-        Title = shown is null ? named ?? "Welcome to Passenger" : $"{(named is null ? "" : named + " – ")}{(shown.Tool is null && shown.DatabaseTab is null ? shown.Name : shown.Title)}";
+        string? file = shown is null ? null : shown.Tool is null && shown.DatabaseTab is null ? shown.Name : shown.Title;
+        this[ShownWords.TitleProperty] = file is null ? named is null ? Passenger.App.Welcome.WelcomeWords.WelcomeTitle : Words.Verbatim(named)
+            : named is null ? Words.Verbatim(file) : WindowWords.TitleWithFile(named, file);
         FollowInDiscord();
     }
 
@@ -1440,14 +1443,14 @@ public partial class MainWindow : IdeWindow
         {
             // A web file's server, not C#'s, is what it waits on; one named as its language is said once (TypeScript's TypeScript).
             return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { Length: > 0 } said
-                ? said.StartsWith(language + " ", StringComparison.Ordinal) ? said : $"{language} · {said}"
+                ? said.StartsWith(language + " ", StringComparison.Ordinal) ? said : WindowWords.LanguageSaying(language, said).Shown
                 : language;
         }
         CSharpService? csharp = session.CSharp;
         string? shown = (csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null))?.Shown;
         if (shown is not null)
         {
-            return language.Length > 0 ? $"{language} · {shown}" : shown;
+            return language.Length > 0 ? WindowWords.LanguageSaying(language, shown).Shown : shown;
         }
         return language;
     }

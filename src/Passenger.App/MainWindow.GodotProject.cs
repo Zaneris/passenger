@@ -247,7 +247,7 @@ public partial class MainWindow
             // As it is now, with what Godot's editor or the person saved while the gate asked.
             if (FileText.Load(file) is not { } now)
             {
-                return $"{PathNames.Shown(file, Folder)} could not be read";
+                return GodotWording.NotRead(PathNames.Shown(file, Folder));
             }
             if (change(now.Text) is { } text)
             {

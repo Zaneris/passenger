@@ -274,8 +274,8 @@ public sealed partial class PassengerTools
         (SearchQuery query, SearchScope chosen) = Search(text, matchCase, wholeWords, regex, scope, project, directory, recursive, mask);
         // Looked at every 50 ms: an index cleared as its folder closes, or another folder's, says nothing to this wait.
         await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
-        (FilesFound? every, string? why) = await window.FindEveryMatchAsync(query, chosen, cancel);
-        (FilesFound searched, IReadOnlyList<string> unreached) = Reached(every ?? throw new InvalidOperationException(why), changes: true);
+        (FilesFound? every, Words? why) = await window.FindEveryMatchAsync(query, chosen, cancel);
+        (FilesFound searched, IReadOnlyList<string> unreached) = Reached(every ?? throw new RefusedException(why!), changes: true);
         IReadOnlyList<SearchMatch> found = searched.Matches;
         string? outside = unreached.Count == 0 ? null : $"not replaced: {string.Join("; ", unreached.Select(p => Refusals.OutOfReach(p, Session.Folder, changes: true).English))}";
         if (found.Count == 0)

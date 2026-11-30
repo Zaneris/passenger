@@ -158,7 +158,7 @@ public sealed class LiveRequestsTests
                 TimeSpan.FromMinutes(2));
             try
             {
-                Ui.WaitFor(() => window.RequestLog.Following.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.Contains("process", StringComparison.Ordinal),
+                Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.English.Contains("process", StringComparison.Ordinal),
                     "the Requests window to follow the shop", TimeSpan.FromMinutes(1));
             }
             catch (TimeoutException)
@@ -284,7 +284,7 @@ public sealed class LiveRequestsTests
             port.LetGo(HeldPort.GateIn(folder));
             Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), "the shop to listen",
                 TimeSpan.FromMinutes(2));
-            Ui.WaitFor(() => window.RequestLog.Following.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.Contains("process", StringComparison.Ordinal),
+            Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.English.Contains("process", StringComparison.Ordinal),
                 () => $"the Requests window to follow the shop; it says: {window.RequestLog.Following}", TimeSpan.FromMinutes(1));
 
             using HttpClient client = new();
@@ -353,7 +353,7 @@ public sealed class LiveRequestsTests
             using SilentPort port = new(program);
             window.ShowToolWindow(ToolWindowIds.Requests);
             string began = $"began at {port.Time} saying \"{window.RequestLog.Following}\"";
-            Ui.WaitFor(() => window.RequestLog.Following.StartsWith("Its requests could not be followed: its runtime took no session in ", StringComparison.Ordinal),
+            Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Its requests could not be followed: its runtime took no session in ", StringComparison.Ordinal),
                 () => $"the window to say the program's runtime took no session (it says {window.RequestLog.Following}; the port took {port.Account()})",
                 TimeSpan.FromMinutes(1));
             string said = $"said so by {port.Time}";
@@ -387,7 +387,7 @@ public sealed class LiveRequestsTests
             window.DockHost.Hide(ToolWindowIds.Requests);
             string hidden = $"hidden at {port.Time}";
             Ui.Settle();
-            Assert.Equal(string.Empty, window.RequestLog.Following);
+            Assert.Equal(string.Empty, window.RequestLog.Following.English);
             Assert.True(port.TakenHere == 1, $"The window's start was to be all this process asked of the port, where it made {port.TakenHere} connections. "
                 + $"The window was {hidden} and quiet by {port.Time}; the port took {port.Account()}");
         }
@@ -443,7 +443,7 @@ public sealed class LiveRequestsTests
             Assert.True(window.RunInTerminal is { IsRunning: true }, "The shop does not run in the terminal");
             using HttpClient client = new();
             Ui.WaitFor(() => Answers(client, $"http://127.0.0.1:{port.Port}/orders/2"), "the shop to listen", TimeSpan.FromMinutes(2));
-            Ui.WaitFor(() => window.RequestLog.Following.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.Contains("process", StringComparison.Ordinal),
+            Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.English.Contains("process", StringComparison.Ordinal),
                 () => $"the Requests window to follow the shop in the terminal; it says: {window.RequestLog.Following}", TimeSpan.FromMinutes(1));
             Assert.Equal("Grace", Get(client, $"http://127.0.0.1:{port.Port}/orders/2"));
             Ui.WaitFor(() => window.RequestLog.Requests.Any(r => r.Path == "/orders/2" && r.Status == 200),
@@ -489,7 +489,7 @@ public sealed class LiveRequestsTests
             Ui.Launched(window, window.RunAsync(), "the app to start", TimeSpan.FromMinutes(2));
             port.LetGo(HeldPort.GateIn(folder));
             Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), "the app to listen", TimeSpan.FromMinutes(2));
-            Ui.WaitFor(() => window.RequestLog.Following.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.Contains("process", StringComparison.Ordinal),
+            Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.English.Contains("process", StringComparison.Ordinal),
                 () => $"the Requests window to follow the app; it says: {window.RequestLog.Following}", TimeSpan.FromMinutes(1));
             Avalonia.Controls.ListBox list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.Requests).OfType<Avalonia.Controls.ListBox>().Single();
             using HttpClient client = new();

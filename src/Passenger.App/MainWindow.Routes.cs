@@ -364,22 +364,22 @@ public partial class MainWindow
         string path = PathNames.Canonical(RouteRequests.FileFor(route.Project));
         string? address = ProfileAddress(route.Project);
         string? body = await RouteBodyAsync(route);
-        (string? now, string was, string? refused) = await AppendRequestsAsync(path, existing => RouteRequests.Entry(route, body, existing, address), "Generate Request");
+        (string? now, string was, Words? refused) = await AppendRequestsAsync(path, existing => RouteRequests.Entry(route, body, existing, address), WindowWords.GenerateRequestCommand);
         if (now is null)
         {
-            status.Text = $"No request could be written for {RouteRequests.Title(route)} in {Path.GetFileName(path)}: {refused}";
+            status.Text = WindowWords.RequestNotWritten(RouteRequests.Title(route), Path.GetFileName(path), refused ?? Words.Verbatim(string.Empty)).Shown;
             return null;
         }
         HttpFile read = HttpFile.Parse(path, now);
         int from = was.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Length - 1;
-        status.Text = $"Wrote a request for {RouteRequests.Title(route)} in {PathNames.Shown(path, session.Folder)}";
+        status.Text = WindowWords.RequestWritten(RouteRequests.Title(route), PathNames.Shown(path, session.Folder)).Shown;
         return read.Requests.FirstOrDefault(r => r.Line >= from && RouteRequests.Calls(r, route)) is { } request ? (request, read) : null;
     }
 
     /// <summary>Requests written at the end of an .http file (made where it is not), what to write made from its text as it
     /// reads (its line ends as '\n'): in the editor as its own undo step when the file is open, else as a command Undo takes
     /// back whole, done once the file has landed. Its text now and before, or null and why not.</summary>
-    private async Task<(string? Now, string Was, string? Refused)> AppendRequestsAsync(string path, Func<string, string> added, string command)
+    private async Task<(string? Now, string Was, Words? Refused)> AppendRequestsAsync(string path, Func<string, string> added, Words command)
     {
         try
         {
@@ -387,7 +387,7 @@ public partial class MainWindow
             {
                 if (document.ReadOnlyWhy is { } readOnly)
                 {
-                    return (null, string.Empty, readOnly.Shown);
+                    return (null, string.Empty, readOnly);
                 }
                 string before = document.Text.Snapshot.ToString();
                 TextEdit[] edits = [new TextEdit(before.Length, 0, LineEndings.In(added(before.Replace("\r\n", "\n", StringComparison.Ordinal)), document.Text.LineEnding))];
@@ -411,7 +411,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, string.Empty, error.Message);
+            return (null, string.Empty, Words.Verbatim(error.Message));
         }
     }
 

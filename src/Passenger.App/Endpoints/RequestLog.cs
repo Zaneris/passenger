@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 using Passenger.App.Containers;
+using Passenger.Core;
 using Passenger.Profiler;
 using Passenger.Roslyn.Extension;
 
@@ -157,7 +158,7 @@ public sealed class RequestLog
     public IReadOnlyList<LiveRequest> Requests => requests;
 
     /// <summary>What the Requests window says it follows, or why it follows nothing.</summary>
-    public string Following
+    public Words Following
     {
         get => following;
         set
@@ -171,7 +172,7 @@ public sealed class RequestLog
         }
     }
 
-    private string following = string.Empty;
+    private Words following = Words.Verbatim(string.Empty);
 
     /// <summary>What the window says it follows changed.</summary>
     public event EventHandler? FollowingChanged;

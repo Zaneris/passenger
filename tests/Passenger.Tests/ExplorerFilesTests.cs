@@ -114,7 +114,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Assert.Equal("namespace Shop.Models;\n\npublic class Order\n{\n}\n", File.ReadAllText(order));
         Assert.Equal("Order.cs", window.EditorArea.Active?.Name);
         Assert.Contains(window.ExplorerView.Tree.Rows, r => r.Name == "Order.cs");
-        Assert.Equal("Order.cs is already there", window.CreateFile(models, "Order.cs", string.Empty));
+        Assert.Equal("Order.cs is already there", window.CreateFile(models, "Order.cs", string.Empty)?.English);
 
         Assert.Null(Ui.Await(window.RenameAsync(order, "Purchase.cs"), "the rename"));
         string purchase = Path.Combine(models, "Purchase.cs");
@@ -153,7 +153,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Assert.Equal("namespace Shop.Shapes;\n\npublic class Circle\n{\n}\n", File.ReadAllText(circle));
         Assert.Equal(PathNames.Canonical(circle), window.EditorArea.Active?.Path);
 
-        Assert.Equal("Circle.Shape is not a C# name", window.CreateType(project, "Circle.Shape", "Class"));
+        Assert.Equal("Circle.Shape is not a C# name", window.CreateType(project, "Circle.Shape", "Class")?.English);
         window.Close();
     }
 
@@ -305,7 +305,7 @@ public sealed class ExplorerFilesTests : IDisposable
         string? refused = change switch
         {
             "delete" => Ui.Await(window.DeleteAsync(lib), "the delete") ? null : "it was not deleted",
-            "rename" => Ui.Await(window.RenameAsync(lib, "Core"), "the rename"),
+            "rename" => Ui.Await(window.RenameAsync(lib, "Core"), "the rename")?.English,
             _ => Ui.Await(window.PutAsync([lib], models, copy: false), "the move").Count > 0 ? null : "nothing was moved",
         };
 
@@ -348,7 +348,7 @@ public sealed class ExplorerFilesTests : IDisposable
         {
             // Pumped, not settled: the answer held holds the IDE's quiet.
             Ui.PumpUntil(() => held.IsCompleted, "the generators' question to be answered and its answer held", TimeSpan.FromMinutes(1));
-            renaming = window.RenameAsync(lib, "Core");
+            renaming = EnglishOf(window.RenameAsync(lib, "Core"));
             Ui.PumpUntil(() => renaming.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
                 "the rename to wait for the generators' answer");
             Assert.False(renaming.IsCompleted, $"Lib was renamed while the generators' question, which reads its builds' documents, was still to be answered: {window.Status}");
@@ -392,7 +392,7 @@ public sealed class ExplorerFilesTests : IDisposable
             Ui.PumpUntil(() => held.IsCompleted, "Lib's load again to end and its end held", TimeSpan.FromMinutes(1));
             // What the window does as the load ends (its generators asked again) is over first: only the load is left to wait for.
             Ui.Settle();
-            renaming = window.RenameAsync(lib, "Core");
+            renaming = EnglishOf(window.RenameAsync(lib, "Core"));
             Ui.PumpUntil(() => renaming.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
                 "the rename to wait for Lib's load");
             Assert.False(renaming.IsCompleted, $"Lib was renamed while the language server's load of it, which reads its files, was still under way: {window.Status}");
@@ -431,7 +431,7 @@ public sealed class ExplorerFilesTests : IDisposable
             Ui.PumpUntil(() => File.Exists(Path.Combine(library, "held")), "Lib's design-time build to be held", TimeSpan.FromMinutes(2));
             string lib = PathNames.Canonical(library);
             string models = PathNames.Canonical(Path.Combine(folder, "Models"));
-            Task<string?> changing = move ? Moved(window.PutAsync([lib], models, copy: false)) : window.RenameAsync(lib, "Core");
+            Task<string?> changing = move ? Moved(window.PutAsync([lib], models, copy: false)) : EnglishOf(window.RenameAsync(lib, "Core"));
             string went = move ? Path.Combine(models, "Lib") : Path.Combine(folder, "Core");
             Ui.PumpUntil(() => changing.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
                 $"the {change} to wait for Lib's design-time build");
@@ -481,7 +481,7 @@ public sealed class ExplorerFilesTests : IDisposable
             bool? toldAfter = null;
             builds.WhileNextLook(project, () => toldAfter = changing?.IsCompleted);
             window.Confirm = (_, _, _) => Task.FromResult(true);
-            changing = delete ? Deleted(window, lib) : window.RenameAsync(lib, "Core");
+            changing = delete ? Deleted(window, lib) : EnglishOf(window.RenameAsync(lib, "Core"));
             Ui.PumpUntil(() => changing.IsCompleted || window.Status?.StartsWith("Waiting for the design-time build of Lib", StringComparison.Ordinal) == true,
                 $"the {change} to wait for Lib's design-time build");
             Assert.False(changing.IsCompleted, $"The {change} of Lib did not wait for its design-time build: {window.Status}");
@@ -662,7 +662,7 @@ public sealed class ExplorerFilesTests : IDisposable
         {
             Ui.WaitFor(() => File.Exists(started), "powershell to start, holding Lib/obj/held.txt open");
             string models = PathNames.Canonical(Path.Combine(folder, "Models"));
-            string? refused = change == "rename" ? Ui.Await(window.RenameAsync(library, "Core"), "the rename")
+            string? refused = change == "rename" ? Ui.Await(window.RenameAsync(library, "Core"), "the rename")?.English
                 : Ui.Await(window.PutAsync([library], models, copy: false), "the move").Count > 0 ? null : window.Status;
             Assert.True(refused?.Contains($"Held by powershell (process {holding.Id}: {Path.Join("obj", "held.txt")})", StringComparison.Ordinal) == true,
                 $"The {change}'s refusal does not name powershell and the file it holds under Lib, so the person cannot tell what to close: {refused ?? "it went"}");
@@ -907,7 +907,7 @@ public sealed class ExplorerFilesTests : IDisposable
             && !File.Exists(Path.Combine(models, "release..notes.txt")), $"Names with two dots in a row were not made or renamed to: Models holds [{string.Join(", ", Left(models))}]");
         foreach (string climbing in (string[])["..", "../out.txt", "Sub/../out.txt"])
         {
-            Assert.Equal($"{climbing} is not a file name", window.CreateFile(models, climbing, string.Empty));
+            Assert.Equal($"{climbing} is not a file name", window.CreateFile(models, climbing, string.Empty)?.English);
         }
         Assert.False(File.Exists(Path.Combine(root, "out.txt")), "A name climbing out of its folder made a file outside it");
         window.Close();
@@ -1502,6 +1502,9 @@ public sealed class ExplorerFilesTests : IDisposable
 
     /// <summary>A move's refusal, as the status bar says it, or null once it put what it moved.</summary>
     private static async Task<string?> Moved(Task<IReadOnlyList<string>> moving) => (await moving).Count > 0 ? null : "nothing was moved";
+
+    /// <summary>What a rename or a change came to, in English.</summary>
+    private static async Task<string?> EnglishOf(Task<Words?> said) => (await said)?.English;
 
     /// <summary>What may hold a folder that would not go or move, for a failure to name: the folders under it watched for the
     /// C# language server, and on Windows the programs holding it, or a file or folder under it, open as the failure is said

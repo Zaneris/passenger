@@ -1313,7 +1313,7 @@ public partial class MainWindow
             }
             if (refused.Count == 0 || attempt == GitTrashAttempts)
             {
-                return [.. refused.Select(r => VcsWords.FileNotTrashed(Words.Verbatim(Path.GetFileName(r.Path)), Words.Verbatim(r.Why)))];
+                return [.. refused.Select(r => VcsWords.FileNotTrashed(Words.Verbatim(Path.GetFileName(r.Path)), r.Why))];
             }
             left = [.. refused.Select(r => r.Path)];
             await Task.Delay(TimeSpan.FromMilliseconds(500));
@@ -1382,16 +1382,16 @@ public partial class MainWindow
     /// <summary>A diff's change put back in a file not open (<see cref="DiffView.PutsBackOnDisk"/>): written as a save writes
     /// it, keeping its encoding and line breaks, as one command of global Undo, unless the file changed on disk since its
     /// diff read it or was opened since. Null once written, else why not.</summary>
-    private Task<string?> PutBackOnDiskAsync(string path, string version, TextSnapshot compared, TextEdit edit, string what) =>
+    private Task<Words?> PutBackOnDiskAsync(string path, string version, TextSnapshot compared, TextEdit edit, Words what) =>
         ChangeFileAsync(VcsWords.RollBackOf(what, Path.GetFileName(path), version), [path], () =>
         {
             if (Editors.Find(path) is not null)
             {
-                return VcsWords.OpenedSinceDiff(Path.GetFileName(path)).Shown;
+                return VcsWords.OpenedSinceDiff(Path.GetFileName(path));
             }
             if (FileText.Load(path) is not { } file || file.Text != compared.ToString())
             {
-                return VcsWords.ChangedSinceDiff(Path.GetFileName(path)).Shown;
+                return VcsWords.ChangedSinceDiff(Path.GetFileName(path));
             }
             FileText.SaveOver(path, file, string.Concat(file.Text.AsSpan(0, edit.Start), edit.Text, file.Text.AsSpan(edit.Start + edit.Length)));
             return null;
@@ -1577,7 +1577,7 @@ public partial class MainWindow
             }
             if (FileText.Load(ignore) is not { } file)
             {
-                return VcsWords.GitIgnoreNotText.Shown;
+                return VcsWords.GitIgnoreNotText;
             }
             FileText.SaveOver(ignore, file, file.Text + (file.Text.Length > 0 && !file.Text.EndsWith('\n') ? file.Break : string.Empty) + line + file.Break);
             return null;

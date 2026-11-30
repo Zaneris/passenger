@@ -71,8 +71,7 @@ public partial class MainWindow
     /// behind the match gone to.</summary>
     private void KeepMatches(string text, FilesFound found, bool withKeys)
     {
-        string title = $"Occurrences of '{text}'";
-        Find.ShowMatches(title, [.. found.Matches.Select(m => new ToolWindows.Usage(m.Path, m.Line, m.Column, m.Length, m.LineText, Passenger.Languages.CSharp.UsageKind.Other, ProjectNameOf(m.Path)))]);
+        Find.ShowMatches(WindowWords.OccurrencesOf(text).Shown, [.. found.Matches.Select(m => new ToolWindows.Usage(m.Path, m.Line, m.Column, m.Length, m.LineText, Passenger.Languages.CSharp.UsageKind.Other, ProjectNameOf(m.Path)))]);
         if (withKeys)
         {
             Dock.Activate(ToolWindowIds.Find);
@@ -81,7 +80,7 @@ public partial class MainWindow
         {
             Dock.Show(ToolWindowIds.Find);
         }
-        status.Text = $"{title}: {Plural.Of(found.Matches.Count, "match", "matches")} kept in the Find window";
+        status.Text = WindowWords.OccurrencesKept(text, found.Matches.Count).Shown;
     }
 
     /// <summary>The scope Find in Files takes on rows of the Solution view: the solution's, a project's, a folder's as
@@ -238,10 +237,10 @@ public partial class MainWindow
         FilesFound found = asked.Found;
         if (found.Matches.Count >= FileSearch.MostMatches)
         {
-            (FilesFound? every, string? why) = await FindEveryMatchAsync(asked.Query, popup.Scope, CancellationToken.None);
+            (FilesFound? every, Words? why) = await FindEveryMatchAsync(asked.Query, popup.Scope, CancellationToken.None);
             if (every is null)
             {
-                status.Text = why;
+                status.Text = why?.Shown;
                 return;
             }
             found = every;
@@ -387,7 +386,7 @@ public partial class MainWindow
     {
         string root = Folder ?? string.Empty;
         bool edited = editedOnly;
-        Navigation.SymbolPopup popup = new("Recent Files", "A file's name", (query, _) =>
+        Navigation.SymbolPopup popup = new(ActionTitles.RecentFiles, WindowWords.RecentFilesPlaceholder, (query, _) =>
         {
             IEnumerable<string> listed = edited ? session.Navigation.EditedFiles.Where(p => p != Editors.Active?.Path) : session.RecentFiles.Skip(Editors.Active is null ? 0 : 1);
             if (query.Trim().Length > 0)
@@ -397,7 +396,7 @@ public partial class MainWindow
             return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. listed.Select(p => new Navigation.SymbolRow(
                 Path.GetFileName(p), null, Path.GetDirectoryName(PathNames.Shown(p, root)),
                 Navigation.SymbolRow.FileKind, p, new TextPosition(0, 0)))]);
-        }, option: ("Show edited only", editedOnly));
+        }, option: (WindowWords.ShowEditedOnly, editedOnly));
         popup.OptionChanged += (_, on) => edited = on;
         popups.Show(popup, row =>
         {
@@ -417,11 +416,11 @@ public partial class MainWindow
     /// <summary>Every match of a query in a scope, past the list's limit, as Replace All and an agent's replace_in_files
     /// replace them, each kept without its line's text: found off the window's thread while the window's work says so,
     /// which Stop ends as <paramref name="cancel"/> does. Null with why when Stop ended it or another such find is under way.</summary>
-    public async Task<(FilesFound? Found, string? Why)> FindEveryMatchAsync(SearchQuery query, SearchScope scope, CancellationToken cancel)
+    public async Task<(FilesFound? Found, Words? Why)> FindEveryMatchAsync(SearchQuery query, SearchScope scope, CancellationToken cancel)
     {
-        if (work.Begin(AppActions.ReplaceInFiles, "Finding every match to replace…") is not { } finding)
+        if (work.Begin(AppActions.ReplaceInFiles, WindowWords.FindingEveryMatch) is not { } finding)
         {
-            return (null, ActionWork.Busy(work.Of(AppActions.ReplaceInFiles)!).Shown);
+            return (null, ActionWork.Busy(work.Of(AppActions.ReplaceInFiles)!));
         }
         using (finding)
         {
@@ -438,7 +437,7 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) when (finding.IsStopped)
             {
-                return (null, "Stopped finding every match to replace: nothing was replaced");
+                return (null, WindowWords.FindingEveryMatchStopped);
             }
         }
     }

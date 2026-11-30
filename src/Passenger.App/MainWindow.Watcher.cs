@@ -337,14 +337,14 @@ public partial class MainWindow
     /// <summary>Files the IDE itself is about to write on disk (a project's references or items, the solution's entries):
     /// those open with unsaved edits are saved first, so what is written holds the edits and no File Cache Conflict asks
     /// afterwards which of the two to keep, losing the other. Null once saved, else why not, and nothing is to be written.</summary>
-    private string? SaveBeforeWriting(IEnumerable<string> paths)
+    private Words? SaveBeforeWriting(IEnumerable<string> paths)
     {
         HashSet<string> writing = new(paths.Select(PathNames.Canonical), PathNames.Comparer);
         foreach (OpenDocument document in Editors.Documents.Where(d => d.IsModified && writing.Contains(d.Path)).ToList())
         {
             if (!Editors.Save(document))
             {
-                return $"{document.Name} could not be saved first";
+                return WindowWords.NotSavedFirst(document.Name);
             }
         }
         return null;
@@ -434,22 +434,14 @@ public partial class MainWindow
         }
     }
 
-    private const string LoadDisk = "Load File System Changes";
-    private const string KeepMemory = "Keep Memory Changes";
 
     /// <summary>The question itself: true for Load File System Changes, false for Keep Memory Changes, null once closed
     /// unanswered. It comes on its own as another program writes the file, and either answer loses something, so no key
     /// typed for the editor answers it: Enter and Escape are Cancel.</summary>
     public Func<OpenDocument, Task<bool?>> AskConflict
     {
-        get => askConflict ?? (async document => await Choose("File Cache Conflict",
-            $"Changes have been made to {document.Name} in memory and on disk. Load the version on disk, losing the changes made here, or keep the changes made here, writing them over it? Cancel leaves both as they are, asking again when the file is next saved.",
-            [LoadDisk, KeepMemory], chosen: null) switch
-        {
-            LoadDisk => true,
-            KeepMemory => false,
-            _ => null,
-        });
+        get => askConflict ?? (async document => await new ChoiceDialog(WindowWords.FileCacheConflictTitle, WindowWords.FileCacheConflictAsked(document.Name),
+            [WindowWords.LoadDiskChanges, WindowWords.KeepMemoryChanges], null).ShowDialog<Words?>(this) is { } answer ? answer == WindowWords.LoadDiskChanges : null);
         set => askConflict = value;
     }
 

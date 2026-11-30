@@ -8,10 +8,10 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>What the status bar says once orchestration is added.</summary>
-    private const string AspireAdded = "Added Aspire orchestration";
+    private static Words AspireAdded => AspireWords.OrchestrationAdded;
 
     /// <summary>The current orchestration dialog's result, retained after workspace loading changes the status bar.</summary>
-    public Task<string?>? AspireOrchestrationResult { get; private set; }
+    public Task<Words?>? AspireOrchestrationResult { get; private set; }
 
     /// <summary>Chooses service projects and adds Aspire orchestration as one global undo command.</summary>
     public AspireOrchestrationDialog? ShowAddAspireOrchestration()
@@ -28,13 +28,13 @@ public partial class MainWindow
             if (Solution == solution)
             {
                 ShowNewProject(null);
-                status.Text = "Choose Aspire in New Project and install Aspire.ProjectTemplates, then Add Aspire Orchestration again";
+                status.Text = AspireWords.ChooseAspireTemplates.Shown;
             }
         };
         AspireOrchestrationResult = ApplyAsync();
         return dialog;
 
-        async Task<string?> ApplyAsync()
+        async Task<Words?> ApplyAsync()
         {
             AspireOrchestrationChoice? choice = await dialog.ShowDialog<AspireOrchestrationChoice?>(this);
             if (choice is null || Solution != solution)
@@ -49,11 +49,11 @@ public partial class MainWindow
     /// AppHost (the one chosen, else one made) referencing and starting them, their ServiceDefaults, the solution and the
     /// solution filter open listing what was made. What the status bar then says; part of the command given
     /// (<paramref name="into"/>), else one of its own.</summary>
-    public async Task<string?> AddAspireOrchestrationAsync(AspireOrchestrationChoice choice, CommandHistory.Recording? into = null)
+    public async Task<Words?> AddAspireOrchestrationAsync(AspireOrchestrationChoice choice, CommandHistory.Recording? into = null)
     {
         if (Solution is not { } solution)
         {
-            return status.Text = Refusals.NoSolution.Shown;
+            return Said(Refusals.NoSolution);
         }
         using CancellationTokenSource cancel = new();
         void WindowClosed(object? sender, EventArgs args) => cancel.Cancel();
@@ -69,9 +69,9 @@ public partial class MainWindow
                 .. AspireOrchestration.PackagesProps(choice, session.Workspace?.Projects ?? [])];
             if (SaveBeforeWriting(existing) is { } unsaved)
             {
-                return status.Text = unsaved;
+                return Said(unsaved);
             }
-            status.Text = "Preparing Aspire orchestration…";
+            status.Text = AspireWords.PreparingOrchestration.Shown;
             Task<IReadOnlyList<AspireOrchestration.Write>> preparing = AspireOrchestration.PrepareAsync(solution.Path, filter, staging, choice, cancel.Token);
             BackgroundWork.Track(preparing);
             writes = await preparing;
@@ -79,11 +79,11 @@ public partial class MainWindow
             // One read again meanwhile is the same solution: each file is written only as it was read (CheckUnchanged).
             if (Solution is not { } now || !PathNames.Same(now.Path, solution.Path))
             {
-                return status.Text = "The solution changed: Aspire orchestration was not added";
+                return Said(AspireWords.SolutionChangedMeanwhile);
             }
             if (existing.Concat(writes.Select(w => w.Path)).Any(path => Editors.Documents.Any(d => PathNames.Same(d.Path, path) && d.IsModified)))
             {
-                throw new InvalidOperationException("A file was edited while orchestration was being prepared: save it and try again");
+                throw new RefusedException(AspireWords.EditedWhilePreparing);
             }
             AspireOrchestration.CheckUnchanged(writes);
             bool Lists(string path) => PathNames.Same(path, solution.Path) || filter is not null && PathNames.Same(path, filter);
@@ -98,20 +98,20 @@ public partial class MainWindow
             }, into) is { } refused)
             {
                 ReloadSolution();
-                return status.Text = $"Could not add Aspire orchestration: {refused}" + (into is null ? string.Empty : $"; Undo {into.Name.English} takes back any change written");
+                return Said(into is null ? AspireWords.OrchestrationNotAdded(refused) : AspireWords.OrchestrationNotAddedUndo(refused, into.Name));
             }
             ReloadSolution();
-            return status.Text = writes.Count == 0 ? "Aspire orchestration is already configured" : AspireAdded;
+            return Said(writes.Count == 0 ? AspireWords.OrchestrationConfigured : AspireAdded);
         }
         catch (OperationCanceledException)
         {
-            return status.Text = "Adding Aspire orchestration was canceled";
+            return Said(AspireWords.OrchestrationCanceled);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or System.Xml.XmlException)
         {
             FollowWritten(writes.Select(w => w.Path));
             ReloadSolution();
-            return status.Text = $"Could not add Aspire orchestration: {error.Message}; Undo Add Aspire Orchestration takes back any change written";
+            return Said(AspireWords.OrchestrationNotAddedUndo(RefusedException.Of(error), AspireWords.AddOrchestrationCommand));
         }
         finally
         {

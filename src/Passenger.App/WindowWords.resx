@@ -694,4 +694,1051 @@ Make them writable?</value>
     <value>Read-only files' changes are not saved</value>
     <comment>The status bar where the person kept several files read-only.</comment>
   </data>
+  <data name="NoOtherUnpinnedTab" xml:space="preserve">
+    <value>No other unpinned tab is open</value>
+    <comment>Why Close Other Tabs is greyed: every other tab of the group is pinned, or there is none.</comment>
+  </data>
+  <data name="EveryTabPinned" xml:space="preserve">
+    <value>Every tab is pinned</value>
+    <comment>Why Close All Tabs and Close Unpinned Tabs are greyed.</comment>
+  </data>
+  <data name="NoUnpinnedTabLeft" xml:space="preserve">
+    <value>No unpinned tab is to the left</value>
+    <comment>Why Close Tabs to the Left is greyed.</comment>
+  </data>
+  <data name="NoUnpinnedTabRight" xml:space="preserve">
+    <value>No unpinned tab is to the right</value>
+    <comment>Why Close Tabs to the Right is greyed.</comment>
+  </data>
+  <data name="NoTabClosed" xml:space="preserve">
+    <value>No tab has been closed</value>
+    <comment>Why Reopen Closed Tab is greyed.</comment>
+  </data>
+  <data name="EditorNotSplit" xml:space="preserve">
+    <value>The editor is not split</value>
+    <comment>Why Unsplit, Next Splitter and Move to Opposite Group are greyed.</comment>
+  </data>
+  <data name="ShownInOnePlace" xml:space="preserve">
+    <value>{window} shows in one place at a time</value>
+    <comment>Why Split Right and Split Down are greyed on a tool window shown as an editor tab: the tool window's name.</comment>
+  </data>
+  <data name="OccurrencesOf" xml:space="preserve">
+    <value>Occurrences of ''{text}''</value>
+    <comment>The title of the Find window's tab keeping a search's matches: the text searched for.</comment>
+  </data>
+  <data name="OccurrencesKept" xml:space="preserve">
+    <value>Occurrences of ''{text}'': {count, plural, one {# match} other {# matches}} kept in the Find window</value>
+    <comment>The status bar once a search's matches are kept in a tab of the Find window.</comment>
+  </data>
+  <data name="RecentFilesPlaceholder" xml:space="preserve">
+    <value>A file's name</value>
+    <comment>The placeholder of Recent Files' search field.</comment>
+  </data>
+  <data name="ShowEditedOnly" xml:space="preserve">
+    <value>Show edited only</value>
+    <comment>Recent Files' check box listing only the files edited, the latest first.</comment>
+  </data>
+  <data name="FindingEveryMatch" xml:space="preserve">
+    <value>Finding every match to replace…</value>
+    <comment>What Replace in Files is doing while it finds the matches past its list's limit.</comment>
+  </data>
+  <data name="FindingEveryMatchStopped" xml:space="preserve">
+    <value>Stopped finding every match to replace: nothing was replaced</value>
+    <comment>Replace in Files stopped while it found every match to replace.</comment>
+  </data>
+  <data name="TooManyCarets" xml:space="preserve">
+    <value>Cannot create more than {count, number, integer} carets</value>
+    <comment>The status bar once a caret more than the editor keeps was asked for: the most it keeps.</comment>
+  </data>
+  <data name="RunOutputShowsHere" xml:space="preserve">
+    <value>A program's output shows here</value>
+    <comment>The Run window's console while it is empty, over the link that runs the program chosen.</comment>
+  </data>
+  <data name="BuildOutputShowsHere" xml:space="preserve">
+    <value>The build's output shows here</value>
+    <comment>The Build window's console while it is empty, over the link that builds the solution.</comment>
+  </data>
+  <data name="ProjectUnloaded" xml:space="preserve">
+    <value>{project} unloaded</value>
+    <comment>The status bar once Unload Project took a project out of the solution's loaded ones.</comment>
+  </data>
+  <data name="ProjectReloaded" xml:space="preserve">
+    <value>{project} reloaded</value>
+    <comment>The status bar once Reload Project loaded a project again.</comment>
+  </data>
+  <data name="UnloadingProject" xml:space="preserve">
+    <value>Unloading {project}</value>
+    <comment>What Unload Project is doing while the C# language server lets go of the project.</comment>
+  </data>
+  <data name="LineBreakpointChoice" xml:space="preserve">
+    <value>Line</value>
+    <comment>The gutter menu's choice of a breakpoint on the line itself, beside one in each lambda on it.</comment>
+  </data>
+  <data name="LineBreakpointNamed" xml:space="preserve">
+    <value>Line Breakpoint</value>
+    <comment>The line's own breakpoint, named in the gutter menu's Edit item where the line holds others in its lambdas.</comment>
+  </data>
+  <data name="BreakpointIn" xml:space="preserve">
+    <value>Breakpoint in {lambda}</value>
+    <comment>A lambda's breakpoint, named in the gutter menu's Edit item: the lambda's code.</comment>
+  </data>
+  <data name="EditNamedBreakpoint" xml:space="preserve">
+    <value>Edit {breakpoint}…</value>
+    <comment>The gutter menu's item editing one of the breakpoints set on a line holding several: Line Breakpoint or Breakpoint in a lambda.</comment>
+  </data>
+  <data name="TitleWithFile" xml:space="preserve">
+    <value>{solution} – {file}</value>
+    <comment>The window's title: the solution, project or folder open, and the file its editors show.</comment>
+  </data>
+  <data name="LanguageSaying" xml:space="preserve">
+    <value>{language} · {state}</value>
+    <comment>The status bar's language, with what its server is doing beside it (loading projects, starting).</comment>
+  </data>
+  <data name="NoRowsTo" xml:space="preserve">
+    <value>{window} has no rows to {verb, select, open {open} other {close}}</value>
+    <comment>Why Expand All (open) or Collapse All (close) is greyed: the tool window with the keys lists no rows that open or close.</comment>
+  </data>
+  <data name="NoTreeHasKeys" xml:space="preserve">
+    <value>No tool window with rows to {verb, select, open {open} other {close}} has the keys</value>
+    <comment>Why Expand All (open) or Collapse All (close) is greyed where no tool window has the keys.</comment>
+  </data>
+  <data name="MainMenuTip" xml:space="preserve">
+    <value>Main menu</value>
+    <comment>The tip and accessible name of the toolbar's button opening the main menu.</comment>
+  </data>
+  <data name="BuildSolutionTip" xml:space="preserve">
+    <value>Build solution</value>
+    <comment>The tip and accessible name of the toolbar's Build button.</comment>
+  </data>
+  <data name="SearchEverywhereTip" xml:space="preserve">
+    <value>Search everywhere</value>
+    <comment>The tip and accessible name of the toolbar's Search button (Go to Everything).</comment>
+  </data>
+  <data name="SettingsTip" xml:space="preserve">
+    <value>Settings</value>
+    <comment>The tip and accessible name of the toolbar's Settings button.</comment>
+  </data>
+  <data name="EveryFileSaved" xml:space="preserve">
+    <value>Every file is saved</value>
+    <comment>Why Save All is greyed.</comment>
+  </data>
+  <data name="NoCodeBehind" xml:space="preserve">
+    <value>{file} has no code-behind or markup beside it</value>
+    <comment>Why Go to Related is greyed on a file with no partner beside it.</comment>
+  </data>
+  <data name="RestartingCSharpServer" xml:space="preserve">
+    <value>Starting the C# language server again…</value>
+    <comment>What Restart C# Language Server is doing until the server has started.</comment>
+  </data>
+  <data name="RestartingCSharpServerSaid" xml:space="preserve">
+    <value>Starting the C# language server again</value>
+    <comment>The status bar as Restart C# Language Server begins.</comment>
+  </data>
+  <data name="NoProjectChosen" xml:space="preserve">
+    <value>No project is chosen in the Explorer or open in the editor</value>
+    <comment>Why Build Selected Projects and its kin are greyed.</comment>
+  </data>
+  <data name="NoTestProjectChosen" xml:space="preserve">
+    <value>No project chosen in the Explorer holds tests</value>
+    <comment>Why Run Tests is greyed where the Explorer has the keys on rows holding no tests.</comment>
+  </data>
+  <data name="NoTestAtCaret" xml:space="preserve">
+    <value>No test is at the caret</value>
+    <comment>Why Run Tests is greyed in an editor whose caret is in no test.</comment>
+  </data>
+  <data name="NoTestsRunning" xml:space="preserve">
+    <value>No unit tests are running</value>
+    <comment>Why Stop Tests is greyed.</comment>
+  </data>
+  <data name="ValueOrigins" xml:space="preserve">
+    <value>Value Origins</value>
+    <comment>Inspect This's choice showing where a value comes from, in the Hierarchy window.</comment>
+  </data>
+  <data name="ValueOriginsOf" xml:space="preserve">
+    <value>where {name}'s value comes from</value>
+    <comment>What Inspect This's Value Origins shows: the symbol at the caret.</comment>
+  </data>
+  <data name="ValueDestinations" xml:space="preserve">
+    <value>Value Destinations</value>
+    <comment>Inspect This's choice showing where a value goes, in the Hierarchy window.</comment>
+  </data>
+  <data name="ValueDestinationsOf" xml:space="preserve">
+    <value>where {name}'s value goes</value>
+    <comment>What Inspect This's Value Destinations shows: the symbol at the caret.</comment>
+  </data>
+  <data name="CallersOf" xml:space="preserve">
+    <value>what calls {name}</value>
+    <comment>What Inspect This's Callers shows: the symbol at the caret.</comment>
+  </data>
+  <data name="CalleesOf" xml:space="preserve">
+    <value>what {name} calls</value>
+    <comment>What Inspect This's Callees shows: the symbol at the caret.</comment>
+  </data>
+  <data name="SupertypesOf" xml:space="preserve">
+    <value>what {name} derives from</value>
+    <comment>What Inspect This's Supertypes shows: the type at the caret.</comment>
+  </data>
+  <data name="SubtypesOf" xml:space="preserve">
+    <value>what derives from {name}</value>
+    <comment>What Inspect This's Subtypes shows: the type at the caret.</comment>
+  </data>
+  <data name="NoCallableAtCaret" xml:space="preserve">
+    <value>No method, property or event at the caret</value>
+    <comment>Why Call Hierarchy showed nothing.</comment>
+  </data>
+  <data name="NoTypeAtCaret" xml:space="preserve">
+    <value>No type at the caret</value>
+    <comment>Why Type Hierarchy showed nothing.</comment>
+  </data>
+  <data name="AlreadyThere" xml:space="preserve">
+    <value>{name} is already there</value>
+    <comment>Why a file or folder was not made, renamed or moved: one of the name is already in that folder.</comment>
+  </data>
+  <data name="NewFileCommand" xml:space="preserve">
+    <value>New File {name}</value>
+    <comment>The name Undo gives New File's change: the file's name.</comment>
+  </data>
+  <data name="NewFolderCommand" xml:space="preserve">
+    <value>New Folder {name}</value>
+    <comment>The name Undo gives New Folder's change: the folder's name.</comment>
+  </data>
+  <data name="NotMade" xml:space="preserve">
+    <value>{name} could not be made: {why}</value>
+    <comment>Why a new file or folder was not made: its name and the system's words.</comment>
+  </data>
+  <data name="NotMadeDenied" xml:space="preserve">
+    <value>{name} could not be made: access denied</value>
+    <comment>Why a new file or folder was not made: this user may not write in its folder.</comment>
+  </data>
+  <data name="NameNeeded" xml:space="preserve">
+    <value>A name is needed</value>
+    <comment>Why a name box refused what was typed: nothing.</comment>
+  </data>
+  <data name="NotACSharpName" xml:space="preserve">
+    <value>{name} is not a C# name</value>
+    <comment>Why New Class/Interface refused a name: it is no C# identifier.</comment>
+  </data>
+  <data name="NotAFileName" xml:space="preserve">
+    <value>{name} is not a file name</value>
+    <comment>Why a new or renamed file or folder's name was refused: a character no name may hold, or a part that climbs out of the folder.</comment>
+  </data>
+  <data name="TypeNoLongerDeclared" xml:space="preserve">
+    <value>{file} no longer declares {type}: turn renaming the type off to rename the file alone</value>
+    <comment>Why Rename refused to rename a file with its type: the file it was named after no longer declares it.</comment>
+  </data>
+  <data name="NotSourceExtension" xml:space="preserve">
+    <value>The new file name extension is not valid for source code files</value>
+    <comment>Why Rename refused a C# file's new name with its type: it does not end in .cs.</comment>
+  </data>
+  <data name="MustEndIn" xml:space="preserve">
+    <value>The new file name must end in {extension} to name its class</value>
+    <comment>Why Rename refused a markup file's new name with its class: it does not keep the file's extension.</comment>
+  </data>
+  <data name="NotATypeName" xml:space="preserve">
+    <value>The new file name cannot be used as a valid type name</value>
+    <comment>Why Rename refused a file's new name with its type: the name is no C# identifier.</comment>
+  </data>
+  <data name="RenamingTheType" xml:space="preserve">
+    <value>Renaming the type</value>
+    <comment>What a file's rename with its type waits for while the C# language server is not ready.</comment>
+  </data>
+  <data name="RenamingTypeNeedsServer" xml:space="preserve">
+    <value>Renaming the type needs the C# language server, which runs for a folder</value>
+    <comment>Why a file's rename with its type was refused with no folder open.</comment>
+  </data>
+  <data name="TypeNotRenamedNoClass" xml:space="preserve">
+    <value>{type} can't be renamed: the C# language server has no class of {file}</value>
+    <comment>Why a Razor component's rename with its type was refused: the server makes no class of its file.</comment>
+  </data>
+  <data name="FileNotOpenedInServer" xml:space="preserve">
+    <value>the C# language server has not opened the file yet</value>
+    <comment>Why a type's rename could not be asked: the file declaring it is open in the editor but not yet in the server.</comment>
+  </data>
+  <data name="TypeNotRenamed" xml:space="preserve">
+    <value>{type} can't be renamed</value>
+    <comment>Why a type's rename was refused: the C# language server gave no edit.</comment>
+  </data>
+  <data name="RenameCommand" xml:space="preserve">
+    <value>Rename {old} to {new}</value>
+    <comment>The name Undo gives a rename: the old name and the new.</comment>
+  </data>
+  <data name="TypeRenamedIn" xml:space="preserve">
+    <value>Renamed {type} to {name} in {files, plural, one {# file} other {# files}}</value>
+    <comment>The status bar once a type was renamed with its file, the file left where it was.</comment>
+  </data>
+  <data name="RenamedButUnmoved" xml:space="preserve">
+    <value>{renamed}{joining, select, and {; and} other {, but}} {unmoved}</value>
+    <comment>The status bar once a type was renamed but its file not: what was renamed (and what was edited meanwhile), and why the file stayed.</comment>
+  </data>
+  <data name="FileAndTypeRenamed" xml:space="preserve">
+    <value>Renamed {file} to {name}, and {type} to {renamed} in {files, plural, one {# file} other {# files}}</value>
+    <comment>The status bar once a file and the type named after it were renamed.</comment>
+  </data>
+  <data name="TypeCouldNotBeRenamed" xml:space="preserve">
+    <value>{type} could not be renamed: {why}</value>
+    <comment>Why a type's rename with its file failed: the C# language server's failure.</comment>
+  </data>
+  <data name="NothingRenamedHeld" xml:space="preserve">
+    <value>{why}: nothing was renamed</value>
+    <comment>Why a rename was refused before anything moved: a file the system holds (its words).</comment>
+  </data>
+  <data name="WaitingToRename" xml:space="preserve">
+    <value>Waiting for the design-time build of {folder} to end before it is renamed…</value>
+    <comment>The status bar while a folder's rename waits for the design-time builds of the projects in it.</comment>
+  </data>
+  <data name="NotRenamedNothing" xml:space="preserve">
+    <value>{name} could not be renamed: {why}, so nothing was renamed</value>
+    <comment>Why a rename failed partway, every file moved before it moved back.</comment>
+  </data>
+  <data name="NotRenamed" xml:space="preserve">
+    <value>{name} could not be renamed: {why}</value>
+    <comment>Why a rename failed partway: the file that would not move and why.</comment>
+  </data>
+  <data name="WhyHeld" xml:space="preserve">
+    <value>{why}. {holders}</value>
+    <comment>A failure, then the programs holding the file (Held by …).</comment>
+  </data>
+  <data name="MessageHeld" xml:space="preserve">
+    <value>{message} {holders}</value>
+    <comment>The system's words of a failure, then the programs holding the file (Held by …).</comment>
+  </data>
+  <data name="HeldBy" xml:space="preserve">
+    <value>Held by {holders}.</value>
+    <comment>The programs holding a file that would not go or move.</comment>
+  </data>
+  <data name="HolderProgram" xml:space="preserve">
+    <value>{program} (process {id})</value>
+    <comment>A program holding a file: its name and its process's number.</comment>
+  </data>
+  <data name="HolderProgramWithin" xml:space="preserve">
+    <value>{program} (process {id}: {files})</value>
+    <comment>A program holding files under a folder: its name, its process's number and the files.</comment>
+  </data>
+  <data name="HolderProcess" xml:space="preserve">
+    <value>process {id}</value>
+    <comment>A process holding a file, its program unknown: its number.</comment>
+  </data>
+  <data name="HolderProcessWithin" xml:space="preserve">
+    <value>process {id} ({files})</value>
+    <comment>A process holding files under a folder, its program unknown: its number and the files.</comment>
+  </data>
+  <data name="TwoAndMore" xml:space="preserve">
+    <value>{first}, {second} and {count, plural, other {#}} more</value>
+    <comment>Files a program holds, past three: the first two and how many more.</comment>
+  </data>
+  <data name="CouldNotFollowMoved" xml:space="preserve">
+    <value>{file} could not follow the files moved: {why}</value>
+    <comment>Why a file naming those moved (a project, the solution) was not changed to follow them.</comment>
+  </data>
+  <data name="InNoSolution" xml:space="preserve">
+    <value>{name} is in no solution to remove it from</value>
+    <comment>Why Remove Project did nothing: no solution is open.</comment>
+  </data>
+  <data name="RemoveProjectTitle" xml:space="preserve">
+    <value>Remove Project</value>
+    <comment>The title of the question before a project leaves the solution.</comment>
+  </data>
+  <data name="RemoveProjectAsked" xml:space="preserve">
+    <value>Remove {name} from the solution? Its folder and files stay on disk.</value>
+    <comment>The question before a project leaves the solution.</comment>
+  </data>
+  <data name="RemoveProjectCommand" xml:space="preserve">
+    <value>Remove Project {name}</value>
+    <comment>The name Undo gives Remove Project.</comment>
+  </data>
+  <data name="ProjectRemoved" xml:space="preserve">
+    <value>Removed {name} from {solution}</value>
+    <comment>The status bar once a project left the solution.</comment>
+  </data>
+  <data name="ProjectNotRemoved" xml:space="preserve">
+    <value>{name} could not be removed: {why}</value>
+    <comment>Why a project could not leave the solution.</comment>
+  </data>
+  <data name="DeleteProjectFilesTitle" xml:space="preserve">
+    <value>Delete Project Files</value>
+    <comment>The title of the second question of Remove Project: its folder to the Trash too.</comment>
+  </data>
+  <data name="DeleteProjectFilesAsked" xml:space="preserve">
+    <value>Also move the folder {folder} and everything in it to the Trash?</value>
+    <comment>The second question of Remove Project.</comment>
+  </data>
+  <data name="MoveToTrashAnswer" xml:space="preserve">
+    <value>Move to Trash</value>
+    <comment>The button moving a removed project's folder to the Trash.</comment>
+  </data>
+  <data name="WaitingToTrash" xml:space="preserve">
+    <value>Waiting for the design-time {count, plural, one {build} other {builds}} of {names} to end before {count, plural, one {it goes} other {they go}} to the Trash…</value>
+    <comment>The status bar while a delete waits for the design-time builds of the projects in what it deletes.</comment>
+  </data>
+  <data name="DeleteCommand" xml:space="preserve">
+    <value>Delete {names}</value>
+    <comment>The name Undo gives a delete.</comment>
+  </data>
+  <data name="MovedToTrash" xml:space="preserve">
+    <value>Moved {names} to the Trash</value>
+    <comment>The status bar once files and folders went to the Trash.</comment>
+  </data>
+  <data name="NotDeleted" xml:space="preserve">
+    <value>{names} could not be deleted: {why}</value>
+    <comment>Why files and folders stayed, those refused for one reason named together.</comment>
+  </data>
+  <data name="NotDeletedUnsaved" xml:space="preserve">
+    <value>{name} could not be deleted: {file} could not be saved first</value>
+    <comment>Why a delete stopped: an open file under it with unsaved edits could not be saved.</comment>
+  </data>
+  <data name="DeleteAsked" xml:space="preserve">
+    <value>Move {kind, select, folder {the folder {name} and everything in it} file {{name}} files {{files, plural, one {# file} other {# files}}} folders {{folders, plural, one {# folder} other {# folders}} and everything in {folders, plural, one {it} other {them}}} other {{files, plural, one {# file} other {# files}} and {folders, plural, one {# folder} other {# folders}}, with everything in {folders, plural, one {it} other {them}},}} to the Trash{nested, plural, =0 {} one {, with # file nested under {chosen, plural, one {it} other {them}}} other {, with # files nested under {chosen, plural, one {it} other {them}}}}?</value>
+    <comment>Delete's question: one folder or file by its name (kind folder, file), several by their count (files, folders, or both), and the files nested under those chosen (Counter.razor.cs under Counter.razor) that go with them.</comment>
+  </data>
+  <data name="WaitingToUndoMove" xml:space="preserve">
+    <value>Waiting for the design-time {count, plural, one {build} other {builds}} of {names} to end before {command, select, redo {Redo} other {Undo}} moves {count, plural, one {it} other {them}}…</value>
+    <comment>The status bar while Undo or Redo waits for the design-time builds of the projects in the folders it moves.</comment>
+  </data>
+  <data name="NewFileTitle" xml:space="preserve">
+    <value>New File</value>
+    <comment>The title of the box naming a new file.</comment>
+  </data>
+  <data name="NewFolderTitle" xml:space="preserve">
+    <value>New Folder</value>
+    <comment>The title of the box naming a new folder.</comment>
+  </data>
+  <data name="NewSolutionFolderTitle" xml:space="preserve">
+    <value>New Solution Folder</value>
+    <comment>The title of the box naming a new solution folder.</comment>
+  </data>
+  <data name="RenameSolutionFolderTitle" xml:space="preserve">
+    <value>Rename Solution Folder</value>
+    <comment>The title of the box renaming a solution folder.</comment>
+  </data>
+  <data name="RenameProjectTitle" xml:space="preserve">
+    <value>Rename Project</value>
+    <comment>The title of the box renaming a project.</comment>
+  </data>
+  <data name="SolutionFolderGoesInSolution" xml:space="preserve">
+    <value>A solution folder goes in the solution or one of its folders</value>
+    <comment>Why New Solution Folder is greyed on another row.</comment>
+  </data>
+  <data name="ProjectGoesInSolution" xml:space="preserve">
+    <value>A project is added to the solution or one of its folders</value>
+    <comment>Why Add Existing Project is greyed on another row.</comment>
+  </data>
+  <data name="ExistingProjectInMenu" xml:space="preserve">
+    <value>Existing Project…</value>
+    <comment>Add Existing Project's name in the Explorer row's Add menu.</comment>
+  </data>
+  <data name="ItemGoesInSolutionFolder" xml:space="preserve">
+    <value>An existing item is added to a solution folder</value>
+    <comment>Why Add Existing Item is greyed on another row.</comment>
+  </data>
+  <data name="ExistingItemInMenu" xml:space="preserve">
+    <value>Existing Item…</value>
+    <comment>Add Existing Item's name in the Explorer row's Add menu.</comment>
+  </data>
+  <data name="TakesNoReference" xml:space="preserve">
+    <value>{name} takes no reference</value>
+    <comment>Why Add Reference is greyed on a row that is no library project.</comment>
+  </data>
+  <data name="ReferenceInMenu" xml:space="preserve">
+    <value>Reference…</value>
+    <comment>Add Reference's name in a project row's Add menu.</comment>
+  </data>
+  <data name="DockerSupportGoesInProject" xml:space="preserve">
+    <value>Docker support is added to a project</value>
+    <comment>Why Add Docker Support is greyed on another row.</comment>
+  </data>
+  <data name="DockerSupportInMenu" xml:space="preserve">
+    <value>Docker Support…</value>
+    <comment>Add Docker Support's name in a project row's Add menu.</comment>
+  </data>
+  <data name="DockerComposeGoesInSolution" xml:space="preserve">
+    <value>Docker Compose is added to the solution</value>
+    <comment>Why Add Docker Compose is greyed on another row.</comment>
+  </data>
+  <data name="DockerComposeInMenu" xml:space="preserve">
+    <value>Docker Compose…</value>
+    <comment>Add Docker Compose's name in the solution row's Add menu.</comment>
+  </data>
+  <data name="AspireGoesInSolution" xml:space="preserve">
+    <value>Aspire orchestration is added to the solution</value>
+    <comment>Why Add Aspire Orchestration is greyed on another row.</comment>
+  </data>
+  <data name="HasNoPackages" xml:space="preserve">
+    <value>{name} has no packages</value>
+    <comment>Why Manage NuGet Packages is greyed on a row that is no project.</comment>
+  </data>
+  <data name="SolutionPackagesFromRow" xml:space="preserve">
+    <value>The solution's packages are managed from its row</value>
+    <comment>Why Manage NuGet Packages for Solution is greyed on another row.</comment>
+  </data>
+  <data name="IsUnloaded" xml:space="preserve">
+    <value>{name} is unloaded</value>
+    <comment>Why Unload Project is greyed: the project is unloaded already.</comment>
+  </data>
+  <data name="IsLoaded" xml:space="preserve">
+    <value>{name} is loaded</value>
+    <comment>Why Reload Project is greyed: the project is loaded.</comment>
+  </data>
+  <data name="NotAnHtmlPage" xml:space="preserve">
+    <value>{file} is not an HTML page</value>
+    <comment>Why Open in Browser is greyed on a file that is no HTML page.</comment>
+  </data>
+  <data name="CannotBeRenamed" xml:space="preserve">
+    <value>{name} cannot be renamed</value>
+    <comment>Why Rename is greyed on an Explorer row nothing renames.</comment>
+  </data>
+  <data name="NothingNewGoesIn" xml:space="preserve">
+    <value>Nothing new goes in {name}</value>
+    <comment>Why New File, New Folder and their kin are greyed on a row nothing goes in.</comment>
+  </data>
+  <data name="InNeitherSolutionNorFolder" xml:space="preserve">
+    <value>{file} is in neither the solution nor the folder</value>
+    <comment>Why Select Opened File found no row for the file shown.</comment>
+  </data>
+  <data name="ExplorerShowsFiles" xml:space="preserve">
+    <value>The Explorer shows the folder's files on disk</value>
+    <comment>What Switch Explorer View came to: the files view.</comment>
+  </data>
+  <data name="ExplorerShowsSolution" xml:space="preserve">
+    <value>The Explorer shows the solution</value>
+    <comment>What Switch Explorer View came to: the solution view.</comment>
+  </data>
+  <data name="AlwaysSelectOpenedFile" xml:space="preserve">
+    <value>Always Select Opened File</value>
+    <comment>The Explorer header menu's toggle following the file shown.</comment>
+  </data>
+  <data name="OpenFilesWithSingleClick" xml:space="preserve">
+    <value>Open Files with Single Click</value>
+    <comment>The Explorer header menu's toggle opening a file on one click.</comment>
+  </data>
+  <data name="InNoFolderOnDisk" xml:space="preserve">
+    <value>{name} is in no folder on disk</value>
+    <comment>Why Copy Path, Reveal and Open in Terminal are greyed on a row with no place on disk (a solution folder, Dependencies).</comment>
+  </data>
+  <data name="CannotBeDeleted" xml:space="preserve">
+    <value>{name} cannot be deleted</value>
+    <comment>Why Delete is greyed on a row nothing deletes.</comment>
+  </data>
+  <data name="NotSavedFirst" xml:space="preserve">
+    <value>{file} could not be saved first</value>
+    <comment>Why a file Passenger writes itself (a project, the solution) was not written: it is open with edits that could not be saved.</comment>
+  </data>
+  <data name="FoldersNotFollowed" xml:space="preserve">
+    <value>{file} could not follow its folders: {why}</value>
+    <comment>Why a project file was not changed to keep the folders a change made or emptied.</comment>
+  </data>
+  <data name="FilesNotFollowed" xml:space="preserve">
+    <value>{file} could not follow the files: {why}</value>
+    <comment>Why a shared project's items file was not changed to follow the files made, deleted or left out.</comment>
+  </data>
+  <data name="IncludeCommand" xml:space="preserve">
+    <value>Include {names}</value>
+    <comment>The name Undo gives Include in Project.</comment>
+  </data>
+  <data name="ExcludeCommand" xml:space="preserve">
+    <value>Exclude {names}</value>
+    <comment>The name Undo gives Exclude from Project.</comment>
+  </data>
+  <data name="IncludedIn" xml:space="preserve">
+    <value>Included {names} in {shared}</value>
+    <comment>The status bar once files were taken into a shared project's items.</comment>
+  </data>
+  <data name="ExcludedFrom" xml:space="preserve">
+    <value>Excluded {names} from {shared}; {count, plural, one {it stays} other {they stay}} on disk</value>
+    <comment>The status bar once files were left out of a shared project's items.</comment>
+  </data>
+  <data name="RemoveSharedProjectTitle" xml:space="preserve">
+    <value>Remove Shared Project</value>
+    <comment>The title of the question before a project stops importing a shared project.</comment>
+  </data>
+  <data name="RemoveSharedProjectAsked" xml:space="preserve">
+    <value>Stop {name} importing {shared}'s files?</value>
+    <comment>The question before a project stops importing a shared project.</comment>
+  </data>
+  <data name="RemoveFromCommand" xml:space="preserve">
+    <value>Remove {shared} from {name}</value>
+    <comment>The name Undo gives a shared project's import taken out of a project.</comment>
+  </data>
+  <data name="NoLongerImports" xml:space="preserve">
+    <value>{name} no longer imports {shared}</value>
+    <comment>The status bar once a project stopped importing a shared project.</comment>
+  </data>
+  <data name="Imports" xml:space="preserve">
+    <value>{name} imports {shared}</value>
+    <comment>The status bar once a project imports a shared project.</comment>
+  </data>
+  <data name="ProjectNotChanged" xml:space="preserve">
+    <value>{name} could not be changed: {why}</value>
+    <comment>Why a project's references or imports were not changed.</comment>
+  </data>
+  <data name="NoOtherProjectToReference" xml:space="preserve">
+    <value>The solution has no other project for {name} to reference</value>
+    <comment>Why Add Reference opened nothing.</comment>
+  </data>
+  <data name="SharedIn" xml:space="preserve">
+    <value>shared · {folder}</value>
+    <comment>Add Reference's line under a shared project: where it lies.</comment>
+  </data>
+  <data name="ChangeReferencesCommand" xml:space="preserve">
+    <value>Change {name}'s References</value>
+    <comment>The name Undo gives Add Reference's changes.</comment>
+  </data>
+  <data name="ReferenceAdded" xml:space="preserve">
+    <value>Added a reference to {other} to {name}</value>
+    <comment>The status bar once a project reference was added.</comment>
+  </data>
+  <data name="ReferenceRemoved" xml:space="preserve">
+    <value>Removed the reference to {other} from {name}</value>
+    <comment>The status bar once a project reference was taken out.</comment>
+  </data>
+  <data name="RemoveReferenceTitle" xml:space="preserve">
+    <value>Remove Reference</value>
+    <comment>The title of the question before a project reference is taken out.</comment>
+  </data>
+  <data name="RemoveReferenceAsked" xml:space="preserve">
+    <value>Remove the reference to {other} from {name}?</value>
+    <comment>The question before a project reference is taken out.</comment>
+  </data>
+  <data name="RemoveReferenceCommand" xml:space="preserve">
+    <value>Remove the Reference to {other} from {name}</value>
+    <comment>The name Undo gives Remove on a project reference.</comment>
+  </data>
+  <data name="NothingToPaste" xml:space="preserve">
+    <value>Nothing to paste: no files or folders were cut or copied</value>
+    <comment>Why Paste in the Explorer did nothing, or is greyed.</comment>
+  </data>
+  <data name="FilesCut" xml:space="preserve">
+    <value>Cut {names}</value>
+    <comment>The status bar once files and folders were cut in the Explorer.</comment>
+  </data>
+  <data name="FilesCopied" xml:space="preserve">
+    <value>Copied {names}</value>
+    <comment>The status bar once files and folders were copied in the Explorer.</comment>
+  </data>
+  <data name="NameFrom" xml:space="preserve">
+    <value>{name} from {folder}</value>
+    <comment>One of several files going where only one of their name can be: its name and the folder it comes from.</comment>
+  </data>
+  <data name="NothingPutClash" xml:space="preserve">
+    <value>Nothing was {verb, select, copy {copied} other {moved}}: {names} would each be {name} in {folder}</value>
+    <comment>Why a paste or drop put nothing: files of one name from several folders would each take that name in the folder.</comment>
+  </data>
+  <data name="WaitingToMove" xml:space="preserve">
+    <value>Waiting for the design-time {count, plural, one {build} other {builds}} of {names} to end before {count, plural, one {it moves} other {they move}}…</value>
+    <comment>The status bar while a move of folders waits for the design-time builds of the projects in them.</comment>
+  </data>
+  <data name="CopyCommand" xml:space="preserve">
+    <value>Copy {names} to {folder}</value>
+    <comment>The name Undo gives a copy of files and folders.</comment>
+  </data>
+  <data name="MoveCommand" xml:space="preserve">
+    <value>Move {names} to {folder}</value>
+    <comment>The name Undo gives a move of files and folders.</comment>
+  </data>
+  <data name="NoLongerThere" xml:space="preserve">
+    <value>{name} is no longer there</value>
+    <comment>Why a file or folder cut or copied was not put: it is gone.</comment>
+  </data>
+  <data name="CannotGoInsideItself" xml:space="preserve">
+    <value>{name} cannot go inside itself</value>
+    <comment>Why a folder was not moved or copied into a folder inside it.</comment>
+  </data>
+  <data name="DuplicateTitle" xml:space="preserve">
+    <value>Duplicate {name}</value>
+    <comment>The title of the box naming a copy pasted into its own folder.</comment>
+  </data>
+  <data name="NameOfAnotherGoing" xml:space="preserve">
+    <value>{name} is the name of another going there</value>
+    <comment>Why a copy's name was refused: another file or folder pasted with it takes that name.</comment>
+  </data>
+  <data name="CouldNotFollowCopied" xml:space="preserve">
+    <value>{file} could not follow the files copied: {why}</value>
+    <comment>Why a file naming those copied (a shared project's items) was not changed to follow them.</comment>
+  </data>
+  <data name="CopiedTo" xml:space="preserve">
+    <value>Copied {names} to {folder}</value>
+    <comment>The status bar once files and folders were copied.</comment>
+  </data>
+  <data name="MovedTo" xml:space="preserve">
+    <value>Moved {names} to {folder}</value>
+    <comment>The status bar once files and folders were moved.</comment>
+  </data>
+  <data name="FilesAlreadyExistTitle" xml:space="preserve">
+    <value>Files Already Exist</value>
+    <comment>The title of the question before a paste replaces a file or folder of the same name.</comment>
+  </data>
+  <data name="FileAlreadyExistsAsked" xml:space="preserve">
+    <value>{name} with the same name already exists in ''{folder}''. Replace?</value>
+    <comment>The question before a paste replaces a file or folder of the same name.</comment>
+  </data>
+  <data name="ReplaceAnswer" xml:space="preserve">
+    <value>Replace</value>
+    <comment>The button replacing a file or folder of the same name with what is pasted.</comment>
+  </data>
+  <data name="NotMoved" xml:space="preserve">
+    <value>{name} could not be moved: {why}</value>
+    <comment>Why a file or folder was not moved.</comment>
+  </data>
+  <data name="NotCopied" xml:space="preserve">
+    <value>{name} could not be copied: {why}</value>
+    <comment>Why a file or folder was not copied.</comment>
+  </data>
+  <data name="NotCopiedAsGodot" xml:space="preserve">
+    <value>{name} could not be copied as Godot copies it: {why}</value>
+    <comment>Why a Godot file was not copied: its uids or the copies it names could not be made as Godot's Duplicate makes them.</comment>
+  </data>
+  <data name="CopyLeft" xml:space="preserve">
+    <value>{name} as far as it was copied could not be taken away ({why}), so Undo moves it to the Trash</value>
+    <comment>A copy that failed partway, left for Undo to take.</comment>
+  </data>
+  <data name="NotSavedBeforeCopy" xml:space="preserve">
+    <value>{file} could not be saved before it was copied</value>
+    <comment>Why a copy was not made: an open file in it with edits could not be saved.</comment>
+  </data>
+  <data name="CannotBeMoved" xml:space="preserve">
+    <value>{name} cannot be moved</value>
+    <comment>Why Cut and Copy are greyed on an Explorer row nothing moves.</comment>
+  </data>
+  <data name="NothingPastedInto" xml:space="preserve">
+    <value>Nothing can be pasted into {name}</value>
+    <comment>Why Paste is greyed on an Explorer row nothing goes into.</comment>
+  </data>
+  <data name="SolutionFolderAdded" xml:space="preserve">
+    <value>Added solution folder {name}</value>
+    <comment>The status bar once New Solution Folder made one.</comment>
+  </data>
+  <data name="SolutionFolderRenamed" xml:space="preserve">
+    <value>Renamed solution folder {old} to {name}</value>
+    <comment>The status bar once a solution folder was renamed.</comment>
+  </data>
+  <data name="RemoveSolutionFolderTitle" xml:space="preserve">
+    <value>Remove Solution Folder</value>
+    <comment>The title of the question before a solution folder leaves the solution.</comment>
+  </data>
+  <data name="RemoveEmptySolutionFolderAsked" xml:space="preserve">
+    <value>Remove the empty solution folder {name} from {solution}?</value>
+    <comment>The question before an empty solution folder leaves the solution.</comment>
+  </data>
+  <data name="RemoveSolutionFolderAsked" xml:space="preserve">
+    <value>Remove the solution folder {name} from {solution}, and with it {going}? Their files stay on disk.</value>
+    <comment>The question before a solution folder leaves the solution with what it holds: its projects, folders and files, each kind named.</comment>
+  </data>
+  <data name="SolutionEntriesNamed" xml:space="preserve">
+    <value>the {kind, select, project {{count, plural, one {project} other {projects}}} folder {{count, plural, one {solution folder} other {solution folders}}} other {{count, plural, one {file} other {files}}}} {names}</value>
+    <comment>What leaves the solution with a solution folder, one kind of entry: its projects, solution folders or files, named.</comment>
+  </data>
+  <data name="SolutionFolderRemoved" xml:space="preserve">
+    <value>Removed solution folder {name} from {solution}</value>
+    <comment>The status bar once a solution folder left the solution.</comment>
+  </data>
+  <data name="RemoveSolutionFolderCommand" xml:space="preserve">
+    <value>Remove Solution Folder {name}</value>
+    <comment>The name Undo gives Remove on a solution folder.</comment>
+  </data>
+  <data name="RemoveItemTitle" xml:space="preserve">
+    <value>Remove Item</value>
+    <comment>The title of the question before a file leaves a solution folder.</comment>
+  </data>
+  <data name="RemoveItemAsked" xml:space="preserve">
+    <value>Remove {name} from the solution folder {folder}? The file stays on disk.</value>
+    <comment>The question before a file leaves a solution folder.</comment>
+  </data>
+  <data name="ItemRemoved" xml:space="preserve">
+    <value>Removed {name} from {folder}</value>
+    <comment>The status bar once a file left a solution folder.</comment>
+  </data>
+  <data name="AddExistingProjectCommand" xml:space="preserve">
+    <value>Add Existing Project {names}</value>
+    <comment>The name Undo gives Add Existing Project.</comment>
+  </data>
+  <data name="SolutionNotChanged" xml:space="preserve">
+    <value>{solution} could not be changed: {why}</value>
+    <comment>Why the solution's file (or its filter) was not changed.</comment>
+  </data>
+  <data name="AddedTo" xml:space="preserve">
+    <value>Added {names} to {solution}</value>
+    <comment>The status bar once projects or files were added to the solution.</comment>
+  </data>
+  <data name="AutomaticIndent" xml:space="preserve">
+    <value>Automatic: {indent}</value>
+    <comment>The indentation menu's choice going back to what the file's settings and text give: what that is (4 spaces).</comment>
+  </data>
+  <data name="IndentationAlready" xml:space="preserve">
+    <value>Every line of {file} outside its strings already indents with {kind, select, tabs {tabs} other {spaces}}</value>
+    <comment>What Convert Indentation came to where nothing changed.</comment>
+  </data>
+  <data name="IndentationToTabs" xml:space="preserve">
+    <value>Converted the indentation of {lines, plural, one {# line} other {# lines}} of {file} to tabs, a tab a level</value>
+    <comment>What Convert Indentation to Tabs came to.</comment>
+  </data>
+  <data name="IndentationToSpaces" xml:space="preserve">
+    <value>Converted the indentation of {lines, plural, one {# line} other {# lines}} of {file} to spaces, {size, plural, one {# space} other {# spaces}} a level</value>
+    <comment>What Convert Indentation to Spaces came to.</comment>
+  </data>
+  <data name="LinesInStringsLeft" xml:space="preserve">
+    <value>{lines, plural, one {# line} other {# lines}} inside strings left as {lines, plural, one {it is} other {they are}}</value>
+    <comment>After what Convert Indentation came to: lines inside multi-line strings it left.</comment>
+  </data>
+  <data name="IndentsWithNow" xml:space="preserve">
+    <value>{file} indents with {indent} now</value>
+    <comment>The status bar once an indentation was chosen for the file.</comment>
+  </data>
+  <data name="MoreEncodings" xml:space="preserve">
+    <value>More</value>
+    <comment>The encoding menu's submenu of every other encoding.</comment>
+  </data>
+  <data name="ConvertedTo" xml:space="preserve">
+    <value>{file} was converted to {encoding}</value>
+    <comment>The status bar once a file was converted to an encoding.</comment>
+  </data>
+  <data name="EncodingTaken" xml:space="preserve">
+    <value>{file}'s encoding is {encoding} now: its text and its bytes are the same in it</value>
+    <comment>The status bar once an encoding was taken that changes neither the text nor the bytes.</comment>
+  </data>
+  <data name="ReloadOrConvertTitle" xml:space="preserve">
+    <value>{file}: Reload or Convert to {encoding}</value>
+    <comment>The title of the question choosing how a file takes another encoding.</comment>
+  </data>
+  <data name="ReloadOrConvertAsked" xml:space="preserve">
+    <value>The encoding you've chosen (''{encoding}'') may change the contents of ''{file}''. Do you want to
+1. Reload the file from disk in the new encoding ''{encoding}'' and overwrite editor contents or
+2. Convert the text and overwrite file in the new encoding?</value>
+    <comment>The question choosing how a file takes another encoding.</comment>
+  </data>
+  <data name="ReloadAnswer" xml:space="preserve">
+    <value>Reload</value>
+    <comment>The button reading the file again in the encoding chosen.</comment>
+  </data>
+  <data name="ConvertAnswer" xml:space="preserve">
+    <value>Convert</value>
+    <comment>The button writing the file's text in the encoding chosen.</comment>
+  </data>
+  <data name="NotReloadedOtherBom" xml:space="preserve">
+    <value>File ''{file}'' can't be reloaded in the ''{encoding}'' encoding: it starts with the byte-order mark of another</value>
+    <comment>Why a file was not read again in the encoding chosen.</comment>
+  </data>
+  <data name="IncompatibleEncoding" xml:space="preserve">
+    <value>Incompatible Encoding: {encoding}</value>
+    <comment>The title of the warning before an encoding change that may lose something.</comment>
+  </data>
+  <data name="NotStoredIn" xml:space="preserve">
+    <value>File ''{file}'' most likely isn't stored in the ''{encoding}'' encoding.
+
+Current encoding: ''{current}''</value>
+    <comment>The warning before a file is read again in an encoding it is likely not in.</comment>
+  </data>
+  <data name="ReloadAnyway" xml:space="preserve">
+    <value>Reload Anyway</value>
+    <comment>The button reading the file again in the encoding despite the warning.</comment>
+  </data>
+  <data name="DoNotConvert" xml:space="preserve">
+    <value>Please do not convert to ''{encoding}''.
+
+Encoding ''{encoding}'' does not support some characters from the text, ''{character}'' the first of them: converting writes each as '?'.</value>
+    <comment>The warning before a file is written in an encoding that cannot hold all of its text.</comment>
+  </data>
+  <data name="ConvertAnyway" xml:space="preserve">
+    <value>Convert Anyway</value>
+    <comment>The button writing the file in the encoding despite the warning.</comment>
+  </data>
+  <data name="ReloadedIn" xml:space="preserve">
+    <value>{file} was reloaded in {encoding}</value>
+    <comment>The status bar once a file was read again in an encoding.</comment>
+  </data>
+  <data name="StillEncoding" xml:space="preserve">
+    <value>{file} is still {encoding}: {why}</value>
+    <comment>Why an encoding change did nothing: the file could not be read again or written.</comment>
+  </data>
+  <data name="NotSaved" xml:space="preserve">
+    <value>{file} could not be saved: {why}</value>
+    <comment>Why Line Separators' change did nothing: the file could not be written.</comment>
+  </data>
+  <data name="LineSeparatorsChanged" xml:space="preserve">
+    <value>Changed Line Separators from {from} to {to}</value>
+    <comment>The status bar once a file's line separators were converted (LF, CRLF, CR).</comment>
+  </data>
+  <data name="NewItemCommand" xml:space="preserve">
+    <value>New {template} {name}</value>
+    <comment>The name Undo gives New Item's change: the template's name and the item's.</comment>
+  </data>
+  <data name="ItemMade" xml:space="preserve">
+    <value>New {template}: made {files}</value>
+    <comment>The status bar once New Item made its files.</comment>
+  </data>
+  <data name="AlreadyInOpened" xml:space="preserve">
+    <value>{name} is already in {folder}: opened it</value>
+    <comment>The status bar once New .editorconfig (or .gitignore, .gitattributes) found one there and opened it.</comment>
+  </data>
+  <data name="MakingIn" xml:space="preserve">
+    <value>Making {name} in {folder}…</value>
+    <comment>What New .editorconfig (or .gitignore, .gitattributes) is doing.</comment>
+  </data>
+  <data name="NotMadeWhy" xml:space="preserve">
+    <value>{name} was not made: {why}</value>
+    <comment>Why New .editorconfig (or .gitignore, .gitattributes) made nothing.</comment>
+  </data>
+  <data name="NewRepositoryFileCommand" xml:space="preserve">
+    <value>New {name}</value>
+    <comment>The name Undo gives New .editorconfig (or .gitignore, .gitattributes).</comment>
+  </data>
+  <data name="CameMeanwhileOpened" xml:space="preserve">
+    <value>{name} came in {folder} meanwhile: opened it</value>
+    <comment>The status bar once a repository file came there while it was being made.</comment>
+  </data>
+  <data name="NewFileIn" xml:space="preserve">
+    <value>New {name} in {folder}</value>
+    <comment>The status bar once a repository file was made.</comment>
+  </data>
+  <data name="NoRequestChosen" xml:space="preserve">
+    <value>No request is chosen in the Endpoints window</value>
+    <comment>Why Test Endpoint is greyed.</comment>
+  </data>
+  <data name="NoWebProjectChosen" xml:space="preserve">
+    <value>No web project is chosen in the Endpoints window</value>
+    <comment>Why Generate Requests from OpenAPI and Name OpenAPI Document are greyed.</comment>
+  </data>
+  <data name="GenerateRequestCommand" xml:space="preserve">
+    <value>Generate Request</value>
+    <comment>The name Undo gives a route's request written into its project's .http file.</comment>
+  </data>
+  <data name="RequestNotWritten" xml:space="preserve">
+    <value>No request could be written for {route} in {file}: {why}</value>
+    <comment>Why a route's request was not written.</comment>
+  </data>
+  <data name="RequestWritten" xml:space="preserve">
+    <value>Wrote a request for {route} in {file}</value>
+    <comment>The status bar once a route's request was written.</comment>
+  </data>
+  <data name="ReadingOpenApi" xml:space="preserve">
+    <value>Reading {project}'s OpenAPI document…</value>
+    <comment>What Generate Requests from OpenAPI is doing first.</comment>
+  </data>
+  <data name="ReadingBuiltOpenApi" xml:space="preserve">
+    <value>Reading the OpenAPI document {project}'s build wrote…</value>
+    <comment>What Generate Requests from OpenAPI is doing where the app does not run.</comment>
+  </data>
+  <data name="OpenApiNotFound" xml:space="preserve">
+    <value>{project}'s OpenAPI document could not be found: {why}</value>
+    <comment>Why Generate Requests from OpenAPI wrote nothing: its build's document was not found.</comment>
+  </data>
+  <data name="OpenApiStopped" xml:space="preserve">
+    <value>Generating requests from {project}'s OpenAPI document was stopped</value>
+    <comment>What Generate Requests from OpenAPI came to when stopped.</comment>
+  </data>
+  <data name="NoOpenApiDocument" xml:space="preserve">
+    <value>{project} has no OpenAPI document to read: run it, where MapOpenApi serves one at {path}, or have its build write one (Microsoft.Extensions.ApiDescription.Server)</value>
+    <comment>Why Generate Requests from OpenAPI wrote nothing: no document was found.</comment>
+  </data>
+  <data name="GenerateOpenApiCommand" xml:space="preserve">
+    <value>Generate Requests from OpenAPI</value>
+    <comment>The name Undo gives Generate Requests from OpenAPI.</comment>
+  </data>
+  <data name="OpenApiRequestsNotWritten" xml:space="preserve">
+    <value>No request could be written from {project}'s OpenAPI document in {file}: {why}</value>
+    <comment>Why Generate Requests from OpenAPI wrote nothing.</comment>
+  </data>
+  <data name="OpenApiRequestsThere" xml:space="preserve">
+    <value>Every operation of {project}'s OpenAPI document has a request in {file} already</value>
+    <comment>What Generate Requests from OpenAPI came to where nothing was missing.</comment>
+  </data>
+  <data name="OpenApiRequestsWritten" xml:space="preserve">
+    <value>Wrote {count, plural, one {# request} other {# requests}} from {project}'s OpenAPI document in {file}</value>
+    <comment>What Generate Requests from OpenAPI came to.</comment>
+  </data>
+  <data name="HeldToOpenApi" xml:space="preserve">
+    <value>{project}'s answers are held to the OpenAPI document at {path}</value>
+    <comment>The status bar once Name OpenAPI Document named the document.</comment>
+  </data>
+  <data name="TargetEnded" xml:space="preserve">
+    <value>{name} ended</value>
+    <comment>The Requests window's line once the program it followed ended.</comment>
+  </data>
+  <data name="WaitingForDiagnosticPort" xml:space="preserve">
+    <value>Waiting for {name}'s runtime to open its diagnostic port…</value>
+    <comment>The Requests window's line while the program's runtime has not opened its diagnostic port.</comment>
+  </data>
+  <data name="FollowingTargets" xml:space="preserve">
+    <value>Following {targets}</value>
+    <comment>The Requests window's line: the programs whose requests it lists.</comment>
+  </data>
+  <data name="TargetInProcess" xml:space="preserve">
+    <value>{name} in {place} (process {id})</value>
+    <comment>A program the Requests window follows, running in a container or elsewhere: its name, where, and its process's number.</comment>
+  </data>
+  <data name="TargetProcess" xml:space="preserve">
+    <value>{name} (process {id})</value>
+    <comment>A program the Requests window follows: its name and its process's number.</comment>
+  </data>
+  <data name="NothingRunsForRequests" xml:space="preserve">
+    <value>Nothing runs: Run, Debug or Profile a web app, or start its containers or AppHost, to see its requests</value>
+    <comment>The Requests window's line while no web app runs.</comment>
+  </data>
+  <data name="ReachedNoRoute" xml:space="preserve">
+    <value>{method} {path} reached no route of the folder's code</value>
+    <comment>Why Go to Route found nothing for a request.</comment>
+  </data>
+  <data name="TheCommand" xml:space="preserve">
+    <value>The command</value>
+    <comment>A database command a request ran, as what could not be opened.</comment>
+  </data>
+  <data name="OpeningCommandConsole" xml:space="preserve">
+    <value>Opening the command in a SQL console of {database}…</value>
+    <comment>What Open in SQL Console is doing.</comment>
+  </data>
+  <data name="OpenedCommandConsole" xml:space="preserve">
+    <value>Opened the command in a SQL console of {database}</value>
+    <comment>What Open in SQL Console came to.</comment>
+  </data>
+  <data name="TheQuerySql" xml:space="preserve">
+    <value>The query's SQL</value>
+    <comment>An EF Core query's SQL, as what could not be opened.</comment>
+  </data>
+  <data name="NotOpened" xml:space="preserve">
+    <value>{what} could not be opened: {why}</value>
+    <comment>Why a command's or a query's SQL was not opened in a tab.</comment>
+  </data>
+  <data name="NewProjectCommand" xml:space="preserve">
+    <value>New Project {name}</value>
+    <comment>The name Undo gives New Project's change.</comment>
+  </data>
+  <data name="SetUpCommand" xml:space="preserve">
+    <value>Set Up {name} with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}</value>
+    <comment>The name Undo gives a new service's set-up to run in a container or under Aspire.</comment>
+  </data>
+  <data name="NotMadeWritable" xml:space="preserve">
+    <value>{file} could not be made writable: {why}</value>
+    <comment>Why Make Writable did nothing.</comment>
+  </data>
+  <data name="ReadOnlyNamed" xml:space="preserve">
+    <value>{file} (read-only)</value>
+    <comment>A file named in the question before closing with changes that could not be saved: one read-only on disk.</comment>
+  </data>
+  <data name="UnsavedChangesTitle" xml:space="preserve">
+    <value>Unsaved Changes</value>
+    <comment>The title of the question before closing with changes that could not be saved.</comment>
+  </data>
+  <data name="ChangesNotSaved" xml:space="preserve">
+    <value>{count, plural, one {This file's} other {These files''}} changes could not be saved:
+{files}</value>
+    <comment>The question before closing with changes that could not be saved: the files, one to a line.</comment>
+  </data>
+  <data name="CloseWithoutSaving" xml:space="preserve">
+    <value>Close Without Saving</value>
+    <comment>The button closing with changes that could not be saved, losing them.</comment>
+  </data>
+  <data name="FileCacheConflictTitle" xml:space="preserve">
+    <value>File Cache Conflict</value>
+    <comment>The title of the question asked when an open file with unsaved edits changed on disk.</comment>
+  </data>
+  <data name="FileCacheConflictAsked" xml:space="preserve">
+    <value>Changes have been made to {file} in memory and on disk. Load the version on disk, losing the changes made here, or keep the changes made here, writing them over it? Cancel leaves both as they are, asking again when the file is next saved.</value>
+    <comment>The question asked when an open file with unsaved edits changed on disk.</comment>
+  </data>
+  <data name="LoadDiskChanges" xml:space="preserve">
+    <value>Load File System Changes</value>
+    <comment>The button taking the file as it is on disk, losing the edits made in Passenger.</comment>
+  </data>
+  <data name="KeepMemoryChanges" xml:space="preserve">
+    <value>Keep Memory Changes</value>
+    <comment>The button keeping the edits made in Passenger, writing them over the file on disk.</comment>
+  </data>
 </root>

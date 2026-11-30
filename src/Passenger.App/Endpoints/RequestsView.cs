@@ -60,8 +60,8 @@ public sealed class RequestsView : DockPanel
         Children.Add(ToolBars.Top(new DockPanel { Margin = new Thickness(Gaps.Normal, 0), Children = { clear, following } }));
         Children.Add(new Panel { Children = { list, placeholder } });
         log.Changed += (_, told) => Take(told);
-        log.FollowingChanged += (_, _) => following.Text = log.Following;
-        following.Text = log.Following;
+        log.FollowingChanged += (_, _) => following[ShownWords.TextProperty] = log.Following;
+        following[ShownWords.TextProperty] = log.Following;
         Take(new RequestChanges([], [], [], All: true));
     }
 

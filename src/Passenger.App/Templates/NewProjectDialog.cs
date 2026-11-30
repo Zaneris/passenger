@@ -60,7 +60,7 @@ public enum ProjectSetup
 /// <summary>The window's one install of .NET workloads (<see cref="MainWindow.InstallWorkloadsAsync(IReadOnlyList{string}, bool,
 /// Action{string}, Action{string}, CancellationToken)"/>): given their ids, what takes its stages and the lines dotnet
 /// writes, and what stops it; whether they were installed, what it came to, and any command left the person to run.</summary>
-public delegate Task<(bool Installed, string Said, string? ToRun)> WorkloadInstall(IReadOnlyList<string> ids, Action<string> stages, Action<string> lines, CancellationToken stop);
+public delegate Task<(bool Installed, Words Said, string? ToRun)> WorkloadInstall(IReadOnlyList<string> ids, Action<Words> stages, Action<string> lines, CancellationToken stop);
 
 /// <summary>The New Project dialog, for New Solution and Add, New Project: the template families read ahead down the
 /// left (<see cref="TemplateFamilies"/>) under a search; on the right the names, where it goes, the family's Type, the
@@ -1114,8 +1114,9 @@ public sealed class NewProjectDialog : IdeWindow
     /// lines dotnet writes shown as they come: null once installed, else what it came to and any command left the person to run.</summary>
     private async Task<(Words? Failed, string? ToRun)> InstallWorkloadAsync(TemplatePack pack, CancellationToken cancel)
     {
-        (bool installed, string said, string? run) = await Workloads([pack.Id], stage => progress.Text = $"{stage}…", line => installOutput.Sink.Write($"{line}\n"), cancel);
-        return installed ? (null, null) : (Words.Verbatim(said), run);
+        (bool installed, Words said, string? run) = await Workloads([pack.Id], stage => progress[ShownWords.TextProperty] = TemplateWords.StageUnderWay(stage),
+            line => installOutput.Sink.Write($"{line}\n"), cancel);
+        return installed ? (null, null) : (said, run);
     }
 
     /// <summary>Where dotnet new install runs, whose NuGet configuration says where the package comes from: the directory

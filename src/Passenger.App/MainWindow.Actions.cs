@@ -115,8 +115,8 @@ public partial class MainWindow
     private Words? Unserved([IdentifierOf(typeof(ToolWindowIds))] string window) => Dock[window].Unserved;
 
     /// <summary>Why Expand All or Collapse All cannot run: no tool window with rows to open or close has the keys.</summary>
-    private static string? NoTree(ActionContext context, Action? does, string verb) =>
-        does is not null ? null : context.ToolWindow is { } window ? $"{window.Title} has no rows to {verb}" : $"No tool window with rows to {verb} has the keys";
+    private static Words? NoTree(ActionContext context, Action? does, string verb) =>
+        does is not null ? null : context.ToolWindow is { } window ? WindowWords.NoRowsTo(window.Title, verb) : WindowWords.NoTreeHasKeys(verb);
 
     /// <summary>Find over the console of the tool window with the keys: the Run and Build windows', the Containers' and
     /// Aspire's logs'.</summary>
@@ -144,17 +144,17 @@ public partial class MainWindow
     /// kept where Tab reaches it, as the toolbar is a region the keys go through.</summary>
     private void GiveToolbarButtons()
     {
-        ToolButtons.Give(MenuButton, IconKeys.Menu, "Main menu", keys: true);
-        ToolButtons.Give(BuildButton, IconKeys.Build, "Build solution", keys: true);
-        ToolButtons.Give(RunButton, IconKeys.Run, "Run", keys: true, mark: StyleClasses.ToolbarRun);
-        ToolButtons.Give(DebugButton, IconKeys.Debug, "Debug", keys: true, mark: StyleClasses.ToolbarDebug);
-        ToolButtons.Give(ProfileButton, IconKeys.Profile, "Profile", keys: true);
-        ToolButtons.Give(HotReloadButton, IconKeys.HotReload, "Apply Hot Reload Changes", keys: true, mark: StyleClasses.ToolbarHotReload);
-        ToolButtons.Give(StopButton, IconKeys.Stop, "Stop", keys: true, mark: StyleClasses.ToolbarStop);
-        ToolButtons.Give(SearchButton, IconKeys.Search, "Search everywhere", keys: true);
-        ToolButtons.Give(SettingsButton, IconKeys.Settings, "Settings", keys: true);
-        ToolButtons.Give(BackButton, IconKeys.Back, "Back", keys: true);
-        ToolButtons.Give(ForwardButton, IconKeys.Forward, "Forward", keys: true);
+        ToolButtons.Give(MenuButton, IconKeys.Menu, WindowWords.MainMenuTip, keys: true);
+        ToolButtons.Give(BuildButton, IconKeys.Build, WindowWords.BuildSolutionTip, keys: true);
+        ToolButtons.Give(RunButton, IconKeys.Run, ActionTitles.RunProgram, keys: true, mark: StyleClasses.ToolbarRun);
+        ToolButtons.Give(DebugButton, IconKeys.Debug, ActionTitles.Debug, keys: true, mark: StyleClasses.ToolbarDebug);
+        ToolButtons.Give(ProfileButton, IconKeys.Profile, ActionTitles.Profile, keys: true);
+        ToolButtons.Give(HotReloadButton, IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges, keys: true, mark: StyleClasses.ToolbarHotReload);
+        ToolButtons.Give(StopButton, IconKeys.Stop, ActionTitles.Stop, keys: true, mark: StyleClasses.ToolbarStop);
+        ToolButtons.Give(SearchButton, IconKeys.Search, WindowWords.SearchEverywhereTip, keys: true);
+        ToolButtons.Give(SettingsButton, IconKeys.Settings, WindowWords.SettingsTip, keys: true);
+        ToolButtons.Give(BackButton, IconKeys.Back, ActionTitles.Back, keys: true);
+        ToolButtons.Give(ForwardButton, IconKeys.Forward, ActionTitles.Forward, keys: true);
     }
 
     /// <summary>The toolbar's Back and Forward greyed where there is no place that way, saying why, as their actions grey.</summary>
@@ -207,7 +207,7 @@ public partial class MainWindow
         }) { Menus = [new("Run", 1, 13)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved });
         actions.Add(new IdeAction(A.RecentFiles, ActionTitles.RecentFiles, ActionGroups.Ide, _ => ShowRecentFiles()) { Menus = [new("File", 0, 4), new("View", 2, 0)] });
         Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), Refusals.NeedsUnsaved, ("File", 1, 0));
-        Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) ? null : "Every file is saved", ("File", 1, 1));
+        Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) ? null : WindowWords.EveryFileSaved, ("File", 1, 1));
         // Quit is the application menu's on macOS, named and found as it names it; either closes every window.
         Add(A.Exit, OperatingSystem.IsMacOS() ? ActionTitles.QuitPassenger : ActionTitles.Exit, ActionGroups.Ide, _ => Exit(), c => c.ByAgent ? Refusals.QuitIsThePersons : null, OperatingSystem.IsMacOS() ? null : ("File", 4, 0),
             words: [OperatingSystem.IsMacOS() ? "Exit" : "Quit"]);
@@ -307,7 +307,7 @@ public partial class MainWindow
         Add(A.GoToLine, ActionTitles.GoToLine, ActionGroups.Navigate, _ => navigator.ShowGoToLine(), Refusals.NeedsLines, ("Navigate", 1, 3));
         Add(A.FileStructure, ActionTitles.FileStructure, ActionGroups.Navigate, _ => navigator.ShowFileStructure(), Refusals.NeedsFile, ("Navigate", 1, 4));
         Add(A.GoToRelated, ActionTitles.GoToRelated, ActionGroups.Navigate, c => OpenFile(Navigation.CodeBehind.PartnerOf(c.File!.Path)!),
-            c => c.File is not { } file ? Refusals.NoFile : Navigation.CodeBehind.PartnerOf(file.Path) is null ? $"{file.Name} has no code-behind or markup beside it" : null,
+            c => c.File is not { } file ? Refusals.NoFile : Navigation.CodeBehind.PartnerOf(file.Path) is null ? WindowWords.NoCodeBehind(file.Name) : null,
             ("Navigate", 1, 5), words: ["Code-Behind", "View Code", "View Markup"]);
 
         AddBuilding();
@@ -352,8 +352,8 @@ public partial class MainWindow
     private void RestartCSharpServer()
     {
         CSharp.CSharpService csharp = session.CSharp!;
-        Working? restarting = work.Begin(A.RestartCSharpServer, "Starting the C# language server again…");
-        status.Text = "Starting the C# language server again";
+        Working? restarting = work.Begin(A.RestartCSharpServer, WindowWords.RestartingCSharpServer);
+        status.Text = WindowWords.RestartingCSharpServerSaid.Shown;
         if (!csharp.Restart() || restarting is null)
         {
             restarting?.Dispose();
@@ -510,12 +510,12 @@ public partial class MainWindow
             _ => Untrusted() ?? (session.Configurations.Chosen is { } chosen ? buildRun.WhyNotRunAnotherCopy(chosen) : Unconfigured("run")), ("Run", 0, 2), works: A.RunProgram);
         Add(A.DebugAnotherCopy, ActionTitles.DebugAnotherCopy, ActionGroups.Run, _ => IdeErrors.Observe(DebugAnotherCopyAsync()),
             _ => Untrusted() ?? (session.Configurations.Chosen is { } chosen ? buildRun.WhyNotAnotherCopy(chosen) : Unconfigured("debug")), ("Run", 0, 2), works: A.Debug);
-        Add(A.RunInTerminal, ActionTitles.RunInTerminal, ActionGroups.Run, c => StartInTerminal(c, A.RunProgram), _ => Untrusted() ?? (buildRun.RunNeed is null ? Refusals.NoTerminalNeed("Run") : null),
+        Add(A.RunInTerminal, ActionTitles.RunInTerminal, ActionGroups.Run, c => StartInTerminal(c, A.RunProgram), _ => Untrusted() ?? (buildRun.RunNeed is null ? Refusals.NoTerminalNeed("run") : null),
             words: ["Use external console", "Console.ReadKey"], works: A.RunProgram);
-        Add(A.DebugInTerminal, ActionTitles.DebugInTerminal, ActionGroups.Run, c => StartInTerminal(c, A.Debug), _ => Untrusted() ?? (buildRun.DebugNeed is null ? Refusals.NoTerminalNeed("Debug") : null),
+        Add(A.DebugInTerminal, ActionTitles.DebugInTerminal, ActionGroups.Run, c => StartInTerminal(c, A.Debug), _ => Untrusted() ?? (buildRun.DebugNeed is null ? Refusals.NoTerminalNeed("debug") : null),
             words: ["Use external console", "Console.ReadKey"], works: A.Debug);
         Add(A.ProfileInTerminal, ActionTitles.ProfileInTerminal, ActionGroups.Run, c => StartInTerminal(c, A.Profile),
-            _ => Untrusted() ?? (buildRun.RunNeed is not { Profiled: true } ? Refusals.NoTerminalNeed("Profiler") : null),
+            _ => Untrusted() ?? (buildRun.RunNeed is not { Profiled: true } ? Refusals.NoTerminalNeed("profiler") : null),
             words: ["Use external console", "Console.ReadKey"], works: A.Profile);
         // No key in Rider's Visual Studio keymaps.
         Add(A.EditConfigurations, ActionTitles.EditConfigurations, ActionGroups.Run, _ => ShowRunConfigurations(), NeedsFolder, ("Run", 0, 5));
@@ -583,10 +583,10 @@ public partial class MainWindow
             : session.Workspace is { Solution: null, Projects.Count: 0, GodotGames.Count: > 0 } ? Refusals.NothingToBuildOfScripts : WithoutSdk();
 
         Words? NoneSelected(ActionContext context) => Unbuildable(context)
-            ?? (SelectedProjects().Count == 0 ? "No project is chosen in the Explorer or open in the editor" : null);
+            ?? (SelectedProjects().Count == 0 ? WindowWords.NoProjectChosen : null);
 
-        string? Unconfigured(string verb) => (Untrusted() is { } untrusted ? untrusted : Configuration is null ? WithoutSdk() ?? session.NothingTo(verb)
-            : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false } ? WithoutSdk() : null)?.Shown;
+        Words? Unconfigured(string verb) => Untrusted() is { } untrusted ? untrusted : Configuration is null ? WithoutSdk() ?? session.NothingTo(verb)
+            : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false } ? WithoutSdk() : null;
     }
 
     /// <summary>The unit tests' actions: in context (the Unit Tests window's chosen rows while it has the keys, else the
@@ -612,11 +612,11 @@ public partial class MainWindow
         // Where the Explorer has the keys, its rows say what to run, never the editor's caret.
         Words? NoTestHere(ActionContext context) => NeedsTestBuild(context)
             ?? (ChosenTests(context) is { } chosen ? session.Tests.NeverRuns(chosen) : ChosenProjects(context) is not null ? null
-                : ExplorerHasKeys(context) ? "No project chosen in the Explorer holds tests"
-                : TestAtCaret(context) is null ? "No test is at the caret" : null);
+                : ExplorerHasKeys(context) ? WindowWords.NoTestProjectChosen
+                : TestAtCaret(context) is null ? WindowWords.NoTestAtCaret : null);
 
         // Stop is disabled with no run to end, its toolbar's button and its menu item alike.
-        Words? NothingRunning(ActionContext context) => NeedsFolder(context) ?? (session.Tests.IsBusy ? null : "No unit tests are running");
+        Words? NothingRunning(ActionContext context) => NeedsFolder(context) ?? (session.Tests.IsBusy ? null : WindowWords.NoTestsRunning);
 
         Words? Measured(ActionContext context) => NeedsFolder(context) ?? (session.Tests.Coverage is null ? Refusals.NoCoverage : null);
     }

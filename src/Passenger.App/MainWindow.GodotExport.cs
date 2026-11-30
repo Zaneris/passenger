@@ -71,8 +71,8 @@ public partial class MainWindow
             }
             string solution = Path.Combine(game.SolutionFolder, game.CSharpName + ".sln");
             string text = GodotGames.Solution(game.CSharpName, PathNames.Route(game.CSharpProject, game.SolutionFolder), Guid.NewGuid());
-            string? refused = await ChangeFileAsync(ActionTitles.GodotSolution, [solution],
-                () => FileText.SaveNewOnly(solution, text) is null ? GodotWording.MadeMeanwhile.English : null);
+            Words? refused = await ChangeFileAsync(ActionTitles.GodotSolution, [solution],
+                () => FileText.SaveNewOnly(solution, text) is null ? GodotWording.MadeMeanwhile : null);
             Told(work, refused is null, refused is null ? GodotWording.SolutionMade(PathNames.Shown(solution, Folder), game.CSharpName)
                 : GodotWording.SolutionNotMade(PathNames.Shown(solution, Folder), refused));
         }

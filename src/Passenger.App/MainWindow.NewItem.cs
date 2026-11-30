@@ -14,14 +14,14 @@ public partial class MainWindow
 {
     /// <summary>The last New Item's or Add's New's adding of what dotnet new made, for a test to wait on: null once added,
     /// else why not.</summary>
-    public Task<string?>? ItemAdded { get; private set; }
+    public Task<Words?>? ItemAdded { get; private set; }
 
     private void AddNewItemAction()
     {
         actions!.Add(new IdeAction(AppActions.NewItem, ActionTitles.NewItem, ActionGroups.Explorer, c => ShowNewItem(NewItemPlace(c)!))
         {
             WhyNot = c => NewItemPlace(c) is { } place ? ExplorerNode.KeptOut(place)
-                : RowOf(c) is { } row ? $"Nothing new goes in {row.Name}" : Refusals.NoFolder,
+                : RowOf(c) is { } row ? WindowWords.NothingNewGoesIn(row.Name) : Refusals.NoFolder,
             // Shown in the Explorer's menus, where it takes the keys.
             KeysOf = () => AppActions.KeysIn(AppActions.NewItem) is var keys && keys != AppActions.NewItem ? keys : null,
         });
@@ -42,7 +42,7 @@ public partial class MainWindow
         {
             if (dialog.Made is { } made)
             {
-                Task<string?> adding = AddItemAsync(made);
+                Task<Words?> adding = AddItemAsync(made);
                 ItemAdded = adding;
                 IdeErrors.Observe(adding);
             }
@@ -96,7 +96,7 @@ public partial class MainWindow
     {
         if (kind.Own is { } own)
         {
-            AskName($"New {kind.Name}", string.Empty, name => CreateOwn(target.Folder, name, own));
+            AskName(WindowWords.NewItemTitle(kind.Name), string.Empty, name => CreateOwn(target.Folder, name, own));
             return;
         }
         TemplateVariant variant = kind.Variant(target.Language, null);
@@ -123,7 +123,7 @@ public partial class MainWindow
             {
                 return whyNot;
             }
-            Task<string?> adding = AddItemAsync(made);
+            Task<Words?> adding = AddItemAsync(made);
             ItemAdded = adding;
             return await adding;
         }, working: name => WindowWords.DotnetNewMaking(kind.ShortName, name));
@@ -135,10 +135,10 @@ public partial class MainWindow
     /// wrote taken in (its files made, its folders made whole, those in a shared project's folder written into its items
     /// file, the item of a folder its project kept empty taken out), then followed and opened, the first in front. Null once
     /// added, else why not.</summary>
-    private async Task<string?> AddItemAsync(MadeItem made)
+    private async Task<Words?> AddItemAsync(MadeItem made)
     {
         List<string> files = [.. made.Files];
-        using (CommandHistory.Recording recording = Editors.Commands.RecordWrites($"New {made.Template} {made.Name}"))
+        using (CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.NewItemCommand(made.Template, made.Name)))
         {
             if (made.Own is { } own)
             {
@@ -149,7 +149,7 @@ public partial class MainWindow
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return status.Text = (await recording.TakenBackAsync(NotMade(Path.GetFileName(own.Path), error))).Shown;
+                    return Said(await recording.TakenBackAsync(NotMade(Path.GetFileName(own.Path), error)));
                 }
                 files.Add(PathNames.Canonical(own.Path));
             }
@@ -169,7 +169,7 @@ public partial class MainWindow
             }
             if ((IntoShared(files, recording) ?? KeepFolders([], [.. files, .. made.Folders.Select(PathNames.Canonical)], [], recording)) is { } unshared)
             {
-                status.Text = unshared;
+                status.Text = unshared.Shown;
             }
         }
         // Opened last first, so the first is in front.
@@ -181,7 +181,7 @@ public partial class MainWindow
         {
             Explorer.Reveal(files[0]);
         }
-        status.Text = $"New {made.Template}: made {Plural.Listed([.. files.Select(f => PathNames.Shown(f, Folder))])}";
+        status.Text = WindowWords.ItemMade(made.Template, Plural.Listed(Words.Names(files.Select(f => PathNames.Shown(f, Folder))))).Shown;
         return null;
     }
 }

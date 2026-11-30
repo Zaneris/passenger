@@ -85,7 +85,7 @@ public partial class MainWindow
             return (false, GodotWording.NoBaseChecked);
         }
         List<(string Path, string Text)> files = [.. bases.Select(b => (GodotScriptTemplates.PathOf(folder, b), GodotScriptTemplates.Text(b, style)))];
-        string? refused = await ChangeFileAsync(GodotWording.WriteTemplatesCommand, [.. files.Select(f => f.Path), project.Path], () =>
+        Words? refused = await ChangeFileAsync(GodotWording.WriteTemplatesCommand, [.. files.Select(f => f.Path), project.Path], () =>
         {
             foreach ((string path, string text) in files)
             {
@@ -148,7 +148,7 @@ public partial class MainWindow
                 return;
             }
             string name = Path.GetFileName(project.Path);
-            string? refused = await ChangeFileAsync(GodotWording.LeaveTemplatesOutCommand, [project.Path],
+            Words? refused = await ChangeFileAsync(GodotWording.LeaveTemplatesOutCommand, [project.Path],
                 () => ProjectEdits.RemoveCompiled(project.Path, templates));
             status.Say((refused is null ? GodotWording.TemplatesLeftOutAgain(name) : GodotWording.TemplatesBuilt(name, refused)).Shown, refused is null ? null : ProblemSeverity.Warning);
         }

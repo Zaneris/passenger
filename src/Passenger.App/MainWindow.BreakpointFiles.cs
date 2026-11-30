@@ -36,7 +36,7 @@ public partial class MainWindow
             return;
         }
         string text = BreakpointFiles.Write(session.Debug.Breakpoints.Capture(), folder);
-        string? refused = await ChangeFileAsync(DebuggingWords.ExportBreakpointsCommand, [path], () =>
+        Words? refused = await ChangeFileAsync(DebuggingWords.ExportBreakpointsCommand, [path], () =>
         {
             if (File.Exists(path) && FileText.Load(path) is { } had)
             {

@@ -202,7 +202,7 @@ public partial class MainWindow
                 {
                     await FollowAsync(target);
                 }
-                SayFollowed(due.Count == 0 ? null : string.Empty);
+                SayFollowed(due.Count == 0 ? null : Words.Verbatim(string.Empty));
             }
             while (followRequestsAgain);
         }
@@ -229,14 +229,14 @@ public partial class MainWindow
                     LiveRequests live = target.Place is { } place
                         ? await LiveRequests.AttachAsync(target.Process, place, told => log.Hear(told, target.Name, target.Project), asked.Token)
                         : await LiveRequests.AttachAsync(target.Process, told => log.Hear(told, target.Name, target.Project),
-                            wait => RequestLog.Following = wait.Saying(target.Name, ProfilerWords.FollowingRequests).Shown, asked.Token);
+                            wait => RequestLog.Following = wait.Saying(target.Name, ProfilerWords.FollowingRequests), asked.Token);
                     followedRequests[target.Key] = (target, live);
                     IdeErrors.Observe(live.Ended.ContinueWith(_ => UiThread.Post(() =>
                     {
                         if (followedRequests.TryGetValue(target.Key, out (RequestTarget Target, LiveRequests Live) now) && now.Live == live)
                         {
                             followedRequests.Remove(target.Key);
-                            SayFollowed($"{target.Name} ended");
+                            SayFollowed(WindowWords.TargetEnded(target.Name));
                         }
                     }), TaskScheduler.Default));
                     return;
@@ -246,10 +246,10 @@ public partial class MainWindow
                     // Tools in a container that answered have said why: asking again would only say it again.
                     if (target.Place is not null || !SessionStarts.AskAgain(failed, Stopwatch.GetElapsedTime(first), HeldStart.PortLimit))
                     {
-                        RequestLog.Following = failed.Message;
+                        RequestLog.Following = RefusedException.Of(failed);
                         return;
                     }
-                    RequestLog.Following = $"Waiting for {target.Name}'s runtime to open its diagnostic port…";
+                    RequestLog.Following = WindowWords.WaitingForDiagnosticPort(target.Name);
                     await Task.Delay(TimeSpan.FromMilliseconds(200), asked.Token);
                 }
             }
@@ -294,7 +294,7 @@ public partial class MainWindow
             await Task.Delay(TimeSpan.FromMilliseconds(50), cancel);
         }
         await FollowRequestsAsync();
-        StringBuilder said = new(RequestLog.Following);
+        StringBuilder said = new(RequestLog.Following.English);
         if (RequestLog.Requests.Count == 0 && followedRequests.Count > 0)
         {
             said.Append("\nNo request has come yet: each the app serves from now on is listed");
@@ -332,21 +332,23 @@ public partial class MainWindow
     }
 
     /// <summary>What the window says it follows; with none, why (<paramref name="none"/>, else that nothing runs).</summary>
-    private void SayFollowed(string? none)
+    private void SayFollowed(Words? none)
     {
         if (followedRequests.Count > 0)
         {
-            RequestLog.Following = "Following " + string.Join(", ", followedRequests.Values.Select(f =>
-                f.Target.Place is { } place ? $"{f.Target.Name} in {f.Target.In ?? place.Where} (process {f.Target.Process})" : $"{f.Target.Name} (process {f.Target.Process})"));
+            RequestLog.Following = WindowWords.FollowingTargets(Plural.Listed([.. followedRequests.Values.Select(f => f.Target.Place is { } place
+                ? WindowWords.TargetInProcess(f.Target.Name, f.Target.In ?? place.Where, Pid(f.Target.Process)) : WindowWords.TargetProcess(f.Target.Name, Pid(f.Target.Process)))]));
         }
-        else if (none is { Length: > 0 })
+        else if (none is { IsEmpty: false })
         {
             RequestLog.Following = none;
         }
         else if (none is null)
         {
-            RequestLog.Following = RequestsLooked ? "Nothing runs: Run, Debug or Profile a web app, or start its containers or AppHost, to see its requests" : string.Empty;
+            RequestLog.Following = RequestsLooked ? WindowWords.NothingRunsForRequests : Words.Verbatim(string.Empty);
         }
+
+        static string Pid(int process) => process.ToString(CultureInfo.InvariantCulture);
     }
 
     private async Task LetGoOfRequestsAsync()
@@ -400,7 +402,7 @@ public partial class MainWindow
             NavigateTo(route.HandlerPath ?? route.Path, route.HandlerAt is { } handler ? new Lsp.LspPosition(handler.Line, handler.Character) : new Lsp.LspPosition(route.At.Line, route.At.Character));
             return;
         }
-        status.Text = $"{request.Method} {request.Path} reached no route of the folder's code";
+        status.Text = WindowWords.ReachedNoRoute(request.Method, request.Path).Shown;
     }
 
     /// <summary>The first frame of an exception's stack in a file of the open folder.</summary>
@@ -424,7 +426,7 @@ public partial class MainWindow
     /// over it.</summary>
     private void OpenCommand(LiveCommand command) =>
         OpenSql($"command-{(command.Id.Length > 0 ? command.Id : Guid.NewGuid().ToString("N"))}",
-            command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n{command.Text}" : command.Text, "The command");
+            command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n{command.Text}" : command.Text, WindowWords.TheCommand);
 
     /// <summary>A command's text, its parameters as a comment over it, in a SQL console of DB Deck's connection
     /// to the database it ran on: the one reaching it, else a SQLite file's own, listed beside those found. Its work is held
@@ -437,7 +439,7 @@ public partial class MainWindow
             return;
         }
         string named = told.Name.Length > 0 ? told.Name : told.Source;
-        if (actions!.Work.Begin(AppActions.RequestsCommandConsole, $"Opening the command in a SQL console of {named}…") is not { } work)
+        if (actions!.Work.Begin(AppActions.RequestsCommandConsole, WindowWords.OpeningCommandConsole(named)) is not { } work)
         {
             return;
         }
@@ -469,17 +471,17 @@ public partial class MainWindow
             LiveCommand command = chosen.Command;
             await IntoConsoleAsync(reaching!, told.Name.Length > 0 ? told.Name : reaching!.Database,
                 (command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n" : string.Empty) + command.Text.TrimEnd() + (command.Text.TrimEnd().EndsWith(';') ? "\n" : ";\n"));
-            work.Tell(true, $"Opened the command in a SQL console of {named}");
+            work.Tell(true, WindowWords.OpenedCommandConsole(named));
         }
     }
 
     /// <summary>An EF Core query's SQL the debugger read (#420) in a read-only tab, as a command's opens: one copy for each
     /// text, so the same SQL opened again shows the tab it has.</summary>
     private void OpenQuerySql(string sql) =>
-        OpenSql($"query-{FileNames.Hash(sql, 16)}", sql, "The query's SQL");
+        OpenSql($"query-{FileNames.Hash(sql, 16)}", sql, WindowWords.TheQuerySql);
 
     /// <summary>SQL opened whole in a read-only tab, from a copy under the state's cache (<see cref="RequestLog.IsCommandCopy"/>).</summary>
-    private void OpenSql(string name, string text, string what)
+    private void OpenSql(string name, string text, Words what)
     {
         string folder = Path.Combine(StateFolder, "cache", RequestLog.CommandCopies);
         string path = Path.Combine(folder, $"{name}.sql");
@@ -490,7 +492,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            status.Text = $"{what} could not be opened: {error.Message}";
+            status.Text = WindowWords.NotOpened(what, error.Message).Shown;
             return;
         }
         OpenFile(path);

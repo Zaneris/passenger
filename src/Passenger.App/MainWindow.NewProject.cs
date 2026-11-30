@@ -104,7 +104,7 @@ public partial class MainWindow
     }
 
     /// <summary>New Project's Install of a workload, the person's ask: the window's one install of workloads, asking nothing more.</summary>
-    public Task<(bool Installed, string Said, string? ToRun)> InstallAskedWorkloadsAsync(IReadOnlyList<string> ids, Action<string> stages, Action<string> lines, CancellationToken stop) =>
+    public Task<(bool Installed, Words Said, string? ToRun)> InstallAskedWorkloadsAsync(IReadOnlyList<string> ids, Action<Words> stages, Action<string> lines, CancellationToken stop) =>
         InstallWorkloadsAsync(ids, asks: false, stages, lines, stop);
 
     /// <summary>Add, New Project: the dialog over this window for a project in the open solution, in a solution folder
@@ -137,7 +137,7 @@ public partial class MainWindow
 
         async Task<string?> AddMadeAsync(CreatedProjects made)
         {
-            using CommandHistory.Recording recording = Editors.Commands.RecordWrites($"New Project {Path.GetFileNameWithoutExtension(made.Projects[0])}");
+            using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.NewProjectCommand(Path.GetFileNameWithoutExtension(made.Projects[0])));
             string? wrote = TemplateWrote(made, recording);
             string? unrestored = made.Central.Count > 0 ? await CentralizeAsync(made, recording) : made.Unrestored?.Shown;
             if (await AddEachAsync(made.Projects, (file, project) => SolutionEdits.AddProject(file, into, project), Path.GetFileNameWithoutExtension, recording,
@@ -234,14 +234,14 @@ public partial class MainWindow
             return null;
         }, into) is { } unwritten)
         {
-            return $"{name} did not take central package management's form: {unwritten}";
+            return $"{name} did not take central package management's form: {unwritten.English}";
         }
         foreach (string project in made.Projects)
         {
             status.Text = $"Restoring {Path.GetFileNameWithoutExtension(project)}…";
             if (await ProjectTemplates.RestoreAsync(project, made.Folder) is { } said)
             {
-                return $"{Path.GetFileNameWithoutExtension(project)} did not restore: {said}";
+                return $"{Path.GetFileNameWithoutExtension(project)} did not restore: {said.English}";
             }
         }
         return null;
@@ -270,7 +270,7 @@ public partial class MainWindow
         IReadOnlyList<string> projects = made.Projects;
         string? unrestored = made.Central.Count > 0 ? await CentralizeAsync(made, null) : made.Unrestored?.Shown;
         List<string> refused = [.. projects.Select(project => Change(() => SolutionEdits.AddProject(solution, null, project), Path.GetFileNameWithoutExtension(solution)))
-            .OfType<string>().Where(problem => !problem.EndsWith("is already in the solution", StringComparison.Ordinal))];
+            .OfType<Words>().Select(problem => problem.English).Where(problem => !problem.EndsWith("is already in the solution", StringComparison.Ordinal))];
         if (unrestored is not null)
         {
             refused.Add(unrestored);
@@ -304,7 +304,8 @@ public partial class MainWindow
     {
         string? problem;
         string said;
-        using (CommandHistory.Recording recording = Editors.Commands.RecordWrites($"Set Up {Path.GetFileNameWithoutExtension(project)} with {SetupWords(setup)}"))
+        string kind = setup switch { ProjectSetup.Dockerfile => "dockerfile", ProjectSetup.SdkContainer => "sdk", ProjectSetup.Compose => "compose", _ => "aspire" };
+        using (CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.SetUpCommand(Path.GetFileNameWithoutExtension(project), kind)))
         {
             (problem, said) = await SetUpAsync(project, setup, recording);
             if (problem is null && await UnlandedAsync(recording) is { } unlanded)

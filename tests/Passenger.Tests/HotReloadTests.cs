@@ -379,7 +379,7 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
             Replace(window, "static long count;", "static int count;");
             Ui.Run(window, AppActions.ApplyHotReloadChanges);
             ChoiceDialog asked = Asked(window);
-            Assert.Contains(MainWindow.RestartQuestion, Said(asked), StringComparison.Ordinal);
+            Assert.Contains(MainWindow.RestartQuestion.English, Said(asked), StringComparison.Ordinal);
             Assert.Contains("Updating the type of field requires restarting the application", Said(asked), StringComparison.Ordinal);
             Ui.ClickButton(asked, "No");
             Assert.Same(restarted, window.Debugger.Session);

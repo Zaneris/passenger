@@ -572,4 +572,8 @@
     <value>dotnet new's template cache {path} lists no templates</value>
     <comment>Why the templates could not be read.</comment>
   </data>
+  <data name="StageUnderWay" xml:space="preserve">
+    <value>{stage}…</value>
+    <comment>Under New Project's template list while a workload installs: the stage it is at.</comment>
+  </data>
 </root>

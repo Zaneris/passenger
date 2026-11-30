@@ -448,7 +448,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>Where the file's side is a copy of a file not open, how a change put back is written to the file: given the
     /// text it was found in, the edit that puts it back and the change named ("change 2"), null once written, else why not.
     /// Null where the file's side is the open file's own text, or a version nothing is put back to (a commit's).</summary>
-    public Func<TextSnapshot, TextEdit, string, Task<string?>>? PutsBackOnDisk
+    public Func<TextSnapshot, TextEdit, Words, Task<Words?>>? PutsBackOnDisk
     {
         get => putsBackOnDisk;
         set
@@ -458,7 +458,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         }
     }
 
-    private Func<TextSnapshot, TextEdit, string, Task<string?>>? putsBackOnDisk;
+    private Func<TextSnapshot, TextEdit, Words, Task<Words?>>? putsBackOnDisk;
 
     /// <summary>Whether a change can be put back: in the open file's text, or written to a file not open.</summary>
     public bool RollsBack => IsEditable || putsBackOnDisk is not null;
@@ -547,9 +547,9 @@ public sealed class DiffView : DockPanel, IOwnKeys
         TextEdit edit = shown.Restore(hunk);
         if (!IsEditable)
         {
-            if (await putsBackOnDisk!(compared, edit, VcsWords.ChangeNumber(Hunks.ToList().IndexOf(hunk) + 1).Shown) is { } refused)
+            if (await putsBackOnDisk!(compared, edit, VcsWords.ChangeNumber(Hunks.ToList().IndexOf(hunk) + 1)) is { } refused)
             {
-                return Core.Words.Verbatim(refused);
+                return refused;
             }
             // The copy shows what was written, unless it took the disk's text meanwhile.
             if (!ReferenceEquals(Right.Document.Snapshot, compared))

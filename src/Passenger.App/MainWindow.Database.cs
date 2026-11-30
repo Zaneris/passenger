@@ -393,10 +393,10 @@ public partial class MainWindow
         {
             return;
         }
-        string? asked = await AskNameAsync(DatabaseWords.TimeToLiveOf(key).Shown,
+        string? asked = await AskNameAsync(DatabaseWords.TimeToLiveOf(key),
             now > TimeSpan.Zero ? ((long)Math.Ceiling(now.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty,
             text => (text.Trim().Length == 0 || long.TryParse(text.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long seconds)
-                && seconds > 0 ? null : Refusals.NoTimeToLive)?.Shown);
+                && seconds > 0 ? null : Refusals.NoTimeToLive));
         if (asked is null)
         {
             return;

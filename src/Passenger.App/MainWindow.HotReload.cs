@@ -24,9 +24,9 @@ public partial class MainWindow
     public TimeSpan? LastHotReloadRestart { get; private set; }
 
     /// <summary>dotnet watch's question, and its answers, in the order the dialog shows them (the last its default).</summary>
-    public const string RestartQuestion = "Do you want to restart your app?";
+    public static Words RestartQuestion => DebuggingWords.RestartAppAsked;
 
-    public static readonly string[] RestartAnswers = ["Never", "Always", "No", "Yes"];
+    public static IReadOnlyList<Words> RestartAnswers => [DebuggingWords.RestartNever, DebuggingWords.RestartAlways, DebuggingWords.RestartNo, DebuggingWords.RestartYes];
 
     /// <summary>Apply Hot Reload Changes (Alt+F10 in both of Rider's Visual Studio keymaps): the program debugged takes
     /// the edits through Edit and Continue; one Run runs under dotnet watch takes them as the files are saved, which
@@ -511,23 +511,24 @@ public partial class MainWindow
             {
                 return false;
             }
-            string? answer = await new ChoiceDialog("Hot Reload", $"{outcome.Said.Shown}\n\n{RestartQuestion}", RestartAnswers, "Yes").ShowDialog<string?>(this);
+            Words? answer = await new ChoiceDialog(DebuggingWords.HotReloadTitle, DebuggingWords.RestartAskedAfter(outcome.Said, RestartQuestion), RestartAnswers,
+                DebuggingWords.RestartYes).ShowDialog<Words?>(this);
             if (session != next || next.IsEnded || debugger.Chosen != tab || tab.Session != debugged || !tab.IsLive)
             {
                 return false;
             }
-            switch (answer)
+            if (answer == DebuggingWords.RestartAlways)
             {
-                case "Always":
-                    ApplySettings(settings with { RestartOnRudeEdit = true });
-                    break;
-                case "Yes":
-                    break;
-                case "Never":
-                    neverRestart = debugged;
-                    return false;
-                default:
-                    return false;
+                ApplySettings(settings with { RestartOnRudeEdit = true });
+            }
+            else if (answer == DebuggingWords.RestartNever)
+            {
+                neverRestart = debugged;
+                return false;
+            }
+            else if (answer != DebuggingWords.RestartYes)
+            {
+                return false;
             }
             if (session != next || next.IsEnded || debugger.Chosen != tab || tab.Session != debugged || !tab.IsLive)
             {

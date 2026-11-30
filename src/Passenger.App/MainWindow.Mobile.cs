@@ -92,8 +92,8 @@ public partial class MainWindow
         headsLink = MobileBanner.Link(actions[AppActions.MakeMobileEdits]!.Title, () => Request(AppActions.MakeMobileEdits));
         workloadsLink = MobileBanner.Link(actions[AppActions.InstallWorkloads]!.Title, () => Request(AppActions.InstallWorkloads));
         androidLink = MobileBanner.Link(actions[AppActions.InstallAndroidDependencies]!.Title, () => Request(AppActions.InstallAndroidDependencies));
-        xcodeLink = MobileBanner.Link("Get Xcode", () => Browse(XcodePage));
-        MobileBanner.Link("Hide", () =>
+        xcodeLink = MobileBanner.Link(MobileWords.GetXcode, () => Browse(XcodePage));
+        MobileBanner.Link(MobileWords.HideBanner, () =>
         {
             mobileHidden = MobileWant.Said;
             ShowMobile();
@@ -247,17 +247,17 @@ public partial class MainWindow
         {
             return (false, Refusals.NoMobileEdits);
         }
-        if (work.Begin(AppActions.MakeMobileEdits, "Making the mobile edits") is not { } making)
+        if (work.Begin(AppActions.MakeMobileEdits, MobileWords.MakingMobileEdits) is not { } making)
         {
             return (false, ActionWork.Busy(work.Of(AppActions.MakeMobileEdits)!));
         }
         using (making)
         {
             List<string> files = [.. heads.SelectMany(h => h.Files).Distinct(PathNames.Comparer)];
-            string named = Plural.Listed([.. heads.Select(h => h.Name)]);
+            Words named = Plural.Listed(Words.Names(heads.Select(h => h.Name)));
             // A SceneDelegate the person made since the edits were read is theirs: it stays as it is.
             List<string> kept = [];
-            string? refused = await ChangeFileAsync($"Make the Mobile Edits of {named}", files, () =>
+            Words? refused = await ChangeFileAsync(MobileWords.MakeMobileEditsCommand(named), files, () =>
             {
                 foreach (HeadEdits head in heads)
                 {
@@ -272,7 +272,7 @@ public partial class MainWindow
                     {
                         if (FileText.Load(file) is not { } now)
                         {
-                            return $"{PathNames.Shown(file, Folder)} could not be read";
+                            return MobileWords.FileUnread(PathNames.Shown(file, Folder));
                         }
                         string text = PathNames.Same(file, head.Project) ? MobileHeads.ProjectText(now.Text, head).Text
                             : head.Manifests.Where(m => PathNames.Same(m.Path, file)).Aggregate(now.Text, (edited, manifest) => MobileHeads.ManifestText(edited, manifest));
@@ -286,18 +286,16 @@ public partial class MainWindow
             });
             if (refused is not null)
             {
-                return Came(false, $"The mobile edits of {named} were not made: {refused}");
+                return Came(false, MobileWords.MobileEditsNotMade(named, refused));
             }
-            making.Say("Asking what the projects need again");
+            making.Say(MobileWords.AskingNeedsAgain);
             // The projects the edits wrote are evaluated again first, so the ask reads their frameworks as written.
             await session.Models.Idle;
             AskMobile(again: true);
             await mobileAsking;
             IReadOnlyList<string> left = [.. MobileWant.Heads.Where(h => h.Makes && heads.Any(made => made.Name == h.Name)).Select(h => h.Name)];
-            string madeSince = kept.Count == 0 ? string.Empty
-                : $"; {Plural.Listed([.. kept])}, made since the edits were read, {Plural.Agreeing(kept.Count, "is", "are")} kept as {Plural.Agreeing(kept.Count, "it was", "they were")}";
-            return Came(left.Count == 0, left.Count == 0 ? $"The mobile edits of {named} are made{madeSince}"
-                : $"The mobile edits were made, but {Plural.Listed([.. left])} still {Plural.Agreeing(left.Count, "needs", "need")} what the banner says{madeSince}");
+            Words made = left.Count == 0 ? MobileWords.MobileEditsMade(named) : MobileWords.MobileEditsLeft(Plural.Listed(Words.Names(left)), left.Count);
+            return Came(left.Count == 0, kept.Count == 0 ? made : Clauses.Then(made, MobileWords.KeptSinceRead(Plural.Listed(Words.Names(kept)), kept.Count)));
 
             (bool, Words) Came(bool made, Words said)
             {
@@ -327,27 +325,27 @@ public partial class MainWindow
         {
             return (false, Refusals.NothingTrimmed);
         }
-        if (work.Begin(AppActions.KeepAssembliesWhole, $"Keeping .NET's assemblies whole in {model.Name}'s Debug build") is not { } keeping)
+        if (work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Name)) is not { } keeping)
         {
             return (false, ActionWork.Busy(work.Of(AppActions.KeepAssembliesWhole)!));
         }
         using (keeping)
         {
             string? platform = model.TargetFrameworks.Count > 1 ? FrameworkNames.MacCatalyst : null;
-            string? refused = await ChangeFileAsync($"Keep .NET's Assemblies Whole in {model.Name}'s Debug Build", [project], () =>
+            Words? refused = await ChangeFileAsync(MobileWords.KeepWholeCommand(model.Name), [project], () =>
             {
                 if (FileText.Load(project) is not { } now)
                 {
-                    return $"{PathNames.Shown(project, Folder)} could not be read";
+                    return MobileWords.FileUnread(PathNames.Shown(project, Folder));
                 }
                 if (MobileHeads.WholeText(now.Text, platform) is not { } whole)
                 {
-                    return $"{model.Name} sets {MSBuildNames.MtouchLink} itself: set None there for its Mac Catalyst head's Debug build";
+                    return MobileWords.SetsLinkItself(model.Name, MSBuildNames.MtouchLink);
                 }
                 _ = FileText.SaveOver(project, now, whole);
                 return null;
             });
-            (bool, Words) came = refused is null ? (true, MobileHeads.Whole(model.Name)) : (false, $"{model.Name}'s Debug build was left as it was: {refused}");
+            (bool, Words) came = refused is null ? (true, MobileHeads.Whole(model.Name)) : (false, MobileWords.DebugBuildLeft(model.Name, refused));
             Told(keeping, came.Item1, came.Item2);
             if (refused is null)
             {
@@ -413,28 +411,28 @@ public partial class MainWindow
     /// user may not write there, asked where it <paramref name="asks"/>, its stages and lines handed on, the projects loaded
     /// again after; a workload set first where the .NET has none, downloads on disk (<see cref="WorkloadInstalls"/>). Whether
     /// installed, what it came to and any command left the person to run.</summary>
-    public async Task<(bool Installed, string Said, string? ToRun)> InstallWorkloadsAsync(IReadOnlyList<string> ids, bool asks, Action<string>? stages, Action<string>? lines,
+    public async Task<(bool Installed, Words Said, string? ToRun)> InstallWorkloadsAsync(IReadOnlyList<string> ids, bool asks, Action<Words>? stages, Action<string>? lines,
         CancellationToken stop)
     {
         UiThread.Check();
         if (RefusedToAgentsInput(Refusals.AgentInstallsMobile))
         {
-            return (false, Refusals.AgentInstallsMobile.Shown, null);
+            return (false, Refusals.AgentInstallsMobile, null);
         }
-        string named = $"{Plural.Noun(ids.Count, "workload")} {Plural.Listed([.. ids])}";
-        if (work.Begin(AppActions.InstallWorkloads, asks ? "Asking to install the .NET workloads" : $"Installing the .NET {named}") is not { } installing)
+        Words named = Plural.Listed(Words.Names(ids));
+        if (work.Begin(AppActions.InstallWorkloads, asks ? MobileWords.AskingToInstallWorkloads : MobileWords.InstallingWorkloads(ids.Count, named)) is not { } installing)
         {
-            return (false, ActionWork.Busy(work.Of(AppActions.InstallWorkloads)!).Shown, null);
+            return (false, ActionWork.Busy(work.Of(AppActions.InstallWorkloads)!), null);
         }
         using (installing)
         {
             using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(installing.Stopping, stop);
-            (bool, string, string?) Came(bool installed, string said, string? toRun = null)
+            (bool, Words, string?) Came(bool installed, Words said, string? toRun = null)
             {
                 Told(installing, installed, said);
                 return (installed, said, toRun);
             }
-            void Stage(string stage)
+            void Stage(Words stage)
             {
                 installing.Say(stage);
                 stages?.Invoke(stage);
@@ -449,16 +447,15 @@ public partial class MainWindow
             if (folders.UserLocal is null && !await BackgroundWork.Run(() => Writable(folders.Root)))
             {
                 string asAdministrator = WorkloadInstalls.AsAdministrator(folders.Root, ids);
-                return Came(false, Refusals.WorkloadsNeedAdministrator(folders.Root, asAdministrator).Shown, asAdministrator);
+                return Came(false, Refusals.WorkloadsNeedAdministrator(folders.Root, asAdministrator), asAdministrator);
             }
-            if (asks && !await ConfirmAsync($"Install the .NET {named}?",
-                $"Passenger runs {command}, which downloads them from NuGet and installs them {WorkloadInstalls.Into(folders)}. "
-                + $"{Plural.Listed([.. MobileWant.Projects])} then {Plural.Agreeing(MobileWant.Projects.Count, "loads", "load")} again.", "Install", null,
-                Refusals.AgentInstallsMobile.Shown))
+            if (asks && !await ConfirmAsync(MobileWords.InstallWorkloadsTitle(ids.Count, named),
+                MobileWords.InstallWorkloadsAsked(command, WorkloadInstalls.Into(folders), Plural.Listed(Words.Names(MobileWant.Projects)), MobileWant.Projects.Count),
+                MobileWords.InstallAnswer, null, Refusals.AgentInstallsMobile))
             {
-                return Came(false, $"The .NET {named} {Plural.Agreeing(ids.Count, "was", "were")} not installed");
+                return Came(false, MobileWords.WorkloadsNotInstalled(ids.Count, named));
             }
-            Stage($"Installing the .NET {named}");
+            Stage(MobileWords.InstallingWorkloads(ids.Count, named));
             string temporary = Path.GetTempPath();
             string cache = Path.Combine(StateFolder, "cache");
             string? downloads = OperatingSystem.IsLinux() ? await BackgroundWork.Run(() => MadeDownloads(temporary, cache)) : null;
@@ -469,11 +466,11 @@ public partial class MainWindow
                 (code, said) = await RunWorkloadAsync(["workload", "install", .. ids], downloads, Heard, stopping.Token);
                 if (code != 0 && !stopping.IsCancellationRequested && WorkloadInstalls.Unknown(said))
                 {
-                    Stage("This .NET has no workload set installed: installing its newest first (dotnet workload update)");
+                    Stage(MobileWords.InstallingWorkloadSet);
                     (code, said) = await RunWorkloadAsync(["workload", "update"], downloads, Heard, stopping.Token);
                     if (code == 0 && !stopping.IsCancellationRequested)
                     {
-                        Stage($"Installing the .NET {named}");
+                        Stage(MobileWords.InstallingWorkloads(ids.Count, named));
                         (code, said) = await RunWorkloadAsync(["workload", "install", .. ids], downloads, Heard, stopping.Token);
                     }
                 }
@@ -487,19 +484,19 @@ public partial class MainWindow
             }
             if (stopping.IsCancellationRequested)
             {
-                return Came(false, $"The install of the .NET {named} was stopped");
+                return Came(false, MobileWords.WorkloadInstallStopped(ids.Count, named));
             }
             if (code != 0)
             {
                 return Came(false, WorkloadInstalls.NoRoom(said)
-                    ? $"The .NET {named} could not be installed: its downloads found no room left in {PathNames.Shown(downloads ?? temporary, null)}. Make room there and install again"
-                    : $"The .NET {named} could not be installed ({ExitCodes.Said(code)}): {LastWords(said)}");
+                    ? MobileWords.WorkloadsNoRoom(ids.Count, named, PathNames.Shown(downloads ?? temporary, null))
+                    : MobileWords.WorkloadsNotInstalledWhy(ids.Count, named, ExitCodes.Words(code), LastWords(said)));
             }
-            Stage("Loading the projects again");
+            Stage(MobileWords.LoadingProjectsAgain);
             await LoadAgainAsync();
             return Came(true, MobileWant.Workloads.Intersect(ids).Any()
-                ? $"dotnet workload install ended, but the projects still lack {Plural.Listed([.. MobileWant.Workloads.Intersect(ids)])}"
-                : $"The .NET {named} {Plural.Agreeing(ids.Count, "is", "are")} installed: the projects loaded again");
+                ? MobileWords.WorkloadsStillLacked(Plural.Listed(Words.Names(MobileWant.Workloads.Intersect(ids))))
+                : MobileWords.WorkloadsInstalled(ids.Count, named));
         }
     }
 
@@ -513,7 +510,7 @@ public partial class MainWindow
         if (RefusedToAgentsInput(Refusals.AgentInstallsMobile) || !want.AndroidLacks || want.AndroidSdk is not { } sdk
             || session.Projects.FirstOrDefault(p => want.Projects.Contains(p.Name, StringComparer.Ordinal)
                 && p.TargetFrameworks.Any(f => MobilePlatforms.Of(f) == FrameworkNames.Android)) is not { } project
-            || work.Begin(AppActions.InstallAndroidDependencies, "Reading the Android SDK's licences") is not { } installing)
+            || work.Begin(AppActions.InstallAndroidDependencies, MobileWords.ReadingLicences) is not { } installing)
         {
             return;
         }
@@ -528,26 +525,25 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is HttpRequestException or IOException or System.Xml.XmlException or TaskCanceledException)
             {
-                Told(installing, false, $"Nothing was installed: Google's licences of the Android SDK could not be read ({error.Message})");
+                Told(installing, false, MobileWords.LicencesUnread(error.Message));
                 return;
             }
-            string what = Plural.Listed([.. (want.NoAndroidSdk ? ["the Android SDK"] : Array.Empty<string>()), .. packages,
-                .. (want.Java is { } java ? [$"Microsoft's build of OpenJDK {java}{(want.JavaOrLater ? " or later" : string.Empty)} (GPL-2.0 with the Classpath Exception)"] : Array.Empty<string>())]);
+            Words what = Plural.Listed([.. (want.NoAndroidSdk ? [MobileWords.LacksAndroidSdk] : Array.Empty<Words>()), .. Words.Names(packages),
+                .. (want.Java is { } java ? [want.JavaOrLater ? MobileWords.OpenJdkOrLater(java) : MobileWords.OpenJdk(java)] : Array.Empty<Words>())]);
             // The installer's own JDK folder is JAVA_HOME's, which it would install over, and on Linux, with none set, none at all.
             string? jdk = want.Java is { } version
                 ? AndroidFolders.Jdk(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), version)
                 : null;
-            string text = $"Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project.Name}, which downloads {what} "
-                + $"and installs the Android SDK's part into {PathNames.Shown(sdk, null)}{(jdk is null ? string.Empty : $" and the JDK into {PathNames.Shown(jdk, null)}")}, "
-                + "for you alone. Installing them means you accept "
-                + $"{Plural.Listed([.. licences.Select(l => l.Id)])}, Google's {Plural.Noun(licences.Count, "licence")} of the Android SDK, below.";
-            installing.Say("Asking to accept the Android SDK's licences");
-            if (!await AcceptLicencesAsync("Accept the Android SDK's Licences?", text, licences))
+            Words ids = Plural.Listed(Words.Names(licences.Select(l => l.Id)));
+            Words text = jdk is null ? MobileWords.AndroidInstallAsked(project.Name, what, PathNames.Shown(sdk, null), ids, licences.Count)
+                : MobileWords.AndroidInstallWithJdkAsked(project.Name, what, PathNames.Shown(sdk, null), PathNames.Shown(jdk, null), ids, licences.Count);
+            installing.Say(MobileWords.AskingToAcceptLicences);
+            if (!await AcceptLicencesAsync(MobileWords.AcceptLicencesTitle, text, licences))
             {
-                Told(installing, false, "The Android SDK's licences were not accepted, so nothing was installed");
+                Told(installing, false, MobileWords.LicencesDeclined);
                 return;
             }
-            installing.Say($"Installing {what}");
+            installing.Say(MobileWords.Installing(what));
             Dictionary<string, string> given = new() { [MSBuildNames.AndroidSdkDirectory] = sdk, [MSBuildNames.AcceptAndroidSdkLicenses] = "True" };
             if (want.Java is null)
             {
@@ -559,22 +555,22 @@ public partial class MainWindow
             }
             ProcessStartInfo install = MSBuildQuestions.Command(project.Path, framework, ProjectModels.Properties(session.Workspace, project),
                 new MSBuildQuestion([MSBuildNames.InstallAndroidDependencies]) { Given = given });
-            (int code, IReadOnlyList<string> lines) = await RunInstallAsync(install, said => installing.Say(said), installing.Stopping);
+            (int code, IReadOnlyList<string> lines) = await RunInstallAsync(install, said => installing.Say(Words.Verbatim(said)), installing.Stopping);
             if (installing.IsStopped)
             {
-                Told(installing, false, "The Android SDK's install was stopped");
+                Told(installing, false, MobileWords.AndroidInstallStopped);
                 return;
             }
             if (code != 0)
             {
-                Told(installing, false, $"The Android SDK could not be installed ({ExitCodes.Said(code)}): {LastWords(lines)}");
+                Told(installing, false, MobileWords.AndroidNotInstalled(ExitCodes.Words(code), LastWords(lines)));
                 return;
             }
-            installing.Say("Loading the projects again");
+            installing.Say(MobileWords.LoadingProjectsAgain);
             await LoadAgainAsync();
             Told(installing, !MobileWant.AndroidLacks, MobileWant.AndroidLacks
-                ? $"The Android workload's installer ended, but {project.Name} still needs what the banner says"
-                : $"{what} {Plural.Agreeing(packages.Count + (want.Java is null ? 0 : 1) + (want.NoAndroidSdk ? 1 : 0), "is", "are")} installed: the projects loaded again");
+                ? MobileWords.AndroidStillNeeds(project.Name)
+                : MobileWords.AndroidInstalled(what, packages.Count + (want.Java is null ? 0 : 1) + (want.NoAndroidSdk ? 1 : 0)));
         }
     }
 
@@ -635,12 +631,12 @@ public partial class MainWindow
     }
 
     /// <summary>The licences shown whole under the question, accepted only by the person's own answer.</summary>
-    private Task<bool> AcceptLicencesAsync(string title, string text, IReadOnlyList<AndroidLicence> licences)
+    private Task<bool> AcceptLicencesAsync(Words title, Words text, IReadOnlyList<AndroidLicence> licences)
     {
         string whole = string.Join("\n\n", licences.Select(l => $"{l.Id}\n\n{l.Text}"));
         if (confirm is { } answer)
         {
-            return answer(title, $"{text}\n\n{whole}", "Accept and Install");
+            return answer(title.Shown, $"{text.Shown}\n\n{whole}", MobileWords.AcceptAndInstall.Shown);
         }
         TextBox shown = new()
         {
@@ -651,7 +647,7 @@ public partial class MainWindow
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             Height = 260,
         };
-        return new ConfirmDialog(title, text, "Accept and Install", "Decline", shown) { EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile }.ShowDialog<bool>(this);
+        return new ConfirmDialog(title, text, MobileWords.AcceptAndInstall, MobileWords.Decline, shown) { EnterAgrees = false, PersonsAlone = Refusals.AgentInstallsMobile }.ShowDialog<bool>(this);
     }
 
     /// <summary>An install's program run, each line it writes <paramref name="heard"/> on the window's thread, ended once
@@ -728,6 +724,6 @@ public partial class MainWindow
     }
 
     /// <summary>What an install's last words said went wrong: its first error, else its last line.</summary>
-    private static string LastWords(IReadOnlyList<string> lines) =>
-        MobileAnswers.FirstError(string.Join('\n', lines)) ?? (lines.Count > 0 ? lines[^1] : "it said nothing");
+    private static Words LastWords(IReadOnlyList<string> lines) =>
+        MobileAnswers.FirstError(string.Join('\n', lines)) ?? (lines.Count > 0 ? Words.Verbatim(lines[^1]) : MobileWords.SaidNothing);
 }

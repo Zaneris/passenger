@@ -22,17 +22,17 @@ public partial class MainWindow
 
     /// <summary>Files made in shared projects' folders written into their items files, as part of the command recording
     /// them: null once written, else why not.</summary>
-    private string? IntoShared(IEnumerable<string> made, CommandHistory.Recording recording) => KeepShared(made, recording, SharedProjects.Add);
+    private Words? IntoShared(IEnumerable<string> made, CommandHistory.Recording recording) => KeepShared(made, recording, SharedProjects.Add);
 
     /// <summary>Files and folders deleted from shared projects' folders taken out of their items files, as part of the
     /// command recording them: null once written, else why not.</summary>
-    private string? OutOfShared(IEnumerable<string> gone, CommandHistory.Recording recording) => KeepShared(gone, recording, SharedProjects.Remove);
+    private Words? OutOfShared(IEnumerable<string> gone, CommandHistory.Recording recording) => KeepShared(gone, recording, SharedProjects.Remove);
 
     /// <summary>Files of shared projects' folders left on disk and taken out of their items files (Exclude from Project), a
     /// wildcard's by a Remove, as part of the command recording them: null once written, else why not.</summary>
-    private string? ExcludedFromShared(IEnumerable<string> files, CommandHistory.Recording recording) => KeepShared(files, recording, SharedProjects.Exclude);
+    private Words? ExcludedFromShared(IEnumerable<string> files, CommandHistory.Recording recording) => KeepShared(files, recording, SharedProjects.Exclude);
 
-    private string? KeepShared(IEnumerable<string> paths, CommandHistory.Recording recording, Func<string, IReadOnlyCollection<string>, bool> change)
+    private Words? KeepShared(IEnumerable<string> paths, CommandHistory.Recording recording, Func<string, IReadOnlyCollection<string>, bool> change)
     {
         foreach (IGrouping<string, string> held in paths.Select(p => (Path: p, Items: SharedItemsOf(p))).Where(p => p.Items is not null && File.Exists(p.Items))
             .GroupBy(p => p.Items!, p => p.Path, PathNames.Comparer))
@@ -43,7 +43,7 @@ public partial class MainWindow
                 recording.Watch(items);
                 if (SaveBeforeWriting([items]) is { } unsaved)
                 {
-                    return $"{Path.GetFileName(items)} could not follow the files: {unsaved}";
+                    return WindowWords.FilesNotFollowed(Path.GetFileName(items), unsaved);
                 }
                 if (change(items, [.. held]))
                 {
@@ -53,7 +53,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return $"{Path.GetFileName(items)} could not follow the files: {error.Message}";
+                return WindowWords.FilesNotFollowed(Path.GetFileName(items), error.Message);
             }
         }
         return null;
@@ -71,8 +71,8 @@ public partial class MainWindow
     /// bar says too.</summary>
     public async Task<string?> SetSharedAsync(IReadOnlyList<string> paths, bool include)
     {
-        string names = Plural.Listed([.. paths.Select(Path.GetFileName).OfType<string>()]);
-        using CommandHistory.Recording recording = Editors.Commands.RecordWrites($"{(include ? "Include" : "Exclude")} {names}");
+        Words names = Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>()));
+        using CommandHistory.Recording recording = Editors.Commands.RecordWrites(include ? WindowWords.IncludeCommand(names) : WindowWords.ExcludeCommand(names));
         List<string> items = [.. paths.Select(SharedItemsOf).OfType<string>().Distinct(PathNames.Comparer)];
         if (await recording.ClearAsync(items) is { } held)
         {
@@ -84,12 +84,12 @@ public partial class MainWindow
         }
         if (await UnlandedAsync(recording) is { } unlanded)
         {
-            return status.Text = (await recording.TakenBackAsync(unlanded.Message)).Shown;
+            return status.Text = (await recording.TakenBackAsync(Words.Verbatim(unlanded.Message))).Shown;
         }
         // At once, rather than once the watcher hears the items file written.
         Explorer.UpdateProjects(session.Workspace!, [.. Solution?.Projects.Where(p => items.Any(i => PathNames.Same(SharedProjects.ItemsFileOf(p.Path), i))) ?? []]);
         string shared = string.Join(", ", items.Select(Path.GetFileNameWithoutExtension));
-        status.Text = include ? $"Included {names} in {shared}" : $"Excluded {names} from {shared}; {Plural.Agreeing(paths.Count, "it stays", "they stay")} on disk";
+        status.Text = (include ? WindowWords.IncludedIn(names, shared) : WindowWords.ExcludedFrom(names, shared, paths.Count)).Shown;
         return null;
     }
 
@@ -99,17 +99,17 @@ public partial class MainWindow
     {
         string name = Path.GetFileNameWithoutExtension(project);
         string other = Path.GetFileNameWithoutExtension(shared);
-        if (!await Confirm("Remove Shared Project", $"Stop {name} importing {other}'s files?", "Remove"))
+        if (!await ConfirmAsync(WindowWords.RemoveSharedProjectTitle, WindowWords.RemoveSharedProjectAsked(name, other), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
         {
             return false;
         }
         string items = SharedProjects.IsItemsFile(shared) ? shared : SharedProjects.ItemsFileOf(shared);
-        string? problem = await ChangeFileAsync($"Remove {other} from {name}", [project], () => ProjectEdits.RemoveSharedImport(project, items));
+        Words? problem = await ChangeFileAsync(WindowWords.RemoveFromCommand(other, name), [project], () => ProjectEdits.RemoveSharedImport(project, items));
         if (problem is null)
         {
             ReloadSolution();
         }
-        status.Text = problem is null ? $"{name} no longer imports {other}" : $"{name} could not be changed: {problem}";
+        status.Text = (problem is null ? WindowWords.NoLongerImports(name, other) : WindowWords.ProjectNotChanged(name, problem)).Shown;
         return problem is null;
     }
 

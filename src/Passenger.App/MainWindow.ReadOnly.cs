@@ -75,7 +75,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                status.Text = $"{document.Name} could not be made writable: {error.Message}";
+                status.Text = WindowWords.NotMadeWritable(document.Name, error.Message).Shown;
                 return false;
             }
         }
@@ -108,22 +108,22 @@ public partial class MainWindow
         }
         askingWritable = true;
         ClosesLater = true;
-        string? answer;
+        Words? answer;
         List<OpenDocument> locked = [.. unsaved.Where(d => FileText.IsReadOnly(d.Path))];
         try
         {
-            string names = string.Join('\n', unsaved.Select(d => locked.Contains(d) ? $"{d.Name} (read-only)" : d.Name));
-            answer = await Choose(locked.Count > 0 ? "Clear Read-Only Status" : "Unsaved Changes",
-                $"{Plural.Agreeing(unsaved.Count, "This file's", "These files'")} changes could not be saved:\n{names}",
-                locked.Count > 0 ? ["Make Writable", "Close Without Saving"] : ["Close Without Saving"], locked.Count > 0 ? "Make Writable" : null);
+            Words names = unsaved.Select(d => locked.Contains(d) ? WindowWords.ReadOnlyNamed(d.Name) : Words.Verbatim(d.Name)).Aggregate(Clauses.Below);
+            answer = await new ChoiceDialog(locked.Count > 0 ? WindowWords.ClearReadOnlyTitle : WindowWords.UnsavedChangesTitle, WindowWords.ChangesNotSaved(unsaved.Count, names),
+                locked.Count > 0 ? [WindowWords.MakeWritable, WindowWords.CloseWithoutSaving] : [WindowWords.CloseWithoutSaving], locked.Count > 0 ? WindowWords.MakeWritable : null)
+                .ShowDialog<Words?>(this);
         }
         finally
         {
             askingWritable = false;
             ClosesLater = false;
         }
-        bool closes = answer == "Close Without Saving" || (answer == "Make Writable" && MakeWritable(locked));
-        if (answer == "Close Without Saving")
+        bool closes = answer == WindowWords.CloseWithoutSaving || (answer == WindowWords.MakeWritable && MakeWritable(locked));
+        if (answer == WindowWords.CloseWithoutSaving)
         {
             leftUnsaved.UnionWith(unsaved);
         }

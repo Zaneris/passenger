@@ -357,9 +357,9 @@ public partial class MainWindow
     /// <summary>Scale: how many containers a Compose service runs, asked for, then <c>docker compose up --scale</c>.</summary>
     private async Task ScaleAsync(ContainerRow service)
     {
-        string? count = await AskNameAsync($"Containers of {service.Name}", service.Containers.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        string? count = await AskNameAsync(ContainerWords.ContainersOf(service.Name), service.Containers.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
             text => int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) && n is >= 0 and <= 100
-                ? null : "A number from 0 to 100");
+                ? null : ContainerWords.ScaleRange);
         if (count is null || service.Project is not { } project)
         {
             return;

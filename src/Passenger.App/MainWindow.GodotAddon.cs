@@ -103,13 +103,13 @@ public partial class MainWindow
             }
         }
         List<string> paths = [.. plan.Files.Select(f => f.Path), .. plan.Project is null ? [] : new[] { file }];
-        string? refused = await ChangeFileAsync(GodotWording.InstallAddonCommand(updated), paths, () =>
+        Words? refused = await ChangeFileAsync(GodotWording.InstallAddonCommand(updated), paths, () =>
         {
             // project.godot as it is once the gate is passed, with what Godot's editor or the person saved while asked.
             FileText? settings = plan.Project is null ? null : FileText.Load(file);
             if (plan.Project is not null && settings is null)
             {
-                return $"{PathNames.Shown(file, Folder)} could not be read";
+                return GodotWording.NotRead(PathNames.Shown(file, Folder));
             }
             foreach (GodotAddonFile written in plan.Files)
             {

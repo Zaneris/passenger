@@ -304,4 +304,12 @@
     <value>Add Docker Compose needs a solution: open one, and its projects become the compose file's services</value>
     <comment>The status bar as Add Docker Compose is asked with no solution open.</comment>
   </data>
+  <data name="ContainersOf" xml:space="preserve">
+    <value>Containers of {service}</value>
+    <comment>The title of Scale's box: how many containers the Compose service runs.</comment>
+  </data>
+  <data name="ScaleRange" xml:space="preserve">
+    <value>A number from 0 to 100</value>
+    <comment>Why Scale's box refused what was typed.</comment>
+  </data>
 </root>

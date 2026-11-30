@@ -172,4 +172,180 @@
     <value>into the .NET in {root}</value>
     <comment>Where a workload install puts the workloads, in an offer or a question.</comment>
   </data>
+  <data name="GetXcode" xml:space="preserve">
+    <value>Get Xcode</value>
+    <comment>The mobile banner's link to Xcode's page, where an Apple project needs it.</comment>
+  </data>
+  <data name="HideBanner" xml:space="preserve">
+    <value>Hide</value>
+    <comment>The mobile banner's link hiding what it says until it says something else.</comment>
+  </data>
+  <data name="MakingMobileEdits" xml:space="preserve">
+    <value>Making the mobile edits</value>
+    <comment>What Make the Mobile Edits is doing.</comment>
+  </data>
+  <data name="MakeMobileEditsCommand" xml:space="preserve">
+    <value>Make the Mobile Edits of {names}</value>
+    <comment>The name Undo gives Make the Mobile Edits: the projects' names.</comment>
+  </data>
+  <data name="FileUnread" xml:space="preserve">
+    <value>{file} could not be read</value>
+    <comment>Why a mobile edit was not made: a file it writes could not be read.</comment>
+  </data>
+  <data name="MobileEditsNotMade" xml:space="preserve">
+    <value>The mobile edits of {names} were not made: {why}</value>
+    <comment>What Make the Mobile Edits came to when refused.</comment>
+  </data>
+  <data name="AskingNeedsAgain" xml:space="preserve">
+    <value>Asking what the projects need again</value>
+    <comment>What Make the Mobile Edits does once written: asks the projects' needs again.</comment>
+  </data>
+  <data name="MobileEditsMade" xml:space="preserve">
+    <value>The mobile edits of {names} are made</value>
+    <comment>What Make the Mobile Edits came to.</comment>
+  </data>
+  <data name="MobileEditsLeft" xml:space="preserve">
+    <value>The mobile edits were made, but {names} still {count, plural, one {needs} other {need}} what the banner says</value>
+    <comment>What Make the Mobile Edits came to where projects still lack what the banner says.</comment>
+  </data>
+  <data name="KeptSinceRead" xml:space="preserve">
+    <value>{names}, made since the edits were read, {count, plural, one {is kept as it was} other {are kept as they were}}</value>
+    <comment>After what Make the Mobile Edits came to: the SceneDelegate files the person made meanwhile, left as they are.</comment>
+  </data>
+  <data name="KeepingWhole" xml:space="preserve">
+    <value>Keeping .NET's assemblies whole in {name}'s Debug build</value>
+    <comment>What Keep .NET's Assemblies Whole in Debug is doing: the project's name.</comment>
+  </data>
+  <data name="KeepWholeCommand" xml:space="preserve">
+    <value>Keep .NET's Assemblies Whole in {name}'s Debug Build</value>
+    <comment>The name Undo gives Keep .NET's Assemblies Whole in Debug.</comment>
+  </data>
+  <data name="SetsLinkItself" xml:space="preserve">
+    <value>{name} sets {property} itself: set None there for its Mac Catalyst head's Debug build</value>
+    <comment>Why Keep .NET's Assemblies Whole in Debug changed nothing: the project sets MtouchLink (the property) itself.</comment>
+  </data>
+  <data name="DebugBuildLeft" xml:space="preserve">
+    <value>{name}'s Debug build was left as it was: {why}</value>
+    <comment>What Keep .NET's Assemblies Whole in Debug came to when refused.</comment>
+  </data>
+  <data name="AskingToInstallWorkloads" xml:space="preserve">
+    <value>Asking to install the .NET workloads</value>
+    <comment>What Install Workloads is doing while it asks the person.</comment>
+  </data>
+  <data name="InstallingWorkloads" xml:space="preserve">
+    <value>Installing the .NET {count, plural, one {workload} other {workloads}} {names}</value>
+    <comment>What Install Workloads is doing: the workloads' ids.</comment>
+  </data>
+  <data name="InstallWorkloadsTitle" xml:space="preserve">
+    <value>Install the .NET {count, plural, one {workload} other {workloads}} {names}?</value>
+    <comment>The title of Install Workloads' question.</comment>
+  </data>
+  <data name="InstallWorkloadsAsked" xml:space="preserve">
+    <value>Passenger runs {command}, which downloads them from NuGet and installs them {into}. {projects} then {count, plural, one {loads} other {load}} again.</value>
+    <comment>Install Workloads' question: the command it runs, where the workloads go (into the .NET at a folder, or the person's own folder), and the projects loaded again after.</comment>
+  </data>
+  <data name="InstallAnswer" xml:space="preserve">
+    <value>Install</value>
+    <comment>The button installing the .NET workloads asked about.</comment>
+  </data>
+  <data name="WorkloadsNotInstalled" xml:space="preserve">
+    <value>The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {was} other {were}} not installed</value>
+    <comment>What Install Workloads came to when the person declined.</comment>
+  </data>
+  <data name="InstallingWorkloadSet" xml:space="preserve">
+    <value>This .NET has no workload set installed: installing its newest first (dotnet workload update)</value>
+    <comment>What Install Workloads is doing on a .NET with no workload set.</comment>
+  </data>
+  <data name="WorkloadInstallStopped" xml:space="preserve">
+    <value>The install of the .NET {count, plural, one {workload} other {workloads}} {names} was stopped</value>
+    <comment>What Install Workloads came to when stopped.</comment>
+  </data>
+  <data name="WorkloadsNoRoom" xml:space="preserve">
+    <value>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed: its downloads found no room left in {folder}. Make room there and install again</value>
+    <comment>What Install Workloads came to when the downloads' folder filled.</comment>
+  </data>
+  <data name="WorkloadsNotInstalledWhy" xml:space="preserve">
+    <value>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed ({code}): {why}</value>
+    <comment>What Install Workloads came to when dotnet failed: its exit code said, and its first error or last line.</comment>
+  </data>
+  <data name="LoadingProjectsAgain" xml:space="preserve">
+    <value>Loading the projects again</value>
+    <comment>What an install does once done: loads the projects again.</comment>
+  </data>
+  <data name="WorkloadsStillLacked" xml:space="preserve">
+    <value>dotnet workload install ended, but the projects still lack {names}</value>
+    <comment>What Install Workloads came to where the projects still lack workloads.</comment>
+  </data>
+  <data name="WorkloadsInstalled" xml:space="preserve">
+    <value>The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {is} other {are}} installed: the projects loaded again</value>
+    <comment>What Install Workloads came to.</comment>
+  </data>
+  <data name="ReadingLicences" xml:space="preserve">
+    <value>Reading the Android SDK's licences</value>
+    <comment>What Install Android SDK and Java is doing first.</comment>
+  </data>
+  <data name="LicencesUnread" xml:space="preserve">
+    <value>Nothing was installed: Google's licences of the Android SDK could not be read ({why})</value>
+    <comment>What Install Android SDK and Java came to when the licences could not be fetched.</comment>
+  </data>
+  <data name="OpenJdk" xml:space="preserve">
+    <value>Microsoft's build of OpenJDK {version} (GPL-2.0 with the Classpath Exception)</value>
+    <comment>What Install Android SDK and Java downloads: the JDK of the version the workload asks.</comment>
+  </data>
+  <data name="OpenJdkOrLater" xml:space="preserve">
+    <value>Microsoft's build of OpenJDK {version} or later (GPL-2.0 with the Classpath Exception)</value>
+    <comment>What Install Android SDK and Java downloads: the JDK of the version the workload asks, or later.</comment>
+  </data>
+  <data name="AndroidInstallAsked" xml:space="preserve">
+    <value>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</value>
+    <comment>Install Android SDK and Java's question, the licences shown under it.</comment>
+  </data>
+  <data name="AndroidInstallWithJdkAsked" xml:space="preserve">
+    <value>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</value>
+    <comment>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</comment>
+  </data>
+  <data name="AskingToAcceptLicences" xml:space="preserve">
+    <value>Asking to accept the Android SDK's licences</value>
+    <comment>What Install Android SDK and Java is doing while it asks the person.</comment>
+  </data>
+  <data name="AcceptLicencesTitle" xml:space="preserve">
+    <value>Accept the Android SDK's Licences?</value>
+    <comment>The title of Install Android SDK and Java's question.</comment>
+  </data>
+  <data name="LicencesDeclined" xml:space="preserve">
+    <value>The Android SDK's licences were not accepted, so nothing was installed</value>
+    <comment>What Install Android SDK and Java came to when declined.</comment>
+  </data>
+  <data name="Installing" xml:space="preserve">
+    <value>Installing {what}</value>
+    <comment>What Install Android SDK and Java is doing.</comment>
+  </data>
+  <data name="AndroidInstallStopped" xml:space="preserve">
+    <value>The Android SDK's install was stopped</value>
+    <comment>What Install Android SDK and Java came to when stopped.</comment>
+  </data>
+  <data name="AndroidNotInstalled" xml:space="preserve">
+    <value>The Android SDK could not be installed ({code}): {why}</value>
+    <comment>What Install Android SDK and Java came to when the installer failed.</comment>
+  </data>
+  <data name="AndroidStillNeeds" xml:space="preserve">
+    <value>The Android workload's installer ended, but {project} still needs what the banner says</value>
+    <comment>What Install Android SDK and Java came to where the project still lacks something.</comment>
+  </data>
+  <data name="AndroidInstalled" xml:space="preserve">
+    <value>{what} {count, plural, one {is} other {are}} installed: the projects loaded again</value>
+    <comment>What Install Android SDK and Java came to.</comment>
+  </data>
+  <data name="AcceptAndInstall" xml:space="preserve">
+    <value>Accept and Install</value>
+    <comment>The button accepting the Android SDK's licences and installing.</comment>
+  </data>
+  <data name="Decline" xml:space="preserve">
+    <value>Decline</value>
+    <comment>The button declining the Android SDK's licences.</comment>
+  </data>
+  <data name="SaidNothing" xml:space="preserve">
+    <value>it said nothing</value>
+    <comment>Why an install failed where its program wrote nothing.</comment>
+  </data>
 </root>

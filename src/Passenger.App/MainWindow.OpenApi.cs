@@ -15,12 +15,12 @@ public partial class MainWindow
         ?? (Projects.Where(p => p.IsWeb && p.Exists).ToList() is [var only] ? only.Path : null);
 
     /// <summary>Generate Requests from OpenAPI for a web project. Null once written (or none were wanted), else why not.</summary>
-    public async Task<string?> GenerateFromOpenApiAsync(string project)
+    public async Task<Words?> GenerateFromOpenApiAsync(string project)
     {
         string name = Path.GetFileNameWithoutExtension(project);
-        if (work.Begin(AppActions.GenerateOpenApiRequests, $"Reading {name}'s OpenAPI document…") is not { } working)
+        if (work.Begin(AppActions.GenerateOpenApiRequests, WindowWords.ReadingOpenApi(name)) is not { } working)
         {
-            return Said(ActionWork.Busy(work.Of(AppActions.GenerateOpenApiRequests)!).Shown);
+            return Said(ActionWork.Busy(work.Of(AppActions.GenerateOpenApiRequests)!));
         }
         using (working)
         using (BackgroundWork.Scope())
@@ -38,53 +38,45 @@ public partial class MainWindow
             }
             if (document is null && model is not null && !working.IsStopped)
             {
-                working.Say($"Reading the OpenAPI document {name}'s build wrote…");
+                working.Say(WindowWords.ReadingBuiltOpenApi(name));
                 try
                 {
                     document = await OpenApiSources.FromBuildAsync(model, current.Workspace, working.Stopping);
                 }
                 catch (Run.LaunchException unread)
                 {
-                    return Told(false, $"{name}'s OpenAPI document could not be found: {unread.Message}");
+                    return Told(false, WindowWords.OpenApiNotFound(name, RefusedException.Of(unread)));
                 }
             }
             if (session != current || current.IsEnded || working.IsStopped)
             {
-                return Told(false, (current.IsEnded ? Refusals.SolutionClosed : $"Generating requests from {name}'s OpenAPI document was stopped").Shown);
+                return Told(false, current.IsEnded ? Refusals.SolutionClosed : WindowWords.OpenApiStopped(name));
             }
             if (document is null)
             {
-                return Told(false, $"{name} has no OpenAPI document to read: run it, where MapOpenApi serves one at {OpenApiSources.Defaults[0]}, "
-                    + "or have its build write one (Microsoft.Extensions.ApiDescription.Server)");
+                return Told(false, WindowWords.NoOpenApiDocument(name, OpenApiSources.Defaults[0]));
             }
             string path = PathNames.Canonical(RouteRequests.FileFor(project));
             int written = 0;
-            (string? now, _, string? refused) = await AppendRequestsAsync(path, existing =>
+            (string? now, _, Words? refused) = await AppendRequestsAsync(path, existing =>
             {
                 IReadOnlyList<OpenApiOperation> uncalled = OpenApiRequests.Uncalled(document, existing);
                 written = uncalled.Count;
                 return uncalled.Count == 0 ? string.Empty : OpenApiRequests.Entries(document, uncalled, existing, RouteRequests.HostVariable(project), address ?? ProfileAddress(project));
-            }, "Generate Requests from OpenAPI");
+            }, WindowWords.GenerateOpenApiCommand);
             if (now is null)
             {
-                return Told(false, $"No request could be written from {name}'s OpenAPI document in {Path.GetFileName(path)}: {refused}");
+                return Told(false, WindowWords.OpenApiRequestsNotWritten(name, Path.GetFileName(path), refused ?? Words.Verbatim(string.Empty)));
             }
-            return Told(true, written == 0
-                ? $"Every operation of {name}'s OpenAPI document has a request in {PathNames.Shown(path, session.Folder)} already"
-                : $"Wrote {Plural.Of(written, "request")} from {name}'s OpenAPI document in {PathNames.Shown(path, session.Folder)}");
+            return Told(true, written == 0 ? WindowWords.OpenApiRequestsThere(name, PathNames.Shown(path, session.Folder))
+                : WindowWords.OpenApiRequestsWritten(written, name, PathNames.Shown(path, session.Folder)));
 
-            string? Told(bool succeeded, string said)
+            Words? Told(bool succeeded, Words said)
             {
                 working.Tell(succeeded, said);
-                status.Text = said;
+                status.Text = said.Shown;
                 return succeeded ? null : said;
             }
-        }
-
-        string Said(string why)
-        {
-            status.Text = why;
-            return why;
         }
     }
 
@@ -132,7 +124,7 @@ public partial class MainWindow
             if (await dialog.ShowDialog<bool>(this) && dialog.Document is { } document && session == current && !current.IsEnded)
             {
                 current.OpenApiNames.Name(project, document);
-                status.Text = $"{name}'s answers are held to the OpenAPI document at {document}";
+                status.Text = WindowWords.HeldToOpenApi(name, document).Shown;
             }
         }
         finally

@@ -432,7 +432,7 @@
     <comment>A program whose output said it needs a terminal for a call (TerminalNeeds) where the Run or Debug window's console gave it pipes.</comment>
   </data>
   <data name="NoTerminalNeed" xml:space="preserve">
-    <value>No program in the {window} window said it needs a terminal</value>
+    <value>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</value>
     <comment>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</comment>
   </data>
   <data name="ScriptOnlyRuns" xml:space="preserve">
@@ -946,6 +946,10 @@
   <data name="NotStarted" xml:space="preserve">
     <value>{service} is not started: its run configuration says Don't start; {startsIt}</value>
     <comment>A service its run left unstarted (DontStart), as it is named, and what starts it as its run's kind starts one (StartsIt).</comment>
+  </data>
+  <data name="RemovedAloneFromSolution" xml:space="preserve">
+    <value>Delete moves several files and folders to the Trash at once, but {name} only leaves the solution, its files staying on disk: choose it alone to remove it</value>
+    <comment>A project Delete only takes out of the solution, its files staying on disk, chosen with others, which Delete moves to the Trash at once: Remove takes it chosen alone, asking its own questions.</comment>
   </data>
   <data name="RemovedAlone" xml:space="preserve">
     <value>Delete moves several files and folders to the Trash at once, but {name} only leaves {from}, its files staying on disk: choose it alone to remove it</value>

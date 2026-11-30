@@ -80,14 +80,14 @@ public partial class MainWindow
             TitleIn = c => c.Tab is null ? ActionTitles.CloseTab : ActionTitles.CloseTabInMenu,
         });
         Tab(A.CloseOtherTabs, ActionTitles.CloseOtherTabs, c => Editors.CloseOthers(TabOf(c)!.Value.Group, TabOf(c)!.Value.File),
-            c => Closes(c, (tab, _) => tab.Document != TabOf(c)!.Value.File, "No other unpinned tab is open"), (1, 1));
-        Tab(A.CloseAllTabs, ActionTitles.CloseAllTabs, c => Editors.CloseAllTabs(TabOf(c)!.Value.Group), c => Closes(c, (_, _) => true, "Every tab is pinned"), (1, 2));
+            c => Closes(c, (tab, _) => tab.Document != TabOf(c)!.Value.File, WindowWords.NoOtherUnpinnedTab), (1, 1));
+        Tab(A.CloseAllTabs, ActionTitles.CloseAllTabs, c => Editors.CloseAllTabs(TabOf(c)!.Value.Group), c => Closes(c, (_, _) => true, WindowWords.EveryTabPinned), (1, 2));
         Tab(A.CloseUnpinned, ActionTitles.CloseUnpinned, c => Editors.CloseUnpinned(c.Tab?.Group),
-            c => Refusals.NeedsFile(c) ?? ((c.Tab is { } tab ? [tab.Group] : Editors.Groups).Any(g => EditorArea.Unpinned(g, (_, _) => true).Count > 0) ? null : "Every tab is pinned"), (1, 3));
+            c => Refusals.NeedsFile(c) ?? ((c.Tab is { } tab ? [tab.Group] : Editors.Groups).Any(g => EditorArea.Unpinned(g, (_, _) => true).Count > 0) ? null : WindowWords.EveryTabPinned), (1, 3));
         Tab(A.CloseTabsLeft, ActionTitles.CloseTabsLeft, c => Editors.CloseToSide(TabOf(c)!.Value.Group, TabOf(c)!.Value.File, left: true),
-            c => Closes(c, (_, index) => index < IndexOf(c), "No unpinned tab is to the left"), (1, 4));
+            c => Closes(c, (_, index) => index < IndexOf(c), WindowWords.NoUnpinnedTabLeft), (1, 4));
         Tab(A.CloseTabsRight, ActionTitles.CloseTabsRight, c => Editors.CloseToSide(TabOf(c)!.Value.Group, TabOf(c)!.Value.File, left: false),
-            c => Closes(c, (_, index) => index > IndexOf(c), "No unpinned tab is to the right"), (1, 5));
+            c => Closes(c, (_, index) => index > IndexOf(c), WindowWords.NoUnpinnedTabRight), (1, 5));
 
         Tab(A.ReopenClosedTab, ActionTitles.ReopenClosedTab, _ =>
         {
@@ -95,7 +95,7 @@ public partial class MainWindow
             {
                 status.Text = why.Shown;
             }
-        }, _ => Editors.CanReopen ? null : "No tab has been closed", (2, 0));
+        }, _ => Editors.CanReopen ? null : WindowWords.NoTabClosed, (2, 0));
         // Found by older names too.
         Tab(A.SplitRight, ActionTitles.SplitRight, c => Editors.Split(TabOf(c)!.Value.Group, TabOf(c)!.Value.File, Orientation.Horizontal, move: false), Splits, (2, 1), ["Split Vertically"]);
         Tab(A.SplitDown, ActionTitles.SplitDown, c => Editors.Split(TabOf(c)!.Value.Group, TabOf(c)!.Value.File, Orientation.Vertical, move: false), Splits, (2, 2), ["Split Horizontally"]);
@@ -114,15 +114,15 @@ public partial class MainWindow
             FromTerminal = true,
         });
 
-        string? Closes(ActionContext c, Func<EditorTab, int, bool> which, string none) =>
-            (Refusals.NeedsFile(c) ?? (EditorArea.Unpinned(TabOf(c)!.Value.Group, which).Count > 0 ? null : none))?.Shown;
+        Words? Closes(ActionContext c, Func<EditorTab, int, bool> which, Words none) =>
+            Refusals.NeedsFile(c) ?? (EditorArea.Unpinned(TabOf(c)!.Value.Group, which).Count > 0 ? null : none);
 
         int IndexOf(ActionContext c) => TabOf(c)!.Value.Group.Tabs.Select(t => t.Document).ToList().IndexOf(TabOf(c)!.Value.File);
 
-        Words? NotSplit(ActionContext? c) => Editors.IsSplit(c is null ? Editors.ActiveGroup : GroupOf(c)) ? null : "The editor is not split";
+        Words? NotSplit(ActionContext? c) => Editors.IsSplit(c is null ? Editors.ActiveGroup : GroupOf(c)) ? null : WindowWords.EditorNotSplit;
 
         // A tool window's view stands in one place, so its tab moves between groups but is never shown twice.
-        Words? Splits(ActionContext c) => Refusals.NeedsFile(c) ?? (TabOf(c)?.File.Tool is { } tool ? $"{tool.Window.Title} shows in one place at a time" : null);
+        Words? Splits(ActionContext c) => Refusals.NeedsFile(c) ?? (TabOf(c)?.File.Tool is { } tool ? WindowWords.ShownInOnePlace(tool.Window.Title) : null);
     }
 
     /// <summary>The theme's default layout as the dock's default, once every tool window is added: what the window opens on

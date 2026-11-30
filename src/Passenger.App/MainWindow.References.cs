@@ -22,14 +22,14 @@ public partial class MainWindow
         List<string> shared = [.. (session.Workspace?.SharedProjects ?? []).OrderBy(Path.GetFileNameWithoutExtension, StringComparer.OrdinalIgnoreCase)];
         if (others.Count + shared.Count == 0)
         {
-            status.Text = $"The solution has no other project for {name} to reference";
+            status.Text = WindowWords.NoOtherProjectToReference(name).Shown;
             return null;
         }
         HashSet<string> referenced = new(all.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences ?? [], StringComparer.Ordinal);
         HashSet<string> imported = new(ImportedShared(project), StringComparer.Ordinal);
         HashSet<string> dependents = ProjectModel.Dependents(all, project);
         AddReferenceDialog dialog = new(name, [.. others.Select(p => new ReferenceChoice(p, InFolder(p.Path), referenced.Contains(p.Path), dependents.Contains(p.Path))),
-            .. shared.Select(p => new ReferenceChoice(ProjectModel.Unevaluated(p), $"shared · {InFolder(p)}", imported.Contains(p), circular: false))]);
+            .. shared.Select(p => new ReferenceChoice(ProjectModel.Unevaluated(p), WindowWords.SharedIn(InFolder(p)).Shown, imported.Contains(p), circular: false))]);
         IdeErrors.Observe(ApplyAsync());
         return dialog;
 
@@ -45,7 +45,7 @@ public partial class MainWindow
     /// <summary>Makes a project reference the solution's projects given and no others of them: those not referenced yet are
     /// added, those no longer given taken out, as one command Undo takes back. Null once done and landed, else why not,
     /// which the status bar says too.</summary>
-    public async Task<string?> SetReferencesAsync(string project, IReadOnlyCollection<string> wanted)
+    public async Task<Words?> SetReferencesAsync(string project, IReadOnlyCollection<string> wanted)
     {
         string name = Path.GetFileNameWithoutExtension(project);
         IReadOnlyList<string> had = session.Workspace?.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences ?? [];
@@ -59,34 +59,34 @@ public partial class MainWindow
         {
             return null;
         }
-        List<string> said = [];
+        List<Words> said = [];
         // The project file's last write holds every change, so once it never lands none of them is made.
-        string? refused = await ChangeFileAsync($"Change {name}'s References", [project], () =>
+        Words? refused = await ChangeFileAsync(WindowWords.ChangeReferencesCommand(name), [project], () =>
         {
             foreach (string added in adding)
             {
-                said.Add(ProjectEdits.AddReference(project, added) ?? $"Added a reference to {Path.GetFileNameWithoutExtension(added)} to {name}");
+                said.Add((Words?)ProjectEdits.AddReference(project, added) ?? WindowWords.ReferenceAdded(Path.GetFileNameWithoutExtension(added), name));
             }
             foreach (string removed in removing)
             {
-                said.Add(ProjectEdits.RemoveReference(project, removed) ?? $"Removed the reference to {Path.GetFileNameWithoutExtension(removed)} from {name}");
+                said.Add((Words?)ProjectEdits.RemoveReference(project, removed) ?? WindowWords.ReferenceRemoved(Path.GetFileNameWithoutExtension(removed), name));
             }
             foreach (string shared in importing)
             {
-                said.Add(ProjectEdits.AddSharedImport(project, SharedProjects.ItemsFileOf(shared)) ?? $"{name} imports {Path.GetFileNameWithoutExtension(shared)}");
+                said.Add((Words?)ProjectEdits.AddSharedImport(project, SharedProjects.ItemsFileOf(shared)) ?? WindowWords.Imports(name, Path.GetFileNameWithoutExtension(shared)));
             }
             foreach (string shared in dropping)
             {
-                said.Add(ProjectEdits.RemoveSharedImport(project, SharedProjects.ItemsFileOf(shared)) ?? $"{name} no longer imports {Path.GetFileNameWithoutExtension(shared)}");
+                said.Add((Words?)ProjectEdits.RemoveSharedImport(project, SharedProjects.ItemsFileOf(shared)) ?? WindowWords.NoLongerImports(name, Path.GetFileNameWithoutExtension(shared)));
             }
             return null;
         });
         if (refused is not null)
         {
-            said = [$"{name} could not be changed: {refused}"];
+            said = [WindowWords.ProjectNotChanged(name, refused)];
         }
         ReloadSolution();
-        status.Text = string.Join("; ", said);
+        status.Text = Joined(said)?.Shown ?? string.Empty;
         return refused;
     }
 
@@ -104,16 +104,16 @@ public partial class MainWindow
     {
         string name = Path.GetFileNameWithoutExtension(project);
         string other = Path.GetFileNameWithoutExtension(referenced);
-        if (!await Confirm("Remove Reference", $"Remove the reference to {other} from {name}?", "Remove"))
+        if (!await ConfirmAsync(WindowWords.RemoveReferenceTitle, WindowWords.RemoveReferenceAsked(other, name), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
         {
             return false;
         }
-        string? problem = await ChangeFileAsync($"Remove the Reference to {other} from {name}", [project], () => ProjectEdits.RemoveReference(project, referenced));
+        Words? problem = await ChangeFileAsync(WindowWords.RemoveReferenceCommand(other, name), [project], () => ProjectEdits.RemoveReference(project, referenced));
         if (problem is null)
         {
             ReloadSolution();
         }
-        status.Text = problem is null ? $"Removed the reference to {other} from {name}" : $"{name} could not be changed: {problem}";
+        status.Text = (problem is null ? WindowWords.ReferenceRemoved(other, name) : WindowWords.ProjectNotChanged(name, problem)).Shown;
         return problem is null;
     }
 }

@@ -1265,4 +1265,34 @@
     <value>Every thread ran while {expression} was evaluated, so the values read before it may have moved, and implicit evaluation stays off until the program runs on</value>
     <comment>Over the Debug window's values after an evaluation that ran every thread, which turned implicit evaluation off; {expression} is what was evaluated.</comment>
   </data>
+  <data name="HotReloadTitle" xml:space="preserve">
+    <value>Hot Reload</value>
+    <comment>The title of the question asked when Hot Reload cannot apply an edit to the running program.</comment>
+  </data>
+  <data name="RestartAppAsked" xml:space="preserve">
+    <value>Do you want to restart your app?</value>
+    <comment>Hot Reload's question when it cannot apply an edit, as dotnet watch asks it.</comment>
+  </data>
+  <data name="RestartAskedAfter" xml:space="preserve">
+    <value>{why}
+
+{question}</value>
+    <comment>Hot Reload's question: why the edit cannot be applied, then the question.</comment>
+  </data>
+  <data name="RestartNever" xml:space="preserve">
+    <value>Never</value>
+    <comment>Hot Reload's answer: never restart this session for an edit.</comment>
+  </data>
+  <data name="RestartAlways" xml:space="preserve">
+    <value>Always</value>
+    <comment>Hot Reload's answer: restart for such an edit from now on, without asking.</comment>
+  </data>
+  <data name="RestartNo" xml:space="preserve">
+    <value>No</value>
+    <comment>Hot Reload's answer: do not restart now.</comment>
+  </data>
+  <data name="RestartYes" xml:space="preserve">
+    <value>Yes</value>
+    <comment>Hot Reload's answer: restart now.</comment>
+  </data>
 </root>

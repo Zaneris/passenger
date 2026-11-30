@@ -70,7 +70,7 @@ public partial class MainWindow
         }
         string ignore = Path.Combine(context, ".dockerignore");
         IgnoreWritten ignoring = IgnoreWritten.Nothing;
-        string? Write()
+        Words? Write()
         {
             FileText.SaveNew(described.Dockerfile, DockerFiles.Dockerfile(described, context));
             ignoring = KeepNuGetConfigOut(ignore);
@@ -78,7 +78,7 @@ public partial class MainWindow
         }
         if (await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [described.Dockerfile, ignore], Write, into) is { } problem)
         {
-            return DockerSaid($"Docker Support could not be added to {described.Name}: {problem}");
+            return DockerSaid($"Docker Support could not be added to {described.Name}: {problem.English}");
         }
         OpenFile(described.Dockerfile);
         string at = Solution is { } solution ? $"{solution.Name}'s folder" : DockerShown(context);
@@ -94,13 +94,13 @@ public partial class MainWindow
     /// itself (a project that is not ASP.NET Core's), and the image's repository, its service name.</summary>
     private async Task<string?> AddContainerPropertiesAsync(DockerProject project, CommandHistory.Recording? into)
     {
-        string? Write() =>
+        Words? Write() =>
             (project.Web ? null : ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.EnableSdkContainerSupport, "true"))
             ?? ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.ContainerRepository, project.Service);
-        string? problem = await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [project.Path], Write, into);
+        Words? problem = await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [project.Path], Write, into);
         return problem is null
             ? DockerSaid(null, $"{project.Name} builds its image with the SDK: dotnet publish /t:{MSBuildNames.PublishContainer} makes {project.Service}")
-            : DockerSaid($"{project.Name} could not be changed: {problem}");
+            : DockerSaid($"{project.Name} could not be changed: {problem.English}");
     }
 
     /// <summary>The dialog over the solution's projects that run and the backing services their packages point to; OK
@@ -206,7 +206,7 @@ public partial class MainWindow
         string ignore = Path.Combine(context, ".dockerignore");
         IgnoreWritten ignoring = IgnoreWritten.Nothing;
         List<DockerProject> unbuilt = [.. composed.Where(c => c.Existing is null).Select(c => c.Project)];
-        string? problem = await ChangeFileAsync(ContainerWords.AddDockerComposeCommand, [.. unbuilt.Select(p => p.Dockerfile), ignore, compose, solution.Path], () =>
+        Words? problem = await ChangeFileAsync(ContainerWords.AddDockerComposeCommand, [.. unbuilt.Select(p => p.Dockerfile), ignore, compose, solution.Path], () =>
         {
             foreach (DockerProject project in unbuilt)
             {
@@ -219,7 +219,7 @@ public partial class MainWindow
         ReloadSolution();
         if (problem is not null)
         {
-            return DockerSaid($"compose.yaml could not be added to {solution.Name}: {problem}");
+            return DockerSaid($"compose.yaml could not be added to {solution.Name}: {problem.English}");
         }
         OpenFile(compose);
         return DockerSaid(null, (unbuilt.Count == 0 ? $"Added compose.yaml to {solution.Name}"
@@ -248,14 +248,14 @@ public partial class MainWindow
         DockerProject described = DockerFiles.Describe(model, session.Workspace?.Projects ?? []);
         string ignore = Path.Combine(context, ".dockerignore");
         IgnoreWritten ignoring = IgnoreWritten.Nothing;
-        string? problem = await ChangeFileAsync([.. described.ExistingDockerfile is null ? [described.Dockerfile] : (string[])[], ignore, compose], () =>
+        Words? problem = await ChangeFileAsync([.. described.ExistingDockerfile is null ? [described.Dockerfile] : (string[])[], ignore, compose], () =>
         {
             FileText file = FileText.Load(compose) ?? throw new IOException($"{Path.GetFileName(compose)} is not a text file");
             string block = DockerFiles.Compose(context, [(described, described.ExistingDockerfile, BackingService.Needs(model, []))]);
             (string? text, Words? refused) = DockerFiles.WithService(file.Text, described.Service, block);
             if (text is null)
             {
-                return refused?.Shown;
+                return refused;
             }
             if (described.ExistingDockerfile is null)
             {
@@ -268,7 +268,7 @@ public partial class MainWindow
         return problem is null
             ? DockerSaid(null, $"{described.Name} joined {Path.GetFileName(compose)} as the service {described.Service}"
                 + (ignoring == IgnoreWritten.NuGetConfigLeftOut ? $"; added to the .dockerignore {NuGetConfigLine}" : string.Empty))
-            : DockerSaid($"{described.Name} could not join {Path.GetFileName(compose)}: {problem}");
+            : DockerSaid($"{described.Name} could not join {Path.GetFileName(compose)}: {problem.English}");
     }
 
     /// <summary>A file listed in the solution's Solution Items, the folder made when the solution has none.</summary>

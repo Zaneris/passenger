@@ -55,7 +55,7 @@ public partial class MainWindow
             IdeErrors.Observe(Endpoints.TestAsync(Endpoints.Chosen!));
         })
         {
-            WhyNot = c => c.Request is null && endpoints?.Chosen is null ? "No request is chosen in the Endpoints window" : null,
+            WhyNot = c => c.Request is null && endpoints?.Chosen is null ? WindowWords.NoRequestChosen : null,
             TitleIn = c => c.Request is { Request: var request }
                 ? request.Name.Length > 0 ? ActionTitles.TestEndpointNamed(request.Name) : ActionTitles.TestEndpointTo(request.Method, request.Url)
                 : ActionTitles.TestEndpoint,
@@ -63,13 +63,13 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(AppActions.GenerateOpenApiRequests, ActionTitles.GenerateOpenApiRequests, ActionGroups.Endpoints, _ => IdeErrors.Observe(GenerateFromOpenApiAsync(OpenApiProject()!)))
         {
-            WhyNot = _ => OpenApiProject() is null ? "No web project is chosen in the Endpoints window" : null,
+            WhyNot = _ => OpenApiProject() is null ? WindowWords.NoWebProjectChosen : null,
             Works = AppActions.GenerateOpenApiRequests,
             Words = ["OpenAPI", "Swagger", "HTTP Client"],
         });
         actions.Add(new IdeAction(AppActions.NameOpenApiDocument, ActionTitles.NameOpenApiDocument, ActionGroups.Endpoints, _ => IdeErrors.Observe(NameOpenApiDocumentAsync(OpenApiProject()!)))
         {
-            WhyNot = _ => OpenApiProject() is null ? "No web project is chosen in the Endpoints window" : null,
+            WhyNot = _ => OpenApiProject() is null ? WindowWords.NoWebProjectChosen : null,
             Words = ["OpenAPI", "Swagger", "schema"],
         });
     }

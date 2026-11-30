@@ -612,10 +612,10 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         return Finished(window);
     }
 
-    private static string Finished(MainWindow window) => Ui.Await(
+    private static string Finished(MainWindow window) => (Ui.Await(
         window.AspireOrchestrationResult ?? throw new Xunit.Sdk.XunitException("The orchestration operation was not started"),
         "the orchestration operation to finish", TimeSpan.FromMinutes(10))
-        ?? throw new Xunit.Sdk.XunitException("The orchestration dialog was cancelled instead of adding the selected service");
+        ?? throw new Xunit.Sdk.XunitException("The orchestration dialog was cancelled instead of adding the selected service")).English;
 
     private static void Select(Window dialog, ComboBox combo, string name)
     {

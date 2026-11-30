@@ -585,7 +585,7 @@ public sealed class SolutionViewTests : IDisposable
         Task<string?> adding;
         using (new FileStream(app, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            adding = window.SetReferencesAsync(app, [core]);
+            adding = EnglishOf(window.SetReferencesAsync(app, [core]));
             Ui.PumpUntil(() => said.Any(s => s.StartsWith("Waiting", StringComparison.Ordinal) || s.StartsWith("Added", StringComparison.Ordinal)),
                 "Add Reference to say it waits for the held Shop.App.csproj");
             Assert.DoesNotContain("Shop.Core.csproj", File.ReadAllText(app), StringComparison.Ordinal);
@@ -927,9 +927,9 @@ public sealed class SolutionViewTests : IDisposable
         Assert.Equal(["Lines", "Order.cs", "order.cs"], Held(upper));
         Assert.Equal(["Invoice.cs"], Held(lower));
 
-        Assert.Equal("order.cs is already there", Ui.Await(window.RenameAsync(order, "order.cs"), "the rename"));
+        Assert.Equal("order.cs is already there", Ui.Await(window.RenameAsync(order, "order.cs"), "the rename")?.English);
         int type = File.ReadAllText(order).IndexOf("Order", StringComparison.Ordinal);
-        Assert.Equal("order.cs is already there", Ui.Await(window.RenameWithTypeAsync(order, "order.cs", new TypeRename.FileType("Order", order, type), renameType: true), "the rename with its type"));
+        Assert.Equal("order.cs is already there", Ui.Await(window.RenameWithTypeAsync(order, "order.cs", new TypeRename.FileType("Order", order, type), renameType: true), "the rename with its type")?.English);
         Assert.Equal(Order, File.ReadAllText(order));
         Assert.Equal("// Another file than Order.cs here.\n", File.ReadAllText(sibling));
         window.Close();
@@ -2117,4 +2117,7 @@ public sealed class SolutionViewTests : IDisposable
     }
 
     private void Write(string relative, string text) => TestFolders.Write(folder, relative, text);
+
+    /// <summary>What a change of references came to, in English.</summary>
+    private static async Task<string?> EnglishOf(Task<Words?> said) => (await said)?.English;
 }

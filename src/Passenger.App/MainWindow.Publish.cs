@@ -273,7 +273,7 @@ public partial class MainWindow
         }
         if (SaveBeforeWriting(paths) is { } unsaved)
         {
-            return unsaved;
+            return unsaved.English;
         }
         HashSet<string> shown = new(paths.Where(path => Editors.Find(path) is { HoldsText: true }), PathNames.Comparer);
         foreach (string path in shown)
@@ -347,7 +347,7 @@ public partial class MainWindow
         string shownName = Path.GetFileName(file);
         if (SaveBeforeWriting([file]) is { } unsaved)
         {
-            return $"{shownName} could not be saved: {unsaved}";
+            return $"{shownName} could not be saved: {unsaved.English}";
         }
         FileText? had = File.Exists(file) ? FileText.Load(file) : null;
         if (had is not null && !choice.Changed && !choice.Replacing)
@@ -379,7 +379,7 @@ public partial class MainWindow
         // What was asked about is what is written over: a change made while the question was open is never lost.
         if (had is not null && SaveBeforeWriting([file]) is { } unsavedSince)
         {
-            return $"{shownName} could not be saved: {unsavedSince}";
+            return $"{shownName} could not be saved: {unsavedSince.English}";
         }
         if (had is not null && (File.Exists(file) ? FileText.Load(file)?.Text : null) != had.Text)
         {
@@ -391,7 +391,7 @@ public partial class MainWindow
             return null;
         }) is { } refused)
         {
-            return $"{shownName} could not be written: {refused}";
+            return $"{shownName} could not be written: {refused.English}";
         }
         status.Text = $"Saved the publish profile {choice.Profile} of {Path.GetFileNameWithoutExtension(choice.Project)}";
         return null;

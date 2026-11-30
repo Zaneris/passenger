@@ -63,31 +63,31 @@ public partial class MainWindow
         List<Choice> choices = [];
         if (found.Value is { } value)
         {
-            choices.Add(new Choice("Value Origins", $"where {name}'s value comes from", (Func<Task>)(() => ShowValueFlowAsync(name, value, destinations: false))));
-            choices.Add(new Choice("Value Destinations", $"where {name}'s value goes", (Func<Task>)(() => ShowValueFlowAsync(name, value, destinations: true))));
+            choices.Add(new Choice(WindowWords.ValueOrigins, WindowWords.ValueOriginsOf(name), (Func<Task>)(() => ShowValueFlowAsync(name, value, destinations: false))));
+            choices.Add(new Choice(WindowWords.ValueDestinations, WindowWords.ValueDestinationsOf(name), (Func<Task>)(() => ShowValueFlowAsync(name, value, destinations: true))));
         }
         if (found.Calls)
         {
-            choices.Add(new Choice("Callers", $"what calls {name}", (Func<Task>)(() => ShowCallHierarchyAsync())));
-            choices.Add(new Choice("Callees", $"what {name} calls", (Func<Task>)(() => ShowCallHierarchyAsync(callees: true))));
+            choices.Add(new Choice(ToolWindows.ToolWindowWords.Callers, WindowWords.CallersOf(name), (Func<Task>)(() => ShowCallHierarchyAsync())));
+            choices.Add(new Choice(ToolWindows.ToolWindowWords.Callees, WindowWords.CalleesOf(name), (Func<Task>)(() => ShowCallHierarchyAsync(callees: true))));
         }
         if (found.Types)
         {
-            choices.Add(new Choice("Supertypes", $"what {name} derives from", (Func<Task>)(() => ShowTypeHierarchyAsync())));
-            choices.Add(new Choice("Subtypes", $"what derives from {name}", (Func<Task>)(() => ShowTypeHierarchyAsync(subtypes: true))));
+            choices.Add(new Choice(ToolWindows.ToolWindowWords.Supertypes, WindowWords.SupertypesOf(name), (Func<Task>)(() => ShowTypeHierarchyAsync())));
+            choices.Add(new Choice(ToolWindows.ToolWindowWords.Subtypes, WindowWords.SubtypesOf(name), (Func<Task>)(() => ShowTypeHierarchyAsync(subtypes: true))));
         }
         if (choices.Count == 0)
         {
             return Said(Refusals.NothingToInspect(name));
         }
-        assist.OfferAtCaret("Inspect This", choices, choice => choice?.Value is Func<Task> show ? show() : Task.CompletedTask);
+        assist.OfferAtCaret(ActionTitles.InspectThis.TrimmedEnd('…'), choices, choice => choice?.Value is Func<Task> show ? show() : Task.CompletedTask);
         return null;
     }
 
     /// <summary>What the extension finds to inspect at the caret, or why nothing, said in the status bar.</summary>
     private async Task<(Roslyn.Extension.Inspected? Found, Words? Why)> InspectedAsync()
     {
-        const string what = "Inspect This";
+        Words what = ActionTitles.InspectThis.TrimmedEnd('…');
         if (Editors.Active is not { } active || session.CSharp is not { } csharp || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
         {
             return (null, Said(Refusals.NothingToInspect(null)));
@@ -167,7 +167,7 @@ public partial class MainWindow
     /// null when shown, else why not.</summary>
     public async Task<Words?> ShowCallHierarchyAsync(bool callees = false)
     {
-        (HierarchyNode? top, Words? why) = await Prepare("Call Hierarchy", "No method, property or event at the caret", (lsp, offset) => lsp.PrepareCallHierarchyAsync(offset));
+        (HierarchyNode? top, Words? why) = await Prepare(ActionTitles.CallHierarchy, WindowWords.NoCallableAtCaret, (lsp, offset) => lsp.PrepareCallHierarchyAsync(offset));
         if (top is null)
         {
             return why;
@@ -183,7 +183,7 @@ public partial class MainWindow
     /// <paramref name="subtypes"/>).</summary>
     public async Task<Words?> ShowTypeHierarchyAsync(bool subtypes = false)
     {
-        (HierarchyNode? top, Words? why) = await Prepare("Type Hierarchy", "No type at the caret", (lsp, offset) => lsp.PrepareTypeHierarchyAsync(offset));
+        (HierarchyNode? top, Words? why) = await Prepare(ActionTitles.TypeHierarchy, WindowWords.NoTypeAtCaret, (lsp, offset) => lsp.PrepareTypeHierarchyAsync(offset));
         if (top is null)
         {
             return why;
@@ -197,7 +197,7 @@ public partial class MainWindow
 
     /// <summary>The symbol at the caret as a hierarchy's root, in a file of the server's or a generator's code copied, or
     /// why there is none, said in the status bar: nothing there, the server not ready, or its failure.</summary>
-    private async Task<(HierarchyNode? Top, Words? Why)> Prepare(string what, string none, Func<LspDocument, int, Task<HierarchyItem?>> prepare)
+    private async Task<(HierarchyNode? Top, Words? Why)> Prepare(Words what, Words none, Func<LspDocument, int, Task<HierarchyItem?>> prepare)
     {
         if (Editors.Active is not { } active || session.CSharp is not { } csharp || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
         {

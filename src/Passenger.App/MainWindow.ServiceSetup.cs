@@ -109,7 +109,7 @@ public partial class MainWindow
         }
         profile["publishAllPorts"] = true;
         return await ChangeFileAsync([path], () => LaunchSettingsEdits.Add(path, ContainerProfile(setup), profile), made) is { } problem
-            ? $"{Path.GetFileName(path)} could not be changed: {problem}"
+            ? $"{Path.GetFileName(path)} could not be changed: {problem.English}"
             : null;
     }
 
@@ -131,10 +131,10 @@ public partial class MainWindow
                 && p.TargetFrameworks.Any(project.TargetFrameworks.Contains)
                 && (Served(p) || p.Name.EndsWith("ServiceDefaults", StringComparison.OrdinalIgnoreCase) || p.Packages.Any(q => q.Name == "Microsoft.Extensions.ServiceDiscovery")))
             .OrderByDescending(Served).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
-        string said = await AddAspireOrchestrationAsync(new AspireOrchestrationChoice([project], host, defaults), made) ?? string.Empty;
+        Words? said = await AddAspireOrchestrationAsync(new AspireOrchestrationChoice([project], host, defaults), made);
         if (said != AspireAdded)
         {
-            return (said, null);
+            return (said?.Shown ?? string.Empty, null);
         }
         string root = Path.GetDirectoryName(solution.Path)!;
         string hostPath = host?.Path ?? Path.Combine(root, $"{solution.Name}.AppHost", $"{solution.Name}.AppHost.csproj");

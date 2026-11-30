@@ -388,4 +388,40 @@
     <value>Add Aspire Orchestration</value>
     <comment>The name Undo and Local History give Add Aspire Orchestration's change of a solution and its projects.</comment>
   </data>
+  <data name="OrchestrationAdded" xml:space="preserve">
+    <value>Added Aspire orchestration</value>
+    <comment>The status bar once Add Aspire Orchestration wrote its projects.</comment>
+  </data>
+  <data name="ChooseAspireTemplates" xml:space="preserve">
+    <value>Choose Aspire in New Project and install Aspire.ProjectTemplates, then Add Aspire Orchestration again</value>
+    <comment>The status bar once Add Aspire Orchestration's Install Templates opened New Project.</comment>
+  </data>
+  <data name="PreparingOrchestration" xml:space="preserve">
+    <value>Preparing Aspire orchestration…</value>
+    <comment>The status bar while Add Aspire Orchestration prepares its projects apart from the solution.</comment>
+  </data>
+  <data name="SolutionChangedMeanwhile" xml:space="preserve">
+    <value>The solution changed: Aspire orchestration was not added</value>
+    <comment>Why Add Aspire Orchestration wrote nothing: another solution was opened meanwhile.</comment>
+  </data>
+  <data name="EditedWhilePreparing" xml:space="preserve">
+    <value>A file was edited while orchestration was being prepared: save it and try again</value>
+    <comment>Why Add Aspire Orchestration wrote nothing: a file it writes was edited meanwhile.</comment>
+  </data>
+  <data name="OrchestrationNotAdded" xml:space="preserve">
+    <value>Could not add Aspire orchestration: {why}</value>
+    <comment>Why Add Aspire Orchestration failed.</comment>
+  </data>
+  <data name="OrchestrationNotAddedUndo" xml:space="preserve">
+    <value>Could not add Aspire orchestration: {why}; Undo {command} takes back any change written</value>
+    <comment>Why Add Aspire Orchestration failed partway: the command Undo takes back.</comment>
+  </data>
+  <data name="OrchestrationConfigured" xml:space="preserve">
+    <value>Aspire orchestration is already configured</value>
+    <comment>What Add Aspire Orchestration came to where nothing was to write.</comment>
+  </data>
+  <data name="OrchestrationCanceled" xml:space="preserve">
+    <value>Adding Aspire orchestration was canceled</value>
+    <comment>What Add Aspire Orchestration came to when its window closed meanwhile.</comment>
+  </data>
 </root>

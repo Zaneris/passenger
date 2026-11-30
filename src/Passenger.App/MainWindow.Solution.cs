@@ -37,9 +37,9 @@ public partial class MainWindow
 
     /// <summary>New Solution Folder: a folder in a solution folder (by its path in the solution), or at the solution's
     /// top with none. Null once made, else why not.</summary>
-    public async Task<string?> AddSolutionFolderAsync(string? parent, string name)
+    public async Task<Words?> AddSolutionFolderAsync(string? parent, string name)
     {
-        string? problem = await EditSolutionAsync(file => SolutionEdits.AddFolder(file, parent, name), $"Added solution folder {name}");
+        Words? problem = await EditSolutionAsync(file => SolutionEdits.AddFolder(file, parent, name), WindowWords.SolutionFolderAdded(name));
         if (problem is null)
         {
             Explorer.RevealSolutionFolder($"{parent ?? "/"}{name}/");
@@ -48,11 +48,11 @@ public partial class MainWindow
     }
 
     /// <summary>Renames a solution folder, which stays open if it was.</summary>
-    public async Task<string?> RenameSolutionFolderAsync(string path, string name)
+    public async Task<Words?> RenameSolutionFolderAsync(string path, string name)
     {
         string renamed = $"{path[..(path.TrimEnd('/').LastIndexOf('/') + 1)]}{name}/";
         bool open = Explorer.Tree.Rows.Any(r => r.SolutionPath == path && r.Kind == NodeKind.SolutionFolder && r.IsExpanded);
-        string? problem = await EditSolutionAsync(file => SolutionEdits.RenameFolder(file, path, name), $"Renamed solution folder {FolderName(path)} to {name}");
+        Words? problem = await EditSolutionAsync(file => SolutionEdits.RenameFolder(file, path, name), WindowWords.SolutionFolderRenamed(FolderName(path), name));
         if (problem is null)
         {
             Explorer.RevealSolutionFolder(renamed, open);
@@ -70,26 +70,26 @@ public partial class MainWindow
             return false;
         }
         List<SolutionEntry> under = [.. Under(removing)];
-        List<string> going = [];
+        List<Words> going = [];
         Name(under.OfType<ProjectModel>(), "project");
-        Name(under.OfType<SolutionFolder>(), "solution folder");
+        Name(under.OfType<SolutionFolder>(), "folder");
         Name(under.OfType<SolutionItem>(), "file");
-        string question = going.Count == 0
-            ? $"Remove the empty solution folder {removing.Name} from {solution.Name}?"
-            : $"Remove the solution folder {removing.Name} from {solution.Name}, and with it {Plural.Listed(going)}? Their files stay on disk.";
-        if (!await Confirm("Remove Solution Folder", question, "Remove"))
+        Words question = going.Count == 0
+            ? WindowWords.RemoveEmptySolutionFolderAsked(removing.Name, solution.Name)
+            : WindowWords.RemoveSolutionFolderAsked(removing.Name, solution.Name, Plural.Listed(going));
+        if (!await ConfirmAsync(WindowWords.RemoveSolutionFolderTitle, question, Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
         {
             return false;
         }
-        return await EditSolutionAsync(file => SolutionEdits.RemoveFolder(file, path), $"Removed solution folder {removing.Name} from {solution.Name}",
-            [.. under.OfType<ProjectModel>().Select(p => p.Path)], $"Remove Solution Folder {removing.Name}") is null;
+        return await EditSolutionAsync(file => SolutionEdits.RemoveFolder(file, path), WindowWords.SolutionFolderRemoved(removing.Name, solution.Name),
+            [.. under.OfType<ProjectModel>().Select(p => p.Path)], WindowWords.RemoveSolutionFolderCommand(removing.Name)) is null;
 
         void Name(IEnumerable<SolutionEntry> entries, string kind)
         {
             List<string> names = [.. entries.Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase)];
             if (names.Count > 0)
             {
-                going.Add($"the {Plural.Noun(names.Count, kind)} {Plural.Listed(names)}");
+                going.Add(WindowWords.SolutionEntriesNamed(kind, names.Count, Plural.Listed(Words.Names(names))));
             }
         }
     }
@@ -98,11 +98,11 @@ public partial class MainWindow
     public async Task<bool> RemoveSolutionItemAsync(string holder, string path)
     {
         string name = Path.GetFileName(path);
-        if (!await Confirm("Remove Item", $"Remove {name} from the solution folder {FolderName(holder)}? The file stays on disk.", "Remove"))
+        if (!await ConfirmAsync(WindowWords.RemoveItemTitle, WindowWords.RemoveItemAsked(name, FolderName(holder)), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
         {
             return false;
         }
-        return await EditSolutionAsync(file => SolutionEdits.RemoveFile(file, holder, path), $"Removed {name} from {FolderName(holder)}") is null;
+        return await EditSolutionAsync(file => SolutionEdits.RemoveFile(file, holder, path), WindowWords.ItemRemoved(name, FolderName(holder))) is null;
     }
 
     /// <summary>Add Existing Project: the projects the person picks, put in a solution folder, or at the solution's top
@@ -115,7 +115,7 @@ public partial class MainWindow
         {
             return;
         }
-        using CommandHistory.Recording recording = Editors.Commands.RecordWrites($"Add Existing Project {Plural.Listed([.. picked.Select(Path.GetFileNameWithoutExtension).OfType<string>()])}");
+        using CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.AddExistingProjectCommand(Plural.Listed(Words.Names(picked.Select(Path.GetFileNameWithoutExtension).OfType<string>()))));
         if (await AddEachAsync(picked, (solution, project) => SolutionEdits.AddProject(solution, into, project), Path.GetFileNameWithoutExtension, recording, projects: true) is { } last)
         {
             Reveal(into, last);
@@ -137,7 +137,7 @@ public partial class MainWindow
     /// with it) or why one was not. Projects go in the solution filter open too; the files it writes are watched first by a
     /// command's recording, for its undo.</summary>
     private async Task<string?> AddEachAsync(IReadOnlyList<string> picked, Func<string, string, string?> add, Func<string, string> named,
-        CommandHistory.Recording? recording = null, bool projects = false, string? besides = null)
+        CommandHistory.Recording? recording = null, bool projects = false, Words? besides = null)
     {
         if (Solution is not { } solution || picked.Count == 0)
         {
@@ -147,7 +147,7 @@ public partial class MainWindow
         string? filter = projects ? session.Workspace?.Filter?.Path : null;
         string[] writing = filter is null ? [solution.Path] : [solution.Path, filter];
         List<string> added = [];
-        List<string> refused = [];
+        List<Words> refused = [];
         if (await ChangeFileAsync(writing, () =>
         {
             foreach (string path in picked.Select(PathNames.Canonical))
@@ -167,14 +167,15 @@ public partial class MainWindow
         }, recording) is { } unwritten)
         {
             added.Clear();
-            refused = [$"{solution.Name} could not be changed: {unwritten}"];
+            refused = [WindowWords.SolutionNotChanged(solution.Name, unwritten)];
         }
         if (added.Count > 0)
         {
             ReloadSolution();
-            refused.Insert(0, $"Added {Plural.Listed([.. added.Select(named)])} to {solution.Name}{(besides is null ? string.Empty : $"; {besides}")}");
+            Words adding = WindowWords.AddedTo(Plural.Listed(Words.Names(added.Select(named))), solution.Name);
+            refused.Insert(0, besides is null ? adding : Clauses.Then(adding, besides));
         }
-        status.Text = string.Join("; ", refused);
+        status.Text = Joined(refused)?.Shown ?? string.Empty;
         return added.LastOrDefault();
     }
 
@@ -193,36 +194,36 @@ public partial class MainWindow
     /// was made, else why not, which the status bar says too. The projects it takes out (<paramref name="leaving"/>) leave
     /// the solution filter open too, both files changed in one command Undo takes back whole, named
     /// <paramref name="command"/>, or in the command given (<paramref name="into"/>).</summary>
-    private async Task<string?> EditSolutionAsync(Func<string, string?> edit, string done, IReadOnlyCollection<string>? leaving = null, string? command = null,
+    private async Task<Words?> EditSolutionAsync(Func<string, string?> edit, Words done, IReadOnlyCollection<string>? leaving = null, Words? command = null,
         CommandHistory.Recording? into = null)
     {
         if (Solution is not { } solution)
         {
-            return Refusals.NoSolution.Shown;
+            return Refusals.NoSolution;
         }
         // Opened again, the filter would name a project the solution no longer has.
         string? filter = leaving is not null && session.Workspace?.Filter is { } open && leaving.Any(open.Projects.Contains) ? open.Path : null;
         string[] writing = filter is null ? [solution.Path] : [solution.Path, filter];
-        string? edited = null;
-        string? unfiltered = null;
-        string? Write()
+        Words? edited = null;
+        Words? unfiltered = null;
+        Words? Write()
         {
             edited = Change(() => edit(solution.Path), solution.Name);
             unfiltered = edited is null && filter is not null ? Change(() => SolutionEdits.RemoveFromFilter(filter, leaving!), Path.GetFileName(filter)) : null;
             return edited;
         }
-        string? refused = await (command is null ? ChangeFileAsync(writing, Write, into) : ChangeFileAsync(command, writing, Write, into));
+        Words? refused = await (command is null ? ChangeFileAsync(writing, Write, into) : ChangeFileAsync(command, writing, Write, into));
         // The edit's own refusal says itself; the disk's is said as the solution's.
-        string? problem = refused is null || refused == edited ? refused : $"{solution.Name} could not be changed: {refused}";
+        Words? problem = refused is null || refused == edited ? refused : WindowWords.SolutionNotChanged(solution.Name, refused);
         if (problem is null)
         {
             ReloadSolution();
         }
-        status.Text = problem ?? (unfiltered is null ? done : $"{done}; {unfiltered}");
+        status.Text = (problem ?? (unfiltered is null ? done : Clauses.Then(done, unfiltered))).Shown;
         return problem;
     }
 
-    private static string? Change(Func<string?> edit, string solution)
+    private static Words? Change(Func<string?> edit, string solution)
     {
         try
         {
@@ -230,7 +231,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Xml.XmlException)
         {
-            return $"{solution} could not be changed: {error.Message}";
+            return WindowWords.SolutionNotChanged(solution, error.Message);
         }
     }
 
