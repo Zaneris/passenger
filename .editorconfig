@@ -217,6 +217,7 @@ dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/{Database/**.cs,MainWindow.Database.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
+dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/Web/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning

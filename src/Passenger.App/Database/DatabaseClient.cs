@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -77,7 +78,7 @@ internal static partial class DatabaseClient
             DatabaseKind.DuckDb => DuckDb(whole, readOnly),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
-            _ => throw new InvalidOperationException("Unknown database provider"),
+            _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
         if (accessToken is not null && connection is SqlConnection sql)
         {
