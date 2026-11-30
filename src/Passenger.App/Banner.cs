@@ -8,14 +8,15 @@ using Passenger.Editor;
 namespace Passenger.App;
 
 /// <summary>A line of words over what it speaks of (an editor's file, a console's program), docked at its top on the
-/// banner's tint with no rule under it, its links at its right, as tall as a control. Narrower than its words, it ends
-/// them in an ellipsis and shows them whole when the pointer rests on them; one that must be read whole (a previewer's
-/// error, why a tree shows nothing) wraps them instead (<see cref="Wrapping"/>). Hidden until it has something to say.
-/// UiRulesTests fails a banner built by hand.</summary>
+/// banner's tint with no rule under it, as tall as a control: its links at its right where its words stand whole beside
+/// them, else under the words (<see cref="Line"/>). Narrower than its words, it ends them in an ellipsis and shows them
+/// whole when the pointer rests on them; one that must be read whole (a previewer's error, why a tree shows nothing)
+/// wraps them instead (<see cref="Wrapping"/>). Hidden until it has something to say. UiRulesTests fails a banner built
+/// by hand.</summary>
 public sealed class Banner : Border
 {
     private readonly TextBlock words = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly DockPanel line = new();
+    private readonly Line line;
 
     public Banner()
         : this(wraps: false)
@@ -25,8 +26,9 @@ public sealed class Banner : Border
     private Banner(bool wraps)
     {
         DockPanel.SetDock(this, Dock.Top);
-        // A wrapping banner grows a line at a time from a control's height, its lines a small step in from its edges.
-        this.Bind(wraps ? MinHeightProperty : HeightProperty, this.GetResourceObservable(TokenKeys.ControlHeight));
+        // A banner grows from a control's height as its links go under its words or its words wrap, a small step in from its edges.
+        this.Bind(MinHeightProperty, this.GetResourceObservable(TokenKeys.ControlHeight));
+        line = new Line(words, wraps ? 0 : Gaps.Small);
         if (wraps)
         {
             Padding = new Thickness(0, Gaps.Small);
@@ -34,7 +36,6 @@ public sealed class Banner : Border
             words.TextTrimming = TextTrimming.None;
         }
         IsVisible = false;
-        line.Children.Add(words);
         Child = line;
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Banner));
     }
@@ -96,8 +97,107 @@ public sealed class Banner : Border
         link.Classes.Add(StyleClasses.Caption);
         link.VerticalAlignment = VerticalAlignment.Center;
         link.Margin = new Thickness(0, 0, Gaps.Wide, 0);
-        DockPanel.SetDock(link, Dock.Right);
         line.Children.Insert(line.Children.Count - 1, link);
         return link;
+    }
+
+    /// <summary>Whether the links shown stand under the words, as laid out last: they would not stand whole beside them.</summary>
+    public bool LinksUnder => line.Under;
+
+    /// <summary>The banner's words and its links: on one line, the links at its right, where the words stand whole beside
+    /// them; else the words across the whole line, wrapped or ended in an ellipsis, and the links under them from where the
+    /// words start, each line of them as many as fit, a step under the words and <c>inset</c> in from the banner's top and
+    /// bottom. The links stand in the order they show beside the words, the first made at the right.</summary>
+    private sealed class Line : Panel
+    {
+        private readonly TextBlock words;
+        private readonly double inset;
+
+        // New words may stand whole beside the links where the old did not, which their measure in the room they had never tells.
+        static Line() => AffectsParentMeasure<Line>(TextBlock.TextProperty);
+
+        public Line(TextBlock words, double inset)
+        {
+            this.words = words;
+            this.inset = inset;
+            Children.Add(words);
+        }
+
+        public bool Under { get; private set; }
+
+        /// <summary>The links shown, as they read from the left.</summary>
+        private IEnumerable<Control> Links() => Children.Where(c => c != words && c.IsVisible).Reverse();
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            double room = availableSize.Width;
+            double across = 0;
+            double tallest = 0;
+            foreach (Control link in Links())
+            {
+                link.Measure(Size.Infinity);
+                across += link.DesiredSize.Width;
+                tallest = Math.Max(tallest, link.DesiredSize.Height);
+            }
+            words.Measure(Size.Infinity);
+            Under = across > 0 && words.DesiredSize.Width + across > room;
+            if (!Under)
+            {
+                RoomGiven.Measure(words, Math.Max(0, room - across), availableSize.Height);
+                return new Size(words.DesiredSize.Width + across, Math.Max(words.DesiredSize.Height, tallest));
+            }
+            RoomGiven.Measure(words, room, double.PositiveInfinity);
+            foreach (Control link in Links())
+            {
+                RoomGiven.Measure(link, Math.Max(0, room - words.Margin.Left), double.PositiveInfinity);
+            }
+            return new Size(room, inset + words.DesiredSize.Height + Gaps.Tight + Rows(room, place: false) + inset);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            if (!Under)
+            {
+                double right = finalSize.Width;
+                foreach (Control link in Links().Reverse())
+                {
+                    right -= link.DesiredSize.Width;
+                    link.Arrange(new Rect(right, 0, link.DesiredSize.Width, finalSize.Height));
+                }
+                words.Arrange(new Rect(0, 0, Math.Max(0, right), finalSize.Height));
+                return finalSize;
+            }
+            words.Arrange(new Rect(0, inset, finalSize.Width, words.DesiredSize.Height));
+            Rows(finalSize.Width, place: true);
+            return finalSize;
+        }
+
+        /// <summary>The links' lines under the words in <paramref name="room"/>, each as many as fit from where the words
+        /// start, laid there where <paramref name="place"/> asks: how tall they stand together.</summary>
+        private double Rows(double room, bool place)
+        {
+            double start = words.Margin.Left;
+            double x = start;
+            double y = inset + words.DesiredSize.Height + Gaps.Tight;
+            double top = y;
+            double row = 0;
+            foreach (Control link in Links())
+            {
+                double width = link.DesiredSize.Width;
+                if (x > start && x + width > room)
+                {
+                    y += row;
+                    x = start;
+                    row = 0;
+                }
+                if (place)
+                {
+                    link.Arrange(new Rect(x, y, width, link.DesiredSize.Height));
+                }
+                x += width;
+                row = Math.Max(row, link.DesiredSize.Height);
+            }
+            return y + row - top;
+        }
     }
 }

@@ -462,7 +462,21 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             window.EditorArea.CodeEditor.Focus();
             window.KeyTextInput("0");
             Ui.Settle();
-            Assert.Equal(Passenger.App.IlViewer.IlWords.Stale.Shown, tool.Content.GetVisualDescendants().OfType<Banner>().Single().Said);
+            Banner stale = tool.Content.GetVisualDescendants().OfType<Banner>().Single();
+            Assert.Equal(Passenger.App.IlViewer.IlWords.Stale.Shown, stale.Said);
+            // At the window's narrowest its Build stands under the words, which take the banner's width, never a column beside it.
+            double wide = window.Width;
+            window.Width = MainWindow.SmallestWidth;
+            Ui.Settle();
+            TextBlock words = stale.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == stale.Said);
+            Button build = stale.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible);
+            Rect wordsAt = new(words.TranslatePoint(default, stale)!.Value, words.Bounds.Size);
+            Rect buildAt = new(build.TranslatePoint(default, stale)!.Value, build.Bounds.Size);
+            Assert.True(stale.LinksUnder && buildAt.Top >= wordsAt.Bottom && buildAt.Bottom <= stale.Bounds.Height && wordsAt.Width + words.Margin.Left + words.Margin.Right >= stale.Bounds.Width - 1,
+                $"At {window.Width} wide Compiled Code's banner ({stale.Bounds.Size}) lays its words at {wordsAt} and Build at {buildAt}, where Build stands under "
+                + "the words, inside the banner, and the words take its width");
+            window.Width = wide;
+            Ui.Settle();
             Ui.Run(window, EditorActions.Undo);
 
             Ui.Click(tool.Content.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name == "IlViewerCSharp"));
