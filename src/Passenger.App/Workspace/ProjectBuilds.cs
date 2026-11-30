@@ -650,20 +650,8 @@ public sealed record ProjectBuildCache : IStateDocument<ProjectBuildCache>
 
     /// <summary>The builds that failed off Windows for want of EnableWindowsTargeting (NETSDK1100), kept before the host
     /// gave it, are built again.</summary>
-    private static void ForgetWindowsTargeting(JsonObject document)
-    {
-        if (document["projects"] is not JsonObject projects)
-        {
-            return;
-        }
-        foreach (string path in projects.Where(p => p.Value?["diagnostics"] is JsonArray said
-            && said.Any(d => d?["message"] is JsonValue message && message.GetValueKind() == System.Text.Json.JsonValueKind.String
-                && message.GetValue<string>().Contains(MSBuildNames.EnableWindowsTargeting, StringComparison.Ordinal)))
-            .Select(p => p.Key).ToList())
-        {
-            projects.Remove(path);
-        }
-    }
+    private static void ForgetWindowsTargeting(JsonObject document) => ProjectModelCache.Forget(document, kept => kept["diagnostics"] is JsonArray said
+        && said.Any(d => ProjectModelCache.Text(d?["message"])?.Contains(MSBuildNames.EnableWindowsTargeting, StringComparison.Ordinal) == true));
 
     public ProjectBuildCache Clamped() => this with
     {

@@ -252,13 +252,7 @@ public sealed class NewProjectDialog : IdeWindow
         TypedText.Hear(search, () => Filter(searched: true));
         ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
         loading = new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
-        DockPanel leftPanel = new();
-        search.Margin = new Thickness(Gaps.Normal, Gaps.Normal, Gaps.Normal, Gaps.Small);
-        DockPanel.SetDock(search, Dock.Top);
-        leftPanel.Children.Add(search);
-        leftPanel.Children.Add(new Panel { Children = { list, loading } });
-        Border left = new() { Width = TemplateList.Width, BorderThickness = Hairlines.After, Child = leftPanel };
-        left.Bind(Border.BorderBrushProperty, left.GetResourceObservable(TokenKeys.Divider));
+        Border left = TemplateList.Pane(search, list, loading);
         ReusedRows.Use(typeChooser, TypeItem);
         typeChooser.SelectionChanged += (_, _) =>
         {

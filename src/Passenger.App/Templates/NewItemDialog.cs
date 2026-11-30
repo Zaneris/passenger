@@ -73,13 +73,7 @@ public sealed class NewItemDialog : IdeWindow
         list.SelectionChanged += (_, _) => Choose(list.SelectedItem as ProjectTemplate);
         TypedText.Hear(search, Filter);
         ListKeys.Search(search, list);
-        DockPanel leftPanel = new();
-        search.Margin = new Thickness(Gaps.Normal, Gaps.Normal, Gaps.Normal, Gaps.Small);
-        DockPanel.SetDock(search, Dock.Top);
-        leftPanel.Children.Add(search);
-        leftPanel.Children.Add(new Panel { Children = { list, loading } });
-        Border left = new() { Width = TemplateList.Width, BorderThickness = Hairlines.After, Child = leftPanel };
-        left.Bind(Border.BorderBrushProperty, left.GetResourceObservable(TokenKeys.Divider));
+        Border left = TemplateList.Pane(search, list, loading);
 
         nameRow = TemplateOptions.Row(TemplateWords.NameLabel, itemName);
         spaceRow = TemplateOptions.Row(TemplateWords.NamespaceLabel, space);

@@ -28,36 +28,13 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
 
     /// <summary>The evaluations of projects that target a platform, kept before they carried UseMaui, by which a .NET MAUI
     /// app is told from another platform's app, are evaluated again.</summary>
-    private static void ForgetMauiless(JsonObject document)
-    {
-        if (document["projects"] is not JsonObject projects)
-        {
-            return;
-        }
-        foreach (string path in projects.Where(p => p.Value?["targetFrameworks"] is JsonArray frameworks
-            && frameworks.Any(f => f?.GetValueKind() == System.Text.Json.JsonValueKind.String && FrameworkNames.PlatformOf(f.GetValue<string>()) is not null))
-            .Select(p => p.Key).ToList())
-        {
-            projects.Remove(path);
-        }
-    }
+    private static void ForgetMauiless(JsonObject document) => Forget(document, kept => kept["targetFrameworks"] is JsonArray frameworks
+        && frameworks.Any(f => Text(f) is { } framework && FrameworkNames.PlatformOf(framework) is not null));
 
     /// <summary>The evaluations of projects importing a shared project's items, kept before each item said whether a shared
     /// project brings it in, by which the shared files show under the shared project rather than among the project's own.</summary>
-    private static void ForgetUnshared(JsonObject document)
-    {
-        if (document["projects"] is not JsonObject projects)
-        {
-            return;
-        }
-        foreach (string path in projects.Where(p => p.Value?["inputs"] is JsonArray inputs && inputs.Any(i => i?["path"] is JsonValue named
-            && named.GetValueKind() == System.Text.Json.JsonValueKind.String
-            && named.GetValue<string>().EndsWith(EvaluatedItem.SharedItemsExtension, StringComparison.OrdinalIgnoreCase)))
-            .Select(p => p.Key).ToList())
-        {
-            projects.Remove(path);
-        }
-    }
+    private static void ForgetUnshared(JsonObject document) => Forget(document, kept => kept["inputs"] is JsonArray inputs
+        && inputs.Any(i => Text(i?["path"])?.EndsWith(EvaluatedItem.SharedItemsExtension, StringComparison.OrdinalIgnoreCase) == true));
 
     /// <summary>Every evaluation, kept before they carried the Azure Functions version a Functions app sets, by which func
     /// runs it.</summary>
@@ -73,18 +50,8 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
 
     /// <summary>The evaluations of projects naming a Godot folder, kept before they carried whether Godot.NET.Sdk builds a
     /// project, by which Godot runs only its game and a plain .NET project naming one runs as itself, are evaluated again.</summary>
-    private static void ForgetGodotFoldered(JsonObject document)
-    {
-        if (document["projects"] is not JsonObject projects)
-        {
-            return;
-        }
-        foreach (string path in projects.Where(p => p.Value?["properties"] is JsonObject properties && properties.ContainsKey(CarriedProperties.GodotProjectDir))
-            .Select(p => p.Key).ToList())
-        {
-            projects.Remove(path);
-        }
-    }
+    private static void ForgetGodotFoldered(JsonObject document) =>
+        Forget(document, kept => kept["properties"] is JsonObject properties && properties.ContainsKey(CarriedProperties.GodotProjectDir));
 
     /// <summary>Every evaluation, kept before they carried a project's package id, by which its CSS isolation bundle is known
     /// from a stylesheet that happens to be named like one.</summary>
@@ -129,19 +96,26 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
 
     /// <summary>The evaluations of projects that target Windows, kept before they said which frameworks they reference
     /// (whether one runs only on Windows), are evaluated again.</summary>
-    private static void ForgetWindowsTargeted(JsonObject document)
+    private static void ForgetWindowsTargeted(JsonObject document) => Forget(document, kept => kept["targetFrameworks"] is JsonArray frameworks
+        && frameworks.Any(f => Text(f) is { } framework && FrameworkNames.PlatformOf(framework) == FrameworkNames.Windows));
+
+    /// <summary>A step of a folder's kept projects (evaluated or built) taking out each one whose kept entry
+    /// <paramref name="stale"/> finds was kept before what it now needs, so it is evaluated or built again.</summary>
+    internal static void Forget(JsonObject document, Func<JsonNode, bool> stale)
     {
         if (document["projects"] is not JsonObject projects)
         {
             return;
         }
-        foreach (string path in projects.Where(p => p.Value?["targetFrameworks"] is JsonArray frameworks
-            && frameworks.Any(f => f?.GetValueKind() == System.Text.Json.JsonValueKind.String && FrameworkNames.PlatformOf(f.GetValue<string>()) == FrameworkNames.Windows))
-            .Select(p => p.Key).ToList())
+        foreach (string path in projects.Where(p => p.Value is { } kept && stale(kept)).Select(p => p.Key).ToList())
         {
             projects.Remove(path);
         }
     }
+
+    /// <summary>A kept value's text; null where it is none.</summary>
+    internal static string? Text(JsonNode? kept) =>
+        kept is JsonValue value && value.GetValueKind() == System.Text.Json.JsonValueKind.String ? value.GetValue<string>() : null;
 
     /// <summary>An entry left out that has no path, or is not complete (a multi-targeted project's outer evaluation alone).</summary>
     public ProjectModelCache Clamped() => this with
