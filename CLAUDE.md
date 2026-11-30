@@ -811,7 +811,7 @@ container labels, user secrets, dotnet new's templates, Aspire's HOME and CLI, G
 (`PASSENGER_GODOT_HOME`); `PersonsGodot` fails a run that writes the person's Godot folders. Its themes come from the tests' copy (`PASSENGER_THEMES`). It never reaches nuget.org
 (local feeds, the run folder's feedless nuget.config `TestRun.Feedless`, the restore-only `tests/*Graphs`, which name
 every package their test apps resolve, at its version: a CI cache restored by key prefix hides one missing), GitHub
-(`PASSENGER_RELEASES` dead), Open VSX (`PASSENGER_OPEN_VSX` dead), registries (`PASSENGER_BUILDKIT_CHECKS=off`), Docker Hub, symbol servers (`PASSENGER_SYMBOLS` dead), Discord, the
+(`PASSENGER_RELEASES` dead), Open VSX (`PASSENGER_OPEN_VSX` dead), registries (`PASSENGER_BUILDKIT_CHECKS=off`), Docker Hub, symbol servers (`PASSENGER_SYMBOLS=none`), Discord, the
 person's Passenger (`PASSENGER_START=headless`), or a host a browser asks of its own accord (`PASSENGER_BROWSER_PROXY`).
 It shortens `PASSENGER_EVAL_TIMEOUT_MS`, `PASSENGER_WATCH_LATER_MS` (3 s each), `PASSENGER_MCP_PROGRESS_MS` and
 `PASSENGER_REGEX_TIMEOUT_MS` (1 s each), and `PASSENGER_TYPING_PAUSE_MS` to 100 ms; a test holding a server to not answering sets that server's limits, never the
