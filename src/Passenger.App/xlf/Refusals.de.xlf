@@ -549,7 +549,7 @@
       </trans-unit>
       <trans-unit id="NothingToBuild">
         <source>The open folder has no solution or project to build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der geöffnete Ordner hat keine Projektmappe und kein Projekt zum Erstellen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Weder Projektmappe noch Projekt zum Erstellen</target>
         <note>A build asked of a folder with no solution or project file MSBuild could build, which it would refuse in its own words (MSB1003); short enough to read whole in the smallest window's status bar.</note>
       </trans-unit>
       <trans-unit id="NeedsTerminal">

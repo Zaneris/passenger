@@ -1220,7 +1220,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="NoConnectionsYet">
         <source>No database connections: New Connection… adds one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Datenbankverbindungen: „Neue Verbindung…“ fügt eine hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Verbindungen zu Datenbanken: „Neue Verbindung…“ fügt eine hinzu</target>
         <note>DB Deck's tree with no connection. New Connection… is its toolbar's New Database Connection….</note>
       </trans-unit>
       <trans-unit id="FindingFolderConnections">
