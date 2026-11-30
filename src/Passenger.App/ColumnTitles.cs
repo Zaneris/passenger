@@ -20,14 +20,12 @@ public sealed class ColumnTitles : Border
     private readonly string columns;
     private readonly Grid grid;
     private readonly TextBlock[] titles;
-    private readonly Control[] headings;
 
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, bool numbers)
     {
         this.columns = columns;
         grid = new Grid { ColumnDefinitions = new ColumnDefinitions(columns), Height = ListRow.Height, Margin = new Thickness(inset, 0) };
         titles = new TextBlock[named.Count];
-        headings = new Control[named.Count];
         for (int i = 0; i < named.Count; i++)
         {
             bool number = numbers && i > 0;
@@ -38,7 +36,6 @@ public sealed class ColumnTitles : Border
             Grid.SetColumn(title, i);
             grid.Children.Add(title);
             titles[i] = title;
-            headings[i] = title;
         }
         DockPanel.SetDock(this, Dock.Top);
         BorderThickness = Hairlines.Below;
@@ -60,18 +57,18 @@ public sealed class ColumnTitles : Border
     /// <summary>A tree list's titles: its first column a name, taking the width the others leave, the rest numbers of the
     /// widths given.</summary>
     public static ColumnTitles OfNumbers(params (Words Title, double Width)[] columns) =>
-        OfNumbers(columns, OverList, cell: 0);
+        OfNumbers(columns, cell: 0);
 
     /// <summary>A numeric table's titles with the same inset and padding as its rows.</summary>
-    internal static ColumnTitles OfNumbers(IReadOnlyList<(Words Title, double Width)> columns, double inset, double cell) =>
+    internal static ColumnTitles OfNumbers(IReadOnlyList<(Words Title, double Width)> columns, double cell) =>
         Of(string.Join(",", columns.Select((c, i) => i == 0 ? "*" : c.Width.ToString(System.Globalization.CultureInfo.InvariantCulture))),
-            [.. columns.Select(c => c.Title)], inset, cell, numbers: true);
+            [.. columns.Select(c => c.Title)], OverList, cell, numbers: true);
 
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;
 
-    /// <summary>Each title a button that sorts the table by its column.</summary>
-    public ColumnTitles Sorting(Action<int> sort)
+    /// <summary>Each title a button that sorts the table by its column, with an explanation above it when given.</summary>
+    public ColumnTitles Sorting(Action<int> sort, Func<int, Words?>? tipForColumn = null)
     {
         for (int i = 0; i < titles.Length; i++)
         {
@@ -85,44 +82,20 @@ public sealed class ColumnTitles : Border
             button.Click += (_, _) => sort(column);
             Grid.SetColumn(button, column);
             grid.Children.Add(button);
-            if (ToolTip.GetTip(title) is { } tip)
+            if (tipForColumn?.Invoke(column) is { } tip)
             {
-                ToolTip.SetTip(button, tip);
-                PlaceTip(button);
-                ToolTip.SetTip(title, null);
+                ToolTip.SetTip(button, new TextBlock
+                {
+                    [ShownWords.TextProperty] = tip,
+                    TextAlignment = TextAlignment.Left,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 340,
+                });
+                ToolTip.SetPlacement(button, PlacementMode.Top);
+                ToolTip.SetVerticalOffset(button, -Gaps.Tight);
             }
-            headings[i] = button;
         }
         return this;
-    }
-
-    /// <summary>Places column explanations above the headings, clear of the table's values.</summary>
-    public ColumnTitles WithTips(IReadOnlyList<Words?> tips)
-    {
-        for (int i = 0; i < tips.Count; i++)
-        {
-            if (tips[i] is not { } tip)
-            {
-                continue;
-            }
-
-            Control heading = headings[i];
-            ToolTip.SetTip(heading, new TextBlock
-            {
-                [ShownWords.TextProperty] = tip,
-                TextAlignment = TextAlignment.Left,
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 340,
-            });
-            PlaceTip(heading);
-        }
-        return this;
-    }
-
-    private static void PlaceTip(Control heading)
-    {
-        ToolTip.SetPlacement(heading, PlacementMode.Top);
-        ToolTip.SetVerticalOffset(heading, -Gaps.Tight);
     }
 
     /// <summary>A row of the table: its cells in the titles' columns, a row high.</summary>

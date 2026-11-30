@@ -65,7 +65,7 @@ public partial class MainWindow
             if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, request.Token))
             {
                 request.Token.ThrowIfCancellationRequested();
-                Finish(false, current.CSharp?.Unready("Code Metrics") ?? current.WhyNoCSharp, inView: true);
+                Finish(false, current.CSharp?.Unready(ToolWindowTitles.CodeMetrics) ?? current.WhyNoCSharp, inView: true);
                 return;
             }
 

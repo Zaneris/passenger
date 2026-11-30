@@ -50,8 +50,8 @@ internal sealed class CodeMetricsView : Panel
             Children = { scopeName, summary },
         });
         titles = ColumnTitles.OfNumbers(
-            [(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))], inset: ColumnTitles.OverList, cell: Gaps.Normal)
-            .Sorting(Sort).WithTips([null, .. Metrics.Select(metric => (Words?)metric.Tip)]);
+            [(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))], cell: Gaps.Normal)
+            .Sorting(Sort, column => column == 0 ? null : Metrics[column - 1].Tip);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
