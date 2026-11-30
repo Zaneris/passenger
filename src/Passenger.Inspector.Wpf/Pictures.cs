@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -28,9 +27,7 @@ internal static class Pictures
             : Rect.Intersect(Shown.RectIn(shown, top) ?? window, window);
         if (area.IsEmpty || area.Width < 1 || area.Height < 1)
         {
-            throw new Refusal(request.Area is null
-                ? string.Create(CultureInfo.InvariantCulture, $"{Shown.Called(shown)} is outside its window, which is {window.Width:0} by {window.Height:0}")
-                : string.Create(CultureInfo.InvariantCulture, $"That part is outside the window, which is {window.Width:0} by {window.Height:0}"));
+            throw Serving.OutsideWindow(request.Area is null ? Shown.Called(shown) : null, window.Width, window.Height);
         }
         double scale = request.Scale ?? Math.Min(Shown.Scaling(top), Longest / Math.Max(area.Width, area.Height));
         scale = Math.Clamp(Math.Min(scale, Math.Sqrt(MostPixels / Math.Max(1, window.Width * window.Height))), 0.05, 8);

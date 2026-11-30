@@ -96,6 +96,66 @@ internal static class Serving
         InspectorTrace.Step($"{request.Method} {request.Id}: {reply.Error ?? (reply.Windows is { } windows ? $"{windows.Count} window(s)" : reply.Tree is { } tree ? $"{tree.Roots.Count} root(s)" : "answered")}");
         connection.Send(reply);
     }
+
+    /// <summary>A request's answer where answering it on the app's UI thread threw: a refusal's words, else what the app
+    /// threw, traced.</summary>
+    public static Reply Failed(Request request, Exception error)
+    {
+        if (error is Refusal)
+        {
+            return new Reply { Id = request.Id, Error = error.Message };
+        }
+        InspectorTrace.Step($"{request.Method} {request.Id} failed in the app: {error}");
+        return new Reply { Id = request.Id, Error = $"{error.GetType().Name}: {error.Message}" };
+    }
+
+    /// <summary>Where two boxes overlap; null when they share no area.</summary>
+    public static Box? Overlap(Box a, Box b)
+    {
+        double left = Math.Max(a.X, b.X);
+        double top = Math.Max(a.Y, b.Y);
+        double right = Math.Min(a.X + a.Width, b.X + b.Width);
+        double bottom = Math.Min(a.Y + a.Height, b.Y + b.Height);
+        return right > left && bottom > top ? new Box(left, top, right - left, bottom - top) : null;
+    }
+
+    /// <summary>The framework as the window names it, with its version as its assembly gives it ("MAUI 11.0.0").</summary>
+    public static string Framework(string name, Assembly assembly)
+    {
+        string? version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        int plus = version?.IndexOf('+', StringComparison.Ordinal) ?? -1;
+        return $"{name} {(plus > 0 ? version![..plus] : version ?? assembly.GetName().Version?.ToString(3))}";
+    }
+
+    /// <summary>The refusal of a picture of what lies outside its window, the element's own or the part asked for.</summary>
+    public static Refusal OutsideWindow(string? element, double width, double height) => new(element is not null
+        ? string.Create(CultureInfo.InvariantCulture, $"{element} is outside its window, which is {width:0} by {height:0}")
+        : string.Create(CultureInfo.InvariantCulture, $"That part is outside the window, which is {width:0} by {height:0}"));
+
+    /// <summary>The modifiers held, Primary as the system's command key (<see cref="HeldModifiers.Held"/>), in a framework's
+    /// own flags for Control, Shift, Alt and Meta.</summary>
+    public static TFlags Held<TFlags>(IReadOnlyList<Modifier>? modifiers, TFlags control, TFlags shift, TFlags alt, TFlags meta) where TFlags : struct, Enum
+    {
+        ulong held = 0;
+        foreach (Modifier modifier in modifiers ?? [])
+        {
+            held |= Convert.ToUInt64(modifier.Held() switch
+            {
+                Modifier.Control => control,
+                Modifier.Shift => shift,
+                Modifier.Alt => alt,
+                Modifier.Meta => meta,
+                _ => throw new Refusal($"No modifier {modifier}"),
+            }, CultureInfo.InvariantCulture);
+        }
+        return (TFlags)Enum.ToObject(typeof(TFlags), held);
+    }
+
+    /// <summary>A chord's key in a framework's own keys, by its name.</summary>
+    public static TKey Key<TKey>(Chord chord, TKey none) where TKey : struct, Enum =>
+        Enum.TryParse(chord.Key, ignoreCase: true, out TKey key) && !int.TryParse(chord.Key, out _) && !EqualityComparer<TKey>.Default.Equals(key, none)
+            ? key
+            : throw new Refusal($"No key '{chord.Key}'");
 }
 
 /// <summary>The inspector's work on the app's UI thread that is the same in either framework: each request's answer, by
@@ -139,14 +199,9 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 _ => new Reply { Id = request.Id, Error = $"The inspector does not know '{request.Method}'" },
             };
         }
-        catch (Refusal refused)
-        {
-            return new Reply { Id = request.Id, Error = refused.Message };
-        }
         catch (Exception error)
         {
-            InspectorTrace.Step($"{request.Method} {request.Id} failed in the app: {error}");
-            return new Reply { Id = request.Id, Error = $"{error.GetType().Name}: {error.Message}" };
+            return Serving.Failed(request, error);
         }
     }
 
@@ -376,13 +431,13 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
             throw new Refusal($"{name} is disabled: a {doing} would not reach it");
         }
         Box box = BoxIn(element, top) ?? throw NoWindow(element);
-        Box? seen = Overlap(box, window);
+        Box? seen = Serving.Overlap(box, window);
         T? clipper = null;
         for (T? at = Parent(element); at is not null && at != top; at = Parent(at))
         {
             if (Clips(at) && BoxIn(at, top) is { } clip)
             {
-                seen = seen is null ? null : Overlap(seen, clip);
+                seen = seen is null ? null : Serving.Overlap(seen, clip);
                 if (seen is null)
                 {
                     clipper ??= at;
@@ -414,15 +469,6 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
     /// <summary>Whether a box holds a point, its edges included.</summary>
     private static bool Contains(Box box, double x, double y) => x >= box.X && x <= box.X + box.Width && y >= box.Y && y <= box.Y + box.Height;
 
-    /// <summary>Where two boxes overlap; null when they share no area.</summary>
-    private static Box? Overlap(Box a, Box b)
-    {
-        double left = Math.Max(a.X, b.X);
-        double top = Math.Max(a.Y, b.Y);
-        double right = Math.Min(a.X + a.Width, b.X + b.Width);
-        double bottom = Math.Min(a.Y + a.Height, b.Y + b.Height);
-        return right > left && bottom > top ? new Box(left, top, right - left, bottom - top) : null;
-    }
 }
 
 /// <summary>Select Element's end, the same in either framework: a click chooses the element under it (the app never sees

@@ -307,10 +307,7 @@ internal sealed class Driver(Inspector inspector) : Driving<DependencyObject, Vi
         Focused(top, element);
         foreach (Chord chord in action.Keys ?? [])
         {
-            if (!Enum.TryParse(chord.Key, ignoreCase: true, out Key key) || int.TryParse(chord.Key, out _) || key == Key.None)
-            {
-                throw new Refusal($"No key '{chord.Key}'");
-            }
+            Key key = Serving.Key(chord, Key.None);
             ModifierKeys held = Held(chord.Modifiers);
             if (held != ModifierKeys.None && held != ModifierKeys.Shift)
             {
@@ -631,20 +628,6 @@ internal sealed class Driver(Inspector inspector) : Driving<DependencyObject, Vi
         KeyTarget(top) is DependencyObject focused && focused != top ? Inspector.Named(focused) : null);
 
     /// <summary>The modifiers held, Primary as the system's command key (<see cref="HeldModifiers.Held"/>), Windows' Ctrl.</summary>
-    private static ModifierKeys Held(IReadOnlyList<Modifier>? modifiers)
-    {
-        ModifierKeys held = ModifierKeys.None;
-        foreach (Modifier modifier in modifiers ?? [])
-        {
-            held |= modifier.Held() switch
-            {
-                Modifier.Control => ModifierKeys.Control,
-                Modifier.Shift => ModifierKeys.Shift,
-                Modifier.Alt => ModifierKeys.Alt,
-                Modifier.Meta => ModifierKeys.Windows,
-                _ => throw new Refusal($"No modifier {modifier}"),
-            };
-        }
-        return held;
-    }
+    private static ModifierKeys Held(IReadOnlyList<Modifier>? modifiers) =>
+        Serving.Held(modifiers, ModifierKeys.Control, ModifierKeys.Shift, ModifierKeys.Alt, ModifierKeys.Windows);
 }

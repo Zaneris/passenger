@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Windows.Forms;
 
 namespace Passenger.Inspector.WinForms;
@@ -18,13 +17,7 @@ public static class Agent
 
     /// <summary>Windows Forms as the window names it, with the version of the WindowsDesktop runtime the app runs ("Windows
     /// Forms 10.0.1").</summary>
-    private static string Framework()
-    {
-        Assembly forms = typeof(Form).Assembly;
-        string? version = forms.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        int plus = version?.IndexOf('+', StringComparison.Ordinal) ?? -1;
-        return $"Windows Forms {(plus > 0 ? version![..plus] : version ?? forms.GetName().Version?.ToString(3))}";
-    }
+    private static string Framework() => Serving.Framework("Windows Forms", typeof(Form).Assembly);
 
     /// <summary>The app's first form with a window, read off its UI thread; null while it has none.</summary>
     private static Form? FirstForm()

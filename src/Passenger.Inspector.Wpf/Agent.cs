@@ -82,9 +82,7 @@ public static class Agent
     {
         try
         {
-            string? version = typeof(FrameworkElement).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-            int plus = version?.IndexOf('+', StringComparison.Ordinal) ?? -1;
-            return $"WPF {(plus > 0 ? version![..plus] : version ?? typeof(FrameworkElement).Assembly.GetName().Version?.ToString(3))}";
+            return Serving.Framework("WPF", typeof(FrameworkElement).Assembly);
         }
         catch (Exception error) when (error is FileNotFoundException or FileLoadException or TypeLoadException)
         {

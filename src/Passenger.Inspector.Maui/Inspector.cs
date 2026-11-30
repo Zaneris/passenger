@@ -202,7 +202,7 @@ internal sealed class Inspector : Inspecting<MauiElement>
             (element, holder) =>
             {
                 Box? box = look is { Layout: true } ? places.Of(element) : null;
-                return new Clipped(holder.Inside, box, box is { } own && Clips(element) ? Overlap(holder.Inside, own) ?? new Box(own.X, own.Y, 0, 0) : holder.Inside);
+                return new Clipped(holder.Inside, box, box is { } own && Clips(element) ? Serving.Overlap(holder.Inside, own) ?? new Box(own.X, own.Y, 0, 0) : holder.Inside);
             },
             (element, where, children) => Node(element, look, where, children));
     }
@@ -230,7 +230,7 @@ internal sealed class Inspector : Inspecting<MauiElement>
                 Text = Shown.TextOf(element),
                 Disabled = element is VisualElement { IsEnabled: false } ? true : null,
                 Focused = element is VisualElement { IsFocused: true } ? true : null,
-                OutOfView = box is { Width: > 0, Height: > 0 } && Overlap(box, where.Clip) is null ? true : null,
+                OutOfView = box is { Width: > 0, Height: > 0 } && Serving.Overlap(box, where.Clip) is null ? true : null,
             };
         }
         return look.Properties.Count == 0 ? node : node with { Values = Shown.Values(element, look.Properties) };
@@ -241,14 +241,4 @@ internal sealed class Inspector : Inspecting<MauiElement>
 
     /// <summary>Whether an element clips what it holds to its box: a scroll view, a layout told to.</summary>
     public static bool Clips(MauiElement element) => element is ScrollView or Layout { IsClippedToBounds: true };
-
-    /// <summary>Where two boxes overlap; null when they share no area.</summary>
-    public static Box? Overlap(Box a, Box b)
-    {
-        double left = Math.Max(a.X, b.X);
-        double top = Math.Max(a.Y, b.Y);
-        double right = Math.Min(a.X + a.Width, b.X + b.Width);
-        double bottom = Math.Min(a.Y + a.Height, b.Y + b.Height);
-        return right > left && bottom > top ? new Box(left, top, right - left, bottom - top) : null;
-    }
 }

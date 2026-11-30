@@ -48,6 +48,8 @@
   <ItemGroup>
     <!-- A property breakpoint's hit count is kept here, where its changes are seen, in the debugger's own words. -->
     <Compile Include="../Passenger.Dap/HitCondition.cs" Link="HitCondition.cs" />
+    <!-- A key pressed at its place on a US keyboard, as the editor reads one. -->
+    <Compile Include="../Passenger.Editor/QwertyKeys.cs" Link="QwertyKeys.cs" />
     <!-- A failed binding's nearest names, measured as the rest of Passenger measures a misspelling. -->
     <Compile Include="../Passenger.Core/Spelling.cs" Link="Spelling.cs" />
     <!-- The runtime's variables, and the startup hooks' rule (this hook first, taken out as it starts, out of the process's

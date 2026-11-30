@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 
 namespace Passenger.Inspector;
 
@@ -85,8 +86,10 @@ public sealed class BindingError
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     public readonly string Said;
 
-    internal BindingError(InspectedObject? control, InspectedProperty? property, object? dataContext, BindingFailure failure, string said)
+    /// <summary>A failure with the type of the control's DataContext as the failure says it.</summary>
+    internal BindingError(InspectedObject? control, InspectedProperty? property, object? dataContext, BindingFailure failure)
     {
+        failure = failure with { DataContext = dataContext is null ? null : Words.TypeName(dataContext.GetType()) };
         Control = control;
         Property = property;
         Path = failure.Path;
@@ -95,6 +98,6 @@ public sealed class BindingError
         Message = failure.Message;
         Xaml = failure.Place is { } place ? $"{System.IO.Path.GetFileName(place.File)}:{place.Line}:{place.Column}" : null;
         Description = failure.Description;
-        Said = said;
+        Said = JsonSerializer.Serialize(failure, WireJson.Default.BindingFailure);
     }
 }

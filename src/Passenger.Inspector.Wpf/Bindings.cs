@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Data;
@@ -136,8 +135,7 @@ internal static partial class Bindings
         if (failure is not null && debugged && !stopped)
         {
             object? dataContext = onItsThread && target is FrameworkElement framed ? framed.DataContext : onItsThread && target is FrameworkContentElement content ? content.DataContext : null;
-            failure = failure with { DataContext = dataContext is null ? null : Words.TypeName(dataContext.GetType()) };
-            Breaks.BindingFailed(new BindingError(target, targetProperty, dataContext, failure, JsonSerializer.Serialize(failure, WireJson.Default.BindingFailure)));
+            Breaks.BindingFailed(new BindingError(target, targetProperty, dataContext, failure));
         }
     }
 

@@ -31,12 +31,7 @@ public static class Agent
     }
 
     /// <summary>MAUI as the window names it, with its controls' version ("MAUI 11.0.0").</summary>
-    private static string Framework(Assembly maui)
-    {
-        string? version = maui.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        int plus = version?.IndexOf('+', StringComparison.Ordinal) ?? -1;
-        return $"MAUI {(plus > 0 ? version![..plus] : version ?? maui.GetName().Version?.ToString(3))}";
-    }
+    private static string Framework(Assembly maui) => Serving.Framework("MAUI", maui);
 
     /// <summary>The app's Application once it has a window whose page its platform has made, and that window's dispatcher;
     /// an app that shows none within a while is answered with what it has, or nothing yet.</summary>

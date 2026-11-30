@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Reflection;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Logging;
@@ -112,9 +111,7 @@ internal static partial class Bindings
         if (failure is not null && debugged && !stopped)
         {
             object? dataContext = onItsThread && made is StyledElement styled ? styled.DataContext : null;
-            failure = failure with { DataContext = dataContext is null ? null : Words.TypeName(dataContext.GetType()) };
-            Breaks.BindingFailed(new BindingError(made, bound as AvaloniaProperty, dataContext, failure,
-                JsonSerializer.Serialize(failure, WireJson.Default.BindingFailure)));
+            Breaks.BindingFailed(new BindingError(made, bound as AvaloniaProperty, dataContext, failure));
         }
     }
 
