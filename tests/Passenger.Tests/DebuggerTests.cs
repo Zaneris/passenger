@@ -292,7 +292,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// comes back to the live stop, which Step Forward says it is.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
-        Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\n\nint Add(int a, int b)\n{\n"
+        Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1));\nint Add(int a, int b)\n{\n"
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
@@ -327,7 +327,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Click(view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.Name == "debugTimelineTab"));
         Ui.WaitFor(() => debug.Moments.Count >= 2, "the timeline read");
         Assert.Equal(["Add(2, 3)", "Add() returned 5"], debug.Moments.TakeLast(2).Select(m => m.Said.Format));
-        Assert.Equal("Add(2, 3)", (view.MomentsList.SelectedItem as DapMoment)?.Said.Format);
+        Assert.Equal("Add(2, 3)", (view.MomentsList.SelectedItem as TimelineRow)?.Moment.Said.Format);
+        // Left closes a call over its moments, Right opens it; the filter keeps a fitting moment's call.
+        List<TimelineRow> Shown() => [.. view.MomentsList.Items.OfType<TimelineRow>()];
+        TimelineRow thrown = Shown().Single(r => r.Moment.Kind == DapMomentKinds.Thrown);
+        TimelineRow fail = Shown().Take(Shown().IndexOf(thrown)).Last(r => r.Depth < thrown.Depth);
+        Assert.True(fail.Moment.Kind == DapMomentKinds.Call && fail.Moment.Said.Format.StartsWith("Fail(", StringComparison.Ordinal),
+            $"The exception thrown is listed under {fail.Moment.Said.Format}, where it ran in Fail's call");
+        Ui.Click(Ui.Row(view.MomentsList, fail));
+        Ui.Press(window, "left");
+        Assert.DoesNotContain(thrown, Shown());
+        Ui.Press(window, "right");
+        Assert.Contains(thrown, Shown());
+        view.MomentsFilter = "Add";
+        Ui.Settle();
+        Assert.Equal(["Add(2, 3)", "Add() returned 5"], Shown().Where(r => r.Moment.Said.Format.Contains("Add", StringComparison.Ordinal)).Select(r => r.Moment.Said.Format));
+        Assert.DoesNotContain(Shown(), r => r.Moment.Kind is DapMomentKinds.Thrown or DapMomentKinds.Caught);
+        view.MomentsFilter = string.Empty;
+        Ui.Settle();
+        Assert.Contains(thrown, Shown());
 
         Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Caught, "the exception caught shown as a past stop");
@@ -349,6 +367,20 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => window.Debugger.MomentShown is null && debug.ShownSnapshot is null && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the live stop shown again");
         Assert.Equal("5", Value(window, "sum"));
         Assert.Equal(Refusals.LiveStop.Shown, window.Actions.WhyNot(AppActions.StepForward, window.Actions.Context())?.Shown);
+
+        // The Timeline tab shown by its action follows the stops: read anew at the next one, and listing nothing once the program has ended.
+        Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
+        Ui.WaitFor(() => debug.Moments.Count >= 4, "the live stop's timeline read");
+        window.Debugger.Breakpoints.Toggle(Program, 5);
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 6, "the stop in Add's second call");
+        Ui.WaitFor(() => debug.Moments.Count > 0 && debug.Moments[^1].Said.Format == "Add(5, 1)",
+            () => $"the second stop's timeline to end with Add's second call, where it ends {string.Join(", ", debug.Moments.TakeLast(2).Select(m => m.Said.Format))}");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
+        EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
+        Ui.WaitFor(() => debug.Moments.Count == 0 && noMoments.Text == Refusals.NothingDebugged.Shown,
+            () => $"the ended program's Timeline to list nothing and say nothing is debugged, where it lists {debug.Moments.Count} and says {noMoments.Text}");
         window.Close();
     }
 

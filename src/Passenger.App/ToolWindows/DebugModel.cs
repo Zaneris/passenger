@@ -464,6 +464,22 @@ public sealed class DebugModel
         TimelineChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Lets the timeline go: it was read at a stop the chosen program has left, or of another program.</summary>
+    public void ForgetTimeline()
+    {
+        Moments = [];
+        TimelineSaid = null;
+        MomentShown = null;
+        TimelineChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Why the Timeline tab lists no moment, as every action of a stop says it, the debugger's kind known once it
+    /// has started; at a stop of Passenger's .NET debugger, that nothing is recorded before it.</summary>
+    public Words TimelineEmpty() => NotLive()
+        ?? (Chosen!.Session is { State: not DebugState.Starting, Engine: not DebugEngine.Managed } ? Refusals.RecordsDotnet : null)
+        ?? NotPaused()
+        ?? Refusals.NothingRecorded;
+
     /// <summary>What a timeline keeps, let go and cost the program, plainly.</summary>
     internal static Words Said(TimelineResponse read)
     {
@@ -496,9 +512,10 @@ public sealed class DebugModel
     }
 
     /// <summary>Lets the last debugger's tabs go, as another folder's debugger takes the window: every console but the first,
-    /// which is shown.</summary>
+    /// which is shown, and the timeline read of one.</summary>
     public void ForgetSessions()
     {
+        ForgetTimeline();
         // A session still ending as another folder's debugger takes the window ends where no tab hears it.
         foreach (DebugTab tab in Sessions)
         {

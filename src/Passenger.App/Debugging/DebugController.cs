@@ -1852,6 +1852,7 @@ public sealed partial class DebugController : IDisposable
             view.Tree.Load = reference => MembersAsync(session, reference);
             return Show(tab, say);
         }
+        FollowTimeline(null);
         view.SetState(tab.HasEnded ? DebugState.Ended : DebugState.Starting);
         view.ShowDetachable(false);
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -2960,6 +2961,10 @@ public sealed partial class DebugController : IDisposable
     private async Task Show(DebugTab tab, bool say)
     {
         DebugSession session = tab.Session!;
+        if (session.State != DebugState.Paused)
+        {
+            FollowTimeline(session);
+        }
         view.SetState(session.State);
         view.ShowDetachable(session.Attached && session.State is DebugState.Running or DebugState.Paused);
         // Every stop is new and every run lets the last one's frames and values go: none is asked of again.
@@ -3092,7 +3097,7 @@ public sealed partial class DebugController : IDisposable
         }
         // A stop shows in place of a snapshot or a recorded moment shown as a past one.
         view.ShowSnapshot(null);
-        LeaveMoment();
+        FollowTimeline(session);
         using IDisposable placing = BackgroundWork.Scope();
         int stop = shown;
         stopException = null;

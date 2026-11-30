@@ -455,6 +455,14 @@
     <value>{findUsages} lists a symbol's usages here</value>
     <comment>The Find window's words before a search; {findUsages} is the action Find Usages with its keys.</comment>
   </data>
+  <data name="FilterMoments" xml:space="preserve">
+    <value>Filter moments</value>
+    <comment>The name of the Debug window's Timeline tab's search field.</comment>
+  </data>
+  <data name="NoMomentFits" xml:space="preserve">
+    <value>No recorded moment fits the filter</value>
+    <comment>The Timeline tab's words when its filter hides every recorded moment.</comment>
+  </data>
   <data name="FilterModules" xml:space="preserve">
     <value>Filter modules</value>
     <comment>The name of the Modules window's search field.</comment>

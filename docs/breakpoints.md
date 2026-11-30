@@ -68,8 +68,9 @@ stacks show their counts and items, and a record its members as it prints them, 
 frame as a watch's are, running the code they call within the time any evaluation is given. Then the program goes on: it
 was held only while the debugger read, which each snapshot says.
 
-The Debug window's Snapshots tab lists the folder's snapshots, the newest first, through its debugging sessions and after
-them; Enter or a double click shows one in Frames and Variables as a past stop, its values as they were then. An agent
+The Debug window's Snapshots tab (Run › Snapshots) lists the folder's snapshots, the newest first, through its debugging
+sessions and after them; Enter or a double click shows one in Frames and Variables as a past stop, its values as they were
+then. An agent
 sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of `snapshots`.
 
 ## Recorded calls
@@ -98,8 +99,10 @@ the stop is in: its thread's, and an async call's on whichever thread it went on
 Variables as a past stop, a snapshot's way: the method's frame where it stood (its first line at a call, its last at a
 return) above the recorded calls it ran in, each where it made the next call with its arguments as they were at its own
 call, its values as they were then, which the editor's lines show as a stop's show its own. Step Forward past the newest
-moment comes back to the live stop. The Debug window's Timeline tab lists the moments, each under the call it ran in;
-Enter shows one. An agent lists them with `debug_state` of `timeline`.
+moment comes back to the live stop. The Debug window's Timeline tab (Run › Timeline) lists the stop's moments, read again
+at each stop while it shows, each under the call it ran in, which Left closes over them and Right opens; its filter leaves
+the moments whose words or place fit, with the calls they ran in, and Enter shows one. An agent lists them with
+`debug_state` of `timeline`.
 
 ## The code ahead of a stop
 

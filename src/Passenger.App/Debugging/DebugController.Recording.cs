@@ -59,22 +59,46 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>The stopped thread's timeline, read once a stop.</summary>
+    /// <summary>The stopped thread's timeline, read once a stop; refused where the session's debugger records no calls.</summary>
     public async Task<TimelineResponse> TimelineAsync(DebugSession session)
     {
         UiThread.Check();
+        if (session.Engine != DebugEngine.Managed)
+        {
+            throw new RefusedException(Refusals.RecordsDotnet);
+        }
         if (timeline is { } read && read.Session == session && read.Stop == session.Stops)
         {
+            if (session == Session)
+            {
+                view.ShowTimeline(read.Timeline, MomentShown);
+            }
             return read.Timeline;
         }
         int stop = session.Stops;
         TimelineResponse now = await session.TimelineAsync(session.StoppedThread);
         timeline = (session, stop, now);
-        if (session == Session)
+        if (session == Session && session.Stops == stop && session.State == DebugState.Paused)
         {
             view.ShowTimeline(now, MomentShown);
         }
         return now;
+    }
+
+    /// <summary>The Timeline tab follows the chosen session: at a stop its moments read anew while the tab shows (let go
+    /// until it is shown otherwise), and none while the program runs, has ended or is another debugger's.</summary>
+    private void FollowTimeline(DebugSession? session)
+    {
+        MomentShown = null;
+        view.ForgetTimeline();
+        if (timeline?.Session.State == DebugState.Ended)
+        {
+            timeline = null;
+        }
+        if (view.IsTimelineShown && session is { State: DebugState.Paused, Engine: DebugEngine.Managed })
+        {
+            IdeErrors.Observe(TimelineAsync(session));
+        }
     }
 
     /// <summary>Why Step Back goes nowhere now; null where it goes.</summary>
