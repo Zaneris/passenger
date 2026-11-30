@@ -17,7 +17,8 @@ namespace Passenger.UnitTests.Analyzers;
 /// (<see cref="WordsGivenAsObjects"/>): Words given to a control as an object, ShownWords' properties and what the code keeps
 /// passing. PSG0016 (<see cref="UnwordedFailures"/>): a failure made from a message written in the code, a worded one's too;
 /// a message as given, an argument's exception and one only a bug reaches pass. PSG0017 (<see cref="WordsThroughStrings"/>):
-/// words kept first in a string, made Words or a control's words further on, flagged where written; a name passes.</summary>
+/// words kept first in a string, made Words or a control's words further on, flagged where written; a name and words kept
+/// where [VerbatimWords] marks another program's own pass.</summary>
 public class UnextractedWordsTests
 {
     [Fact]
@@ -76,6 +77,7 @@ public class UnextractedWordsTests
         ("Words w = new Row(name, \"from the file\").Place!;", "\"from the file\" reaches words a person reads by way of Place → Row.Place", null),
         ("string? said = name.Length > 0 ? \"Saved every file\" : null; if (said is { } shown) { TextBlock t = new() { Text = shown }; }",
             "\"Saved every file\" reaches words a person reads by way of said → shown", null),
+        ("Words w = new Parsed(\"Expected an expression after it.\", 3).Message;", null, null),
         ("string named = \"Program.cs\"; Words w = named;", null, null),
         ("string said = \"Saved every file\"; System.Console.WriteLine(said);", null, null),
     ], async row =>
@@ -120,6 +122,12 @@ public class UnextractedWordsTests
         namespace Area
         {
             public sealed record Row(string Name, string? Place);
+            [Passenger.VerbatimWords("a parser's own words, said as written")]
+            public sealed record Parsed(string Message, int Start);
+        }
+        namespace Passenger
+        {
+            public sealed class VerbatimWordsAttribute(string why) : System.Attribute { }
         }
         namespace Passenger.Editor
         {

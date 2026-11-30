@@ -304,6 +304,8 @@ public sealed record TestOutcome(TestItem Test, TestState State, TimeSpan Durati
     /// Godot ended as it ran, one left unrun), around the runner's as written where they say more.</summary>
     public Words? Said { get; init; }
 
+    /// <summary>Where it failed: its stack as the runner wrote it, a frame Passenger writes for a runner (GUT's) in .NET's form.</summary>
+    [VerbatimWords("a failure's stack as its runner and .NET write it, in English in every language")]
     public string? StackTrace { get; init; }
 
     /// <summary>What the test wrote.</summary>

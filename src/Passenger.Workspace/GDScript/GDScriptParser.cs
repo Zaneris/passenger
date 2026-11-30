@@ -5,6 +5,7 @@ using K = Passenger.Workspace.GDScript.GDScriptTokenKind;
 namespace Passenger.Workspace.GDScript;
 
 /// <summary>One error the parser found: Godot's own words and where it lies (offsets, its end exclusive).</summary>
+[VerbatimWords("Godot's parser's own errors, ported, which Godot's editor says in English in every language")]
 public readonly record struct GDScriptError(string Message, int Start, int End);
 
 /// <summary>GDScript parsed as Godot's own parser does (a port of modules/gdscript/gdscript_parser.cpp, MIT): a recursive
