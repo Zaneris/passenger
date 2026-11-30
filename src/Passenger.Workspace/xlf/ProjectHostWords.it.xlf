@@ -4,122 +4,122 @@
     <body>
       <trans-unit id="HostMissing">
         <source>the project host is missing from the app's folder</source>
-        <target state="new">the project host is missing from the app's folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti manca dalla cartella dell’app</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; its program is missing.</note>
       </trans-unit>
       <trans-unit id="NotX64">
         <source>{dotnet} is no x64 program, and this x64 Passenger loads MSBuild only from an x64 .NET SDK</source>
-        <target state="new">{dotnet} is no x64 program, and this x64 Passenger loads MSBuild only from an x64 .NET SDK</target>
+        <target state="translated" state-qualifier="leveraged-mt">{dotnet} non è un programma x64, e questo Passenger x64 carica MSBuild solo da un SDK .NET x64</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; on a Mac running x64 Passenger under Rosetta; {dotnet} the dotnet found.</note>
       </trans-unit>
       <trans-unit id="SystemsOwnSdk">
         <source>{folder} holds no .NET SDK, and the .NET SDK {sdk} in {root} is the system's own processor's: this x64 Passenger loads MSBuild only from an x64 .NET SDK</source>
-        <target state="new">{folder} holds no .NET SDK, and the .NET SDK {sdk} in {root} is the system's own processor's: this x64 Passenger loads MSBuild only from an x64 .NET SDK</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} non contiene alcun SDK .NET, e l’SDK .NET {sdk} in {root} è per il processore del sistema: questo Passenger x64 carica MSBuild solo da un SDK .NET x64</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; on a Mac running x64 Passenger under Rosetta; {folder} the x64 .NET's folder, {sdk} the Arm64 SDK's version and {root} its folder.</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>the project host could not start: {why}</source>
-        <target state="new">the project host could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">impossibile avviare l’host dei progetti: {why}</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="EndedAsStarted">
         <source>the project host ended as it started ({how})</source>
-        <target state="new">the project host ended as it started ({how})</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti è terminato all’avvio ({how})</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {how} how it ended ("exit code 1", "still running", "gone").</note>
       </trans-unit>
       <trans-unit id="StillRunning">
         <source>still running</source>
-        <target state="new">still running</target>
+        <target state="translated" state-qualifier="leveraged-mt">ancora in esecuzione</target>
         <note>How the project host ended, inside parentheses: it had not ended when asked.</note>
       </trans-unit>
       <trans-unit id="Gone">
         <source>gone</source>
-        <target state="new">gone</target>
+        <target state="translated" state-qualifier="leveraged-mt">non più presente</target>
         <note>How the project host ended, inside parentheses: its process was already gone.</note>
       </trans-unit>
       <trans-unit id="NotWithinMinute">
         <source>the project host did not start within a minute</source>
-        <target state="new">the project host did not start within a minute</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non si è avviato entro un minuto</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it did not start in time.</note>
       </trans-unit>
       <trans-unit id="FirstLineUnread">
         <source>the project host's first line does not read</source>
-        <target state="new">the project host's first line does not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">la prima riga dell’host dei progetti non è leggibile</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; its first line was not what Passenger reads.</note>
       </trans-unit>
       <trans-unit id="NoSdkSaid">
         <source>the project host did not say which SDK it loaded</source>
-        <target state="new">the project host did not say which SDK it loaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non ha indicato quale SDK ha caricato</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it started without naming its SDK.</note>
       </trans-unit>
       <trans-unit id="NoAnswerEvaluation">
         <source>the project host gave no answer for its evaluation</source>
-        <target state="new">the project host gave no answer for its evaluation</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non ha dato risposta per la sua valutazione</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the projects' evaluation.</note>
       </trans-unit>
       <trans-unit id="NoAnswerBuilds">
         <source>the project host gave no answer for its builds</source>
-        <target state="new">the project host gave no answer for its builds</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non ha dato risposta per le sue build</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the projects' design-time builds.</note>
       </trans-unit>
       <trans-unit id="NoAnswerProjectEvaluation">
         <source>the project host gave no answer for the project's evaluation</source>
-        <target state="new">the project host gave no answer for the project's evaluation</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non ha dato risposta per la valutazione del progetto</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for one project's evaluation.</note>
       </trans-unit>
       <trans-unit id="NoAnswerProperties">
         <source>the project host gave no answer for the project's properties</source>
-        <target state="new">the project host gave no answer for the project's properties</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non ha dato risposta per le proprietà del progetto</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for a project's properties.</note>
       </trans-unit>
       <trans-unit id="NoAnswerSolutionBuild">
         <source>the project host gave no answer for the solution's build</source>
-        <target state="new">the project host gave no answer for the solution's build</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non ha dato risposta per la build della soluzione</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the solution's build.</note>
       </trans-unit>
       <trans-unit id="NoAnswerInputs">
         <source>the project host gave no answer for what the projects' builds read</source>
-        <target state="new">the project host gave no answer for what the projects' builds read</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti non ha dato risposta per ciò che leggono le build dei progetti</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it answered nothing for the files the builds read.</note>
       </trans-unit>
       <trans-unit id="CouldNotBeAsked">
         <source>the project host could not be asked: {why}</source>
-        <target state="new">the project host could not be asked: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">impossibile interrogare l’host dei progetti: {why}</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="AnswerUnread">
         <source>the project host's answer could not be read ({why})</source>
-        <target state="new">the project host's answer could not be read ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">impossibile leggere la risposta dell’host dei progetti ({why})</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; {why} the reader's failure, its kind and words.</note>
       </trans-unit>
       <trans-unit id="HasEnded">
         <source>the project host has ended</source>
-        <target state="new">the project host has ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti è terminato</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it ended.</note>
       </trans-unit>
       <trans-unit id="WasEnded">
         <source>the project host was ended: {why}</source>
-        <target state="new">the project host was ended: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti è stato terminato: {why}</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; Passenger ended it; {why} why.</note>
       </trans-unit>
       <trans-unit id="EndedHow">
         <source>the project host ended ({how})</source>
-        <target state="new">the project host ended ({how})</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti è terminato ({how})</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it ended by itself; {how} how ("exit code 139 (SIGSEGV)").</note>
       </trans-unit>
       <trans-unit id="EndedHowSaid">
         <source>the project host ended ({how}): {said}</source>
-        <target state="new">the project host ended ({how}): {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’host dei progetti è terminato ({how}): {said}</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it ended by itself; {how} how ("exit code 139 (SIGSEGV)"), {said} the first line it wrote as it crashed.</note>
       </trans-unit>
       <trans-unit id="OutputClosed">
         <source>its output closed while it ran</source>
-        <target state="new">its output closed while it ran</target>
+        <target state="translated" state-qualifier="leveraged-mt">il suo output si è chiuso durante l’esecuzione</target>
         <note>How the project host ended, inside parentheses: its output closed.</note>
       </trans-unit>
       <trans-unit id="FolderDeleted">
         <source>{folder} has been deleted</source>
-        <target state="new">{folder} has been deleted</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} è stata eliminata</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; the folder it was to read is gone; {folder} that folder.</note>
       </trans-unit>
     </body>

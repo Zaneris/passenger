@@ -4,182 +4,182 @@
     <body>
       <trans-unit id="TakesParameters">
         <source>{binding} takes {count, plural, one {# parameter} other {# parameters}}, and the step gives {given, number}</source>
-        <target state="new">{binding} takes {count, plural, one {# parameter} other {# parameters}}, and the step gives {given, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{binding} toma {count, plural, one {# parámetro} many {# de parámetros} other {# parámetros}}, y el paso da {given, number}</target>
         <note>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {count} how many parameters it takes, {given} how many arguments the step gives.</note>
       </trans-unit>
       <trans-unit id="CannotTake">
         <source>{binding} cannot take "{value}" as {type}</source>
-        <target state="new">{binding} cannot take "{value}" as {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{binding} no puede tomar "{value}" como {type}</target>
         <note>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {value} the step's argument, {type} the parameter's type.</note>
       </trans-unit>
       <trans-unit id="ScopedElsewhere">
         <source>{binding} is scoped to another feature, scenario or tag</source>
-        <target state="new">{binding} is scoped to another feature, scenario or tag</target>
+        <target state="translated" state-qualifier="leveraged-mt">{binding} tiene como ámbito otra característica, otro escenario u otra etiqueta</target>
         <note>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)").</note>
       </trans-unit>
       <trans-unit id="RunFailsThere">
         <source>{why}: a run binds the step to it and fails there</source>
-        <target state="new">{why}: a run binds the step to it and fails there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}: una ejecución enlaza el paso con ella y falla ahí</target>
         <note>Why a step's run fails, as its mark says it; {why} why its only definition does not take its arguments.</note>
       </trans-unit>
       <trans-unit id="TakesAsNot">
         <source>{binding} takes {parameter} as {takes}, which "{value}" is not</source>
-        <target state="new">{binding} takes {parameter} as {takes}, which "{value}" is not</target>
+        <target state="translated" state-qualifier="leveraged-mt">{binding} toma {parameter} como {takes}, lo que "{value}" no es</target>
         <note>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {parameter} the parameter's name, {takes} what it takes ("a whole number"), {value} the step's argument.</note>
       </trans-unit>
       <trans-unit id="TakesUnchecked">
         <source>Whether {binding} takes "{value}" as {parameter} was not checked: {stopped}</source>
-        <target state="new">Whether {binding} takes "{value}" as {parameter} was not checked: {stopped}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se comprobó si {binding} toma "{value}" como {parameter}: {stopped}</target>
         <note>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {value} the step's argument, {parameter} the parameter's name, {stopped} why (a regex took too long).</note>
       </trans-unit>
       <trans-unit id="NoneBindsWould">
         <source>No step definition binds "{text}": {binding} would, but its {type} takes {takes}, which "{value}" is not</source>
-        <target state="new">No step definition binds "{text}": {binding} would, but its {type} takes {takes}, which "{value}" is not</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna definición de paso enlaza "{text}": {binding} lo haría, pero su {type} toma {takes}, lo que "{value}" no es</target>
         <note>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {text} the step, {type} the expression's parameter type as written ("{int}"), {takes} what it takes, {value} the step's argument.</note>
       </trans-unit>
       <trans-unit id="NoneBindsUnchecked">
         <source>No step definition binds "{text}": {binding} would, but whether its {type} takes "{value}" was not checked: {stopped}</source>
-        <target state="new">No step definition binds "{text}": {binding} would, but whether its {type} takes "{value}" was not checked: {stopped}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna definición de paso enlaza "{text}": {binding} lo haría, pero no se comprobó si su {type} toma "{value}": {stopped}</target>
         <note>Why a step definition does not bind a .feature file's step, as the step's mark says it; {binding} the definition ("Steps.AddItem(int)"), {text} the step, {type} the expression's parameter type as written ("{int}"), {value} the step's argument, {stopped} why (a regex took too long).</note>
       </trans-unit>
       <trans-unit id="ExpressionStopped">
         <source>Its expression: {stopped}</source>
-        <target state="new">Its expression: {stopped}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Su expresión: {stopped}</target>
         <note>Why a step definition binds no step, as its mark says it; {stopped} that its regex took too long, and where.</note>
       </trans-unit>
       <trans-unit id="MatchingStep">
         <source>matching "{text}"</source>
-        <target state="new">matching "{text}"</target>
+        <target state="translated" state-qualifier="leveraged-mt">al buscar coincidencias con "{text}"</target>
         <note>Where a step definition's regex took too long, after "stopped in"; {text} the step.</note>
       </trans-unit>
       <trans-unit id="WholeNumber">
         <source>a whole number</source>
-        <target state="new">a whole number</target>
+        <target state="translated" state-qualifier="leveraged-mt">un número entero</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="Number">
         <source>a number</source>
-        <target state="new">a number</target>
+        <target state="translated" state-qualifier="leveraged-mt">un número</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="TrueOrFalse">
         <source>true or false</source>
-        <target state="new">true or false</target>
+        <target state="translated" state-qualifier="leveraged-mt">true o false</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="OneCharacter">
         <source>one character</source>
-        <target state="new">one character</target>
+        <target state="translated" state-qualifier="leveraged-mt">un carácter</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="Date">
         <source>a date</source>
-        <target state="new">a date</target>
+        <target state="translated" state-qualifier="leveraged-mt">una fecha</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="TimeSpanTaken">
         <source>a time span</source>
-        <target state="new">a time span</target>
+        <target state="translated" state-qualifier="leveraged-mt">un intervalo de tiempo</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="TimeOfDay">
         <source>a time of day</source>
-        <target state="new">a time of day</target>
+        <target state="translated" state-qualifier="leveraged-mt">una hora del día</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="Version">
         <source>a version</source>
-        <target state="new">a version</target>
+        <target state="translated" state-qualifier="leveraged-mt">una versión</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="Address">
         <source>an address</source>
-        <target state="new">an address</target>
+        <target state="translated" state-qualifier="leveraged-mt">una dirección</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark.</note>
       </trans-unit>
       <trans-unit id="Like">
         <source>like {example}</source>
-        <target state="new">like {example}</target>
+        <target state="translated" state-qualifier="leveraged-mt">como {example}</target>
         <note>An example of what a parameter takes, inside parentheses after it ("a time span (like 1.02:30:00)"); {example} the example.</note>
       </trans-unit>
       <trans-unit id="FromTo">
         <source>from {least} to {most}</source>
-        <target state="new">from {least} to {most}</target>
+        <target state="translated" state-qualifier="leveraged-mt">de {least} a {most}</target>
         <note>The numbers a parameter takes, inside parentheses after it ("a whole number (from 0 to 255)"); {least} and {most} the bounds.</note>
       </trans-unit>
       <trans-unit id="AsCultureWrites">
         <source>as {culture} writes one, like {example}</source>
-        <target state="new">as {culture} writes one, like {example}</target>
+        <target state="translated" state-qualifier="leveraged-mt">como lo escribe {culture}, por ejemplo {example}</target>
         <note>How a number or date a parameter takes is written, inside parentheses after it; {culture} the culture ("en-US"), {example} an example.</note>
       </trans-unit>
       <trans-unit id="InvariantCulture">
         <source>the invariant culture</source>
-        <target state="new">the invariant culture</target>
+        <target state="translated" state-qualifier="leveraged-mt">la referencia cultural invariable</target>
         <note>The culture a parameter's numbers and dates are read in, where none is named, after "as" ("as the invariant culture writes one").</note>
       </trans-unit>
       <trans-unit id="Takes">
         <source>{noun}{nullable, select, true {, or nothing} other {}}</source>
-        <target state="new">{noun}{nullable, select, true {, or nothing} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{noun}{nullable, select, true {, o nada} other {}}</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {noun} what ("a whole number"), {nullable} true where nothing is taken too.</note>
       </trans-unit>
       <trans-unit id="TakesWithDetail">
         <source>{noun} ({detail}){nullable, select, true {, or nothing} other {}}</source>
-        <target state="new">{noun} ({detail}){nullable, select, true {, or nothing} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{noun} ({detail}){nullable, select, true {, o nada} other {}}</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {noun} what ("a whole number"), {detail} more of it ("from 0 to 255"), {nullable} true where nothing is taken too.</note>
       </trans-unit>
       <trans-unit id="TextMatching">
         <source>text matching {regex}</source>
-        <target state="new">text matching {regex}</target>
+        <target state="translated" state-qualifier="leveraged-mt">texto que coincide con {regex}</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {regex} the regular expression, or a choice of them.</note>
       </trans-unit>
       <trans-unit id="TextMatchingMadeBy">
         <source>text matching {regex} (made by {method})</source>
-        <target state="new">text matching {regex} (made by {method})</target>
+        <target state="translated" state-qualifier="leveraged-mt">texto que coincide con {regex} (creado por {method})</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {regex} a transformation's regular expression, {method} the transformation.</note>
       </trans-unit>
       <trans-unit id="OnlyTransformed">
         <source>a {type}, which only a [StepArgumentTransformation] makes from text, and none makes one</source>
-        <target state="new">a {type}, which only a [StepArgumentTransformation] makes from text, and none makes one</target>
+        <target state="translated" state-qualifier="leveraged-mt">un {type}, que solo crea a partir de texto un [StepArgumentTransformation], y ninguno lo crea</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {type} the parameter's type; [StepArgumentTransformation] as written.</note>
       </trans-unit>
       <trans-unit id="EnumNames">
         <source>one of {type}'s names ({names}, in any letter case{nullable, select, true {} other {, spaces left out}}) or a number{nullable, select, true {, or nothing} other {}}</source>
-        <target state="new">one of {type}'s names ({names}, in any letter case{nullable, select, true {} other {, spaces left out}}) or a number{nullable, select, true {, or nothing} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">uno de los nombres de {type} ({names}, en cualquier combinación de mayúsculas y minúsculas{nullable, select, true {} other {, sin espacios}}) o un número{nullable, select, true {, o nada} other {}}</target>
         <note>What a step definition's parameter takes, as a phrase after "takes count as" in a step's mark; {type} the enum, {names} its names as a choice, {nullable} true where nothing is taken too.</note>
       </trans-unit>
       <trans-unit id="QuotedText">
         <source>text in double or single quotes</source>
-        <target state="new">text in double or single quotes</target>
+        <target state="translated" state-qualifier="leveraged-mt">texto entre comillas dobles o simples</target>
         <note>What a Cucumber Expression's {string} takes, as a phrase in a step's mark.</note>
       </trans-unit>
       <trans-unit id="DigitsWholeNumber">
         <source>a whole number in digits</source>
-        <target state="new">a whole number in digits</target>
+        <target state="translated" state-qualifier="leveraged-mt">un número entero en dígitos</target>
         <note>What a Cucumber Expression's {int} takes, as a phrase in a step's mark.</note>
       </trans-unit>
       <trans-unit id="OneWord">
         <source>one word, with no spaces</source>
-        <target state="new">one word, with no spaces</target>
+        <target state="translated" state-qualifier="leveraged-mt">una palabra, sin espacios</target>
         <note>What a Cucumber Expression's {word} takes, as a phrase in a step's mark.</note>
       </trans-unit>
       <trans-unit id="DigitsNumber">
         <source>a number in digits</source>
-        <target state="new">a number in digits</target>
+        <target state="translated" state-qualifier="leveraged-mt">un número en dígitos</target>
         <note>What a Cucumber Expression's {float} takes, as a phrase in a step's mark.</note>
       </trans-unit>
       <trans-unit id="ColumnPassedOver">
         <source>{helper}&lt;{type}&gt; sets no member from "{column}", so it is passed over: {type} has no public property or field (a column names one in any letter case, spaces and other characters left out)</source>
-        <target state="new">{helper}&lt;{type}&gt; sets no member from "{column}", so it is passed over: {type} has no public property or field (a column names one in any letter case, spaces and other characters left out)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{helper}&lt;{type}&gt; no establece ningún miembro a partir de "{column}", así que se omite: {type} no tiene ninguna propiedad ni campo públicos (una columna designa uno en cualquier combinación de mayúsculas y minúsculas, sin espacios ni otros caracteres)</target>
         <note>Why a step's table column is passed over, as its mark says it; {helper} the table helper (CreateSet), {type} the type, {column} the column's name.</note>
       </trans-unit>
       <trans-unit id="ColumnPassedOverHas">
         <source>{helper}&lt;{type}&gt; sets no member from "{column}", so it is passed over: {type} has {members} (a column names one in any letter case, spaces and other characters left out)</source>
-        <target state="new">{helper}&lt;{type}&gt; sets no member from "{column}", so it is passed over: {type} has {members} (a column names one in any letter case, spaces and other characters left out)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{helper}&lt;{type}&gt; no establece ningún miembro a partir de "{column}", así que se omite: {type} tiene {members} (una columna designa uno en cualquier combinación de mayúsculas y minúsculas, sin espacios ni otros caracteres)</target>
         <note>Why a step's table column is passed over, as its mark says it; {helper} the table helper (CreateSet), {type} the type, {column} the column's name, {members} its members' names as a list.</note>
       </trans-unit>
       <trans-unit id="ColumnUnchecked">
         <source>{helper}&lt;{type}&gt; may set a member from "{column}" by an alias, not checked: {stopped}</source>
-        <target state="new">{helper}&lt;{type}&gt; may set a member from "{column}" by an alias, not checked: {stopped}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{helper}&lt;{type}&gt; puede establecer un miembro a partir de "{column}" mediante un alias, sin comprobar: {stopped}</target>
         <note>Why a step's table column may not be read, as its mark says it; {helper} the table helper, {type} the type, {column} the column, {stopped} that a regex took too long.</note>
       </trans-unit>
     </body>

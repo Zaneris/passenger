@@ -4,362 +4,362 @@
     <body>
       <trans-unit id="AllUnloaded">
         <source>Nothing to build: every project is unloaded</source>
-        <target state="new">Nothing to build: every project is unloaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla da compilare: tutti i progetti sono scaricati</target>
         <note>Why Build has nothing to build.</note>
       </trans-unit>
       <trans-unit id="Doing">
         <source>{kind, select, rebuild {Rebuilding {what}…} clean {Cleaning {what}…} publish {Publishing {what}…} other {Building {what}…}}</source>
-        <target state="new">{kind, select, rebuild {Rebuilding {what}…} clean {Cleaning {what}…} publish {Publishing {what}…} other {Building {what}…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione di {what}…} clean {Pulizia di {what}…} publish {Pubblicazione di {what}…} other {Compilazione di {what}…}}</target>
         <note>A build under way (a build, rebuild, clean or publish) of what it builds.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>{kind, select, rebuild {Rebuild stopped} clean {Clean stopped} publish {Publish stopped} other {Build stopped}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild stopped} clean {Clean stopped} publish {Publish stopped} other {Build stopped}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione arrestata} clean {Pulizia arrestata} publish {Pubblicazione arrestata} other {Compilazione arrestata}}</target>
         <note>A build (a build, rebuild, clean or publish) stopped.</note>
       </trans-unit>
       <trans-unit id="Succeeded">
         <source>{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione riuscita} clean {Pulizia riuscita} publish {Pubblicazione riuscita} other {Compilazione riuscita}}</target>
         <note>A build (a build, rebuild, clean or publish) that succeeded.</note>
       </trans-unit>
       <trans-unit id="SucceededWarned">
         <source>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione riuscita con {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}} clean {Pulizia riuscita con {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}} publish {Pubblicazione riuscita con {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}} other {Compilazione riuscita con {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}}}</target>
         <note>A build that succeeded, with how many warnings it gave.</note>
       </trans-unit>
       <trans-unit id="FailedBecause">
         <source>{kind, select, rebuild {Rebuild failed: {why}} clean {Clean failed: {why}} publish {Publish failed: {why}} other {Build failed: {why}}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {why}} clean {Clean failed: {why}} publish {Publish failed: {why}} other {Build failed: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione non riuscita: {why}} clean {Pulizia non riuscita: {why}} publish {Pubblicazione non riuscita: {why}} other {Compilazione non riuscita: {why}}}</target>
         <note>A build that failed, and the SDK's words why.</note>
       </trans-unit>
       <trans-unit id="FailedListed">
         <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca} clean {Pulizia non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca} publish {Pubblicazione non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca} other {Compilazione non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca}}</target>
         <note>A build that failed, with its errors and warnings, which Problems lists.</note>
       </trans-unit>
       <trans-unit id="FailedEnded">
         <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo} clean {Pulizia non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo} publish {Pubblicazione non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo} other {Compilazione non riuscita: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo}}</target>
         <note>A build that failed with no error to list: how dotnet ended ({exit}, as "exit code 1").</note>
       </trans-unit>
       <trans-unit id="FailedInListed">
         <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca} clean {Pulizia non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca} publish {Pubblicazione non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca} other {Compilazione non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; Problemi li elenca}}</target>
         <note>A build of several projects side by side that failed, the projects whose errors it named, with its errors and warnings.</note>
       </trans-unit>
       <trans-unit id="FailedInEnded">
         <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {Ricompilazione non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo} clean {Pulizia non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo} publish {Pubblicazione non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo} other {Compilazione non riuscita in {projects}: {errors, plural, one {# errore} many {# di errori} other {# errori}}, {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}; dotnet è terminato con {exit}, la finestra Build indica il motivo}}</target>
         <note>A build of several projects side by side that failed with no error to list, and how dotnet ended.</note>
       </trans-unit>
       <trans-unit id="WaitingForDesignTime">
         <source>Waiting for the design-time build of {project} to end…</source>
-        <target state="new">Waiting for the design-time build of {project} to end…</target>
+        <target state="translated" state-qualifier="leveraged-mt">In attesa della fine della build in fase di progettazione di {project}…</target>
         <note>A build waiting for the design-time build of a project, which writes what it would write.</note>
       </trans-unit>
       <trans-unit id="WaitingForDesignTimes">
         <source>{count, plural, one {Waiting for the design-time builds of # project to end…} other {Waiting for the design-time builds of # projects to end…}}</source>
-        <target state="new">{count, plural, one {Waiting for the design-time builds of # project to end…} other {Waiting for the design-time builds of # projects to end…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {In attesa della fine delle build in fase di progettazione di # progetto…} many {In attesa della fine delle build in fase di progettazione di # di progetti…} other {In attesa della fine delle build in fase di progettazione di # progetti…}}</target>
         <note>A build waiting for the design-time builds of several projects.</note>
       </trans-unit>
       <trans-unit id="WaitingForBuild">
         <source>Waiting for the build under way to end…</source>
-        <target state="new">Waiting for the build under way to end…</target>
+        <target state="translated" state-qualifier="leveraged-mt">In attesa della fine della build in corso…</target>
         <note>A start's build waiting for the build under way.</note>
       </trans-unit>
       <trans-unit id="UpToDate">
         <source>{project} is up to date: nothing its build reads has changed since it was built, so it was not built again</source>
-        <target state="new">{project} is up to date: nothing its build reads has changed since it was built, so it was not built again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} è aggiornato: nulla di ciò che legge la sua build è cambiato dall’ultima compilazione, quindi non è stato compilato di nuovo</target>
         <note>A start that did not build its project, which stands as last built.</note>
       </trans-unit>
       <trans-unit id="AllUpToDate">
         <source>{projects} are up to date: nothing their builds read has changed since they were built, so they were not built again</source>
-        <target state="new">{projects} are up to date: nothing their builds read has changed since they were built, so they were not built again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} sono aggiornati: nulla di ciò che leggono le loro build è cambiato dall’ultima compilazione, quindi non sono stati compilati di nuovo</target>
         <note>A start that built none of its projects, each standing as last built.</note>
       </trans-unit>
       <trans-unit id="OpenFolderIn">
         <source>open {folder} in {fileManager}</source>
-        <target state="new">open {folder} in {fileManager}</target>
+        <target state="translated" state-qualifier="leveraged-mt">aprire {folder} in {fileManager}</target>
         <note>What a click on a publish's words in the status bar does, after "Click to": the folder it published to shown in the file manager (Finder, Explorer).</note>
       </trans-unit>
       <trans-unit id="OpenFile">
         <source>open {file}</source>
-        <target state="new">open {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">aprire {file}</target>
         <note>What a click on a failed build's words in the status bar does, after "Click to": the file that chose the SDK opened.</note>
       </trans-unit>
       <trans-unit id="ReadingPublish">
         <source>Reading how {what} publishes…</source>
-        <target state="new">Reading how {what} publishes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lettura di come viene pubblicato {what}…</target>
         <note>A publish reading the project's profile for where and how it publishes.</note>
       </trans-unit>
       <trans-unit id="LookingForLogin">
         <source>Looking for a login for {registry}…</source>
-        <target state="new">Looking for a login for {registry}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricerca di un accesso per {registry}…</target>
         <note>A container publish looking for a login the SDK would find for the registry it pushes to.</note>
       </trans-unit>
       <trans-unit id="AskingForLogin">
         <source>Asking {registry} whether it wants a login…</source>
-        <target state="new">Asking {registry} whether it wants a login…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Richiesta a {registry} se vuole un accesso…</target>
         <note>A container publish asking the registry whether a push needs a login.</note>
       </trans-unit>
       <trans-unit id="NotPushed">
         <source>{what} was not pushed: {why}</source>
-        <target state="new">{what} was not pushed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} non è stato sottoposto a push: {why}</target>
         <note>A container publish refused before it started: the registry wants a login none was found for.</note>
       </trans-unit>
       <trans-unit id="NotIntoEngine">
         <source>{what} cannot be published into the engine: {why}</source>
-        <target state="new">{what} cannot be published into the engine: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} non può essere pubblicato nel motore: {why}</target>
         <note>A container publish into this machine's engine, refused as the engine cannot take it, and why.</note>
       </trans-unit>
       <trans-unit id="RunningStep">
         <source>Running {step} of {name}…</source>
-        <target state="new">Running {step} of {name}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esecuzione di {step} di {name}…</target>
         <note>An AppHost's deploy step running.</note>
       </trans-unit>
       <trans-unit id="PublishingThrough">
         <source>Publishing {name} through its publishers…</source>
-        <target state="new">Publishing {name} through its publishers…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {name} tramite i suoi publisher…</target>
         <note>An AppHost published through its own publishers (Docker Compose's, Kubernetes').</note>
       </trans-unit>
       <trans-unit id="LookingForNeeds">
         <source>Looking for what {step} needs…</source>
-        <target state="new">Looking for what {step} needs…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricerca di ciò che serve a {step}…</target>
         <note>An AppHost's deploy step looking for the logins and the engine it needs.</note>
       </trans-unit>
       <trans-unit id="StepNotRun">
         <source>{what} was not run: {why}</source>
-        <target state="new">{what} was not run: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} non è stato eseguito: {why}</target>
         <note>An AppHost's deploy step refused, and why: the step named and what it needs that is missing here.</note>
       </trans-unit>
       <trans-unit id="CannotPublish">
         <source>{name} cannot be published: {why}</source>
-        <target state="new">{name} cannot be published: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non può essere pubblicato: {why}</target>
         <note>An AppHost's publish that could not start, and why.</note>
       </trans-unit>
       <trans-unit id="NoImage">
         <source>{what} made no image: {why}</source>
-        <target state="new">{what} made no image: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} non ha creato alcuna immagine: {why}</target>
         <note>A container publish whose build made no image, and the SDK's warning why.</note>
       </trans-unit>
       <trans-unit id="NoImageSaid">
         <source>{what} made no image: the Build window says why</source>
-        <target state="new">{what} made no image: the Build window says why</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} non ha creato alcuna immagine: la finestra Build indica il motivo</target>
         <note>A container publish whose build made no image, with no warning to say why.</note>
       </trans-unit>
       <trans-unit id="PublishedIntoEngine">
         <source>Published {what} as the {images, plural, one {image} other {images}} {image}, into the engine</source>
-        <target state="new">Published {what} as the {images, plural, one {image} other {images}} {image}, into the engine</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} pubblicato come {images, plural, one {immagine} other {immagini}} {image}, nel motore</target>
         <note>A container publish into this machine's engine, the images it made named.</note>
       </trans-unit>
       <trans-unit id="PublishedPushed">
         <source>Published {what}: pushed the {images, plural, one {image} other {images}} {image}</source>
-        <target state="new">Published {what}: pushed the {images, plural, one {image} other {images}} {image}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} pubblicato: push {images, plural, one {dell’immagine} other {delle immagini}} {image} eseguito</target>
         <note>A container publish pushed to a registry, the images it pushed named.</note>
       </trans-unit>
       <trans-unit id="Published">
         <source>Published {what}</source>
-        <target state="new">Published {what}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} pubblicato</target>
         <note>A publish that succeeded.</note>
       </trans-unit>
       <trans-unit id="PublishedTo">
         <source>Published {what} to {folder}</source>
-        <target state="new">Published {what} to {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} pubblicato in {folder}</target>
         <note>A publish that succeeded, and the folder it published to.</note>
       </trans-unit>
       <trans-unit id="WithWarnings">
         <source>{said} with {warnings, plural, one {# warning} other {# warnings}}</source>
-        <target state="new">{said} with {warnings, plural, one {# warning} other {# warnings}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} con {warnings, plural, one {# avviso} many {# di avvisi} other {# avvisi}}</target>
         <note>A build or publish that succeeded ({said}, as "Published Api to bin/publish"), with how many warnings it gave.</note>
       </trans-unit>
       <trans-unit id="WritingFiles">
         <source>Publishing {name}: writing its files to {folder}…</source>
-        <target state="new">Publishing {name}: writing its files to {folder}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {name}: scrittura dei suoi file in {folder}…</target>
         <note>An AppHost's publish putting the files its publishers wrote into the folder chosen.</note>
       </trans-unit>
       <trans-unit id="FilesUnwritten">
         <source>{name} published, but its files were not written to {folder}: {why}</source>
-        <target state="new">{name} published, but its files were not written to {folder}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} è stato pubblicato, ma i suoi file non sono stati scritti in {folder}: {why}</target>
         <note>An AppHost's publish whose files could not be put into the folder chosen.</note>
       </trans-unit>
       <trans-unit id="RanStep">
         <source>Ran {step} of {name}</source>
-        <target state="new">Ran {step} of {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eseguito {step} di {name}</target>
         <note>An AppHost's deploy step that ran.</note>
       </trans-unit>
       <trans-unit id="NothingWritten">
         <source>{name}'s publishers wrote nothing: its code adds none (AddDockerComposeEnvironment adds Docker Compose's)</source>
-        <target state="new">{name}'s publishers wrote nothing: its code adds none (AddDockerComposeEnvironment adds Docker Compose's)</target>
+        <target state="translated" state-qualifier="leveraged-mt">I publisher di {name} non hanno scritto nulla: il suo codice non ne aggiunge alcuno (AddDockerComposeEnvironment aggiunge quello di Docker Compose)</target>
         <note>An AppHost's publish that wrote no files, as its code adds no publisher.</note>
       </trans-unit>
       <trans-unit id="RanStepWrote">
         <source>Ran {step} of {name}, its files written to {folder}: {files}</source>
-        <target state="new">Ran {step} of {name}, its files written to {folder}: {files}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eseguito {step} di {name}, con i file scritti in {folder}: {files}</target>
         <note>An AppHost's deploy step that ran, and the files it wrote.</note>
       </trans-unit>
       <trans-unit id="PublishedFiles">
         <source>Published {name} to {folder}: {files}</source>
-        <target state="new">Published {name} to {folder}: {files}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} pubblicato in {folder}: {files}</target>
         <note>An AppHost's publish, and the files its publishers wrote.</note>
       </trans-unit>
       <trans-unit id="Restoring">
         <source>Restoring {what}…</source>
-        <target state="new">Restoring {what}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ripristino di {what}…</target>
         <note>A publish restoring the project's packages.</note>
       </trans-unit>
       <trans-unit id="MakingImage">
         <source>Publishing {what}: making its image…</source>
-        <target state="new">Publishing {what}: making its image…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {what}: creazione della sua immagine…</target>
         <note>A container publish making its image.</note>
       </trans-unit>
       <trans-unit id="ImageInEngine">
         <source>Publishing {what}: its image is in the engine</source>
-        <target state="new">Publishing {what}: its image is in the engine</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {what}: la sua immagine è nel motore</target>
         <note>A container publish whose image is in this machine's engine.</note>
       </trans-unit>
       <trans-unit id="ImagePushed">
         <source>Publishing {what}: its image is pushed</source>
-        <target state="new">Publishing {what}: its image is pushed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {what}: push della sua immagine eseguito</target>
         <note>A container publish whose image is pushed to its registry.</note>
       </trans-unit>
       <trans-unit id="PublishersWriting">
         <source>Publishing {name}: its publishers are writing…</source>
-        <target state="new">Publishing {name}: its publishers are writing…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {name}: i suoi publisher stanno scrivendo…</target>
         <note>An AppHost's publish whose publishers are writing its files.</note>
       </trans-unit>
       <trans-unit id="CopyingForImage">
         <source>Publishing {what}: copying it to its folder for its image…</source>
-        <target state="new">Publishing {what}: copying it to its folder for its image…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {what}: copia nella sua cartella per la sua immagine…</target>
         <note>A container publish copying the app to its folder for its image.</note>
       </trans-unit>
       <trans-unit id="Copying">
         <source>Publishing {what}: copying it to its folder…</source>
-        <target state="new">Publishing {what}: copying it to its folder…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblicazione di {what}: copia nella sua cartella…</target>
         <note>A publish copying the app to its folder.</note>
       </trans-unit>
       <trans-unit id="NoPresets">
         <source>{folder} has no {file}: make an export preset in Godot's editor (Project, Export)</source>
-        <target state="new">{folder} has no {file}: make an export preset in Godot's editor (Project, Export)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} non ha {file}: creare un preset di esportazione nell’editor di Godot (Project, Export)</target>
         <note>A Godot export refused: the game's folder has no export_presets.cfg.</note>
       </trans-unit>
       <trans-unit id="NoPreset">
         <source>{file} has no preset {preset}: it has {presets}</source>
-        <target state="new">{file} has no preset {preset}: it has {presets}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} non ha il preset {preset}: ha {presets}</target>
         <note>A Godot export refused: export_presets.cfg has no preset of the name asked, and the presets it has.</note>
       </trans-unit>
       <trans-unit id="PresetNamesNoFile">
         <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project, Export)</source>
-        <target state="new">The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project, Export)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il preset {preset} non indica alcun file in cui esportare (il suo export_path): indicarne uno, o impostarlo nell’editor di Godot (Project, Export)</target>
         <note>A Godot export refused: its preset names no file to export to.</note>
       </trans-unit>
       <trans-unit id="CannotExport">
         <source>{preset} cannot be exported: {why}</source>
-        <target state="new">{preset} cannot be exported: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} non può essere esportato: {why}</target>
         <note>A Godot export refused, and why.</note>
       </trans-unit>
       <trans-unit id="ReadingExport">
         <source>Reading how {preset} exports…</source>
-        <target state="new">Reading how {preset} exports…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lettura di come viene esportato {preset}…</target>
         <note>A Godot export reading its preset and the Godot that exports it.</note>
       </trans-unit>
       <trans-unit id="TemplatesMissing">
         <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates: install them from a {archive} in Publish</source>
-        <target state="new">{preset} cannot be exported: Godot {version} has no {missing} among its export templates: install them from a {archive} in Publish</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} non può essere esportato: Godot {version} non ha {missing} tra i suoi modelli di esportazione: installarli da un {archive} in Pubblica</target>
         <note>A Godot export refused: the Godot that exports lacks the export templates it needs, and how to install them.</note>
       </trans-unit>
       <trans-unit id="TemplatesMissingIn">
         <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates ({folder}): install them from a {archive} in Publish</source>
-        <target state="new">{preset} cannot be exported: Godot {version} has no {missing} among its export templates ({folder}): install them from a {archive} in Publish</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} non può essere esportato: Godot {version} non ha {missing} tra i suoi modelli di esportazione ({folder}): installarli da un {archive} in Pubblica</target>
         <note>A Godot export refused: the Godot that exports lacks export templates in its templates' folder, and how to install them.</note>
       </trans-unit>
       <trans-unit id="ExportStopped">
         <source>Export stopped</source>
-        <target state="new">Export stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esportazione arrestata</target>
         <note>A Godot export stopped before Godot started.</note>
       </trans-unit>
       <trans-unit id="FolderUnmade">
         <source>{folder} could not be made: {why}</source>
-        <target state="new">{folder} could not be made: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile creare {folder}: {why}</target>
         <note>A Godot export whose output folder could not be made.</note>
       </trans-unit>
       <trans-unit id="Exporting">
         <source>{kind, select, debug {Exporting {preset}, a debug export…} other {Exporting {preset}, a release export…}}</source>
-        <target state="new">{kind, select, debug {Exporting {preset}, a debug export…} other {Exporting {preset}, a release export…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, debug {Esportazione di {preset}, un’esportazione di debug…} other {Esportazione di {preset}, un’esportazione di release…}}</target>
         <note>A Godot export under way, a debug or a release export.</note>
       </trans-unit>
       <trans-unit id="ExportingWith">
         <source>Exporting {preset} with Godot {version}</source>
-        <target state="new">Exporting {preset} with Godot {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esportazione di {preset} con Godot {version}</target>
         <note>A Godot export begun, and the Godot that exports.</note>
       </trans-unit>
       <trans-unit id="ExportStage">
         <source>Exporting {preset}: {stage} ({done, number}%)</source>
-        <target state="new">Exporting {preset}: {stage} ({done, number}%)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esportazione di {preset}: {stage} ({done, number}%)</target>
         <note>A Godot export under way: what Godot says it is doing, and how much of it is done.</note>
       </trans-unit>
       <trans-unit id="ExportOfStopped">
         <source>Export of {preset} stopped</source>
-        <target state="new">Export of {preset} stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esportazione di {preset} arrestata</target>
         <note>A Godot export stopped.</note>
       </trans-unit>
       <trans-unit id="Exported">
         <source>Exported {preset} to {path}</source>
-        <target state="new">Exported {preset} to {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} esportato in {path}</target>
         <note>A Godot export that wrote the game.</note>
       </trans-unit>
       <trans-unit id="GodotWroteNothing">
         <source>Godot ended without writing {path}</source>
-        <target state="new">Godot ended without writing {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot è terminato senza scrivere {path}</target>
         <note>How a Godot export failed: Godot ended well but wrote no game.</note>
       </trans-unit>
       <trans-unit id="GodotLeftOutCSharp">
         <source>Godot ended well, but wrote the game without its C#</source>
-        <target state="new">Godot ended well, but wrote the game without its C#</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot è terminato correttamente, ma ha scritto il gioco senza il suo C#</target>
         <note>How a Godot export failed: Godot ended well, but its build of the game's C# failed, so the game it wrote lacks it.</note>
       </trans-unit>
       <trans-unit id="ExportFailed">
         <source>Export of {preset} failed ({ended})</source>
-        <target state="new">Export of {preset} failed ({ended})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esportazione di {preset} non riuscita ({ended})</target>
         <note>A Godot export that failed, and how Godot ended ({ended}, as "exit code 1").</note>
       </trans-unit>
       <trans-unit id="ExportFailedSaying">
         <source>Export of {preset} failed ({ended}): {error}</source>
-        <target state="new">Export of {preset} failed ({ended}): {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esportazione di {preset} non riuscita ({ended}): {error}</target>
         <note>A Godot export that failed, how Godot ended, and the first error Godot said.</note>
       </trans-unit>
       <trans-unit id="ImagesFor">
         <source>{images} for {platforms}</source>
-        <target state="new">{images} for {platforms}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{images} per {platforms}</target>
         <note>The images a container publish makes, for the platforms named.</note>
       </trans-unit>
       <trans-unit id="PushesWithLogin">
         <source>Pushes {registry}/{images} with the login {user} and {password} give</source>
-        <target state="new">Pushes {registry}/{images} with the login {user} and {password} give</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegue il push di {registry}/{images} con l’accesso fornito da {user} e {password}</target>
         <note>Publish's line for a container pushed to a registry with the login the variables named give.</note>
       </trans-unit>
       <trans-unit id="PushesWithDockerLogin">
         <source>Pushes {registry}/{images} with docker's login for {registry}, if it asks for one (docker login)</source>
-        <target state="new">Pushes {registry}/{images} with docker's login for {registry}, if it asks for one (docker login)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegue il push di {registry}/{images} con l’accesso di docker per {registry}, se ne chiede uno (docker login)</target>
         <note>Publish's line for a container pushed to a registry with docker's own login.</note>
       </trans-unit>
       <trans-unit id="MakesInEngine">
         <source>Makes {images} in the engine on this machine</source>
-        <target state="new">Makes {images} in the engine on this machine</target>
+        <target state="translated" state-qualifier="leveraged-mt">Crea {images} nel motore di questo computer</target>
         <note>Publish's line for a container image made in this machine's engine.</note>
       </trans-unit>
       <trans-unit id="PublishCommand">
         <source>Publish {name}</source>
-        <target state="new">Publish {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblica {name}</target>
         <note>The name Undo and Local History give the files an AppHost's publish wrote into the open folder; {name} is the AppHost's.</note>
       </trans-unit>
       <trans-unit id="WindowWritesNoFiles">
         <source>this window writes no files</source>
-        <target state="new">this window writes no files</target>
+        <target state="translated" state-qualifier="leveraged-mt">questa finestra non scrive file</target>
         <note>Why an AppHost's publish's files were not written: the build runs in no window that writes files (after FilesUnwritten's colon).</note>
       </trans-unit>
       <trans-unit id="WroteFile">
         <source>Wrote {path}</source>
-        <target state="new">Wrote {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scritto {path}</target>
         <note>A line of the Build window's console for each file an AppHost's publish wrote: its path, a link to the file.</note>
       </trans-unit>
     </body>
