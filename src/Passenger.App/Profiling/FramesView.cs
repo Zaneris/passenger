@@ -192,7 +192,7 @@ public sealed class FramesView : DockPanel
     private Control RowOf(ColumnTitles titles)
     {
         (StackPanel named, RowExpander chevron, TextBlock name) = FramesTable.Named<LayoutRow>(Toggle);
-        TextBlock[] numbers = [FramesTable.Number(), FramesTable.Number(), FramesTable.Number(), FramesTable.Number(), FramesTable.Number()];
+        TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number()];
         Grid row = titles.Row([named, .. numbers]);
         return row.Showing<LayoutRow>(shown =>
         {

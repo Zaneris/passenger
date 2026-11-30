@@ -9,14 +9,6 @@ namespace Passenger.Roslyn.Extension;
 /// <summary>Measures the projects loaded in Roslyn, with physical source files counted once at solution scope.</summary>
 public sealed class CodeMetrics : IExtensionWorkspaceMessageHandler<CodeMetricsRequest, CodeMetricsReport>
 {
-    private static readonly SymbolDisplayFormat MemberName = SymbolDisplayFormat.MinimallyQualifiedFormat
-        .WithMemberOptions(SymbolDisplayMemberOptions.IncludeParameters)
-        .WithParameterOptions(SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeParamsRefOut);
-
-    private static readonly SymbolDisplayFormat TypeName = new(typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
-        miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes | SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
-
     public Task<CodeMetricsReport> ExecuteAsync(CodeMetricsRequest message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
         ReadAsync(context.Solution, message, cancellationToken);
 
@@ -63,8 +55,8 @@ public sealed class CodeMetrics : IExtensionWorkspaceMessageHandler<CodeMetricsR
         string name = symbol switch
         {
             INamespaceSymbol space => space.IsGlobalNamespace ? string.Empty : space.ToDisplayString(),
-            INamedTypeSymbol type => type.ToDisplayString(TypeName),
-            _ => symbol.ToDisplayString(MemberName),
+            INamedTypeSymbol type => type.ToDisplayString(ListedNames.Type),
+            _ => symbol.ToDisplayString(ListedNames.Member),
         };
         CodeMetricsSource? source = null;
         foreach (Location location in symbol.Locations)
@@ -121,8 +113,7 @@ public sealed class CodeMetrics : IExtensionWorkspaceMessageHandler<CodeMetricsR
     }
 
     private static bool IsBuildOutput(string path, string folder, string? intermediate, string? output) =>
-        InOutput(intermediate, path, folder) || InOutput(output, path, folder)
-        || PathNames.Within(path, Path.Combine(folder, "obj")) || PathNames.Within(path, Path.Combine(folder, "bin"));
+        InOutput(intermediate, path, folder) || InOutput(output, path, folder);
 
     private static bool InOutput(string? output, string path, string folder) =>
         output is { Length: > 0 } && !PathNames.Within(folder, output) && PathNames.Within(path, output);

@@ -49,9 +49,8 @@ internal sealed class CodeMetricsView : Panel
             Margin = new Thickness(Gaps.Normal, 0),
             Children = { scopeName, summary },
         });
-        titles = ColumnTitles.OfNumbers(
-            [(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))], cell: Gaps.Normal)
-            .Sorting(Sort, column => column == 0 ? null : Metrics[column - 1].Tip);
+        titles = ColumnTitles.OfNumbers([(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))])
+            .Tips(column => column == 0 ? null : Metrics[column - 1].Tip).Sorting(Sort);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
@@ -59,7 +58,11 @@ internal sealed class CodeMetricsView : Panel
         });
         ReusedRows.Use(list, MakeRow);
         TreeKeys.Attach<Row>(list, Toggle, Open);
-        ListMenus.Attach(list, () => list.SelectedItem is Row { Source: not null } row ? [ListMenus.Source(() => Open(row))] : []);
+        ListMenus.Attach(list, () => list.SelectedItem is not Row chosen ? [] :
+        [
+            ListMenus.Source(() => Open(chosen), chosen.Source is null ? Refusals.MetricsRowUnplaced : null),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name.Shown))),
+        ]);
         ScrollViewer table = new()
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -144,6 +147,27 @@ internal sealed class CodeMetricsView : Panel
         return sorted.ThenBy(row => row.Name.Shown, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Every row opened, at every depth.</summary>
+    internal void ExpandAll() => OpenAll(true);
+
+    /// <summary>Every row closed, at every depth.</summary>
+    internal void CollapseAll() => OpenAll(false);
+
+    /// <summary>Opens or closes every row, the rows under each made only where they open.</summary>
+    private void OpenAll(bool open)
+    {
+        Stack<Row> left = new(projects);
+        while (left.TryPop(out Row? row))
+        {
+            row.IsExpanded = open && row.Expands;
+            foreach (Row below in open ? row.Children : row.Made)
+            {
+                left.Push(below);
+            }
+        }
+        Relist();
+    }
+
     private void Toggle(Row row)
     {
         row.IsExpanded = !row.IsExpanded;
@@ -161,16 +185,15 @@ internal sealed class CodeMetricsView : Panel
     {
         RowExpander chevron = RowExpander.Of<Row>(Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
-        TextBlock name = Cell(TextAlignment.Left);
-        name.Margin = default;
+        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         DockPanel label = new() { Children = { chevron, name } };
-        TextBlock[] numbers = [.. Metrics.Select(_ => Cell(TextAlignment.Right))];
+        TextBlock[] numbers = [.. Metrics.Select(_ => ColumnTitles.Number())];
         Grid grid = titles.Row([label, .. numbers]);
         return grid.Showing<Row>(row =>
         {
             chevron.Expands = row.Expands;
             chevron.IsOpen = row.IsExpanded;
-            label.Margin = new Thickness(Gaps.Normal + row.Depth * Gaps.Indent, 0, 0, 0);
+            label.Margin = new Thickness(row.Depth * Gaps.Indent, 0, 0, 0);
             Put(name, row.Name, ReferenceEquals(row, totals));
             ToolTip.SetTip(name, row.ProjectPath);
             for (int i = 0; i < numbers.Length; i++)
@@ -187,14 +210,6 @@ internal sealed class CodeMetricsView : Panel
         cell.Classes.Set(StyleClasses.Strong, strong);
     }
 
-    private static TextBlock Cell(TextAlignment align) => new()
-    {
-        VerticalAlignment = VerticalAlignment.Center,
-        TextAlignment = align,
-        TextTrimming = TextTrimming.CharacterEllipsis,
-        Margin = new Thickness(Gaps.Normal, 0),
-    };
-
     private sealed class Row(Words name, CodeMetricsValues values, int depth, IReadOnlyList<CodeMetricsNode> children,
         string? projectPath = null, CodeMetricsSource? source = null) : Observable, ITreeRow
     {
@@ -209,6 +224,9 @@ internal sealed class CodeMetricsView : Panel
         public bool Expands => children.Count > 0;
         public IReadOnlyList<Row> Children => rows ??= [.. children.Select(child => new Row(
             child.Name.Length == 0 ? CodeMetricsWords.GlobalNamespace : Words.Verbatim(child.Name), child.Values, Depth + 1, child.Children, source: child.Source))];
+
+        /// <summary>The rows under it made so far: none until it is first opened.</summary>
+        public IReadOnlyList<Row> Made => rows ?? [];
         public bool IsExpanded { get => expanded; set => Set(ref expanded, value); }
     }
 }

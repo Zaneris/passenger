@@ -11,6 +11,9 @@ public partial class MainWindow
 {
     private CancellationTokenSource? codeMetricsRequest;
 
+    /// <summary>The Code Metrics tool window, built as it is first shown or asked for.</summary>
+    private CodeMetricsView CodeMetricsWindow => (CodeMetricsView)Dock[ToolWindowIds.CodeMetrics].Content;
+
     private void AddCodeMetrics()
     {
         Dock.Add(new ToolWindow(ToolWindowIds.CodeMetrics, ToolWindowTitles.CodeMetrics, IconKeys.DocumentText,
@@ -18,6 +21,8 @@ public partial class MainWindow
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowCodeMetrics,
+            ExpandAll = () => CodeMetricsWindow.ExpandAll(),
+            CollapseAll = () => CodeMetricsWindow.CollapseAll(),
         });
         actions!.Add(new IdeAction(AppActions.CalculateCodeMetrics, ActionTitles.CalculateCodeMetrics, ActionGroups.Code,
             context => IdeErrors.Observe(CalculateCodeMetricsAsync(context.ExplorerRow)))
@@ -58,7 +63,7 @@ public partial class MainWindow
         using CancellationTokenSource request = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping);
         codeMetricsRequest = request;
         ShowToolWindow(ToolWindowIds.CodeMetrics);
-        CodeMetricsView view = (CodeMetricsView)Dock[ToolWindowIds.CodeMetrics].Content;
+        CodeMetricsView view = CodeMetricsWindow;
         view.Say(WindowWords.WaitingToLoadSolution);
         try
         {

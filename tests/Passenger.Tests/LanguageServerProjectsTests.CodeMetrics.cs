@@ -2,11 +2,13 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
 using Passenger.App.Explorer;
+using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 
@@ -36,7 +38,6 @@ public sealed partial class LanguageServerProjectsTests
         Assert.Equal(dock[ToolWindowIds.NuGet].Anchor, metrics.Anchor);
         Control view = metrics.Content;
         ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
-        CheckMetricsTips(window, titles);
 
         int[] app = MetricValues(view, "App", 0);
         int[] lib = MetricValues(view, "Lib", 0);
@@ -109,25 +110,76 @@ public sealed partial class LanguageServerProjectsTests
         }
     }
 
+    /// <summary>The table Code Metrics shows (the solution's, App alone with Lib unloaded) is ColumnTitles' as every table's
+    /// is: what each column holds in its title's tip, the tooltip's own words above the titles, as titles that sort no table
+    /// have them too; Expand All and Collapse All in its header; and each row's menu, Go to Source greyed saying why on a
+    /// row of no one place and Copy Name.</summary>
+    private static void Code_metrics_table_takes_every_tables_tips_menus_and_tree_actions(MainWindow window)
+    {
+        Control view = window.DockHost[ToolWindowIds.CodeMetrics].Content;
+        ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
+        CheckMetricsTips(window, titles);
+        ColumnTitles unsorted = ColumnTitles.OfNumbers((Words.Verbatim("Type"), 0), (Words.Verbatim("Objects"), 80))
+            .Tips(column => column == 1 ? Words.Verbatim("How many objects of the type the heap holds") : null);
+        Assert.True(ToolTip.GetTip(unsorted.Titles[0]) is null && ToolTip.GetTip(unsorted.Titles[1]) as string == "How many objects of the type the heap holds"
+            && ToolTip.GetPlacement(unsorted.Titles[1]) == PlacementMode.Top,
+            $"Titles that sort no table say '{ToolTip.GetTip(unsorted.Titles[0])}' and '{ToolTip.GetTip(unsorted.Titles[1])}' placed {ToolTip.GetPlacement(unsorted.Titles[1])}, "
+            + "where the column given words says them above its title");
+
+        TreeList list = Assert.Single(view.GetVisualDescendants().OfType<TreeList>());
+        Ui.Click(ToolPaneButton(view, AppActions.ExpandAll));
+        ITreeRow[] all = [.. list.Items.OfType<ITreeRow>()];
+        Assert.True(all.Length > 2 && all.All(row => row.IsExpanded == row.Expands), $"Expand All left {all.Count(row => row.Expands && !row.IsExpanded)} of {all.Length} rows closed");
+        object member = all.First(row => RowName(ListedRow(Ui.Row(list, row))) == "Format(bool)");
+        Ui.Click(Ui.Row(list, member));
+        Ui.ChooseFromMenu(list, "Copy Name");
+        Assert.Equal("Format(bool)", Ui.Clipboard(window));
+        Ui.Click(ToolPaneButton(view, AppActions.CollapseAll));
+        Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName));
+        Assert.DoesNotContain(list.Items.OfType<ITreeRow>(), row => row.IsExpanded);
+
+        Ui.Click(MetricRow(view, "Solution summary", 0).GetVisualAncestors().OfType<ListBoxItem>().First());
+        list.RaiseEvent(new ContextRequestedEventArgs());
+        Ui.Settle();
+        ContextMenu menu = list.ContextMenu ?? throw new Xunit.Sdk.XunitException("The summary's row has no menu");
+        MenuItem[] items = [.. menu.Items.OfType<MenuItem>()];
+        Ui.GreyedSayWhy(items, "The summary's menu");
+        MenuItem source = Assert.Single(items, item => item.Header as string == "Go to Source");
+        Assert.True(!source.IsEnabled && ToolTip.GetTip(source) as string == Refusals.MetricsRowUnplaced.English,
+            $"Go to Source on the solution's summary is {(source.IsEnabled ? "enabled" : "greyed")} saying '{ToolTip.GetTip(source)}', where it is greyed saying the row is no one place");
+        menu.Close();
+    }
+
+    private static Button ToolPaneButton(Control view, string action) =>
+        view.GetVisualAncestors().OfType<DockPanel>().First(panel => panel.Classes.Contains(StyleClasses.ToolPane))
+            .GetVisualDescendants().OfType<Button>().First(button => button.Name == action);
+
     private static void CheckMetricsTips(MainWindow window, ColumnTitles titles)
     {
         Assert.Equal(11, titles.Titles.Count);
         Assert.All(titles.Titles.Skip(1), title =>
         {
             Button heading = Assert.IsType<Button>(title.Parent);
-            Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<TextBlock>(ToolTip.GetTip(heading)).Text), title.Text);
-            Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(heading));
+            Assert.True(ToolTip.GetTip(title) is null && ToolTip.GetTip(heading) is string { Length: > 0 } && ToolTip.GetPlacement(heading) == PlacementMode.Top,
+                $"{title.Text} has a tip '{ToolTip.GetTip(title)}' and its button '{ToolTip.GetTip(heading)}' placed {ToolTip.GetPlacement(heading)}, where the button alone says above it what its column holds");
         });
         Button maintainability = Assert.IsType<Button>(titles.Titles[1].Parent);
-        TextBlock words = Assert.IsType<TextBlock>(ToolTip.GetTip(maintainability));
         Ui.Hover(maintainability);
-        Ui.WaitFor(() => words.IsEffectivelyVisible && words.Bounds.Height > 0, "the Maintainability Index explanation");
+        ToolTip? open = null;
+        Ui.WaitFor(() => (open = window.GetVisualDescendants().OfType<ToolTip>().FirstOrDefault(shown => shown.IsEffectivelyVisible && shown.Bounds.Height > 0)) is not null,
+            "the Maintainability Index explanation");
+        ToolTip tip = open!;
+        TextBlock words = Assert.Single(tip.GetVisualDescendants().OfType<TextBlock>());
         Assert.Contains("0–100", words.Text, StringComparison.Ordinal);
-        Assert.Equal(TextAlignment.Left, words.TextAlignment);
-        Point bottom = words.TranslatePoint(new Point(0, words.Bounds.Height), window)!.Value;
+        Assert.True(words.TextLayout.TextLines.Count > 1 && words.TextAlignment is (TextAlignment.Start or TextAlignment.Left) && tip.Bounds.Width <= tip.MaxWidth,
+            $"The tip's words run {words.TextLayout.TextLines.Count} lines aligned {words.TextAlignment} in a tooltip {tip.Bounds.Width:0} wide, where they wrap left to right inside the tooltip's own width ({tip.MaxWidth:0})");
+        Point bottom = tip.TranslatePoint(new Point(0, tip.Bounds.Height), window)!.Value;
         Assert.True(bottom.Y <= maintainability.TranslatePoint(default, window)!.Value.Y, "The tooltip covers the heading or values");
         ToolTip.SetIsOpen(maintainability, false);
     }
+
+    private static Grid ListedRow(Control container) =>
+        container.GetVisualDescendants().OfType<Grid>().First(grid => grid.DataContext is ITreeRow && grid.Children is [DockPanel, ..] && grid.Children.Count == 11);
 
     private static IEnumerable<Grid> MetricRows(Control view) => view.GetVisualDescendants().OfType<Grid>()
         .Where(grid => grid.IsEffectivelyVisible && grid.DataContext is ITreeRow && grid.Children is [DockPanel, ..] && grid.Children.Count == 11);

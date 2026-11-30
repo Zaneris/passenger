@@ -21,7 +21,8 @@ public sealed class DependencyMapTests
         + "[System.AttributeUsage(System.AttributeTargets.All)]\npublic sealed class MarkAttribute : System.Attribute\n{\n}\n";
 
     private const string AppCode = "using Shop.Core;\n\nnamespace Shop.App;\n\n[Mark]\npublic class Square : Base, IShape\n{\n    private Base kept = new();\n\n"
-        + "    public int Sides() => Helper.Four(kept);\n\n    public Base Make(IShape shape) => kept;\n}\n\n"
+        + "    public int Sides() => Helper.Four(kept);\n\n    public Base Make(IShape shape) => kept;\n\n    public event System.Action Spoke;\n\n"
+        + "    public void Turn(ref int sides) => sides++;\n}\n\n"
         + "static class Helper\n{\n    public static int Four(Base value) => 4;\n}\n";
 
     [Fact]
@@ -66,7 +67,7 @@ public sealed class DependencyMapTests
         Document square = workspace.CurrentSolution.Projects.Single(p => p.Name == "App").Documents.Single();
         LayerRules apart = new("/shop", [new Layer("App", ["App"], [], [], []), new Layer("Core", ["Core"], [], [], [])]);
         IReadOnlyList<LayerBreak> broken = await DependencyMap.BrokenAsync(square, apart, Cancel);
-        Assert.Equal(["4:1 MarkAttribute", "5:22 Base", "5:28 IShape", "7:12 Base", "7:24 Base.Base()", "11:11 Base", "11:21 IShape", "16:27 Base"],
+        Assert.Equal(["4:1 MarkAttribute", "5:22 Base", "5:28 IShape", "7:12 Base", "7:24 Base.Base()", "11:11 Base", "11:21 IShape", "20:27 Base"],
             broken.Select(b => $"{b.Start.Line}:{b.Start.Character} {b.Used}"));
         Assert.All(broken, b => Assert.Equal(("App", "Core"), (b.From, b.To)));
 
@@ -99,7 +100,8 @@ public sealed class DependencyMapTests
             "Square -> IShape: implements 1, parameterType 1", "Square -> MarkAttribute: attribute 1"], ByType(types));
 
         DependenciesFound members = await DependencyMap.LevelAsync(solution, DependencyIds.Type(App, "T:Shop.App.Square"), new HashSet<ProjectId>(), null, Cancel);
-        Assert.Equal(["Make(IShape)", "Sides()", "kept"], members.Nodes.Select(n => n.Name).Order(StringComparer.Ordinal));
+        // Named as every list of the code names a member: its kind's keyword left out, how each parameter is passed kept.
+        Assert.Equal(["Make(IShape)", "Sides()", "Spoke", "Turn(ref int)", "kept"], members.Nodes.Select(n => n.Name).Order(StringComparer.Ordinal));
         Assert.Contains($"{DependencyIds.Member(App, "M:Shop.App.Square.Sides")} -> {DependencyIds.Member(App, "M:Shop.App.Helper.Four(Shop.Core.Base)")}: calls 1",
             members.Edges.Select(Said));
         Assert.Contains($"{DependencyIds.Type(App, "T:Shop.App.Square")} -> {DependencyIds.Type(Core, "T:Shop.Core.Base")}: inherits 1", members.Edges.Select(Said));

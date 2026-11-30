@@ -1319,6 +1319,10 @@
     <value>This node of the map is written in no file of the solution's</value>
     <comment>Go to Source on a node of the dependency map the compiler declares with no file of the solution's.</comment>
   </data>
+  <data name="MetricsRowUnplaced" xml:space="preserve">
+    <value>This row is written in no one file of the solution's: it sums up many, or the build wrote it</value>
+    <comment>Go to Source on a Code Metrics row with no place of its own: the solution's summary, a project, or code only the build or a generator wrote.</comment>
+  </data>
   <data name="ModuleUnplaced" xml:space="preserve">
     <value>The module has no file: the program made it, or the debugger read it from its memory</value>
     <comment>Copy Path on a module made as the program runs, or read from its memory alone.</comment>

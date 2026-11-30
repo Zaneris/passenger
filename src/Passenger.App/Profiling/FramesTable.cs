@@ -64,10 +64,6 @@ internal static class FramesTable
         return (named, chevron, name);
     }
 
-    /// <summary>A number's cell, right-aligned in the code font.</summary>
-    public static TextBlock Number() =>
-        new TextBlock { Classes = { StyleClasses.Code }, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-
     /// <summary>A number in its cell, muted where it is nothing.</summary>
     public static void Put(TextBlock cell, string text)
     {

@@ -10,7 +10,8 @@ namespace Passenger.App;
 
 /// <summary>A table's column titles over its rule, one look in every table: muted words a row high
 /// (<see cref="ListRow.Height"/>) over the separator's rule, docked at the table's top, each over its column where the
-/// column's words start, a number's at its column's right. Its rows take the same columns through <see cref="Row"/>, or
+/// column's words start, a number's at its column's right, what a column holds in its title's tip (<see cref="Tips"/>).
+/// Its rows take the same columns through <see cref="Row"/>, a number in a <see cref="Number"/> cell, or
 /// <see cref="Ruled"/> where they are edited in place. UiRulesTests fails titles and ruled rows built by hand.</summary>
 public sealed class ColumnTitles : Border
 {
@@ -55,20 +56,20 @@ public sealed class ColumnTitles : Border
         new(columns, titles, inset, cell, numbers);
 
     /// <summary>A tree list's titles: its first column a name, taking the width the others leave, the rest numbers of the
-    /// widths given.</summary>
+    /// widths given, each in its <see cref="Number"/> cells.</summary>
     public static ColumnTitles OfNumbers(params (Words Title, double Width)[] columns) =>
-        OfNumbers(columns, cell: 0);
-
-    /// <summary>A numeric table's titles with the same inset and padding as its rows.</summary>
-    internal static ColumnTitles OfNumbers(IReadOnlyList<(Words Title, double Width)> columns, double cell) =>
         Of(string.Join(",", columns.Select((c, i) => i == 0 ? "*" : c.Width.ToString(System.Globalization.CultureInfo.InvariantCulture))),
-            [.. columns.Select(c => c.Title)], OverList, cell, numbers: true);
+            [.. columns.Select(c => c.Title)], OverList, cell: 0, numbers: true);
+
+    /// <summary>A number's cell, as every table shows one: in the code's face, at its column's right.</summary>
+    public static TextBlock Number() =>
+        new() { Classes = { StyleClasses.Code }, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
 
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;
 
-    /// <summary>Each title a button that sorts the table by its column, with an explanation above it when given.</summary>
-    public ColumnTitles Sorting(Action<int> sort, Func<int, Words?>? tipForColumn = null)
+    /// <summary>Each title a button that sorts the table by its column, its tip (<see cref="Tips"/>) going with it.</summary>
+    public ColumnTitles Sorting(Action<int> sort)
     {
         for (int i = 0; i < titles.Length; i++)
         {
@@ -82,20 +83,36 @@ public sealed class ColumnTitles : Border
             button.Click += (_, _) => sort(column);
             Grid.SetColumn(button, column);
             grid.Children.Add(button);
-            if (tipForColumn?.Invoke(column) is { } tip)
+            if (ShownWords.Of(title, ToolTip.TipProperty) is { } tip)
             {
-                ToolTip.SetTip(button, new TextBlock
-                {
-                    [ShownWords.TextProperty] = tip,
-                    TextAlignment = TextAlignment.Left,
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 340,
-                });
-                ToolTip.SetPlacement(button, PlacementMode.Top);
-                ToolTip.SetVerticalOffset(button, -Gaps.Tight);
+                ShownWords.Set(title, ToolTip.TipProperty, null);
+                title.ClearValue(ToolTip.PlacementProperty);
+                title.ClearValue(ToolTip.VerticalOffsetProperty);
+                Tip(button, tip);
             }
         }
         return this;
+    }
+
+    /// <summary>What each column holds, said where <paramref name="tipForColumn"/> gives words for it: a tip on its title,
+    /// whether the titles sort the table or not, opening above them so it covers none of the rows.</summary>
+    public ColumnTitles Tips(Func<int, Words?> tipForColumn)
+    {
+        for (int i = 0; i < titles.Length; i++)
+        {
+            if (tipForColumn(i) is { } tip)
+            {
+                Tip(titles[i].Parent as Button ?? (Control)titles[i], tip);
+            }
+        }
+        return this;
+    }
+
+    private static void Tip(Control title, Words tip)
+    {
+        ShownWords.Set(title, ToolTip.TipProperty, tip);
+        ToolTip.SetPlacement(title, PlacementMode.Top);
+        ToolTip.SetVerticalOffset(title, -Gaps.Tight);
     }
 
     /// <summary>A row of the table: its cells in the titles' columns, a row high.</summary>

@@ -438,6 +438,7 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/DependencyReads.cs" Link="Roslyn/DependencyReads.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CSharpProjects.cs" Link="Roslyn/CSharpProjects.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/SymbolKinds.cs" Link="Roslyn/SymbolKinds.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/ListedNames.cs" Link="Roslyn/ListedNames.cs" />
     <Compile Include="../../src/Passenger.App/DependencyMap/MapGraph.cs" Link="App/MapGraph.cs" />
     <Compile Include="../../src/Passenger.App/DependencyMap/MapLayout.cs" Link="App/MapLayout.cs" />
     <Compile Include="../../src/Passenger.App/Theme/Gaps.cs" Link="App/Gaps.cs" />

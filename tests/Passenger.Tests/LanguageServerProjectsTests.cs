@@ -560,6 +560,8 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
             });
             Flow.Step("Code Metrics can stop, counts linked source once, and opens a member from the sorted report",
                 () => Code_metrics_count_linked_source_and_open_a_member_from_the_sorted_report(window));
+            Flow.Step("Code Metrics' table is every table's: tips over its titles, sorting or not, Expand and Collapse All, and a row's menu",
+                () => Code_metrics_table_takes_every_tables_tips_menus_and_tree_actions(window));
         }
         finally
         {

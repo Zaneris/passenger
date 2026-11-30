@@ -275,7 +275,7 @@ public sealed class CoverageView : DockPanel
         DockPanel.SetDock(chevron, Dock.Left);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         DockPanel named = new() { Children = { chevron, name } };
-        TextBlock[] numbers = [Number(), Number()];
+        TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number()];
         Grid row = titles.Row([named, .. numbers]);
         return row.Showing<CoverageRow>(shown =>
         {
@@ -292,8 +292,6 @@ public sealed class CoverageView : DockPanel
             Put(numbers[0], CoverageCounts.Percent(counts.LineRate), counts.LinesRun == 0);
             Put(numbers[1], CoverageCounts.Percent(counts.BranchRate), counts.Branches == 0);
         });
-
-        static TextBlock Number() => new() { Classes = { StyleClasses.Code }, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
 
         static void Put(TextBlock cell, string text, bool none)
         {

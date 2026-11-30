@@ -14,18 +14,6 @@ internal static class DependencyMap
 {
     private static readonly DocumentReadsKept<DocumentDependencies> Reads = new();
 
-    /// <summary>How a type is named on the map: with the types it is nested in and its type parameters.</summary>
-    private static readonly SymbolDisplayFormat TypeShown = new(
-        typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters);
-
-    /// <summary>How a member is named on the map: with its parameters' types, as an overload is told apart.</summary>
-    private static readonly SymbolDisplayFormat MemberShown = new(
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
-        memberOptions: SymbolDisplayMemberOptions.IncludeParameters,
-        parameterOptions: SymbolDisplayParameterOptions.IncludeType,
-        miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
-
     /// <summary>The name the global namespace is shown by, as C# names it.</summary>
     public const string GlobalNamespace = "<global namespace>";
 
@@ -123,7 +111,7 @@ internal static class DependencyMap
                 {
                     LinePositionSpan at = text.Lines.GetLinePositionSpan(span);
                     broken.Add(new LayerBreak(new Place(at.Start.Line, at.Start.Character), new Place(at.End.Line, at.End.Character), from.Name, to.Name,
-                        used.ToDisplayString(used is INamedTypeSymbol ? TypeShown : SymbolDisplayFormat.CSharpShortErrorMessageFormat)));
+                        used.ToDisplayString(used is INamedTypeSymbol ? ListedNames.Type : SymbolDisplayFormat.CSharpShortErrorMessageFormat)));
                 }
             },
         };
@@ -391,7 +379,7 @@ internal static class DependencyMap
             if (root.Members.OfType<GlobalStatementSyntax>().FirstOrDefault() is { } first && model.GetDeclaredSymbol(root, cancel) is { ContainingType: { } program } entry)
             {
                 Place at = PlaceOf(first.GetLocation());
-                types.Add(new DeclaredType(IdOf(program), program.ToDisplayString(TypeShown), KindOf(program), NamespaceOf(program), path, at));
+                types.Add(new DeclaredType(IdOf(program), program.ToDisplayString(ListedNames.Type), KindOf(program), NamespaceOf(program), path, at));
                 members.Add(new DeclaredMember(IdOf(program), IdOf(entry), "top-level statements", "method", path, at));
                 foreach (GlobalStatementSyntax statement in root.Members.OfType<GlobalStatementSyntax>())
                 {
@@ -416,7 +404,7 @@ internal static class DependencyMap
             switch (node)
             {
                 case BaseTypeDeclarationSyntax or DelegateDeclarationSyntax when model.GetDeclaredSymbol(node, cancel) is INamedTypeSymbol declared:
-                    types.Add(new DeclaredType(IdOf(declared), declared.ToDisplayString(TypeShown), KindOf(declared), NamespaceOf(declared), path, PlaceOf(declared, node)));
+                    types.Add(new DeclaredType(IdOf(declared), declared.ToDisplayString(ListedNames.Type), KindOf(declared), NamespaceOf(declared), path, PlaceOf(declared, node)));
                     // A record's positional parameters declare its properties.
                     if (node is RecordDeclarationSyntax { ParameterList: { } positional })
                     {
@@ -476,7 +464,7 @@ internal static class DependencyMap
             {
                 return;
             }
-            members.Add(new DeclaredMember(IdOf(owner), IdOf(declared), declared.ToDisplayString(MemberShown), SymbolKinds.Of(declared), path, PlaceOf(declared, node)));
+            members.Add(new DeclaredMember(IdOf(owner), IdOf(declared), declared.ToDisplayString(ListedNames.Member), SymbolKinds.Of(declared), path, PlaceOf(declared, node)));
         }
 
         /// <summary>What a node of a type's code uses, where it uses anything of the solution's.</summary>
