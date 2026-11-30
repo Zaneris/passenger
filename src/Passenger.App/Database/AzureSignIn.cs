@@ -60,7 +60,7 @@ public static class AzureSignIn
         {
             0 => throw new AzureSignInNeededException(null),
             1 => accounts[0],
-            _ => throw new IOException(Refusals.AzureAccountUnchosen.English),
+            _ => throw new DatabaseClientException(Refusals.AzureAccountUnchosen),
         };
     }
 
@@ -75,11 +75,11 @@ public static class AzureSignIn
         }
         catch (MsalException refused) when (refused is not MsalClientException { ErrorCode: MsalError.AuthenticationCanceledError })
         {
-            throw new IOException(Refusals.AzureRefused("the sign-in", refused.Message).English, refused);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTheSignIn, refused.Message), refused);
         }
         catch (HttpRequestException unreached)
         {
-            throw new IOException(Refusals.AzureRefused("the sign-in", unreached.Message).English, unreached);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTheSignIn, unreached.Message), unreached);
         }
     }
 
@@ -97,7 +97,7 @@ public static class AzureSignIn
                         browse(page);
                         return Task.CompletedTask;
                     },
-                    HtmlMessageSuccess = "Signed in: Passenger has the sign-in. You can close this page.",
+                    HtmlMessageSuccess = DatabaseWords.AzureSignedInPage.Shown,
                 })
                 .ExecuteAsync(cancel);
             return signed.Account.Username;
@@ -133,11 +133,11 @@ public static class AzureSignIn
         }
         catch (MsalException refused)
         {
-            throw new IOException(Refusals.AzureRefused($"a token for {account}", refused.Message).English, refused);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTokenFor(account), refused.Message), refused);
         }
         catch (HttpRequestException unreached)
         {
-            throw new IOException(Refusals.AzureRefused($"a token for {account}", unreached.Message).English, unreached);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTokenFor(account), unreached.Message), unreached);
         }
     }
 
@@ -232,7 +232,9 @@ public static class AzureSignIn
 }
 
 /// <summary>An Entra ID account with no sign-in that holds, or none signed in: the person signs in.</summary>
-public sealed class AzureSignInNeededException(string? account) : IOException(Refusals.AzureSignInNeeded(account).English)
+public sealed class AzureSignInNeededException(string? account) : IOException(Refusals.AzureSignInNeeded(account).English), IWordedFailure
 {
     public string? Account { get; } = account;
+
+    public Words Why => Refusals.AzureSignInNeeded(Account);
 }

@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Npgsql;
 using Passenger.App.Tables;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.App.Database;
@@ -36,9 +37,11 @@ public sealed record ImportPreview(IReadOnlyList<string> Columns, IReadOnlyList<
 }
 
 /// <summary>A row the database or its column's type refused: its place in the file, counting from 1, and why.</summary>
-public sealed class ImportRefused(long row, string why) : Exception(why)
+public sealed class ImportRefused(long row, Words why) : Exception(why.English), IWordedFailure
 {
     public long Row { get; } = row;
+
+    public Words Why { get; } = why;
 }
 
 /// <summary>A CSV's or JSON file's rows written into a table, read from the file as they come, in one transaction where the
@@ -204,7 +207,7 @@ public static class RowImport
                     {
                         // A row the batch before it holds may be refused first.
                         await FlushAsync();
-                        throw new ImportRefused(row, Refusals.NotAValue(text!, ImportTypes.Kind(Wanted(types[i])), mapped[i].Into!).Shown);
+                        throw new ImportRefused(row, Refusals.NotAValue(text!, ImportTypes.Kind(Wanted(types[i])), mapped[i].Into!));
                     }
                     values[i] = value;
                 }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using MongoDB.Bson;
 using MongoDB.Driver;
 
@@ -16,7 +15,7 @@ internal sealed record ShellCall(string? Collection, string Method, IReadOnlyLis
 internal static partial class DocumentShell
 {
     /// <summary>A statement read as a call: <c>show collections</c> and <c>show dbs</c>; db.name.method(…), db["name"] and
-    /// db.getCollection("name") for a collection; or a call on db. Throws a <see cref="FormatException"/> saying what it lacks.</summary>
+    /// db.getCollection("name") for a collection; or a call on db. Throws a <see cref="StatementRefusedException"/> saying what it lacks.</summary>
     public static ShellCall Parse(string run)
     {
         string text = run.Trim().TrimEnd(';').Trim();
@@ -24,13 +23,13 @@ internal static partial class DocumentShell
         {
             string what = text[5..].Trim();
             return what is "collections" or "tables" or "dbs" or "databases" ? new ShellCall(null, "show", [new BsonString(what)], [])
-                : throw new FormatException($"show {what} is not known here: show collections or show dbs");
+                : throw new StatementRefusedException(DatabaseWords.ShellShowNotKnown(what));
         }
         int at = 0;
         Space(text, ref at);
         if (Word(text, ref at) != "db")
         {
-            throw new FormatException("A statement begins with db: db.orders.find({ qty: { $gt: 1 } })");
+            throw new StatementRefusedException(DatabaseWords.ShellBeginsWithDb);
         }
         string? collection = null;
         string method;
@@ -49,7 +48,7 @@ internal static partial class DocumentShell
                 arguments = Arguments(text, ref at);
                 if (first == "getCollection" && At(text, at) == '.')
                 {
-                    collection = arguments is [BsonString named] ? named.AsString : throw new FormatException("getCollection takes the collection's name");
+                    collection = arguments is [BsonString named] ? named.AsString : throw new StatementRefusedException(DatabaseWords.ShellGetCollectionName);
                     method = Member(text, ref at);
                     arguments = Arguments(text, ref at);
                 }
@@ -72,7 +71,7 @@ internal static partial class DocumentShell
             chain.Add((next, Arguments(text, ref at)));
         }
         Space(text, ref at);
-        return at < text.Length ? throw new FormatException($"Nothing may follow the call: {text[at..]}") : new ShellCall(collection, method, arguments, chain);
+        return at < text.Length ? throw new StatementRefusedException(DatabaseWords.ShellNothingMayFollow(text[at..])) : new ShellCall(collection, method, arguments, chain);
     }
 
     /// <summary>Runs a statement against a database: its documents as one set of rows (at most <paramref name="limit"/>), or
@@ -86,7 +85,7 @@ internal static partial class DocumentShell
         }
         IMongoCollection<BsonDocument> collection = database.GetCollection<BsonDocument>(call.Collection);
         BsonDocument Document(int at) => call.Arguments.Count > at ? call.Arguments[at] is BsonDocument document ? document
-            : throw new FormatException($"{call.Method}'s argument {(at + 1).ToString(CultureInfo.InvariantCulture)} is no document") : [];
+            : throw new StatementRefusedException(DatabaseWords.ShellArgumentNoDocument(call.Method, at + 1)) : [];
         switch (call.Method)
         {
             case "find" or "findOne":
@@ -119,7 +118,7 @@ internal static partial class DocumentShell
                         case "toArray" or "pretty" or "batchSize":
                             break;
                         default:
-                            throw new FormatException($".{method}(…) is not taken after find");
+                            throw new StatementRefusedException(DatabaseWords.ShellNotAfterFind(method));
                     }
                 }
                 if (counted)
@@ -129,8 +128,8 @@ internal static partial class DocumentShell
                 List<BsonDocument> read = await found.Limit(most + 1).ToListAsync(cancel);
                 return ([DocumentClient.Rows([.. read.Take(most)], read.Count > most)], -1);
             case "aggregate":
-                BsonDocument[] stages = call.Arguments is [BsonArray pipeline, ..] ? [.. pipeline.Select(s => s as BsonDocument ?? throw new FormatException("A pipeline's stages are documents"))]
-                    : throw new FormatException("aggregate takes its pipeline: db.orders.aggregate([{ $match: { … } }])");
+                BsonDocument[] stages = call.Arguments is [BsonArray pipeline, ..] ? [.. pipeline.Select(s => s as BsonDocument ?? throw new StatementRefusedException(DatabaseWords.ShellPipelineStages))]
+                    : throw new StatementRefusedException(DatabaseWords.ShellAggregateTakesPipeline);
                 List<BsonDocument> aggregated = await (await collection.AggregateAsync<BsonDocument>(stages, cancellationToken: cancel)).ToListAsync(cancel);
                 return ([DocumentClient.Rows([.. aggregated.Take(limit)], aggregated.Count > limit)], -1);
             case "countDocuments" or "count":
@@ -138,7 +137,7 @@ internal static partial class DocumentShell
             case "estimatedDocumentCount":
                 return ([Single("count", await collection.EstimatedDocumentCountAsync(cancellationToken: cancel))], -1);
             case "distinct":
-                string field = call.Arguments is [BsonString named, ..] ? named.AsString : throw new FormatException("distinct takes the field's name first");
+                string field = call.Arguments is [BsonString named, ..] ? named.AsString : throw new StatementRefusedException(DatabaseWords.ShellDistinctTakesField);
                 List<BsonValue> values = await (await collection.DistinctAsync<BsonValue>(field, Document(1), cancellationToken: cancel)).ToListAsync(cancel);
                 return ([DocumentClient.Rows([.. values.Take(limit).Select(v => new BsonDocument(field, v))], values.Count > limit)], -1);
             case "getIndexes":
@@ -147,8 +146,8 @@ internal static partial class DocumentShell
                 await collection.InsertOneAsync(Document(0), cancellationToken: cancel);
                 return ([], 1);
             case "insertMany":
-                BsonDocument[] many = call.Arguments is [BsonArray documents, ..] ? [.. documents.Select(d => d as BsonDocument ?? throw new FormatException("insertMany takes documents"))]
-                    : throw new FormatException("insertMany takes an array of documents");
+                BsonDocument[] many = call.Arguments is [BsonArray documents, ..] ? [.. documents.Select(d => d as BsonDocument ?? throw new StatementRefusedException(DatabaseWords.ShellInsertManyTakesDocuments))]
+                    : throw new StatementRefusedException(DatabaseWords.ShellInsertManyTakesArray);
                 await collection.InsertManyAsync(many, cancellationToken: cancel);
                 return ([], many.Length);
             case "updateOne" or "updateMany":
@@ -179,14 +178,13 @@ internal static partial class DocumentShell
                 return ([Single("index", index)], 0);
             case "dropIndex":
                 await collection.Indexes.DropOneAsync(call.Arguments is [BsonString name] ? name.AsString
-                    : throw new FormatException("dropIndex takes the index's name, as getIndexes() says it"), cancel);
+                    : throw new StatementRefusedException(DatabaseWords.ShellDropIndexTakesName), cancel);
                 return ([], 0);
             case "drop":
                 await database.DropCollectionAsync(call.Collection, cancel);
                 return ([], 0);
             default:
-                throw new FormatException($"{call.Method} is not run here: find, findOne, aggregate, countDocuments, distinct, insertOne, insertMany, updateOne, "
-                    + "updateMany, replaceOne, deleteOne, deleteMany, createIndex, dropIndex, getIndexes or drop");
+                throw new StatementRefusedException(DatabaseWords.ShellMethodNotRun(call.Method));
         }
     }
 
@@ -214,7 +212,7 @@ internal static partial class DocumentShell
                 await database.Client.DropDatabaseAsync(database.DatabaseNamespace.DatabaseName, cancel);
                 return ([], 0);
             default:
-                throw new FormatException($"db.{call.Method}(…) is not run here: getCollectionNames, runCommand, createCollection or dropDatabase, or a collection's call");
+                throw new StatementRefusedException(DatabaseWords.ShellDbMethodNotRun(call.Method));
         }
     }
 
@@ -261,12 +259,12 @@ internal static partial class DocumentShell
         }
         if (At(text, at) != '.')
         {
-            throw new FormatException($"A call goes on with a dot: {(at < text.Length ? text[at..] : "the statement ends")}");
+            throw new StatementRefusedException(at < text.Length ? DatabaseWords.ShellCallGoesOn(text[at..]) : DatabaseWords.ShellCallGoesOnEnded);
         }
         at++;
         Space(text, ref at);
         string name = Word(text, ref at);
-        return name.Length > 0 ? name : throw new FormatException("A name follows the dot");
+        return name.Length > 0 ? name : throw new StatementRefusedException(DatabaseWords.ShellNameFollowsDot);
     }
 
     /// <summary>A name in brackets and quotes: db["order items"].</summary>
@@ -276,7 +274,7 @@ internal static partial class DocumentShell
         int close = text.IndexOf(']', open);
         if (close < 0 || BsonValueOf(text[(open + 1)..close]) is not BsonString name)
         {
-            throw new FormatException("A bracketed name is a string: db[\"order items\"]");
+            throw new StatementRefusedException(DatabaseWords.ShellBracketedName);
         }
         at = close + 1;
         return name.AsString;
@@ -288,7 +286,7 @@ internal static partial class DocumentShell
         Space(text, ref at);
         if (At(text, at) != '(')
         {
-            throw new FormatException("A call takes its arguments in parentheses: find({ … })");
+            throw new StatementRefusedException(DatabaseWords.ShellArgumentsInParentheses);
         }
         List<BsonValue> arguments = [];
         int depth = 0;
@@ -327,7 +325,7 @@ internal static partial class DocumentShell
             }
             i++;
         }
-        throw new FormatException("A call's parentheses are not closed");
+        throw new StatementRefusedException(DatabaseWords.ShellParenthesesNotClosed);
 
         void Add(string argument)
         {
@@ -379,7 +377,7 @@ internal static partial class DocumentShell
         }
         catch (Exception unread) when (unread is FormatException or BsonException or EndOfStreamException or ArgumentException)
         {
-            throw new FormatException($"Not a value MongoDB's shell writes: {written.Trim()} ({unread.Message})", unread);
+            throw new StatementRefusedException(DatabaseWords.ShellNotAValue(written.Trim(), unread.Message), unread);
         }
     }
 }

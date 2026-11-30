@@ -30,7 +30,7 @@ internal sealed class SqlConsoleChecks(Func<OpenDocument, (DatabaseKind Kind, Ta
             return;
         }
         List<SqlProblem> problems = await BackgroundWork.Run(() => SqlChecks.Of(text, known.Kind, catalog));
-        Show(document, version, [.. problems.Select(p => new Marker(TextRange.FromBounds(p.Start, p.End), MarkerKind.Error, p.Message))]);
+        Show(document, version, [.. problems.Select(p => new Marker(TextRange.FromBounds(p.Start, p.End), MarkerKind.Error, p.Message.English) { Worded = p.Message })]);
     }
 
     /// <summary>Each console checked again, its connection's schema read anew or its connection changed.</summary>

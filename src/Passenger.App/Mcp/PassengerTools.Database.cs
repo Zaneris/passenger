@@ -121,7 +121,7 @@ public sealed partial class PassengerTools
             return true;
         }, source);
         int room = AgentAnswers.MostCharacters / Math.Max(1, results.Count);
-        return results.Select(r => new DatabaseQueryResult(mask(AgentAnswers.Line(r.Statement.ReplaceLineEndings(" "), 1)), r.Error is { } failed ? mask(failed) : null,
+        return results.Select(r => new DatabaseQueryResult(mask(AgentAnswers.Line(r.Statement.ReplaceLineEndings(" "), 1)), r.Error is { } failed ? mask(failed.English) : null,
             [.. r.Sets.Select(set => Rows(set, room / Math.Max(1, r.Sets.Count), mask))])).ToArray();
     }
 

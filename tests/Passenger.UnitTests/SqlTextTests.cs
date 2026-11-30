@@ -209,8 +209,8 @@ public sealed class SqlTextTests
         }, row =>
         {
             PlanStep plan = row.Read();
-            Assert.Equal(row.Steps, SqlPlans.Each(plan).Select(s => s.Operation));
-            Assert.Equal(row.Costliest, SqlPlans.Costliest(plan) is { } costliest ? $"{costliest.Operation} {costliest.Detail}".Trim() : null);
+            Assert.Equal(row.Steps, SqlPlans.Each(plan).Select(s => s.Operation.English));
+            Assert.Equal(row.Costliest, SqlPlans.Costliest(plan) is { } costliest ? $"{costliest.Operation.English} {costliest.DetailSaid().English}".Trim() : null);
         }, row => row.Holds);
         Cases.Each(new (string Holds, DatabaseKind Kind, string Sql, string Laid)[]
         {

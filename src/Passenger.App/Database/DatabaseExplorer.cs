@@ -337,7 +337,8 @@ public sealed class DatabaseExplorer : DockPanel
                 ];
                 if (node.Kind == DatabaseNodeKind.Table)
                 {
-                    parts.Add(Group((DatabaseWords.KeysGroup, DatabaseWords.NoKeys), depth, node, [.. schema.Keys.Select(k => Part(DatabaseNodeKind.Key, k, string.Empty))]));
+                    parts.Add(Group((DatabaseWords.KeysGroup, DatabaseWords.NoKeys), depth, node,
+                        [.. schema.Keys.Select((k, at) => Part(DatabaseNodeKind.Key, k, string.Empty, said: schema.KeysSaid?[at]))]));
                     parts.Add(Group((DatabaseWords.IndexesGroup, DatabaseWords.NoIndexes), depth, node, [.. schema.Indexes.DistinctBy(i => i.Said).Select(i => Part(DatabaseNodeKind.Index, i.Said, i.Name))]));
                 }
                 if (node.Kind == DatabaseNodeKind.Table && DatabaseKinds.SpeaksSql(source.Kind) || schema.Triggers.Count > 0)
@@ -346,9 +347,10 @@ public sealed class DatabaseExplorer : DockPanel
                 }
                 return parts;
 
-                DatabaseNode Part(DatabaseNodeKind kind, string title, string member, Words? detail = null, string type = "") => new(kind, title, depth + 1, source)
+                DatabaseNode Part(DatabaseNodeKind kind, string title, string member, Words? detail = null, string type = "", Words? said = null) => new(kind, title, depth + 1, source)
                 {
                     Database = node.Database, Schema = node.Schema, Object = node.Object, Member = member, Detail = detail ?? Words.Verbatim(string.Empty), Type = type,
+                    Said = said,
                 };
             default:
                 return node.Children ?? [];
@@ -369,8 +371,8 @@ public sealed class DatabaseExplorer : DockPanel
         if (source.Kind == DatabaseKind.Redis)
         {
             // A Redis database's keys stand under their types, each with its time to live.
-            return Notes(depth, [.. read.Where(t => t.Objects.Count > 0).Select(t => Group((Words.Verbatim(t.Schema), DatabaseWords.NoKeys), depth, node, [.. t.Objects.Select(k =>
-                new DatabaseNode(DatabaseNodeKind.Table, k.Name, depth + 1, source) { Database = database, Object = k.Name, Detail = k.Detail })])),
+            return Notes(depth, [.. read.Where(t => t.Objects.Count > 0).Select(t => Group((RedisClient.GroupSaid(t.Schema), DatabaseWords.NoKeys), depth, node, [.. t.Objects.Select(k =>
+                new DatabaseNode(DatabaseNodeKind.Table, k.Name, depth + 1, source) { Database = database, Object = k.Name, Detail = k.DetailSaid ?? k.Detail })])),
                 .. read.Where(t => t.Schema == RedisClient.KeysUnlisted).Select(t => new DatabaseNode(DatabaseNodeKind.Note, t.Schema, depth, source)
                 {
                     Said = DatabaseWords.KeysUnlisted(RedisClient.MostKeys),
@@ -590,7 +592,7 @@ public sealed class DatabaseExplorer : DockPanel
             glyphs.Turned = node.IsExpanded;
             glyphs.IconKey = node.IconKey;
             ShownWords.Set(text, TextBlock.TextProperty, node.Said ?? Words.Verbatim(ContainerSecrets.InSaid(node.Title)));
-            ShownWords.Set(detail, TextBlock.TextProperty, node.Detail.IsVerbatim ? Words.Verbatim(ContainerSecrets.InSaid(node.Detail.English)) : node.Detail);
+            ShownWords.Set(detail, TextBlock.TextProperty, ContainerSecrets.InSaid(node.Detail));
             detail.IsVisible = !node.Detail.IsEmpty;
             production.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.Production;
             readOnly.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.ReadOnly;

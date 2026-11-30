@@ -7,6 +7,7 @@ using Microsoft.Azure.Cosmos;
 using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Driver;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -181,7 +182,7 @@ internal static class DocumentClient
         }
         catch (Exception failed) when (!ReferenceEquals(left, edits) && failed is not PartlyWritten)
         {
-            throw new PartlyWritten(left, failed is OperationCanceledException ? "Stopped." : failed.Message, failed);
+            throw new PartlyWritten(left, failed is OperationCanceledException ? DatabaseWords.Stopped : DatabaseController.Failure(failed, source), failed);
         }
 
         Task<bool> WriteAsync() => Guarded<bool>(source, async () =>
@@ -307,7 +308,7 @@ internal static class DocumentClient
     {
         if (source.Kind == DatabaseKind.CosmosDb && source.Database.Length == 0)
         {
-            told(new SqlResult(runs.FirstOrDefault() ?? string.Empty, [], -1, Refusals.NoCosmosDatabase(source.Name).Shown, TimeSpan.Zero));
+            told(new SqlResult(runs.FirstOrDefault() ?? string.Empty, [], -1, Refusals.NoCosmosDatabase(source.Name), TimeSpan.Zero));
             return;
         }
         using MongoClient? mongo = source.Kind == DatabaseKind.MongoDb ? Mongo(source) : null;
@@ -325,7 +326,7 @@ internal static class DocumentClient
             }
             catch (Exception failed) when (failed is MongoException or CosmosException or FormatException or BsonException or InvalidOperationException or JsonException)
             {
-                told(new SqlResult(run, [], -1, Said(failed), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
+                told(new SqlResult(run, [], -1, Said(failed, source), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
                 return;
             }
         }
@@ -379,7 +380,7 @@ internal static class DocumentClient
     private static CosmosClient Cosmos(DatabaseSource source)
     {
         string connection = DatabaseClient.Whole(source);
-        string endpoint = DatabaseKinds.Value(connection, "AccountEndpoint") ?? throw new InvalidOperationException("The connection names no AccountEndpoint");
+        string endpoint = DatabaseKinds.Value(connection, "AccountEndpoint") ?? throw new RefusedException(DatabaseWords.CosmosNoEndpoint);
         string key = DatabaseKinds.Value(connection, "AccountKey") ?? string.Empty;
         CosmosClientOptions options = new()
         {
@@ -404,14 +405,15 @@ internal static class DocumentClient
         }
         catch (Exception failed) when (failed is MongoException or CosmosException or BsonException or ArgumentException or FormatException)
         {
-            throw new IOException(Containers.ContainerSecrets.InSaid(Said(failed), known: [source.ConnectionString]), failed);
+            throw new DatabaseClientException(Said(failed, source), failed);
         }
     }
 
-    /// <summary>A client's failure in a line: Cosmos DB's status and the first line of its message.</summary>
-    private static string Said(Exception failed) => failed is CosmosException cosmos
-        ? $"{(int)cosmos.StatusCode} {cosmos.StatusCode}: {cosmos.ResponseBody?.Split('\n')[0] ?? cosmos.Message.Split('\n')[0]}"
-        : failed.Message;
+    /// <summary>A client's failure in a line: Cosmos DB's status and the first line of its message, no secret of the
+    /// connection said; a refusal's own words.</summary>
+    private static Words Said(Exception failed, DatabaseSource source) => failed is CosmosException cosmos
+        ? Words.Verbatim(Containers.ContainerSecrets.InSaid($"{(int)cosmos.StatusCode} {cosmos.StatusCode}: {cosmos.ResponseBody?.Split('\n')[0] ?? cosmos.Message.Split('\n')[0]}", known: [source.ConnectionString]))
+        : DatabaseController.Failure(failed, source);
 
     private static async Task<bool> IsCollectionAsync(MongoClient client, string database, string name, CancellationToken cancel)
     {
@@ -546,7 +548,7 @@ internal static class DocumentClient
         int[] at = [.. keys.Select(k => Array.IndexOf(page.Columns, k))];
         int row = at.Any(a => a < 0) ? -1 : Array.FindIndex(page.Rows, r => at.Select((column, i) => PendingEdits.Same(r[column], key.Values[i])).All(same => same));
         return row >= 0 && row < page.Documents.Length && JsonNode.Parse(page.Documents[row]) is JsonObject document
-            ? document : throw new InvalidOperationException($"The document {key} is not on the page read");
+            ? document : throw new RefusedException(DatabaseWords.DocumentNotOnPage(key.ToString()));
     }
 
     /// <summary>A container's partition key's paths: a hierarchical key's each, else its one.</summary>
@@ -731,8 +733,8 @@ internal static class DocumentClient
     {
         string named = CosmosContainerOf(run) is { } from && containers.FirstOrDefault(c => c.Equals(from, StringComparison.Ordinal)) is { } found ? found
             : containers is [string only] ? only
-            : throw new InvalidOperationException(containers.Count == 0 ? $"{database.Id} has no container"
-                : $"Name a container of {database.Id} after FROM ({string.Join(", ", containers.Take(5))}): SELECT * FROM {containers[0]} c");
+            : throw new RefusedException(containers.Count == 0 ? DatabaseWords.CosmosNoContainer(database.Id)
+                : DatabaseWords.CosmosNameContainer(database.Id, string.Join(", ", containers.Take(5)), containers[0]));
         (List<JsonObject> items, List<JsonNode?> values, bool more) = await QueryAsync(database.GetContainer(named), new QueryDefinition(run), limit, cancel);
         // SELECT VALUE gives values rather than documents: each one a row of its own.
         if (items.Count < values.Count)

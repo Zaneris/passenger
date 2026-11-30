@@ -248,7 +248,7 @@ public sealed class DatabaseTests
                 SqlConsole sql = window.EditorArea.ActiveGroup.Console!.Console!;
                 Ui.WaitFor(() => !sql.Running && sql.Results.Count == 3, () => sql.Said.English);
                 Assert.Equal("0", sql.Results[1].Sets[0].Cell(0, 0));
-                Assert.Contains("Nope", sql.Results[2].Error, StringComparison.Ordinal);
+                Assert.Contains("Nope", sql.Results[2].Error?.English, StringComparison.Ordinal);
                 Assert.Contains("Failed after 2 statements", sql.Said.English, StringComparison.Ordinal);
                 SqlConsoleView view = window.EditorArea.ActiveGroup.Console!;
                 Assert.Equal(["ConsoleResult1", "ConsoleResult2", "ConsoleOutputTab", "ConsoleHistoryTab"], view.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.Name?.StartsWith("Console", StringComparison.Ordinal) == true).Select(t => t.Name));
@@ -336,7 +336,7 @@ public sealed class DatabaseTests
                 asked.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "SqlParameter1").Text = "6";
                 Ui.ClickButton(asked, "Run");
                 Ui.WaitFor(() => !sql.Running && sql.Results.Count == 2, () => sql.Said.English);
-                Assert.Equal(["Product 3", "Product 6"], sql.Results.Select(r => r.Error ?? r.Sets[0].Cell(0, 0)));
+                Assert.Equal(["Product 3", "Product 6"], sql.Results.Select(r => r.Error?.English ?? r.Sets[0].Cell(0, 0)));
 
                 Replace(window, "UPDATE Products SET Note = 'one' WHERE Id = 3;\nSELECT Note FROM Products WHERE Id = 3;\nSELECT * FROM Nope;\nUPDATE Products SET Note = 'never' WHERE Id = 3;");
                 window.EditorArea.CodeEditor.Selections = SelectionSet.Single(0);
@@ -402,7 +402,7 @@ public sealed class DatabaseTests
                 SqlConsole sql = window.EditorArea.ActiveGroup.Console!.Console!;
                 SqlConsoleView view = window.EditorArea.ActiveGroup.Console!;
                 Ui.WaitFor(() => !sql.Running && sql.Plan is not null && Tab<TreeList>(window, "ConsolePlan").IsEffectivelyVisible, () => sql.Said.English);
-                Assert.Contains(view.PlanShown, r => r.Step.Operation.StartsWith("SEARCH Products", StringComparison.Ordinal));
+                Assert.Contains(view.PlanShown, r => r.Step.Operation.English.StartsWith("SEARCH Products", StringComparison.Ordinal));
                 Assert.Equal("a note", Scalar(folder, "SELECT Note FROM Products WHERE Id = 2"));
             });
             Flow.Step("Reformat Code lays a console's SQL out, its comments and strings as written", () =>
@@ -914,7 +914,7 @@ public sealed class DatabaseTests
                     }
                     Explorer(window).Forget(stock);
                     Ui.Await(Explorer(window).ToggleAsync(row), "stock.duckdb's open, its engine's download refused");
-                    Assert.Equal(Refusals.NoDuckDbEngine($"{DuckDbNative.Named} for {DuckDbNative.Rid} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used").English,
+                    Assert.Equal(Refusals.NoDuckDbEngine($"{DatabaseWords.DuckDbEngineFor(DuckDbNative.Rid).English} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used").English,
                         window.Database.Said.English);
                     Assert.False(row.IsExpanded, "stock.duckdb opened on an engine whose download did not match its SHA256SUMS");
                     Assert.False(File.Exists(Path.Combine(given.Downloaded, DuckDbNative.Library)), "An engine whose download did not match was kept");
@@ -923,7 +923,7 @@ public sealed class DatabaseTests
                     github.Serve(tag, "SHA256SUMS", System.Text.Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(engine))}  {DuckDbNative.Asset}\n"));
                     github.Hold(DuckDbNative.Asset);
                     Task opening = Explorer(window).ToggleAsync(row);
-                    Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.DatabaseConnect)?.Stage.Shown.StartsWith($"Downloading {DuckDbNative.Named}", StringComparison.Ordinal) == true
+                    Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.DatabaseConnect)?.Stage.English.StartsWith($"Downloading {DatabaseWords.DuckDbEngineFor(DuckDbNative.Rid).English}", StringComparison.Ordinal) == true
                         || opening.IsCompleted, "the open's work to say it is downloading DuckDB's engine", TimeSpan.FromMinutes(1));
                     Assert.False(opening.IsCompleted, $"stock.duckdb's open ended before it downloaded its engine: {window.Database.Said}");
                     Assert.True(window.Perform(AppActions.DatabaseCancel), "Stop Database Operation did not run");

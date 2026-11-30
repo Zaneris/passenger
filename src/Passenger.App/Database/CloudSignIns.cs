@@ -132,13 +132,13 @@ internal static class CloudSignIns
         }
         catch (AmazonServiceException refused)
         {
-            throw new IOException(Refusals.SecretUnread(signIn.Secret, refused.Message).English, refused);
+            throw new DatabaseClientException(Refusals.SecretUnread(signIn.Secret, refused.Message), refused);
         }
         try
         {
             using JsonDocument secret = JsonDocument.Parse(read.SecretString ?? string.Empty);
-            string user = JsonMembers.Text(secret.RootElement, "username") ?? throw new FormatException("no username");
-            string password = JsonMembers.Text(secret.RootElement, "password") ?? throw new FormatException("no password");
+            string user = JsonMembers.Text(secret.RootElement, "username") ?? throw new StatementRefusedException(DatabaseWords.NoJsonKey(Words.Verbatim("username")));
+            string password = JsonMembers.Text(secret.RootElement, "password") ?? throw new StatementRefusedException(DatabaseWords.NoJsonKey(Words.Verbatim("password")));
             ContainerSecrets.Mark(password);
             laid["User ID"] = user;
             laid["Password"] = password;
@@ -146,7 +146,7 @@ internal static class CloudSignIns
         }
         catch (Exception unread) when (unread is JsonException or FormatException)
         {
-            throw new IOException(Refusals.SecretUnread(signIn.Secret, $"it holds no username and password as RDS's secrets do ({unread.Message})").English, unread);
+            throw new DatabaseClientException(Refusals.SecretUnread(signIn.Secret, DatabaseWords.SecretNoSignIn(RefusedException.Of(unread))), unread);
         }
     }
 
@@ -180,7 +180,7 @@ internal static class CloudSignIns
         }
         catch (AmazonServiceException refused)
         {
-            throw new IOException(Refusals.RedshiftRefusedIam(named, refused.Message).English, refused);
+            throw new DatabaseClientException(Refusals.RedshiftRefusedIam(named, refused.Message), refused);
         }
     }
 

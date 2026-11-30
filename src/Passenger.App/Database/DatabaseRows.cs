@@ -125,6 +125,10 @@ public sealed record DatabaseColumn(string Name, string Type, bool Nullable, boo
 /// <summary>A table's or view's columns, keys, indexes (each by its name and what it says of itself) and triggers.</summary>
 public sealed record DatabaseSchema(DatabaseTable Table, IReadOnlyList<DatabaseColumn> Columns, IReadOnlyList<string> Keys, IReadOnlyList<DatabasePart> Indexes)
 {
+    /// <summary>Its keys in each reader's language where Passenger words them (a Redis key's type and time to live), one for
+    /// each of <see cref="Keys"/>, which their rows show; null where they are the database's own.</summary>
+    public IReadOnlyList<Words>? KeysSaid { get; init; }
+
     public IReadOnlyList<DatabasePart> Triggers { get; init; } = [];
 
     /// <summary>Whether its rows are written in place alone, none added or deleted: a Redis string's one value.</summary>
@@ -147,7 +151,12 @@ public enum DatabaseObjectKind
 }
 
 /// <summary>A table, view or routine of a schema; a routine's detail says whether it is a function or a procedure.</summary>
-public sealed record DatabaseObject(string Schema, string Name, DatabaseObjectKind Kind, string Detail = "");
+public sealed record DatabaseObject(string Schema, string Name, DatabaseObjectKind Kind, string Detail = "")
+{
+    /// <summary>Its detail in each reader's language where Passenger words it (a Redis key's time to live), which its row
+    /// shows; null where <see cref="Detail"/> is the database's own.</summary>
+    public Words? DetailSaid { get; init; }
+}
 
 /// <summary>A field a document lacks, which its row's cell stands for apart from null: shown muted as "missing", a cell
 /// written in it adding the field, which MongoDB and Cosmos DB tell apart from one holding null.</summary>
@@ -162,8 +171,9 @@ public sealed class AbsentField
     public override string ToString() => "missing";
 }
 
-/// <summary>What one run of a statement or batch came to: its result sets, the rows it changed, or why it failed.</summary>
-public sealed record SqlResult(string Statement, IReadOnlyList<DatabaseRows> Sets, int Affected, string? Error, TimeSpan Took);
+/// <summary>What one run of a statement or batch came to: its result sets, the rows it changed, or why it failed, in each
+/// reader's language where Passenger refused it, else in the database's own words.</summary>
+public sealed record SqlResult(string Statement, IReadOnlyList<DatabaseRows> Sets, int Affected, Words? Error, TimeSpan Took);
 
 public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more = false, int affected = -1) : Table
 {
@@ -182,7 +192,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
 
     /// <summary>What its database said of what was read beside its rows (a Redis key's type and time to live as read), which
     /// its tab's header line shows; null for nothing.</summary>
-    public string? About { get; init; }
+    public Words? About { get; init; }
 
     /// <summary>Each row's whole document as JSON, for a document database's rows, whose cells are its top-level fields;
     /// empty for a table's.</summary>

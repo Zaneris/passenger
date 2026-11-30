@@ -384,6 +384,10 @@ public static partial class ContainerSecrets
     /// whose name is a secret's, an Authorization header, a URL's credentials and a connection string's secret part.</summary>
     public static string InSaid(string said, string? folder = null, IEnumerable<string>? known = null) => Masking(folder, known)(said);
 
+    /// <summary>Words as they are shown: verbatim words (a program's or a database's own) masked as a program's words are,
+    /// a resource's as they are.</summary>
+    public static Passenger.Core.Words InSaid(Passenger.Core.Words said) => said.IsVerbatim ? Passenger.Core.Words.Verbatim(InSaid(said.English)) : said;
+
     /// <summary>A command line as Passenger logs or shows it (<see cref="ChildProcesses.Shown"/>): each word masked on its own
     /// as <see cref="InSaid"/> masks what a program said (so a <c>--password=…</c> masks its value, not the words after it),
     /// and one after a flag naming a secret as the dots (<see cref="SecretFlag"/>), knowing too the values of the child's own

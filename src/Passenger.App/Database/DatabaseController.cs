@@ -781,7 +781,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
 
     /// <summary>What a failure says to the person: its words where it carries them (a refusal), else the database's or the
     /// system's own message, the connection's secrets masked.</summary>
-    internal static Words Failure(Exception error, DatabaseSource? source) => error is IWordedFailure worded ? worded.Why
+    internal static Words Failure(Exception error, DatabaseSource? source) => RefusedException.Of(error) is { IsVerbatim: false } worded ? worded
         : Words.Verbatim(ContainerSecrets.InSaid(error.Message, known: source is null ? [] : [source.ConnectionString]));
 
     /// <summary>Says what an action the person asked came to.</summary>

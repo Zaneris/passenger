@@ -67,7 +67,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     /// <summary>What its database said of the page last read beside its rows (a Redis key's type and time to live), which its
     /// header line shows; null for nothing.</summary>
-    public string? Header => rows?.About;
+    public Words? Header => rows?.About;
 
     /// <summary>The page shown with the changes not yet written over it.</summary>
     public PendingTable? Shown => shown;
@@ -230,7 +230,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 edits = partly.Left;
                 done.Clear();
                 undone.Clear();
-                said = DatabaseWords.PartlyWritten(Words.Verbatim(Containers.ContainerSecrets.InSaid(partly.Message)), writing.Besides(partly.Left, Noun), partly.Left.Pending(Noun));
+                said = DatabaseWords.PartlyWritten(partly.Why, writing.Besides(partly.Left, Noun), partly.Left.Pending(Noun));
                 Show(page);
                 return;
             }
@@ -631,7 +631,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 _ => null,
             });
             ShownWords.Set(status, TextBlock.TextProperty, edits.IsEmpty || operation is not null ? Said : DatabaseWords.StatusWithChanges(Said, EditsSaid));
-            header.Text = Header is { } read ? Containers.ContainerSecrets.InSaid(read) : string.Empty;
+            ShownWords.Set(header, TextBlock.TextProperty, Header is { } read ? Containers.ContainerSecrets.InSaid(read) : Words.Verbatim(string.Empty));
             header.IsVisible = Header is not null;
         }
     }

@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.Database;
 
 /// <summary>What completion offers at a caret in a MongoDB console, from its connection's collections and their fields as a
@@ -58,7 +60,7 @@ public static class ShellCompletions
             }
             else if (Word(owner) == "db")
             {
-                items.AddRange(collections.Select(c => new SqlCompletions.Candidate(c.Name, c.Name, SqlCompletions.Kind.Table, "collection")));
+                items.AddRange(collections.Select(c => new SqlCompletions.Candidate(c.Name, c.Name, SqlCompletions.Kind.Table, DatabaseWords.CompletionCollection)));
                 items.AddRange(OnDatabase.Select(Call));
             }
             else
@@ -70,23 +72,23 @@ public static class ShellCompletions
         SqlTableInfo? collection = CollectionOf(text, caret, collections);
         if (caret > start && text[start] == '$')
         {
-            items.AddRange(Operators.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, "operator")));
+            items.AddRange(Operators.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, DatabaseWords.CompletionOperator)));
             items.AddRange((collection?.Columns ?? []).Select(c => new SqlCompletions.Candidate("$" + c.Name, "$" + c.Name, SqlCompletions.Kind.Column, c.Type)));
             return (start, items);
         }
         if (Depth(text, start) > 0)
         {
             items.AddRange((collection?.Columns ?? []).Select(c => new SqlCompletions.Candidate(c.Name, Key(c.Name), SqlCompletions.Kind.Column, c.Type)));
-            items.AddRange(Operators.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, "operator")));
+            items.AddRange(Operators.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, DatabaseWords.CompletionOperator)));
             return (start, items);
         }
-        items.Add(new SqlCompletions.Candidate("db", "db", SqlCompletions.Kind.Keyword, "the console's database"));
-        items.Add(new SqlCompletions.Candidate("show collections", "show collections", SqlCompletions.Kind.Keyword, "the collections"));
-        items.Add(new SqlCompletions.Candidate("show dbs", "show dbs", SqlCompletions.Kind.Keyword, "the databases"));
+        items.Add(new SqlCompletions.Candidate("db", "db", SqlCompletions.Kind.Keyword, Words.Verbatim("the console's database")));
+        items.Add(new SqlCompletions.Candidate("show collections", "show collections", SqlCompletions.Kind.Keyword, Words.Verbatim("the collections")));
+        items.Add(new SqlCompletions.Candidate("show dbs", "show dbs", SqlCompletions.Kind.Keyword, Words.Verbatim("the databases")));
         return (start, items);
 
         static SqlCompletions.Candidate Call((string Name, string Said) call) =>
-            new(call.Name[..call.Name.IndexOf('(', StringComparison.Ordinal)], call.Name, SqlCompletions.Kind.Keyword, call.Said);
+            new(call.Name[..call.Name.IndexOf('(', StringComparison.Ordinal)], call.Name, SqlCompletions.Kind.Keyword, Words.Verbatim(call.Said));
     }
 
     /// <summary>The last word of a text.</summary>

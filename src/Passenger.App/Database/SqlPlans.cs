@@ -1,16 +1,48 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
-/// <summary>A step of a statement's plan: what the database does (a scan, a join, a sort), what it does it to, what it
-/// expects it to cost (with the steps under it, in the database's own units) and how many rows it expects, and the steps
-/// it takes their rows from.</summary>
-public sealed record PlanStep(string Operation, string Detail, double? Cost, double? Rows, IReadOnlyList<PlanStep> Steps)
+/// <summary>A step of a statement's plan: what the database does (a scan, a join, a sort, as it names it, or Passenger's
+/// words for what it says), what it does it to, what it expects it to cost (with the steps under it, in the database's own
+/// units) and how many rows it expects, and the steps it takes their rows from.</summary>
+public sealed record PlanStep(Words Operation, IReadOnlyList<PlanPart> Detail, double? Cost, double? Rows, IReadOnlyList<PlanStep> Steps)
 {
     /// <summary>What the step costs alone: its cost less its steps'.</summary>
     public double? Own => Cost is { } cost ? Math.Max(0, cost - Steps.Sum(s => s.Cost ?? 0)) : null;
+
+    /// <summary>What it does it to, each part after the one before, <paramref name="masked"/> applied to the database's
+    /// own text in each (no secret said); nothing where it says nothing.</summary>
+    public Words DetailSaid(Func<string, string>? masked = null) =>
+        Detail.Count == 0 ? Words.Verbatim(string.Empty) : Detail.Select(p => p.Said(masked ?? (text => text))).Aggregate(DatabaseWords.PlanDetail);
+}
+
+/// <summary>How a part of a plan step's detail is said: the database's own words as written, the table it reads (on), the
+/// index it reads it by (using), or the condition it keeps rows by (filter).</summary>
+public enum PlanPartKind
+{
+    Written,
+    On,
+    Using,
+    Filter,
+}
+
+/// <summary>A part of a plan step's detail: the database's own text, said as its kind says it.</summary>
+public readonly record struct PlanPart(PlanPartKind Kind, string Text)
+{
+    /// <summary>Its words, <paramref name="masked"/> applied to the database's text in them.</summary>
+    public Words Said(Func<string, string> masked) => Kind switch
+    {
+        PlanPartKind.On => DatabaseWords.PlanOn(masked(Text)),
+        PlanPartKind.Using => DatabaseWords.PlanUsing(masked(Text)),
+        PlanPartKind.Filter => DatabaseWords.PlanFilter(masked(Text)),
+        _ => Words.Verbatim(masked(Text)),
+    };
+
+    /// <summary>The parts given, those with no text left out.</summary>
+    public static IReadOnlyList<PlanPart> Of(params PlanPart?[] parts) => [.. parts.OfType<PlanPart>().Where(p => p.Text.Length > 0)];
 }
 
 /// <summary>A statement's plan as each database explains it without running it: PostgreSQL's EXPLAIN (FORMAT JSON), MySQL's
@@ -45,22 +77,21 @@ public static class SqlPlans
     {
         using JsonDocument read = JsonDocument.Parse(json);
         JsonElement plan = read.RootElement.ValueKind == JsonValueKind.Array && read.RootElement.GetArrayLength() > 0 ? read.RootElement[0] : read.RootElement;
-        return Postgres(Passenger.Core.JsonMembers.Value(plan, "Plan") ?? plan);
+        return Postgres(JsonMembers.Value(plan, "Plan") ?? plan);
 
         static PlanStep Postgres(JsonElement step)
         {
             string operation = Text(step, "Node Type");
             string join = Text(step, "Join Type");
             string strategy = Text(step, "Strategy");
-            string detail = string.Join(" ", new[]
-            {
-                Text(step, "Relation Name") is { Length: > 0 } relation ? "on " + relation + (Text(step, "Alias") is { Length: > 0 } alias && alias != relation ? " " + alias : string.Empty) : string.Empty,
-                Text(step, "Index Name") is { Length: > 0 } index ? "using " + index : string.Empty,
-                Text(step, "Hash Cond") is { Length: > 0 } hash ? hash : Text(step, "Index Cond") is { Length: > 0 } cond ? cond : string.Empty,
-                Text(step, "Filter") is { Length: > 0 } filter ? "filter " + filter : string.Empty,
-            }.Where(w => w.Length > 0));
-            List<PlanStep> steps = Passenger.Core.JsonMembers.Value(step, "Plans") is { ValueKind: JsonValueKind.Array } plans ? [.. plans.EnumerateArray().Select(Postgres)] : [];
-            return new PlanStep(string.Join(" ", new[] { strategy is "Sorted" or "Hashed" or "Plain" && operation == "Aggregate" ? strategy : string.Empty, join is { Length: > 0 } && operation.Contains("Join", StringComparison.Ordinal) || operation is "Nested Loop" ? join : string.Empty, operation }.Where(w => w.Length > 0)),
+            string relation = Text(step, "Relation Name");
+            IReadOnlyList<PlanPart> detail = PlanPart.Of(
+                new PlanPart(PlanPartKind.On, relation.Length > 0 && Text(step, "Alias") is { Length: > 0 } alias && alias != relation ? relation + " " + alias : relation),
+                new PlanPart(PlanPartKind.Using, Text(step, "Index Name")),
+                new PlanPart(PlanPartKind.Written, Text(step, "Hash Cond") is { Length: > 0 } hash ? hash : Text(step, "Index Cond")),
+                new PlanPart(PlanPartKind.Filter, Text(step, "Filter")));
+            List<PlanStep> steps = JsonMembers.Value(step, "Plans") is { ValueKind: JsonValueKind.Array } plans ? [.. plans.EnumerateArray().Select(Postgres)] : [];
+            return new PlanStep(Words.Verbatim(string.Join(" ", new[] { strategy is "Sorted" or "Hashed" or "Plain" && operation == "Aggregate" ? strategy : string.Empty, join is { Length: > 0 } && operation.Contains("Join", StringComparison.Ordinal) || operation is "Nested Loop" ? join : string.Empty, operation }.Where(w => w.Length > 0))),
                 detail, Number(step, "Total Cost"), Number(step, "Plan Rows"), steps);
         }
     }
@@ -70,7 +101,7 @@ public static class SqlPlans
     public static PlanStep FromMySql(string json)
     {
         using JsonDocument read = JsonDocument.Parse(json);
-        return MySql("query_block", Passenger.Core.JsonMembers.Value(read.RootElement, "query_block") ?? read.RootElement);
+        return MySql("query_block", JsonMembers.Value(read.RootElement, "query_block") ?? read.RootElement);
 
         static PlanStep MySql(string name, JsonElement step)
         {
@@ -89,17 +120,21 @@ public static class SqlPlans
             }
             // A table's step stands for the table itself, as its access and keys say.
             string table = Text(step, "table_name");
-            string detail = string.Join(" ", new[]
-            {
-                table.Length > 0 ? "on " + table : string.Empty,
-                Text(step, "key") is { Length: > 0 } key ? "using " + key : string.Empty,
-                Text(step, "attached_condition") is { Length: > 0 } condition ? "filter " + condition : string.Empty,
-            }.Where(w => w.Length > 0));
-            double? cost = Number(step, "cost") ?? (Passenger.Core.JsonMembers.Value(step, "cost_info") is { ValueKind: JsonValueKind.Object } info
+            IReadOnlyList<PlanPart> detail = PlanPart.Of(new PlanPart(PlanPartKind.On, table), new PlanPart(PlanPartKind.Using, Text(step, "key")),
+                new PlanPart(PlanPartKind.Filter, Text(step, "attached_condition")));
+            double? cost = Number(step, "cost") ?? (JsonMembers.Value(step, "cost_info") is { ValueKind: JsonValueKind.Object } info
                 ? Number(info, "query_cost") ?? Number(info, "prefix_cost") ?? Number(info, "read_cost") : null);
             double? rows = Number(step, "rows") ?? Number(step, "rows_produced_per_join") ?? Number(step, "rows_examined_per_scan");
-            string operation = table.Length > 0 ? $"{Text(step, "access_type") switch { "ALL" => "full scan", "index" => "index scan", "range" => "range scan", "ref" or "eq_ref" => "key lookup", "const" or "system" => "one row", var other => other }}"
-                : name.Replace('_', ' ');
+            Words operation = table.Length > 0 ? Text(step, "access_type") switch
+                {
+                    "ALL" => DatabaseWords.PlanFullScan,
+                    "index" => DatabaseWords.PlanIndexScan,
+                    "range" => DatabaseWords.PlanRangeScan,
+                    "ref" or "eq_ref" => DatabaseWords.PlanKeyLookup,
+                    "const" or "system" => DatabaseWords.PlanOneRow,
+                    var other => Words.Verbatim(other),
+                }
+                : Words.Verbatim(name.Replace('_', ' '));
             return new PlanStep(operation, detail, cost, rows, steps);
         }
     }
@@ -113,7 +148,8 @@ public static class SqlPlans
         if (top is null)
         {
             XElement? statement = plan.Descendants().FirstOrDefault(e => e.Name.LocalName == "StmtSimple");
-            return new PlanStep(statement?.Attribute("StatementType")?.Value ?? "statement", string.Empty, Number(statement?.Attribute("StatementSubTreeCost")?.Value), null, []);
+            return new PlanStep(statement?.Attribute("StatementType")?.Value is { } type ? Words.Verbatim(type) : DatabaseWords.PlanStatement, [],
+                Number(statement?.Attribute("StatementSubTreeCost")?.Value), null, []);
         }
         return SqlServer(top);
 
@@ -122,13 +158,11 @@ public static class SqlPlans
             string physical = step.Attribute("PhysicalOp")?.Value ?? string.Empty;
             string logical = step.Attribute("LogicalOp")?.Value ?? string.Empty;
             XElement? obj = step.Elements().SelectMany(e => e.Elements()).FirstOrDefault(e => e.Name.LocalName == "Object");
-            string detail = string.Join(" ", new[]
-            {
-                logical.Length > 0 && logical != physical ? logical.ToLowerInvariant() : string.Empty,
-                obj?.Attribute("Table")?.Value is { } table ? "on " + table.Trim('[', ']') : string.Empty,
-                obj?.Attribute("Index")?.Value is { } index ? "using " + index.Trim('[', ']') : string.Empty,
-            }.Where(w => w.Length > 0));
-            return new PlanStep(physical, detail, Number(step.Attribute("EstimatedTotalSubtreeCost")?.Value), Number(step.Attribute("EstimateRows")?.Value),
+            IReadOnlyList<PlanPart> detail = PlanPart.Of(
+                new PlanPart(PlanPartKind.Written, logical.Length > 0 && logical != physical ? logical.ToLowerInvariant() : string.Empty),
+                new PlanPart(PlanPartKind.On, obj?.Attribute("Table")?.Value.Trim('[', ']') ?? string.Empty),
+                new PlanPart(PlanPartKind.Using, obj?.Attribute("Index")?.Value.Trim('[', ']') ?? string.Empty));
+            return new PlanStep(Words.Verbatim(physical), detail, Number(step.Attribute("EstimatedTotalSubtreeCost")?.Value), Number(step.Attribute("EstimateRows")?.Value),
                 [.. Nearest(step).Select(SqlServer)]);
         }
 
@@ -183,17 +217,18 @@ public static class SqlPlans
             }
             open.Add(made.Count - 1);
         }
-        return made.Count == 0 ? new PlanStep("query plan", string.Empty, null, null, []) : Step(0);
+        return made.Count == 0 ? new PlanStep(DatabaseWords.QueryPlan, [], null, null, []) : Step(0);
 
-        PlanStep Step(int at) => new(made[at].Operation, string.Join("; ", made[at].Detail), made[at].Cost, made[at].Rows, [.. made[at].Steps.Select(Step)]);
+        PlanStep Step(int at) => new(Words.Verbatim(made[at].Operation), PlanPart.Of(new PlanPart(PlanPartKind.Written, string.Join("; ", made[at].Detail))), made[at].Cost,
+            made[at].Rows, [.. made[at].Steps.Select(Step)]);
     }
 
     /// <summary>SQLite's plan: its rows' details, each under the row its parent names.</summary>
     public static PlanStep FromSqlite(IReadOnlyList<(long Id, long Parent, string Detail)> rows)
     {
-        return new PlanStep("query plan", string.Empty, null, null, Under(0));
+        return new PlanStep(DatabaseWords.QueryPlan, [], null, null, Under(0));
 
-        List<PlanStep> Under(long parent) => [.. rows.Where(r => r.Parent == parent && r.Id != parent).Select(r => new PlanStep(r.Detail, string.Empty, null, null, Under(r.Id)))];
+        List<PlanStep> Under(long parent) => [.. rows.Where(r => r.Parent == parent && r.Id != parent).Select(r => new PlanStep(Words.Verbatim(r.Detail), [], null, null, Under(r.Id)))];
     }
 
     /// <summary>DuckDB's plan: its JSON's operators, each with its children, its extra information said in its detail and
@@ -202,17 +237,17 @@ public static class SqlPlans
     {
         using JsonDocument read = JsonDocument.Parse(json);
         JsonElement[] roots = read.RootElement.ValueKind == JsonValueKind.Array ? [.. read.RootElement.EnumerateArray()] : [read.RootElement];
-        return roots.Length == 1 ? DuckDb(roots[0]) : new PlanStep("query plan", string.Empty, null, null, [.. roots.Select(DuckDb)]);
+        return roots.Length == 1 ? DuckDb(roots[0]) : new PlanStep(DatabaseWords.QueryPlan, [], null, null, [.. roots.Select(DuckDb)]);
 
         static PlanStep DuckDb(JsonElement step)
         {
-            JsonElement? extra = Passenger.Core.JsonMembers.Value(step, "extra_info");
+            JsonElement? extra = JsonMembers.Value(step, "extra_info");
             List<(string Name, string Value)> said = extra is { ValueKind: JsonValueKind.Object } info
                 ? [.. info.EnumerateObject().Select(p => (p.Name, p.Value.ValueKind == JsonValueKind.String ? p.Value.GetString() ?? string.Empty : p.Value.ToString()))] : [];
             double? rows = said.Where(p => p.Name == "Estimated Cardinality").Select(p => Number(p.Value.TrimStart('~'))).FirstOrDefault();
             string detail = string.Join(" · ", said.Where(p => p.Name != "Estimated Cardinality").Select(p => $"{p.Name}: {p.Value.ReplaceLineEndings(" ").Trim()}"));
-            List<PlanStep> steps = Passenger.Core.JsonMembers.Value(step, "children") is { ValueKind: JsonValueKind.Array } children ? [.. children.EnumerateArray().Select(DuckDb)] : [];
-            return new PlanStep(Text(step, "name").Trim(), detail, null, rows, steps);
+            List<PlanStep> steps = JsonMembers.Value(step, "children") is { ValueKind: JsonValueKind.Array } children ? [.. children.EnumerateArray().Select(DuckDb)] : [];
+            return new PlanStep(Words.Verbatim(Text(step, "name").Trim()), PlanPart.Of(new PlanPart(PlanPartKind.Written, detail)), null, rows, steps);
         }
     }
 
@@ -222,22 +257,22 @@ public static class SqlPlans
     {
         using JsonDocument read = JsonDocument.Parse(json);
         List<(long Id, string Operation, string Detail, double? Rows, long[] Parents)> operations = [];
-        if (Passenger.Core.JsonMembers.Value(read.RootElement, "Operations") is { ValueKind: JsonValueKind.Array } plans)
+        if (JsonMembers.Value(read.RootElement, "Operations") is { ValueKind: JsonValueKind.Array } plans)
         {
             foreach (JsonElement operation in plans.EnumerateArray().SelectMany(p => p.ValueKind == JsonValueKind.Array ? p.EnumerateArray() : Enumerable.Repeat(p, 1)))
             {
-                string detail = string.Join(" · ", new[] { "objects", "expressions" }.Select(n => Passenger.Core.JsonMembers.Value(operation, n))
+                string detail = string.Join(" · ", new[] { "objects", "expressions" }.Select(n => JsonMembers.Value(operation, n))
                     .Where(v => v is { ValueKind: JsonValueKind.Array }).SelectMany(v => v!.Value.EnumerateArray().Select(e => e.ToString())));
-                long[] parents = Passenger.Core.JsonMembers.Value(operation, "parentOperators") is { ValueKind: JsonValueKind.Array } up
+                long[] parents = JsonMembers.Value(operation, "parentOperators") is { ValueKind: JsonValueKind.Array } up
                     ? [.. up.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Number).Select(p => p.GetInt64())] : [];
-                operations.Add((Passenger.Core.JsonMembers.Value(operation, "id") is { ValueKind: JsonValueKind.Number } id ? id.GetInt64() : operations.Count,
+                operations.Add((JsonMembers.Value(operation, "id") is { ValueKind: JsonValueKind.Number } id ? id.GetInt64() : operations.Count,
                     Text(operation, "operation"), detail, Number(operation, "rows"), parents));
             }
         }
-        return new PlanStep("query plan", string.Empty, null, null, Under(null));
+        return new PlanStep(DatabaseWords.QueryPlan, [], null, null, Under(null));
 
         List<PlanStep> Under(long? parent) => [.. operations.Where(o => parent is { } p ? o.Parents.Contains(p) : o.Parents.Length == 0)
-            .Select(o => new PlanStep(o.Operation, o.Detail, null, o.Rows, Under(o.Id)))];
+            .Select(o => new PlanStep(Words.Verbatim(o.Operation), PlanPart.Of(new PlanPart(PlanPartKind.Written, o.Detail)), null, o.Rows, Under(o.Id)))];
     }
 
     /// <summary>The step that costs the most alone, where the plan says costs; null where it says none.</summary>
@@ -246,9 +281,9 @@ public static class SqlPlans
     /// <summary>Every step of a plan, each before those under it.</summary>
     public static IEnumerable<PlanStep> Each(PlanStep plan) => [plan, .. plan.Steps.SelectMany(Each)];
 
-    private static string Text(JsonElement step, string name) => Passenger.Core.JsonMembers.Value(step, name) is { ValueKind: JsonValueKind.String } text ? text.GetString() ?? string.Empty : string.Empty;
+    private static string Text(JsonElement step, string name) => JsonMembers.Value(step, name) is { ValueKind: JsonValueKind.String } text ? text.GetString() ?? string.Empty : string.Empty;
 
-    private static double? Number(JsonElement step, string name) => Passenger.Core.JsonMembers.Value(step, name) switch
+    private static double? Number(JsonElement step, string name) => JsonMembers.Value(step, name) switch
     {
         { ValueKind: JsonValueKind.Number } number => number.GetDouble(),
         { ValueKind: JsonValueKind.String } text => Number(text.GetString()),

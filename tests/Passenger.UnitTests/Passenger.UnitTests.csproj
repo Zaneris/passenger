@@ -41,8 +41,9 @@
     <ProjectReference Update="$(MSBuildThisFileDirectory)../../src/Passenger.Analyzers/Passenger.Analyzers.csproj" ReferenceOutputAssembly="true" Aliases="Analyzers" />
   </ItemGroup>
 
-  <!-- What the container runs read of Compose's and Docker's files, as text and paths alone, compiled in since their
-       project is the app's. -->
+  <!-- What DB Deck's consoles read of SQL, MongoDB's shell and Redis's commands, and what the container runs read of
+       Compose's and Docker's files, as text and paths alone, compiled in since their project is the app's, with the words
+       they say (src/Words.targets' WordsNamespace). -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
@@ -59,6 +60,9 @@
     <Compile Include="../../src/Passenger.App/Database/KnownHosts.cs" Link="App/KnownHosts.cs" />
     <Compile Include="../../src/Passenger.App/Database/SchemaCompare.cs" Link="App/SchemaCompare.cs" />
     <Compile Include="../../src/Passenger.App/Database/DiagramLayout.cs" Link="App/DiagramLayout.cs" />
+    <Compile Include="../../src/Passenger.App/Database/DatabaseFailures.cs" Link="App/DatabaseFailures.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Database/DatabaseWords.resx" WordsNamespace="Passenger.App.Database" />
+    <EmbeddedResource Include="../../src/Passenger.App/Database/DatabaseWords.resx" LogicalName="Passenger.App.Database.DatabaseWords.resources" WordsNamespace="Passenger.App.Database" />
     <Compile Include="../../src/Passenger.App/Containers/ComposeFiles.cs" Link="App/ComposeFiles.cs" />
     <Compile Include="../../src/Passenger.App/Containers/ComposeProjectFile.cs" Link="App/ComposeProjectFile.cs" />
     <Compile Include="../../src/Passenger.App/Containers/ServiceUrls.cs" Link="App/ServiceUrls.cs" />

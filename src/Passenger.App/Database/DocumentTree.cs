@@ -8,19 +8,23 @@ using Avalonia.Media;
 using Passenger.App.Containers;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Database;
 
 /// <summary>A field of a document as its tree shows it: its name (an array's item by its place), its value or how many it
 /// holds, and the fields or items under it.</summary>
-public sealed class DocumentRow(string name, string value, string kind, int depth) : Observable, ITreeRow
+public sealed class DocumentRow(string name, Words value, string kind, int depth) : Observable, ITreeRow
 {
     private bool expanded;
 
     public string Name { get; } = name;
 
-    /// <summary>A plain value as written, or what a document or array holds ("3 fields", "2 items").</summary>
-    public string Value { get; } = value;
+    /// <summary>A plain value as written, or what a document or array holds ("3 fields", "2 items"), in each reader's language.</summary>
+    public Words Said { get; } = value;
+
+    /// <summary>What <see cref="Said"/> says in English.</summary>
+    public string Value => Said.English;
 
     /// <summary>The kind of value: string, number, bool, null, object, array, or MongoDB's own (objectId, date).</summary>
     public string Kind { get; } = kind;
@@ -38,7 +42,7 @@ public sealed class DocumentTree : DockPanel
 {
     private readonly TreeList list = new() { Name = "DocumentTree", Classes = { StyleClasses.Tree } };
     private readonly TreeRows<DocumentRow> rows = [];
-    private readonly EmptyState empty = new() { Text = "Choose a document to see its fields." };
+    private readonly EmptyState empty = new(DatabaseWords.ChooseDocument);
     private string? shown;
 
     public DocumentTree()
@@ -72,7 +76,7 @@ public sealed class DocumentTree : DockPanel
             }
             catch (JsonException unread)
             {
-                top.Add(new DocumentRow("document", unread.Message, "error", 0));
+                top.Add(new DocumentRow("document", Words.Verbatim(unread.Message), "error", 0));
             }
         }
         rows.Show([.. TreeRows<DocumentRow>.Shown(top, r => r.IsExpanded ? r.Children : null)]);
@@ -85,24 +89,24 @@ public sealed class DocumentTree : DockPanel
         switch (value)
         {
             case JsonObject { Count: 1 } own when own.First() is { Key: var key, Value: var inner } && Extended(key, inner) is { } said:
-                return new DocumentRow(name, said.Value, said.Kind, depth);
+                return new DocumentRow(name, Words.Verbatim(said.Value), said.Kind, depth);
             case JsonObject document:
-                DocumentRow holder = new(name, Plural.Of(document.Count, "field"), "object", depth);
+                DocumentRow holder = new(name, DatabaseWords.DocumentFields(document.Count), "object", depth);
                 holder.Children.AddRange(document.Select(field => Of(field.Key, field.Value, depth + 1)));
                 return holder;
             case JsonArray items:
-                DocumentRow list = new(name, Plural.Of(items.Count, "item"), "array", depth);
+                DocumentRow list = new(name, DatabaseWords.DocumentItems(items.Count), "array", depth);
                 list.Children.AddRange(items.Select((item, at) => Of($"[{at.ToString(CultureInfo.InvariantCulture)}]", item, depth + 1)));
                 return list;
             case JsonValue plain:
                 return plain.GetValueKind() switch
                 {
-                    JsonValueKind.String => new DocumentRow(name, plain.GetValue<string>(), "string", depth),
-                    JsonValueKind.True or JsonValueKind.False => new DocumentRow(name, plain.ToJsonString(), "bool", depth),
-                    _ => new DocumentRow(name, plain.ToJsonString(), "number", depth),
+                    JsonValueKind.String => new DocumentRow(name, Words.Verbatim(plain.GetValue<string>()), "string", depth),
+                    JsonValueKind.True or JsonValueKind.False => new DocumentRow(name, Words.Verbatim(plain.ToJsonString()), "bool", depth),
+                    _ => new DocumentRow(name, Words.Verbatim(plain.ToJsonString()), "number", depth),
                 };
             default:
-                return new DocumentRow(name, "null", "null", depth);
+                return new DocumentRow(name, Words.Verbatim("null"), "null", depth);
         }
     }
 
@@ -172,7 +176,7 @@ public sealed class DocumentTree : DockPanel
                 _ => IconKeys.DatabaseColumn,
             };
             name.Text = ContainerSecrets.InSaid(row.Name);
-            value.Text = ContainerSecrets.InSaid(row.Expands ? row.Value : Shortened(row.Value));
+            ShownWords.Set(value, TextBlock.TextProperty, row.Said.IsVerbatim ? Words.Verbatim(ContainerSecrets.InSaid(row.Expands ? row.Value : Shortened(row.Value))) : row.Said);
             kind.Text = row.Kind;
         });
     }

@@ -262,7 +262,7 @@ internal static class DynamoClient
             }
             catch (TransactionCanceledException refused) when (refused.CancellationReasons?.Any(r => r.Code == "ConditionalCheckFailed") == true)
             {
-                throw new InvalidOperationException(Refusals.ItemChanged(schema.Table.Name).English, refused);
+                throw new RefusedException(Refusals.ItemChanged(schema.Table.Name), refused);
             }
             return true;
         });
@@ -292,7 +292,7 @@ internal static class DynamoClient
             }
             catch (AmazonDynamoDBException failed)
             {
-                told(new SqlResult(run, [], -1, failed.Message, System.Diagnostics.Stopwatch.GetElapsedTime(began)));
+                told(new SqlResult(run, [], -1, DatabaseController.Failure(failed, source), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
                 return;
             }
         }
@@ -376,7 +376,7 @@ internal static class DynamoClient
     {
         "number" => new AttributeValue { N = text.Trim() },
         "binary" => ImportTypes.TryConvert(text, typeof(byte[]), out object bytes) ? new AttributeValue { B = new MemoryStream((byte[])bytes) }
-            : throw new RefusedException(Refusals.NotAValue(text, "bytes", key)),
+            : throw new RefusedException(Refusals.NotAValue(text, DatabaseWords.KindBytes, key)),
         _ => new AttributeValue { S = text },
     };
 

@@ -26,8 +26,10 @@ public sealed record SshTunnel(string Host, int Port, string User)
 
 /// <summary>A host's key no one trusted yet, or one other than the key trusted or known for it.</summary>
 public sealed class SshHostKeyException(string host, int port, string kind, string fingerprint, bool changed)
-    : IOException((changed ? Refusals.SshHostKeyChanged(host, fingerprint) : Refusals.SshHostKeyUnknown(host)).English)
+    : IOException((changed ? Refusals.SshHostKeyChanged(host, fingerprint) : Refusals.SshHostKeyUnknown(host)).English), IWordedFailure
 {
+    public Words Why => Changed ? Refusals.SshHostKeyChanged(Host, Fingerprint) : Refusals.SshHostKeyUnknown(Host);
+
     public string Host { get; } = host;
     public int Port { get; } = port;
     public string Kind { get; } = kind;
@@ -410,8 +412,13 @@ internal static class SshTunnels
                 catch (Exception failed) when (failed is SshException or SocketException or IOException or InvalidOperationException)
                 {
                     client.Dispose();
-                    string why = i == 0 && route.Proxy is { } proxy && await proxy.SaidAsync() is { Length: > 0 } said ? $"{failed.Message} ProxyCommand said: {said}" : failed.Message;
-                    throw refused ?? new IOException(Refusals.SshUnreachable(hop.HostName, ContainerSecrets.InSaid(why)).English, failed);
+                    if (refused is not null)
+                    {
+                        throw refused;
+                    }
+                    Words why = i == 0 && route.Proxy is { } proxy && await proxy.SaidAsync() is { Length: > 0 } said
+                        ? DatabaseWords.SshProxySaid(ContainerSecrets.InSaid(failed.Message), ContainerSecrets.InSaid(said)) : ContainerSecrets.InSaid(failed.Message);
+                    throw new DatabaseClientException(Refusals.SshUnreachable(hop.HostName, why), failed);
                 }
                 route.Clients.Add(client);
                 (string Host, int Port)? next = last ? server : (hops[i + 1].HostName, hops[i + 1].Port);
@@ -430,7 +437,8 @@ internal static class SshTunnels
         catch (Exception failed) when (failed is not (IOException or OperationCanceledException))
         {
             route.Close();
-            throw new IOException(Refusals.SshUnreachable(tunnel.Host, ContainerSecrets.InSaid(failed.Message)).English, failed);
+            Words said = RefusedException.Of(failed);
+            throw new DatabaseClientException(Refusals.SshUnreachable(tunnel.Host, said.IsVerbatim ? ContainerSecrets.InSaid(said.English) : said), failed);
         }
         catch (Exception)
         {
@@ -485,7 +493,7 @@ internal static class SshTunnels
             {
                 if (named)
                 {
-                    throw new IOException(Refusals.SshUnreachable(hop.HostName, $"{Path.GetFileName(file)}: {unread.Message}").English, unread);
+                    throw new DatabaseClientException(Refusals.SshUnreachable(hop.HostName, DatabaseWords.SshKeyFileUnread(Path.GetFileName(file), unread.Message)), unread);
                 }
                 IdeLog.Write(IdeLog.Ide, $"SSH: {file} passed over for {hop.HostName}: {unread.Message}");
             }
@@ -499,6 +507,6 @@ internal static class SshTunnels
         {
             methods.Add(new PasswordAuthenticationMethod(hop.User, secret));
         }
-        return methods.Count > 0 ? [.. methods] : throw new IOException(Refusals.SshUnreachable(hop.HostName, "there is no agent, key file or password to sign in with").English);
+        return methods.Count > 0 ? [.. methods] : throw new DatabaseClientException(Refusals.SshUnreachable(hop.HostName, DatabaseWords.SshNoSignIn));
     }
 }

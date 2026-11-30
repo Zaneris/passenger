@@ -27,12 +27,16 @@ internal static class RedisClient
     /// <summary>What a database's keys past <see cref="MostKeys"/> are said as, standing as a group of no keys of its own.</summary>
     public static readonly string KeysUnlisted = $"Only the first {Numbers.Said(MostKeys)} keys are listed: SCAN in a console reads the rest";
 
-    /// <summary>The types a key may be, as the explorer groups them, in its order.</summary>
-    private static readonly (RedisType Type, string Title)[] Types =
+    /// <summary>The types a key may be, as the explorer groups them, in its order, each with its group's title, whose
+    /// English names the group.</summary>
+    private static readonly (RedisType Type, Words Title)[] Types =
     [
-        (RedisType.String, "Strings"), (RedisType.Hash, "Hashes"), (RedisType.List, "Lists"), (RedisType.Set, "Sets"),
-        (RedisType.SortedSet, "Sorted sets"), (RedisType.Stream, "Streams"),
+        (RedisType.String, DatabaseWords.RedisStrings), (RedisType.Hash, DatabaseWords.RedisHashes), (RedisType.List, DatabaseWords.RedisLists),
+        (RedisType.Set, DatabaseWords.RedisSets), (RedisType.SortedSet, DatabaseWords.RedisSortedSets), (RedisType.Stream, DatabaseWords.RedisStreams),
     ];
+
+    /// <summary>The words a group of keys titled <paramref name="title"/> shows (Strings, Hashes…).</summary>
+    public static Words GroupSaid(string title) => Types.Where(t => t.Title.English == title).Select(t => t.Title).FirstOrDefault() ?? Words.Verbatim(title);
 
     /// <summary>The server's databases that hold keys, and the one the connection names, whichever holds none.</summary>
     internal static async Task<IReadOnlyList<string>> DatabasesAsync(DatabaseSource source, CancellationToken cancel) => await Guarded(source, async () =>
@@ -70,12 +74,12 @@ internal static class RedisClient
             RedisType[] types = await Task.WhenAll(keys.Select(k => database.KeyTypeAsync(k)));
             TimeSpan?[] lives = await Task.WhenAll(keys.Select(k => database.KeyTimeToLiveAsync(k)));
             List<(string, IReadOnlyList<DatabaseObject>)> groups = [];
-            foreach ((RedisType type, string title) in Types)
+            foreach ((RedisType type, Words title) in Types)
             {
                 DatabaseObject[] members = [.. keys.Select((key, at) => (key, at)).Where(k => types[k.at] == type)
-                    .Select(k => new DatabaseObject(title, k.key.ToString(), DatabaseObjectKind.Table, LifeSaid(lives[k.at]).English))
+                    .Select(k => new DatabaseObject(title.English, k.key.ToString(), DatabaseObjectKind.Table, LifeSaid(lives[k.at]).English) { DetailSaid = LifeSaid(lives[k.at]) })
                     .OrderBy(o => o.Name, StringComparer.Ordinal)];
-                groups.Add((title, members));
+                groups.Add((title.English, members));
             }
             if (more)
             {
@@ -102,10 +106,11 @@ internal static class RedisClient
             RedisType.SortedSet => [new("member", "string", false, true, false), new("score", "number", true, false, false)],
             RedisType.Stream => [new("id", "string", false, true, true), .. (await database.StreamRangeAsync(table.Name, count: 100))
                 .SelectMany(e => e.Values.Select(v => v.Name.ToString())).Distinct(StringComparer.Ordinal).Select(f => new DatabaseColumn(f, "string", true, false, false))],
-            _ => throw new InvalidOperationException($"{table.Name} is no key of {source.Database}: read the database again"),
+            _ => throw new RefusedException(DatabaseWords.RedisNoKey(table.Name, source.Database)),
         };
         cancel.ThrowIfCancellationRequested();
-        return new DatabaseSchema(table, columns, [$"{TypeName(type)} · {LifeSaid(life).English}"], []) { RowsFixed = type == RedisType.String };
+        Words about = DatabaseWords.KeyAbout(TypeName(type), LifeSaid(life));
+        return new DatabaseSchema(table, columns, [about.English], []) { RowsFixed = type == RedisType.String, KeysSaid = [about] };
     });
 
     /// <summary>A page of a key's value as rows, read whole (to <see cref="MostElements"/>) then filtered by a column, sorted
@@ -128,7 +133,7 @@ internal static class RedisClient
             RedisType.SortedSet => [.. (await database.SortedSetRangeByRankWithScoresAsync(key, 0, MostElements - 1)).Select(e => new object?[] { (string?)e.Element, e.Score })],
             RedisType.Stream => [.. (await database.StreamRangeAsync(key, count: MostElements)).Select(e => columns.Select(c => c == "id" ? (object?)e.Id.ToString()
                 : e.Values.FirstOrDefault(v => v.Name == c) is { Name.IsNull: false } held ? new FixedValue(held.Value.ToString()) : AbsentField.Value).ToArray())],
-            _ => throw new InvalidOperationException($"{schema.Table.Name} is no longer a key of {source.Database}: read the database again"),
+            _ => throw new RefusedException(DatabaseWords.RedisKeyGone(schema.Table.Name, source.Database)),
         };
         // A value longer than a tab reads is said so, its filter and sort holding among what was read alone.
         long length = type switch
@@ -170,7 +175,8 @@ internal static class RedisClient
             Offset = offset,
             Types = [.. schema.Columns.Select(c => c.Type)],
             OrderedBy = sort is { } ordered && Array.IndexOf(columns, ordered.Column) is >= 0 and int at ? (at, ordered.Descending) : null,
-            About = $"{TypeName(type)} · {LifeSaid(life).English}" + (length > MostElements ? $" · {DatabaseClient.ReadOf(MostElements, length, "elements")}" : string.Empty),
+            About = length > MostElements ? DatabaseWords.KeyAboutRead(TypeName(type), LifeSaid(life), DatabaseClient.ReadOf(MostElements, length, "elements"))
+                : DatabaseWords.KeyAbout(TypeName(type), LifeSaid(life)),
         };
     });
 
@@ -214,7 +220,7 @@ internal static class RedisClient
                     }
                     foreach (AddedRow added in edits.Added)
                     {
-                        string field = added.Written.GetValueOrDefault(0) ?? throw new InvalidOperationException("A hash's field added needs its name");
+                        string field = added.Written.GetValueOrDefault(0) ?? throw new RefusedException(DatabaseWords.RedisFieldNeedsName);
                         transaction.AddCondition(Condition.HashNotExists(key, field));
                         writes.Add(transaction.HashSetAsync(key, field, added.Written.GetValueOrDefault(1) ?? string.Empty));
                     }
@@ -249,7 +255,7 @@ internal static class RedisClient
                     }
                     foreach (AddedRow added in edits.Added)
                     {
-                        writes.Add(transaction.SetAddAsync(key, added.Written.GetValueOrDefault(0) ?? throw new InvalidOperationException("A set's member added needs its words")));
+                        writes.Add(transaction.SetAddAsync(key, added.Written.GetValueOrDefault(0) ?? throw new RefusedException(DatabaseWords.RedisMemberNeedsWords)));
                     }
                     break;
                 case RedisType.SortedSet:
@@ -265,7 +271,7 @@ internal static class RedisClient
                     }
                     foreach (AddedRow added in edits.Added)
                     {
-                        string member = added.Written.GetValueOrDefault(0) ?? throw new InvalidOperationException("A sorted set's member added needs its words");
+                        string member = added.Written.GetValueOrDefault(0) ?? throw new RefusedException(DatabaseWords.RedisSortedMemberNeedsWords);
                         transaction.AddCondition(Condition.SortedSetNotContains(key, member));
                         writes.Add(transaction.SortedSetAddAsync(key, member, Score(added.Written.GetValueOrDefault(1))));
                     }
@@ -282,11 +288,11 @@ internal static class RedisClient
                     foreach (AddedRow added in edits.Added)
                     {
                         NameValueEntry[] fields = [.. added.Written.Where(w => w.Key > 0 && w.Value is not null).Select(w => new NameValueEntry(page.Columns[w.Key], w.Value!))];
-                        writes.Add(transaction.StreamAddAsync(key, fields.Length > 0 ? fields : throw new InvalidOperationException("A stream's entry added needs a field")));
+                        writes.Add(transaction.StreamAddAsync(key, fields.Length > 0 ? fields : throw new RefusedException(DatabaseWords.RedisEntryNeedsField)));
                     }
                     break;
                 default:
-                    throw new InvalidOperationException($"{key} is no longer a key of {source.Database}: read the database again");
+                    throw new RefusedException(DatabaseWords.RedisKeyGone(key.ToString(), source.Database));
             }
             // Once EXEC ran, its writes are the database's whatever Stop asks after: the changes are said written.
             if (!await transaction.ExecuteAsync())
@@ -320,7 +326,7 @@ internal static class RedisClient
             }
             catch (Exception failed) when (failed is RedisException or FormatException or InvalidOperationException or ArgumentException)
             {
-                told(new SqlResult(run, [], -1, failed.Message, System.Diagnostics.Stopwatch.GetElapsedTime(began)));
+                told(new SqlResult(run, [], -1, DatabaseController.Failure(failed, source), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
                 return;
             }
         }
@@ -406,7 +412,7 @@ internal static class RedisClient
     };
 
     private static double Score(string? text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double score)
-        ? score : throw new InvalidOperationException($"A score is a number, not {text}");
+        ? score : throw new RefusedException(DatabaseWords.RedisScoreNotNumber(text ?? string.Empty));
 
     /// <summary>The connection's options: its StackExchange.Redis configuration as written, else its host, port, user and
     /// password; a client of admin commands (INFO, SCAN), failing at once where the server answers nothing.</summary>
@@ -441,7 +447,7 @@ internal static class RedisClient
         {
             return await work();
         }
-        catch (Exception failed) when (failed is RedisException or ArgumentException or FormatException)
+        catch (Exception failed) when (failed is RedisException or ArgumentException or FormatException and not IWordedFailure)
         {
             throw new IOException(Containers.ContainerSecrets.InSaid(failed.Message, known: [source.ConnectionString]), failed);
         }

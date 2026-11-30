@@ -1,7 +1,9 @@
+using Passenger.Core;
+
 namespace Passenger.App.Database;
 
-/// <summary>A name a console's SQL writes that its connection's schema does not hold, where it stands.</summary>
-public readonly record struct SqlProblem(int Start, int End, string Message);
+/// <summary>A name a console's SQL writes that its connection's schema does not hold, where it stands, and what its mark says.</summary>
+public readonly record struct SqlProblem(int Start, int End, Words Message);
 
 /// <summary>A console's SQL read against its connection's schema as last read (<see cref="SqlCatalog"/>): each table or
 /// view it names after FROM, JOIN, UPDATE or an INSERT's INTO, and each column it names after a table's name or alias and
@@ -290,7 +292,7 @@ public static class SqlChecks
                 table = catalog.Tables.FirstOrDefault(c => Same(sql, tokens[last], c.Name, kind) && (parts.Count == 1 || Same(sql, tokens[parts[0]], c.Schema, kind)));
                 if (table is null)
                 {
-                    yield return new SqlProblem(tokens[at].Start, tokens[last].End, $"Unknown table or view {Written(sql, tokens, at, last)}");
+                    yield return new SqlProblem(tokens[at].Start, tokens[last].End, DatabaseWords.SqlUnknownTable(Written(sql, tokens, at, last)));
                     unsure = true;
                 }
                 else
@@ -305,7 +307,7 @@ public static class SqlChecks
                             consumed.Add(c);
                             if (tokens[c].Depth == depth && IsName(sql, tokens, c) && !table.Columns.Any(column => Same(sql, tokens[c], column.Name, kind)))
                             {
-                                yield return new SqlProblem(tokens[c].Start, tokens[c].End, $"Unknown column {Written(sql, tokens, c, c)} of {table.Name}");
+                                yield return new SqlProblem(tokens[c].Start, tokens[c].End, DatabaseWords.SqlUnknownColumnOf(Written(sql, tokens, c, c), table.Name));
                             }
                         }
                     }
@@ -331,7 +333,7 @@ public static class SqlChecks
                 if (aliases.TryGetValue(Folded(sql, tokens[t], kind), out SqlTableInfo? owner) && owner is not null
                     && !owner.Columns.Any(c => Same(sql, tokens[t + 2], c.Name, kind)))
                 {
-                    yield return new SqlProblem(tokens[t + 2].Start, tokens[t + 2].End, $"Unknown column {Written(sql, tokens, t + 2, t + 2)} of {owner.Name}");
+                    yield return new SqlProblem(tokens[t + 2].Start, tokens[t + 2].End, DatabaseWords.SqlUnknownColumnOf(Written(sql, tokens, t + 2, t + 2), owner.Name));
                 }
                 t += 2;
                 continue;
@@ -344,8 +346,8 @@ public static class SqlChecks
             }
             if (!tables.Any(table => table.Columns.Any(c => Same(sql, tokens[t], c.Name, kind))))
             {
-                yield return new SqlProblem(tokens[t].Start, tokens[t].End,
-                    $"Unknown column {Written(sql, tokens, t, t)}: {(tables.Count == 1 ? $"{tables[0].Name} has" : "none of the tables here has")} no column of this name");
+                yield return new SqlProblem(tokens[t].Start, tokens[t].End, tables.Count == 1 ? DatabaseWords.SqlUnknownColumnIn(Written(sql, tokens, t, t), tables[0].Name)
+                    : DatabaseWords.SqlUnknownColumnInNone(Written(sql, tokens, t, t)));
             }
         }
     }

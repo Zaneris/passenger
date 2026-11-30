@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -133,16 +134,16 @@ public static class ImportTypes
         ? Convert.FromHexString(text.AsSpan(2)) : Convert.FromBase64String(text);
 
     /// <summary>What a value of a .NET type is, in words.</summary>
-    public static string Kind(Type type) => type switch
+    public static Words Kind(Type type) => type switch
     {
-        _ when type == typeof(bool) => "true or false",
-        _ when type == typeof(byte[]) => "Base64 or 0x-hex bytes",
-        _ when type == typeof(DateTime) || type == typeof(DateTimeOffset) => "date and time",
-        _ when type == typeof(DateOnly) => "date",
-        _ when type == typeof(TimeOnly) || type == typeof(TimeSpan) => "time",
-        _ when type == typeof(Guid) => "GUID",
-        _ when type == typeof(decimal) || type == typeof(double) || type == typeof(float) => "number",
-        _ => "whole number",
+        _ when type == typeof(bool) => DatabaseWords.KindTrueOrFalse,
+        _ when type == typeof(byte[]) => DatabaseWords.KindEncodedBytes,
+        _ when type == typeof(DateTime) || type == typeof(DateTimeOffset) => DatabaseWords.KindDateAndTime,
+        _ when type == typeof(DateOnly) => DatabaseWords.KindDate,
+        _ when type == typeof(TimeOnly) || type == typeof(TimeSpan) => DatabaseWords.KindTime,
+        _ when type == typeof(Guid) => DatabaseWords.KindGuid,
+        _ when type == typeof(decimal) || type == typeof(double) || type == typeof(float) => DatabaseWords.KindNumber,
+        _ => DatabaseWords.KindWholeNumber,
     };
 
     /// <summary>The table's column each of the file's goes into, by its index among the table's, or null where none takes

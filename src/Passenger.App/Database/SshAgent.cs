@@ -94,7 +94,7 @@ internal sealed class SshAgent(string where) : IPrivateKeySource
         byte[] answer = Ask(request.ToArray());
         if (answer is not [Signature, ..])
         {
-            throw new IOException(answer is [Failure, ..] ? "The SSH agent refused to sign" : "The SSH agent's answer was not a signature");
+            throw new DatabaseClientException(answer is [Failure, ..] ? DatabaseWords.SshAgentRefused : DatabaseWords.SshAgentNoSignature);
         }
         int at = 1;
         return Field(answer, ref at);
@@ -113,7 +113,7 @@ internal sealed class SshAgent(string where) : IPrivateKeySource
         uint size = BinaryPrimitives.ReadUInt32BigEndian(length);
         if (size is 0 or > 256 * 1024)
         {
-            throw new IOException("The SSH agent's answer has no length a message holds");
+            throw new DatabaseClientException(DatabaseWords.SshAgentNoLength);
         }
         byte[] answer = new byte[size];
         stream.ReadExactly(answer);
@@ -154,7 +154,7 @@ internal sealed class SshAgent(string where) : IPrivateKeySource
     {
         if (message.Length - at < 4 || BinaryPrimitives.ReadUInt32BigEndian(message.AsSpan(at)) is var size && size > message.Length - at - 4)
         {
-            throw new IOException("The SSH agent's answer was cut short");
+            throw new DatabaseClientException(DatabaseWords.SshAgentCutShort);
         }
         byte[] field = message.AsSpan(at + 4, (int)size).ToArray();
         at += 4 + (int)size;

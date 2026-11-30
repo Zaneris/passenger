@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Passenger.App.Updates;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -10,12 +11,9 @@ namespace Passenger.App.Database;
 /// (<see cref="ReleaseAssets"/>), which the driver then loads. One for the process, as the library loads once in it.</summary>
 public sealed record DuckDbNative(string Carried, ReleaseFeed Releases, string Cache)
 {
-    private static readonly AsyncLocal<Action<string>?> Telling = new();
+    private static readonly AsyncLocal<Action<Words>?> Telling = new();
     private static string? downloaded;
     private static int resolving;
-
-    /// <summary>What the person is told it is.</summary>
-    public const string Named = "DuckDB's engine";
 
     /// <summary>A source a test gives in place of this version's release; null for none.</summary>
     public static DuckDbNative? Given { get; set; }
@@ -44,7 +42,7 @@ public sealed record DuckDbNative(string Carried, ReleaseFeed Releases, string C
     public string? CarriedLibrary => Beside(Carried);
 
     /// <summary>Tells the stages of a download as the operation that opens a connection runs, on any thread.</summary>
-    public static IDisposable Tell(Action<string> say)
+    public static IDisposable Tell(Action<Words> say)
     {
         Telling.Value = say;
         return new Told();
@@ -58,8 +56,8 @@ public sealed record DuckDbNative(string Carried, ReleaseFeed Releases, string C
         {
             return;
         }
-        Action<string>? tell = Telling.Value;
-        string folder = await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Rid, Library, DatabaseWords.DuckDbEngineFor(Rid), tell is null ? null : said => tell(said.Shown),
+        Action<Words>? tell = Telling.Value;
+        string folder = await ReleaseAssets.FolderAsync(Releases, Asset, Cache, Rid, Library, DatabaseWords.DuckDbEngineFor(Rid), tell,
             cancel).ConfigureAwait(false);
         // A build that carries its own loads that one: two copies of the engine in one process would share no state.
         if (Beside(AppContext.BaseDirectory) is null)

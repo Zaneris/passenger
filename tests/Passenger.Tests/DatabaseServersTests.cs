@@ -979,7 +979,7 @@ public sealed class DatabaseServersTests
                 Assert.DoesNotContain(Password, console.Said.English, StringComparison.Ordinal);
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
                 Ui.WaitFor(() => !console.Running && console.Plan is not null, () => console.Said.English, TimeSpan.FromMinutes(1));
-                Assert.Contains(SqlPlans.Each(console.Plan!), step => step.Operation.Contains("ReadFromMergeTree", StringComparison.Ordinal));
+                Assert.Contains(SqlPlans.Each(console.Plan!), step => step.Operation.English.Contains("ReadFromMergeTree", StringComparison.Ordinal));
                 Assert.Equal(Refusals.NoTransactions("ClickHouse").English, window.Database.SetManual(console, true)?.English);
 
                 CodeEditor editor = window.EditorArea.CodeEditor;
@@ -1490,10 +1490,10 @@ public sealed class DatabaseServersTests
 
                 // A list longer than a tab reads says so beside its rows.
                 DatabaseTableTab longer = Open("long", 100);
-                Assert.Contains($"the first {Numbers.Said(10000)} elements of {Numbers.Said(10001)} read", longer.Header, StringComparison.Ordinal);
+                Assert.Contains($"the first {Numbers.Said(10000)} elements of {Numbers.Said(10001)} read", longer.Header?.English, StringComparison.Ordinal);
 
                 DatabaseTableTab set = Open("tags", 2);
-                Assert.Equal("set · no expiry", set.Header);
+                Assert.Equal("set · no expiry", set.Header?.English);
                 Grid().Choose((RowOf(set, "blue"), 0), (RowOf(set, "blue"), 0));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
                 Write(window, Grid(), (set.Shown!.RowCount - 1, 0), "green");
@@ -1526,7 +1526,7 @@ public sealed class DatabaseServersTests
                 Assert.Equal(2, keys.StreamLength("events"));
 
                 DatabaseTableTab text = Open("greeting", 1);
-                Assert.StartsWith("string · expires in", text.Header, StringComparison.Ordinal);
+                Assert.StartsWith("string · expires in", text.Header?.English, StringComparison.Ordinal);
                 Assert.True((text.WhyNotAddRow?.Shown, text.WhyNotDeleteRows?.Shown, text.Shown!.RowCount) == (Refusals.RowsFixed.Shown, Refusals.RowsFixed.Shown, 1),
                     $"A string's one value took a row added or deleted: {text.WhyNotAddRow}, {text.WhyNotDeleteRows}, {text.Shown.RowCount} rows");
                 Write(window, Grid(), (0, 1), "hi");
@@ -1543,7 +1543,7 @@ public sealed class DatabaseServersTests
                 Task given = life.SubmitAsync();
                 Ui.Landed(() => given.IsCompleted, "the time to live given");
                 Ui.WaitFor(() => keys.KeyTimeToLive("tags") is { TotalSeconds: > 500 }, () => window.Database.Said.English);
-                Ui.WaitFor(() => set.Header?.StartsWith("set · expires in", StringComparison.Ordinal) == true, () => $"the set's tab's header says {set.Header}");
+                Ui.WaitFor(() => set.Header?.English.StartsWith("set · expires in", StringComparison.Ordinal) == true, () => $"the set's tab's header says {set.Header?.English}");
 
                 // A console of Redis's commands, its replies as rows and completion of its commands and keys.
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Cache"));
@@ -1764,7 +1764,7 @@ public sealed class DatabaseServersTests
                 bulked = Tab<CellGrid>(window, "DatabaseTabResults");
                 Ui.Click(bulked, bulked.SortArrow(Array.IndexOf(bulk.Rows!.Columns, "v")).Center);
                 Ui.WaitFor(() => !bulk.Reading && bulk.Rows?.OrderedBy is not null, () => bulk.Said.English);
-                Assert.Contains($"the first {Numbers.Said(10000)} items read", bulk.Header, StringComparison.Ordinal);
+                Assert.Contains($"the first {Numbers.Said(10000)} items read", bulk.Header?.English, StringComparison.Ordinal);
 
                 // A console of PartiQL, completion of a table's attributes, a read-only mark and an agent's read.
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Orders"));
@@ -1854,8 +1854,8 @@ public sealed class DatabaseServersTests
                 DatabaseTableTab events = window.EditorArea.Active!.DatabaseTable!;
                 Filter(window, "what", "Equals", "e10000");
                 Ui.WaitFor(() => !events.Reading && events.Rows?.RowCount <= 1, () => $"the events filtered ({events.Said})");
-                Assert.True(events.Rows is { More: false } && events.Header?.Contains($"the first {Numbers.Said(10000)} rows read", StringComparison.Ordinal) == true,
-                    $"A filter among the first rows read said {events.Header}, {events.Rows?.RowCount} rows, more: {events.Rows?.More}");
+                Assert.True(events.Rows is { More: false } && events.Header?.English.Contains($"the first {Numbers.Said(10000)} rows read", StringComparison.Ordinal) == true,
+                    $"A filter among the first rows read said {events.Header?.English}, {events.Rows?.RowCount} rows, more: {events.Rows?.More}");
 
                 // A console of CQL, completion of a table's columns, a read-only mark and an agent's read.
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Orders"));
@@ -2037,7 +2037,8 @@ public sealed class DatabaseServersTests
                 Assert.Equal(["coffee", "tea"], Enumerable.Range(0, warehouse.Results[0].Sets[0].RowCount).Select(r => warehouse.Results[0].Sets[0].Cell(r, 1)));
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
                 Ui.WaitFor(() => warehouse.Plan is not null || warehouse.Said.English.StartsWith("Explain", StringComparison.Ordinal) && !warehouse.Running, () => warehouse.Said.English);
-                Assert.True(warehouse.Plan is { Operation: "Sort", Steps: [{ Operation: "Seq Scan on orders" }] }, $"Redshift's plan read as {warehouse.Plan}: {warehouse.Said}");
+                Assert.True(warehouse.Plan is { Steps: [{ } scan] } sort && sort.Operation.English == "Sort" && scan.Operation.English == "Seq Scan on orders",
+                    $"Redshift's plan read as {warehouse.Plan}: {warehouse.Said.English}");
             }
             finally
             {

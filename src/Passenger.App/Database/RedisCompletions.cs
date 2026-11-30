@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.Database;
 
 /// <summary>What completion offers at a caret in a Redis console: a line's first word its commands, each with its arguments
@@ -18,10 +20,10 @@ public static class RedisCompletions
         if (text.AsSpan(line, start - line).Trim().Length == 0)
         {
             return (start, [.. RedisCommands.Known.Select(c => new SqlCompletions.Candidate(c.Name, c.Name + " ", SqlCompletions.Kind.Keyword,
-                c.Arguments.Length > 0 ? $"{c.Arguments}: {c.Said}" : c.Said))]);
+                Words.Verbatim(c.Arguments.Length > 0 ? $"{c.Arguments}: {c.Said}" : c.Said)))]);
         }
         return (start, [.. (catalog?.Tables ?? []).Select(k => new SqlCompletions.Candidate(k.Name, Quoted(k.Name), SqlCompletions.Kind.Table, k.Schema)),
-            .. Options.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, "option"))]);
+            .. Options.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, DatabaseWords.CompletionOption))]);
     }
 
     /// <summary>A key as a command takes it: as written, in double quotes where it holds white space or a quote.</summary>

@@ -40,8 +40,10 @@ public static class DatabaseNouns
 
 /// <summary>A submission that wrote some of its changes before a failure or Stop ended it, as no transaction held them
 /// together: those not written, which still wait, and what ended it.</summary>
-public sealed class PartlyWritten(PendingEdits left, string why, Exception cause) : InvalidOperationException(why, cause)
+public sealed class PartlyWritten(PendingEdits left, Words why, Exception cause) : InvalidOperationException(why.English, cause), IWordedFailure
 {
+    public Words Why { get; } = why;
+
     public PendingEdits Left { get; } = left;
 }
 

@@ -4,8 +4,8 @@ using Passenger.Core;
 namespace Passenger.App;
 
 /// <summary>A refusal thrown, its words kept: the window says them in the person's language (<see cref="Why"/>), its
-/// message in English, as an agent's answer and a log say it.</summary>
-public sealed class RefusedException(Words why) : InvalidOperationException(why.English), IWordedFailure
+/// message in English, as an agent's answer and a log say it; the failure it was refused for within, where one was.</summary>
+public sealed class RefusedException(Words why, Exception? inner = null) : InvalidOperationException(why.English, inner), IWordedFailure
 {
     public Words Why { get; } = why;
 

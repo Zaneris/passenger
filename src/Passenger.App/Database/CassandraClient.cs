@@ -47,7 +47,7 @@ internal static class CassandraClient
             Convert.ToInt32(r[2], CultureInfo.InvariantCulture), (string)r[3]!, r[4] as string ?? "none"))];
         if (columns.Count == 0)
         {
-            throw new InvalidOperationException($"{source.Database} has no table or view {table.Name}: read the keyspace again");
+            throw new RefusedException(DatabaseWords.NoTableInKeyspace(source.Database, table.Name));
         }
         int Rank(string kind) => kind switch { "partition_key" => 0, "clustering" => 1, "static" => 2, _ => 3 };
         columns = [.. columns.OrderBy(c => Rank(c.Kind)).ThenBy(c => Rank(c.Kind) < 2 ? c.Position : 0).ThenBy(c => c.Name, StringComparer.Ordinal)];
@@ -123,7 +123,7 @@ internal static class CassandraClient
                 }
                 catch (DriverException failed)
                 {
-                    told(new SqlResult(run, [], -1, failed.Message, System.Diagnostics.Stopwatch.GetElapsedTime(began)));
+                    told(new SqlResult(run, [], -1, DatabaseController.Failure(failed, source), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
                     break;
                 }
             }

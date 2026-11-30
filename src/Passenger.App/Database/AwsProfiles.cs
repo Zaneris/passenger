@@ -89,7 +89,7 @@ public static class AwsProfiles
     {
         if (through.Contains(name, StringComparer.Ordinal) || through.Count > 8)
         {
-            throw new RefusedException(Refusals.AwsProfileUnusable(name, "a role whose source profiles lead back to it"));
+            throw new RefusedException(Refusals.AwsProfileUnusable(name, DatabaseWords.AwsSourceCycle));
         }
         if (Held.TryGetValue(name, out (AWSCredentials Credentials, DateTimeOffset Expires) held) && held.Expires - DateTimeOffset.UtcNow > TimeSpan.FromMinutes(5))
         {
@@ -118,8 +118,8 @@ public static class AwsProfiles
         {
             return options.Token is { Length: > 0 } token ? new SessionAWSCredentials(options.AccessKey, options.SecretKey, token) : new BasicAWSCredentials(options.AccessKey, options.SecretKey);
         }
-        throw new RefusedException(Refusals.AwsProfileUnusable(name, options.WebIdentityTokenFile is { Length: > 0 } ? "a web identity's token file"
-            : options.LoginSession is { Length: > 0 } ? "aws login's console session" : "no credentials"));
+        throw new RefusedException(Refusals.AwsProfileUnusable(name, options.WebIdentityTokenFile is { Length: > 0 } ? DatabaseWords.AwsWebIdentity
+            : options.LoginSession is { Length: > 0 } ? DatabaseWords.AwsLoginSession : DatabaseWords.AwsNoCredentials));
     }
 
     /// <summary>The role a profile names, assumed through STS with its source profile's credentials, or the environment's.</summary>
@@ -128,11 +128,11 @@ public static class AwsProfiles
         CredentialProfileOptions options = profile.Options;
         if (options.MfaSerial is { Length: > 0 })
         {
-            throw new RefusedException(Refusals.AwsProfileUnusable(profile.Name, "a role that asks for an MFA code"));
+            throw new RefusedException(Refusals.AwsProfileUnusable(profile.Name, DatabaseWords.AwsMfaRole));
         }
         AWSCredentials source = options.SourceProfile is { Length: > 0 } from ? await OfAsync(from, [.. through, profile.Name], cancel)
             : options.CredentialSource == "Environment" && EnvironmentKeys() is { } keys ? keys
-            : throw new RefusedException(Refusals.AwsProfileUnusable(profile.Name, $"a role whose credentials come from {options.CredentialSource ?? "nowhere"}"));
+            : throw new RefusedException(Refusals.AwsProfileUnusable(profile.Name, options.CredentialSource is { } named ? DatabaseWords.AwsRoleFrom(named) : DatabaseWords.AwsRoleFromNowhere));
         using AmazonSecurityTokenServiceClient sts = new(source, Config<AmazonSecurityTokenServiceConfig>(profile.Region?.SystemName ?? "us-east-1"));
         AssumeRoleResponse assumed = await sts.AssumeRoleAsync(new AssumeRoleRequest
         {
@@ -155,20 +155,21 @@ public static class AwsProfiles
         IReadOnlyList<string> words = CommandLine.Split(line);
         if (words.Count == 0 || words[0].Length == 0)
         {
-            throw new RefusedException(Refusals.AwsProfileUnusable(profile, "a credential_process that names no program"));
+            throw new RefusedException(Refusals.AwsProfileUnusable(profile, DatabaseWords.AwsNoProgram));
         }
         string program = Path.IsPathRooted(words[0]) ? words[0] : Programs.Command(words[0])
-            ?? throw new RefusedException(Refusals.AwsProcessFailed(profile, $"{words[0]} is not on PATH"));
+            ?? throw new RefusedException(Refusals.AwsProcessFailed(profile, DatabaseWords.NotOnPath(words[0])));
         ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command(program, words.Skip(1), Home), limit: ProcessLimit, cancel: cancel);
         if (!ran.Succeeded)
         {
-            throw new RefusedException(Refusals.AwsProcessFailed(profile, ContainerSecrets.InSaid(ran.Error.Trim() is { Length: > 0 } said ? said : $"it ended with {ran.ExitCode}")));
+            throw new RefusedException(Refusals.AwsProcessFailed(profile, ran.Error.Trim() is { Length: > 0 } said ? ContainerSecrets.InSaid(said)
+                : DatabaseWords.ProcessEnded(ran.ExitCode.ToString(System.Globalization.CultureInfo.InvariantCulture))));
         }
         try
         {
             using JsonDocument answer = JsonDocument.Parse(ran.Output);
-            string access = JsonMembers.Text(answer.RootElement, "AccessKeyId") ?? throw new FormatException("no AccessKeyId");
-            string secret = JsonMembers.Text(answer.RootElement, "SecretAccessKey") ?? throw new FormatException("no SecretAccessKey");
+            string access = JsonMembers.Text(answer.RootElement, "AccessKeyId") ?? throw new StatementRefusedException(DatabaseWords.NoJsonKey(Words.Verbatim("AccessKeyId")));
+            string secret = JsonMembers.Text(answer.RootElement, "SecretAccessKey") ?? throw new StatementRefusedException(DatabaseWords.NoJsonKey(Words.Verbatim("SecretAccessKey")));
             string? token = JsonMembers.Text(answer.RootElement, "SessionToken");
             ContainerSecrets.Mark(secret);
             ContainerSecrets.Mark(token ?? string.Empty);
@@ -179,7 +180,7 @@ public static class AwsProfiles
         }
         catch (Exception unread) when (unread is JsonException or FormatException)
         {
-            throw new InvalidOperationException(Refusals.AwsProcessFailed(profile, $"its answer is not the JSON AWS's credential_process gives ({unread.Message})").English, unread);
+            throw new RefusedException(Refusals.AwsProcessFailed(profile, DatabaseWords.AwsAnswerUnread(RefusedException.Of(unread))), unread);
         }
     }
 

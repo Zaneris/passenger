@@ -157,7 +157,7 @@ public static class RedisCommands
         return (start, end);
     }
 
-    /// <summary>A command's words as redis-cli splits them; a quote left open is said as a <see cref="FormatException"/>.</summary>
+    /// <summary>A command's words as redis-cli splits them; a quote left open is said as a <see cref="StatementRefusedException"/>.</summary>
     public static List<string> Words(string run)
     {
         List<string> words = [];
@@ -182,7 +182,7 @@ public static class RedisCommands
                 int close = Skipped(run, i) ?? i;
                 if (close > run.Length || close <= i + 1 || run[close - 1] != c || close - 1 == i)
                 {
-                    throw new FormatException($"A quote is left open: {run[i..]}");
+                    throw new StatementRefusedException(DatabaseWords.RedisQuoteLeftOpen(run[i..]));
                 }
                 string inside = run[(i + 1)..(close - 1)];
                 word.Append(c == '"' ? Unescaped(inside) : inside);

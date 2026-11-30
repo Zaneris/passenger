@@ -91,7 +91,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
                     SqlCompletions.Kind.Schema => CompletionItemKind.Module,
                     _ => CompletionItemKind.Keyword,
                 },
-                Detail = candidate.Detail,
+                Detail = candidate.Detail.Shown,
                 SortText = $"{(int)candidate.Kind}{items.Count:D6}",
             };
             offered[item] = candidate;
@@ -152,7 +152,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
     }
 
     public override string? Describe(CompletionItem item) => offered.TryGetValue(item, out SqlCompletions.Candidate candidate)
-        ? $"{candidate.Label}: {candidate.Detail}" : null;
+        ? $"{candidate.Label}: {candidate.Detail.Shown}" : null;
 
     private static bool NamePart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
 

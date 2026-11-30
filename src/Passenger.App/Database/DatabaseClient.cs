@@ -45,7 +45,7 @@ internal static partial class DatabaseClient
             }
             catch (Updates.ReleaseAssetException failed)
             {
-                throw new IOException(Refusals.NoDuckDbEngine(failed.Why).English, failed);
+                throw new DatabaseClientException(Refusals.NoDuckDbEngine(failed.Why), failed);
             }
         }
         string whole = Whole(source);
@@ -118,9 +118,10 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>What a read held to the first <paramref name="read"/> of <paramref name="whole"/> things (a count where it is
-    /// known) says beside its rows: how many it read, and that its filter and sort hold among those alone.</summary>
-    internal static string ReadOf(long read, long? whole, string noun) =>
-        $"the first {Numbers.Said(read)} {noun}{(whole is { } all ? $" of {Numbers.Said(all)}" : string.Empty)} read, filtered and sorted among them alone";
+    /// known) says beside its rows: how many it read, and that its filter and sort hold among those alone; <paramref name="noun"/>
+    /// is rows, items or elements.</summary>
+    internal static Words ReadOf(long read, long? whole, string noun) =>
+        whole is { } all ? DatabaseWords.ReadFirstOf(noun, read, all) : DatabaseWords.ReadFirst(noun, read);
 
     /// <summary>A connection's string whole, as every client of it opens it: its secret parts read from the system's store
     /// where they are kept there, and a found connection's own settings laid over it, each secret marked so no message says it.</summary>
@@ -172,7 +173,7 @@ internal static partial class DatabaseClient
             }
             catch (CryptographicException unread)
             {
-                throw new IOException($"The client certificate {Path.GetFileName(my.SslCert)} could not be read with its key: {unread.Message}", unread);
+                throw new DatabaseClientException(DatabaseWords.ClientCertificateUnread(Path.GetFileName(my.SslCert), unread.Message), unread);
             }
             my.SslCert = string.Empty;
             my.SslKey = string.Empty;
@@ -222,7 +223,7 @@ internal static partial class DatabaseClient
         string file = DatabaseKinds.FileOf(DatabaseKind.DuckDb, whole);
         if (file.Length > 0 && !File.Exists(file))
         {
-            throw new IOException($"No DuckDB database file {file}");
+            throw new DatabaseClientException(DatabaseWords.NoDuckDbFile(file));
         }
         return new DuckDB.NET.Data.DuckDBConnection(readOnly && file.Length > 0 ? DatabaseKinds.With(whole, "ACCESS_MODE", "READ_ONLY") : whole);
     }
@@ -459,7 +460,7 @@ internal static partial class DatabaseClient
     {
         if (sort is { } wanted && !schema.Columns.Any(c => c.Name == wanted.Column))
         {
-            throw new InvalidOperationException("Choose a column of this table");
+            throw new RefusedException(DatabaseWords.ChooseTableColumn);
         }
         string order = sort is { } by ? Quote(kind, by.Column) + (by.Descending ? " DESC" : string.Empty)
             : string.Join(",", schema.Columns.Where(c => c.Primary).Select(c => Quote(kind, c.Name)));
@@ -467,7 +468,7 @@ internal static partial class DatabaseClient
         string where = string.Empty;
         if (filter is not null)
         {
-            if (!schema.Columns.Any(c => c.Name == filter.Column)) { throw new InvalidOperationException("Choose a column of this table"); }
+            if (!schema.Columns.Any(c => c.Name == filter.Column)) { throw new RefusedException(DatabaseWords.ChooseTableColumn); }
             string column = Quote(kind, filter.Column);
             string text = kind switch
             {
@@ -744,7 +745,7 @@ internal static partial class DatabaseClient
             }
             catch (DbException failed) when (!cancel.IsCancellationRequested)
             {
-                told(new SqlResult(run, sets, -1, ContainerSecrets.InSaid(failed.Message, known: [source.ConnectionString]), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
+                told(new SqlResult(run, sets, -1, DatabaseController.Failure(failed, source), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
                 return false;
             }
         }
@@ -982,7 +983,7 @@ internal static partial class DatabaseClient
             {
                 "1" => true,
                 "0" => false,
-                string word => bool.TryParse(word, out bool truth) ? truth : throw new FormatException(Refusals.NotTrueOrFalse(text).English),
+                string word => bool.TryParse(word, out bool truth) ? truth : throw new StatementRefusedException(Refusals.NotTrueOrFalse(text)),
             },
             IConvertible and not string => Convert.ChangeType(text, like.GetType(), CultureInfo.InvariantCulture),
             _ => text,

@@ -78,7 +78,7 @@ public static class AwsSso
     {
         if (!AwsProfiles.Store().TryGetProfile(profile, out CredentialProfile? found) || Of(found) is not { } sso)
         {
-            throw new RefusedException(Refusals.AwsProfileUnusable(profile, "no IAM Identity Center sign-in"));
+            throw new RefusedException(Refusals.AwsProfileUnusable(profile, DatabaseWords.AwsNoSso));
         }
         using AmazonSSOOIDCClient oidc = new(new AnonymousAWSCredentials(), AwsProfiles.Config<AmazonSSOOIDCConfig>(sso.Region));
         RegisterClientResponse client = await oidc.RegisterClientAsync(new RegisterClientRequest
@@ -116,7 +116,7 @@ public static class AwsSso
             }
             catch (Exception ended) when (ended is ExpiredTokenException or AccessDeniedException)
             {
-                throw new InvalidOperationException(Refusals.AwsSignInNotApproved(profile).English, ended);
+                throw new RefusedException(Refusals.AwsSignInNotApproved(profile), ended);
             }
             if (until.Passed)
             {
@@ -212,7 +212,9 @@ public static class AwsSso
 }
 
 /// <summary>A profile that signs in through IAM Identity Center has no sign-in that holds: the person signs in again.</summary>
-public sealed class AwsSignInNeededException(string profile) : IOException(Refusals.AwsSignInNeeded(profile).English)
+public sealed class AwsSignInNeededException(string profile) : IOException(Refusals.AwsSignInNeeded(profile).English), IWordedFailure
 {
     public string Profile { get; } = profile;
+
+    public Words Why => Refusals.AwsSignInNeeded(Profile);
 }

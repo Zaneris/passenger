@@ -320,10 +320,10 @@ public sealed class SqlConsoleView : DockPanel
             line.Margin = new Thickness(RowExpander.Column * row.Depth, 0, Gaps.Normal, 0);
             glyphs.HasChevron = row.Expands;
             glyphs.Turned = row.IsExpanded;
-            operation.Text = ContainerSecrets.InSaid(row.Step.Operation);
+            ShownWords.Set(operation, TextBlock.TextProperty, ContainerSecrets.InSaid(row.Step.Operation));
             operation.Classes.Set(StyleClasses.Strong, row.Costliest);
             costliest.IsVisible = row.Costliest;
-            detail.Text = ContainerSecrets.InSaid(row.Step.Detail);
+            ShownWords.Set(detail, TextBlock.TextProperty, row.Step.DetailSaid(said => ContainerSecrets.InSaid(said)));
             Words[] said = [.. new[]
             {
                 row.Step.Cost is { } cost ? row.Step.Own is { } own && row.Step.Steps.Count > 0 ? DatabaseWords.PlanCostAlone(Math.Round(cost, 2), Math.Round(own, 2)) : DatabaseWords.PlanCost(Math.Round(cost, 2)) : null,

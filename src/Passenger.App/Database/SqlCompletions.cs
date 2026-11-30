@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.Database;
 
 /// <summary>A table or view of a connection's database, with its columns and their types, as completion offers them.</summary>
@@ -26,7 +28,7 @@ public static class SqlCompletions
         Keyword,
     }
 
-    public readonly record struct Candidate(string Label, string Insert, Kind Kind, string Detail);
+    public readonly record struct Candidate(string Label, string Insert, Kind Kind, Words Detail);
 
     private static readonly string[] Common =
     [
@@ -92,7 +94,7 @@ public static class SqlCompletions
         List<Candidate> items = [];
         if (catalog is null)
         {
-            items.AddRange(Keywords(kind).Select(k => new Candidate(k, k, Kind.Keyword, "keyword")));
+            items.AddRange(Keywords(kind).Select(k => new Candidate(k, k, Kind.Keyword, DatabaseWords.CompletionKeyword)));
             return (start, items);
         }
         Dictionary<string, SqlTableInfo> named = Named(text, caret, kind, catalog);
@@ -111,14 +113,14 @@ public static class SqlCompletions
         }
         foreach (SqlTableInfo table in named.Values.Distinct())
         {
-            items.AddRange(table.Columns.Select(c => new Candidate(c.Name, Quoted(c.Name, kind), Kind.Column, $"{table.Name}, {c.Type}")));
+            items.AddRange(table.Columns.Select(c => new Candidate(c.Name, Quoted(c.Name, kind), Kind.Column, DatabaseWords.CompletionColumnOf(table.Name, c.Type))));
         }
         string? usual = catalog.Usual;
         items.AddRange(catalog.Tables.Select(t => new Candidate(t.Name, t.Schema == usual ? Quoted(t.Name, kind) : $"{Quoted(t.Schema, kind)}.{Quoted(t.Name, kind)}",
-            Kind.Table, t.Schema.Length > 0 ? t.Schema : "table")));
+            Kind.Table, t.Schema.Length > 0 ? Words.Verbatim(t.Schema) : DatabaseWords.CompletionTable)));
         items.AddRange(catalog.Tables.Select(t => t.Schema).Where(s => s.Length > 0 && s != usual).Distinct()
-            .Select(s => new Candidate(s, Quoted(s, kind), Kind.Schema, "schema")));
-        items.AddRange(Keywords(kind).Select(k => new Candidate(k, k, Kind.Keyword, "keyword")));
+            .Select(s => new Candidate(s, Quoted(s, kind), Kind.Schema, DatabaseWords.CompletionSchema)));
+        items.AddRange(Keywords(kind).Select(k => new Candidate(k, k, Kind.Keyword, DatabaseWords.CompletionKeyword)));
         // Two schemas' tables of one name are two choices, each written as it reaches its own.
         return (start, [.. items.DistinctBy(i => (i.Label, i.Kind, i.Insert))]);
     }

@@ -287,7 +287,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
 
         void Say(Words words)
         {
-            ShownWords.Set(error, TextBlock.TextProperty, words.IsVerbatim ? Words.Verbatim(ContainerSecrets.InSaid(words.English)) : words);
+            ShownWords.Set(error, TextBlock.TextProperty, ContainerSecrets.InSaid(words));
             error.IsVisible = true;
         }
         TextBlock about = MutedText.Wrapped(foundOnly ? DatabaseWords.FoundOnlyAbout(initial!.FoundWhere!.Capitalized())

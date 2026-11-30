@@ -366,7 +366,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   </data>
   <data name="Stopped" xml:space="preserve">
     <value>Stopped.</value>
-    <comment>What a console's run or plan came to once Stop ended it.</comment>
+    <comment>What a console's run or plan, or a table's changes written partway, came to once Stop ended it.</comment>
   </data>
   <data name="ExplainingOn" xml:space="preserve">
     <value>Explaining on {connection}…</value>
@@ -1583,5 +1583,425 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="ColumnNotNull" xml:space="preserve">
     <value>{type} not null</value>
     <comment>A column's type in a schema diagram's box where it takes no NULL (SQL's word).</comment>
+  </data>
+  <data name="ShellShowNotKnown" xml:space="preserve">
+    <value>show {what} is not known here: show collections or show dbs</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. {what} is what follows show.</comment>
+  </data>
+  <data name="ShellBeginsWithDb" xml:space="preserve">
+    <value>A statement begins with db: db.orders.find('{ qty: { $gt: 1 } }')</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. Said of a statement not beginning with db.</comment>
+  </data>
+  <data name="ShellGetCollectionName" xml:space="preserve">
+    <value>getCollection takes the collection's name</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellNothingMayFollow" xml:space="preserve">
+    <value>Nothing may follow the call: {rest}</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. {rest} is what follows.</comment>
+  </data>
+  <data name="ShellArgumentNoDocument" xml:space="preserve">
+    <value>{method}'s argument {number, number, integer} is no document</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. {number} counts the call's arguments from 1.</comment>
+  </data>
+  <data name="ShellNotAfterFind" xml:space="preserve">
+    <value>.{method}(…) is not taken after find</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. A call chained after find that is not run.</comment>
+  </data>
+  <data name="ShellPipelineStages" xml:space="preserve">
+    <value>A pipeline's stages are documents</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellAggregateTakesPipeline" xml:space="preserve">
+    <value>aggregate takes its pipeline: db.orders.aggregate(['{ $match: { … } }'])</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellDistinctTakesField" xml:space="preserve">
+    <value>distinct takes the field's name first</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellInsertManyTakesDocuments" xml:space="preserve">
+    <value>insertMany takes documents</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellInsertManyTakesArray" xml:space="preserve">
+    <value>insertMany takes an array of documents</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellDropIndexTakesName" xml:space="preserve">
+    <value>dropIndex takes the index's name, as getIndexes() says it</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellMethodNotRun" xml:space="preserve">
+    <value>{method} is not run here: find, findOne, aggregate, countDocuments, distinct, insertOne, insertMany, updateOne, updateMany, replaceOne, deleteOne, deleteMany, createIndex, dropIndex, getIndexes or drop</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. A collection's call the console does not run, the calls it runs listed.</comment>
+  </data>
+  <data name="ShellDbMethodNotRun" xml:space="preserve">
+    <value>db.{method}(…) is not run here: getCollectionNames, runCommand, createCollection or dropDatabase, or a collection's call</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. A call on db the console does not run.</comment>
+  </data>
+  <data name="ShellCallGoesOn" xml:space="preserve">
+    <value>A call goes on with a dot: {rest}</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. {rest} is what follows instead.</comment>
+  </data>
+  <data name="ShellCallGoesOnEnded" xml:space="preserve">
+    <value>A call goes on with a dot: the statement ends</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. Said where the statement ends instead.</comment>
+  </data>
+  <data name="ShellNameFollowsDot" xml:space="preserve">
+    <value>A name follows the dot</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellBracketedName" xml:space="preserve">
+    <value>A bracketed name is a string: db["order items"]</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellArgumentsInParentheses" xml:space="preserve">
+    <value>A call takes its arguments in parentheses: find('{ … }')</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellParenthesesNotClosed" xml:space="preserve">
+    <value>A call's parentheses are not closed</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. </comment>
+  </data>
+  <data name="ShellNotAValue" xml:space="preserve">
+    <value>Not a value MongoDB's shell writes: {written} ({why})</value>
+    <comment>A MongoDB console's statement refused as written; MongoDB's shell's own names (db, find, getCollection…) and the example after the colon stay as written. {written} is the value as written, {why} the JSON reader's own words.</comment>
+  </data>
+  <data name="RedisQuoteLeftOpen" xml:space="preserve">
+    <value>A quote is left open: {rest}</value>
+    <comment>A Redis console's command whose quote is not closed; {rest} is the command from the quote on.</comment>
+  </data>
+  <data name="RedisNoKey" xml:space="preserve">
+    <value>{key} is no key of {database}: read the database again</value>
+    <comment>A Redis key whose type is none Passenger reads, as another changed it since the database was read; {database} is db0, db1…</comment>
+  </data>
+  <data name="RedisKeyGone" xml:space="preserve">
+    <value>{key} is no longer a key of {database}: read the database again</value>
+    <comment>A Redis key gone since its database was read; {database} is db0, db1…</comment>
+  </data>
+  <data name="RedisFieldNeedsName" xml:space="preserve">
+    <value>A hash's field added needs its name</value>
+    <comment>A Redis hash's row added in its table with no field name.</comment>
+  </data>
+  <data name="RedisMemberNeedsWords" xml:space="preserve">
+    <value>A set's member added needs its words</value>
+    <comment>A Redis set's row added in its table with nothing in it.</comment>
+  </data>
+  <data name="RedisSortedMemberNeedsWords" xml:space="preserve">
+    <value>A sorted set's member added needs its words</value>
+    <comment>A Redis sorted set's row added in its table with no member.</comment>
+  </data>
+  <data name="RedisEntryNeedsField" xml:space="preserve">
+    <value>A stream's entry added needs a field</value>
+    <comment>A Redis stream's row added in its table with no field written.</comment>
+  </data>
+  <data name="RedisScoreNotNumber" xml:space="preserve">
+    <value>A score is a number, not {text}</value>
+    <comment>A Redis sorted set's score written as what is no number; {text} is what was written.</comment>
+  </data>
+  <data name="NoTableInKeyspace" xml:space="preserve">
+    <value>{keyspace} has no table or view {table}: read the keyspace again</value>
+    <comment>A Cassandra table or view gone since its keyspace was read.</comment>
+  </data>
+  <data name="CosmosNoEndpoint" xml:space="preserve">
+    <value>The connection names no AccountEndpoint</value>
+    <comment>A Cosmos DB connection string without its AccountEndpoint key (Cosmos DB's name, as written).</comment>
+  </data>
+  <data name="DocumentNotOnPage" xml:space="preserve">
+    <value>The document {key} is not on the page read</value>
+    <comment>A document's change refused as the document is not among those its table's page read; {key} is its key's values.</comment>
+  </data>
+  <data name="CosmosNoContainer" xml:space="preserve">
+    <value>{database} has no container</value>
+    <comment>A Cosmos DB console's query where its database has no container to run it against.</comment>
+  </data>
+  <data name="CosmosNameContainer" xml:space="preserve">
+    <value>Name a container of {database} after FROM ({containers}): SELECT * FROM {first} c</value>
+    <comment>A Cosmos DB console's query naming no container of several; {containers} lists the first few, the query after the colon stays as written.</comment>
+  </data>
+  <data name="ClientCertificateUnread" xml:space="preserve">
+    <value>The client certificate {file} could not be read with its key: {why}</value>
+    <comment>A MySQL connection's client certificate and key files that could not be read; {why} is the system's own words.</comment>
+  </data>
+  <data name="NoDuckDbFile" xml:space="preserve">
+    <value>No DuckDB database file {file}</value>
+    <comment>A DuckDB connection whose database file is not there; {file} is its path.</comment>
+  </data>
+  <data name="ChooseTableColumn" xml:space="preserve">
+    <value>Choose a column of this table</value>
+    <comment>A table's filter or sort naming a column the table does not hold.</comment>
+  </data>
+  <data name="SshAgentRefused" xml:space="preserve">
+    <value>The SSH agent refused to sign</value>
+    <comment>The SSH agent's answer when asked to sign in to an SSH tunnel's host.</comment>
+  </data>
+  <data name="SshAgentNoSignature" xml:space="preserve">
+    <value>The SSH agent's answer was not a signature</value>
+    <comment>The SSH agent answered something other than a signature.</comment>
+  </data>
+  <data name="SshAgentNoLength" xml:space="preserve">
+    <value>The SSH agent's answer has no length a message holds</value>
+    <comment>The SSH agent's answer began with a length no message has.</comment>
+  </data>
+  <data name="SshAgentCutShort" xml:space="preserve">
+    <value>The SSH agent's answer was cut short</value>
+    <comment>The SSH agent's answer ended before what it said it held.</comment>
+  </data>
+  <data name="AwsSourceCycle" xml:space="preserve">
+    <value>a role whose source profiles lead back to it</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by", where its source_profile chain loops.</comment>
+  </data>
+  <data name="AwsWebIdentity" xml:space="preserve">
+    <value>a web identity's token file</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by".</comment>
+  </data>
+  <data name="AwsLoginSession" xml:space="preserve">
+    <value>aws login's console session</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by"; aws login is the AWS CLI's command.</comment>
+  </data>
+  <data name="AwsNoCredentials" xml:space="preserve">
+    <value>no credentials</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by", where it names none.</comment>
+  </data>
+  <data name="AwsMfaRole" xml:space="preserve">
+    <value>a role that asks for an MFA code</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by".</comment>
+  </data>
+  <data name="AwsRoleFrom" xml:space="preserve">
+    <value>a role whose credentials come from {source}</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by"; {source} is the profile's credential_source as written (Ec2InstanceMetadata…).</comment>
+  </data>
+  <data name="AwsRoleFromNowhere" xml:space="preserve">
+    <value>a role whose credentials come from nowhere</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by", where its role names no source profile or credential source.</comment>
+  </data>
+  <data name="AwsNoProgram" xml:space="preserve">
+    <value>a credential_process that names no program</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by"; credential_process is AWS's setting.</comment>
+  </data>
+  <data name="AwsNoSso" xml:space="preserve">
+    <value>no IAM Identity Center sign-in</value>
+    <comment>Said as what an AWS profile signs in by, after "AWS profile X signs in by", where Sign In… is asked of a profile without one.</comment>
+  </data>
+  <data name="NotOnPath" xml:space="preserve">
+    <value>{program} is not on PATH</value>
+    <comment>Why an AWS profile's credential_process gave no credentials: its program was not found.</comment>
+  </data>
+  <data name="ProcessEnded" xml:space="preserve">
+    <value>it ended with {code}</value>
+    <comment>Why an AWS profile's credential_process gave no credentials: it failed saying nothing; {code} is its exit code.</comment>
+  </data>
+  <data name="AwsAnswerUnread" xml:space="preserve">
+    <value>its answer is not the JSON AWS's credential_process gives ({why})</value>
+    <comment>Why an AWS profile's credential_process gave no credentials; {why} is the JSON reader's words, or what the answer lacks.</comment>
+  </data>
+  <data name="NoJsonKey" xml:space="preserve">
+    <value>no {key}</value>
+    <comment>What a JSON answer lacks, said in brackets after why it was not taken; {key} is the JSON key as written (AccessKeyId, username…).</comment>
+  </data>
+  <data name="SecretNoSignIn" xml:space="preserve">
+    <value>it holds no username and password as RDS's secrets do ({why})</value>
+    <comment>Why a Secrets Manager secret gave no sign-in; {why} is the JSON reader's words, or what the secret lacks.</comment>
+  </data>
+  <data name="AzureTheSignIn" xml:space="preserve">
+    <value>the sign-in</value>
+    <comment>What Azure refused, after "Azure refused": the person's sign-in to Microsoft Entra ID.</comment>
+  </data>
+  <data name="AzureTokenFor" xml:space="preserve">
+    <value>a token for {account}</value>
+    <comment>What Azure refused, after "Azure refused": a token for the signed-in account (ann@contoso.com).</comment>
+  </data>
+  <data name="AzureSignedInPage" xml:space="preserve">
+    <value>Signed in: Passenger has the sign-in. You can close this page.</value>
+    <comment>The page the browser shows once the person signed in to Microsoft Entra ID for DB Deck.</comment>
+  </data>
+  <data name="SshNoSignIn" xml:space="preserve">
+    <value>there is no agent, key file or password to sign in with</value>
+    <comment>Why an SSH tunnel could not be opened, after its host.</comment>
+  </data>
+  <data name="SshKeyFileUnread" xml:space="preserve">
+    <value>{file}: {why}</value>
+    <comment>Why an SSH tunnel could not be opened: its key file could not be read; {why} is the SSH library's own words.</comment>
+  </data>
+  <data name="SshProxySaid" xml:space="preserve">
+    <value>{why} ProxyCommand said: {said}</value>
+    <comment>Why an SSH tunnel could not be opened, with what its ProxyCommand (ssh's setting) wrote; {why} and {said} are the programs' own words.</comment>
+  </data>
+  <data name="KindTrueOrFalse" xml:space="preserve">
+    <value>true or false</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
+  </data>
+  <data name="KindEncodedBytes" xml:space="preserve">
+    <value>Base64 or 0x-hex bytes</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value; Base64 and 0x-hex are the encodings' names.</comment>
+  </data>
+  <data name="KindDateAndTime" xml:space="preserve">
+    <value>date and time</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
+  </data>
+  <data name="KindDate" xml:space="preserve">
+    <value>date</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
+  </data>
+  <data name="KindTime" xml:space="preserve">
+    <value>time</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
+  </data>
+  <data name="KindGuid" xml:space="preserve">
+    <value>GUID</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
+  </data>
+  <data name="KindNumber" xml:space="preserve">
+    <value>number</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
+  </data>
+  <data name="KindWholeNumber" xml:space="preserve">
+    <value>whole number</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
+  </data>
+  <data name="KindBytes" xml:space="preserve">
+    <value>bytes</value>
+    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value: DynamoDB's binary attribute.</comment>
+  </data>
+  <data name="ReadFirst" xml:space="preserve">
+    <value>the first {noun, select, items {{read, plural, one {# item} other {# items}}} elements {{read, plural, one {# element} other {# elements}}} other {{read, plural, one {# row} other {# rows}}}} read, filtered and sorted among them alone</value>
+    <comment>Said in a table's header line where its rows were read only so far, its filter and sort holding among those read; {noun} is rows, items (DynamoDB's) or elements (a Redis key's).</comment>
+  </data>
+  <data name="ReadFirstOf" xml:space="preserve">
+    <value>the first {noun, select, items {{read, plural, one {# item} other {# items}}} elements {{read, plural, one {# element} other {# elements}}} other {{read, plural, one {# row} other {# rows}}}} of {whole, number} read, filtered and sorted among them alone</value>
+    <comment>Said in a table's header line where its rows were read only so far of all {whole}, its filter and sort holding among those read; {noun} is rows, items (DynamoDB's) or elements (a Redis key's).</comment>
+  </data>
+  <data name="KeyAbout" xml:space="preserve">
+    <value>{type} · {life}</value>
+    <comment>A Redis key's tab's header line and its row under Keys in DB Deck's tree: its type as Redis names it (string, hash, sorted set…) and its time to live.</comment>
+  </data>
+  <data name="KeyAboutRead" xml:space="preserve">
+    <value>{type} · {life} · {read}</value>
+    <comment>A Redis key's tab's header line where only its first elements were read: its type as Redis names it, its time to live and how many were read.</comment>
+  </data>
+  <data name="RedisStrings" xml:space="preserve">
+    <value>Strings</value>
+    <comment>A group of a Redis database's keys in DB Deck's tree, by their type: strings.</comment>
+  </data>
+  <data name="RedisHashes" xml:space="preserve">
+    <value>Hashes</value>
+    <comment>A group of a Redis database's keys in DB Deck's tree, by their type: hashes.</comment>
+  </data>
+  <data name="RedisLists" xml:space="preserve">
+    <value>Lists</value>
+    <comment>A group of a Redis database's keys in DB Deck's tree, by their type: lists.</comment>
+  </data>
+  <data name="RedisSets" xml:space="preserve">
+    <value>Sets</value>
+    <comment>A group of a Redis database's keys in DB Deck's tree, by their type: sets.</comment>
+  </data>
+  <data name="RedisSortedSets" xml:space="preserve">
+    <value>Sorted sets</value>
+    <comment>A group of a Redis database's keys in DB Deck's tree, by their type: sorted sets.</comment>
+  </data>
+  <data name="RedisStreams" xml:space="preserve">
+    <value>Streams</value>
+    <comment>A group of a Redis database's keys in DB Deck's tree, by their type: streams.</comment>
+  </data>
+  <data name="SqlUnknownTable" xml:space="preserve">
+    <value>Unknown table or view {name}</value>
+    <comment>A mark on a console's SQL where it names what its connection's schema does not hold; {name} is the name as the SQL writes it.</comment>
+  </data>
+  <data name="SqlUnknownColumnOf" xml:space="preserve">
+    <value>Unknown column {name} of {table}</value>
+    <comment>A mark on a console's SQL where it names what its connection's schema does not hold; {name} is the name as the SQL writes it, {table} the table it is read of.</comment>
+  </data>
+  <data name="SqlUnknownColumnIn" xml:space="preserve">
+    <value>Unknown column {name}: {table} has no column of this name</value>
+    <comment>A mark on a console's SQL where it names what its connection's schema does not hold; {name} is the name as the SQL writes it, {table} the statement's one table.</comment>
+  </data>
+  <data name="SqlUnknownColumnInNone" xml:space="preserve">
+    <value>Unknown column {name}: none of the tables here has no column of this name</value>
+    <comment>A mark on a console's SQL where it names what its connection's schema does not hold; {name} is the name as the SQL writes it, where the statement reads several tables.</comment>
+  </data>
+  <data name="QueryPlan" xml:space="preserve">
+    <value>query plan</value>
+    <comment>A step of a statement's query plan in a console's Plan tab: the plan's top, standing over the steps a database lists without one.</comment>
+  </data>
+  <data name="PlanStatement" xml:space="preserve">
+    <value>statement</value>
+    <comment>A step of a statement's query plan in a console's Plan tab: SQL Server's plan of a statement that names no operation.</comment>
+  </data>
+  <data name="PlanFullScan" xml:space="preserve">
+    <value>full scan</value>
+    <comment>A step of a statement's query plan in a console's Plan tab: MySQL's reading of a table whole (its access type ALL).</comment>
+  </data>
+  <data name="PlanIndexScan" xml:space="preserve">
+    <value>index scan</value>
+    <comment>A step of a statement's query plan in a console's Plan tab: MySQL's reading of an index whole (its access type index).</comment>
+  </data>
+  <data name="PlanRangeScan" xml:space="preserve">
+    <value>range scan</value>
+    <comment>A step of a statement's query plan in a console's Plan tab: MySQL's reading of a range of an index (its access type range).</comment>
+  </data>
+  <data name="PlanKeyLookup" xml:space="preserve">
+    <value>key lookup</value>
+    <comment>A step of a statement's query plan in a console's Plan tab: MySQL's reading of rows by a key's value (its access types ref and eq_ref).</comment>
+  </data>
+  <data name="PlanOneRow" xml:space="preserve">
+    <value>one row</value>
+    <comment>A step of a statement's query plan in a console's Plan tab: MySQL's reading of a table of one row (its access types const and system).</comment>
+  </data>
+  <data name="PlanOn" xml:space="preserve">
+    <value>on {table}</value>
+    <comment>A step of a statement's query plan in a console's Plan tab, its detail: the table it reads, as the database names it (orders o).</comment>
+  </data>
+  <data name="PlanUsing" xml:space="preserve">
+    <value>using {index}</value>
+    <comment>A step of a statement's query plan in a console's Plan tab, its detail: the index it reads the table by, as the database names it.</comment>
+  </data>
+  <data name="PlanFilter" xml:space="preserve">
+    <value>filter {condition}</value>
+    <comment>A step of a statement's query plan in a console's Plan tab, its detail: the condition it keeps rows by, as the database writes it.</comment>
+  </data>
+  <data name="PlanDetail" xml:space="preserve">
+    <value>{first} {then}</value>
+    <comment>A step of a statement's query plan in a console's Plan tab, its detail of several parts, each after the one before (on orders o using orders_pkey).</comment>
+  </data>
+  <data name="ChooseDocument" xml:space="preserve">
+    <value>Choose a document to see its fields.</value>
+    <comment>A document's tree beside a collection's rows or a console's results, before a row is chosen.</comment>
+  </data>
+  <data name="DocumentFields" xml:space="preserve">
+    <value>{count, plural, one {# field} other {# fields}}</value>
+    <comment>A document's tree: a document's row, saying how many fields it holds.</comment>
+  </data>
+  <data name="DocumentItems" xml:space="preserve">
+    <value>{count, plural, one {# item} other {# items}}</value>
+    <comment>A document's tree: an array's row, saying how many items it holds.</comment>
+  </data>
+  <data name="CompletionKeyword" xml:space="preserve">
+    <value>keyword</value>
+    <comment>A console's completion item's detail, beside its name: a keyword of the database's language.</comment>
+  </data>
+  <data name="CompletionSchema" xml:space="preserve">
+    <value>schema</value>
+    <comment>A console's completion item's detail, beside its name: a schema of the connection's database.</comment>
+  </data>
+  <data name="CompletionTable" xml:space="preserve">
+    <value>table</value>
+    <comment>A console's completion item's detail, beside its name: a table of the database's one schema.</comment>
+  </data>
+  <data name="CompletionColumnOf" xml:space="preserve">
+    <value>{table}, {type}</value>
+    <comment>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</comment>
+  </data>
+  <data name="CompletionOption" xml:space="preserve">
+    <value>option</value>
+    <comment>A console's completion item's detail, beside its name: an option of a Redis command (EX, NX…).</comment>
+  </data>
+  <data name="CompletionOperator" xml:space="preserve">
+    <value>operator</value>
+    <comment>A console's completion item's detail, beside its name: a MongoDB query or update operator ($gt, $set…).</comment>
+  </data>
+  <data name="CompletionCollection" xml:space="preserve">
+    <value>collection</value>
+    <comment>A console's completion item's detail, beside its name: a MongoDB collection of the console's database.</comment>
   </data>
 </root>

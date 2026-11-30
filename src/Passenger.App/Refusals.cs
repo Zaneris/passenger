@@ -290,7 +290,7 @@ public static partial class Refusals
         TooManyItemChangesAtOnce(most.ToString(CultureInfo.InvariantCulture), changes.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>A file's cell its column's type does not read.</summary>
-    public static Words NotAValue(string text, string kind, string column) => NotAValueOf(text.Length > 60 ? text[..60] + "…" : text, kind, column);
+    public static Words NotAValue(string text, Words kind, string column) => NotAValueOf(text.Length > 60 ? text[..60] + "…" : text, kind, column);
 
     /// <summary>A refusal's clause said alone, as a sentence of its own, its first letter made a capital.</summary>
     public static string Sentence(string clause) => clause.Length == 0 ? clause : char.ToUpperInvariant(clause[0]) + clause[1..];
