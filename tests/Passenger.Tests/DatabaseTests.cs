@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -129,6 +130,10 @@ public sealed class DatabaseTests
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "the first page of Products among the editors");
                 Assert.DoesNotContain(window.EditorArea.Active, window.EditorArea.Documents);
                 Assert.True(Data(window)!.Rows!.More);
+                // The bar greys what cannot act on the first page saying why, as its More menu does.
+                Button previous = Tab<Button>(window, "DatabasePreviousPage");
+                Assert.True(!previous.IsEnabled && ToolTip.GetTip(previous) is string why && why.Contains(Refusals.NoPreviousPage.Shown, StringComparison.Ordinal),
+                    $"Previous Page on the first page: enabled {previous.IsEnabled}, its tip {ToolTip.GetTip(previous)}");
                 Ui.Click(Tab<Button>(window, "DatabaseNextPage"));
                 Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 5, Offset: 100 }, "the second page of Products");
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable));
@@ -231,6 +236,10 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(console) && window.EditorArea.ActiveGroup.Console is not null, "Shop's console with its results under it");
                 Assert.True(window.EditorArea.ActiveGroup.SideUnder, "A console's results stand beside its SQL, not under it");
+                // Before anything runs, its Output tab says what fills it, and its drop-downs are named for a screen reader.
+                Passenger.App.ToolWindows.EmptyState idle = Tab<Passenger.App.ToolWindows.EmptyState>(window, "ConsoleNoOutput");
+                Assert.True(idle.IsEffectivelyVisible && idle.Text == DatabaseWords.ConsoleIdle.Shown, $"A console's Output tab before a run says {(idle.IsEffectivelyVisible ? idle.Text : "nothing")}");
+                Assert.Equal(["Connection", "Commit"], new[] { "ConsoleConnection", "ConsoleCommit" }.Select(n => AutomationProperties.GetName(Tab<ComboBox>(window, n))));
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 editor.Selections = SelectionSet.Single(5);
                 string keys = window.Actions.Keymap.ShortcutsFor(AppActions.KeysIn(AppActions.DatabaseRun))[0].First.Notation();
@@ -706,6 +715,11 @@ public sealed class DatabaseTests
                 Assert.False(Field<TextBox>("DatabasePassword").RevealPassword);
                 Ui.ClickButton(dialog, "Connect");
                 Assert.True(dialog.IsVisible, "The dialog closed with no host or database");
+                // Why stands where every dialog's problem does, at its footer's start, said as one.
+                TextBlock problem = Field<TextBlock>("DatabaseConnectionError");
+                Assert.True(problem.IsVisible && problem.Classes.Contains(StyleClasses.Error)
+                    && problem.GetVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains(StyleClasses.FooterBar)),
+                    $"The connection dialog said why it did not connect ({problem.Text}) outside its footer's problem place");
                 Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)DatabaseKind.SqlServer;
                 Assert.Equal(1433m, Field<NumericUpDown>("DatabasePort").Value);
                 Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)DatabaseKind.Postgres;
@@ -849,6 +863,11 @@ public sealed class DatabaseTests
                 Ui.Press(window, OperatingSystem.IsMacOS() ? "BACK_SPACE" : "DELETE");
                 Ui.ClickButton(Confirm(window), "Remove");
                 Ui.WaitFor(() => window.Database.Find(made.Id) is null, "the Shop made by hand removed");
+                // Its console, its connection gone, says to choose one where it showed an empty box.
+                window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, own.Path)));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == own, "the console of the Shop made by hand, its connection removed");
+                ComboBox connection = Tab<ComboBox>(window, "ConsoleConnection");
+                Assert.Equal((null, DatabaseWords.NoConsoleConnection.Shown), (connection.SelectedItem, connection.PlaceholderText));
             });
             Flow.Step("a DuckDB file of the folder opens down to its table's columns, and the folder's CSV reads through it as a table and in its console", () =>
             {

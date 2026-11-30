@@ -133,12 +133,19 @@ public sealed class PlanRow(PlanStep step, int depth, bool costliest) : Observab
 /// again, the plan a tree of steps with their cost and rows, the costliest alone marked.</summary>
 public sealed class SqlConsoleView : DockPanel
 {
-    private readonly ToolDropDown connections = new() { Name = "ConsoleConnection" };
+    private readonly ToolDropDown connections = new(DatabaseWords.NoConsoleConnection)
+    {
+        Name = "ConsoleConnection",
+        [ShownWords.NameProperty] = DatabaseWords.ConsoleConnectionName,
+        [ShownWords.TipProperty] = DatabaseWords.ConsoleConnectionTip,
+    };
     private readonly ToolDropDown commits = new()
     {
         Name = "ConsoleCommit",
         ItemsSource = new[] { DatabaseWords.AutoCommit, DatabaseWords.ManualCommit }.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c }).ToArray(),
         SelectedIndex = 0,
+        [ShownWords.NameProperty] = DatabaseWords.ConsoleCommitName,
+        [ShownWords.TipProperty] = DatabaseWords.ConsoleCommitTip,
     };
     private readonly Border transaction = Tags.Said(DatabaseWords.TransactionOpenTag, TokenKeys.Warning);
     private readonly Button commit;
@@ -152,7 +159,8 @@ public sealed class SqlConsoleView : DockPanel
     private readonly DocumentTree document = new() { Name = "ConsoleDocument" };
     private readonly PaneSplit results;
     private readonly SelectableWords output = new() { Name = "ConsoleOutput", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Normal) };
-    private readonly ScrollViewer outputPlace;
+    private readonly EmptyState noOutput = new(DatabaseWords.ConsoleIdle) { Name = "ConsoleNoOutput" };
+    private readonly Panel outputPlace;
     private readonly ListBox history = new() { Name = "ConsoleHistory" };
     private readonly EmptyState noHistory = new(DatabaseWords.NoHistory);
     private readonly Panel historyPlace;
@@ -234,7 +242,7 @@ public sealed class SqlConsoleView : DockPanel
                 said,
             },
         });
-        outputPlace = new ScrollViewer { Content = output };
+        outputPlace = new Panel { Children = { new ScrollViewer { Content = output }, noOutput } };
         tabs.Chosen += (_, _) => ShowTab();
         filter.Name = "ConsoleFilter";
         TypedText.Hear(filter, ShowTab);
@@ -439,7 +447,11 @@ public sealed class SqlConsoleView : DockPanel
                 DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(ContainerSecrets.InSaid(source.Name)),
                 _ => null,
             });
-            ShownWords.Set(said, TextBlock.TextProperty, shown?.Running == true ? DatabaseWords.Running : shown?.Said ?? Words.Verbatim(string.Empty));
+            // Before anything ran, the Output tab says what fills it, and the bar nothing beside it.
+            ShownWords.Set(said, TextBlock.TextProperty, shown?.Running == true ? DatabaseWords.Running
+                : shown?.Said is { } outcome && outcome != DatabaseWords.ConsoleIdle ? outcome : Words.Verbatim(string.Empty));
+            noOutput.Say(shown?.Running == true ? DatabaseWords.Running : DatabaseWords.ConsoleIdle);
+            noOutput.IsVisible = shown is not { Results.Count: > 0 };
             int before = tabs.Choice;
             tabs.Clear();
             IReadOnlyList<DatabaseRows> sets = [.. (shown?.Results ?? []).SelectMany(r => r.Sets)];

@@ -32,7 +32,8 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly CheckBox integrated = new() { Name = "DatabaseIntegrated", [ShownWords.ContentProperty] = DatabaseWords.WindowsAuthentication };
     private readonly FormDropDown mark = new() { Name = "DatabaseMark", ItemsSource = Choices(DatabaseWords.ReadAndWrite, DatabaseWords.ReadOnlyAccess, DatabaseWords.ProductionAccess), SelectedIndex = 0 };
     private readonly TextBox connection = new() { Name = "DatabaseConnectionString", PasswordChar = '•', RevealPassword = false, [ShownWords.PlaceholderTextProperty] = DatabaseWords.OptionalOverrides };
-    private readonly TextBlock error = new() { Name = "DatabaseConnectionError", TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock error = new() { Name = "DatabaseConnectionError", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Classes = { StyleClasses.Error } };
+    private readonly TextBlock progress = MutedText.Wrapped(string.Empty);
     private readonly FormDropDown ssl = new() { Name = "DatabaseSsl", ItemsSource = Choices([.. DatabaseSsl.Titles]), SelectedIndex = 0 };
     private readonly TextBox certificate = new() { Name = "DatabaseSslCertificate", [ShownWords.PlaceholderTextProperty] = DatabaseWords.PemToVerify };
     private readonly TextBox clientCertificate = new() { Name = "DatabaseSslClientCertificate", [ShownWords.PlaceholderTextProperty] = DatabaseWords.OptionalClientCertificate };
@@ -251,9 +252,10 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             connect.IsEnabled = false;
             try
             {
+                error.IsVisible = false;
                 while (true)
                 {
-                    Say(DatabaseWords.OpeningTunnel(through));
+                    Progress(DatabaseWords.OpeningTunnel(through));
                     try
                     {
                         await BackgroundWork.Run(() => SshTunnels.CheckAsync(given, secret, closing.Token), closing.Token);
@@ -261,7 +263,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     }
                     catch (SshHostKeyException asked)
                     {
-                        error.IsVisible = false;
+                        Progress(null);
                         string place = asked.Port == 22 ? asked.Host : $"{asked.Host}:{asked.Port}";
                         Words question = (asked.Changed ? (Func<Words, Words, Words, Words>)DatabaseWords.HostKeyChanged : DatabaseWords.HostKeyNew)(place, asked.Kind, asked.Fingerprint);
                         ConfirmDialog trust = new(DatabaseWords.TrustHostKey, question, DatabaseWords.Trust) { EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
@@ -281,14 +283,23 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             finally
             {
                 connect.IsEnabled = true;
+                Progress(null);
             }
             Close(made with { Tunnel = given, TunnelSecret = typed.Length > 0 ? typed : null });
         }
 
+        // Why it cannot connect, at the footer's start as every dialog's problem stands.
         void Say(Words words)
         {
             ShownWords.Set(error, TextBlock.TextProperty, ContainerSecrets.InSaid(words));
             error.IsVisible = true;
+        }
+
+        // What Connect is doing meanwhile, on the page: no problem of the dialog's.
+        void Progress(Words? words)
+        {
+            ShownWords.Set(progress, TextBlock.TextProperty, words is null ? null : ContainerSecrets.InSaid(words));
+            progress.IsVisible = words is not null;
         }
         TextBlock about = MutedText.Wrapped(foundOnly ? DatabaseWords.FoundOnlyAbout(initial!.FoundWhere!.Capitalized())
             : SystemCredentials.Kept ? DatabaseWords.KeptInStore : DatabaseWords.KeptForSession);
@@ -296,9 +307,10 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             [DialogFooter.InsetProperty] = true,
             Spacing = FormRows.Between,
-            Children = { fields, about, error },
-        }, DialogFooter.OkCancel(connect, () => Close(null)));
+            Children = { fields, about, progress },
+        }, DialogFooter.OkCancel(connect, () => Close(null), error));
         error.IsVisible = false;
+        progress.IsVisible = false;
         ShowProvider();
         if (initial is not null)
         {
