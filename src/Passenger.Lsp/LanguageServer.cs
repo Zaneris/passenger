@@ -592,12 +592,12 @@ public sealed class LanguageServer : IAsyncDisposable
             null, start.Configuration ?? (_ => null), start.Content, start.TellsRootPath, cancel).ConfigureAwait(false);
     }
 
-    /// <summary>The connection to a server listening on a loopback port, tried while the program started to serve there
-    /// runs, until it listens, <paramref name="limit"/> passes or the port is held where it cannot listen
-    /// (<paramref name="taken"/>, asked each second); tried once where no program was started.</summary>
     /// <summary>A port's number as its words name it, as written in every language.</summary>
     private static Words Port(int port) => Words.Verbatim(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+    /// <summary>The connection to a server listening on a loopback port, tried while the program started to serve there
+    /// runs, until it listens, <paramref name="limit"/> passes or the port is held where it cannot listen
+    /// (<paramref name="taken"/>, asked each second); tried once where no program was started.</summary>
     private static async Task<TcpClient> ConnectAsync(int port, Process? process, TimeSpan limit, Func<int, Words?>? taken, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();

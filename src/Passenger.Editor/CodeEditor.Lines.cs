@@ -1103,11 +1103,7 @@ public sealed partial class CodeEditor
             {
                 return column;
             }
-            int read = Math.Min(Length, column + Overrun) - from;
-            Span<char> chars = read <= (2 * Step) + (2 * Overrun) ? stackalloc char[(2 * Step) + (2 * Overrun)] : new char[read];
-            chars = chars[..read];
-            text.CopyTo(start + from, chars);
-            editor.CharactersMeasured += read;
+            Span<char> chars = Read(from, column, stackalloc char[(2 * Step) + (2 * Overrun)]);
             int i = 0;
             while (from + i < column)
             {
@@ -1116,16 +1112,23 @@ public sealed partial class CodeEditor
             return from + i;
         }
 
+        /// <summary>The line's characters from a column to another and the overrun after it, in the buffer given where they fit
+        /// it, counted as measured.</summary>
+        private Span<char> Read(int from, int to, Span<char> buffer)
+        {
+            int read = Math.Min(Length, to + Overrun) - from;
+            Span<char> chars = read <= buffer.Length ? buffer[..read] : new char[read];
+            text.CopyTo(start + from, chars);
+            editor.CharactersMeasured += read;
+            return chars;
+        }
+
         /// <summary>Reads on a grapheme at a time from a kept boundary and its x toward <paramref name="to"/>: the x of the
         /// grapheme that holds it (its own, at a boundary), or, should the x <paramref name="find"/> (unless negative) come
         /// first, the boundary nearest that.</summary>
         private (Int128 X, int Column) Walk(int from, Int128 x, int to, Int128 find)
         {
-            int read = Math.Min(Length, to + Overrun) - from;
-            Span<char> chars = read <= (2 * Step) + (2 * Overrun) ? stackalloc char[(2 * Step) + (2 * Overrun)] : new char[read];
-            chars = chars[..read];
-            text.CopyTo(start + from, chars);
-            editor.CharactersMeasured += read;
+            Span<char> chars = Read(from, to, stackalloc char[(2 * Step) + (2 * Overrun)]);
             int i = 0;
             while (from + i < to)
             {

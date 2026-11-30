@@ -21,8 +21,8 @@ internal static class Placing
     /// <summary>The element a finger at a point of the window reaches, of those under <paramref name="root"/>: the last one
     /// drawn, deepest, whose box holds the point. An element with no box of its own (a shell's item) is passed through to
     /// what it holds, and what one not <paramref name="reached"/> holds (hidden, taking no input) is passed over with it, as
-    /// is what one holds whose box misses the point. A walk with a stack of its own, so no tree is too deep for it; apart
-    /// from AppTree.Walk, the wire's tree, as it asks each live element's box once, as it decides whether to go in.</summary>
+    /// is what one holds whose box misses the point. A walk with a stack of its own, so no tree is too deep for it; kept
+    /// apart from AppTree.Walk, the wire's tree's, as it asks each live element's box once, as it decides whether to go in.</summary>
     public static T? Deepest<T>(T root, Func<T, IReadOnlyList<T>> held, Func<T, Box?> box, Func<T, bool> reached, double x, double y) where T : class
     {
         T? hit = null;

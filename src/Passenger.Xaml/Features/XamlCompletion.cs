@@ -110,14 +110,8 @@ public static class XamlCompletion
             ClrType? owner = file.ResolveType(element, typed[..dot]);
             if (owner is not null)
             {
-                foreach (XamlProperty property in file.Dialect.PropertiesOf(file.Types, owner).Where(p => !p.IsReadOnly))
-                {
-                    items.Add(new XamlItem(property.Name, XamlItemKind.Property, property.Name, property.ValueType.Display));
-                }
-                foreach (XamlProperty property in file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly))
-                {
-                    items.Add(new XamlItem(property.Name, XamlItemKind.AttachedProperty, property.Name, property.ValueType.Display));
-                }
+                items.AddRange(file.Dialect.PropertiesOf(file.Types, owner).Where(p => !p.IsReadOnly).Select(p => new XamlItem(p.Name, XamlItemKind.Property, p.Name, p.ValueType.Display)));
+                items.AddRange(file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly).Select(p => new XamlItem(p.Name, XamlItemKind.AttachedProperty, p.Name, p.ValueType.Display)));
             }
             return new XamlCompletionList(element.NameStart + dot + 1, items);
         }

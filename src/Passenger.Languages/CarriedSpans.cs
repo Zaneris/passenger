@@ -36,8 +36,6 @@ internal static class CarriedSpans
         return true;
     }
 
-    /// <summary>An offset after <paramref name="batch"/> as it was before it. Inside inserted text it
-    /// lands at the insertion's start, or past the replaced text for the end of a range.</summary>
     /// <summary>A range carried back through batches of edits, the last first, to the text before them all, as
     /// <see cref="Back(IReadOnlyList{TextEdit}, int, bool)"/> carries each end.</summary>
     public static (int From, int To) Back<T>(IReadOnlyList<T> batches, Func<T, IReadOnlyList<TextEdit>> edits, int from, int to)
@@ -50,6 +48,8 @@ internal static class CarriedSpans
         return (from, to);
     }
 
+    /// <summary>An offset after <paramref name="batch"/> as it was before it. Inside inserted text it
+    /// lands at the insertion's start, or past the replaced text for the end of a range.</summary>
     public static int Back(IReadOnlyList<TextEdit> batch, int offset, bool toEnd)
     {
         int shift = 0;

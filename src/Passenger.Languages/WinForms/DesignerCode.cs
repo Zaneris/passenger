@@ -7,9 +7,6 @@ using Passenger.Languages.CSharp;
 
 namespace Passenger.Languages.WinForms;
 
-/// <summary>A Windows Forms class's designer code as read from one file: its namespace, the namespaces its usings bring, its
-/// fields with their types as written, where its InitializeComponent is named, and that method's statements in order;
-/// with where each statement and each field's declaration lies (<see cref="DesignerLayout"/>), which a change is written by.</summary>
 /// <summary>What an edit of a class's designer code changed: the class, the code after it, the statements it writes otherwise
 /// than before (new, or written anew) in order, each one's line in the text after it, from one, the components it no
 /// longer makes, the handlers it no longer hooks (as the text before hooked them), and why a running form cannot take it
@@ -21,6 +18,9 @@ public sealed record DesignerEdit(string Class, DesignerSource Source, IReadOnly
     public Words? Unapplied { get; init; }
 }
 
+/// <summary>A Windows Forms class's designer code as read from one file: its namespace, the namespaces its usings bring, its
+/// fields with their types as written, where its InitializeComponent is named, and that method's statements in order;
+/// with where each statement and each field's declaration lies (<see cref="DesignerLayout"/>), which a change is written by.</summary>
 public sealed record DesignerSource(string? Namespace, IReadOnlyList<string> Usings, IReadOnlyList<DesignerField> Fields, int Method,
     IReadOnlyList<DesignerStatement> Statements)
 {
