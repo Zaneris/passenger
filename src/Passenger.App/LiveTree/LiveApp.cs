@@ -343,10 +343,15 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             return null;
         }
         string socket = Run.Devices.DeviceSockets.Named("inspector");
-        string token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
-        return new LiveApp(plan.Name, $"{Wire.Listens}{socket}", null, plan, kind == LiveAppKind.Avalonia ? overlays : [], kind,
-            device: new Run.Devices.DeviceInspector(socket, token, Carried(inspector), More(kind, plan, overlays)));
+        return Carrying(plan, kind, inspector, socket, overlays);
     }
+
+    /// <summary>The live app of an inspector a start carries into an app on a device, a simulator or Mac Catalyst, listening
+    /// where <paramref name="listens"/> says for the token only this launch knows.</summary>
+    private static LiveApp Carrying(LaunchPlan plan, LiveAppKind kind, string inspector, string listens, IReadOnlyList<string> overlays) =>
+        new(plan.Name, $"{Wire.Listens}{listens}", null, plan, kind == LiveAppKind.Avalonia ? overlays : [], kind,
+            device: new Run.Devices.DeviceInspector(listens, Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)), Carried(inspector),
+                More(kind, plan, overlays)));
 
     /// <summary>The files a start carries into an app on a device for an inspector: the hook first, then its folder's other
     /// assemblies, which it carries (Avalonia's XAML Hot Reload compiler, its headless platform).</summary>
@@ -370,9 +375,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             return null;
         }
         string listens = port.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        string token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
-        return new LiveApp(plan.Name, $"{Wire.Listens}{listens}", null, plan, kind == LiveAppKind.Avalonia ? overlays : [], kind,
-            device: new Run.Devices.DeviceInspector(listens, token, Carried(inspector), More(kind, plan, overlays)));
+        return Carrying(plan, kind, inspector, listens, overlays);
     }
 
     /// <summary>The live app for a plan that runs a Mac Catalyst app whose bundle carries Avalonia or .NET MAUI: the framework's
@@ -396,9 +399,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
             IdeErrors.Write($"{plan.Name} runs uninspected: the socket for its inspector in its container is too long, as {SocketFolders.TooLong(app.InspectorSocket)}");
             return null;
         }
-        string token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
-        return new LiveApp(plan.Name, $"{Wire.Listens}{app.InspectorSocket}", null, plan, kind == LiveAppKind.Avalonia ? overlays : [], kind,
-            device: new Run.Devices.DeviceInspector(app.InspectorSocket, token, Carried(inspector), More(kind, plan, overlays)));
+        return Carrying(plan, kind, inspector, app.InspectorSocket, overlays);
     }
 
     /// <summary>The variables an app on a device takes for its inspector beyond its hook, socket and token: MAUI's record of

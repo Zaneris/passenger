@@ -10,6 +10,22 @@ namespace Passenger.App.Run;
 /// Run's program: Stop and Rerun end it as they end any.</summary>
 public sealed partial class BuildRunController
 {
+    /// <summary>A Node package's manifest read as it is now, off the window's thread, the Node.js Settings names (else the
+    /// PATH's) found, and what the package, or its workspace's root, asks of Node.js that this one is not.</summary>
+    private async Task<(NodePackage? Package, NodeRuntime Node, IReadOnlyList<Words> Needs)> PackageReadAsync(string top, string manifest)
+    {
+        string? configured = parts.Settings().NodeInterpreter;
+        string? root = session.NodeFiles.Packages.FirstOrDefault(p => PathNames.Same(p.Manifest, manifest))?.Root;
+        return await BackgroundWork.Run(async () =>
+        {
+            NodePackage? read = NodeProjects.Read(top, [manifest]).FirstOrDefault();
+            NodeRuntime found = await NodeRuntime.FindAsync(configured);
+            IReadOnlyList<Words> needs = read is null ? [] : [.. ((Words?[])[found.TooOldFor(read.Manifest, read.Name),
+                root is null ? null : found.TooOldFor(root, WebWords.PackageWorkspace(Path.GetFileName(Path.GetDirectoryName(root))!))]).OfType<Words>().Distinct()];
+            return (read, found, needs);
+        });
+    }
+
     /// <summary>Runs a script configuration; null once it runs, else why it could not, said.</summary>
     private async Task<Words?> RunScriptAsync(RunConfiguration chosen, string? arguments, Working work)
     {
@@ -20,17 +36,7 @@ public sealed partial class BuildRunController
         }
         work.Say(LaunchWords.ReadingPackage(chosen.Name));
         string top = session.Folder ?? Path.GetDirectoryName(chosen.Project)!;
-        string? configured = parts.Settings().NodeInterpreter;
-        string? root = session.NodeFiles.Packages.FirstOrDefault(p => PathNames.Same(p.Manifest, chosen.Project))?.Root;
-        (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> notes) = await BackgroundWork.Run(async () =>
-        {
-            NodePackage? read = NodeProjects.Read(top, [chosen.Project]).FirstOrDefault();
-            NodeRuntime found = await NodeRuntime.FindAsync(configured);
-            // What the package, or its workspace's root, asks of Node.js that this one is not: said first, the script run as its manager runs it.
-            IReadOnlyList<Words> needs = read is null ? [] : [.. ((Words?[])[found.TooOldFor(read.Manifest, read.Name),
-                root is null ? null : found.TooOldFor(root, Web.WebWords.PackageWorkspace(Path.GetFileName(Path.GetDirectoryName(root))!))]).OfType<Words>().Distinct()];
-            return (read, found, needs);
-        });
+        (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> notes) = await PackageReadAsync(top, chosen.Project);
         if (work.Stopping.IsCancellationRequested)
         {
             return Said(StoppedStarting(chosen.Name));

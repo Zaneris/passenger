@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Threading.Channels;
 using Avalonia;
 using Avalonia.Media.Imaging;
+using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Text;
@@ -53,6 +54,20 @@ internal abstract class ChildPreviewHost : IPreviewHost
 
     /// <summary>Where the builds previewed are copied, a folder per preview named for the IDE's process.</summary>
     private static string Copies => Path.Combine(StateStore.DefaultRoot, "previews");
+
+    /// <summary>The x86 .NET a previewer (Windows Forms' designer too) runs on where the assembly it loads is built for 32-bit
+    /// x86, which no 64-bit process loads, else none; or why not, where that .NET lacks a framework the runtime configuration
+    /// of <paramref name="configured"/> names.</summary>
+    internal static async Task<(string? Root, Words? Refused)> X86Async(string assembly, string configured)
+    {
+        if (!OperatingSystem.IsWindows() || !await BackgroundWork.Run(() => X86Programs.Requires(assembly)))
+        {
+            return (null, null);
+        }
+        string root = X86Programs.Root(new Dictionary<string, string>());
+        return await BackgroundWork.Run(() => X86Programs.Lacking(root, configured, new Dictionary<string, string>())) is { Count: > 0 } lacking
+            ? (root, Refusals.X86RuntimeMissing(root, lacking)) : (root, null);
+    }
 
     /// <summary>A build's folder copied for a previewer (Windows Forms' designer too) to load from, and the build as it stood;
     /// null, having said why through <paramref name="say"/>, when it could not be copied.</summary>

@@ -85,15 +85,10 @@ internal sealed class FormDesignHost : IDisposable
             {
                 configuration = Path.Combine(copied.Shadow, name + ".runtimeconfig.json");
             }
-            if (OperatingSystem.IsWindows() && await BackgroundWork.Run(() => X86Programs.Requires(copy)))
+            (x86, Words? refused) = await ChildPreviewHost.X86Async(copy, own ? Program : copy);
+            if (refused is not null)
             {
-                x86 = X86Programs.Root(new Dictionary<string, string>());
-                string root = x86;
-                string configured = own ? Program : copy;
-                if (await BackgroundWork.Run(() => X86Programs.Lacking(root, configured, new Dictionary<string, string>())) is { Count: > 0 } lacking)
-                {
-                    return Refusals.X86RuntimeMissing(root, lacking);
-                }
+                return refused;
             }
             arguments.AddRange(["--runtimeconfig", configuration]);
             string dependencies = Path.Combine(copied.Shadow, name + ".deps.json");

@@ -139,26 +139,7 @@ public partial class MainWindow
         {
             Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };
-        PublishDialog = dialog;
-        LastPublish = null;
-        dialog.Closed += (_, _) =>
-        {
-            if (PublishDialog == dialog)
-            {
-                PublishDialog = null;
-            }
-        };
-        BuildRunController publishing = buildRun;
-        IdeErrors.Observe(PublishAfterAsync());
-        return dialog;
-
-        async Task PublishAfterAsync()
-        {
-            if (await dialog.ShowDialog<PublishRequest?>(this) is { } request && !session.IsEnded)
-            {
-                await (LastPublish = publishing.PublishAsync(request));
-            }
-        }
+        return Publishing(dialog, () => PublishDialog, shown => PublishDialog = shown);
     }
 
     /// <summary>The Publish dialog over an AppHost: the step it runs, publish or one of the deploy steps the AppHost declares
@@ -181,13 +162,20 @@ public partial class MainWindow
         {
             Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };
-        AppHostPublishDialog = dialog;
+        return Publishing(dialog, () => AppHostPublishDialog, shown => AppHostPublishDialog = shown);
+    }
+
+    /// <summary>A Publish dialog shown over the window, held through <paramref name="hold"/> while it is open: its request,
+    /// once given, published by the session's builds as they stood when it opened, unless the session has ended since.</summary>
+    private T Publishing<T>(T dialog, Func<T?> held, Action<T?> hold) where T : Window
+    {
+        hold(dialog);
         LastPublish = null;
         dialog.Closed += (_, _) =>
         {
-            if (AppHostPublishDialog == dialog)
+            if (held() == dialog)
             {
-                AppHostPublishDialog = null;
+                hold(null);
             }
         };
         BuildRunController publishing = buildRun;

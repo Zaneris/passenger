@@ -378,16 +378,7 @@ public sealed partial class BuildRunController
             return (ChildProcesses.Command(program, words.Skip(1), folder), [], null);
         }
         work.Say(LaunchWords.ReadingPackage(session.Configurations.NameOf(part)));
-        string? configured = parts.Settings().NodeInterpreter;
-        string? root = session.NodeFiles.Packages.FirstOrDefault(p => PathNames.Same(p.Manifest, part.Project))?.Root;
-        (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await BackgroundWork.Run(async () =>
-        {
-            NodePackage? read = NodeProjects.Read(top, [part.Project]).FirstOrDefault();
-            NodeRuntime found = await NodeRuntime.FindAsync(configured);
-            IReadOnlyList<Words> asks = read is null ? [] : [.. ((Words?[])[found.TooOldFor(read.Manifest, read.Name),
-                root is null ? null : found.TooOldFor(root, Web.WebWords.PackageWorkspace(Path.GetFileName(Path.GetDirectoryName(root))!))]).OfType<Words>().Distinct()];
-            return (read, found, asks);
-        });
+        (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await PackageReadAsync(top, part.Project);
         if (package is null)
         {
             return (null, [], LaunchWords.PackageUnread(PathNames.Shown(part.Project, session.Folder)));

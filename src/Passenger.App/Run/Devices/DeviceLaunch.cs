@@ -113,6 +113,18 @@ public sealed class InspectorUnreachedException(Words why) : IOException(why.Eng
 /// Nothing goes into the project or its build.</summary>
 public static class DeviceLaunches
 {
+    /// <summary>A launch's device among those its platform's tools list, said as it is looked for: the tools, and every
+    /// target listed; why not, where the tools list none or the device is not among them.</summary>
+    private static async Task<(DeviceTarget? Target, TTools? Tools, IReadOnlyList<DeviceTarget> Targets, Words? Problem)> FoundAsync<TTools>(DeviceLaunch device,
+        string name, Action<Words> say, Func<Task<(IReadOnlyList<DeviceTarget> Targets, TTools? Tools, Words? Why)>> list) where TTools : class
+    {
+        say(DeviceWords.LookingFor(device.Target.Said));
+        (IReadOnlyList<DeviceTarget> targets, TTools? tools, Words? unlisted) = await list();
+        return tools is null ? (null, null, targets, unlisted)
+            : DeviceTargets.Find(device.Target, targets) is { } target ? (target, tools, targets, null)
+            : (null, tools, targets, DeviceTargets.Gone(device.Target, targets, name));
+    }
+
     /// <summary>A plan's device found and its app installed, what a start whose end never reached the device left in the app
     /// taken out (<see cref="AndroidApp.TakeOutLeft"/>), the plan's program then the device's shell running the app and
     /// writing its log (<see cref="AndroidApp.Run"/>), or on an iOS simulator simctl's launch (<see cref="SimulatorReadyAsync"/>);
@@ -134,15 +146,11 @@ public static class DeviceLaunches
             return (null, Refusals.NotYetOn(device.Target.Said));
         }
         string name = Path.GetFileNameWithoutExtension(project);
-        say(DeviceWords.LookingFor(device.Target.Said));
-        (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, Words? unlisted) = await AndroidDevices.ListAsync(project, device.Framework, globals, cancel);
-        if (tools is null)
+        (DeviceTarget? target, AndroidTools? tools, IReadOnlyList<DeviceTarget> targets, Words? unfound) =
+            await FoundAsync(device, name, say, () => AndroidDevices.ListAsync(project, device.Framework, globals, cancel));
+        if (target is null || tools is null)
         {
-            return (null, unlisted);
-        }
-        if (DeviceTargets.Find(device.Target, targets) is not { } target)
-        {
-            return (null, DeviceTargets.Gone(device.Target, targets, name));
+            return (null, unfound);
         }
         string serial = target.Id;
         if (!target.Running)
@@ -187,15 +195,11 @@ public static class DeviceLaunches
         IReadOnlyDictionary<string, string> globals, bool unseen, Action<Words> say, Action<IReadOnlyList<DeviceTarget>> listed, Action<string, string>? booted, CancellationToken cancel)
     {
         string name = Path.GetFileNameWithoutExtension(project);
-        say(DeviceWords.LookingFor(device.Target.Said));
-        (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, Words? unlisted) = await AppleSimulators.ListAsync(project, device.Framework, globals, cancel);
-        if (tools is null)
+        (DeviceTarget? target, AppleTools? tools, IReadOnlyList<DeviceTarget> targets, Words? unfound) =
+            await FoundAsync(device, name, say, () => AppleSimulators.ListAsync(project, device.Framework, globals, cancel));
+        if (target is null || tools is null)
         {
-            return (null, unlisted);
-        }
-        if (DeviceTargets.Find(device.Target, targets) is not { } target)
-        {
-            return (null, DeviceTargets.Gone(device.Target, targets, name));
+            return (null, unfound);
         }
         // Before any boot: MSBuild asked as the simulator's system starts takes many times as long, minutes on a loaded machine.
         (SimulatorBuild? built, Words? unread) = await AppleSimulators.ReadBuildAsync(project, device.Framework, globals, cancel);

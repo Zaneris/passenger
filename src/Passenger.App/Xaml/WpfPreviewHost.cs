@@ -77,16 +77,10 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         {
             configuration = Path.ChangeExtension(Previewer, ".runtimeconfig.json");
         }
-        string? x86 = null;
-        if (OperatingSystem.IsWindows() && await BackgroundWork.Run(() => X86Programs.Requires(assembly)))
+        (string? x86, Words? refused) = await X86Async(assembly, own ? Previewer : assembly);
+        if (refused is not null)
         {
-            x86 = X86Programs.Root(new Dictionary<string, string>());
-            string root = x86;
-            string configured = own ? Previewer : assembly;
-            if (await BackgroundWork.Run(() => X86Programs.Lacking(root, configured, new Dictionary<string, string>())) is { Count: > 0 } lacking)
-            {
-                return Refusals.X86RuntimeMissing(root, lacking);
-            }
+            return refused;
         }
         List<string> arguments = ["exec", "--runtimeconfig", configuration];
         string dependencies = Path.Combine(Shadow, name + ".deps.json");
