@@ -385,16 +385,7 @@ public sealed class GodotDefinitions
                 }
             }
         }
-        foreach ((string res, GodotNode section) in player.Written)
-        {
-            foreach (GodotEntry property in section.Section.Properties.Where(p => p.Key is "autoplay" or "current_animation" or "assigned_animation"))
-            {
-                if (property.Value is { Text: { Length: > 0 } named, Plain: true } value && found.ContainsKey(named))
-                {
-                    Add(found, named, new GodotPlace(res, value.TextStart, value.TextEnd, false, $"{Path.GetFileName(res)}:{scenes.Files[res].LineOf(value.TextStart) + 1}, {player.Name}"));
-                }
-            }
-        }
+        AddPlaying(found, player, "autoplay", "current_animation", "assigned_animation");
         return ([.. found.Select(f => new GodotDefined(f.Key, $"animation of {player.Name}", f.Value))], whole);
     }
 
@@ -489,16 +480,7 @@ public sealed class GodotDefinitions
                 Add(found, name, new GodotPlace(at, value.TextStart, value.TextEnd, true, $"{Path.GetFileName(at)}:{file.LineOf(value.TextStart) + 1}, {sprite.Name}") { Plain = value.Plain });
             }
         }
-        foreach ((string written, GodotNode node) in sprite.Written)
-        {
-            foreach (GodotEntry property in node.Section.Properties.Where(p => p.Key is "animation" or "autoplay"))
-            {
-                if (property.Value is { Text: { Length: > 0 } named, Plain: true } value && found.ContainsKey(named))
-                {
-                    Add(found, named, new GodotPlace(written, value.TextStart, value.TextEnd, false, $"{Path.GetFileName(written)}:{scenes.Files[written].LineOf(value.TextStart) + 1}, {sprite.Name}"));
-                }
-            }
-        }
+        AddPlaying(found, sprite, "animation", "autoplay");
         return ([.. found.Select(f => new GodotDefined(f.Key, $"animation of {sprite.Name}", f.Value))], true);
     }
 
@@ -1205,6 +1187,21 @@ public sealed class GodotDefinitions
             stop--;
         }
         return GodotFile.ValueAt(text, start, stop);
+    }
+
+    /// <summary>Where the scenes that write a node name one of its animations found, by the node's properties that play one.</summary>
+    private void AddPlaying(Dictionary<string, List<GodotPlace>> found, GodotTreeNode node, params string[] playing)
+    {
+        foreach ((string scene, GodotNode written) in node.Written)
+        {
+            foreach (GodotEntry property in written.Section.Properties.Where(p => playing.Contains(p.Key)))
+            {
+                if (property.Value is { Text: { Length: > 0 } named, Plain: true } value && found.ContainsKey(named))
+                {
+                    Add(found, named, new GodotPlace(scene, value.TextStart, value.TextEnd, false, $"{Path.GetFileName(scene)}:{scenes.Files[scene].LineOf(value.TextStart) + 1}, {node.Name}"));
+                }
+            }
+        }
     }
 
     private static void Add(Dictionary<string, List<GodotPlace>> found, string name, GodotPlace place)

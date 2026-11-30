@@ -58,28 +58,25 @@ internal static partial class SlnLines
     /// <summary>The first global section of a name: its first and last lines, or null where the file has none whole.</summary>
     public static (int Start, int End)? GlobalSection(IReadOnlyList<string> lines, [IdentifierOf(typeof(SlnLines))] string name)
     {
-        string opening = $"GlobalSection({name})";
-        for (int i = 0; i < lines.Count; i++)
-        {
-            if (lines[i].AsSpan().TrimStart().StartsWith(opening, StringComparison.Ordinal))
-            {
-                int end = Find(lines, i + 1, lines.Count, EndGlobalSection);
-                return end < 0 ? null : (i, end);
-            }
-        }
-        return null;
+        return Section(lines, $"GlobalSection({name})", EndGlobalSection, 0, lines.Count);
     }
 
     /// <summary>A project's first section of a name inside its block: its first and last lines, or null where it has none
     /// whole.</summary>
     public static (int Start, int End)? ProjectSection(IReadOnlyList<string> lines, SlnProject project, [IdentifierOf(typeof(SlnLines))] string name)
     {
-        string opening = $"ProjectSection({name})";
-        for (int i = project.Start + 1; i < project.End; i++)
+        return Section(lines, $"ProjectSection({name})", EndProjectSection, project.Start + 1, project.End);
+    }
+
+    /// <summary>The first section an opening line begins between two lines, with its first and last lines; null where none
+    /// stands whole there.</summary>
+    private static (int Start, int End)? Section(IReadOnlyList<string> lines, string opening, string closing, int from, int to)
+    {
+        for (int i = from; i < to; i++)
         {
             if (lines[i].AsSpan().TrimStart().StartsWith(opening, StringComparison.Ordinal))
             {
-                int end = Find(lines, i + 1, project.End, EndProjectSection);
+                int end = Find(lines, i + 1, to, closing);
                 return end < 0 ? null : (i, end);
             }
         }

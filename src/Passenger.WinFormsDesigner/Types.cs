@@ -132,6 +132,16 @@ internal sealed class Types
                 yield return loaded;
             }
         }
+        foreach (Assembly taken in Referenced(project, string.Empty))
+        {
+            yield return taken;
+        }
+    }
+
+    /// <summary>The assemblies a project references that load, why one did not said on standard error, for a purpose
+    /// (" for the Toolbox") where it has one.</summary>
+    public static IEnumerable<Assembly> Referenced(Assembly? project, string purpose)
+    {
         foreach (AssemblyName referenced in project?.GetReferencedAssemblies() ?? [])
         {
             Assembly? taken = null;
@@ -141,7 +151,7 @@ internal sealed class Types
             }
             catch (Exception missing) when (missing is FileNotFoundException or FileLoadException or BadImageFormatException)
             {
-                Console.Error.WriteLine($"{referenced.Name} did not load: {missing.Message}");
+                Console.Error.WriteLine($"{referenced.Name} did not load{purpose}: {missing.Message}");
             }
             if (taken is not null)
             {

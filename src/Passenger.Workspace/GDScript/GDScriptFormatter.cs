@@ -41,16 +41,20 @@ public static partial class GDScriptFormatter
     /// <summary>Why a script nested past what Passenger reads is left as it is: its result could not be read back against it.</summary>
     private static Words ReadInPart => GDScriptWords.FormatReadInPart;
 
+    /// <summary>A script left as it is, and why, where it does not parse or is read only in part; null where its tree is whole.</summary>
+    private static GDScriptFormatted? Unread(string text, out GDScriptTree tree)
+    {
+        tree = GDScriptTree.Parse(text);
+        return tree.Errors.Count > 0 ? new GDScriptFormatted([], text, GDScriptWords.FormatUnparsed(tree.Errors[0].Message))
+            : tree.Stopped is not null ? new GDScriptFormatted([], text, ReadInPart)
+            : null;
+    }
+
     public static GDScriptFormatted Format(string text, GDScriptFormatOptions options)
     {
-        GDScriptTree tree = GDScriptTree.Parse(text);
-        if (tree.Errors.Count > 0)
+        if (Unread(text, out GDScriptTree tree) is { } unread)
         {
-            return new GDScriptFormatted([], text, GDScriptWords.FormatUnparsed(tree.Errors[0].Message));
-        }
-        if (tree.Stopped is not null)
-        {
-            return new GDScriptFormatted([], text, ReadInPart);
+            return unread;
         }
         if (Scanned(text) is not { } tokens)
         {
@@ -96,18 +100,20 @@ public static partial class GDScriptFormatter
             {
                 return tokens;
             }
-            depth += token.Kind switch
-            {
-                K.ParenthesisOpen or K.BracketOpen or K.BraceOpen => 1,
-                K.ParenthesisClose or K.BracketClose or K.BraceClose => -1,
-                _ => 0,
-            };
-            depth = Math.Max(0, depth);
+            depth = Within(depth, token.Kind);
             tokens.Add(token);
         }
     }
 
     private static bool IsVirtual(K kind) => kind is K.Newline or K.Indent or K.Dedent;
+
+    /// <summary>How deep in brackets the tokens after one stand, never less than none.</summary>
+    private static int Within(int depth, K kind) => Math.Max(0, depth + kind switch
+    {
+        K.ParenthesisOpen or K.BracketOpen or K.BraceOpen => 1,
+        K.ParenthesisClose or K.BracketClose or K.BraceClose => -1,
+        _ => 0,
+    });
 
     /// <summary>The edits laying a script out; <paramref name="blocks"/> null keeps its blank lines as they are.</summary>
     private static List<TextEdit> Layout(string text, List<GDScriptToken> scanned, Dictionary<int, int>? blocks, GDScriptFormatOptions options)
@@ -133,13 +139,7 @@ public static partial class GDScriptFormatter
             int line = lines.LineOf(token.Start);
             laid.Add(new Laid(token, level, depth, line != lastLine));
             lastLine = lines.LineOf(Math.Max(token.Start, token.End - 1));
-            depth += token.Kind switch
-            {
-                K.ParenthesisOpen or K.BracketOpen or K.BraceOpen => 1,
-                K.ParenthesisClose or K.BracketClose or K.BraceClose => -1,
-                _ => 0,
-            };
-            depth = Math.Max(0, depth);
+            depth = Within(depth, token.Kind);
         }
         string unit = options.UseTabs ? "\t" : new string(' ', options.IndentSize);
         Units units = new(unit);

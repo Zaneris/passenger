@@ -1442,55 +1442,16 @@ public sealed partial class GodotShaderLanguage
 
                                             fullDef = true;
 
-                                            DataPrecision precision2 = DataPrecision.Default;
-                                            if (IsTokenPrecision(tk.Type))
+                                            if (!ArrayElementType(ref tk, out DataPrecision precision2, out DataType type2, out string structName2))
                                             {
-                                                precision2 = GetTokenPrecision(tk.Type);
-                                                tk = GetToken();
-                                                if (!IsTokenNonvoidDatatype(tk.Type))
-                                                {
-                                                    SetError(("Expected data type after precision modifier."));
-                                                    return Err.ParseError;
-                                                }
-                                            }
-
-                                            string structName2 = "";
-                                            DataType type2;
-
-                                            if (shader.Structs.ContainsKey(tk.Text))
-                                            {
-                                                type2 = DataType.Struct;
-                                                structName2 = tk.Text;
-                                            }
-                                            else
-                                            {
-                                                if (!IsTokenVariableDatatype(tk.Type))
-                                                {
-                                                    SetError(("Invalid data type for the array."));
-                                                    return Err.ParseError;
-                                                }
-                                                type2 = GetTokenDatatype(tk.Type);
+                                                return Err.ParseError;
                                             }
 
                                             int arraySize2 = 0;
                                             tk = GetToken();
 
-                                            if (tk.Type == Tk.BracketOpen)
+                                            if (!ArraySizeAfter(ref tk, null, constants, constant.ArraySize, ref arraySize2))
                                             {
-                                                bool isUnknownSize = false;
-                                                if (ParseArraySize(null, constants, false, ref arraySize2, ref isUnknownSize, out _) != Err.Ok)
-                                                {
-                                                    return Err.ParseError;
-                                                }
-                                                if (isUnknownSize)
-                                                {
-                                                    arraySize2 = constant.ArraySize;
-                                                }
-                                                tk = GetToken();
-                                            }
-                                            else
-                                            {
-                                                SetExpectedError("[");
                                                 return Err.ParseError;
                                             }
 

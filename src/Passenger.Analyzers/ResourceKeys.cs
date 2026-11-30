@@ -19,14 +19,8 @@ public sealed class ResourceKeys : IIncrementalGenerator
             .Combine(context.AnalyzerConfigOptionsProvider)
             .Select((pair, cancel) => Read(pair.Left, pair.Right.GetOptions(pair.Left), cancel))
             .Where(file => file is not null)!;
-        context.RegisterSourceOutput(files.Collect(), (output, all) =>
-        {
-            foreach (IGrouping<string, ConstantsFile> group in all.GroupBy(f => f.Class).OrderBy(g => g.Key, StringComparer.Ordinal))
-            {
-                ConstantsClass.Write(output, group.Key, [.. group], Rules.KeysUnread, sorted: false,
-                    from => $"The resource keys {from} give, from there (Passenger.Analyzers' ResourceKeys).");
-            }
-        });
+        ConstantsClass.Register(context, files, Rules.KeysUnread, sorted: false,
+            from => $"The resource keys {from} give, from there (Passenger.Analyzers' ResourceKeys).");
     }
 
     private static ConstantsFile? Read(AdditionalText file, AnalyzerConfigOptions options, CancellationToken cancel)

@@ -23,14 +23,9 @@ public static partial class GDScriptFormatter
     /// hold members by place, and unless the result holds the same members and comments and parses.</summary>
     public static GDScriptFormatted OrderParts(string text, GodotEngineApi? engine = null)
     {
-        GDScriptTree tree = GDScriptTree.Parse(text);
-        if (tree.Errors.Count > 0)
+        if (Unread(text, out GDScriptTree tree) is { } unread)
         {
-            return new GDScriptFormatted([], text, GDScriptWords.FormatUnparsed(tree.Errors[0].Message));
-        }
-        if (tree.Stopped is not null)
-        {
-            return new GDScriptFormatted([], text, ReadInPart);
+            return unread;
         }
         if (tree.Members.Count < 2)
         {

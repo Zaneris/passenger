@@ -369,6 +369,16 @@ public sealed class GDScriptAnalysis
         return [.. found.OrderBy(f => lines.LineOf(f.Start)).ThenBy(f => f.Code is null ? 0 : f.IsError ? 1 : 2)];
     }
 
+    /// <summary>A warning ignored on the lines from one to another (at least the first).</summary>
+    private static void CoverLines(Dictionary<string, HashSet<int>> ignored, string code, int from, int to)
+    {
+        HashSet<int> covered = ignored.TryGetValue(code, out HashSet<int>? kept) ? kept : ignored[code] = [];
+        for (int line = from; line <= Math.Max(from, to); line++)
+        {
+            covered.Add(line);
+        }
+    }
+
     /// <summary>The lines each warning is ignored on, by its name: from a <c>@warning_ignore</c> to the end of what it is
     /// written before (a variable's value, a block's header, a function's parameters), and between a
     /// <c>@warning_ignore_start</c> and its <c>@warning_ignore_restore</c>, or the file's end.</summary>
@@ -379,11 +389,7 @@ public sealed class GDScriptAnalysis
         {
             foreach (string code in Codes(annotation))
             {
-                HashSet<int> covered = ignored.TryGetValue(code, out HashSet<int>? kept) ? kept : ignored[code] = [];
-                for (int line = from; line <= Math.Max(from, to); line++)
-                {
-                    covered.Add(line);
-                }
+                CoverLines(ignored, code, from, to);
             }
         }
         void Visit(GDScriptNode node, int offset)
@@ -424,11 +430,7 @@ public sealed class GDScriptAnalysis
                 }
                 else if (begun.Remove(code, out int from))
                 {
-                    HashSet<int> covered = ignored.TryGetValue(code, out HashSet<int>? kept) ? kept : ignored[code] = [];
-                    for (int at = from; at <= Math.Max(from, line); at++)
-                    {
-                        covered.Add(at);
-                    }
+                    CoverLines(ignored, code, from, line);
                 }
             }
         }

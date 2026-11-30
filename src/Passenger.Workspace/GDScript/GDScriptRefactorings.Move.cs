@@ -54,8 +54,8 @@ public static partial class GDScriptRefactorings
         }
         GDScriptUses uses = UsesOf(scripts, target);
         List<GDScriptPlace> blocking = [.. Namesakes(scripts, target).Where(p => p.Script != destination), .. uses.Unsure];
-        Dictionary<string, List<TextEdit>> edits = [];
-        void Edit(string script, TextEdit edit) => (edits.TryGetValue(script, out List<TextEdit>? list) ? list : edits[script] = []).Add(edit);
+        ScriptEdits edits = new();
+        void Edit(string script, TextEdit edit) => edits.Edit(script, edit);
         if (!inherited)
         {
             blocking.AddRange(elsewhere);

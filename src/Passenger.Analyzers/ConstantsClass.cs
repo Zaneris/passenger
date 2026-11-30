@@ -9,6 +9,17 @@ namespace Passenger.Analyzers;
 /// written as a C# literal whatever it holds: what ResourceKeys and StyleClassNames make of their files.</summary>
 internal static class ConstantsClass
 {
+    /// <summary>Adds a class of constants for each class the files name (<see cref="Write"/>), in the order of their names.</summary>
+    public static void Register(IncrementalGeneratorInitializationContext context, IncrementalValuesProvider<ConstantsFile> files, DiagnosticDescriptor unread,
+        bool sorted, Func<string, string> summary) =>
+        context.RegisterSourceOutput(files.Collect(), (output, all) =>
+        {
+            foreach (IGrouping<string, ConstantsFile> group in all.GroupBy(f => f.Class).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                Write(output, group.Key, [.. group], unread, sorted, summary);
+            }
+        });
+
     /// <summary>Adds the class <paramref name="name"/> of every file's constants, each name once, in the files' order or,
     /// where <paramref name="sorted"/>, by name. A file that could not be read, two values making one name, and a value
     /// making no C# name are each reported as <paramref name="unread"/>; <paramref name="summary"/> is the class's

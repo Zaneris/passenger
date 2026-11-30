@@ -143,7 +143,7 @@ public static partial class StepSamples
     }
 
     /// <summary>Where the group opening at <paramref name="open"/> closes, past escapes and inner groups; -1 for none.</summary>
-    private static int Closing(string regex, int open)
+    internal static int Closing(string regex, int open)
     {
         int depth = 0;
         for (int at = open; at < regex.Length; at++)

@@ -31,6 +31,13 @@ public static class JsonText
         }
     }
 
+    /// <summary>A text's document whose root is an object; null with why where it does not read as JSON or its root is no
+    /// object.</summary>
+    private static (Node? Root, string? Problem) ObjectRoot(string text) =>
+        !TryRead(text, out Node? root, out string? unread) ? (null, $"it does not read as JSON: {unread}")
+        : root.Kind != Kind.Object ? (null, "its root is not an object")
+        : (root, null);
+
     /// <summary>A text's document; null where it does not read as JSON.</summary>
     internal static Node? Read(string text) => TryRead(text, out Node? root, out _) ? root : null;
 
@@ -39,13 +46,10 @@ public static class JsonText
     /// null with why when the text does not read as JSON or its root is no object.</summary>
     public static (string? Text, string? Problem) SetInRoot(string text, string property, string? entry, JsonNode? value)
     {
-        if (!TryRead(text, out Node? root, out string? unread))
+        (Node? root, string? problem) = ObjectRoot(text);
+        if (root is null)
         {
-            return (null, $"it does not read as JSON: {unread}");
-        }
-        if (root.Kind != Kind.Object)
-        {
-            return (null, "its root is not an object");
+            return (null, problem);
         }
         Layout layout = new(text, Unit(text, root));
         return (entry is null ? layout.Set(root, property, value) : layout.SetEntry(root, property, entry, value), null);
@@ -58,13 +62,10 @@ public static class JsonText
     /// is no object or a section is a value.</summary>
     public static (string? Text, string? Problem) SetKey(string text, IReadOnlyList<string> path, JsonNode? value)
     {
-        if (!TryRead(text, out Node? root, out string? unread))
+        (Node? root, string? problem) = ObjectRoot(text);
+        if (root is null)
         {
-            return (null, $"it does not read as JSON: {unread}");
-        }
-        if (root.Kind != Kind.Object)
-        {
-            return (null, "its root is not an object");
+            return (null, problem);
         }
         Layout layout = new(text, Unit(text, root));
         Node holder = root;
@@ -248,13 +249,10 @@ public static class JsonText
     /// its root or a member on the path is no object, or the last no array.</summary>
     private static (Node? Root, Node? Holder, int Reached, string? Problem) ArrayAt(string text, IReadOnlyList<string> path)
     {
-        if (!TryRead(text, out Node? root, out string? unread))
+        (Node? root, string? problem) = ObjectRoot(text);
+        if (root is null)
         {
-            return (null, null, 0, $"it does not read as JSON: {unread}");
-        }
-        if (root.Kind != Kind.Object)
-        {
-            return (null, null, 0, "its root is not an object");
+            return (null, null, 0, problem);
         }
         Node holder = root;
         for (int i = 0; i < path.Count; i++)
@@ -290,28 +288,19 @@ public static class JsonText
 
     /// <summary>One level of the file's indentation: what its root's first property stands in from the root's own line,
     /// else two spaces, as dotnet new writes launchSettings.json.</summary>
-    internal static string Unit(string text, Node root)
-    {
-        if (root.Members.FirstOrDefault() is { } first && !Layout.SameLine(text, root.Start, first.Start))
-        {
-            string inner = TextNavigation.IndentOf(text, first.Start);
-            string outer = TextNavigation.IndentOf(text, root.Start);
-            if (inner.Length > outer.Length && inner.StartsWith(outer, StringComparison.Ordinal))
-            {
-                return inner[outer.Length..];
-            }
-        }
-        return "  ";
-    }
+    internal static string Unit(string text, Node root) => UnitBelow(text, root.Start, root.Members.FirstOrDefault()?.Start);
 
     /// <summary>One level of the indentation of a file whose root is an array: what its first item stands in from the
     /// array's own line, else two spaces.</summary>
-    internal static string ItemUnit(string text, Node array)
+    internal static string ItemUnit(string text, Node array) => UnitBelow(text, array.Start, array.Items.FirstOrDefault()?.Start);
+
+    /// <summary>What a container's first entry stands in from the container's own line, else two spaces.</summary>
+    private static string UnitBelow(string text, int container, int? first)
     {
-        if (array.Items.FirstOrDefault() is { } first && !Layout.SameLine(text, array.Start, first.Start))
+        if (first is { } start && !Layout.SameLine(text, container, start))
         {
-            string inner = TextNavigation.IndentOf(text, first.Start);
-            string outer = TextNavigation.IndentOf(text, array.Start);
+            string inner = TextNavigation.IndentOf(text, start);
+            string outer = TextNavigation.IndentOf(text, container);
             if (inner.Length > outer.Length && inner.StartsWith(outer, StringComparison.Ordinal))
             {
                 return inner[outer.Length..];
@@ -397,24 +386,7 @@ public static class JsonText
         /// <summary>An item put after the array's last, on a line of its own indented as the others where they have lines
         /// of their own, else on the array's line; the last's trailing comma, if it has one, kept as the new one's. An empty
         /// array on one line holds it on a line of its own, a level in from the array's line.</summary>
-        public string Append(Node array, JsonNode item)
-        {
-            string written = item.ToJsonString(Written);
-            if (array.Items.Count == 0)
-            {
-                string outer = TextNavigation.IndentOf(text, array.Start);
-                return SameLine(text, array.Start, array.Close)
-                    ? Replace(array.Start + 1, array.Close, $"{eol}{outer}{unit}{written}{eol}{outer}")
-                    : Replace(array.Start + 1, array.Start + 1, $"{eol}{outer}{unit}{written}");
-            }
-            Node last = array.Items[^1];
-            int after = last.Comma >= 0 ? last.Comma + 1 : last.End;
-            string comma = last.Comma >= 0 ? string.Empty : ",";
-            string trailing = last.Comma >= 0 ? "," : string.Empty;
-            return SameLine(text, array.Start, array.Items[0].Start)
-                ? Replace(after, after, $"{comma} {written}{trailing}")
-                : Replace(after, after, $"{comma}{eol}{TextNavigation.IndentOf(text, last.Start)}{written}{trailing}");
-        }
+        public string Append(Node array, JsonNode item) => Put(array, item.ToJsonString(Written));
 
         /// <summary>A member put after the object's last, on a line of its own indented as the others where they have
         /// lines of their own, else on the object's line; the last's trailing comma, if it has one, kept as the new one's.</summary>
@@ -446,9 +418,19 @@ public static class JsonText
         /// line it is put on where it has a line of its own.</summary>
         public string AppendLaid(Node array, JsonNode item)
         {
-            bool lined = array.Items.Count > 0 ? !SameLine(text, array.Start, array.Items[0].Start) : true;
-            string indent = array.Items.Count > 0 ? TextNavigation.IndentOf(text, array.Items[^1].Start) : TextNavigation.IndentOf(text, array.Start) + unit;
-            string written = lined ? Laid(item, unit, eol, indent) : item.ToJsonString(Written);
+            (bool lined, string indent) = Placing(array);
+            return Put(array, lined ? Laid(item, unit, eol, indent) : item.ToJsonString(Written));
+        }
+
+        /// <summary>Whether an item put after an array's last goes on a line of its own, and the indentation it takes there.</summary>
+        private (bool Lined, string Indent) Placing(Node array) => array.Items.Count > 0
+            ? (!SameLine(text, array.Start, array.Items[0].Start), TextNavigation.IndentOf(text, array.Items[^1].Start))
+            : (true, TextNavigation.IndentOf(text, array.Start) + unit);
+
+        /// <summary>An item's text put after the array's last (<see cref="Append"/>).</summary>
+        private string Put(Node array, string written)
+        {
+            (bool lined, string indent) = Placing(array);
             if (array.Items.Count == 0)
             {
                 string outer = TextNavigation.IndentOf(text, array.Start);

@@ -409,15 +409,7 @@ public static partial class GDScriptRefactorings
             return GDScriptRefactored.No(GDScriptWords.UsedWhereNotInlined(target.Named, Places(blocking)), blocking);
         }
         // Each parameter's reads in the body.
-        Dictionary<int, List<GDScriptIdentifier>> reads = [];
-        foreach (GDScriptIdentifier name in GDScriptNodes.Below(body).OfType<GDScriptIdentifier>())
-        {
-            if (own.Analysis.DeclarationOf(name) is { } declared && declared.Script == target.Script
-                && function.Parameters.FindIndex(p => p.Identifier is { } n && target.Offset + n.Start == declared.Start) is >= 0 and int index)
-            {
-                (reads.TryGetValue(index, out List<GDScriptIdentifier>? list) ? list : reads[index] = []).Add(name);
-            }
-        }
+        Dictionary<int, List<GDScriptIdentifier>> reads = ParameterReads(own, target, function, body);
         Dictionary<GDScriptNode, GDScriptNode?> bodyParents = Parents(only);
         Dictionary<string, List<TextEdit>> edits = [];
         GDScriptEffects inBody = own.Analysis.Effects;
@@ -544,6 +536,21 @@ public static partial class GDScriptRefactorings
     }
 
     /// <summary>A function's signature as Change Signature shows it: each parameter's name, type and default as written.</summary>
+    /// <summary>Each of a function's parameters by its place, with the names in its body that read it.</summary>
+    private static Dictionary<int, List<GDScriptIdentifier>> ParameterReads(GDScriptRead own, GDScriptTarget target, GDScriptFunction function, GDScriptNode? body)
+    {
+        Dictionary<int, List<GDScriptIdentifier>> reads = [];
+        foreach (GDScriptIdentifier read in body is null ? [] : GDScriptNodes.Below(body).OfType<GDScriptIdentifier>())
+        {
+            if (own.Analysis.DeclarationOf(read) is { } declared && declared.Script == target.Script
+                && function.Parameters.FindIndex(p => p.Identifier is { } n && target.Offset + n.Start == declared.Start) is >= 0 and int index)
+            {
+                (reads.TryGetValue(index, out List<GDScriptIdentifier>? list) ? list : reads[index] = []).Add(read);
+            }
+        }
+        return reads;
+    }
+
     public static IReadOnlyList<GDScriptParameterChange> ParametersOf(GDScriptRead own, GDScriptTarget target) =>
         target.Node is GDScriptFunction function
             ? [.. function.Parameters.Select((p, i) => new GDScriptParameterChange(i, p.Identifier?.Name ?? string.Empty, Written(own.Text, target.Offset, p.Type), Written(own.Text, target.Offset, p.Initializer), string.Empty))]
@@ -622,15 +629,7 @@ public static partial class GDScriptRefactorings
             return GDScriptRefactored.No(GDScriptWords.SignatureCannotFollow(Places(blocking)), blocking);
         }
         // A parameter removed must be read no more.
-        Dictionary<int, List<GDScriptIdentifier>> reads = [];
-        foreach (GDScriptIdentifier read in function.Body is { } body ? GDScriptNodes.Below(body).OfType<GDScriptIdentifier>() : [])
-        {
-            if (own.Analysis.DeclarationOf(read) is { } declared && declared.Script == target.Script
-                && function.Parameters.FindIndex(p => p.Identifier is { } n && target.Offset + n.Start == declared.Start) is >= 0 and int index)
-            {
-                (reads.TryGetValue(index, out List<GDScriptIdentifier>? list) ? list : reads[index] = []).Add(read);
-            }
-        }
+        Dictionary<int, List<GDScriptIdentifier>> reads = ParameterReads(own, target, function, function.Body);
         foreach ((int index, List<GDScriptIdentifier> read) in reads)
         {
             if (!parameters.Any(p => p.From == index))
@@ -642,8 +641,8 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptRefactored.No(GDScriptWords.NewParameterNeedsCall(unpassed.Name));
         }
-        Dictionary<string, List<TextEdit>> edits = [];
-        void Edit(string script, TextEdit edit) => (edits.TryGetValue(script, out List<TextEdit>? list) ? list : edits[script] = []).Add(edit);
+        ScriptEdits edits = new();
+        void Edit(string script, TextEdit edit) => edits.Edit(script, edit);
         // The declaration.
         string text = own.Text;
         string written = string.Join(", ", parameters.Select(p =>
@@ -695,16 +694,9 @@ public static partial class GDScriptRefactorings
                 Edit(named.Script.Script, new TextEdit(named.Offset + named.Literal.Start, named.Literal.End - named.Literal.Start, literal));
             }
         }
-        foreach ((string script, List<TextEdit> list) in edits)
+        if (edits.Overlap(distinct: false) is ({ } nesting, { } inside))
         {
-            List<TextEdit> sorted = [.. list.OrderBy(e => e.Start)];
-            for (int i = 1; i < sorted.Count; i++)
-            {
-                if (sorted[i].Start < sorted[i - 1].Start + sorted[i - 1].Length)
-                {
-                    return GDScriptRefactored.No(GDScriptWords.CallsNest, [new GDScriptPlace(script, sorted[i].Start, sorted[i].Start + sorted[i].Length, GDScriptWords.PlaceCallsInside)]);
-                }
-            }
+            return GDScriptRefactored.No(GDScriptWords.CallsNest, [new GDScriptPlace(nesting, inside.Start, inside.End, GDScriptWords.PlaceCallsInside)]);
         }
         return new GDScriptRefactored([.. edits.Select(e => new GDScriptEdits(e.Key, [.. e.Value.OrderBy(x => x.Start)]))], null, []);
     }

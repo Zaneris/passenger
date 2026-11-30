@@ -105,8 +105,8 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptRefactored.No(GDScriptWords.RenameCannotSee(target.Named, Places(blocking)), blocking) with { Unseen = true };
         }
-        Dictionary<string, List<TextEdit>> edits = new(StringComparer.Ordinal);
-        void Edit(string script, int start, int length) => (edits.TryGetValue(script, out List<TextEdit>? list) ? list : edits[script] = []).Add(new TextEdit(start, length, name));
+        ScriptEdits edits = new();
+        void Edit(string script, int start, int length) => edits.Edit(script, new TextEdit(start, length, name));
         foreach (GDScriptTarget member in family)
         {
             Edit(member.Script, member.Start, member.Named.Length);

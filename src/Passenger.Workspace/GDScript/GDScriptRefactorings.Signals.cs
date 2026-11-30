@@ -47,8 +47,8 @@ public static partial class GDScriptRefactorings
         }
         GDScriptUses uses = UsesOf(scripts, target);
         List<GDScriptPlace> blocking = [.. uses.Unsure];
-        Dictionary<string, List<TextEdit>> edits = [];
-        void Edit(string script, TextEdit edit) => (edits.TryGetValue(script, out List<TextEdit>? list) ? list : edits[script] = []).Add(edit);
+        ScriptEdits edits = new();
+        void Edit(string script, TextEdit edit) => edits.Edit(script, edit);
         // Each handler connected, by the script it is in and the names that connect it there.
         List<(GDScriptTarget Handler, GDScriptNode? Named)> connected = [];
         foreach (GDScriptUses.Use use in uses.Names)
@@ -207,18 +207,9 @@ public static partial class GDScriptRefactorings
                 }
             }
         }
-        foreach ((string script, List<TextEdit> list) in edits)
+        if (edits.Overlap(distinct: true) is ({ } overlapping, { } inside))
         {
-            List<TextEdit> sorted = [.. list.Distinct().OrderBy(e => e.Start)];
-            for (int i = 1; i < sorted.Count; i++)
-            {
-                if (sorted[i].Start < sorted[i - 1].Start + sorted[i - 1].Length)
-                {
-                    return GDScriptRefactored.No(GDScriptWords.EditsOverlap, [new GDScriptPlace(script, sorted[i].Start, sorted[i].Start + sorted[i].Length, GDScriptWords.PlaceEmitsInside)]);
-                }
-            }
-            list.Clear();
-            list.AddRange(sorted);
+            return GDScriptRefactored.No(GDScriptWords.EditsOverlap, [new GDScriptPlace(overlapping, inside.Start, inside.End, GDScriptWords.PlaceEmitsInside)]);
         }
         return new GDScriptRefactored([.. edits.Select(e => new GDScriptEdits(e.Key, e.Value))], null, []);
     }

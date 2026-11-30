@@ -17,14 +17,8 @@ public sealed class StyleClassNames : IIncrementalGenerator
             .Select((pair, cancel) => pair.Right.GetOptions(pair.Left).TryGetValue("build_metadata.AdditionalFiles.ClassesClass", out string? name)
                 && name.Length > 0 ? Read(pair.Left, name, cancel) : null)
             .Where(file => file is not null)!;
-        context.RegisterSourceOutput(files.Collect(), (output, all) =>
-        {
-            foreach (IGrouping<string, ConstantsFile> group in all.GroupBy(f => f.Class).OrderBy(g => g.Key, StringComparer.Ordinal))
-            {
-                ConstantsClass.Write(output, group.Key, [.. group], Rules.ClassesUnread, sorted: true,
-                    from => $"The style classes {from} style, from there (Passenger.Analyzers' StyleClassNames).");
-            }
-        });
+        ConstantsClass.Register(context, files, Rules.ClassesUnread, sorted: true,
+            from => $"The style classes {from} style, from there (Passenger.Analyzers' StyleClassNames).");
     }
 
     private static ConstantsFile Read(AdditionalText file, string name, CancellationToken cancel)

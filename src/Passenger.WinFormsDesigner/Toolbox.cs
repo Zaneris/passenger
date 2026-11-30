@@ -74,17 +74,8 @@ internal static class Toolbox
         yield return project;
         string framework = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         string desktop = Path.GetDirectoryName(typeof(Form).Assembly.Location)!;
-        foreach (AssemblyName referenced in project.GetReferencedAssemblies())
+        foreach (Assembly taken in Types.Referenced(project, " for the Toolbox"))
         {
-            Assembly? taken = null;
-            try
-            {
-                taken = Assembly.Load(referenced);
-            }
-            catch (Exception missing) when (missing is FileNotFoundException or FileLoadException or BadImageFormatException)
-            {
-                Console.Error.WriteLine($"{referenced.Name} did not load for the Toolbox: {missing.Message}");
-            }
             if (taken is { IsDynamic: false } && Path.GetDirectoryName(taken.Location) is { } folder && folder != framework && folder != desktop
                 && taken.GetReferencedAssemblies().Any(r => r.Name == "System.Windows.Forms"))
             {

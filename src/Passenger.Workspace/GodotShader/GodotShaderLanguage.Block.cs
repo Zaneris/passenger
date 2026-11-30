@@ -276,34 +276,9 @@ public sealed partial class GodotShaderLanguage
 
                                     fullDef = true;
 
-                                    DataPrecision precision2 = DataPrecision.Default;
-                                    if (IsTokenPrecision(tk.Type))
+                                    if (!ArrayElementType(ref tk, out DataPrecision precision2, out DataType type2, out string structName2))
                                     {
-                                        precision2 = GetTokenPrecision(tk.Type);
-                                        tk = GetToken();
-                                        if (!IsTokenNonvoidDatatype(tk.Type))
-                                        {
-                                            SetError(("Expected data type after precision modifier."));
-                                            return Err.ParseError;
-                                        }
-                                    }
-
-                                    DataType type2;
-                                    string structName2 = "";
-
-                                    if (shader.Structs.ContainsKey(tk.Text))
-                                    {
-                                        type2 = DataType.Struct;
-                                        structName2 = tk.Text;
-                                    }
-                                    else
-                                    {
-                                        if (!IsTokenVariableDatatype(tk.Type))
-                                        {
-                                            SetError(("Invalid data type for the array."));
-                                            return Err.ParseError;
-                                        }
-                                        type2 = GetTokenDatatype(tk.Type);
+                                        return Err.ParseError;
                                     }
 
                                     if (precision2 != DataPrecision.Default && ValidatePrecision(type2, precision2) != Err.Ok)
@@ -314,22 +289,8 @@ public sealed partial class GodotShaderLanguage
                                     int arraySize2 = 0;
 
                                     tk = GetToken();
-                                    if (tk.Type == Tk.BracketOpen)
+                                    if (!ArraySizeAfter(ref tk, pBlock, pFunctionInfo, variable.ArraySize, ref arraySize2))
                                     {
-                                        bool isUnknownSize = false;
-                                        if (ParseArraySize(pBlock, pFunctionInfo, false, ref arraySize2, ref isUnknownSize, out _) != Err.Ok)
-                                        {
-                                            return Err.ParseError;
-                                        }
-                                        if (isUnknownSize)
-                                        {
-                                            arraySize2 = variable.ArraySize;
-                                        }
-                                        tk = GetToken();
-                                    }
-                                    else
-                                    {
-                                        SetExpectedError("[");
                                         return Err.ParseError;
                                     }
 

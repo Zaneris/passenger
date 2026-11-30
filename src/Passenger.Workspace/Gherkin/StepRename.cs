@@ -135,7 +135,7 @@ public sealed class StepRename
             }
             else if (c == '(' && !regex.AsSpan(at).StartsWith("(?"))
             {
-                int close = Closing(regex, at);
+                int close = StepSamples.Closing(regex, at);
                 if (close < 0)
                 {
                     return null;
@@ -164,27 +164,6 @@ public sealed class StepRename
                 words.Clear();
             }
         }
-    }
-
-    private static int Closing(string regex, int open)
-    {
-        int depth = 0;
-        for (int at = open; at < regex.Length; at++)
-        {
-            if (regex[at] == '\\')
-            {
-                at++;
-            }
-            else if (regex[at] == '(')
-            {
-                depth++;
-            }
-            else if (regex[at] == ')' && --depth == 0)
-            {
-                return at;
-            }
-        }
-        return -1;
     }
 
     private sealed record Part(string Text, bool Parameter);

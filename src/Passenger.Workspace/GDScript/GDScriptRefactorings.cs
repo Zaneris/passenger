@@ -62,6 +62,39 @@ public static partial class GDScriptRefactorings
     public static Words? WhyNotChanged(IEnumerable<GDScriptRead> scripts) =>
         scripts.FirstOrDefault(s => s.Tree.Stopped is not null) is { } unread ? GDScriptWords.ReadInPart(Path.GetFileName(unread.Script)) : null;
 
+    /// <summary>Each script's edits as a refactoring collects them, by the script's path as written.</summary>
+    private sealed class ScriptEdits() : Dictionary<string, List<TextEdit>>(StringComparer.Ordinal)
+    {
+        public void Edit(string script, TextEdit edit) => (TryGetValue(script, out List<TextEdit>? list) ? list : this[script] = []).Add(edit);
+
+        /// <summary>Each script's edits put in order, those the same made once where <paramref name="distinct"/>; the first
+        /// edit that overlaps the one before it, with its script, or none.</summary>
+        public (string? Script, TextEdit? Edit) Overlap(bool distinct)
+        {
+            foreach ((string script, List<TextEdit> list) in this)
+            {
+                List<TextEdit> sorted = [.. (distinct ? list.Distinct() : list).OrderBy(e => e.Start)];
+                for (int i = 1; i < sorted.Count; i++)
+                {
+                    if (sorted[i].Start < sorted[i - 1].End)
+                    {
+                        return (script, sorted[i]);
+                    }
+                }
+                list.Clear();
+                list.AddRange(sorted);
+            }
+            return (null, null);
+        }
+    }
+
+    /// <summary>A script's tree for a refactoring that names something new; null with why where the script did not read or
+    /// the name is none GDScript takes.</summary>
+    private static (GDScriptTree? Tree, Words? Why) Named(GDScriptAnalysis analysis, string name) =>
+        analysis.Tree is not { } tree ? (null, GDScriptWords.ScriptUnread)
+        : WhyNotName(name) is { } bad ? (null, bad)
+        : (tree, null);
+
     /// <summary>Why a name cannot be one GDScript declares; null where it can.</summary>
     public static Words? WhyNotName(string name) =>
         !GDScriptTokenizer.IsIdentifier(name) ? GDScriptWords.NotAName(name)
@@ -267,13 +300,10 @@ public static partial class GDScriptRefactorings
     /// runs before it in the statement.</summary>
     public static GDScriptRefactored ExtractVariable(GDScriptAnalysis analysis, TextRange selection, string name)
     {
-        if (analysis.Tree is not { } tree)
+        (GDScriptTree? tree, Words? why) = Named(analysis, name);
+        if (tree is null)
         {
-            return GDScriptRefactored.No(GDScriptWords.ScriptUnread);
-        }
-        if (WhyNotName(name) is { } badName)
-        {
-            return GDScriptRefactored.No(badName);
+            return GDScriptRefactored.No(why ?? GDScriptWords.ScriptUnread);
         }
         string text = tree.Text;
         if (FunctionAt(tree, selection.Start) is not { Function.Body: { } body } located || located.Function.IsLambda)
@@ -476,13 +506,10 @@ public static partial class GDScriptRefactorings
     /// script's to change: Godot's own, and one that a script among <paramref name="scripts"/> overrides.</summary>
     public static GDScriptRefactored IntroduceParameter(GDScriptAnalysis analysis, TextRange selection, string name, IReadOnlyList<GDScriptRead>? scripts = null)
     {
-        if (analysis.Tree is not { } tree)
+        (GDScriptTree? tree, Words? why) = Named(analysis, name);
+        if (tree is null)
         {
-            return GDScriptRefactored.No(GDScriptWords.ScriptUnread);
-        }
-        if (WhyNotName(name) is { } badName)
-        {
-            return GDScriptRefactored.No(badName);
+            return GDScriptRefactored.No(why ?? GDScriptWords.ScriptUnread);
         }
         string text = tree.Text;
         if (FunctionAt(tree, selection.Start) is not { Function: { Body: { } body, ParametersEnd: > 0 } function } located || function.IsLambda)
@@ -573,13 +600,10 @@ public static partial class GDScriptRefactorings
     /// and assigned; refused where they return, leave a loop around them, call <c>super()</c>, or set more than one.</summary>
     public static GDScriptRefactored ExtractFunction(GDScriptAnalysis analysis, TextRange selection, string name)
     {
-        if (analysis.Tree is not { } tree)
+        (GDScriptTree? tree, Words? why) = Named(analysis, name);
+        if (tree is null)
         {
-            return GDScriptRefactored.No(GDScriptWords.ScriptUnread);
-        }
-        if (WhyNotName(name) is { } badName)
-        {
-            return GDScriptRefactored.No(badName);
+            return GDScriptRefactored.No(why ?? GDScriptWords.ScriptUnread);
         }
         string text = tree.Text;
         if (FunctionAt(tree, selection.Start) is not { Function: { Body: { } body } function } located || function.IsLambda)

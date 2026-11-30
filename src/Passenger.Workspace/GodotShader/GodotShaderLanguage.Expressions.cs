@@ -6,6 +6,59 @@ namespace Passenger.Workspace.GodotShader;
 /// indexing, then its operators by precedence, then constants folded; and array sizes and constructors.</summary>
 public sealed partial class GodotShaderLanguage
 {
+    /// <summary>An array's element type after its declaration's <c>=</c>: a precision, then a struct or a variable's type;
+    /// false (the error set) where it is neither. Locals and constants read it alike.</summary>
+    private bool ArrayElementType(ref Token tk, out DataPrecision precision, out DataType type, out string structName)
+    {
+        (precision, type, structName) = (DataPrecision.Default, DataType.Void, "");
+        if (IsTokenPrecision(tk.Type))
+        {
+            precision = GetTokenPrecision(tk.Type);
+            tk = GetToken();
+            if (!IsTokenNonvoidDatatype(tk.Type))
+            {
+                SetError(("Expected data type after precision modifier."));
+                return false;
+            }
+        }
+
+        if (shader.Structs.ContainsKey(tk.Text))
+        {
+            type = DataType.Struct;
+            structName = tk.Text;
+            return true;
+        }
+        if (!IsTokenVariableDatatype(tk.Type))
+        {
+            SetError(("Invalid data type for the array."));
+            return false;
+        }
+        type = GetTokenDatatype(tk.Type);
+        return true;
+    }
+
+    /// <summary>An array's size in brackets after its element type, the declared size where the brackets give none; false
+    /// (the error set) where no bracket opens or the size does not read.</summary>
+    private bool ArraySizeAfter(ref Token tk, BlockNode? pBlock, FunctionInfo pFunctionInfo, int declared, ref int arraySize)
+    {
+        if (tk.Type != Tk.BracketOpen)
+        {
+            SetExpectedError("[");
+            return false;
+        }
+        bool isUnknownSize = false;
+        if (ParseArraySize(pBlock, pFunctionInfo, false, ref arraySize, ref isUnknownSize, out _) != Err.Ok)
+        {
+            return false;
+        }
+        if (isUnknownSize)
+        {
+            arraySize = declared;
+        }
+        tk = GetToken();
+        return true;
+    }
+
     private Err ParseArraySize(BlockNode? pBlock, FunctionInfo pFunctionInfo, bool pForbidUnknownSize, ref int rArraySize)
     {
         bool unknownSize = false;
