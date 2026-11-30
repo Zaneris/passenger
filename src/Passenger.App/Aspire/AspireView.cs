@@ -598,8 +598,7 @@ public sealed class AspireView : DockPanel, IDisposable
             Links = [.. AspireModel.Links(resource).Take(3).Select(url => new RunLink(url.Authority, url, url.AbsoluteUri))],
             Detail = Words.Verbatim(resource.Source is { } source ? Path.IsPathFullyQualified(source) ? Path.GetFileName(source) : source
                 : resource.TypeShown ?? string.Empty),
-            Tip = AspireWords.ResourceTip(Words.Verbatim(resource.DisplayName), resource.State is { } at ? Words.Verbatim(at) : AspireWords.DetailsUnknown,
-                resource.HealthStatus is { } health ? Words.Verbatim(health) : AspireWords.NoHealthReport),
+            Tip = resource.Said,
         };
     }
 

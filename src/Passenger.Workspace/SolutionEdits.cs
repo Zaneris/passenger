@@ -42,8 +42,8 @@ public static class SolutionEdits
                 return (text, null);
             }
             string relative = Written(Path.GetRelativePath(Path.GetDirectoryName(read.Solution)!, project), FirstListed(text));
-            (string? added, string? problem) = JsonText.AddToArray(text, Listed, JsonValue.Create(relative));
-            return (added, added is null ? ProjectWords.FilterCannotKeep(Path.GetFileName(filter), Path.GetFileNameWithoutExtension(project), problem ?? string.Empty) : null);
+            (string? added, Words? problem) = JsonText.AddToArray(text, Listed, JsonValue.Create(relative));
+            return (added, added is null ? ProjectWords.FilterCannotKeep(Path.GetFileName(filter), Path.GetFileNameWithoutExtension(project), problem!) : null);
         }).Problem;
 
     /// <summary>Takes projects of the solution (canonical paths) out of a solution filter's list, each with its line, the
@@ -54,9 +54,9 @@ public static class SolutionEdits
         return EditFilter(filter, filter, filter, (text, read) =>
         {
             string root = Path.GetDirectoryName(read.Solution)!;
-            (string? kept, string? problem) = JsonText.ChangeItems(text, Listed, item =>
+            (string? kept, Words? problem) = JsonText.ChangeItems(text, Listed, item =>
                 item is JsonValue value && value.TryGetValue(out string? written) && going.Contains(SolutionFilter.Named(written, root)) ? null : item);
-            return (kept, kept is null ? ProjectWords.FilterCannotLetGo(Path.GetFileName(filter), Path.GetFileNameWithoutExtension(projects.First()), problem ?? string.Empty) : null);
+            return (kept, kept is null ? ProjectWords.FilterCannotLetGo(Path.GetFileName(filter), Path.GetFileNameWithoutExtension(projects.First()), problem!) : null);
         }).Problem;
     }
 
@@ -76,15 +76,15 @@ public static class SolutionEdits
             if (!PathNames.Same(solution, read.Solution) || !PathNames.Same(Path.GetDirectoryName(filter)!, Path.GetDirectoryName(was)!))
             {
                 string named = JsonNode.Parse(text, documentOptions: LenientJson.Document)!["solution"]!["path"]!.GetValue<string>();
-                (string? renamed, string? unrenamed) = JsonText.SetInRoot(text, "solution", "path",
+                (string? renamed, Words? unrenamed) = JsonText.SetInRoot(text, "solution", "path",
                     JsonValue.Create(Written(Path.GetRelativePath(Path.GetDirectoryName(filter)!, solution), named)));
                 if (renamed is null)
                 {
-                    return (null, Words.Verbatim(unrenamed ?? string.Empty));
+                    return (null, unrenamed);
                 }
                 text = renamed;
             }
-            (string? Text, string? Problem) followed = JsonText.ChangeItems(text, Listed, item =>
+            (string? Text, Words? Problem) followed = JsonText.ChangeItems(text, Listed, item =>
             {
                 if (item is not JsonValue value || !value.TryGetValue(out string? written))
                 {
@@ -96,7 +96,7 @@ public static class SolutionEdits
                     ? item
                     : JsonValue.Create(Written(Path.GetRelativePath(after, moved), written));
             });
-            return (followed.Text, followed.Problem is { } problem ? Words.Verbatim(problem) : null);
+            return (followed.Text, followed.Problem);
         }).Changed;
     }
 

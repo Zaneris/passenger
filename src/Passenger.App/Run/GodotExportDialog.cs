@@ -10,7 +10,7 @@ namespace Passenger.App.Run;
 
 /// <summary>The Godot found as an export takes it, read off the window's thread: its templates' version ("4.7.2.stable.mono")
 /// and their folder, or why no export can run (no Godot, one that cannot run the project).</summary>
-public sealed record GodotExportGodot(string? Version, string? Templates, string? Problem)
+public sealed record GodotExportGodot(string? Version, string? Templates, Words? Problem)
 {
     /// <summary>Why its export would build and carry no C# of the project; null where it would, or the project is GDScript
     /// alone (<see cref="GodotExportPlan.UnbuiltOf"/>).</summary>

@@ -179,6 +179,8 @@
        the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/CrashText.cs" Link="App/CrashText.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/CrashText.resx" WordsNamespace="Passenger.App" />
+    <EmbeddedResource Include="../../src/Passenger.App/CrashText.resx" LogicalName="Passenger.App.CrashText.resources" WordsNamespace="Passenger.App" />
   </ItemGroup>
 
   <!-- The recent ones as the taskbar's jump list and the Dock's menu list them, a mapping alone, and freedesktop's

@@ -24,7 +24,9 @@ public enum HistoryKind
 /// <summary>One thing Local History kept, in a change set (what happened together: a save, the changes made elsewhere
 /// seen at once, a revert, a Git checkout): when, to which path (and where a move took it), its content before and after
 /// by hash (null for none: not made yet, or deleted), and the set's name when it has one.</summary>
-public sealed record HistoryEvent(long Set, DateTimeOffset Time, HistoryKind Kind, string? Path, string? To, string? Before, string? After, string? Name, bool System = false);
+public sealed record HistoryEvent(long Set, DateTimeOffset Time, HistoryKind Kind, string? Path, string? To, string? Before, string? After,
+    [VerbatimWords("a change set's name, kept as what named it said it then; one changes.log keeps as a key (External change) is said where shown")] string? Name,
+    bool System = false);
 
 /// <summary>How long and how much Local History keeps: 5 days of activity (a pause of 12 hours or more counts for
 /// nothing, so a holiday keeps what came before it), and no more content than a size; and its clock.</summary>
@@ -45,7 +47,8 @@ public sealed record HistoryDeletion(string Path, IReadOnlyList<(string Path, by
 /// Thread-safe; <see cref="Changed"/> comes on the UI thread.</summary>
 public sealed class LocalHistory
 {
-    /// <summary>The name of changes made by another program.</summary>
+    /// <summary>The name changes.log keeps for changes made by another program, said in each reader's language where it is
+    /// shown (<see cref="HistoryRows"/>).</summary>
     public const string ExternalChange = "External change";
 
     /// <summary>The most files of a folder made or deleted the history looks at at once.</summary>

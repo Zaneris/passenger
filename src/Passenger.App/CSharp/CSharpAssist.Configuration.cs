@@ -156,20 +156,20 @@ internal sealed partial class CSharpAssist
             {
                 return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.FileEmpty(Words.Verbatim(Path.GetFileName(path)))));
             }
-            (string? created, string? problem) = JsonText.SetKey("{\n}\n", secret ? [key] : key.Split(':'), written);
+            (string? created, Words? problem) = JsonText.SetKey("{\n}\n", secret ? [key] : key.Split(':'), written);
             if (created is null)
             {
-                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), Words.Verbatim(problem ?? string.Empty)));
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), problem!));
             }
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             changes.Add(new XamlFileChange(path, null, created));
         }
         else
         {
-            (string? then, string? problem) = JsonText.SetKey(was!, Where(was!), written);
+            (string? then, Words? problem) = JsonText.SetKey(was!, Where(was!), written);
             if (then is null)
             {
-                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.FileNotChanged(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(problem ?? string.Empty))));
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.FileNotChanged(Words.Verbatim(Path.GetFileName(path)), problem!)));
             }
             changes.Add(new XamlFileChange(path, now => JsonText.SetKey(now, Where(now), written) is { Text: { } changed } && changed != now ? [TextEdit.Between(now, changed)] : []));
         }

@@ -150,19 +150,19 @@ public partial class MainWindow
         {
             if (GodotLaunch.Found(setting) is not { } found)
             {
-                return new GodotExportGodot(null, null, $"It cannot be exported: {GodotLaunch.NotFound}");
+                return new GodotExportGodot(null, null, GodotWording.CannotExport(GodotLaunch.NoGodot));
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {
-                return new GodotExportGodot(null, null, $"It cannot be exported: {why.English}");
+                return new GodotExportGodot(null, null, GodotWording.CannotExport(why));
             }
             if (await GodotExecutables.AnswerAsync(found) is not { } answer || GodotExports.TemplatesVersion(answer) is not { } version)
             {
-                return new GodotExportGodot(null, null, $"The Godot at {found.Executable} did not say its version, which names its export templates");
+                return new GodotExportGodot(null, null, GodotWording.VersionUnsaid(Words.Verbatim(found.Executable)));
             }
             string? templates = GodotExports.TemplatesFolder(found.Executable, version, OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(),
                 name => GodotUserFolders.Variable(folders, name), File.Exists);
-            return new GodotExportGodot(version, templates, templates is null ? "No folder for Godot's export templates is known: HOME (APPDATA on Windows) is not set" : null)
+            return new GodotExportGodot(version, templates, templates is null ? GodotWording.TemplatesFolderUnknown : null)
             {
                 Unbuilt = GodotExportPlan.UnbuiltOf(found, folder, scripts, GodotExportPlan.BuildsOf(found, folder, scripts, folders)),
             };
@@ -190,7 +190,7 @@ public partial class MainWindow
             GodotExportGodot godot = await ExportGodotAsync(folder);
             if (godot is not { Problem: null, Version: { } version, Templates: { } templates })
             {
-                return Failed(GodotWording.TemplatesNotInstallable(godot.Problem ?? string.Empty));
+                return Failed(GodotWording.TemplatesNotInstallable(godot.Problem ?? Words.Verbatim(string.Empty)));
             }
             IReadOnlySet<string>? needed = GodotExports.NeededBy(presets);
             (string? holds, IReadOnlyList<(string Name, long Size)> chosen, string? unread) = await BackgroundWork.Run(() => Listed(archive, needed));

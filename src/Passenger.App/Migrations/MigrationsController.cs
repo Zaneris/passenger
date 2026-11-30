@@ -143,7 +143,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     /// <summary>Where the last command reached the database, when a compose run or an AppHost gave it; null for the one
     /// the configuration gives.</summary>
-    public string? Database { get; private set; }
+    public Words? Database { get; private set; }
 
     /// <summary>The last command's failure, read into one line with its fix; null once one succeeds.</summary>
     public EfGap? Failure { get; private set; }
@@ -1442,8 +1442,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         ChildProcesses.WithVariables(start, setting.Environment);
         work.Say(MigrationsWords.RunningEf(commandStage ?? MigrationsWords.ListingStage, string.Join(' ', verb.TakeWhile(v => !v.StartsWith('-')))));
         // The database a run gives is said by where it reaches, its connection string being the environment's.
-        parts.Views.Build.Append($"\n{ChildProcesses.Shown(start)}\n"
-            + (setting.Database is { } database ? $"Against {database.Where}\n" : string.Empty));
+        parts.Views.Build.Append($"\n{ChildProcesses.Shown(start)}\n");
+        if (setting.Database is { } database)
+        {
+            parts.Views.Build.Say(MigrationsWords.Against(database.Where));
+        }
         Task<EfOutcome> running = EfRun.RunAsync(start, parts.Views.Build.Sink, work.Stopping);
         BackgroundWork.Track(running);
         EfOutcome outcome = await running;
@@ -1590,8 +1593,13 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             pending.Add(new EfPending(context, file, at));
         }
         Pending = pending;
-        parts.ShowPending([.. Pending.Select(p => new Problem(ProblemSeverity.Warning, $"{p.Context}'s model has changes no migration covers: Add Migration… makes one",
-            PendingCode, p.File, p.Position, setting.Project.Name))]);
+        parts.ShowPending([.. Pending.Select(p => Uncovered(p, setting.Project.Name))]);
+
+        static Problem Uncovered(EfPending pending, string project)
+        {
+            Words said = MigrationsWords.ModelUncovered(Words.Verbatim(pending.Context));
+            return new Problem(ProblemSeverity.Warning, said.English, PendingCode, pending.File, pending.Position, project) { Worded = said };
+        }
     }
 
     /// <summary>Where a context's class is declared in its project, looked for in the project's own C# files; none when no

@@ -164,10 +164,10 @@ internal sealed partial class CSharpAssist
                 changes.Add(given);
             }
         }
-        (string? changed, string? problem) = AspireParameters.Setting(path, text(path), name, secret, value);
+        (string? changed, Words? problem) = AspireParameters.Setting(path, text(path), name, secret, value);
         if (changed is null)
         {
-            return RefactorOutcome.Refused(problem is not null ? Words.Verbatim(problem) : AssistWords.WasNotSet(Words.Verbatim(name)));
+            return RefactorOutcome.Refused(problem ?? AssistWords.WasNotSet(Words.Verbatim(name)));
         }
         bool made = !File.Exists(path) && text(path) is null;
         changes.Add(made ? new(path, null, changed) : new(path, now =>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NotJson" xml:space="preserve">
+    <value>it does not read as JSON: {why}</value>
+    <comment>Why a JSON file could not be changed where its values stand: it does not read as JSON; {why} the reader's own words, where and why.</comment>
+  </data>
+  <data name="RootNotObject" xml:space="preserve">
+    <value>its root is not an object</value>
+    <comment>Why a JSON file could not be changed where its values stand: its root is no object.</comment>
+  </data>
+  <data name="RootNotList" xml:space="preserve">
+    <value>its root is not a list</value>
+    <comment>Why a JSON file could not be changed where its values stand: its root is no list.</comment>
+  </data>
+  <data name="MemberNotList" xml:space="preserve">
+    <value>its {member} is not a list</value>
+    <comment>Why a JSON file could not be changed where its values stand: a member on the way is no list; {member} its name, as written.</comment>
+  </data>
+  <data name="MemberNotObject" xml:space="preserve">
+    <value>its {member} is not an object</value>
+    <comment>Why a JSON file could not be changed where its values stand: a member on the way is no object; {member} its name, as written.</comment>
+  </data>
+  <data name="KeyIsValue" xml:space="preserve">
+    <value>{key} is a value there, not a section</value>
+    <comment>Why a configuration key could not be set in a JSON file: a section on its way holds a value; {key} the key up to that section (Payments:ApiKey).</comment>
+  </data>
+</root>

@@ -136,7 +136,7 @@ public sealed partial class PassengerTools
         await When(() => game.Monitors is not null && !ReferenceEquals(game.Monitors, before), Waits.Of(TimeSpan.FromSeconds(3)), cancel,
             On(h => game.MonitorsChanged += h, h => game.MonitorsChanged -= h));
         GodotMonitors monitors = game.Monitors ?? throw new InvalidOperationException($"{game.Name} sent no monitors in 3 s: it sends them once a second as it runs");
-        MetricInfo[] heard = [.. MetricsPane.Combined(monitors.Readings()).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Shown))];
+        MetricInfo[] heard = [.. MetricsPane.Combined(monitors.Readings()).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Said.English))];
         (IReadOnlyList<MetricInfo> kept, string? more) = AgentAnswers.Listed(heard, Math.Max(1, limit), "monitor", "a larger limit gives them");
         return new TelemetryInfo([], []) { Metrics = kept, More = more };
     }
@@ -173,7 +173,7 @@ public sealed partial class PassengerTools
             throw new InvalidOperationException("The workspace or its run changed");
         }
         MetricInfo[] heard = [.. latest.Values.OrderBy(v => LiveMetrics.Shipped.Contains(v.Meter) ? 0 : 1).ThenBy(v => v.Meter, StringComparer.Ordinal)
-            .ThenBy(v => v.Instrument, StringComparer.Ordinal).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Shown))];
+            .ThenBy(v => v.Instrument, StringComparer.Ordinal).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Said.English))];
         (IReadOnlyList<MetricInfo> kept, string? more) = AgentAnswers.Listed(heard, Math.Max(1, limit), "instrument", "a larger limit gives them");
         return new TelemetryInfo([], []) { Metrics = kept, More = more, Waited = waited };
 

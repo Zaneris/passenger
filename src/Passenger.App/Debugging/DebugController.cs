@@ -56,7 +56,7 @@ public sealed partial class DebugController : IDisposable
     private Words? undescribed;
 
     /// <summary>What a property breakpoint's stop changed and what changed it, as the inspector in the app said it.</summary>
-    private string? propertyChange;
+    private Words? propertyChange;
 
     /// <summary>The failed binding XAML Binding Errors stopped at, as the inspector's call there has it, and the frame
     /// shown at the stop, where its words are written over the line.</summary>
@@ -490,7 +490,7 @@ public sealed partial class DebugController : IDisposable
     public IEnumerable<DebugTab> AttachedChanged => view.Sessions.Where(t => t.IsLive && t.Session is { Attached: true } attached && HotReloadChanged(attached));
 
     /// <summary>Why a program Hot Reload changed is not let go (Detach, its tab's close): its runtime would hold it for good.</summary>
-    public static Words LetsNoDebuggerGo(string name) => DebuggingWords.CannotLetGo(name);
+    public static Words LetsNoDebuggerGo(Words name) => DebuggingWords.CannotLetGo(name);
 
     private BuiltEdits Followed(BuiltLines lines, HotReload? reload)
     {
@@ -1706,7 +1706,7 @@ public sealed partial class DebugController : IDisposable
         UiThread.Check();
         if (running.FirstOrDefault(r => r.Session == quiet) is not { } reload || quiet.State == DebugState.Ended)
         {
-            return DebuggingWords.NotRunWithHotReload(quiet.Program);
+            return DebuggingWords.NotRunWithHotReload(quiet.ProgramNamed);
         }
         if (disposed || ending)
         {
@@ -2060,7 +2060,8 @@ public sealed partial class DebugController : IDisposable
         : !session.Attached ? DebuggingWords.DebuggerStartedIt
         : TabOf(session) is { FollowedStarts: true } ? DebuggingWords.StarterStartedIt
         : session.State == DebugState.Starting ? StillStarting
-        : HotReloadChanged(session) ? LetsNoDebuggerGo(TabOf(session)?.Name ?? running.FirstOrDefault(r => r.Session == session)?.Name ?? session.Program)
+        : HotReloadChanged(session) ? LetsNoDebuggerGo((TabOf(session)?.Name ?? running.FirstOrDefault(r => r.Session == session)?.Name) is { } named
+            ? Words.Verbatim(named) : session.ProgramNamed)
         : null;
 
     /// <summary>Why what needs the debugger's hold of the program cannot run while it starts (Stop can).</summary>
@@ -3065,9 +3066,9 @@ public sealed partial class DebugController : IDisposable
         DebugState.Paused when stopException is { } thrown => DebuggingWords.PausedOn(name, thrown.Text),
         DebugState.Paused when undescribed is { } why => DebuggingWords.PausedOnUndescribed(name, why),
         DebugState.Paused when session.DataStop is ({ } watched, var change) => change is null
-            ? DebuggingWords.DataBreakpointHit(name, watched.Location) : DebuggingWords.DataBreakpointHitChange(name, watched.Location, change),
+            ? DebuggingWords.DataBreakpointHit(name, watched.Named) : DebuggingWords.DataBreakpointHitChange(name, watched.Named, change),
         DebugState.Paused when session.PropertyStop is { } property => propertyChange is null
-            ? DebuggingWords.PropertyBreakpointHit(name, property.Location) : DebuggingWords.PropertyBreakpointHitChange(name, property.Location, propertyChange),
+            ? DebuggingWords.PropertyBreakpointHit(name, property.Named) : DebuggingWords.PropertyBreakpointHitChange(name, property.Named, propertyChange),
         DebugState.Paused when bindingStop is { } failed => BindingErrors.Where(failed.Problem) is { } where
             ? DebuggingWords.PausedOnBindingErrorAt(name, where, BindingErrors.Stopped(failed.Problem.Failure))
             : DebuggingWords.PausedOnBindingError(name, BindingErrors.Stopped(failed.Problem.Failure)),
@@ -3124,7 +3125,7 @@ public sealed partial class DebugController : IDisposable
                 if ((await session.StackTraceAsync(thread)).FirstOrDefault() is { } changed
                     && StringValue((await session.EvaluateAsync("change", changed.Id, EvaluateContexts.Watch)).Result) is { } words)
                 {
-                    propertyChange = words + AppPlaces.At(SetAt(await session.EvaluateAsync("setAt", changed.Id, EvaluateContexts.Watch)), CSharp.ServerPlaces.Texts(editors));
+                    propertyChange = AppPlaces.At(Words.Verbatim(words), SetAt(await session.EvaluateAsync("setAt", changed.Id, EvaluateContexts.Watch)), CSharp.ServerPlaces.Texts(editors));
                 }
             }
             catch (DapException)
@@ -3927,11 +3928,12 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>A watched member as a data breakpoint's stop names it: the member on its object, and its type.</summary>
-    private static string DataLocation(VariableNode node)
+    private static Words DataLocation(VariableNode node)
     {
         VariableNode owner = node.Parent is { Name: DapRows.RawView, Parent: { } viewed } ? viewed : node.Parent!;
-        string what = owner.Expression ?? owner.Name;
-        return owner.Type is { Length: > 0 } type ? $"{node.Name} on {what} ({type})" : $"{node.Name} on {what}";
+        Words what = Words.Verbatim(owner.Expression ?? owner.Name);
+        return owner.Type is { Length: > 0 } type ? DebuggingWords.DataLocationTyped(Words.Verbatim(node.Name), what, Words.Verbatim(type))
+            : DebuggingWords.DataLocation(Words.Verbatim(node.Name), what);
     }
 
     /// <summary>Says in the status bar, once each, why the debugger refused a data breakpoint (a fifth one, say).</summary>
@@ -3942,7 +3944,7 @@ public sealed partial class DebugController : IDisposable
         {
             if (refusalsTold.Add(refused))
             {
-                Message?.Invoke(this, DebuggingWords.DataBreakpointRefused(refused.Location, refused.Message ?? Words.Verbatim(string.Empty)));
+                Message?.Invoke(this, DebuggingWords.DataBreakpointRefused(refused.Named, refused.Message ?? Words.Verbatim(string.Empty)));
             }
         }
     }

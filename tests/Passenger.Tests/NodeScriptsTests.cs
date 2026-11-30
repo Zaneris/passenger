@@ -88,7 +88,7 @@ public sealed class NodeScriptsTests
             string web = Path.Combine(folder, "packages", "web");
             Assert.Contains($"stand-in pnpm run dev", Output(window), StringComparison.Ordinal);
             Assert.Equal($"Running @mono/web: dev: pnpm run dev in {PathNames.Shown(web, folder)}", window.Status);
-            Assert.Equal("@mono/web: dev (running)", window.Shown(window.Configuration!));
+            Assert.Equal("@mono/web: dev (running)", window.Shown(window.Configuration!).English);
             lock (started)
             {
                 ChildStart pnpm = Assert.Single(started, s => s.Command.Contains(Path.Combine(tools, "pnpm"), StringComparison.Ordinal));
@@ -98,7 +98,7 @@ public sealed class NodeScriptsTests
             Assert.Equal(Refusals.ScriptOnlyRuns("@mono/web: dev").Shown, window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
 
             Ui.Run(window, AppActions.Stop);
-            Ui.WaitFor(() => window.Shown(window.Configuration!) == "@mono/web: dev", () => $"the script's run to end once stopped: {window.Status}");
+            Ui.WaitFor(() => window.Shown(window.Configuration!).English == "@mono/web: dev", () => $"the script's run to end once stopped: {window.Status}");
             Assert.StartsWith("@mono/web: dev ended with ", window.Status, StringComparison.Ordinal);
         }
         finally
@@ -129,7 +129,7 @@ public sealed class NodeScriptsTests
             window.OpenFolder(folder);
             Ui.WaitFor(() => window.Configuration?.Name == "site: dev", "the package's script chosen, the folder's one configuration");
             Ui.Launched(window, window.RunAsync(Words), "the script's run in the Run window");
-            Ui.WaitFor(() => window.Shown(window.Configuration!) == "site: dev" && Output(window).Contains("stand-in pnpm", StringComparison.Ordinal),
+            Ui.WaitFor(() => window.Shown(window.Configuration!).English == "site: dev" && Output(window).Contains("stand-in pnpm", StringComparison.Ordinal),
                 () => $"the stand-in pnpm to say what it was given, and end:\n{Output(window)}\n{window.Status}");
             Assert.True(Given(Output(window)) == $"run dev {Words}",
                 $"pnpm was given other words than the run's {Words}, as cmd.exe read them as its own:\n{Output(window)}");
@@ -226,7 +226,7 @@ public sealed class NodeScriptsTests
             Ui.WaitFor(() => window.Status?.StartsWith("shop runs its scripts", StringComparison.Ordinal) == true, () => $"the run to say why it cannot start: {window.Status}");
             Assert.Equal("shop runs its scripts with yarn (yarn.lock), and yarn was not found beside Node.js or on the PATH: "
                 + "corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install", window.Status);
-            Assert.Equal("shop: start", window.Shown(window.Configuration!));
+            Assert.Equal("shop: start", window.Shown(window.Configuration!).English);
             lock (started)
             {
                 Assert.DoesNotContain(started, s => s.Command.Contains("run start", StringComparison.Ordinal));

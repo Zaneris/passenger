@@ -73,6 +73,10 @@ public abstract class Breakpoint
 
     /// <summary>How the Breakpoints window and the popup name it: "Program.cs:7", "Any exception".</summary>
     public abstract string Location { get; }
+
+    /// <summary>Its name as words: <see cref="Location"/> as written, but where Passenger names it in words of its own (a
+    /// data breakpoint's member on its object), said in each reader's language, an agent reading the English.</summary>
+    public virtual Words Named => Words.Verbatim(Location);
 }
 
 /// <summary>A breakpoint placed in code, on a line or on a method: a temporary one is taken away once it takes a hit (its
@@ -247,7 +251,7 @@ public sealed class ExceptionBreakpoint(string? type) : Breakpoint
 /// <summary>A data breakpoint (Set Data Breakpoint on a member in Variables): a field, an auto-property or an array
 /// element of one object, watched for a write that changes it. It lasts as long as its session, the object being that
 /// session's alone, so no folder keeps it and no other session is sent it.</summary>
-public sealed class DataBreakpoint(string dataId, string location, object session) : Breakpoint
+public sealed class DataBreakpoint(string dataId, Words location, object session) : Breakpoint
 {
     /// <summary>What the debugger named the data watched by.</summary>
     public string DataId { get; } = dataId;
@@ -255,8 +259,10 @@ public sealed class DataBreakpoint(string dataId, string location, object sessio
     /// <summary>The session whose program has the object.</summary>
     public object Session { get; } = session;
 
-    /// <summary>The member, and the object it is of with its type: "count on counter (Counter)".</summary>
-    public override string Location { get; } = location;
+    /// <summary>The member, and the object it is of with its type: "count on counter (Counter)", in the person's language.</summary>
+    public override string Location => Named.Shown;
+
+    public override Words Named { get; } = location;
 }
 
 /// <summary>A property breakpoint, the Live Visual Tree's Break When Value Changes: an Avalonia property of one element of
@@ -321,12 +327,10 @@ public enum BreakpointStatus
 
 /// <summary>Breakpoints that waited for one taken away (<paramref name="Gone"/>, by its place), which stop as plain breakpoints
 /// from now on.</summary>
-public sealed record WaitEnded(string Gone, IReadOnlyList<CodeBreakpoint> Freed)
+public sealed record WaitEnded(Words Gone, IReadOnlyList<CodeBreakpoint> Freed)
 {
     /// <summary>What the window says of it, once.</summary>
-    public string Words => $"{Plural.Listed([.. Freed.Select(b => b.Location)])} {Plural.Agreeing(Freed.Count, "waits", "wait")} for no other "
-        + $"breakpoint now and {Plural.Agreeing(Freed.Count, "stops as a plain breakpoint", "stop as plain breakpoints")}: {Gone}, which "
-        + $"{Plural.Agreeing(Freed.Count, "it", "they")} waited for, was removed";
+    public Words Words => DebuggingWords.WaitsEnded(Plural.Listed([.. Freed.Select(b => b.Named)]), Freed.Count, Gone);
 }
 
 /// <summary>A folder's breakpoints, and the values pinned to its lines, as the store keeps them.</summary>
@@ -807,7 +811,7 @@ public sealed class BreakpointStore
 
     /// <summary>The data breakpoint on what a session's debugger names by a data id, set to stop at every write that changes
     /// it; the one there is already when there is.</summary>
-    public DataBreakpoint AddData(string dataId, string location, object session)
+    public DataBreakpoint AddData(string dataId, Words location, object session)
     {
         if (FindData(dataId, session) is { } existing)
         {
@@ -1213,7 +1217,7 @@ public sealed class BreakpointStore
         }
         foreach (IGrouping<CodeBreakpoint, (CodeBreakpoint Waiting, CodeBreakpoint Waited)> by in freed.GroupBy(f => f.Waited))
         {
-            WaitsEnded?.Invoke(this, new WaitEnded(by.Key.Location, [.. by.Select(f => f.Waiting)]));
+            WaitsEnded?.Invoke(this, new WaitEnded(by.Key.Named, [.. by.Select(f => f.Waiting)]));
         }
     }
 

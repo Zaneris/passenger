@@ -17,7 +17,7 @@ namespace Passenger.App;
 /// Rider's Visual Studio keymap gives Compare Files (CompareTwoFiles) the same Ctrl+D (Cmd+D on macOS).</summary>
 public partial class MainWindow
 {
-    private const string NoRow = "Nothing is chosen in the Explorer";
+    private static Words NoRow => ExplorerWords.NothingChosen;
 
     /// <summary>The Explorer's view the person last switched to in the open folder, which the folder keeps
     /// (<see cref="Workspace.WorkspaceState.ExplorerView"/>) and the Explorer opens it in.</summary>

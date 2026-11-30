@@ -464,4 +464,8 @@
     <value>ESLint: Fix all ''{rule}'' problems</value>
     <comment>ESLint's fix in the code actions list fixing every problem of a rule in the file.</comment>
   </data>
+  <data name="StyleIn" xml:space="preserve">
+    <value>&lt;style&gt; in {page}</value>
+    <comment>Where a CSS class a completion offers is defined: the style element of a page ({page}, the file's name); &lt;style&gt; as written.</comment>
+  </data>
 </root>

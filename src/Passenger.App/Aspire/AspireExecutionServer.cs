@@ -16,7 +16,6 @@ namespace Passenger.App.Aspire;
 /// <summary>A loopback implementation of Aspire's 2024-03-03 IDE execution protocol.</summary>
 public sealed class AspireExecutionServer : IAsyncDisposable
 {
-    internal const string FileServiceUnsupported = "File-based Aspire services are not supported by Passenger";
     private const string InstanceHeader = "Microsoft-Developer-DCP-Instance-ID";
     private const string BaselineProtocol = "2024-03-03";
     private const int MaximumInstances = 64;
@@ -395,7 +394,7 @@ public sealed class AspireExecutionServer : IAsyncDisposable
         }
         if (Path.GetExtension(launch.ProjectPath).Equals(".cs", StringComparison.OrdinalIgnoreCase))
         {
-            await ErrorAsync(context, 400, "UnsupportedProjectType", FileServiceUnsupported).ConfigureAwait(false);
+            await ErrorAsync(context, 400, "UnsupportedProjectType", AspireWords.FileServiceUnsupported.English).ConfigureAwait(false);
             return;
         }
         Instance? instance;

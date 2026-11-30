@@ -47,7 +47,7 @@ public static class DesignerPlaces
         }
         if (designed.File is not { } file || texts(file) is not { } text || DesignerCode.Read(text.ToString(), designed.Class) is not { } source)
         {
-            return details with { NoSource = $"No designer code of {designed.Class} was found under the project's folder" };
+            return details with { NoSource = LiveTreeWords.NoDesignerCode(Words.Verbatim(designed.Class)).English };
         }
         SourcePlace? At(int? offset)
         {
@@ -62,7 +62,7 @@ public static class DesignerPlaces
         return details with
         {
             Source = made,
-            NoSource = made is null ? $"Made in code: {Path.GetFileName(file)} does not make {designed.Field}" : null,
+            NoSource = made is null ? LiveTreeWords.MadeInCode(Words.Verbatim(Path.GetFileName(file)), Words.Verbatim(designed.Field)).English : null,
             Properties = [.. details.Properties.Select(p => p.Place is null && At(source.SetAt(designed.Field, p.Name)) is { } set ? p with { Place = set } : p)],
         };
     }

@@ -124,4 +124,24 @@
     <value>Reading the recent changes…</value>
     <comment>Recent Changes' work while it reads Local History.</comment>
   </data>
+  <data name="ExternalChange" xml:space="preserve">
+    <value>External change</value>
+    <comment>A Local History change set's name: changes another program made to the files.</comment>
+  </data>
+  <data name="RevertToNamed" xml:space="preserve">
+    <value>Revert to ''{name}'' at {when}</value>
+    <comment>The change set and command Revert Selected and Later Changes makes, from a named row: {name} its name, {when} its time as the history shows it.</comment>
+  </data>
+  <data name="RevertTo" xml:space="preserve">
+    <value>Revert to {when}</value>
+    <comment>The change set and command Revert Selected and Later Changes makes, from a row with no name: {when} its time as the history shows it.</comment>
+  </data>
+  <data name="RevertNamed" xml:space="preserve">
+    <value>Revert ''{name}'' at {when}</value>
+    <comment>The change set and command Revert Selection makes, from a named row: {name} its name, {when} its time as the history shows it.</comment>
+  </data>
+  <data name="RevertAt" xml:space="preserve">
+    <value>Revert {when}</value>
+    <comment>The change set and command Revert Selection makes, from a row with no name: {when} its time as the history shows it.</comment>
+  </data>
 </root>

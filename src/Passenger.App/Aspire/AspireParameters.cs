@@ -114,20 +114,20 @@ public static class AspireParameters
     /// it cannot be: where the file has its key already (with no value, null), there, flat or in its Parameters object,
     /// so the configuration never reads the key twice; else in user secrets for a secret (as <c>dotnet user-secrets set</c>
     /// writes them, beside a Parameters object when the file has one), else in appsettings.json's Parameters object.</summary>
-    public static (string? Text, string? Problem) Setting(string path, string? was, string name, bool secret, string value)
+    public static (string? Text, Words? Problem) Setting(string path, string? was, string name, bool secret, string value)
     {
         if (string.IsNullOrWhiteSpace(was))
         {
             JsonObject made = secret ? new JsonObject { [$"Parameters:{name}"] = value } : new JsonObject { ["Parameters"] = new JsonObject { [name] = value } };
             return (made.ToJsonString(new JsonSerializerOptions(JsonText.Written) { WriteIndented = true }) + "\n", null);
         }
-        (string? changed, string? problem) = KeyIn(was, name) switch
+        (string? changed, Words? problem) = KeyIn(was, name) switch
         {
             ({ } flat, null) => JsonText.SetInRoot(was, flat, null, value),
             ({ } parameters, { } entry) => JsonText.SetInRoot(was, parameters, entry, value),
             _ => !secret || NestsParameters(was) ? JsonText.SetInRoot(was, "Parameters", name, value) : JsonText.SetInRoot(was, $"Parameters:{name}", null, value),
         };
-        return changed is null ? (null, $"{Path.GetFileName(path)} was not changed: {problem}") : (changed, null);
+        return changed is null ? (null, AspireWords.FileNotChanged(Words.Verbatim(Path.GetFileName(path)), problem!)) : (changed, null);
     }
 
     /// <summary>Where a configuration file's root has a parameter's key, as written: a flat <c>Parameters:NAME</c> member

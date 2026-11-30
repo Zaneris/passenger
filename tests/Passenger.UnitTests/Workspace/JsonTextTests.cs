@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Workspace;
@@ -33,14 +34,14 @@ public class JsonTextTests
     ], row =>
     {
         (string text, string expected) = row;
-        (string? added, string? problem) = JsonText.AddToArray(text, Projects, JsonValue.Create("B\\B.csproj"));
+        (string? added, Words? problem) = JsonText.AddToArray(text, Projects, JsonValue.Create("B\\B.csproj"));
         Assert.Null(problem);
         Assert.Equal(expected, added);
     });
 
     private void A_path_through_a_value_that_is_no_object_or_to_one_that_is_no_array_says_so_and_changes_nothing()
     {
-        string? Refused(string text) => JsonText.AddToArray(text, Projects, JsonValue.Create("B")) is (null, { } problem) ? problem : null;
+        string? Refused(string text) => JsonText.AddToArray(text, Projects, JsonValue.Create("B")) is (null, { } problem) ? problem.English : null;
         Assert.Equal("its projects is not a list", Refused("{ \"solution\": { \"projects\": \"A\" } }"));
         Assert.Equal("its solution is not an object", Refused("{ \"solution\": [] }"));
         Assert.StartsWith("it does not read as JSON", Refused("{ \"solution\": ") ?? string.Empty, StringComparison.Ordinal);
@@ -59,7 +60,7 @@ public class JsonTextTests
     ], row =>
     {
         (string text, string expected) = row;
-        (string? changed, string? problem) = JsonText.ChangeItems(text, Projects, item => item.GetValueKind() == System.Text.Json.JsonValueKind.String
+        (string? changed, Words? problem) = JsonText.ChangeItems(text, Projects, item => item.GetValueKind() == System.Text.Json.JsonValueKind.String
             ? item.GetValue<string>() switch { "B" => null, "C" => JsonValue.Create("D"), _ => item }
             : item);
         Assert.Null(problem);
@@ -68,7 +69,7 @@ public class JsonTextTests
 
     private void Items_changed_on_a_path_through_a_value_that_is_no_object_or_to_one_that_is_no_array_say_so()
     {
-        string? Refused(string text) => JsonText.ChangeItems(text, Projects, _ => null) is (null, { } problem) ? problem : null;
+        string? Refused(string text) => JsonText.ChangeItems(text, Projects, _ => null) is (null, { } problem) ? problem.English : null;
         Assert.Equal("its projects is not a list", Refused("{ \"solution\": { \"projects\": \"A\" } }"));
         Assert.Equal("its solution is not an object", Refused("{ \"solution\": [] }"));
         Assert.StartsWith("it does not read as JSON", Refused("{ \"solution\": ") ?? string.Empty, StringComparison.Ordinal);
@@ -83,7 +84,7 @@ public class JsonTextTests
     ], row =>
     {
         (string text, string expected) = row;
-        (string? changed, string? problem) = JsonText.SetInRoot(text, "Parameters", "b", null);
+        (string? changed, Words? problem) = JsonText.SetInRoot(text, "Parameters", "b", null);
         Assert.Null(problem);
         Assert.Equal(expected, changed);
     });
@@ -101,7 +102,7 @@ public class JsonTextTests
         string text = Nested(open, inner, close, 100_000);
         SmallStack.Run(() =>
         {
-            Assert.Contains("nested too deeply", JsonText.SetKey(text, ["b"], null).Problem, StringComparison.Ordinal);
+            Assert.Contains("nested too deeply", JsonText.SetKey(text, ["b"], null).Problem?.English, StringComparison.Ordinal);
             Assert.Throws<FormatException>(() => new JsonText.Reader(text).Document());
         });
     });

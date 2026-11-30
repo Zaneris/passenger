@@ -55,10 +55,10 @@ public static class AppPlaces
     public static string? OverriddenBy(SetterReport setter) =>
         setter.By is { } by && setter.ByPlace is { } at ? $"{by} ({Path.GetFileName(at.File)}:{at.Line})" : setter.By;
 
-    /// <summary>Where what set a watched property is written: " at MainWindow.axaml:7", the editor's line; empty for
-    /// none.</summary>
-    public static string At(SourcePlace? place, Func<string, TextSnapshot?> texts) =>
-        place is null ? string.Empty : $" at {Path.GetFileName(place.File)}:{InEditor(place, texts).Line}";
+    /// <summary>A watched property's change with where what set it is written: "… at MainWindow.axaml:7", the editor's
+    /// line; the change alone for no place.</summary>
+    public static Words At(Words change, SourcePlace? place, Func<string, TextSnapshot?> texts) => place is null ? change
+        : LiveTreeWords.ChangedAt(change, Words.Verbatim(Path.GetFileName(place.File)), Words.Verbatim(InEditor(place, texts).Line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
     /// <summary>The editor's line (from one) of a laid-out control's element, which the app reports at its compiler's line;
     /// as reported where its file's text cannot be read.</summary>

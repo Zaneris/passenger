@@ -70,7 +70,7 @@ public partial class MainWindow
     private void ShowProjectProblems()
     {
         Bottom.Problems.ShowToolset([.. (session.CSharp?.ProjectProblems ?? []).Select(p => new Problem(p.Severity, p.Message, null, p.Project, new TextPosition(0, 0),
-            Path.GetFileNameWithoutExtension(p.Project)) { Link = Problem.LinkIn(p.Message) }),
+            Path.GetFileNameWithoutExtension(p.Project)) { Link = Problem.LinkIn(p.Message), Worded = p.Worded }),
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
                 .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)))]);
     }

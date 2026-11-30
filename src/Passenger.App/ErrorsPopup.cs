@@ -106,7 +106,7 @@ public sealed class ErrorsPopup : UserControl
         return new DockPanel { Children = { count, what } }.Showing<IdeError>(error =>
         {
             count[ShownWords.TextProperty] = error.Count == 1 ? null : WindowWords.ErrorTimes(error.Count);
-            what[ShownWords.TextProperty] = WindowWords.ErrorRow(error.At, error.Kind, error.Message.ReplaceLineEndings(" "));
+            what[ShownWords.TextProperty] = WindowWords.ErrorRow(error.At, error.Kind, error.Worded ?? Words.Verbatim(error.Message.ReplaceLineEndings(" ")));
         });
     }
 

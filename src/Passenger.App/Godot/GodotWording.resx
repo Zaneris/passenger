@@ -1992,4 +1992,40 @@
     <value>{game} is played by Godot's editor, whose Output shows what it prints; Stop here lets it go on in Godot</value>
     <comment>The Debug console of a game Godot's editor played and the debugger attached to.</comment>
   </data>
+  <data name="SceneChecker" xml:space="preserve">
+    <value>Passenger's reading of its scene</value>
+    <comment>Who checks a scene, named in what waits for its check (an agent's diagnostics, the wait for its scripts' code).</comment>
+  </data>
+  <data name="SetIn" xml:space="preserve">
+    <value>Set in {scene}:{line}</value>
+    <comment>Where a node's property is set, in a scene's Properties: {scene} the scene's file, {line} the line, as written (Set in main.tscn:6).</comment>
+  </data>
+  <data name="DefaultOf" xml:space="preserve">
+    <value>Default of {script}</value>
+    <comment>Where a node's property comes from, in a scene's Properties: the default its script ({script}, as written) gives the export.</comment>
+  </data>
+  <data name="DefaultOfScript" xml:space="preserve">
+    <value>Default of its script</value>
+    <comment>Where a node's property comes from, in a scene's Properties: the default its script gives the export, the script unnamed.</comment>
+  </data>
+  <data name="DefaultValue" xml:space="preserve">
+    <value>Default</value>
+    <comment>Where a node's property comes from, in a scene's Properties: Godot's default for its class.</comment>
+  </data>
+  <data name="CannotExport" xml:space="preserve">
+    <value>It cannot be exported: {why}</value>
+    <comment>Why a Godot project's export cannot run: no Godot runs it, or the one found cannot; {why} why.</comment>
+  </data>
+  <data name="VersionUnsaid" xml:space="preserve">
+    <value>The Godot at {path} did not say its version, which names its export templates</value>
+    <comment>Why a Godot project's export cannot run: the Godot found ({path}, as written) did not answer with its version.</comment>
+  </data>
+  <data name="TemplatesFolderUnknown" xml:space="preserve">
+    <value>No folder for Godot's export templates is known: HOME (APPDATA on Windows) is not set</value>
+    <comment>Why Godot's export templates cannot be found or installed: the environment names no home folder. HOME and APPDATA are variables, as written.</comment>
+  </data>
+  <data name="GameInGodot" xml:space="preserve">
+    <value>{project} in Godot</value>
+    <comment>The name of a game Godot's editor plays, as Passenger's Run and Debug windows name it: {project} the Godot project's name.</comment>
+  </data>
 </root>

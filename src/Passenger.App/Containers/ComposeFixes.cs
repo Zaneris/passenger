@@ -91,7 +91,7 @@ public static partial class ComposeFixes
         }
         string unit = new(' ', Indent(read, text));
         string br = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        string title = $"Set {variable} in {service}'s environment";
+        Words title = ContainerWords.SetInEnvironment(Words.Verbatim(variable), Words.Verbatim(service));
         string mapped = $"{variable}: {DoubleQuoted(value ?? string.Empty)}";
         // An empty value's caret between its quotes, where the person types it.
         int mappedCaret = value is null ? mapped.Length - 1 : mapped.Length;
@@ -394,8 +394,9 @@ public static partial class ComposeFixes
         string br = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         string file = $"./{fault.Name}.txt";
         string body = fault.Kind is "secret" or "config" ? $"{br}{unit}{unit}file: {file}" : string.Empty;
-        string title = $"Declare {fault.Name} at the top level";
-        string detail = fault.Kind is "secret" or "config" ? $"under {fault.Key}, read from {file}" : $"under {fault.Key}";
+        Words title = ContainerWords.DeclareAtTopLevel(Words.Verbatim(fault.Name));
+        Words detail = fault.Kind is "secret" or "config" ? ContainerWords.UnderKeyReadFrom(Words.Verbatim(fault.Key), Words.Verbatim(file))
+            : ContainerWords.UnderKey(Words.Verbatim(fault.Key));
         if (read.At([fault.Key]) is not { } top)
         {
             string lead = text.Length == 0 || text.EndsWith('\n') ? string.Empty : br;

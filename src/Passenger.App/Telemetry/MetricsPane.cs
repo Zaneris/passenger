@@ -410,7 +410,7 @@ public sealed class MetricsPane : DockPanel
             {
                 chart.Line.Add(instrument.Value);
             }
-            string words = instrument.Shown;
+            string words = instrument.Said.Shown;
             if (chart.Value.Text != words)
             {
                 chart.Value.Text = words;
@@ -449,12 +449,14 @@ public sealed class MetricsPane : DockPanel
     }
 
     /// <summary>An instrument's value as a person reads it: a rate a second, a histogram's count a second, median and 95th percentile.</summary>
-    internal static string Shown(MetricKind kind, string unit, double value, double? upper, double? counted = null) => kind switch
+    internal static Words Shown(MetricKind kind, string unit, double value, double? upper, double? counted = null) => (kind, counted, upper) switch
     {
-        MetricKind.Histogram => (counted is double count ? $"{Number(count)}/s, " : string.Empty) + $"median {Amount(value, unit)}"
-            + (upper is double high ? $", 95% under {Amount(high, unit)}" : string.Empty),
-        MetricKind.Rate => $"{Amount(value, unit)}/s",
-        _ => Amount(value, unit),
+        (MetricKind.Histogram, double count, double high) => TelemetryWords.CountedMedianUnder(Words.Verbatim(Number(count)), Words.Verbatim(Amount(value, unit)), Words.Verbatim(Amount(high, unit))),
+        (MetricKind.Histogram, double count, null) => TelemetryWords.CountedMedian(Words.Verbatim(Number(count)), Words.Verbatim(Amount(value, unit))),
+        (MetricKind.Histogram, null, double high) => TelemetryWords.MedianUnder(Words.Verbatim(Amount(value, unit)), Words.Verbatim(Amount(high, unit))),
+        (MetricKind.Histogram, null, null) => TelemetryWords.Median(Words.Verbatim(Amount(value, unit))),
+        (MetricKind.Rate, _, _) => Words.Verbatim($"{Amount(value, unit)}/s"),
+        _ => Words.Verbatim(Amount(value, unit)),
     };
 
     /// <summary>A value in its unit's words: seconds under one as milliseconds, bytes as their size, a counted thing's
@@ -504,5 +506,5 @@ public sealed class MetricsPane : DockPanel
 public sealed record MetricValue(string Meter, string Instrument, string Unit, MetricKind Kind, double Value, double? Upper, double? Counted, bool Idle)
 {
     /// <summary>Its value as a person reads it, as the Stats tab says it.</summary>
-    public string Shown => Idle ? "none this second" : MetricsPane.Shown(Kind, Unit, Value, Upper, Counted);
+    public Words Said => Idle ? TelemetryWords.NoneThisSecond : MetricsPane.Shown(Kind, Unit, Value, Upper, Counted);
 }

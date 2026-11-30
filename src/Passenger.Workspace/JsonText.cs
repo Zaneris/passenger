@@ -12,7 +12,7 @@ namespace Passenger.Workspace;
 /// and user secrets, a solution filter's projects): a value replaced where it is, a member added after its object's last
 /// and an item after its array's last, indented as they are, one taken out with its line, the comments and trailing commas
 /// .NET's readers take kept, every other character as it was.</summary>
-public static class JsonText
+public static partial class JsonText
 {
     internal static readonly JsonSerializerOptions Written = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -33,9 +33,9 @@ public static class JsonText
 
     /// <summary>A text's document whose root is an object; null with why where it does not read as JSON or its root is no
     /// object.</summary>
-    private static (Node? Root, string? Problem) ObjectRoot(string text) =>
-        !TryRead(text, out Node? root, out string? unread) ? (null, $"it does not read as JSON: {unread}")
-        : root.Kind != Kind.Object ? (null, "its root is not an object")
+    private static (Node? Root, Words? Problem) ObjectRoot(string text) =>
+        !TryRead(text, out Node? root, out string? unread) ? (null, NotJson(Words.Verbatim(unread)))
+        : root.Kind != Kind.Object ? (null, RootNotObject)
         : (root, null);
 
     /// <summary>A text's document; null where it does not read as JSON.</summary>
@@ -44,9 +44,9 @@ public static class JsonText
     /// <summary>The text with an entry of an object member of its root set (appsettings.json's <c>Parameters</c>'
     /// <c>password</c>), the member made when the root has none, or with a member of the root set when no entry is given;
     /// null with why when the text does not read as JSON or its root is no object.</summary>
-    public static (string? Text, string? Problem) SetInRoot(string text, string property, string? entry, JsonNode? value)
+    public static (string? Text, Words? Problem) SetInRoot(string text, string property, string? entry, JsonNode? value)
     {
-        (Node? root, string? problem) = ObjectRoot(text);
+        (Node? root, Words? problem) = ObjectRoot(text);
         if (root is null)
         {
             return (null, problem);
@@ -60,9 +60,9 @@ public static class JsonText
     /// level (<c>"Payments:ApiKey"</c>, as user secrets keep them) set where it stands, the first section it lacks made with
     /// the rest under it, a level in each, as the file indents; null with why when the text does not read as JSON, its root
     /// is no object or a section is a value.</summary>
-    public static (string? Text, string? Problem) SetKey(string text, IReadOnlyList<string> path, JsonNode? value)
+    public static (string? Text, Words? Problem) SetKey(string text, IReadOnlyList<string> path, JsonNode? value)
     {
-        (Node? root, string? problem) = ObjectRoot(text);
+        (Node? root, Words? problem) = ObjectRoot(text);
         if (root is null)
         {
             return (null, problem);
@@ -82,7 +82,7 @@ public static class JsonText
             }
             if (section.Value.Kind != Kind.Object)
             {
-                return (null, $"{string.Join(':', path.Take(i + 1))} is a value there, not a section");
+                return (null, KeyIsValue(Words.Verbatim(string.Join(':', path.Take(i + 1)))));
             }
             holder = section.Value;
         }
@@ -93,9 +93,9 @@ public static class JsonText
     /// filter's <c>solution</c>, <c>projects</c>), as its items are laid out; a member the path lacks made, with the rest under
     /// it, as the file indents. Null with why when the text does not read as JSON, its root or a member on the path is no
     /// object, or the last no array.</summary>
-    public static (string? Text, string? Problem) AddToArray(string text, IReadOnlyList<string> path, JsonNode item)
+    public static (string? Text, Words? Problem) AddToArray(string text, IReadOnlyList<string> path, JsonNode item)
     {
-        (Node? root, Node? holder, int reached, string? problem) = ArrayAt(text, path);
+        (Node? root, Node? holder, int reached, Words? problem) = ArrayAt(text, path);
         if (root is null || holder is null)
         {
             return (null, problem);
@@ -118,9 +118,9 @@ public static class JsonText
     /// another written where it stands, null taken out with its line. A null item, or one .NET does not read, is kept
     /// unasked, and an array the path does not reach changes nothing. Null with why when the text does not read as JSON,
     /// its root or a member on the path is no object, or the last no array.</summary>
-    public static (string? Text, string? Problem) ChangeItems(string text, IReadOnlyList<string> path, Func<JsonNode, JsonNode?> change)
+    public static (string? Text, Words? Problem) ChangeItems(string text, IReadOnlyList<string> path, Func<JsonNode, JsonNode?> change)
     {
-        (Node? root, Node? array, int reached, string? problem) = ArrayAt(text, path);
+        (Node? root, Node? array, int reached, Words? problem) = ArrayAt(text, path);
         if (root is null || array is null)
         {
             return (null, problem);
@@ -166,10 +166,10 @@ public static class JsonText
     /// one left out taken out where <paramref name="isItem"/> takes it for one of the list, a new one put last, each laid out
     /// as the file lays its items; the array written anew where those read come in another order, made where the path lacks
     /// it. Null with why for a text that does not read as JSON or whose path is no array.</summary>
-    public static (string? Text, string? Problem) ItemsInPlace(string text, IReadOnlyList<string> path, IReadOnlyList<(int Read, JsonObject Value)> items,
+    public static (string? Text, Words? Problem) ItemsInPlace(string text, IReadOnlyList<string> path, IReadOnlyList<(int Read, JsonObject Value)> items,
         Func<string, bool> isItem, Func<string, JsonObject, bool> holds)
     {
-        (Node? root, Node? array, int reached, string? problem) = Located(text, path);
+        (Node? root, Node? array, int reached, Words? problem) = Located(text, path);
         if (root is null || array is null)
         {
             return (null, problem);
@@ -231,7 +231,7 @@ public static class JsonText
     }
 
     /// <summary>The array a path of members names as <see cref="ArrayAt"/> finds it, or for no path the root, which is to be one.</summary>
-    private static (Node? Root, Node? Holder, int Reached, string? Problem) Located(string text, IReadOnlyList<string> path)
+    private static (Node? Root, Node? Holder, int Reached, Words? Problem) Located(string text, IReadOnlyList<string> path)
     {
         if (path.Count > 0)
         {
@@ -239,17 +239,17 @@ public static class JsonText
         }
         if (!TryRead(text, out Node? root, out string? unread))
         {
-            return (null, null, 0, $"it does not read as JSON: {unread}");
+            return (null, null, 0, NotJson(Words.Verbatim(unread)));
         }
-        return root.Kind == Kind.Array ? (root, root, 0, null) : (null, null, 0, "its root is not a list");
+        return root.Kind == Kind.Array ? (root, root, 0, null) : (null, null, 0, RootNotList);
     }
 
     /// <summary>The text's root and the array a path of members from it names, or the object holding the first member the
     /// path lacks, with how many of the path's members it reached; no root, with why, when the text does not read as JSON,
     /// its root or a member on the path is no object, or the last no array.</summary>
-    private static (Node? Root, Node? Holder, int Reached, string? Problem) ArrayAt(string text, IReadOnlyList<string> path)
+    private static (Node? Root, Node? Holder, int Reached, Words? Problem) ArrayAt(string text, IReadOnlyList<string> path)
     {
-        (Node? root, string? problem) = ObjectRoot(text);
+        (Node? root, Words? problem) = ObjectRoot(text);
         if (root is null)
         {
             return (null, null, 0, problem);
@@ -263,15 +263,15 @@ public static class JsonText
             }
             if (i == path.Count - 1)
             {
-                return member.Value.Kind == Kind.Array ? (root, member.Value, path.Count, null) : (null, null, i, $"its {path[i]} is not a list");
+                return member.Value.Kind == Kind.Array ? (root, member.Value, path.Count, null) : (null, null, i, MemberNotList(Words.Verbatim(path[i])));
             }
             if (member.Value.Kind != Kind.Object)
             {
-                return (null, null, i, $"its {path[i]} is not an object");
+                return (null, null, i, MemberNotObject(Words.Verbatim(path[i])));
             }
             holder = member.Value;
         }
-        return (null, null, 0, "its root is not a list");
+        return (null, null, 0, RootNotList);
     }
 
     /// <summary>A value written as dotnet new lays out launchSettings.json: each member and item of an object or array on a

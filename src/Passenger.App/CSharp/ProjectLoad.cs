@@ -21,6 +21,14 @@ public sealed record ProjectLoadProblem(string Project, ProblemSeverity Severity
     /// <summary>Whether the load it was met in took in nothing of the project, as the server takes nothing of a load that
     /// met an error: an error met loading, not restoring.</summary>
     public bool FailedLoad => Severity == ProblemSeverity.Error && !Restoring;
+
+    /// <summary>What it says in each reader's language where Passenger said it (a restore that failed, a folder MSBuild
+    /// cannot write), the server's or MSBuild's words inside; <see cref="Message"/> is then its English. Null for the
+    /// server's own words.</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>What it says, in each reader's language where Passenger said it.</summary>
+    public Words Said => Worded ?? Words.Verbatim(Message);
 }
 
 /// <summary>The project Roslyn's server makes for the C# files no project of the folder holds (one opened before its project
@@ -142,8 +150,9 @@ internal sealed partial class RestoreReports
     private readonly Dictionary<string, List<(string? Project, string Message)>> errors = new(StringComparer.Ordinal);
 
     /// <summary>The reports a logged line ends a failed restore with, one per project with its errors joined, each naming
-    /// the path restored; none for any other line, and none of the server's own project (<see cref="CanonicalProject"/>).</summary>
-    public IReadOnlyList<LoadReport> Hear(string logged)
+    /// the path restored, the errors' words as <paramref name="shown"/> shows them in what the person reads; none for any
+    /// other line, and none of the server's own project (<see cref="CanonicalProject"/>).</summary>
+    public IReadOnlyList<LoadReport> Hear(string logged, Func<string, string> shown)
     {
         if (StageLine().Match(logged) is not { Success: true } line)
         {
@@ -175,14 +184,15 @@ internal sealed partial class RestoreReports
             string restored = failed.Groups["path"].Value.Trim();
             errors.Remove(stage, out List<(string? Project, string Message)>? gone);
             List<(string Project, string Message)> each = [.. (gone ?? []).Select(e => (e.Project ?? restored, e.Message))];
-            if (each.Count == 0)
-            {
-                each.Add((restored, "dotnet restore ended with an error; the C# language server's log has what it said"));
-            }
-            return [.. each.Where(e => !CanonicalProject.IsAbout(e.Project)).GroupBy(e => e.Project, StringComparer.Ordinal)
-                .Select(g => new LoadReport(LoadReportKind.RestoreFailed, new ProjectLoadProblem(PathNames.Canonical(g.Key), ProblemSeverity.Error,
-                    $"Restore failed: {string.Join(" ", g.Select(e => e.Message).Where(m => m.Length > 0).Distinct(StringComparer.Ordinal))}") { Restoring = true },
-                    PathNames.Canonical(restored)))];
+            IEnumerable<(string Project, string? Said)> failures = each.Count == 0 ? [(restored, null)]
+                : each.GroupBy(e => e.Project, StringComparer.Ordinal)
+                    .Select(g => (g.Key, (string?)string.Join(" ", g.Select(e => e.Message).Where(m => m.Length > 0).Distinct(StringComparer.Ordinal))));
+            return [.. failures.Where(f => !CanonicalProject.IsAbout(f.Project)).Select(f => new LoadReport(LoadReportKind.RestoreFailed,
+                new ProjectLoadProblem(PathNames.Canonical(f.Project), ProblemSeverity.Error, Failed(f.Said).English) { Restoring = true, Worded = Failed(f.Said is { } said ? shown(said) : null) },
+                PathNames.Canonical(restored)))];
+
+            // What NuGet or MSBuild said of it, else that nothing was.
+            static Words Failed(string? said) => AssistWords.RestoreFailed(said is null ? AssistWords.RestoreEndedUnsaid : Words.Verbatim(said));
         }
     }
 

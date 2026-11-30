@@ -660,7 +660,7 @@ public sealed class MemoryView : DockPanel
     private static Control Row()
     {
         TextBlock name = new() { Classes = { StyleClasses.Strong } };
-        TextBlock letGo = Muted("objects let go");
+        TextBlock letGo = MutedText.Caption(ProfilingWords.ObjectsLetGo);
         letGo.VerticalAlignment = VerticalAlignment.Center;
         TextBlock said = Muted(string.Empty);
         StackPanel head = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { name, letGo } };

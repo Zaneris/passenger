@@ -213,7 +213,7 @@ public partial class MainWindow
     /// (<see cref="OpenDocument.Revert"/>), saved; a closed one's bytes written as they were, off the window's thread in
     /// turn with every other write of closed files (one made anew taken away by its Undo); one that did not exist then
     /// moved to the Trash, which its Undo brings it back from, and kept in the history. Null once all are written, else why not.</summary>
-    private async Task<Words?> RevertAsync(IReadOnlyList<(string Path, string? Version)> files, string activity)
+    private async Task<Words?> RevertAsync(IReadOnlyList<(string Path, string? Version)> files, Words activity)
     {
         if (session.LocalHistory is not { } history)
         {
@@ -223,7 +223,7 @@ public partial class MainWindow
         // A file deleted then is followed as its delete goes; one written may come back, with the folders it was in.
         List<string> written = [.. files.Where(f => f.Version is not null).Select(f => f.Path)];
         Dictionary<string, bool> stood = Standing(written);
-        using LocalHistory.Activity named = history.During(activity);
+        using LocalHistory.Activity named = history.During(activity.Shown);
         using (CommandHistory.Recording recording = Editors.Commands.RecordWrites(activity))
         {
             if (await recording.ClearAsync([.. files.Select(f => f.Path)]) is { } held)

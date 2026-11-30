@@ -175,8 +175,9 @@ public static class WebAssemblyValues
     }
 
     /// <summary>The words of an evaluation the proxy refused, or of an exception the program threw.</summary>
-    public static string Failure(JsonElement details) =>
-        JsonMembers.Text(JsonMembers.Object(details, "exception"), "description") ?? JsonMembers.Text(details, "text") ?? "The expression could not be evaluated";
+    public static Words Failure(JsonElement details) =>
+        (JsonMembers.Text(JsonMembers.Object(details, "exception"), "description") ?? JsonMembers.Text(details, "text")) is { } said ? Words.Verbatim(said)
+        : DebuggerWords.ExpressionNotEvaluated;
 
     private static string Quoted(string text) => $"\"{text.Replace("\\", @"\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)
         .Replace("\n", @"\n", StringComparison.Ordinal).Replace("\r", @"\r", StringComparison.Ordinal).Replace("\t", @"\t", StringComparison.Ordinal)}\"";

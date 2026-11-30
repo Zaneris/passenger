@@ -12,7 +12,6 @@ namespace Passenger.App.Aspire;
 /// The CLI is the one on the PATH, or the program a window names (<see cref="MainWindow.AspireCliFrom"/>).</summary>
 public sealed class AspireClient(string? program = null)
 {
-    internal const string SupportedVersion = "13.x (13.6.0 or newer) or 17.x";
     public const int ResourceLimit = 256;
     public const int LogLimit = 1000;
     public const int TraceLimit = 50;
@@ -27,7 +26,7 @@ public sealed class AspireClient(string? program = null)
     {
         if (Executable() is null)
         {
-            return new(false, AspireWords.CliNotFound(Words.Verbatim(SupportedVersion)));
+            return new(false, AspireWords.CliNotFound(AspireWords.SupportedVersions));
         }
         try
         {
@@ -38,13 +37,13 @@ public sealed class AspireClient(string? program = null)
                 .OfType<Version>().ToArray();
             if (versions.Length != 1)
             {
-                return new(false, AspireWords.CliVersionUnread(Words.Verbatim(SupportedVersion)));
+                return new(false, AspireWords.CliVersionUnread(AspireWords.SupportedVersions));
             }
             Version actual = versions[0];
             bool supported = actual.Major == 13 && actual >= new Version(13, 6, 0) || actual.Major == 17;
             Words shown = Words.Verbatim(actual.ToString());
             return new(supported, supported ? AspireWords.CliVersion(shown) : actual.Major > 13
-                ? AspireWords.CliUnverifiedMajor(shown, Words.Verbatim(SupportedVersion))
+                ? AspireWords.CliUnverifiedMajor(shown, AspireWords.SupportedVersions)
                 : AspireWords.CliTooOld(shown, Words.Verbatim("13.6.0")));
         }
         catch (Exception error) when (ChildFailures.Of(error))
@@ -122,28 +121,28 @@ public sealed class AspireClient(string? program = null)
             JsonElement[] dashboards = resources.Where(resource => AspireJson.String(resource, "displayName") == DashboardAddress.Resource).Take(2).ToArray();
             if (dashboards.Length != 1)
             {
-                throw new AspireConnectionException(AspireWords.DashboardNotOne(Words.Verbatim(SupportedVersion)));
+                throw new AspireConnectionException(AspireWords.DashboardNotOne(AspireWords.SupportedVersions));
             }
             if (JsonMembers.Object(dashboards[0], "environment") is not { } environment)
             {
-                throw new AspireConnectionException(AspireWords.DashboardConnectionHidden(Words.Verbatim(SupportedVersion)));
+                throw new AspireConnectionException(AspireWords.DashboardConnectionHidden(AspireWords.SupportedVersions));
             }
             string? address = AspireJson.String(environment, AspireVariables.ResourceServiceEndpoint);
             string? apiKey = AspireJson.String(environment, "DASHBOARD__RESOURCESERVICECLIENT__APIKEY");
             string? authMode = AspireJson.String(environment, "DASHBOARD__RESOURCESERVICECLIENT__AUTHMODE");
             if (string.IsNullOrWhiteSpace(apiKey) || !string.Equals(authMode, "ApiKey", StringComparison.OrdinalIgnoreCase))
             {
-                throw new AspireConnectionException(AspireWords.ResourceServiceNotApiKey(Words.Verbatim(SupportedVersion)));
+                throw new AspireConnectionException(AspireWords.ResourceServiceNotApiKey(AspireWords.SupportedVersions));
             }
             if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? endpoint) || !WebAddress.Local(endpoint))
             {
-                throw new AspireConnectionException(AspireWords.ResourceServiceNotLoopback(Words.Verbatim(SupportedVersion)));
+                throw new AspireConnectionException(AspireWords.ResourceServiceNotLoopback(AspireWords.SupportedVersions));
             }
             return (endpoint, apiKey);
         }
         catch (Exception unread) when (unread is InvalidDataException or AspireDataException)
         {
-            throw new AspireConnectionException(AspireWords.ResourceServiceConnectionInvalid(Words.Verbatim(SupportedVersion)));
+            throw new AspireConnectionException(AspireWords.ResourceServiceConnectionInvalid(AspireWords.SupportedVersions));
         }
     }
 
@@ -246,7 +245,7 @@ public sealed class AspireClient(string? program = null)
         }
         catch (JsonException)
         {
-            throw new AspireDataException(AspireWords.SnapshotMalformed(Words.Verbatim(SupportedVersion)));
+            throw new AspireDataException(AspireWords.SnapshotMalformed(AspireWords.SupportedVersions));
         }
     }
 

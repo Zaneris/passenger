@@ -1152,7 +1152,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             RunConfiguration api = window.Configurations.First(configuration => !configuration.Aspire && PathNames.Same(configuration.Project, PathNames.Canonical(project.ApiProject)));
             Assert.True(window.SelectConfiguration(api.Name));
             Ui.Launched(window, window.RunAsync(), "the API to run", TimeSpan.FromMinutes(3));
-            Assert.Equal($"{api.Name} (running)", window.Shown(api));
+            Assert.Equal($"{api.Name} (running)", window.Shown(api).English);
             Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
             Ui.WaitFor(() => !window.IsRunning, "Stop to end the API");
 
@@ -1160,11 +1160,11 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.Run(window, AppActions.RunProgram);
             Ui.WaitFor(() => backend.Connected.Task.IsCompleted && window.AspireRuntime.Apps.Count == 1, $"the stand-in AppHost's start ({window.Status})");
             int host = Assert.Single(window.AspireRuntime.Apps).ProcessId!.Value;
-            Assert.Equal(api.Name, window.Shown(api));
+            Assert.Equal(api.Name, window.Shown(api).English);
 
             Assert.True(window.SelectConfiguration(api.Name));
             Ui.Run(window, AppActions.Rerun);
-            Ui.WaitFor(() => window.Shown(api) == $"{api.Name} (running)" && window.Session.Runner.ProcessId is not null,
+            Ui.WaitFor(() => window.Shown(api).English == $"{api.Name} (running)" && window.Session.Runner.ProcessId is not null,
                 $"Rerun to run the API chosen while the AppHost runs ({window.Status})", TimeSpan.FromMinutes(3));
             int first = window.Session.Runner.ProcessId!.Value;
             Ui.Run(window, AppActions.Rerun);
@@ -1172,8 +1172,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 $"Rerun to run the API again ({window.Status})", TimeSpan.FromMinutes(3));
             Assert.False(Processes.IsRunning(first), "The API that ran before Rerun still runs");
             Assert.True(Processes.IsRunning(host) && window.AspireRuntime.Apps.Count == 1, "Rerun of the API stopped the AppHost, another configuration's run");
-            Assert.Equal($"{api.Name} (running)", window.Shown(api));
-            Assert.Equal(StandInAppHost.Configuration + " (running)", window.Shown(window.Configurations.First(c => c.Name == StandInAppHost.Configuration)));
+            Assert.Equal($"{api.Name} (running)", window.Shown(api).English);
+            Assert.Equal(StandInAppHost.Configuration + " (running)", window.Shown(window.Configurations.First(c => c.Name == StandInAppHost.Configuration)).English);
         }
         finally
         {

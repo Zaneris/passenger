@@ -216,7 +216,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
             label[ShownWords.TipProperty] = Words.Verbatim($"{row.Property.Name} ({GodotVariant.TypeName(row.Property.Type)}, {row.Property.Category})");
             text.Text = row.Text;
             ToolTip.SetTip(text, row.Text);
-            source.Text = row.Source;
+            source[ShownWords.TextProperty] = row.Source;
             label.Classes.Set(StyleClasses.Strong, row.Set);
             bool edits = false;
             if (cells is { } given && Shown is not null)
@@ -232,7 +232,7 @@ public sealed class GodotSceneProperties : DockPanel, IGodotTuner
                     grid.Tag = cell;
                     made = (given, cell);
                 }
-                (edits, _) = made.Value.Cell.Show(0, new PropertyValue(row.Property.Name, row.Property.Category, false, GodotVariant.TypeName(row.Property.Type), row.Text, row.Source, null, null));
+                (edits, _) = made.Value.Cell.Show(0, new PropertyValue(row.Property.Name, row.Property.Category, false, GodotVariant.TypeName(row.Property.Type), row.Text, row.Source.Shown, null, null));
             }
             grid.SplitFor(editor: made is not null);
             bool typed = typing == row.Property.Name;

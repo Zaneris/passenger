@@ -645,16 +645,16 @@ public partial class MainWindow
 
     /// <summary>A configuration's name as the toolbar and Edit Configurations show it: "(running)" after it while a run of it
     /// is up.</summary>
-    public string Shown(RunConfiguration configuration)
+    public Words Shown(RunConfiguration configuration)
     {
         int running = session.Aspire.Apps.Count(app => !app.IsTest && app.Runner.IsRunning
             && (PathNames.Same(app.Configuration.Project, configuration.Project)
                 || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));
         return running switch
         {
-            0 when !buildRun.IsRunningConfiguration(configuration.Name) => configuration.Name,
-            0 or 1 => $"{configuration.Name} (running)",
-            _ => $"{configuration.Name} ({Numbers.Said(running)} apps running)",
+            0 when !buildRun.IsRunningConfiguration(configuration.Name) => Words.Verbatim(configuration.Name),
+            0 or 1 => LaunchWords.RunningRow(Words.Verbatim(configuration.Name)),
+            _ => LaunchWords.ConfigurationAppsRunning(Words.Verbatim(configuration.Name), running),
         };
     }
 
@@ -664,7 +664,7 @@ public partial class MainWindow
     {
         RunConfiguration? chosen = configurations.Chosen;
         Words? why = chosen is null ? null : configurations.WhyNotHere(chosen);
-        ShownWords.Set(RunConfigName, TextBlock.TextProperty, chosen is null ? LaunchWords.NoConfigurations : Words.Verbatim(Shown(chosen)));
+        ShownWords.Set(RunConfigName, TextBlock.TextProperty, chosen is null ? LaunchWords.NoConfigurations : Shown(chosen));
         RunConfigName.Classes.Set(StyleClasses.Muted, why is not null);
         ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is null ? LaunchWords.RunConfigurationTip : LaunchWords.CannotRunHere(chosen!.Name, why));
     }

@@ -25,7 +25,7 @@ public partial class MainWindow
         ShowErrorCount();
         if (PassengerApp.Front is not { IsVisible: true } front || front == this)
         {
-            Say(WindowWords.IdeError(error.Message), ErrorsPlace);
+            Say(WindowWords.IdeError(error.Worded ?? Words.Verbatim(error.Message)), ErrorsPlace);
         }
     }
 

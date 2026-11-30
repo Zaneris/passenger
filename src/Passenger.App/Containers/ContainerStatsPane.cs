@@ -189,7 +189,7 @@ public sealed class ContainerStatsPane : DockPanel
                 }
                 // What it said last, unless something it left holds its errors open.
                 string? said = await Task.WhenAny(errors, Task.Delay(TimeSpan.FromSeconds(2))) == errors ? last : null;
-                string why = said is null ? $"docker stats ended with {ExitCodes.Said(process.ExitCode)}" : $"docker stats ended: {ContainerSecrets.InSaid(said)}";
+                Words why = said is null ? ContainerWords.StatsEndedWith(ExitCodes.Words(process.ExitCode)) : ContainerWords.StatsEnded(Words.Verbatim(ContainerSecrets.InSaid(said)));
                 UiThread.Post(() => Ended(process, why));
             }
             catch (Exception ended) when (ended is IOException or ObjectDisposedException or InvalidOperationException)
@@ -222,7 +222,7 @@ public sealed class ContainerStatsPane : DockPanel
     }
 
     /// <summary>The stream ended while still the pane's: its numbers, which no longer change, give way to why.</summary>
-    private void Ended(Process from, string why)
+    private void Ended(Process from, Words why)
     {
         if (streaming != from)
         {
@@ -231,7 +231,7 @@ public sealed class ContainerStatsPane : DockPanel
         latest.Clear();
         sinceLast.Clear();
         ClearTable();
-        waiting.Text = why;
+        waiting.Say(why);
         waiting.IsVisible = true;
     }
 

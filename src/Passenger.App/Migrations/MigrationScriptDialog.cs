@@ -16,7 +16,7 @@ public sealed record MigrationScript(string? From, string? To, bool Idempotent);
 /// asked for, or null for Cancel.</summary>
 public sealed class MigrationScriptDialog : IdeWindow
 {
-    public MigrationScriptDialog(IReadOnlyList<MigrationRow> migrations, string context)
+    public MigrationScriptDialog(IReadOnlyList<MigrationRow> migrations, Words context)
     {
         FormRows.Scope(this);
         ShownWords.Set(this, TitleProperty, MigrationsWords.ScriptTitle(context));

@@ -11,7 +11,7 @@ namespace Passenger.App.Godot;
 /// what the scene sets, else what a scene it is instanced from sets, else its default; its value as Godot's text writes it;
 /// where that comes from; and whether the scene sets it. <see cref="Base"/> is what it is where the scene sets nothing,
 /// which a value set back to removes the scene's line; <see cref="Rank"/> its place in Godot's save of the node.</summary>
-public sealed record GodotSceneProperty(GodotProperty Property, string Text, string Source, bool Set)
+public sealed record GodotSceneProperty(GodotProperty Property, string Text, Words Source, bool Set)
 {
     public string? Base { get; init; }
 
@@ -195,7 +195,7 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
     {
         string named = System.IO.Path.GetFileName(scene);
         IReadOnlyList<GodotBeneath> under = beneath ?? [];
-        List<(GodotProperty Declared, string? Default, string Source)> declared = [];
+        List<(GodotProperty Declared, string? Default, Words Source)> declared = [];
         HashSet<string> listed = new(StringComparer.Ordinal);
         Dictionary<string, int> ranks = new(StringComparer.Ordinal);
         if (type is not null && classes is not null)
@@ -216,7 +216,7 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
         foreach (GodotScriptExport export in exports.Where(e => listed.Add(e.Name)))
         {
             declared.Add((new GodotProperty(export.Name, (GodotType)export.Type, export.Hint, export.HintString, 6, null, export.Inherited ?? script ?? "Script"),
-                export.Default, $"Default of {export.Inherited ?? script ?? "its script"}"));
+                export.Default, (export.Inherited ?? script) is { } of ? GodotWording.DefaultOf(Words.Verbatim(of)) : GodotWording.DefaultOfScript));
         }
         if (type is not null && classes is not null)
         {
@@ -230,30 +230,34 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
                 else if (property.Shown && listed.Add(property.Name))
                 {
                     declared.Add((new GodotProperty(property.Name, (GodotType)property.Type, property.Hint, property.HintString, property.Usage, null,
-                        category.StartsWith(property.Owner + ":", StringComparison.Ordinal) ? category : property.Owner), classes.DefaultOf(type, property.Name), "Default"));
+                        category.StartsWith(property.Owner + ":", StringComparison.Ordinal) ? category : property.Owner), classes.DefaultOf(type, property.Name), GodotWording.DefaultValue));
                 }
             }
         }
         foreach (GodotEntry entry in under.SelectMany(b => b.Section.Properties).Concat(section.Properties).Where(p => p.Key != "script" && listed.Add(p.Key)))
         {
-            declared.Add((new GodotProperty(entry.Key, GodotType.Nil, 0, string.Empty, 6, null, named), null, named));
+            declared.Add((new GodotProperty(entry.Key, GodotType.Nil, 0, string.Empty, 6, null, named), null, Words.Verbatim(named)));
         }
         return [.. declared.Select(d =>
         {
             // What it is unset here: the last scene beneath that sets it, else its default.
-            (string Text, string Source)? instanced = under.Reverse().Select(b => b.Section.Property(d.Declared.Name) is { } set
-                ? (b.Text[set.Value.Start..set.Value.End], $"Set in {b.Name}:{TextLine(b.Text, set.KeyStart) + 1}") : ((string, string)?)null).FirstOrDefault(i => i is not null);
+            (string Text, Words Source)? instanced = under.Reverse().Select(b => b.Section.Property(d.Declared.Name) is { } set
+                ? (b.Text[set.Value.Start..set.Value.End], SetIn(b.Name, b.Text, set.KeyStart)) : ((string, Words)?)null).FirstOrDefault(i => i is not null);
             string? unset = instanced?.Text ?? d.Default;
             GodotProperty typed = d.Declared.Type == GodotType.Nil && (section.Property(d.Declared.Name) is { } own ? text[own.Value.Start..own.Value.End] : unset) is { } guessed
                 ? d.Declared with { Type = GodotVariant.TypeOf(GodotVariant.Guessed(guessed)) } : d.Declared;
             int rank = ranks.GetValueOrDefault(typed.Name, int.MaxValue);
             return section.Property(typed.Name) is { } entry && text[entry.Value.Start..entry.Value.End] is var written
-                ? new GodotSceneProperty(typed with { Value = GodotVariant.OfScene(typed.Type, written).Value }, written, $"Set in {named}:{TextLine(text, entry.KeyStart) + 1}", true)
+                ? new GodotSceneProperty(typed with { Value = GodotVariant.OfScene(typed.Type, written).Value }, written, SetIn(named, text, entry.KeyStart), true)
                     { Base = unset, Rank = rank }
                 : new GodotSceneProperty(typed with { Value = unset is null ? null : GodotVariant.OfScene(typed.Type, unset).Value }, unset ?? string.Empty,
                     instanced?.Source ?? d.Source, false) { Base = unset, Rank = rank };
         })];
     }
+
+    /// <summary>Where a scene sets a value, as its row says it: the scene's file and the line.</summary>
+    private static Words SetIn(string scene, string text, int offset) =>
+        GodotWording.SetIn(Words.Verbatim(scene), Words.Verbatim((TextLine(text, offset) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
     private static int TextLine(string text, int offset) => text.AsSpan(0, Math.Min(offset, text.Length)).Count('\n');
 }

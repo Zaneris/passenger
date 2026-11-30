@@ -967,8 +967,8 @@ public sealed class GodotAddonTests : IDisposable
             Ui.WaitFor(() => window.SceneProperties?.Shown?.Name == "Main" && shown().Rows.Any(r => r.Property.Name == "Speed") && shown().EditorOf("Speed") is not null,
                 () => $"Main's properties with its script's Speed ({string.Join(", ", window.SceneProperties?.Rows.Select(r => r.Property.Name) ?? [])}; {window.Status})", TimeSpan.FromMinutes(2));
             Assert.True(shown().Rows is [{ Property.Name: "Speed" }, ..], $"The script's export was to come first, as Godot's inspector lists it: {string.Join(", ", shown().Rows.Take(3).Select(r => r.Property.Name))}");
-            Assert.Contains(shown().Rows, r => r is { Property.Name: "position", Set: true, Source: "Set in main.tscn:6" });
-            Assert.Contains(shown().Rows, r => r is { Property.Name: "modulate", Set: false, Source: "Default", Text: "Color(1, 1, 1, 1)" });
+            Assert.Contains(shown().Rows, r => r is { Property.Name: "position", Set: true, Source.English: "Set in main.tscn:6" });
+            Assert.Contains(shown().Rows, r => r is { Property.Name: "modulate", Set: false, Source.English: "Default", Text: "Color(1, 1, 1, 1)" });
             Assert.Contains(shown().Rows, r => r is { Property.Name: "Speed", Set: false, Text: "1" });
             List<string> lines = [.. PacedScene.Split('\n')];
 

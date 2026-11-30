@@ -842,4 +842,32 @@
     <value>{container}: {why}</value>
     <comment>The Containers window's log of several containers: one container's log could not be followed, its name, then why.</comment>
   </data>
+  <data name="SetInEnvironment" xml:space="preserve">
+    <value>Set {variable} in {service}'s environment</value>
+    <comment>A fix of a compose file: set a variable a service's code reads in that service's environment; {variable} and {service} as written.</comment>
+  </data>
+  <data name="DeclareAtTopLevel" xml:space="preserve">
+    <value>Declare {name} at the top level</value>
+    <comment>A fix of a compose file: declare a network, volume, secret or config a service uses under its top-level key; {name} as written.</comment>
+  </data>
+  <data name="UnderKeyReadFrom" xml:space="preserve">
+    <value>under {key}, read from {file}</value>
+    <comment>The detail of the fix declaring a secret or config at a compose file's top level: {key} the top-level key (secrets), {file} the file it is read from, as written.</comment>
+  </data>
+  <data name="UnderKey" xml:space="preserve">
+    <value>under {key}</value>
+    <comment>The detail of the fix declaring a name at a compose file's top level: {key} the top-level key (networks), as written.</comment>
+  </data>
+  <data name="StatsEndedWith" xml:space="preserve">
+    <value>docker stats ended with {code}</value>
+    <comment>Why a container's stats stopped: docker stats ended saying nothing; {code} its exit code (exit code 1). docker stats is a command, as written.</comment>
+  </data>
+  <data name="StatsEnded" xml:space="preserve">
+    <value>docker stats ended: {said}</value>
+    <comment>Why a container's stats stopped: docker stats ended; {said} what it said last, in its words. docker stats is a command, as written.</comment>
+  </data>
+  <data name="BuildKitCheckFailed" xml:space="preserve">
+    <value>BuildKit: BuildKit's check failed</value>
+    <comment>A warning BuildKit's checks gave a Dockerfile with no words of its own.</comment>
+  </data>
 </root>
