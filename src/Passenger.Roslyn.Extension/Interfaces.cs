@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Formatting;
-using Microsoft.CodeAnalysis.Simplification;
 using Passenger.Core;
 
 namespace Passenger.Roslyn.Extension;
@@ -97,9 +96,7 @@ internal static class Interfaces
         }
         string folder = Path.GetDirectoryName(document.FilePath!)!;
         Document file = document.Project.AddDocument(fileName, unit, document.Folders, Path.Combine(folder, fileName));
-        file = await ImportAdder.AddImportsAsync(file, Simplifier.AddImportsAnnotation, cancellationToken: cancel).ConfigureAwait(false);
-        file = await Simplifier.ReduceAsync(file, Simplifier.Annotation, cancellationToken: cancel).ConfigureAwait(false);
-        file = await Formatter.FormatAsync(file, cancellationToken: cancel).ConfigureAwait(false);
+        file = await Changes.TidiedAsync(file, cancel).ConfigureAwait(false);
         file = await Changes.EndingInLineBreakAsync(file, cancel).ConfigureAwait(false);
 
         // The type implements it, named as it is in the type's own namespace.

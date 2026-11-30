@@ -63,9 +63,7 @@ internal static partial class TestDoubles
         ArgumentListSyntax made = Imported(list.WithArguments(SeparatedList([.. list.Arguments, .. filled]))).WithAdditionalAnnotations(Formatter.Annotation);
         SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
         Document changed = document.WithSyntaxRoot(root.ReplaceNode(list, made));
-        changed = await ImportAdder.AddImportsAsync(changed, Simplifier.AddImportsAnnotation, cancellationToken: cancel).ConfigureAwait(false);
-        changed = await Simplifier.ReduceAsync(changed, Simplifier.Annotation, cancellationToken: cancel).ConfigureAwait(false);
-        changed = await Formatter.FormatAsync(changed, Formatter.Annotation, cancellationToken: cancel).ConfigureAwait(false);
+        changed = await Changes.TidiedAsync(changed, cancel, Formatter.Annotation).ConfigureAwait(false);
         return await Changes.BetweenAsync(document.Project.Solution, changed.Project.Solution, cancel).ConfigureAwait(false);
     }
 
@@ -226,9 +224,7 @@ internal static partial class TestDoubles
         }
         unit = Imported(unit);
         Document document = test.AddDocument(Path.GetFileName(file), unit, ["Fakes"], file);
-        document = await ImportAdder.AddImportsAsync(document, Simplifier.AddImportsAnnotation, cancellationToken: cancel).ConfigureAwait(false);
-        document = await Simplifier.ReduceAsync(document, Simplifier.Annotation, cancellationToken: cancel).ConfigureAwait(false);
-        document = await Formatter.FormatAsync(document, cancellationToken: cancel).ConfigureAwait(false);
+        document = await Changes.TidiedAsync(document, cancel).ConfigureAwait(false);
         SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
         document = document.WithText(SourceText.From(BlankLines().Replace(text.ToString(), "$1$1").TrimStart('\r', '\n'), text.Encoding));
         return await Changes.EndingInLineBreakAsync(document, cancel).ConfigureAwait(false);

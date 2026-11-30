@@ -5,7 +5,6 @@ using Microsoft.CodeAnalysis.Completion;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
-using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
@@ -44,11 +43,7 @@ public sealed class XamlCodeSymbol : IExtensionWorkspaceMessageHandler<XamlCodeA
         {
             return new SymbolsFound([], 0);
         }
-        ISymbol? symbol = await SymbolFinder.FindSymbolAtPositionAsync(made.Document, position, cancellationToken).ConfigureAwait(false);
-        if (symbol is null && position > 0)
-        {
-            symbol = await SymbolFinder.FindSymbolAtPositionAsync(made.Document, position - 1, cancellationToken).ConfigureAwait(false);
-        }
+        ISymbol? symbol = await SymbolNames.AtOrBeforeAsync(made.Document, position, cancellationToken).ConfigureAwait(false);
         if (symbol is null)
         {
             return new SymbolsFound([], 0);

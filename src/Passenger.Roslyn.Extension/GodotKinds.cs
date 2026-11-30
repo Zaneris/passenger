@@ -435,16 +435,7 @@ internal static class GodotKinds
         {
             return (null, held.Name);
         }
-        (string? Node, string? Export)? told = null;
-        foreach (IOperation given in Values(solution, held, model, cancel))
-        {
-            if (NodeOf(solution, given, model, depth - 1, cancel) is not { } one || told is { } before && before != one)
-            {
-                return null;
-            }
-            told = one;
-        }
-        return told;
+        return Agreed(Values(solution, held, model, cancel), given => NodeOf(solution, given, model, depth - 1, cancel));
     }
 
     /// <summary>The node property a material is read from, as the code tells it (<c>Material as ShaderMaterial</c>,
@@ -461,16 +452,23 @@ internal static class GodotKinds
         {
             return null;
         }
-        (string? Node, string? Export, string? Member)? told = null;
-        foreach (IOperation given in Values(solution, held, model, cancel))
+        return Agreed(Values(solution, held, model, cancel), given => MaterialOf(solution, given, model, depth - 1, cancel));
+    }
+
+    /// <summary>What every value a variable is given tells, where each tells the same; null where one tells nothing or
+    /// another thing.</summary>
+    private static T? Agreed<T>(IEnumerable<IOperation> values, Func<IOperation, T?> told) where T : struct
+    {
+        T? agreed = null;
+        foreach (IOperation given in values)
         {
-            if (MaterialOf(solution, given, model, depth - 1, cancel) is not { } one || told is { } before && before != one)
+            if (told(given) is not { } one || agreed is { } before && !EqualityComparer<T>.Default.Equals(before, one))
             {
                 return null;
             }
-            told = one;
+            agreed = one;
         }
-        return told;
+        return agreed;
     }
 
     /// <summary>A value read from a field or property of the code's (on its own class) or a local; null for any other.</summary>

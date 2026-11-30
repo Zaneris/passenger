@@ -67,16 +67,7 @@ internal static class TypeMoves
 
         // Its uses first, as the solution has them: each named in full in the new namespace, for the simplifier to shorten.
         SyntaxAnnotation moved = new();
-        Dictionary<DocumentId, DocumentEditor> editors = [];
-        async Task<DocumentEditor> EditorOf(Document file)
-        {
-            if (!editors.TryGetValue(file.Id, out DocumentEditor? editor))
-            {
-                editor = await DocumentEditor.CreateAsync(file, cancel).ConfigureAwait(false);
-                editors[file.Id] = editor;
-            }
-            return editor;
-        }
+        DocumentEditors editors = new(cancel);
         foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(type, before, cancel).ConfigureAwait(false))
         {
             foreach (ReferenceLocation place in referenced.Locations)
@@ -91,7 +82,7 @@ internal static class TypeMoves
                 {
                     continue;
                 }
-                DocumentEditor editor = await EditorOf(place.Document).ConfigureAwait(false);
+                DocumentEditor editor = await editors.OfAsync(place.Document).ConfigureAwait(false);
                 if (name.Parent is QualifiedNameSyntax qualified && qualified.Right == name || name.Parent is MemberAccessExpressionSyntax access && access.Name == name)
                 {
                     SyntaxNode whole = name.Parent;
@@ -106,7 +97,7 @@ internal static class TypeMoves
 
         // The type's own names of what is in the namespace it leaves, given the same treatment, so its file gets a using of it.
         SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
-        DocumentEditor own = await EditorOf(document).ConfigureAwait(false);
+        DocumentEditor own = await editors.OfAsync(document).ConfigureAwait(false);
         foreach (SimpleNameSyntax name in declaration.DescendantNodes().OfType<SimpleNameSyntax>())
         {
             if (name.Parent is QualifiedNameSyntax { Right: var right } && right == name || name.Parent is MemberAccessExpressionSyntax { Name: var member } && member == name
@@ -122,11 +113,7 @@ internal static class TypeMoves
         }
 
         own.ReplaceNode(declaration, (current, _) => current.WithAdditionalAnnotations(moved));
-        Solution solution = before;
-        foreach ((DocumentId id, DocumentEditor editor) in editors)
-        {
-            solution = solution.WithDocumentSyntaxRoot(id, editor.GetChangedRoot());
-        }
+        Solution solution = editors.Into(before);
         Document file = solution.GetDocument(document.Id)!;
         CompilationUnitSyntax root = (CompilationUnitSyntax)(await file.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
         BaseTypeDeclarationSyntax placed = root.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().Single();
@@ -167,9 +154,7 @@ internal static class TypeMoves
         foreach (DocumentId id in renamed.GetChanges(before).GetProjectChanges().SelectMany(p => p.GetChangedDocuments(onlyGetDocumentsWithTextChanges: true).Concat(p.GetAddedDocuments())).ToList())
         {
             Document changed = renamed.GetDocument(id)!;
-            changed = await ImportAdder.AddImportsAsync(changed, Simplifier.AddImportsAnnotation, cancellationToken: cancel).ConfigureAwait(false);
-            changed = await Simplifier.ReduceAsync(changed, Simplifier.Annotation, cancellationToken: cancel).ConfigureAwait(false);
-            changed = await Microsoft.CodeAnalysis.Formatting.Formatter.FormatAsync(changed, Microsoft.CodeAnalysis.Formatting.Formatter.Annotation, cancellationToken: cancel).ConfigureAwait(false);
+            changed = await Changes.TidiedAsync(changed, cancel, Microsoft.CodeAnalysis.Formatting.Formatter.Annotation).ConfigureAwait(false);
             renamed = changed.Project.Solution;
         }
         return await Changes.BetweenAsync(before, renamed, cancel).ConfigureAwait(false);

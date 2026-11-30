@@ -90,11 +90,7 @@ public sealed class MauiExpressionSymbol : IExtensionWorkspaceMessageHandler<Mau
             return new SymbolsFound([], 0);
         }
         int position = made.Expressions[0].DocumentAt(code.CodeAt(message.At));
-        ISymbol? symbol = await SymbolFinder.FindSymbolAtPositionAsync(made.Document, position, cancellationToken).ConfigureAwait(false);
-        if (symbol is null && position > 0)
-        {
-            symbol = await SymbolFinder.FindSymbolAtPositionAsync(made.Document, position - 1, cancellationToken).ConfigureAwait(false);
-        }
+        ISymbol? symbol = await SymbolNames.AtOrBeforeAsync(made.Document, position, cancellationToken).ConfigureAwait(false);
         return new SymbolsFound(symbol is null || symbol.Name.StartsWith("__", StringComparison.Ordinal) ? [] : [SymbolNames.Named(made.Document.Project.Solution, symbol)], 0);
     }
 }

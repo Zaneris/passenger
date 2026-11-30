@@ -935,7 +935,7 @@ internal static class MemberMoves
     /// the usings of the files they came from that they need, and formatted where members went in.</summary>
     private sealed class Editors(Solution solution, CancellationToken cancel)
     {
-        private readonly Dictionary<DocumentId, DocumentEditor> editors = [];
+        private readonly DocumentEditors editors = new(cancel);
         private readonly Dictionary<SyntaxNode, int> added = [];
 
         /// <summary>A member added at the end of a type, a blank line before it unless it is the type's first, with its
@@ -949,25 +949,12 @@ internal static class MemberMoves
             editor.AddMember(into, member.WithLeadingTrivia(leading.AddRange(comment)).WithTrailingTrivia(SyntaxFactory.EndOfLine("\n")).WithAdditionalAnnotations(Formatter.Annotation));
         }
 
-        public async Task<DocumentEditor> OfAsync(SyntaxNode node)
-        {
-            Document document = solution.GetDocument(node.SyntaxTree)!;
-            if (!editors.TryGetValue(document.Id, out DocumentEditor? editor))
-            {
-                editor = await DocumentEditor.CreateAsync(document, cancel).ConfigureAwait(false);
-                editors[document.Id] = editor;
-            }
-            return editor;
-        }
+        public Task<DocumentEditor> OfAsync(SyntaxNode node) => editors.OfAsync(solution.GetDocument(node.SyntaxTree)!);
 
         public async Task<Solution> ChangedAsync(IEnumerable<Document> sources)
         {
-            Solution changed = solution;
-            foreach ((DocumentId id, DocumentEditor editor) in editors)
-            {
-                changed = changed.WithDocumentSyntaxRoot(id, editor.GetChangedRoot());
-            }
-            foreach (DocumentId id in editors.Keys)
+            Solution changed = editors.Into(solution);
+            foreach (DocumentId id in editors.Edited.Keys)
             {
                 Document document = changed.GetDocument(id)!;
                 document = await WithUsingsOfAsync(document, sources.Where(s => s.Id != id).Select(s => solution.GetDocument(s.Id)!), cancel).ConfigureAwait(false);
