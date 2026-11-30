@@ -49,7 +49,7 @@ public sealed class AspireClient(string? program = null)
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            return new(false, AspireWords.CliVersionFailed(Words.Verbatim(SanitizeDiagnostic(error.Message))));
+            return new(false, AspireWords.CliVersionFailed(SanitizeDiagnostic(error.Message)));
         }
     }
 
@@ -57,14 +57,14 @@ public sealed class AspireClient(string? program = null)
     {
         JsonElement json = await SnapshotAsync(["ps", "--format", "json"], null, cancel);
         IReadOnlyList<JsonElement> rows = AspireJson.Array(json);
-        CheckCount(rows.Count, ResourceLimit, "running AppHosts");
+        CheckCount(rows.Count, ResourceLimit, AspireWords.TooManyAppHosts);
         return rows.Select(row =>
         {
             string path = CanonicalAppHost(AspireJson.RequiredString(row, "appHostPath"));
             double pid = AspireJson.Number(row, "appHostPid");
             if (pid < 1 || pid > int.MaxValue || pid != Math.Truncate(pid))
             {
-                throw new InvalidDataException("Aspire returned an invalid AppHost process ID.");
+                throw new AspireDataException(AspireWords.AppHostProcessIdInvalid);
             }
             return new AspireApp(path, (int)pid, AspireJson.RequiredString(row, "status"));
         }).ToArray();
@@ -74,14 +74,14 @@ public sealed class AspireClient(string? program = null)
     {
         JsonElement json = await SnapshotAsync(["describe", "--format", "json", "--include-disabled-commands"], appHost, cancel);
         IReadOnlyList<JsonElement> rows = AspireJson.Array(json, "resources", required: true);
-        CheckCount(rows.Count, ResourceLimit, "resources");
+        CheckCount(rows.Count, ResourceLimit, AspireWords.TooManyResources);
         AspireResource[] resources = rows.Select(row => new AspireResource(MaskResourceValues(AspireJson.Object(row)))).ToArray();
         HashSet<string> names = new(StringComparer.Ordinal);
         foreach (AspireResource resource in resources)
         {
             if (!names.Add(resource.Name))
             {
-                throw new InvalidDataException("Aspire returned duplicate resource identities.");
+                throw new AspireDataException(AspireWords.ResourceIdentitiesRepeated);
             }
             _ = resource.DisplayName;
             _ = resource.Generation;
@@ -97,7 +97,7 @@ public sealed class AspireClient(string? program = null)
                 if (JsonMembers.Value(command.Data, "sortOrder") is { ValueKind: not JsonValueKind.Null } order
                     && (order.ValueKind != JsonValueKind.Number || !order.TryGetInt32(out _)))
                 {
-                    throw new InvalidDataException("Aspire command 'sortOrder' must be an integer.");
+                    throw new AspireDataException(AspireWords.SortOrderNotWhole);
                 }
             }
             foreach (string field in new[] { "environment", "properties", "healthReports" })
@@ -118,32 +118,32 @@ public sealed class AspireClient(string? program = null)
         {
             JsonElement json = await SnapshotAsync(["describe", "--format", "json", "--include-hidden", "--include-disabled-commands"], appHost, cancel);
             IReadOnlyList<JsonElement> resources = AspireJson.Array(json, "resources", required: true);
-            CheckCount(resources.Count, ResourceLimit, "resources");
+            CheckCount(resources.Count, ResourceLimit, AspireWords.TooManyResources);
             JsonElement[] dashboards = resources.Where(resource => AspireJson.String(resource, "displayName") == DashboardAddress.Resource).Take(2).ToArray();
             if (dashboards.Length != 1)
             {
-                throw new IOException($"Aspire {SupportedVersion} must expose exactly one aspire-dashboard resource to connect to this AppHost");
+                throw new AspireConnectionException(AspireWords.DashboardNotOne(Words.Verbatim(SupportedVersion)));
             }
             if (JsonMembers.Object(dashboards[0], "environment") is not { } environment)
             {
-                throw new IOException($"The Aspire {SupportedVersion} dashboard did not expose its authenticated resource-service connection");
+                throw new AspireConnectionException(AspireWords.DashboardConnectionHidden(Words.Verbatim(SupportedVersion)));
             }
             string? address = AspireJson.String(environment, AspireVariables.ResourceServiceEndpoint);
             string? apiKey = AspireJson.String(environment, "DASHBOARD__RESOURCESERVICECLIENT__APIKEY");
             string? authMode = AspireJson.String(environment, "DASHBOARD__RESOURCESERVICECLIENT__AUTHMODE");
             if (string.IsNullOrWhiteSpace(apiKey) || !string.Equals(authMode, "ApiKey", StringComparison.OrdinalIgnoreCase))
             {
-                throw new IOException($"The Aspire {SupportedVersion} resource service must advertise API-key authentication; unsecured or other authentication modes are unsupported");
+                throw new AspireConnectionException(AspireWords.ResourceServiceNotApiKey(Words.Verbatim(SupportedVersion)));
             }
             if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? endpoint) || !WebAddress.Local(endpoint))
             {
-                throw new IOException($"The Aspire {SupportedVersion} resource service must advertise an absolute loopback HTTP or HTTPS endpoint without credentials, query, or fragment");
+                throw new AspireConnectionException(AspireWords.ResourceServiceNotLoopback(Words.Verbatim(SupportedVersion)));
             }
             return (endpoint, apiKey);
         }
-        catch (InvalidDataException)
+        catch (Exception unread) when (unread is InvalidDataException or AspireDataException)
         {
-            throw new IOException($"Aspire {SupportedVersion} did not return a valid dashboard resource-service connection");
+            throw new AspireConnectionException(AspireWords.ResourceServiceConnectionInvalid(Words.Verbatim(SupportedVersion)));
         }
     }
 
@@ -173,7 +173,7 @@ public sealed class AspireClient(string? program = null)
         {
             for (int i = 0; i < urls.Count; i++)
             {
-                JsonObject url = urls[i]?.AsObject() ?? throw new InvalidDataException("Aspire returned an invalid resource URL.");
+                JsonObject url = urls[i]?.AsObject() ?? throw new AspireDataException(AspireWords.ResourceUrlInvalid);
                 urls[i] = new JsonObject
                 {
                     ["name"] = url["name"]?.DeepClone(),
@@ -194,17 +194,17 @@ public sealed class AspireClient(string? program = null)
         AspireResource? current = (await GetResourcesAsync(appHost, cancel)).FirstOrDefault(r => r.Name == resource.Name);
         if (current is null || current.Generation != resource.Generation)
         {
-            throw new InvalidOperationException("The resource changed. Refresh before running its command.");
+            throw new AspireCommandException(AspireWords.ResourceChangedSinceRead);
         }
         AspireResourceCommand advertised = current.Commands.FirstOrDefault(c => c.Name == command)
-            ?? throw new InvalidOperationException("The resource no longer advertises this command.");
+            ?? throw new AspireCommandException(AspireWords.CommandNoLongerAdvertised);
         if (!advertised.Enabled)
         {
-            throw new InvalidOperationException("This resource command is disabled.");
+            throw new AspireCommandException(AspireWords.CommandDisabled);
         }
         if (advertised.HasArguments)
         {
-            throw new NotSupportedException("This command requires an argument form. Run it with the Aspire CLI; no command was sent.");
+            throw new AspireUnsupportedException(AspireWords.CommandNeedsArgumentForm);
         }
         _ = await RunAsync(["resource", resource.Name, advertised.Name], CanonicalAppHost(appHost), cancel);
     }
@@ -228,11 +228,11 @@ public sealed class AspireClient(string? program = null)
         }
     }
 
-    private static void CheckCount(int count, int limit, string kind)
+    private static void CheckCount(int count, int limit, Func<double, Words> tooMany)
     {
         if (count > limit)
         {
-            throw new InvalidDataException($"Aspire returned more than {Numbers.Said(limit)} {kind}. Nothing was silently truncated.");
+            throw new AspireDataException(tooMany(limit));
         }
     }
 
@@ -246,7 +246,7 @@ public sealed class AspireClient(string? program = null)
         }
         catch (JsonException)
         {
-            throw new InvalidDataException($"Aspire returned malformed snapshot JSON. Check CLI version {SupportedVersion} and refresh.");
+            throw new AspireDataException(AspireWords.SnapshotMalformed(Words.Verbatim(SupportedVersion)));
         }
     }
 
@@ -258,7 +258,7 @@ public sealed class AspireClient(string? program = null)
     private async Task<string> RunHereAsync(IEnumerable<string> arguments, string? appHost, CancellationToken cancel, TimeSpan? timeout)
     {
         cancel.ThrowIfCancellationRequested();
-        string executable = Executable() ?? throw new FileNotFoundException("Aspire CLI was not found on PATH.");
+        string executable = Executable() ?? throw new AspireConnectionException(AspireWords.CliNotOnPath);
         List<string> command = [.. arguments, "--non-interactive", "--nologo"];
         if (appHost is not null)
         {
@@ -276,27 +276,25 @@ public sealed class AspireClient(string? program = null)
         }
         catch (TimeoutException)
         {
-            throw new TimeoutException("Aspire command timed out. Check the AppHost and refresh.");
+            throw new AspireTimeoutException(AspireWords.CommandTimedOut);
         }
         catch (ChildOutputException)
         {
-            throw new InvalidDataException(Exceeded);
+            throw new AspireDataException(AspireWords.ResponseTooLarge(Sizes.Words(ResponseByteLimit)));
         }
         catch (DecoderFallbackException)
         {
-            throw new InvalidDataException("Aspire returned invalid UTF-8 output.");
+            throw new AspireDataException(AspireWords.OutputNotUtf8);
         }
         Bounded(ran.Output);
         Bounded(ran.Error);
         if (!ran.Succeeded)
         {
             string reason = string.IsNullOrWhiteSpace(ran.Error) ? ran.Output : ran.Error;
-            throw new InvalidOperationException($"Aspire command failed ({ExitCodes.Said(ran.ExitCode)}): {SanitizeDiagnostic(reason)}");
+            throw new AspireCommandException(AspireWords.CommandFailed(ExitCodes.Words(ran.ExitCode), SanitizeDiagnostic(reason)));
         }
         return ran.Output;
     }
-
-    private const string Exceeded = "Aspire response exceeded 8 MB. Reduce the requested limit.";
 
     /// <summary>A response held to the CLI's bounds in UTF-8's bytes: <see cref="ResponseByteLimit"/> in all, and
     /// <see cref="LineByteLimit"/> a line.</summary>
@@ -304,14 +302,14 @@ public sealed class AspireClient(string? program = null)
     {
         if (Encoding.UTF8.GetByteCount(text) > ResponseByteLimit)
         {
-            throw new InvalidDataException(Exceeded);
+            throw new AspireDataException(AspireWords.ResponseTooLarge(Sizes.Words(ResponseByteLimit)));
         }
         for (int from = 0; from <= text.Length;)
         {
             int end = text.IndexOf('\n', from) is >= 0 and int found ? found : text.Length;
             if (Encoding.UTF8.GetByteCount(text.AsSpan(from, end - from)) > LineByteLimit)
             {
-                throw new InvalidDataException("Aspire response line exceeded 1 MB.");
+                throw new AspireDataException(AspireWords.ResponseLineTooLong(Sizes.Words(LineByteLimit)));
             }
             from = end + 1;
         }
@@ -319,12 +317,43 @@ public sealed class AspireClient(string? program = null)
 
     /// <summary>What the aspire CLI or a resource service said of a failure, in the same words wherever it is said: its
     /// secrets masked (<see cref="ContainerSecrets.InSaid"/>, the <paramref name="secrets"/> the caller holds among them), on
-    /// one line, 2,048 characters at most.</summary>
-    internal static string SanitizeDiagnostic(string value, params string[] secrets)
+    /// one line, 2,048 characters at most, as written; where it said nothing, that it said nothing.</summary>
+    internal static Words SanitizeDiagnostic(string value, params string[] secrets)
     {
         // Bounded before it is read through: nothing past what is shown is said.
         value = ContainerSecrets.InSaid(value[..Math.Min(value.Length, 16384)], known: secrets);
         value = new string(value.Select(character => char.IsControl(character) ? ' ' : character).ToArray()).Trim();
-        return value.Length == 0 ? "No diagnostic output was returned." : value[..Math.Min(value.Length, 2048)];
+        return value.Length == 0 ? AspireWords.NoDiagnostic : Words.Verbatim(value[..Math.Min(value.Length, 2048)]);
     }
+}
+
+/// <summary>Aspire's CLI answered with what Passenger cannot read as it documents it (InvalidDataException's kind of
+/// failure, which lets no type derive from it).</summary>
+public sealed class AspireDataException(Words why) : IOException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>Aspire's CLI could not be reached, or gave no connection to the resource service Passenger can use.</summary>
+public sealed class AspireConnectionException(Words why) : IOException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>A command of Aspire's CLI failed, or a resource's command was refused as the resource stands.</summary>
+public sealed class AspireCommandException(Words why) : InvalidOperationException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>A command of Aspire's CLI ran past its time.</summary>
+public sealed class AspireTimeoutException(Words why) : TimeoutException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>A resource's command Passenger does not run: one that asks for input in a form.</summary>
+public sealed class AspireUnsupportedException(Words why) : NotSupportedException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
 }
