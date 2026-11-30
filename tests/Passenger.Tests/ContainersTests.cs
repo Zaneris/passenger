@@ -1274,7 +1274,8 @@ public sealed class ContainersTests
     /// <summary>WSL Containers chosen as the engine (Settings' choice, the PATH's wslc) serves with no Compose, said in
     /// Problems in Refusals' words; its containers are listed through wslc, a container's Details read with the ports wslc
     /// gives beside its network settings, its Stats read again as wslc answers once, and Pause and Testcontainers greyed
-    /// saying why. A stand-in wslc written from WSL's own source answers; only a real one says how WSL's session takes it.</summary>
+    /// saying why; every call one wslc's parser takes, and wslc with no WSL service said as its message and code. A
+    /// stand-in wslc written from WSL's own source answers; only a real one says how WSL's session takes it.</summary>
     private void WSL_Containers_chosen_lists_and_reads_its_containers_through_wslc_and_greys_what_it_has_no_command_for()
     {
         string folder = TestFolders.Create("ctr-wslc-");
@@ -1294,7 +1295,7 @@ public sealed class ContainersTests
             ContainersView view = Shown(window);
             Ui.WaitFor(() => view.HasRead && view.Rows.Any(row => row.Container is { } container && ContainerRow.SameId(wslc.Id, container.Id)),
                 $"the container listed through wslc, not [{string.Join(", ", view.Rows.Select(row => row.Label))}] ({view.State?.Problem}; wslc was asked: {string.Join("; ", wslc.Calls)})");
-            Assert.True(view.State is { Status: EngineStatus.NoCompose, IsWslc: true, EngineName: ContainerEngine.WslContainers, ServerVersion: "2.7.3.0" },
+            Assert.True(view.State is { Status: EngineStatus.NoCompose, IsWslc: true, EngineName: ContainerEngine.WslContainers, ServerVersion: WslcStandIn.Version },
                 $"The engine's state is not WSL Containers' serving with no Compose: {view.State}");
             Assert.Contains(window.BottomPanel.Problems.ContainerProblems, problem => problem.Message == Refusals.WslcNoCompose.Shown);
             object told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Containers(), "an agent's look at the engine");
@@ -1313,6 +1314,14 @@ public sealed class ContainersTests
             Ui.WaitFor(() => view.Stats.Latest.Any(sample => sample.Name == "cache-wslc" && sample.Cpu == 1.5), $"the container's stats through wslc ({view.Stats.Said})");
             Ui.WaitFor(() => wslc.Calls.Count(call => call.StartsWith("stats ", StringComparison.Ordinal)) >= 2 && view.Stats.Said is null,
                 $"wslc's stats, which answers once, asked again while shown ({view.Stats.Said})");
+            Assert.True(wslc.Refused.Count == 0, $"Passenger asked wslc what its parser refuses: {string.Join("; ", wslc.Refused)}");
+
+            // What WSL's own wslc 3.0.5.0 said on a machine with no WSL service under it, said as its message and code.
+            wslc.Unregister();
+            EngineState unserved = Ui.AwaitPumped(engine.StateAsync(again: true), "WSL Containers' state with no WSL service");
+            Assert.True(unserved is { Status: EngineStatus.NotRunning, IsWslc: true }
+                && unserved.Problem?.English == ContainerWords.WslcNotAnswering(ContainerEngine.WslContainers, "Class not registered (REGDB_E_CLASSNOTREG)").English,
+                $"WSL Containers with no WSL service did not say why in its words: {unserved}");
         }
         finally
         {

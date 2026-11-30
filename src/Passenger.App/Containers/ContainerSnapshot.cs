@@ -283,6 +283,11 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
 
         async Task<IReadOnlyList<JsonElement>> ProjectsAsync()
         {
+            // WSL Containers' wslc has no compose command, which it would refuse at each read.
+            if (engine.Known is { IsWslc: true } || ContainerEngine.IsWslc(engine.Cli))
+            {
+                return [];
+            }
             try
             {
                 return await engine.JsonLinesAsync(["compose", "ls", "-a", "--format", "json"], cancel);

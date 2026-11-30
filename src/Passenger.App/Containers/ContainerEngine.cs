@@ -370,7 +370,24 @@ public sealed class ContainerEngine
         Func<string, string> masking = ContainerSecrets.Masking(folder);
         // A secret of several lines is found by its value's own line ends, whatever line ends the CLI wrote.
         return (result with { Output = masking(result.Output.Replace("\r", string.Empty, StringComparison.Ordinal)),
-            Error = masking(result.Error.Replace("\r", string.Empty, StringComparison.Ordinal)) }).Worded;
+            Error = masking(WithoutWslPlea(result.Error.Replace("\r", string.Empty, StringComparison.Ordinal))) }).Worded;
+    }
+
+    /// <summary>The line wslc ends each of its errors with after their code, asking that WSL's issues be searched.</summary>
+    private const string WslPlea = "If this error was unexpected, please consider searching for existing issues";
+
+    /// <summary>An error as wslc writes one (its message, its code on a line of its own, then <see cref="WslPlea"/>) said as
+    /// its message with its code after it, as a person reads it beside the engine's name; any other as written.</summary>
+    internal static string WithoutWslPlea(string error)
+    {
+        string[] lines = error.Split('\n');
+        int code = Array.FindIndex(lines, line => line.StartsWith("Error code: ", StringComparison.Ordinal));
+        if (code < 0 || !lines.Skip(code + 1).Any(line => line.StartsWith(WslPlea, StringComparison.Ordinal)))
+        {
+            return error;
+        }
+        string said = string.Join('\n', lines.Take(code).Where(line => line.Trim().Length > 0));
+        return $"{said} ({lines[code]["Error code: ".Length..].Trim()})";
     }
 
     /// <summary>The engine's state, asked again once the last answer is <see cref="Fresh"/> no more (or at once when

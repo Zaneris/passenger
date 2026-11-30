@@ -31,8 +31,9 @@ internal sealed class AspireContainerOwnership
     /// its containers' labels say which it chose.</summary>
     public static readonly IReadOnlyList<string> Runtimes = ["docker", "podman", Wslc];
 
-    /// <summary>WSL Containers' runtime, which DCP runs on only when told it (ASPIRE_CONTAINER_RUNTIME), never found on its
-    /// own: asked only of an AppHost told it, as asking starts its session.</summary>
+    /// <summary>WSL Containers' runtime, which an AppHost's orchestrator runs on when told it (ASPIRE_CONTAINER_RUNTIME) or,
+    /// told none, on Windows where it finds no Docker or Podman to run on: asked of such an AppHost alone, and only of the
+    /// containers no other runtime holds, as asking starts its session.</summary>
     public const string Wslc = ContainerEngine.Wslc;
 
     private const int MaximumRecords = 1024;
@@ -278,13 +279,14 @@ internal sealed class AspireContainerOwnership
     }
 
     /// <summary>The engines of the runtimes an orchestrator may have chosen besides Passenger's engine, each with its name:
-    /// the one the AppHost was told first, then the others it would find, each through its CLI on the PATH as the login
-    /// shell has it, none whose CLI is Passenger's engine's. Off the UI thread: finding a CLI may wait for the login shell.</summary>
+    /// the one the AppHost was told first, then the others it would find in Aspire's order (WSL Containers' on Windows
+    /// alone, <see cref="Wslc"/>), each through its CLI on the PATH as the login shell has it, none whose CLI is
+    /// Passenger's engine's. Off the UI thread: finding a CLI may wait for the login shell.</summary>
     internal static IReadOnlyList<(string Runtime, ContainerEngine Engine)> RuntimesBesides(ContainerEngine engine, string? toldRuntime)
     {
         string? own = engine.Cli is { } cli ? Canonical(cli) : null;
         List<(string, ContainerEngine)> found = [];
-        foreach (string runtime in Runtimes.Where(runtime => runtime != Wslc || Told(runtime))
+        foreach (string runtime in Runtimes.Where(runtime => runtime != Wslc || Told(runtime) || (toldRuntime is null && OperatingSystem.IsWindows()))
             .OrderBy(runtime => Told(runtime) ? 0 : 1))
         {
             if (RuntimeEngine(runtime) is { Cli: { } other } runs && !PathNames.Same(Canonical(other), own ?? string.Empty))

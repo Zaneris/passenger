@@ -3388,11 +3388,11 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
     }
 
-    /// <summary>An AppHost told WSL Containers (ASPIRE_CONTAINER_RUNTIME=wslc) on a machine whose docker finds no engine
-    /// has its orchestrator's session container found through wslc, recorded as that runtime's, listed under its AppHost in
-    /// the Containers window with its Details read there and its events followed, and Stop takes it and its session network
-    /// down through wslc. A stand-in wslc, written from WSL's own source, answers as its CLI does; only a real one says how
-    /// Aspire's orchestrator and WSL's session take it.</summary>
+    /// <summary>An AppHost told WSL Containers (ASPIRE_CONTAINER_RUNTIME=wslc), or on Windows told no runtime, on a machine
+    /// whose docker finds no engine has its orchestrator's session container found through wslc, recorded as that
+    /// runtime's, listed under its AppHost in the Containers window with its Details read there and its events followed, and
+    /// Stop takes it and its session network down through wslc, every call one wslc's parser takes. A stand-in wslc, written
+    /// from WSL's own source, answers as its CLI does; only a real one says how Aspire's orchestrator and WSL's session take it.</summary>
     private void An_AppHost_told_WSL_Containers_has_its_session_container_found_listed_followed_and_taken_down_through_wslc()
     {
         project.Reset();
@@ -3411,7 +3411,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 new ResourceProperty { Name = "container.lifetime", Value = Google.Protobuf.WellKnownTypes.Value.ForString("Session") },
             },
         });
-        project.Serve(backend, runtime: Passenger.App.Containers.ContainerEngine.Wslc);
+        // Told nothing, an AppHost's orchestrator runs on WSL Containers on Windows where it finds no Docker or Podman.
+        project.Serve(backend, runtime: OperatingSystem.IsWindows() ? null : Passenger.App.Containers.ContainerEngine.Wslc);
         MainWindow window = new()
         {
             Width = 1200, Height = 800, Autosaves = false, WarmServer = project.Server, StartsLanguageServer = false,
@@ -3455,6 +3456,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => !wslc.Holds && !wslc.HoldsNetwork, $"Stop to take the session container and its network down through wslc (it was asked: {string.Join("; ", wslc.Calls)})");
             Assert.Contains($"rm -f {wslc.Id}", wslc.Calls);
             Assert.Contains($"network rm {Network}", wslc.Calls);
+            Assert.True(wslc.Refused.Count == 0, $"Passenger asked wslc what its parser refuses: {string.Join("; ", wslc.Refused)}");
             Ui.WaitFor(() => !Ui.Shared(record).Contains(wslc.Id, StringComparison.Ordinal), "the taken-down container let go of in the record");
             Assert.Empty(backend.Errors);
         }
