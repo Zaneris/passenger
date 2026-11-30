@@ -36,26 +36,28 @@ public sealed class StateStore
     /// <summary>The documents of each folder a window has open or is opening, with how many windows hold them. UI thread only.</summary>
     private readonly Dictionary<string, (ProjectState Documents, int Holds)> projects = new(StringComparer.Ordinal);
     private readonly string key;
+    private readonly KeptDocuments documents;
     private int users;
 
     private StateStore(string root, string key)
     {
         Root = root;
         this.key = key;
+        documents = new(root);
         Settings = SettingsStore.Kept(new StateDocument<AppSettings>(Path.Combine(root, SettingsFile)));
-        Layout = new(Path.Combine(root, "layout.json"));
-        Placement = new(Path.Combine(root, "windowPlacement.json"));
-        Recent = new(Path.Combine(root, "recentSolutions.json"));
-        Updates = new(Path.Combine(root, "updates.json"));
-        Find = new(Path.Combine(root, "find.json"));
-        Refactorings = new(Path.Combine(root, "refactorings.json"));
-        Previews = new(Path.Combine(root, "previews.json"));
-        LiveTree = new(Path.Combine(root, "liveTree.json"));
-        Dotnet = new(Path.Combine(root, "dotnet.json"));
-        Trust = new(Path.Combine(root, "trust.json"));
-        Templates = new(Path.Combine(root, TemplatesFile));
-        NewSolution = new(Path.Combine(root, NewSolutionFile));
-        FirstTimeAnswers = new(Path.Combine(root, "firstTimeAnswers.json"));
+        Layout = documents.Of<DockLayout>("layout.json");
+        Placement = documents.Of<WindowPlacementState>("windowPlacement.json");
+        Recent = documents.Of<RecentSolutionsState>("recentSolutions.json");
+        Updates = documents.Of<UpdatesState>("updates.json");
+        Find = documents.Of<FindSettingsState>("find.json");
+        Refactorings = documents.Of<RenameSettings>("refactorings.json");
+        Previews = documents.Of<PreviewsState>("previews.json");
+        LiveTree = documents.Of<Passenger.App.LiveTree.LiveTreeState>("liveTree.json");
+        Dotnet = documents.Of<DotnetState>("dotnet.json");
+        Trust = documents.Of<TrustState>("trust.json");
+        Templates = documents.Of<Passenger.App.Templates.RecentTemplatesState>(TemplatesFile);
+        NewSolution = documents.Of<Passenger.App.Templates.RepositoryChoices>(NewSolutionFile);
+        FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
         // Before this process writes any: a change is written a moment after it is made, and only through this store.
         UsedBefore = new[] { Path.Combine(root, SettingsFile), Layout.Path, Recent.Path, Updates.Path }.Any(File.Exists)
             || Directory.Exists(Path.Combine(root, "workspaces"));
@@ -224,19 +226,7 @@ public sealed class StateStore
     public void Flush()
     {
         Settings.Flush();
-        Layout.Flush();
-        Placement.Flush();
-        Recent.Flush();
-        Updates.Flush();
-        Find.Flush();
-        Refactorings.Flush();
-        Previews.Flush();
-        LiveTree.Flush();
-        Dotnet.Flush();
-        Trust.Flush();
-        Templates.Flush();
-        NewSolution.Flush();
-        FirstTimeAnswers.Flush();
+        documents.Flush();
         foreach ((ProjectState documents, _) in projects.Values)
         {
             documents.Flush();
@@ -261,27 +251,30 @@ public sealed class StateStore
 /// built them at design time.</summary>
 public sealed class ProjectState
 {
+    private readonly KeptDocuments documents;
+
     internal ProjectState(string root, string folder)
     {
         Folder = FolderOf(root, folder);
-        Workspace = new(Path.Combine(Folder, "workspace.json"), formerly: Folder + ".json");
-        Layout = new(Path.Combine(Folder, "layout.json"));
-        Breakpoints = new(Path.Combine(Folder, "breakpoints.json"));
-        Bookmarks = new(Path.Combine(Folder, "bookmarks.json"));
-        RunConfigurations = new(Path.Combine(Folder, "runConfigurations.json"));
-        Find = new(Path.Combine(Folder, "find.json"));
-        UnitTests = new(Path.Combine(Folder, "unitTests.json"));
-        UnitTestResults = new(Path.Combine(Folder, "unitTestResults.json"));
-        TestReach = new(Path.Combine(Folder, "testReach.json"));
-        FirstTimeAnswers = new(Path.Combine(Folder, "firstTimeAnswers.json"));
-        GitBranches = new(Path.Combine(Folder, "gitBranches.json"));
-        Commit = new(Path.Combine(Folder, "commit.json"));
-        Godot = new(Path.Combine(Folder, "godot.json"));
-        Endpoints = new(Path.Combine(Folder, "endpoints.json"));
-        Database = new(Path.Combine(Folder, "database.json"));
-        Publish = new(Path.Combine(Folder, "publish.json"));
-        ProjectModels = new(Path.Combine(Folder, "projectModels.json"));
-        ProjectBuilds = new(Path.Combine(Folder, "projectBuilds.json"));
+        documents = new(Folder);
+        ProjectModels = documents.Of<ProjectModelCache>("projectModels.json");
+        ProjectBuilds = documents.Of<ProjectBuildCache>("projectBuilds.json");
+        Workspace = documents.Of<WorkspaceState>("workspace.json", formerly: Folder + ".json");
+        Layout = documents.Of<DockLayout>("layout.json");
+        Breakpoints = documents.Of<BreakpointsState>("breakpoints.json");
+        Bookmarks = documents.Of<BookmarksState>("bookmarks.json");
+        RunConfigurations = documents.Of<RunConfigurationsState>("runConfigurations.json");
+        Find = documents.Of<FindScopeState>("find.json");
+        UnitTests = documents.Of<Testing.UnitTestsState>("unitTests.json");
+        UnitTestResults = documents.Of<Testing.TestResultsState>("unitTestResults.json");
+        TestReach = documents.Of<Testing.TestReachState>("testReach.json");
+        FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
+        GitBranches = documents.Of<ToolWindows.GitBranchesState>("gitBranches.json");
+        Commit = documents.Of<Vcs.CommitState>("commit.json");
+        Godot = documents.Of<Passenger.App.Godot.GodotState>("godot.json");
+        Endpoints = documents.Of<Passenger.App.Endpoints.EndpointsState>("endpoints.json");
+        Database = documents.Of<Passenger.App.Database.DatabaseState>("database.json");
+        Publish = documents.Of<Run.PublishState>("publish.json");
     }
 
     /// <summary>The folder the documents are in.</summary>
@@ -352,25 +345,30 @@ public sealed class ProjectState
         RunConfigurations.ValueAsync(), Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(),
         Godot.ValueAsync(), Endpoints.ValueAsync(), Database.ValueAsync(), Publish.ValueAsync());
 
+    /// <summary>Writes every change still waiting, now.</summary>
+    public void Flush() => documents.Flush();
+}
+
+/// <summary>The documents a store keeps in one folder, each made at its file there and written with the rest by
+/// <see cref="Flush"/>, in the order made.</summary>
+internal sealed class KeptDocuments(string folder)
+{
+    private readonly List<Action> flushes = [];
+
+    /// <summary>The document kept in the folder's file of that name (once in <paramref name="formerly"/>).</summary>
+    public StateDocument<T> Of<T>(string file, string? formerly = null) where T : class, IStateDocument<T>, new()
+    {
+        StateDocument<T> made = new(Path.Combine(folder, file), formerly);
+        flushes.Add(made.Flush);
+        return made;
+    }
+
+    /// <summary>Writes every change still waiting, now.</summary>
     public void Flush()
     {
-        ProjectModels.Flush();
-        ProjectBuilds.Flush();
-        Workspace.Flush();
-        Layout.Flush();
-        Breakpoints.Flush();
-        Bookmarks.Flush();
-        RunConfigurations.Flush();
-        Find.Flush();
-        UnitTests.Flush();
-        UnitTestResults.Flush();
-        TestReach.Flush();
-        FirstTimeAnswers.Flush();
-        GitBranches.Flush();
-        Commit.Flush();
-        Godot.Flush();
-        Endpoints.Flush();
-        Database.Flush();
-        Publish.Flush();
+        foreach (Action flush in flushes)
+        {
+            flush();
+        }
     }
 }
