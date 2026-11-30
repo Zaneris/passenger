@@ -4,307 +4,307 @@
     <body>
       <trans-unit id="EdgeUses">
         <source>Uses {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
-        <target state="new">Uses {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{other} ਨੂੰ ਵਰਤਦਾ ਹੈ{broken, select, true {, ਲੇਅਰ ਦੇ ਨਿਯਮ ਤੋੜਦਿਆਂ} other {}}: {kinds}</target>
         <note>An edge's row under the chosen node: what it uses; {kinds} counts the uses by kind (calls 3, uses 1).</note>
       </trans-unit>
       <trans-unit id="EdgeUsedBy">
         <source>Used by {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
-        <target state="new">Used by {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{other} ਵੱਲੋਂ ਵਰਤਿਆ{broken, select, true {, ਲੇਅਰ ਦੇ ਨਿਯਮ ਤੋੜਦਿਆਂ} other {}}: {kinds}</target>
         <note>An edge's row under the chosen node: what uses it; {kinds} counts the uses by kind.</note>
       </trans-unit>
       <trans-unit id="EdgeOfUses">
         <source>{own} uses {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
-        <target state="new">{own} uses {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{own} {other} ਨੂੰ ਵਰਤਦਾ ਹੈ{broken, select, true {, ਲੇਅਰ ਦੇ ਨਿਯਮ ਤੋੜਦਿਆਂ} other {}}: {kinds}</target>
         <note>An edge's row: what a node inside the chosen one uses; {own} is that node.</note>
       </trans-unit>
       <trans-unit id="EdgeOfUsedBy">
         <source>{own} used by {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
-        <target state="new">{own} used by {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{own}, {other} ਵੱਲੋਂ ਵਰਤਿਆ{broken, select, true {, ਲੇਅਰ ਦੇ ਨਿਯਮ ਤੋੜਦਿਆਂ} other {}}: {kinds}</target>
         <note>An edge's row: what uses a node inside the chosen one; {own} is that node.</note>
       </trans-unit>
       <trans-unit id="KindCounted">
         <source>{kind} {count, number}</source>
-        <target state="new">{kind} {count, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} {count, number}</target>
         <note>One kind of use and how many there are (calls 3).</note>
       </trans-unit>
       <trans-unit id="KindsListed">
         <source>{first}, {then}</source>
-        <target state="new">{first}, {then}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}, {then}</target>
         <note>Kinds of use counted, one after another (calls 3, uses 1).</note>
       </trans-unit>
       <trans-unit id="References">
         <source>references</source>
-        <target state="new">references</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੈਫਰੈਂਸ</target>
         <note>A kind of use: a project's reference to another.</note>
       </trans-unit>
       <trans-unit id="Inherits">
         <source>inherits</source>
-        <target state="new">inherits</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨਹੈਰਿਟ</target>
         <note>A kind of use: a type's base.</note>
       </trans-unit>
       <trans-unit id="Implements">
         <source>implements</source>
-        <target state="new">implements</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਪਲੀਮੈਂਟ</target>
         <note>A kind of use: an interface a type implements.</note>
       </trans-unit>
       <trans-unit id="Calls">
         <source>calls</source>
-        <target state="new">calls</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ</target>
         <note>A kind of use: a method or constructor called.</note>
       </trans-unit>
       <trans-unit id="FieldTypes">
         <source>field types</source>
-        <target state="new">field types</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੀਲਡ ਟਾਈਪ</target>
         <note>A kind of use: a type a field, property or event is of.</note>
       </trans-unit>
       <trans-unit id="ParameterTypes">
         <source>parameter types</source>
-        <target state="new">parameter types</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੈਰਾਮੀਟਰ ਟਾਈਪ</target>
         <note>A kind of use: a type a method takes or returns.</note>
       </trans-unit>
       <trans-unit id="Attributes">
         <source>attributes</source>
-        <target state="new">attributes</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਟ੍ਰੀਬਿਊਟ</target>
         <note>A kind of use: an attribute a declaration carries.</note>
       </trans-unit>
       <trans-unit id="Uses">
         <source>uses</source>
-        <target state="new">uses</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਰਤੋਂ</target>
         <note>A kind of use: any other.</note>
       </trans-unit>
       <trans-unit id="ReferencesShown">
         <source>References</source>
-        <target state="new">References</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੈਫਰੈਂਸ</target>
         <note>The edge filter's item for a project's references.</note>
       </trans-unit>
       <trans-unit id="InheritsShown">
         <source>Inherits</source>
-        <target state="new">Inherits</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨਹੈਰਿਟ</target>
         <note>The edge filter's item for a type's base.</note>
       </trans-unit>
       <trans-unit id="ImplementsShown">
         <source>Implements</source>
-        <target state="new">Implements</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਪਲੀਮੈਂਟ</target>
         <note>The edge filter's item for implemented interfaces.</note>
       </trans-unit>
       <trans-unit id="CallsShown">
         <source>Calls</source>
-        <target state="new">Calls</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾਂ</target>
         <note>The edge filter's item for calls.</note>
       </trans-unit>
       <trans-unit id="FieldTypesShown">
         <source>Field types</source>
-        <target state="new">Field types</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੀਲਡ ਟਾਈਪ</target>
         <note>The edge filter's item for field types.</note>
       </trans-unit>
       <trans-unit id="ParameterTypesShown">
         <source>Parameter types</source>
-        <target state="new">Parameter types</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੈਰਾਮੀਟਰ ਟਾਈਪ</target>
         <note>The edge filter's item for parameter types.</note>
       </trans-unit>
       <trans-unit id="AttributesShown">
         <source>Attributes</source>
-        <target state="new">Attributes</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਟ੍ਰੀਬਿਊਟ</target>
         <note>The edge filter's item for attributes.</note>
       </trans-unit>
       <trans-unit id="UsesShown">
         <source>Uses</source>
-        <target state="new">Uses</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਰਤੋਂ</target>
         <note>The edge filter's item for any other use.</note>
       </trans-unit>
       <trans-unit id="KindProject">
         <source>project</source>
-        <target state="new">project</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindNamespace">
         <source>namespace</source>
-        <target state="new">namespace</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨੇਮਸਪੇਸ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindInterface">
         <source>interface</source>
-        <target state="new">interface</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਟਰਫੇਸ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindStruct">
         <source>struct</source>
-        <target state="new">struct</target>
+        <target state="translated" state-qualifier="leveraged-mt">struct</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindEnum">
         <source>enum</source>
-        <target state="new">enum</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨਮ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindDelegate">
         <source>delegate</source>
-        <target state="new">delegate</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੈਲੀਗੇਟ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindClass">
         <source>class</source>
-        <target state="new">class</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindRecord">
         <source>record</source>
-        <target state="new">record</target>
+        <target state="translated" state-qualifier="leveraged-mt">record</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindRecordStruct">
         <source>record struct</source>
-        <target state="new">record struct</target>
+        <target state="translated" state-qualifier="leveraged-mt">record struct</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindConstructor">
         <source>constructor</source>
-        <target state="new">constructor</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਸਟ੍ਰਕਟਰ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindOperator">
         <source>operator</source>
-        <target state="new">operator</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਪਰੇਟਰ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindMethod">
         <source>method</source>
-        <target state="new">method</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਥਡ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindProperty">
         <source>property</source>
-        <target state="new">property</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰਾਪਰਟੀ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindEnumMember">
         <source>enum member</source>
-        <target state="new">enum member</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨਮ ਮੈਂਬਰ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindConstant">
         <source>constant</source>
-        <target state="new">constant</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੌਂਸਟੈਂਟ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindField">
         <source>field</source>
-        <target state="new">field</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੀਲਡ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindEvent">
         <source>event</source>
-        <target state="new">event</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਵੈਂਟ</target>
         <note>A node's kind.</note>
       </trans-unit>
       <trans-unit id="KindSymbol">
         <source>symbol</source>
-        <target state="new">symbol</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿੰਬਲ</target>
         <note>A node's kind where it is none of the others.</note>
       </trans-unit>
       <trans-unit id="FilterNodes">
         <source>Filter nodes</source>
-        <target state="new">Filter nodes</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨੋਡ ਫਿਲਟਰ ਕਰੋ</target>
         <note>The map's search field.</note>
       </trans-unit>
       <trans-unit id="KindsShown">
         <source>Kinds of Edge Shown</source>
-        <target state="new">Kinds of Edge Shown</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਦਿਖਾਏ ਜਾਣ ਵਾਲੇ ਐਜ ਦੀਆਂ ਕਿਸਮਾਂ</target>
         <note>The filter's menu choosing which kinds of use the map draws.</note>
       </trans-unit>
       <trans-unit id="ReadAgain">
         <source>Read the Map Again</source>
-        <target state="new">Read the Map Again</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਪ ਦੁਬਾਰਾ ਪੜ੍ਹੋ</target>
         <note>The map's button reading every open level again.</note>
       </trans-unit>
       <trans-unit id="ShowsOnceRead">
         <source>The map shows here once the C# language server has read the solution</source>
-        <target state="new">The map shows here once the C# language server has read the solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਵੱਲੋਂ ਸੋਲਿਊਸ਼ਨ ਪੜ੍ਹ ਲੈਣ 'ਤੇ ਮੈਪ ਇੱਥੇ ਦਿਖੇਗਾ</target>
         <note>The map's place while the language server reads the solution.</note>
       </trans-unit>
       <trans-unit id="Reading">
         <source>Reading the dependency map…</source>
-        <target state="new">Reading the dependency map…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਪੜ੍ਹਿਆ ਜਾ ਰਿਹਾ ਹੈ…</target>
         <note>Show Dependency Map's work while the C# language server reads the map's levels.</note>
       </trans-unit>
       <trans-unit id="Shown">
         <source>The dependency map shows the solution as its code stands</source>
-        <target state="new">The dependency map shows the solution as its code stands</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਸੋਲਿਊਸ਼ਨ ਨੂੰ ਉਸ ਦੇ ਕੋਡ ਦੀ ਮੌਜੂਦਾ ਹਾਲਤ ਵਿੱਚ ਦਿਖਾਉਂਦਾ ਹੈ</target>
         <note>What Show Dependency Map came to once the map was read.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>Show Dependency Map stopped</source>
-        <target state="new">Show Dependency Map stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਦਿਖਾਓ ਰੁਕ ਗਿਆ</target>
         <note>The map's place and the status bar as Show Dependency Map is stopped while it waits for the C# language server.</note>
       </trans-unit>
       <trans-unit id="FolderClosed">
         <source>Show Dependency Map ended as the folder it maps was closed</source>
-        <target state="new">Show Dependency Map ended as the folder it maps was closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਦਿਖਾਓ ਖਤਮ ਹੋਇਆ ਕਿਉਂਕਿ ਜਿਸ ਫੋਲਡਰ ਦਾ ਇਹ ਮੈਪ ਬਣਾਉਂਦਾ ਹੈ ਉਹ ਬੰਦ ਹੋ ਗਿਆ</target>
         <note>What Show Dependency Map came to when the window closed its folder or opened another while it waited.</note>
       </trans-unit>
       <trans-unit id="CouldNotRead">
         <source>The dependency map could not read {what}: {why}</source>
-        <target state="new">The dependency map could not read {what}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ {what} ਨਹੀਂ ਪੜ੍ਹ ਸਕਿਆ: {why}</target>
         <note>A failed read; {what} names a node or the solution's projects, {why} the server's words.</note>
       </trans-unit>
       <trans-unit id="TheProjects">
         <source>the solution's projects</source>
-        <target state="new">the solution's projects</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਦੇ ਪ੍ਰੋਜੈਕਟ</target>
         <note>What a failed read could not read where it was no node's.</note>
       </trans-unit>
       <trans-unit id="Heading">
         <source>{name} ({kind})</source>
-        <target state="new">{name} ({kind})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({kind})</target>
         <note>The chosen node over its edges: its name and kind.</note>
       </trans-unit>
       <trans-unit id="RowDetail">
         <source>{kind} · uses {uses, number} · used by {used, number}</source>
-        <target state="new">{kind} · uses {uses, number} · used by {used, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} · {uses, number} ਨੂੰ ਵਰਤਦਾ ਹੈ · {used, number} ਵੱਲੋਂ ਵਰਤਿਆ</target>
         <note>A node's row after its name: its kind and how many nodes it uses and are using it.</note>
       </trans-unit>
       <trans-unit id="RowTip">
         <source>{name}: {detail}</source>
-        <target state="new">{name}: {detail}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {detail}</target>
         <note>A node's row's tip: its name and the row's detail.</note>
       </trans-unit>
       <trans-unit id="NodeTip">
         <source>{name} ({kind}): uses {uses, plural, one {# node} other {# nodes}}, used by {used, plural, one {# node} other {# nodes}}</source>
-        <target state="new">{name} ({kind}): uses {uses, plural, one {# node} other {# nodes}}, used by {used, plural, one {# node} other {# nodes}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({kind}): {uses, plural, one {# ਨੋਡ} other {# ਨੋਡਾਂ}} ਨੂੰ ਵਰਤਦਾ ਹੈ, {used, plural, one {# ਨੋਡ} other {# ਨੋਡਾਂ}} ਵੱਲੋਂ ਵਰਤਿਆ</target>
         <note>A node's tip in the picture.</note>
       </trans-unit>
       <trans-unit id="CaretCodeNotFound">
         <source>The dependency map could not find the code at the caret: {why}</source>
-        <target state="new">The dependency map could not find the code at the caret: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਕਰਸਰ ਵਾਲਾ ਕੋਡ ਨਹੀਂ ਲੱਭ ਸਕਿਆ: {why}</target>
         <note>Why the dependency map shows nothing of the caret's code: the C# language server failed; {why} the failure, as a clause.</note>
       </trans-unit>
       <trans-unit id="TheDependencyMap">
         <source>The dependency map</source>
-        <target state="new">The dependency map</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ</target>
         <note>What waits for the C# language server, as its state names it: The dependency map waits for the C# language server to load.</note>
       </trans-unit>
       <trans-unit id="LayersLaterFormat">
         <source>{file} is of a later format than this Passenger reads</source>
-        <target state="new">{file} is of a later format than this Passenger reads</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਅਜਿਹੇ ਨਵੇਂ ਫਾਰਮੈਟ ਵਿੱਚ ਹੈ ਜਿਸ ਨੂੰ ਇਹ Passenger ਨਹੀਂ ਪੜ੍ਹਦਾ</target>
         <note>Why the folder's layer rules were not read: the file (passenger-layers.json) is of a later format.</note>
       </trans-unit>
       <trans-unit id="LayerUnnamed">
         <source>A layer of {file} has no name</source>
-        <target state="new">A layer of {file} has no name</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦੀ ਇੱਕ ਲੇਅਰ ਦਾ ਕੋਈ ਨਾਂ ਨਹੀਂ ਹੈ</target>
         <note>Why the folder's layer rules were not read: one of the file's layers has no name.</note>
       </trans-unit>
       <trans-unit id="LayersUnread">
         <source>{file} cannot be read: {why}</source>
-        <target state="new">{file} cannot be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕਦੀ: {why}</target>
         <note>Why the folder's layer rules were not read: the JSON reader's own words.</note>
       </trans-unit>
       <trans-unit id="LayerUseBroken">
         <source>The {from} layer may not use the {to} layer, which {used} is in: {file} lets it use {may}</source>
-        <target state="new">The {from} layer may not use the {to} layer, which {used} is in: {file} lets it use {may}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{from} ਲੇਅਰ {to} ਲੇਅਰ ਨੂੰ ਨਹੀਂ ਵਰਤ ਸਕਦੀ, ਜਿਸ ਵਿੱਚ {used} ਹੈ: {file} ਇਸ ਨੂੰ ਇਹ ਵਰਤਣ ਦਿੰਦੀ ਹੈ: {may}</target>
         <note>A use breaking the folder's layer rules, marked where it is written: the layers, what is used, the rules' file and the layers the using one may use.</note>
       </trans-unit>
       <trans-unit id="NoOtherLayer">
         <source>no other layer</source>
-        <target state="new">no other layer</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਹੋਰ ਲੇਅਰ ਨਹੀਂ</target>
         <note>What a layer may use where its rules let it use none, at the end of a broken use's words.</note>
       </trans-unit>
     </body>
