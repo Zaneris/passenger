@@ -59,6 +59,16 @@ public sealed class XamlCodeSymbol : IExtensionWorkspaceMessageHandler<XamlCodeA
     }
 }
 
+/// <summary>The hover card of a place in a XAML page's x:Code, as the server's own hover answers in C#, in Markdown.</summary>
+public sealed class XamlCodeHover : IExtensionWorkspaceMessageHandler<XamlCodeAsked, MauiHover>
+{
+    public async Task<MauiHover> ExecuteAsync(XamlCodeAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
+        await XamlCodeDocument.MakeAsync(context.Solution, message.Path, message.Code, cancellationToken).ConfigureAwait(false) is { } made
+            && made.DocumentAt(message.At) is int position
+            ? new MauiHover(await MauiExpressionHover.CardAsync(made.Document, position, cancellationToken).ConfigureAwait(false))
+            : new MauiHover(null);
+}
+
 /// <summary>The problems C# finds in a XAML page's x:Code, at their places in the XAML.</summary>
 public sealed class XamlCodeChecks : IExtensionWorkspaceMessageHandler<XamlCodeChecked, XamlCodeChecksFound>
 {

@@ -114,14 +114,14 @@ internal sealed partial class XamlAssist : LanguageAssist
         xamlOffered.TryGetValue(item, out XamlItem? offered) ? CodeAssist.Swatch(offered.Colour) : null;
 
     /// <summary>The hover card's words for a XAML name, then each language's value of a localized string; in a C#
-    /// expression, C#'s card of what its name reads.</summary>
+    /// expression or x:Code, C#'s card of what its name reads.</summary>
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {
         if (context.XamlOf(document) is not { } xaml)
         {
             return false;
         }
-        if (await ExpressionCardAsync(xaml, offset) is { } read)
+        if ((await ExpressionCardAsync(xaml, offset) ?? await CodeCardAsync(xaml, offset)) is { } read)
         {
             if (!cancel.IsCancellationRequested)
             {

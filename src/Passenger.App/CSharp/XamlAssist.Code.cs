@@ -7,8 +7,9 @@ using Passenger.Xaml.Features;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>A XAML page's x:Code, answered by the language server as it answers C#: completion and Go to Declaration at a
-/// place in a block, asked of Passenger's extension, which writes the blocks into the page's class as its compiler does.</summary>
+/// <summary>A XAML page's x:Code, answered by the language server as it answers C#: completion, Go to Declaration and the
+/// hover card at a place in a block, asked of Passenger's extension, which writes the blocks into the page's class as its
+/// compiler does.</summary>
 internal sealed partial class XamlAssist
 {
     /// <summary>What completion offers in the x:Code a caret is in, and where its text starts; null outside one, in a file
@@ -69,6 +70,25 @@ internal sealed partial class XamlAssist
             return await XamlPlaceAsync(target, file);
         }
         return (null, AssistWords.DeclaredOutsideCode(Words.Verbatim(symbol.Shown)));
+    }
+
+    /// <summary>The hover card of a place in x:Code in Markdown, as C#'s hover gives it of the page's class there; null outside
+    /// x:Code, or where the server gives none.</summary>
+    private async Task<string?> CodeCardAsync(XamlDocument xaml, int offset)
+    {
+        if (context.CSharp?.Session is not { IsLoaded: true } session || await xaml.FileAsync() is not { } file || XamlCodeBlocks.At(file, offset) is null
+            || Asked(file) is not { } code)
+        {
+            return null;
+        }
+        try
+        {
+            return await session.XamlCodeHoverAsync(file.Path, file.Text, code, offset);
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
     }
 
     /// <summary>A file's x:Code as the extension is asked of it; null for none, or a file with no x:Class to put it in.</summary>

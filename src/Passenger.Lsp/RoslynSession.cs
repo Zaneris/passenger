@@ -569,6 +569,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? (await ExtensionAsync<Roslyn.Extension.SymbolsFound>(Roslyn.Extension.Handlers.XamlCodeSymbol, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false)).Symbols.FirstOrDefault()
             : null;
 
+    /// <summary>The hover card of a place in a XAML page's x:Code, in Markdown (Passenger's extension's
+    /// <see cref="Roslyn.Extension.XamlCodeHover"/>); null for none, or when the server has no extension to ask.</summary>
+    public async Task<string?> XamlCodeHoverAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? (await ExtensionAsync<Roslyn.Extension.MauiHover>(Roslyn.Extension.Handlers.XamlCodeHover, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false)).Markdown
+            : null;
+
     /// <summary>The problems C# finds in a XAML page's x:Code (Passenger's extension's <see cref="Roslyn.Extension.XamlCodeChecks"/>);
     /// null when the server has no extension to ask.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.XamlCodeCheck>?> XamlCodeChecksAsync(string path, Roslyn.Extension.XamlCode code, CancellationToken cancel = default) =>

@@ -60,7 +60,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.Prefixed_types_attached_properties_and_char_arguments_read_as_mauis_generator_writes_them_and_find_usages_from_csharp_lists_expressions());
         Flow.StepApart("hover in a C# expression shows the card of the element or member a name reads", () => new MauiXamlTests(app),
             t => t.Hover_in_a_csharp_expression_shows_the_card_of_the_element_or_member_a_name_reads());
-        Flow.StepApart("an x:Code block's C# completes the page's members, is checked where it is written and leads to its declarations", () => new MauiXamlTests(app),
+        Flow.StepApart("an x:Code block's C# completes the page's members, is checked where it is written, shows C#'s card and leads to its declarations", () => new MauiXamlTests(app),
             t => t.An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations());
         Flow.StepApart("from the code-behind an element's field goes to the element, and its usages list the element and the expressions reading it", () => new MauiXamlTests(app),
             t => t.From_the_code_behind_an_elements_field_goes_to_the_element_and_its_usages_list_the_element_and_the_expressions_reading_it());
@@ -366,8 +366,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
 
     /// <summary>An x:Code block's C#, which the page's compiler puts in its class, served as C# at its places in the XAML:
     /// completion offers the page's members, a member it names that is not there, a using of no namespace and a method it
-    /// declares twice are marked where they are written, and Go to Declaration leads to a method the block declares, in the
-    /// block, and to a field of the code-behind's.</summary>
+    /// declares twice are marked where they are written, the hover card of a method it calls is C#'s, and Go to Declaration
+    /// leads to a method the block declares, in the block, and to a field of the code-behind's.</summary>
     private void An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations()
     {
         MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
@@ -404,6 +404,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         int blockEnd = text.IndexOf("]]>", StringComparison.Ordinal);
         Assert.True(document.Markers.Count(m => m.Range.Start > block && m.Range.End < blockEnd) == 3,
             $"The x:Code's other code, which compiles, is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        string card = Hover(window, editor, "+ Shout()", "Shout");
+        Assert.True(card.Contains("MainPage.Shout()", StringComparison.Ordinal), $"The card on the x:Code's own method is not C#'s of it: {card}");
 
         Ui.PlaceAfter(editor, "=> cou");
         Ui.Run(window, AppActions.Complete);

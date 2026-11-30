@@ -118,8 +118,14 @@ public sealed class MauiExpressionHover : IExtensionWorkspaceMessageHandler<Maui
         {
             return new MauiHover(null);
         }
-        LspHover? hover = await HoverHandler.GetHoverAsync(made.Document, position, SymbolDescriptionOptions.Default, Markdown, cancellationToken).ConfigureAwait(false);
-        return new MauiHover(hover?.Contents is { Value: LspMarkup { Value: { Length: > 0 } markdown } } ? markdown : null);
+        return new MauiHover(await CardAsync(made.Document, position, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>C#'s hover card of a place in a document of Passenger's own making, in Markdown; null where it gives none.</summary>
+    internal static async Task<string?> CardAsync(Document document, int position, CancellationToken cancel)
+    {
+        LspHover? hover = await HoverHandler.GetHoverAsync(document, position, SymbolDescriptionOptions.Default, Markdown, cancel).ConfigureAwait(false);
+        return hover?.Contents is { Value: LspMarkup { Value: { Length: > 0 } markdown } } ? markdown : null;
     }
 }
 
