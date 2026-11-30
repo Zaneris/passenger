@@ -614,7 +614,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
   </data>
   <data name="WaitingToLoadSolution" xml:space="preserve">
     <value>Waiting for the C# language server to load the solution…</value>
-    <comment>Find Code Clones' work while the C# language server loads the solution.</comment>
+    <comment>Find Code Clones' and Calculate Code Metrics' work, and the Code Metrics window meanwhile, while the C# language server loads the solution.</comment>
   </data>
   <data name="FindingClones" xml:space="preserve">
     <value>Finding code clones in {searched}…</value>

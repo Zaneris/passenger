@@ -40,7 +40,7 @@ public partial class MainWindow
 
     private async Task CalculateCodeMetricsAsync(ExplorerNode? row)
     {
-        using Working? working = work.Begin(AppActions.CalculateCodeMetrics, CodeMetricsWords.Waiting);
+        using Working? working = work.Begin(AppActions.CalculateCodeMetrics, WindowWords.WaitingToLoadSolution);
         if (working is null)
         {
             return;
@@ -59,7 +59,7 @@ public partial class MainWindow
         codeMetricsRequest = request;
         ShowToolWindow(ToolWindowIds.CodeMetrics);
         CodeMetricsView view = (CodeMetricsView)Dock[ToolWindowIds.CodeMetrics].Content;
-        view.Say(CodeMetricsWords.Waiting);
+        view.Say(WindowWords.WaitingToLoadSolution);
         try
         {
             if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, request.Token))
