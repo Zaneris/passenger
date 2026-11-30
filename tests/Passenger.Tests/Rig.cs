@@ -2697,7 +2697,7 @@ public static class TestPackages
     /// <summary>xunit v2.</summary>
     public static string XunitTwo { get; } = AvaloniaApp.Metadata("XunitTwoVersion");
 
-    /// <summary>xunit.runner.visualstudio at the release that runs xunit v2 on VSTest.</summary>
+    /// <summary>xunit.runner.visualstudio, which runs xunit v2 on VSTest.</summary>
     public static string XunitTwoRunner { get; } = AvaloniaApp.Metadata("XunitTwoRunnerVersion");
 
     /// <summary>MSTest's framework and adapter on VSTest.</summary>
