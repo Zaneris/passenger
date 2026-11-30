@@ -133,13 +133,13 @@
         <note>Settings row note: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
-        <source>Colours of states</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਥਿਤੀਆਂ ਦੇ ਰੰਗ</target>
+        <source>Colors of states</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਸਥਿਤੀਆਂ ਦੇ ਰੰਗ</target>
         <note>Settings row label: StatePalette.</note>
       </trans-unit>
       <trans-unit id="StatePaletteNote">
-        <source>The colours tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Colour-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟਾਂ ਦੇ ਨਤੀਜੇ, ਤਬਦੀਲੀਆਂ (ਡਿਫ, ਗਟਰ ਅਤੇ ਬਦਲੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀਆਂ ਸੂਚੀਆਂ ਵਿੱਚ) ਅਤੇ ਸਿਗਨੇਚਰ ਜੋ ਰੰਗ ਲੈਂਦੇ ਹਨ। ਕਲਰ-ਬਲਾਈਂਡ ਲਈ ਸੁਰੱਖਿਅਤ: ਪਾਸ ਅਤੇ ਜੋੜਿਆ ਨੀਲੇ ਵਿੱਚ, ਬਦਲਿਆ ਅਤੇ ਚੱਲ ਰਿਹਾ ਸੰਤਰੀ ਵਿੱਚ, ਫੇਲ੍ਹ ਅਤੇ ਕੌਨਫ਼ਲਿਕਟ ਸੰਧੂਰੀ ਵਿੱਚ, ਨਵੀਆਂ ਫ਼ਾਈਲਾਂ ਜਾਮਨੀ ਵਿੱਚ, ਲਾਲ ਅਤੇ ਹਰੇ ਤੋਂ ਬਿਨਾਂ ਵੱਖ ਪਛਾਣੇ ਜਾਂਦੇ ਹਨ, ਹਰ ਇੱਕ ਆਪਣੇ ਪਿਛੋਕੜ 'ਤੇ ਥੀਮ ਦੇ ਆਪਣੇ ਰੰਗਾਂ ਜਿੰਨਾ ਸਾਫ਼। ਹਰ ਸਥਿਤੀ ਦਾ ਆਪਣਾ ਆਕਾਰ, ਚਿੰਨ੍ਹ ਜਾਂ ਅੱਖਰ ਵੀ ਹੈ।</target>
+        <source>The colors tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Color-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਟੈਸਟਾਂ ਦੇ ਨਤੀਜੇ, ਤਬਦੀਲੀਆਂ (ਡਿਫ, ਗਟਰ ਅਤੇ ਬਦਲੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀਆਂ ਸੂਚੀਆਂ ਵਿੱਚ) ਅਤੇ ਸਿਗਨੇਚਰ ਜੋ ਰੰਗ ਲੈਂਦੇ ਹਨ। ਕਲਰ-ਬਲਾਈਂਡ ਲਈ ਸੁਰੱਖਿਅਤ: ਪਾਸ ਅਤੇ ਜੋੜਿਆ ਨੀਲੇ ਵਿੱਚ, ਬਦਲਿਆ ਅਤੇ ਚੱਲ ਰਿਹਾ ਸੰਤਰੀ ਵਿੱਚ, ਫੇਲ੍ਹ ਅਤੇ ਕੌਨਫ਼ਲਿਕਟ ਸੰਧੂਰੀ ਵਿੱਚ, ਨਵੀਆਂ ਫ਼ਾਈਲਾਂ ਜਾਮਨੀ ਵਿੱਚ, ਲਾਲ ਅਤੇ ਹਰੇ ਤੋਂ ਬਿਨਾਂ ਵੱਖ ਪਛਾਣੇ ਜਾਂਦੇ ਹਨ, ਹਰ ਇੱਕ ਆਪਣੇ ਪਿਛੋਕੜ 'ਤੇ ਥੀਮ ਦੇ ਆਪਣੇ ਰੰਗਾਂ ਜਿੰਨਾ ਸਾਫ਼। ਹਰ ਸਥਿਤੀ ਦਾ ਆਪਣਾ ਆਕਾਰ, ਚਿੰਨ੍ਹ ਜਾਂ ਅੱਖਰ ਵੀ ਹੈ।</target>
         <note>Settings row note: StatePalette.</note>
       </trans-unit>
       <trans-unit id="SoundCuesLabel">
@@ -218,13 +218,13 @@
         <note>Settings row note: NestFiles.</note>
       </trans-unit>
       <trans-unit id="ColourSchemeLabel">
-        <source>Colour scheme</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਲਰ ਸਕੀਮ</target>
+        <source>Color scheme</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਕਲਰ ਸਕੀਮ</target>
         <note>Settings row label: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="ColourSchemeNote">
-        <source>The colours the code is drawn in: the theme's own, or a code colour scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਜਿਨ੍ਹਾਂ ਰੰਗਾਂ ਵਿੱਚ ਬਣਦਾ ਹੈ: ਥੀਮ ਦੇ ਆਪਣੇ, ਜਾਂ ਕਿਸੇ ਕੋਡ ਕਲਰ ਸਕੀਮ ਦੇ, ਥੀਮ ਮੁਤਾਬਕ ਡਾਰਕ ਜਾਂ ਲਾਈਟ। ਐਡੀਟਰ ਥੀਮ ਦਾ ਪਿਛੋਕੜ ਰੱਖਦਾ ਹੈ।</target>
+        <source>The colors the code is drawn in: the theme's own, or a code color scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਕੋਡ ਜਿਨ੍ਹਾਂ ਰੰਗਾਂ ਵਿੱਚ ਬਣਦਾ ਹੈ: ਥੀਮ ਦੇ ਆਪਣੇ, ਜਾਂ ਕਿਸੇ ਕੋਡ ਕਲਰ ਸਕੀਮ ਦੇ, ਥੀਮ ਮੁਤਾਬਕ ਡਾਰਕ ਜਾਂ ਲਾਈਟ। ਐਡੀਟਰ ਥੀਮ ਦਾ ਪਿਛੋਕੜ ਰੱਖਦਾ ਹੈ।</target>
         <note>Settings row note: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="EditorFontFamilyLabel">
@@ -343,8 +343,8 @@
         <note>Settings row label: SolutionWideAnalysis.</note>
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisNote">
-        <source>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyses the whole solution for it, which in a large solution takes more processor time and memory; off, it analyses the open files alone. The status bar's analysis icon turns it on and off too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹਰ C# ਫ਼ਾਈਲ ਦੀਆਂ ਗਲਤੀਆਂ ਅਤੇ ਚਿਤਾਵਨੀਆਂ, ਖੁੱਲ੍ਹੀ ਹੋਵੇ ਜਾਂ ਨਹੀਂ, ਕੋਡ ਬਦਲਣ ਦੇ ਨਾਲ ਸਮੱਸਿਆਵਾਂ ਦੀ ਸੋਲਿਊਸ਼ਨ ਟੈਬ ਵਿੱਚ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਸੂਚੀਬੱਧ ਹੁੰਦੀਆਂ ਹਨ। ਇਸ ਲਈ ਲੈਂਗੂਏਜ ਸਰਵਰ ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ, ਜੋ ਵੱਡੇ ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਵੱਧ ਪ੍ਰੋਸੈਸਰ ਸਮਾਂ ਅਤੇ ਮੈਮਰੀ ਲੈਂਦਾ ਹੈ; ਬੰਦ ਹੋਣ 'ਤੇ, ਇਹ ਸਿਰਫ਼ ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ। ਸਥਿਤੀ ਪੱਟੀ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਆਈਕਨ ਵੀ ਇਸ ਨੂੰ ਚਾਲੂ ਅਤੇ ਬੰਦ ਕਰਦਾ ਹੈ।</target>
+        <source>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyzes the whole solution for it, which in a large solution takes more processor time and memory; off, it analyzes the open files alone. The status bar's analysis icon turns it on and off too.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਹਰ C# ਫ਼ਾਈਲ ਦੀਆਂ ਗਲਤੀਆਂ ਅਤੇ ਚਿਤਾਵਨੀਆਂ, ਖੁੱਲ੍ਹੀ ਹੋਵੇ ਜਾਂ ਨਹੀਂ, ਕੋਡ ਬਦਲਣ ਦੇ ਨਾਲ ਸਮੱਸਿਆਵਾਂ ਦੀ ਸੋਲਿਊਸ਼ਨ ਟੈਬ ਵਿੱਚ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਸੂਚੀਬੱਧ ਹੁੰਦੀਆਂ ਹਨ। ਇਸ ਲਈ ਲੈਂਗੂਏਜ ਸਰਵਰ ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ, ਜੋ ਵੱਡੇ ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਵੱਧ ਪ੍ਰੋਸੈਸਰ ਸਮਾਂ ਅਤੇ ਮੈਮਰੀ ਲੈਂਦਾ ਹੈ; ਬੰਦ ਹੋਣ 'ਤੇ, ਇਹ ਸਿਰਫ਼ ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ। ਸਥਿਤੀ ਪੱਟੀ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਆਈਕਨ ਵੀ ਇਸ ਨੂੰ ਚਾਲੂ ਅਤੇ ਬੰਦ ਕਰਦਾ ਹੈ।</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
       <trans-unit id="ParameterHintsLabel">
@@ -388,8 +388,8 @@
         <note>Settings row label: SignpostComplexity.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityNote">
-        <source>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its colour; a press shows what each of its lines adds, at the line's end.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹਰ C# ਫੰਕਸ਼ਨ ਦਾ ਕੰਟਰੋਲ ਫਲੋ ਸਮਝਣਾ ਕਿੰਨਾ ਔਖਾ ਹੈ, ਉਸ ਦੀਆਂ ਬ੍ਰਾਂਚਾਂ ਅਤੇ ਲੂਪ ਜਿੰਨੇ ਡੂੰਘੇ ਨੈਸਟਡ ਹੋਣ ਓਨਾ ਵੱਧ ਗਿਣੇ ਜਾਂਦੇ ਹਨ, ਉਸ ਦੇ ਰੰਗ ਦੇ ਬਿੰਦੂ ਦੇ ਨਾਲ; ਦਬਾਉਣ 'ਤੇ ਲਾਈਨ ਦੇ ਅੰਤ ਵਿੱਚ ਦਿਖਦਾ ਹੈ ਕਿ ਉਸ ਦੀ ਹਰ ਲਾਈਨ ਕਿੰਨਾ ਜੋੜਦੀ ਹੈ।</target>
+        <source>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its color; a press shows what each of its lines adds, at the line's end.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਹਰ C# ਫੰਕਸ਼ਨ ਦਾ ਕੰਟਰੋਲ ਫਲੋ ਸਮਝਣਾ ਕਿੰਨਾ ਔਖਾ ਹੈ, ਉਸ ਦੀਆਂ ਬ੍ਰਾਂਚਾਂ ਅਤੇ ਲੂਪ ਜਿੰਨੇ ਡੂੰਘੇ ਨੈਸਟਡ ਹੋਣ ਓਨਾ ਵੱਧ ਗਿਣੇ ਜਾਂਦੇ ਹਨ, ਉਸ ਦੇ ਰੰਗ ਦੇ ਬਿੰਦੂ ਦੇ ਨਾਲ; ਦਬਾਉਣ 'ਤੇ ਲਾਈਨ ਦੇ ਅੰਤ ਵਿੱਚ ਦਿਖਦਾ ਹੈ ਕਿ ਉਸ ਦੀ ਹਰ ਲਾਈਨ ਕਿੰਨਾ ਜੋੜਦੀ ਹੈ।</target>
         <note>Settings row note: SignpostComplexity.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityMinimumLabel">
@@ -443,8 +443,8 @@
         <note>Settings row label: OptimizeImportsOnSave.</note>
       </trans-unit>
       <trans-unit id="OptimizeImportsOnSaveNote">
-        <source>File, Save and Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਬਦਲੀ C# ਫ਼ਾਈਲ ਦੇ ਨਾ ਵਰਤੇ using ਹਟਾਉਂਦੇ ਹਨ ਅਤੇ ਬਾਕੀਆਂ ਨੂੰ ਤਰਤੀਬ ਵਿੱਚ ਲਗਾਉਂਦੇ ਹਨ, ਜਿਵੇਂ ਇੰਪੋਰਟ ਔਪਟੀਮਾਈਜ਼ ਕਰੋ ਕਰਦਾ ਹੈ, ਸੰਭਾਲਣ 'ਤੇ ਮੁੜ ਫਾਰਮੈਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ; ਆਟੋਸੇਵ ਕਦੇ ਨਹੀਂ ਕਰਦਾ।</target>
+        <source>File | Save and File | Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਬਦਲੀ C# ਫ਼ਾਈਲ ਦੇ ਨਾ ਵਰਤੇ using ਹਟਾਉਂਦੇ ਹਨ ਅਤੇ ਬਾਕੀਆਂ ਨੂੰ ਤਰਤੀਬ ਵਿੱਚ ਲਗਾਉਂਦੇ ਹਨ, ਜਿਵੇਂ ਇੰਪੋਰਟ ਔਪਟੀਮਾਈਜ਼ ਕਰੋ ਕਰਦਾ ਹੈ, ਸੰਭਾਲਣ 'ਤੇ ਮੁੜ ਫਾਰਮੈਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ; ਆਟੋਸੇਵ ਕਦੇ ਨਹੀਂ ਕਰਦਾ।</target>
         <note>Settings row note: OptimizeImportsOnSave.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterLabel">
@@ -658,8 +658,8 @@
         <note>Settings row label: GDScriptFormatOnSave.</note>
       </trans-unit>
       <trans-unit id="GDScriptFormatOnSaveNote">
-        <source>File, Save and Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਹਰ ਬਦਲੀ ਸਕ੍ਰਿਪਟ ਨੂੰ ਮੁੜ ਫਾਰਮੈਟ ਕਰਦੇ ਹਨ, ਜਿਵੇਂ ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ ਕਰਦਾ ਹੈ, ਇੱਕ ਅਣਕੀਤਾ ਹੋਣਯੋਗ ਸੋਧ ਵਜੋਂ। ਆਟੋਸੇਵ ਕਦੇ ਨਹੀਂ ਕਰਦਾ।</target>
+        <source>File | Save and File | Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਹਰ ਬਦਲੀ ਸਕ੍ਰਿਪਟ ਨੂੰ ਮੁੜ ਫਾਰਮੈਟ ਕਰਦੇ ਹਨ, ਜਿਵੇਂ ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ ਕਰਦਾ ਹੈ, ਇੱਕ ਅਣਕੀਤਾ ਹੋਣਯੋਗ ਸੋਧ ਵਜੋਂ। ਆਟੋਸੇਵ ਕਦੇ ਨਹੀਂ ਕਰਦਾ।</target>
         <note>Settings row note: GDScriptFormatOnSave.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsLabel">
@@ -728,8 +728,8 @@
         <note>Settings row note: ShowElapsedAtStops.</note>
       </trans-unit>
       <trans-unit id="GreyCodeAheadLabel">
-        <source>Grey the code a stop won't run</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਟੌਪ ਜੋ ਕੋਡ ਨਹੀਂ ਚਲਾਏਗਾ ਉਸ ਨੂੰ ਫਿੱਕਾ ਕਰੋ</target>
+        <source>Gray the code a stop won't run</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਸਟੌਪ ਜੋ ਕੋਡ ਨਹੀਂ ਚਲਾਏਗਾ ਉਸ ਨੂੰ ਫਿੱਕਾ ਕਰੋ</target>
         <note>Settings row label: GreyCodeAhead.</note>
       </trans-unit>
       <trans-unit id="GreyCodeAheadNote">
@@ -798,8 +798,8 @@
         <note>Settings row label: EslintFixOnSave.</note>
       </trans-unit>
       <trans-unit id="EslintFixOnSaveNote">
-        <source>File, Save and Save All fix what ESLint can fix in each file it checks first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਹਰ ਉਸ ਫ਼ਾਈਲ ਵਿੱਚ ਜੋ ESLint ਜਾਂਚਦਾ ਹੈ, ਉਹ ਠੀਕ ਕਰਦੇ ਹਨ ਜੋ ESLint ਠੀਕ ਕਰ ਸਕਦਾ ਹੈ।</target>
+        <source>File | Save and File | Save All fix what ESLint can fix in each file it checks first.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਹਰ ਉਸ ਫ਼ਾਈਲ ਵਿੱਚ ਜੋ ESLint ਜਾਂਚਦਾ ਹੈ, ਉਹ ਠੀਕ ਕਰਦੇ ਹਨ ਜੋ ESLint ਠੀਕ ਕਰ ਸਕਦਾ ਹੈ।</target>
         <note>Settings row note: EslintFixOnSave.</note>
       </trans-unit>
       <trans-unit id="PrettierOnReformatLabel">
@@ -813,8 +813,8 @@
         <note>Settings row label: PrettierOnSave.</note>
       </trans-unit>
       <trans-unit id="PrettierOnSaveNote">
-        <source>File, Save and Save All format each file the glob covers with Prettier first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ glob ਵਿੱਚ ਆਉਣ ਵਾਲੀ ਹਰ ਫ਼ਾਈਲ ਨੂੰ Prettier ਨਾਲ ਫਾਰਮੈਟ ਕਰਦੇ ਹਨ।</target>
+        <source>File | Save and File | Save All format each file the glob covers with Prettier first.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ glob ਵਿੱਚ ਆਉਣ ਵਾਲੀ ਹਰ ਫ਼ਾਈਲ ਨੂੰ Prettier ਨਾਲ ਫਾਰਮੈਟ ਕਰਦੇ ਹਨ।</target>
         <note>Settings row note: PrettierOnSave.</note>
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasLabel">
@@ -968,8 +968,8 @@
         <note>Settings row note: TerminalCursorStyle.</note>
       </trans-unit>
       <trans-unit id="McpServerLabel">
-        <source>Enable MCP Server</source>
-        <target state="translated" state-qualifier="leveraged-mt">MCP ਸਰਵਰ ਸਮਰੱਥ ਕਰੋ</target>
+        <source>Enable MCP server</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">MCP ਸਰਵਰ ਸਮਰੱਥ ਕਰੋ</target>
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
@@ -983,9 +983,9 @@
         <note>Settings row label: TraceProtocols.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsNote">
-        <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help, Show Log), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# ਲੈਂਗੂਏਜ ਸਰਵਰ, ਡੀਬੱਗਰ ਅਤੇ ਟੈਸਟ ਰਨਰ ਨੂੰ ਭੇਜਿਆ ਅਤੇ ਉਨ੍ਹਾਂ ਤੋਂ ਆਇਆ ਹਰ ਸੁਨੇਹਾ logs ਫੋਲਡਰ (ਮਦਦ, ਲੌਗ ਦਿਖਾਓ) ਵਿੱਚ lsp.log, dap.log ਅਤੇ vstest.log ਵਿੱਚ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਹਰ ਏਜੰਟ ਦੀ MCP ਕਾਲ, ਕਿਸ ਦੀ ਅਤੇ ਕਿੰਨੀ ਦੇਰ ਉਡੀਕ ਕੀਤੀ ਉਸ ਸਮੇਤ, mcp.log ਵਿੱਚ।</target>
-        <note>Settings row note: TraceProtocols.</note>
+        <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help | Show Log in {fileManager}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">C# ਲੈਂਗੂਏਜ ਸਰਵਰ, ਡੀਬੱਗਰ ਅਤੇ ਟੈਸਟ ਰਨਰ ਨੂੰ ਭੇਜਿਆ ਅਤੇ ਉਨ੍ਹਾਂ ਤੋਂ ਆਇਆ ਹਰ ਸੁਨੇਹਾ logs ਫੋਲਡਰ (ਮਦਦ, ਲੌਗ ਦਿਖਾਓ) ਵਿੱਚ lsp.log, dap.log ਅਤੇ vstest.log ਵਿੱਚ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਹਰ ਏਜੰਟ ਦੀ MCP ਕਾਲ, ਕਿਸ ਦੀ ਅਤੇ ਕਿੰਨੀ ਦੇਰ ਉਡੀਕ ਕੀਤੀ ਉਸ ਸਮੇਤ, mcp.log ਵਿੱਚ।</target>
+        <note>Settings row note: TraceProtocols; Help | Show Log in {fileManager} is the menu path to the action that shows the logs, {fileManager} the system's file manager: Finder, Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramLabel">
         <source>Log every program started</source>
@@ -1058,8 +1058,8 @@
         <note>Why the theme row is greyed while the system asks for high contrast; {theme} is the high-contrast theme's name.</note>
       </trans-unit>
       <trans-unit id="FollowSystemContrastNote">
-        <source>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and colour scheme's place, dark or light as the system is, and they come back once it no longer asks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਜਦੋਂ ਸਿਸਟਮ ਉੱਚ ਕੰਟ੍ਰਾਸਟ ਮੰਗਦਾ ਹੈ (Windows ਦੀ ਕੰਟ੍ਰਾਸਟ ਥੀਮ, macOS ਦਾ Increase contrast, GNOME ਦਾ High Contrast), ਤਾਂ ਚੁਣੀ ਥੀਮ ਅਤੇ ਕਲਰ ਸਕੀਮ ਦੀ ਥਾਂ {theme} ਦਿਖਦੀ ਹੈ, ਸਿਸਟਮ ਮੁਤਾਬਕ ਡਾਰਕ ਜਾਂ ਲਾਈਟ, ਅਤੇ ਜਦੋਂ ਉਹ ਨਹੀਂ ਮੰਗਦਾ ਤਾਂ ਉਹ ਵਾਪਸ ਆ ਜਾਂਦੀਆਂ ਹਨ।</target>
+        <source>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and color scheme's place, dark or light as the system is, and they come back once it no longer asks.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਜਦੋਂ ਸਿਸਟਮ ਉੱਚ ਕੰਟ੍ਰਾਸਟ ਮੰਗਦਾ ਹੈ (Windows ਦੀ ਕੰਟ੍ਰਾਸਟ ਥੀਮ, macOS ਦਾ Increase contrast, GNOME ਦਾ High Contrast), ਤਾਂ ਚੁਣੀ ਥੀਮ ਅਤੇ ਕਲਰ ਸਕੀਮ ਦੀ ਥਾਂ {theme} ਦਿਖਦੀ ਹੈ, ਸਿਸਟਮ ਮੁਤਾਬਕ ਡਾਰਕ ਜਾਂ ਲਾਈਟ, ਅਤੇ ਜਦੋਂ ਉਹ ਨਹੀਂ ਮੰਗਦਾ ਤਾਂ ਉਹ ਵਾਪਸ ਆ ਜਾਂਦੀਆਂ ਹਨ।</target>
         <note>Settings row note: FollowSystemContrast; {theme} is the high-contrast theme's name.</note>
       </trans-unit>
       <trans-unit id="WideLayoutNote">
@@ -1103,8 +1103,8 @@
         <note>The mouse wheel, as a gesture's words name it beside the keys held with it.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">
-        <source>File, Save and Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਹਰ ਬਦਲੀ ਫ਼ਾਈਲ ਨੂੰ ਮੁੜ ਫਾਰਮੈਟ ਕਰਦੇ ਹਨ, ਜਿਵੇਂ ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ ਕਰਦਾ ਹੈ, ਇੱਕ ਅਣਕੀਤਾ ਹੋਣਯੋਗ ਸੋਧ ਵਜੋਂ; ਆਟੋਸੇਵ ਕਦੇ ਨਹੀਂ ਕਰਦਾ। ਜਿਸ ਵੈੱਬ ਫ਼ਾਈਲ ਦਾ ਫੋਲਡਰ Oxfmt ਜਾਂ Biome ਦਾ ਨਾਂ ਦਿੰਦਾ ਹੈ, ਉਸ ਨੂੰ ਉਹੀ ਤਰਤੀਬ ਦਿੰਦਾ ਹੈ, ਜਿਸ ਨੂੰ Prettier ਦਾ “ਸੰਭਾਲਣ 'ਤੇ ਚਲਾਓ” ਕਵਰ ਕਰਦਾ ਹੈ ਉਸ ਨੂੰ ਸਿਰਫ਼ Prettier, ਅਤੇ GDScript ਦਾ ਆਪਣਾ “ਸੰਭਾਲਣ 'ਤੇ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ” ({page}) ਇਸ ਨੂੰ ਸਿਰਫ਼ ਸਕ੍ਰਿਪਟਾਂ ਲਈ ਚਾਲੂ ਕਰਦਾ ਹੈ।</target>
+        <source>File | Save and File | Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ, ਸੰਭਾਲੋ ਅਤੇ ਸਾਰੇ ਸੰਭਾਲੋ ਪਹਿਲਾਂ ਹਰ ਬਦਲੀ ਫ਼ਾਈਲ ਨੂੰ ਮੁੜ ਫਾਰਮੈਟ ਕਰਦੇ ਹਨ, ਜਿਵੇਂ ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ ਕਰਦਾ ਹੈ, ਇੱਕ ਅਣਕੀਤਾ ਹੋਣਯੋਗ ਸੋਧ ਵਜੋਂ; ਆਟੋਸੇਵ ਕਦੇ ਨਹੀਂ ਕਰਦਾ। ਜਿਸ ਵੈੱਬ ਫ਼ਾਈਲ ਦਾ ਫੋਲਡਰ Oxfmt ਜਾਂ Biome ਦਾ ਨਾਂ ਦਿੰਦਾ ਹੈ, ਉਸ ਨੂੰ ਉਹੀ ਤਰਤੀਬ ਦਿੰਦਾ ਹੈ, ਜਿਸ ਨੂੰ Prettier ਦਾ “ਸੰਭਾਲਣ 'ਤੇ ਚਲਾਓ” ਕਵਰ ਕਰਦਾ ਹੈ ਉਸ ਨੂੰ ਸਿਰਫ਼ Prettier, ਅਤੇ GDScript ਦਾ ਆਪਣਾ “ਸੰਭਾਲਣ 'ਤੇ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ” ({page}) ਇਸ ਨੂੰ ਸਿਰਫ਼ ਸਕ੍ਰਿਪਟਾਂ ਲਈ ਚਾਲੂ ਕਰਦਾ ਹੈ।</target>
         <note>Settings row note: ReformatOnSave; {page} is GDScript's code style page.</note>
       </trans-unit>
       <trans-unit id="AttributeOrderLabel">
@@ -2023,8 +2023,8 @@
         <note>Settings › Colours of states: the name of the choice Theme.</note>
       </trans-unit>
       <trans-unit id="StatePaletteColourBlindSafeChoice">
-        <source>Colour-blind safe</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਲਰ-ਬਲਾਈਂਡ ਲਈ ਸੁਰੱਖਿਅਤ</target>
+        <source>Color-blind safe</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਕਲਰ-ਬਲਾਈਂਡ ਲਈ ਸੁਰੱਖਿਅਤ</target>
         <note>Settings › Colours of states: the name of the choice ColourBlindSafe.</note>
       </trans-unit>
       <trans-unit id="SoundCuesWithScreenReaderChoice">
@@ -2553,8 +2553,8 @@
         <note>Settings' search: the words that find the row “Node interpreter”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NodeInterpreterNote">
-        <source>The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, it is the first on the PATH, as the login shell finds it. Without one, those files keep their colours only.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਉਹ Node.js ਜਿਸ 'ਤੇ JavaScript, TypeScript, HTML, CSS ਅਤੇ JSON ਲੈਂਗੂਏਜ ਸਰਵਰ ਚੱਲਦੇ ਹਨ ਜਿੱਥੇ ਉਹ Node.js 'ਤੇ ਚੱਲਦੇ ਹਨ। ਖਾਲੀ ਹੋਣ 'ਤੇ, ਇਹ PATH 'ਤੇ ਪਹਿਲਾ ਹੈ, ਜਿਵੇਂ ਲੌਗਇਨ ਸ਼ੈੱਲ ਉਸ ਨੂੰ ਲੱਭਦਾ ਹੈ। ਇਸ ਤੋਂ ਬਿਨਾਂ, ਉਨ੍ਹਾਂ ਫ਼ਾਈਲਾਂ ਦੇ ਸਿਰਫ਼ ਰੰਗ ਰਹਿੰਦੇ ਹਨ।</target>
+        <source>The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, it is the first on the PATH, as the login shell finds it. Without one, those files keep their colors only.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਉਹ Node.js ਜਿਸ 'ਤੇ JavaScript, TypeScript, HTML, CSS ਅਤੇ JSON ਲੈਂਗੂਏਜ ਸਰਵਰ ਚੱਲਦੇ ਹਨ ਜਿੱਥੇ ਉਹ Node.js 'ਤੇ ਚੱਲਦੇ ਹਨ। ਖਾਲੀ ਹੋਣ 'ਤੇ, ਇਹ PATH 'ਤੇ ਪਹਿਲਾ ਹੈ, ਜਿਵੇਂ ਲੌਗਇਨ ਸ਼ੈੱਲ ਉਸ ਨੂੰ ਲੱਭਦਾ ਹੈ। ਇਸ ਤੋਂ ਬਿਨਾਂ, ਉਨ੍ਹਾਂ ਫ਼ਾਈਲਾਂ ਦੇ ਸਿਰਫ਼ ਰੰਗ ਰਹਿੰਦੇ ਹਨ।</target>
         <note>Settings row note: Node interpreter.</note>
       </trans-unit>
       <trans-unit id="NotOnPath">
@@ -3258,8 +3258,8 @@
         <note>Settings' search: the words that find the row “VS Code themes”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="VsCodeThemesNote">
-        <source>Colour themes made for VS Code, from Open VSX, most downloaded first. Passenger reaches Open VSX only while this is open; a theme you choose is shown at once, kept so it works offline, and follows the window and the code's colours at AA contrast.</source>
-        <target state="translated" state-qualifier="leveraged-mt">VS Code ਲਈ ਬਣੀਆਂ ਕਲਰ ਥੀਮਾਂ, Open VSX ਤੋਂ, ਸਭ ਤੋਂ ਵੱਧ ਡਾਊਨਲੋਡ ਕੀਤੀਆਂ ਪਹਿਲਾਂ। Passenger Open VSX ਤੱਕ ਉਦੋਂ ਹੀ ਪਹੁੰਚਦਾ ਹੈ ਜਦੋਂ ਇਹ ਖੁੱਲ੍ਹਾ ਹੋਵੇ; ਤੁਹਾਡੀ ਚੁਣੀ ਥੀਮ ਤੁਰੰਤ ਦਿਖਦੀ ਹੈ, ਰੱਖੀ ਜਾਂਦੀ ਹੈ ਤਾਂ ਜੋ ਆਫ਼ਲਾਈਨ ਕੰਮ ਕਰੇ, ਅਤੇ ਵਿੰਡੋ ਤੇ ਕੋਡ ਦੇ ਰੰਗਾਂ 'ਤੇ AA ਕੰਟ੍ਰਾਸਟ ਨਾਲ ਲਾਗੂ ਹੁੰਦੀ ਹੈ।</target>
+        <source>Color themes made for VS Code, from Open VSX, most downloaded first. Passenger reaches Open VSX only while this is open; a theme you choose is shown at once, kept so it works offline, and follows the window and the code's colors at AA contrast.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">VS Code ਲਈ ਬਣੀਆਂ ਕਲਰ ਥੀਮਾਂ, Open VSX ਤੋਂ, ਸਭ ਤੋਂ ਵੱਧ ਡਾਊਨਲੋਡ ਕੀਤੀਆਂ ਪਹਿਲਾਂ। Passenger Open VSX ਤੱਕ ਉਦੋਂ ਹੀ ਪਹੁੰਚਦਾ ਹੈ ਜਦੋਂ ਇਹ ਖੁੱਲ੍ਹਾ ਹੋਵੇ; ਤੁਹਾਡੀ ਚੁਣੀ ਥੀਮ ਤੁਰੰਤ ਦਿਖਦੀ ਹੈ, ਰੱਖੀ ਜਾਂਦੀ ਹੈ ਤਾਂ ਜੋ ਆਫ਼ਲਾਈਨ ਕੰਮ ਕਰੇ, ਅਤੇ ਵਿੰਡੋ ਤੇ ਕੋਡ ਦੇ ਰੰਗਾਂ 'ਤੇ AA ਕੰਟ੍ਰਾਸਟ ਨਾਲ ਲਾਗੂ ਹੁੰਦੀ ਹੈ।</target>
         <note>Settings row note: VS Code themes.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesLabel">
@@ -3278,8 +3278,8 @@
         <note>Settings' search: the words that find the row “Theme sources”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesNote">
-        <source>Where themes and code colour schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਥੀਮਾਂ ਅਤੇ ਕੋਡ ਕਲਰ ਸਕੀਮਾਂ ਕਿੱਥੋਂ ਆਉਂਦੀਆਂ ਹਨ। Passenger ਕਿਸੇ ਸਰੋਤ ਨੂੰ ਉਦੋਂ ਹੀ ਪੜ੍ਹਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਉਸ ਦੀਆਂ ਥੀਮਾਂ ਵੇਖਦੇ ਹੋ, ਕੋਈ ਚੁਣਦੇ ਹੋ ਜਾਂ ਰੀਫ੍ਰੈਸ਼ ਕਰਦੇ ਹੋ। ਤੁਹਾਡੀ ਚੁਣੀ ਥੀਮ ਰੱਖੀ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਜੋ ਆਫ਼ਲਾਈਨ ਕੰਮ ਕਰੇ; ਰੀਫ੍ਰੈਸ਼ ਨਵੀਂ ਕਾਪੀ ਲੈਂਦਾ ਹੈ।</target>
+        <source>Where themes and code color schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਥੀਮਾਂ ਅਤੇ ਕੋਡ ਕਲਰ ਸਕੀਮਾਂ ਕਿੱਥੋਂ ਆਉਂਦੀਆਂ ਹਨ। Passenger ਕਿਸੇ ਸਰੋਤ ਨੂੰ ਉਦੋਂ ਹੀ ਪੜ੍ਹਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਉਸ ਦੀਆਂ ਥੀਮਾਂ ਵੇਖਦੇ ਹੋ, ਕੋਈ ਚੁਣਦੇ ਹੋ ਜਾਂ ਰੀਫ੍ਰੈਸ਼ ਕਰਦੇ ਹੋ। ਤੁਹਾਡੀ ਚੁਣੀ ਥੀਮ ਰੱਖੀ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਜੋ ਆਫ਼ਲਾਈਨ ਕੰਮ ਕਰੇ; ਰੀਫ੍ਰੈਸ਼ ਨਵੀਂ ਕਾਪੀ ਲੈਂਦਾ ਹੈ।</target>
         <note>Settings row note: Theme sources.</note>
       </trans-unit>
       <trans-unit id="SourceNotAdded">
@@ -3430,13 +3430,13 @@
         <note>Settings › VS Code themes: a search that failed, {why} as Open VSX's answer said.</note>
       </trans-unit>
       <trans-unit id="OpenVsxNone">
-        <source>Open VSX lists no colour theme for these words</source>
-        <target state="translated" state-qualifier="leveraged-mt">Open VSX ਇਨ੍ਹਾਂ ਸ਼ਬਦਾਂ ਲਈ ਕੋਈ ਕਲਰ ਥੀਮ ਸੂਚੀਬੱਧ ਨਹੀਂ ਕਰਦਾ</target>
+        <source>Open VSX lists no color theme for these words</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Open VSX ਇਨ੍ਹਾਂ ਸ਼ਬਦਾਂ ਲਈ ਕੋਈ ਕਲਰ ਥੀਮ ਸੂਚੀਬੱਧ ਨਹੀਂ ਕਰਦਾ</target>
         <note>Settings › VS Code themes: a search that found nothing.</note>
       </trans-unit>
       <trans-unit id="OpenVsxFound">
-        <source>{themes, plural, one {# colour theme} other {# colour themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</source>
-        <target state="translated" state-qualifier="leveraged-mt">Open VSX 'ਤੇ {extensions, plural, one {# ਐਕਸਟੈਂਸ਼ਨ} other {# ਐਕਸਟੈਂਸ਼ਨਾਂ}} ਤੋਂ {themes, plural, one {# ਕਲਰ ਥੀਮ} other {# ਕਲਰ ਥੀਮਾਂ}}</target>
+        <source>{themes, plural, one {# color theme} other {# color themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Open VSX 'ਤੇ {extensions, plural, one {# ਐਕਸਟੈਂਸ਼ਨ} other {# ਐਕਸਟੈਂਸ਼ਨਾਂ}} ਤੋਂ {themes, plural, one {# ਕਲਰ ਥੀਮ} other {# ਕਲਰ ਥੀਮਾਂ}}</target>
         <note>Settings › VS Code themes: what a search found.</note>
       </trans-unit>
       <trans-unit id="FetchingTheme">
@@ -3490,8 +3490,8 @@
         <note>Settings › Appearance: while theme sources are read, naming them.</note>
       </trans-unit>
       <trans-unit id="AddCodeColourScheme">
-        <source>Add Code Colour Scheme</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਕਲਰ ਸਕੀਮ ਜੋੜੋ</target>
+        <source>Add Code Color Scheme</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਕੋਡ ਕਲਰ ਸਕੀਮ ਜੋੜੋ</target>
         <note>Settings › Appearance › Add from File…: the file picker's title for a code colour scheme.</note>
       </trans-unit>
       <trans-unit id="AddTheme">

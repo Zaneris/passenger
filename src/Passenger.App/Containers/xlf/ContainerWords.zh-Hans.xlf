@@ -242,6 +242,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{configuration} 将替换 Compose 项目 {project} 中的 {containers}：Compose 会按 Passenger 为此次运行提供的设置重新创建它们。}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="ReplaceThem">
+        <source>Replace Them</source>
+        <target state="new">Replace Them</target>
+        <note>The default button of the question asked where a container run would replace containers Passenger did not make for the folder; ReplaceThenRun names it.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThenRun">
         <source>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {“替换”会运行该配置，之后这些容器归此次运行所有：“停止”会移除它们。“取消”不运行任何内容，并保持它们原样。}}</target>

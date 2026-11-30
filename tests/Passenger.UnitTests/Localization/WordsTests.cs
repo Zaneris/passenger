@@ -26,7 +26,54 @@ public class WordsTests
         ("lists, whiles, sizes and numbers are said by the language's CLDR patterns, in English by Passenger's own", Lists_whiles_sizes_and_numbers_are_said_by_the_languages_CLDR_patterns),
         ("the pseudo-locale accents, lengthens and brackets a resource's words and leaves names alone", The_pseudo_locale_accents_lengthens_and_brackets_words_and_leaves_names_alone),
         ("every class a .resx fills finds its words in its assembly, whatever .cs file of its name stands beside it", Every_class_a_resx_fills_finds_its_words),
-        ("words kept for a later session are said again in the language then in force, else as their English", Words_kept_are_said_again_in_the_language_then_in_force));
+        ("words kept for a later session are said again in the language then in force, else as their English", Words_kept_are_said_again_in_the_language_then_in_force),
+        ("Passenger's English is spelled as American English spells it", Passengers_English_is_spelled_as_American_English_spells_it));
+
+    /// <summary>British spellings Passenger's English once had; a word right after a double quote is a format's own (a theme
+    /// file's "colour"), and Settings' search words may hold them to find a row by either.</summary>
+    private static readonly System.Text.RegularExpressions.Regex British = new(@"\b(colour\w*|behaviour\w*|favour\w*|honour\w*|neighbour\w*|analys(e|ed|ing)"
+        + @"|\w*(organis|recognis|realis|initialis|serialis|normalis|optimis|customis|prioritis|summaris|synchronis|visualis|localis|authoris|categoris|minimis|maximis)"
+        + @"(e|ed|es|ing|ation|ations|er|ers)|centre[sd]?|licence[sd]?|cancell(ed|ing)|labell(ed|ing)|modell(ed|ing)|travell(ed|ing|er)|grey(s|ed|ing)?|catalogue[sd]?"
+        + @"|judgement|whilst)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Every neutral .resx under src/ says its English (its text, not its arguments' names) in American spelling.</summary>
+    private static void Passengers_English_is_spelled_as_American_English_spells_it()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Passenger.slnx")))
+        {
+            root = root.Parent;
+        }
+        Assert.True(root is not null, $"No Passenger.slnx above {AppContext.BaseDirectory} to read the English of");
+        List<string> found = [];
+        foreach (string resx in Directory.EnumerateFiles(Path.Combine(root.FullName, "src"), "*.resx", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            if (Path.GetFileName(resx).Count(c => c == '.') != 1 || resx.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            foreach (System.Xml.Linq.XElement data in System.Xml.Linq.XDocument.Load(resx).Root!.Elements("data"))
+            {
+                if (data.Attribute("type") is not null || data.Attribute("mimetype") is not null || (string?)data.Element("comment") is { } note && note.StartsWith("Settings' search", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                foreach (string text in Texts(MessagePattern.Parse((string?)data.Element("value") ?? string.Empty).Parts))
+                {
+                    found.AddRange(British.Matches(text).Where(m => m.Index == 0 || text[m.Index - 1] != '"')
+                        .Select(m => $"{Path.GetFileName(resx)} {data.Attribute("name")?.Value}: {m.Value}"));
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} British spellings in Passenger's English, which a person reads in American spelling everywhere else: {string.Join("; ", found)}");
+
+        static IEnumerable<string> Texts(IReadOnlyList<MessagePart> parts) => parts.SelectMany<MessagePart, string>(part => part switch
+        {
+            TextPart text => [text.Text],
+            ArgumentPart argument => argument.Cases.SelectMany(c => Texts(c.Parts)),
+            _ => [],
+        });
+    }
 
     /// <summary>Words kept as a state file keeps them (through JSON), said again in French, or as their English where the
     /// key is gone or takes other arguments; words a language's own patterns say kept by what they say.</summary>

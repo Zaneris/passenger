@@ -242,6 +242,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{configuration} sostituirebbe {containers} del progetto Compose {project}: Compose lo ricrea con le impostazioni di Passenger per questa esecuzione.} other {{configuration} sostituirebbe {containers} del progetto Compose {project}: Compose li ricrea con le impostazioni di Passenger per questa esecuzione.}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="ReplaceThem">
+        <source>Replace Them</source>
+        <target state="new">Replace Them</target>
+        <note>The default button of the question asked where a container run would replace containers Passenger did not make for the folder; ReplaceThenRun names it.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThenRun">
         <source>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Sostituiscili la esegue, e il contenitore diventa dell’esecuzione: Arresta lo rimuove. Annulla non esegue nulla e lo lascia com’è.} other {Sostituiscili la esegue, e i contenitori diventano dell’esecuzione: Arresta li rimuove. Annulla non esegue nulla e li lascia come sono.}}</target>

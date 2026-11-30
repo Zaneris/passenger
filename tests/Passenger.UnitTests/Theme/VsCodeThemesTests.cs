@@ -143,7 +143,7 @@ public class VsCodeThemesTests
         Assert.Contains(taken.Problems, p => p.English.Contains("dist/icons/ts.svg is no SVG", StringComparison.Ordinal));
         (VsCodeIconTaken? none, Words? refused) = VsCodeIconThemes.FromVsix(vsix, "Lantern Night");
         Assert.Null(none);
-        Assert.Equal("lantern.lantern-icons 2.0.0 contributes no file icon theme labelled Lantern Night: it contributes Lantern Icons", refused?.English);
+        Assert.Equal("lantern.lantern-icons 2.0.0 contributes no file icon theme labeled Lantern Night: it contributes Lantern Icons", refused?.English);
     }
 
     private void A_theme_reads_with_comments_and_trailing_commas_its_colours_rules_and_semantic_colours_and_names_what_it_passed_over()

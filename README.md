@@ -23,7 +23,7 @@ Windows, macOS and Linux ([installing](#installing)).
 </picture>
 
 Tools like these are usually found in paid IDEs or add-ons. In Passenger they are part of the IDE, free and open source
-under MIT, for work and personal projects alike, with no account, no licence key and no telemetry:
+under MIT, for work and personal projects alike, with no account, no license key and no telemetry:
 
 - **A debugger with Hot Reload:** your edits put in the running program, the values methods returned, Smart Step Into,
   decompiled libraries, and several programs debugged at once.
@@ -55,7 +55,7 @@ them. The pictures here are of sample projects committed to this repository, in 
 ### .NET 11 and C# 15
 
 Passenger is built on .NET 11 and runs on its own copy of it, carried inside it; your projects can target .NET 8 or
-later. C# 15 reads as C# 15: a union is coloured where you declare it and shows in the debugger as the value it holds,
+later. C# 15 reads as C# 15: a union is colored where you declare it and shows in the debugger as the value it holds,
 a collection expression's `with(…)` arguments build with no preview error, and project files complete `net11.0` and
 `LangVersion` 15. Code compiled with .NET 11's runtime async steps as you wrote it: Step Over an `await` stops on the
 method's next line once it goes on, whichever thread it goes on, and Step Out stops in the caller that awaited it,
@@ -223,7 +223,7 @@ Razor and Blazor files get C# and HTML help together, and a class attribute comp
 uses. Project files complete their properties, items and package versions, with each property's evaluated value.
 JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML go through their language servers on Node.js or Bun,
 the project's own ESLint, Prettier, Oxlint, Oxfmt and Biome checking, fixing and formatting as it asks. Twelve looks of
-its own, each dark and light, and every file with an icon in each look's colours.
+its own, each dark and light, and every file with an icon in each look's colors.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/themes-light.webp">
@@ -415,6 +415,6 @@ Site workflow is run by hand.
 [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to report a bug, propose a change and open a pull request, and what
 working on Passenger needs.
 
-## Licence
+## License
 
-MIT (`LICENSE`). Third-party code and assets keep their own licences, listed in `THIRD_PARTY_NOTICES.md`.
+MIT (`LICENSE`). Third-party code and assets keep their own licenses, listed in `THIRD_PARTY_NOTICES.md`.

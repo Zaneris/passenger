@@ -1276,7 +1276,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         window.SetConfigurations([none], none.Name);
         try
         {
-            Assert.Equal("None starts nothing: every service it would start is marked Don't start (Run > Edit Configurations)",
+            Assert.Equal("None starts nothing: every service it would start is marked Don't start (Run | Edit Configurations)",
                 Ui.Await(window.RunAsync(), "Run to refuse", TimeSpan.FromMinutes(2))?.English);
             Assert.Equal(string.Empty, Docker.Run("ps", "-aq", "--filter", $"label=com.docker.compose.project={project}"));
         }

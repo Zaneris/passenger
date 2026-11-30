@@ -238,8 +238,8 @@
         <note>A publish copying the app to its folder.</note>
       </trans-unit>
       <trans-unit id="NoPresets">
-        <source>{folder} has no {file}: make an export preset in Godot's editor (Project, Export)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} não tem {file}: crie uma predefinição de exportação no editor do Godot (Projeto, Exportar)</target>
+        <source>{folder} has no {file}: make an export preset in Godot's editor (Project | Export)</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{folder} não tem {file}: crie uma predefinição de exportação no editor do Godot (Projeto, Exportar)</target>
         <note>A Godot export refused: the game's folder has no export_presets.cfg.</note>
       </trans-unit>
       <trans-unit id="NoPreset">
@@ -248,8 +248,8 @@
         <note>A Godot export refused: export_presets.cfg has no preset of the name asked, and the presets it has.</note>
       </trans-unit>
       <trans-unit id="PresetNamesNoFile">
-        <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project, Export)</source>
-        <target state="translated" state-qualifier="leveraged-mt">A predefinição {preset} não indica um arquivo para onde exportar (o export_path dela): indique um ou defina-o no editor do Godot (Projeto, Exportar)</target>
+        <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project | Export)</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">A predefinição {preset} não indica um arquivo para onde exportar (o export_path dela): indique um ou defina-o no editor do Godot (Projeto, Exportar)</target>
         <note>A Godot export refused: its preset names no file to export to.</note>
       </trans-unit>
       <trans-unit id="CannotExport">

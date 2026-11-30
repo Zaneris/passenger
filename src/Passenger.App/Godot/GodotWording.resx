@@ -601,8 +601,8 @@
     <comment>A Godot project's page over its project.godot: a section's heading: the project's export presets.</comment>
   </data>
   <data name="NoExportPresets" xml:space="preserve">
-    <value>No {file}: Godot's editor makes it (Project, Export)</value>
-    <comment>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project, Export is Godot's menu.</comment>
+    <value>No {file}: Godot's editor makes it (Project | Export)</value>
+    <comment>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project | Export is Godot's menu.</comment>
   </data>
   <data name="Preset" xml:space="preserve">
     <value>{platform} · {templates}</value>
@@ -841,7 +841,7 @@
     <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the title of the question showing the values to set by hand.</comment>
   </data>
   <data name="ByHandQuestion" xml:space="preserve">
-    <value>{why}. In Godot's editor, open Editor, Editor Settings, turn on Advanced Settings, and set these:</value>
+    <value>{why}. In Godot's editor, open Editor | Editor Settings, turn on Advanced Settings, and set these:</value>
     <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; Editor, Editor Settings and Advanced Settings are Godot's.</comment>
   </data>
   <data name="CopyValues" xml:space="preserve">
@@ -1601,11 +1601,11 @@
     <comment>A Godot value's editor in the properties pane: a slider's tip: its range, each with its unit.</comment>
   </data>
   <data name="PickColourGame" xml:space="preserve">
-    <value>Pick a colour: the game takes each one as the pointer moves</value>
+    <value>Pick a color: the game takes each one as the pointer moves</value>
     <comment>A Godot value's editor in the properties pane: a colour swatch's tip in a running game.</comment>
   </data>
   <data name="PickColourScene" xml:space="preserve">
-    <value>Pick a colour: the scene is written once one is chosen</value>
+    <value>Pick a color: the scene is written once one is chosen</value>
     <comment>A Godot value's editor in the properties pane: a colour swatch's tip in a scene.</comment>
   </data>
   <data name="Properties" xml:space="preserve">

@@ -100,6 +100,6 @@ public class ThemeLayoutTests
         ThemeRead<ThemeFile> read = ThemeFiles.ReadCodeColours("Mine.json", Encoding.UTF8.GetBytes("""{"format": 1, "name": "Mine", "layout": {"places": {}}}"""),
             new Dictionary<string, ThemeTokenKind>());
         Assert.True(read.Read is { Layout: null }, read.Refused?.English);
-        Assert.Contains(read.Problems, p => p.English.Contains("layout is no member of a code colour scheme", StringComparison.Ordinal));
+        Assert.Contains(read.Problems, p => p.English.Contains("layout is no member of a code color scheme", StringComparison.Ordinal));
     }
 }

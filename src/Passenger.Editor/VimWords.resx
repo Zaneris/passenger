@@ -49,7 +49,7 @@
     <comment>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</comment>
   </data>
   <data name="OptionIsSetting" xml:space="preserve">
-    <value>{option} is Passenger's {setting} (Settings › Editor)</value>
+    <value>{option} is Passenger's {setting} (Settings | Editor)</value>
     <comment>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label.</comment>
   </data>
   <data name="HighlightedBeforeStop" xml:space="preserve">

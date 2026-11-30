@@ -115,7 +115,7 @@
       <trans-unit id="WaitsToInstall">
         <source>{agent} waits for you: install the .NET SDK {version}?</source>
         <target state="translated" state-qualifier="leveraged-mt">{agent} le espera: ¿instalar el SDK de .NET {version}?</target>
-        <note>The status bar while an agent's question to install a .NET SDK waits for the person.</note>
+        <note>The status bar while an agent's question to install a .NET SDK waits for the person; {agent} is the agent's name, or An agent, at the sentence's start.</note>
       </trans-unit>
       <trans-unit id="InstallNotAllowed">
         <source>The person did not allow installing the .NET SDK {version}, so nothing was installed</source>

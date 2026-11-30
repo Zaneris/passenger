@@ -45,11 +45,11 @@
     <comment>A page's words while it connects to the dashboard.</comment>
   </data>
   <data name="LiveTraces" xml:space="preserve">
-    <value>Live · {count, number} retained traces</value>
+    <value>Live · {count, plural, one {# retained trace} other {# retained traces}}</value>
     <comment>The traces page's words as they stream: how many the dashboard keeps.</comment>
   </data>
   <data name="LiveLogs" xml:space="preserve">
-    <value>Live · {count, number} retained structured logs</value>
+    <value>Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</value>
     <comment>The logs page's words as they stream: how many the dashboard keeps.</comment>
   </data>
   <data name="Ended" xml:space="preserve">
@@ -131,6 +131,10 @@
   <data name="SentGoToDashboard" xml:space="preserve">
     <value>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</value>
     <comment>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</comment>
+  </data>
+  <data name="Signal" xml:space="preserve">
+    <value>{signal, select, logs {logs} traces {traces} other {metrics}}</value>
+    <comment>A kind of telemetry a program sends, in a list after SentGoToDashboard's {name}'s ({signal}: logs, traces, metrics).</comment>
   </data>
   <data name="RestElsewhere" xml:space="preserve">
     <value>The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</value>

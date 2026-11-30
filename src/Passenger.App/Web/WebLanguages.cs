@@ -586,7 +586,7 @@ public sealed class WebLanguages : IAsyncDisposable
             ? WebWords.NeedsServer(what, Name(language.Kind), ServerOf(document) switch
             {
                 { Problem: { } problem } => problem,
-                { State.IsEmpty: false } server => WebWords.ServerIsState(server.State),
+                { State.IsEmpty: false } server => server.State,
                 _ => WebWords.ServerNotStarted,
             })
             : WebWords.NeedsAnyServer(what, document.Name);

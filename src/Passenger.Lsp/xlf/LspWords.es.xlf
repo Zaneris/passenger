@@ -48,8 +48,8 @@
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it did not start in time; {port} the port's number, {limit} how long it was given ("30 s").</note>
       </trans-unit>
       <trans-unit id="ServerCancelled">
-        <source>the language server cancelled it</source>
-        <target state="translated" state-qualifier="leveraged-mt">el servidor de lenguaje la canceló</target>
+        <source>the language server canceled it</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">el servidor de lenguaje la canceló</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server cancelled the request itself, as the code changed.</note>
       </trans-unit>
       <trans-unit id="StoppedResponding">

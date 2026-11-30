@@ -178,8 +178,8 @@
         <note>Under a table tab's rows once Revert Changes dropped its changes.</note>
       </trans-unit>
       <trans-unit id="TableOperationCancelled">
-        <source>Table operation cancelled.</source>
-        <target state="new">Table operation cancelled.</target>
+        <source>Table operation canceled.</source>
+        <target state="new">Table operation canceled.</target>
         <note>Under a table tab's rows once Stop ended a read or write.</note>
       </trans-unit>
       <trans-unit id="ProductionTable">

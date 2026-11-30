@@ -263,8 +263,8 @@
         <note>A local branch to update that tracks no remote's branch to bring it up to.</note>
       </trans-unit>
       <trans-unit id="FetchedNotUpdated">
-        <source>{branch} is a remote's branch, which Git › Fetch brings up to date</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} è il ramo di un remoto, che Git › Recupera (fetch) aggiorna</target>
+        <source>{branch} is a remote's branch, which Git | Fetch brings up to date</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{branch} è il ramo di un remoto, che Git › Recupera (fetch) aggiorna</target>
         <note>A remote's branch, which a fetch brings up to date where Update brings a local branch.</note>
       </trans-unit>
       <trans-unit id="CheckedOut">
@@ -433,8 +433,8 @@
         <note>A C# file nested past what Passenger reads, which the C# language server is never given.</note>
       </trans-unit>
       <trans-unit id="NoGameInWindow">
-        <source>A Godot game whose run configuration starts it in Passenger's Game window draws here (Run › Edit Configurations, Starts). While the game has the keys, {keys} or a click anywhere in Passenger takes them back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un gioco Godot la cui configurazione di esecuzione lo avvia nella finestra Gioco di Passenger disegna qui (Esegui › Modifica configurazioni, Avvia). Mentre il gioco ha lo stato attivo della tastiera, {keys} o un clic ovunque in Passenger lo riprende</target>
+        <source>A Godot game whose run configuration starts it in Passenger's Game window draws here (Run | Edit Configurations | Starts). While the game has the keys, {keys} or a click anywhere in Passenger takes them back</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Un gioco Godot la cui configurazione di esecuzione lo avvia nella finestra Gioco di Passenger disegna qui (Esegui › Modifica configurazioni, Avvia). Mentre il gioco ha lo stato attivo della tastiera, {keys} o un clic ovunque in Passenger lo riprende</target>
         <note>What the Game window shows while it holds no game: which game draws there, and the keys that take the keys back from a game that has them.</note>
       </trans-unit>
       <trans-unit id="NoGameInPane">
@@ -473,8 +473,8 @@
         <note>No dotnet at all, runtime or SDK, was found.</note>
       </trans-unit>
       <trans-unit id="AgentInstalls">
-        <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or Tools, Install .NET SDK…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il Passenger di un agente, davanti al quale non c’è nessuno, non installa mai software: chiederlo alla persona, che lo fa con il banner sopra la finestra di Passenger, o con Strumenti, Installa .NET SDK…</target>
+        <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or Tools | Install .NET SDK…</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Il Passenger di un agente, davanti al quale non c’è nessuno, non installa mai software: chiederlo alla persona, che lo fa con il banner sopra la finestra di Passenger, o con Strumenti, Installa .NET SDK…</target>
         <note>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with.</note>
       </trans-unit>
       <trans-unit id="InstallIsThePersons">
@@ -483,8 +483,8 @@
         <note>An agent's input into Passenger's window asking to install the .NET SDK, or answering the person's question whether to: only the person installs it there, an agent asking them through ide_action.</note>
       </trans-unit>
       <trans-unit id="AgentChangesPath">
-        <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or Tools, Add .NET to the Shell's PATH…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un agente non modifica mai il PATH della shell della persona: chiederlo alla persona, che lo fa con il banner sopra la finestra di Passenger, o con Strumenti, Aggiungi .NET al PATH della shell…</target>
+        <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or Tools | Add .NET to the Shell's PATH…</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Un agente non modifica mai il PATH della shell della persona: chiederlo alla persona, che lo fa con il banner sopra la finestra di Passenger, o con Strumenti, Aggiungi .NET al PATH della shell…</target>
         <note>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change.</note>
       </trans-unit>
       <trans-unit id="LooseWithoutSdk">
@@ -1438,8 +1438,8 @@
         <note>An agent's input answering whether a checkout discards the uncommitted changes: the person discards them.</note>
       </trans-unit>
       <trans-unit id="AgentInstallsMobile">
-        <source>Only the person installs what a mobile project needs (a workload downloads from NuGet, the Android SDK asks them to accept its licences): ask them to, with the banner over Passenger's window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Solo la persona installa ciò che serve a un progetto per dispositivi mobili (un carico di lavoro si scarica da NuGet, l’Android SDK chiede di accettarne le licenze): chiederglielo, con il banner sopra la finestra di Passenger</target>
+        <source>Only the person installs what a mobile project needs (a workload downloads from NuGet, the Android SDK asks them to accept its licenses): ask them to, with the banner over Passenger's window</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Solo la persona installa ciò che serve a un progetto per dispositivi mobili (un carico di lavoro si scarica da NuGet, l’Android SDK chiede di accettarne le licenze): chiederglielo, con il banner sopra la finestra di Passenger</target>
         <note>An agent's install of what a mobile project needs: the person installs it, accepting what it asks.</note>
       </trans-unit>
       <trans-unit id="NoWorkloadLacking">
@@ -2063,8 +2063,8 @@
         <note>The .NET Passenger uses is not on the shell's PATH.</note>
       </trans-unit>
       <trans-unit id="CommandIsThePersonsOf">
-        <source>An agent never adds or removes the person's {command} command: ask the person, who does it with Tools, Add the {command} Command… or Remove the {command} Command…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un agente non aggiunge né rimuove mai il comando {command} della persona: chiederlo alla persona, che lo fa con Strumenti, Aggiungi il comando {command}… o Rimuovi il comando {command}…</target>
+        <source>An agent never adds or removes the person's {command} command: ask the person, who does it with Tools | Add the {command} Command… or Remove the {command} Command…</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Un agente non aggiunge né rimuove mai il comando {command} della persona: chiederlo alla persona, che lo fa con Strumenti, Aggiungi il comando {command}… o Rimuovi il comando {command}…</target>
         <note>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change.</note>
       </trans-unit>
       <trans-unit id="McpServerIsThePersons">
@@ -2583,8 +2583,8 @@
         <note>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</note>
       </trans-unit>
       <trans-unit id="ContinuousTestingOff">
-        <source>Continuous testing is off: Tests › Continuous Testing turns it on</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il test continuo è disattivato: Test › Test continuo lo attiva</target>
+        <source>Continuous testing is off: Tests | Continuous Testing turns it on</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Il test continuo è disattivato: Test › Test continuo lo attiva</target>
         <note>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off.</note>
       </trans-unit>
       <trans-unit id="NoTestMappedToLine">

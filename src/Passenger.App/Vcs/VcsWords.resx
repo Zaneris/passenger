@@ -1294,7 +1294,7 @@ Save changes and mark the conflict resolved anyway?</value>
     <comment>The Clone dialog: the clone failed; {why} is git's or the system's words.</comment>
   </data>
   <data name="AskCancelled" xml:space="preserve">
-    <value>{asks} was cancelled</value>
+    <value>{asks} was canceled</value>
     <comment>Git's question cancelled; {asks} says what it asked for (the login to github.com).</comment>
   </data>
   <data name="UrlNeeded" xml:space="preserve">
@@ -1418,7 +1418,7 @@ Save changes and mark the conflict resolved anyway?</value>
     <comment>Add Remote's preview.</comment>
   </data>
   <data name="FetchesNow" xml:space="preserve">
-    <value>Fetches its branches now: they come under Remote › {name} in the Git log's branches, and nothing of yours changes.</value>
+    <value>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</value>
     <comment>Add Remote's preview, fetching.</comment>
   </data>
   <data name="FetchesNothingYet" xml:space="preserve">
@@ -1674,7 +1674,7 @@ Save changes and mark the conflict resolved anyway?</value>
     <comment>New Tag's check box with no key set up.</comment>
   </data>
   <data name="NoKeyToSign" xml:space="preserve">
-    <value>No key is set up to sign with: Git › {setUp} sets one up</value>
+    <value>No key is set up to sign with: Git | {setUp} sets one up</value>
     <comment>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</comment>
   </data>
   <data name="KeepInRepository" xml:space="preserve">

@@ -229,7 +229,7 @@
     <comment>The colour picker's button taking the colour.</comment>
   </data>
   <data name="Colour" xml:space="preserve">
-    <value>Colour</value>
+    <value>Color</value>
     <comment>What a screen reader is told of the colour picker.</comment>
   </data>
   <data name="PhoneTurned" xml:space="preserve">

@@ -190,7 +190,7 @@ public sealed class AccessibilityTests : IDisposable
             Ui.Settle();
             Assert.Equal("#336699", window.PickingColour);
             AutomationPeer[] met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(window))];
-            AutomationPeer picker = met.FirstOrDefault(peer => peer.GetAutomationControlType() == AutomationControlType.Group && peer.GetName() == "Colour")
+            AutomationPeer picker = met.FirstOrDefault(peer => peer.GetAutomationControlType() == AutomationControlType.Group && peer.GetName() == "Color")
                 ?? throw new Xunit.Sdk.XunitException($"A walk of the window meets no group called Colour with the picker open, only: {Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.Group))}");
             AutomationPeer[] fields = [.. Walk(picker).Where(peer => peer.GetAutomationControlType() == AutomationControlType.Edit)];
             Assert.True(fields is [{ } hex] && hex.GetName() == "Hex", $"The picker's fields are met as {Heard(fields)}, not one named Hex");

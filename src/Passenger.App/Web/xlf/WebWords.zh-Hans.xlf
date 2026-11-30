@@ -178,13 +178,13 @@
         <note>The status bar as a person starts a server left stopped again; {name} is the language's or tool's.</note>
       </trans-unit>
       <trans-unit id="ColoursOnly">
-        <source>{language} has its colours only: {problem}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{language} 仅有语法着色：{problem}。</target>
+        <source>{language} has its colors only: {problem}.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{language} 仅有语法着色：{problem}。</target>
         <note>A web file's banner where its server cannot run; {language} is the file's language (TypeScript), {problem} why.</note>
       </trans-unit>
       <trans-unit id="DockerfileColoursOnly">
-        <source>A Dockerfile has its colours only: {problem}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dockerfile 仅有语法着色：{problem}。</target>
+        <source>A Dockerfile has its colors only: {problem}.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Dockerfile 仅有语法着色：{problem}。</target>
         <note>A Dockerfile's banner where its server cannot run; {problem} is why.</note>
       </trans-unit>
       <trans-unit id="StartItAgain">
@@ -216,11 +216,6 @@
         <source>{what} needs the {server} language server: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">“{what}”需要 {server} 语言服务器：{why}</target>
         <note>The status bar where a command asks a web file's server before it can answer; {what} is the command, {server} the language's name.</note>
-      </trans-unit>
-      <trans-unit id="ServerIsState">
-        <source>it is {state}</source>
-        <target state="translated" state-qualifier="leveraged-mt">它的状态是“{state}”</target>
-        <note>Why a web file's server cannot answer yet: its state (starting…).</note>
       </trans-unit>
       <trans-unit id="ServerNotStarted">
         <source>it has not started</source>

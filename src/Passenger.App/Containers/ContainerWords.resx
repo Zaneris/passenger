@@ -204,6 +204,10 @@
     <value>{count, plural, one {{configuration} would replace {containers} of the Compose project {project}: Compose makes it again with Passenger's settings for this run.} other {{configuration} would replace {containers} of the Compose project {project}: Compose makes them again with Passenger's settings for this run.}}</value>
     <comment>The question's first paragraph: {containers} lists the containers, {count} how many.</comment>
   </data>
+  <data name="ReplaceThem" xml:space="preserve">
+    <value>Replace Them</value>
+    <comment>The default button of the question asked where a container run would replace containers Passenger did not make for the folder; ReplaceThenRun names it.</comment>
+  </data>
   <data name="ReplaceThenRun" xml:space="preserve">
     <value>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</value>
     <comment>The question's second paragraph, on what each answer does.</comment>

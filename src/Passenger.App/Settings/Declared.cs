@@ -149,7 +149,7 @@ public static class Declared
     public static readonly ToggleSetting TraceProtocols = new(s => s.TraceProtocols, (s, v) => s with { TraceProtocols = v },
         new(D.DiagnosticsPage, SettingsWords.TraceProtocolsLabel,
             SettingsWords.TraceProtocolsWords,
-            SettingsWords.TraceProtocolsNote));
+            SettingsWords.TraceProtocolsNote(FileManager.Name)));
 
     public static readonly ToggleSetting LogEveryProgram = new(s => s.LogEveryProgram, (s, v) => s with { LogEveryProgram = v },
         new(D.DiagnosticsPage, SettingsWords.LogEveryProgramLabel, SettingsWords.LogEveryProgramWords,

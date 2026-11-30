@@ -102,8 +102,8 @@ public class ThemeFilesTests
     public void A_theme_file_that_does_not_read_is_refused_whole_saying_why_and_what_it_does_not_know_is_passed_over() => Cases.All(
         ("a value of the wrong kind refuses the whole file naming the token and what it takes", () => Cases.Each<(string, string, string)>(
         [
-            ("Frame", "\"red\"", "a colour"),
-            ("Accent", """{"start": [0, 0], "end": [1, 0], "stops": [{"offset": 0, "colour": "#000000"}, {"offset": 1, "colour": "#FFFFFF"}]}""", "a colour"),
+            ("Frame", "\"red\"", "a color"),
+            ("Accent", """{"start": [0, 0], "end": [1, 0], "stops": [{"offset": 0, "colour": "#000000"}, {"offset": 1, "colour": "#FFFFFF"}]}""", "a color"),
             ("TitleBar", """{"start": [0, 0], "end": [1, 0], "stops": [{"offset": 1, "colour": "#000000"}, {"offset": 0, "colour": "#FFFFFF"}]}""", "a gradient"),
             ("PopupShadow", "\"0 6 -20 0 #80000000\"", "shadows"),
             ("ControlRadius", "\"8\"", "a radius"),

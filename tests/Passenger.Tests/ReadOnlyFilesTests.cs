@@ -472,7 +472,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         Assert.Equal("#00FF00", window.PickingColour);
         Assert.Equal(Palette, editor.Document.Snapshot.ToString());
         Assert.Equal(Palette, File.ReadAllText(decompiled));
-        Assert.DoesNotContain("Colour set", window.Status ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("Color set", window.Status ?? string.Empty, StringComparison.Ordinal);
         Ui.Press(window, "ESCAPE");
         Assert.Null(window.PickingColour);
         window.Close();

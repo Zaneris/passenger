@@ -68,8 +68,8 @@
         <note>Why a C# refactoring refuses what it is asked: Push Members Down given no class to push to; {type} the class the members leave.</note>
       </trans-unit>
       <trans-unit id="MethodUnnamed">
-        <source>Method name can not be empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">मेथड का नाम खाली नहीं हो सकता</target>
+        <source>Method name cannot be empty</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">मेथड का नाम खाली नहीं हो सकता</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given no method name.</note>
       </trans-unit>
       <trans-unit id="NotAMethodName">
@@ -118,8 +118,8 @@
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type that is no type.</note>
       </trans-unit>
       <trans-unit id="ParameterUnnamed">
-        <source>Parameter name can not be empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">पैरामीटर का नाम खाली नहीं हो सकता</target>
+        <source>Parameter name cannot be empty</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">पैरामीटर का नाम खाली नहीं हो सकता</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with no name.</note>
       </trans-unit>
       <trans-unit id="ParameterNameInvalid">

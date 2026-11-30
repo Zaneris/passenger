@@ -753,7 +753,7 @@
     <comment>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-detectable=false.</comment>
   </data>
   <data name="AttrLanguage" xml:space="preserve">
-    <value>The language GitHub colours and counts the file as, by Linguist's name for it.</value>
+    <value>The language GitHub colors and counts the file as, by Linguist's name for it.</value>
     <comment>What a .gitattributes attribute does, as its hover card and completion say it (linguist-language).</comment>
   </data>
   <data name="EolTakes" xml:space="preserve">

@@ -9,11 +9,9 @@ namespace Passenger.App.Containers;
 /// Cancel runs nothing and leaves them as they are, as Escape and closing do.</summary>
 public sealed class ReplaceContainersDialog : IdeWindow
 {
-    public const string Replace = "Replace Them";
-
     public ReplaceContainersDialog(string configuration, string project, IReadOnlyList<string> containers)
     {
-        ReplaceButton = DialogFooter.Default(Replace);
+        ReplaceButton = DialogFooter.Default(ContainerWords.ReplaceThem);
         CancelButton = DialogFooter.Cancel(() => Close(false));
         ReplaceButton.Click += (_, _) => Close(true);
 

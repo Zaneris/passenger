@@ -1608,8 +1608,8 @@ Save changes and mark the conflict resolved anyway?</target>
         <note>The Clone dialog: the clone failed; {why} is git's or the system's words.</note>
       </trans-unit>
       <trans-unit id="AskCancelled">
-        <source>{asks} was cancelled</source>
-        <target state="new">{asks} was cancelled</target>
+        <source>{asks} was canceled</source>
+        <target state="new">{asks} was canceled</target>
         <note>Git's question cancelled; {asks} says what it asked for (the login to github.com).</note>
       </trans-unit>
       <trans-unit id="UrlNeeded">
@@ -1763,8 +1763,8 @@ Save changes and mark the conflict resolved anyway?</target>
         <note>Add Remote's preview.</note>
       </trans-unit>
       <trans-unit id="FetchesNow">
-        <source>Fetches its branches now: they come under Remote › {name} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="new">Fetches its branches now: they come under Remote › {name} in the Git log's branches, and nothing of yours changes.</target>
+        <source>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</source>
+        <target state="new">Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</target>
         <note>Add Remote's preview, fetching.</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
@@ -2083,8 +2083,8 @@ Save changes and mark the conflict resolved anyway?</target>
         <note>New Tag's check box with no key set up.</note>
       </trans-unit>
       <trans-unit id="NoKeyToSign">
-        <source>No key is set up to sign with: Git › {setUp} sets one up</source>
-        <target state="new">No key is set up to sign with: Git › {setUp} sets one up</target>
+        <source>No key is set up to sign with: Git | {setUp} sets one up</source>
+        <target state="new">No key is set up to sign with: Git | {setUp} sets one up</target>
         <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
       </trans-unit>
       <trans-unit id="KeepInRepository">

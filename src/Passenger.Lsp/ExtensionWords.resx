@@ -65,7 +65,7 @@
     <comment>Why a C# refactoring refuses what it is asked: Push Members Down given no class to push to; {type} the class the members leave.</comment>
   </data>
   <data name="MethodUnnamed" xml:space="preserve">
-    <value>Method name can not be empty</value>
+    <value>Method name cannot be empty</value>
     <comment>Why a C# refactoring refuses what it is asked: Change Signature given no method name.</comment>
   </data>
   <data name="NotAMethodName" xml:space="preserve">
@@ -105,7 +105,7 @@
     <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type that is no type.</comment>
   </data>
   <data name="ParameterUnnamed" xml:space="preserve">
-    <value>Parameter name can not be empty</value>
+    <value>Parameter name cannot be empty</value>
     <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with no name.</comment>
   </data>
   <data name="ParameterNameInvalid" xml:space="preserve">

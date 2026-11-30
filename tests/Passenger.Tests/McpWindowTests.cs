@@ -1678,7 +1678,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             dialog.Query = "agents";
             Ui.Settle();
             Assert.Equal([SettingsDialog.AgentsPage], dialog.Pages);
-            Assert.Equal("Enable MCP Server", dialog.Shown[0]);
+            Assert.Equal("Enable MCP server", dialog.Shown[0]);
             dialog.Change(s => s with { McpServer = true });
             dialog.Ok();
             Ui.Settle();

@@ -432,11 +432,11 @@ public sealed class MobileNeedsWindowTests : IDisposable
         Ui.ClickButton(window, "Install Android SDK and Java…");
         Ui.WaitFor(() => window.Actions.Work.Of(AppActions.InstallAndroidDependencies) is null, () => $"the install to end: {window.Status}", Slow);
         string question = Assert.Single(questions);
-        Assert.Contains("Accept the Android SDK's Licences?", question, StringComparison.Ordinal);
+        Assert.Contains("Accept the Android SDK's Licenses?", question, StringComparison.Ordinal);
         Assert.Contains("you accept android-sdk-license", question, StringComparison.Ordinal);
         Assert.Contains("This is the Android Software Development Kit License Agreement", question, StringComparison.Ordinal);
         Assert.Contains("platforms;android-37.0 and Microsoft's build of OpenJDK 21.0.8", question, StringComparison.Ordinal);
-        Assert.Equal("The Android SDK's licences were not accepted, so nothing was installed", window.Status);
+        Assert.Equal("The Android SDK's licenses were not accepted, so nothing was installed", window.Status);
         Assert.False(File.Exists(Path.Combine(sdk, "installed.txt")), "The installer ran though the licences were declined");
 
         accept = true;
@@ -551,7 +551,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
         Ui.WaitFor(() => window.Projects.Any(p => p.IsEvaluated), "the project to evaluate", Slow);
         Ui.Await(window.MobileAsked(), "what the project needs to be asked", Slow);
 
-        Assert.Equal("Ios needs the iOS 27.0 simulator runtime, which Xcode installs (Xcode › Settings › Components, or xcodebuild -downloadPlatform iOS)",
+        Assert.Equal("Ios needs the iOS 27.0 simulator runtime, which Xcode installs (Xcode | Settings | Components, or xcodebuild -downloadPlatform iOS)",
             window.MobileSaid);
         Assert.Null(window.MobileWant.Xcode);
         Assert.DoesNotContain(ShownButtons(window), b => b == "Get Xcode");

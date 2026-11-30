@@ -698,8 +698,8 @@
         <note>Problems' Bindings: why some failures are counted, not listed; {app} is the app's name.</note>
       </trans-unit>
       <trans-unit id="MessagesLeftOut">
-        <source>{count, number} of {app}''s inspector''s own messages left out</source>
-        <target state="translated" state-qualifier="leveraged-mt">{app} ਦੇ ਇੰਸਪੈਕਟਰ ਦੇ ਆਪਣੇ {count, number} ਸੁਨੇਹੇ ਛੱਡੇ ਗਏ</target>
+        <source>{app}''s inspector left out {count, plural, one {# message of its own} other {# messages of its own}}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{app} ਦੇ ਇੰਸਪੈਕਟਰ ਦੇ ਆਪਣੇ {count, number} ਸੁਨੇਹੇ ਛੱਡੇ ਗਏ</target>
         <note>Problems' Bindings: how many of the inspector's messages it did not send; {app} is the app's name.</note>
       </trans-unit>
       <trans-unit id="TooManyWaited">

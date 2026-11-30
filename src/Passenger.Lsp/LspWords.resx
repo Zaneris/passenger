@@ -49,7 +49,7 @@
     <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); it did not start in time; {port} the port's number, {limit} how long it was given ("30 s").</comment>
   </data>
   <data name="ServerCancelled" xml:space="preserve">
-    <value>the language server cancelled it</value>
+    <value>the language server canceled it</value>
     <comment>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server cancelled the request itself, as the code changed.</comment>
   </data>
   <data name="StoppedResponding" xml:space="preserve">

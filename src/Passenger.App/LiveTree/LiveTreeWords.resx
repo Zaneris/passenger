@@ -569,7 +569,7 @@
     <comment>Problems' Bindings: why some failures are counted, not listed; {app} is the app's name.</comment>
   </data>
   <data name="MessagesLeftOut" xml:space="preserve">
-    <value>{count, number} of {app}''s inspector''s own messages left out</value>
+    <value>{app}''s inspector left out {count, plural, one {# message of its own} other {# messages of its own}}</value>
     <comment>Problems' Bindings: how many of the inspector's messages it did not send; {app} is the app's name.</comment>
   </data>
   <data name="TooManyWaited" xml:space="preserve">

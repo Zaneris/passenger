@@ -242,6 +242,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{configuration} substituiria {containers} do projeto do Compose {project}: o Compose o cria de novo com as configurações do Passenger para esta execução.} many {{configuration} substituiria {containers} do projeto do Compose {project}: o Compose os cria de novo com as configurações do Passenger para esta execução.} other {{configuration} substituiria {containers} do projeto do Compose {project}: o Compose os cria de novo com as configurações do Passenger para esta execução.}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="ReplaceThem">
+        <source>Replace Them</source>
+        <target state="new">Replace Them</target>
+        <note>The default button of the question asked where a container run would replace containers Passenger did not make for the folder; ReplaceThenRun names it.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThenRun">
         <source>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {“Substituir” executa a configuração, e o contêiner passa a ser da execução: “Parar” o remove. “Cancelar” não executa nada e o deixa como está.} many {“Substituir” executa a configuração, e os contêineres passam a ser da execução: “Parar” os remove. “Cancelar” não executa nada e os deixa como estão.} other {“Substituir” executa a configuração, e os contêineres passam a ser da execução: “Parar” os remove. “Cancelar” não executa nada e os deixa como estão.}}</target>

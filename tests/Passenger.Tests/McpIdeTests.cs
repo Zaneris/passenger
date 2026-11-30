@@ -373,7 +373,7 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
                 (new() { ["editorFontSise"] = 12, ["editorFontSize"] = 12 }, "Settings has no setting editorFontSise"),
                 (new() { ["showBuildResults"] = "Sometimes" }, "showBuildResults is one of Always, ForWarningsOrErrors, ForErrors, Never, not \"Sometimes\""),
                 (new() { ["editorFontSize"] = "large" }, "editorFontSize takes a number, not \"large\""),
-                (new() { ["mcpServer"] = false }, "Enable MCP Server is the person's to change"),
+                (new() { ["mcpServer"] = false }, "Enable MCP server is the person's to change"),
                 (new() { ["agentFolders"] = new[] { Folder } }, "The folders agents join unasked are the person's to change"),
                 (new() { ["godotExecutable"] = "godot --verbose" }, "godotExecutable names a program Passenger runs, or code it loads: the person sets it in Settings"),
             })

@@ -368,8 +368,8 @@
         <note>A service action where no service of the run is chosen.</note>
       </trans-unit>
       <trans-unit id="ServiceOfNoProject">
-        <source>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run &gt; Edit Configurations)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} ist kein .NET-Dienst von {run}: Von keinem Projekt der Projektmappe ist bekannt, dass es ihn ausführt; wählen Sie sein Projekt in einer Kopie von {run} aus (Ausführen &gt; Konfigurationen bearbeiten)</target>
+        <source>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run | Edit Configurations)</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{service} ist kein .NET-Dienst von {run}: Von keinem Projekt der Projektmappe ist bekannt, dass es ihn ausführt; wählen Sie sein Projekt in einer Kopie von {run} aus (Ausführen &gt; Konfigurationen bearbeiten)</target>
         <note>A service action on a compose service no project of the solution is known to run; Run &gt; Edit Configurations is the menu's path.</note>
       </trans-unit>
       <trans-unit id="NotDotnetService">
@@ -1083,8 +1083,8 @@
         <note>A container run whose compose file is gone.</note>
       </trans-unit>
       <trans-unit id="StartsNothing">
-        <source>{name} starts nothing: every service it would start is marked Don't start (Run &gt; Edit Configurations)</source>
-        <target state="new">{name} starts nothing: every service it would start is marked Don't start (Run &gt; Edit Configurations)</target>
+        <source>{name} starts nothing: every service it would start is marked Don't start (Run | Edit Configurations)</source>
+        <target state="new">{name} starts nothing: every service it would start is marked Don't start (Run | Edit Configurations)</target>
         <note>A container run every service of which is marked Don't start.</note>
       </trans-unit>
       <trans-unit id="DashboardNameTaken">
@@ -1168,18 +1168,18 @@
         <note>A run's note on one of its services.</note>
       </trans-unit>
       <trans-unit id="FastModeOneRuntime">
-        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</source>
-        <target state="new">{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</target>
+        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</source>
+        <target state="new">{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</target>
         <note>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project.</note>
       </trans-unit>
       <trans-unit id="FastModeOneRuntimeOf">
-        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</source>
-        <target state="new">{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</target>
+        <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</source>
+        <target state="new">{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</target>
         <note>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project.</note>
       </trans-unit>
       <trans-unit id="FastModeNoRuntimeStage">
-        <source>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run &gt; Edit Configurations</source>
-        <target state="new">{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run &gt; Edit Configurations</target>
+        <source>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run | Edit Configurations</source>
+        <target state="new">{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run | Edit Configurations</target>
         <note>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into.</note>
       </trans-unit>
       <trans-unit id="ContainerServiceStarts">
@@ -1513,8 +1513,8 @@
         <note>Why a Godot run configuration starting in the scene at hand cannot run: no scene of the game is open.</note>
       </trans-unit>
       <trans-unit id="NoMainScene">
-        <source>its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings, Application, Run, Main Scene), or give one in the configuration's arguments (res://main.tscn)</source>
-        <target state="new">its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings, Application, Run, Main Scene), or give one in the configuration's arguments (res://main.tscn)</target>
+        <source>its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings | Application | Run | Main Scene), or give one in the configuration's arguments (res://main.tscn)</source>
+        <target state="new">its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings | Application | Run | Main Scene), or give one in the configuration's arguments (res://main.tscn)</target>
         <note>Why a Godot game cannot run: project.godot ({file}) names no main scene.</note>
       </trans-unit>
       <trans-unit id="PublishButton">
@@ -1668,8 +1668,8 @@
         <note>The Godot export dialog: the templates the preset takes that Godot lacks, and where it looked.</note>
       </trans-unit>
       <trans-unit id="NoExportPresets">
-        <source>The project has no {file}: make an export preset in Godot's editor (Project, Export)</source>
-        <target state="new">The project has no {file}: make an export preset in Godot's editor (Project, Export)</target>
+        <source>The project has no {file}: make an export preset in Godot's editor (Project | Export)</source>
+        <target state="new">The project has no {file}: make an export preset in Godot's editor (Project | Export)</target>
         <note>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg).</note>
       </trans-unit>
       <trans-unit id="GiveExportFile">
@@ -2948,8 +2948,8 @@
         <note>Edit Configurations: a Godot editor configuration's note: what Hot Reload does there.</note>
       </trans-unit>
       <trans-unit id="RunsInTerminal">
-        <source>It runs in the terminal: {project} draws with {package}, whose colours, live output and prompts need one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Programm läuft im Terminal: {project} zeichnet mit {package}, dessen Farben, Liveausgabe und Eingabeaufforderungen ein Terminal benötigen.</target>
+        <source>It runs in the terminal: {project} draws with {package}, whose colors, live output and prompts need one.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Das Programm läuft im Terminal: {project} zeichnet mit {package}, dessen Farben, Liveausgabe und Eingabeaufforderungen ein Terminal benötigen.</target>
         <note>Edit Configurations: a generated configuration's note: why its program runs in the Terminal window, the package it draws with named.</note>
       </trans-unit>
       <trans-unit id="CannotRunHereSentence">
@@ -3118,8 +3118,8 @@
         <note>What a Browser row left empty says, in Settings and Edit Configurations: the system's own browser opens the page.</note>
       </trans-unit>
       <trans-unit id="ConfigurationPlace">
-        <source>Run › Edit Configurations › {configuration} › {row}</source>
-        <target state="new">Run › Edit Configurations › {configuration} › {row}</target>
+        <source>Run | Edit Configurations | {configuration} | {row}</source>
+        <target state="new">Run | Edit Configurations | {configuration} | {row}</target>
         <note>Where a run configuration names its own browser, as a message sends a person there: the Run menu's Edit Configurations, the configuration, its Browser row.</note>
       </trans-unit>
       <trans-unit id="BrowserNamesNoProgram">
@@ -3153,8 +3153,8 @@
         <note>The name Undo and Local History give the publish dialog's saving of a publish profile; {profile} is its name (FolderProfile).</note>
       </trans-unit>
       <trans-unit id="PackagesNeedDeveloperMode">
-        <source>Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings › System › For developers</source>
-        <target state="new">Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings › System › For developers</target>
+        <source>Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings | System | For developers</source>
+        <target state="new">Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings | System | For developers</target>
         <note>Why a packaged Windows app cannot run from its build; Settings › System › For developers is Windows' own page, named as Windows names it in the language.</note>
       </trans-unit>
       <trans-unit id="NoPackageLayout">
@@ -3183,8 +3183,8 @@
         <note>Why a packaged Windows app cannot run, after "{name} cannot run:".</note>
       </trans-unit>
       <trans-unit id="PackageInstalledOtherwise">
-        <source>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings › Apps first</source>
-        <target state="new">{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings › Apps first</target>
+        <source>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings | Apps first</source>
+        <target state="new">{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings | Apps first</target>
         <note>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; Settings › Apps is Windows' own page.</note>
       </trans-unit>
       <trans-unit id="PackageDependencyLacking">
@@ -3208,8 +3208,8 @@
         <note>How Windows PowerShell ended as it registered a package, saying nothing; {code} is its exit code.</note>
       </trans-unit>
       <trans-unit id="PackageRegistered">
-        <source>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings › Apps removes it</source>
-        <target state="new">Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings › Apps removes it</target>
+        <source>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings | Apps removes it</source>
+        <target state="new">Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings | Apps removes it</target>
         <note>A run's note: a packaged Windows app was registered from its build; Settings › Apps is Windows' own page.</note>
       </trans-unit>
       <trans-unit id="TheRunConfiguration">

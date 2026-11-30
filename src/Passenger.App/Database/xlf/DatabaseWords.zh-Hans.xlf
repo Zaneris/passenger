@@ -178,8 +178,8 @@
         <note>Under a table tab's rows once Revert Changes dropped its changes.</note>
       </trans-unit>
       <trans-unit id="TableOperationCancelled">
-        <source>Table operation cancelled.</source>
-        <target state="translated" state-qualifier="leveraged-mt">已取消表操作。</target>
+        <source>Table operation canceled.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消表操作。</target>
         <note>Under a table tab's rows once Stop ended a read or write.</note>
       </trans-unit>
       <trans-unit id="ProductionTable">

@@ -1359,7 +1359,7 @@ public sealed partial class VcsTests : IDisposable
         Ui.Press(PushAsked(window), "ENTER");
         Ui.ClickButton(LoginAsked(window, remote), "Cancel");
         Ui.Landed(() => window.Actions.Work.Of(AppActions.Push) is null, "the push's end once its login was cancelled");
-        Assert.Equal($"main was not pushed to origin/main: the login to {remote.Place} was cancelled", window.Status);
+        Assert.Equal($"main was not pushed to origin/main: the login to {remote.Place} was canceled", window.Status);
         Assert.Equal(0, remote.SignedIn);
 
         Ui.ClickButton(PushAsked(window), "Push");
@@ -1538,7 +1538,7 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(
             [
                 $"Adds the remote backup, which this repository fetches from and pushes to at {backup}.",
-                "Fetches its branches now: they come under Remote › backup in the Git log's branches, and nothing of yours changes.",
+                "Fetches its branches now: they come under Remote | backup in the Git log's branches, and nothing of yours changes.",
             ], adding.WhatItDoes);
         Assert.Equal($"git remote add backup {backup}\ngit fetch backup", adding.GitWords);
         Ui.Click(adding.SaveButton);

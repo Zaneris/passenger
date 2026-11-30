@@ -69,7 +69,7 @@
     <comment>A migration added to a context, and the project's folder its files are in.</comment>
   </data>
   <data name="RemoveCancelled" xml:space="preserve">
-    <value>Remove cancelled</value>
+    <value>Remove canceled</value>
     <comment>The person cancelled Remove Last Migration's question.</comment>
   </data>
   <data name="Removed" xml:space="preserve">
@@ -77,7 +77,7 @@
     <comment>A context's last migration removed.</comment>
   </data>
   <data name="UpdateCancelled" xml:space="preserve">
-    <value>Update cancelled</value>
+    <value>Update canceled</value>
     <comment>The person cancelled the question about rolling migrations back.</comment>
   </data>
   <data name="Updated" xml:space="preserve">
@@ -125,7 +125,7 @@
     <comment>A fix asked for before the startup project was ever restored.</comment>
   </data>
   <data name="FixCancelled" xml:space="preserve">
-    <value>Fix cancelled</value>
+    <value>Fix canceled</value>
     <comment>The person cancelled a fix's question.</comment>
   </data>
   <data name="FixDone" xml:space="preserve">

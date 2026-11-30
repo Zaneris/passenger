@@ -379,9 +379,9 @@ public class MobileNeedsTests
 
         Assert.Equal(["iOS 27.0"], want.Simulators);
         Assert.Null(want.Xcode);
-        Assert.Equal("IosApp and MauiApp1 need the iOS 27.0 simulator runtime, which Xcode installs (Xcode › Settings › Components, or xcodebuild -downloadPlatform iOS)",
+        Assert.Equal("IosApp and MauiApp1 need the iOS 27.0 simulator runtime, which Xcode installs (Xcode | Settings | Components, or xcodebuild -downloadPlatform iOS)",
             want.Said?.English);
-        Assert.Equal("Tv needs the iOS 27.0 and tvOS 27.0 simulator runtimes, which Xcode installs (Xcode › Settings › Components, "
+        Assert.Equal("Tv needs the iOS 27.0 and tvOS 27.0 simulator runtimes, which Xcode installs (Xcode | Settings | Components, "
             + "or xcodebuild -downloadPlatform iOS and xcodebuild -downloadPlatform tvOS)",
             Want([new ProjectNeeds("Tv", ["net11.0-ios", "net11.0-tvos"]) { Apple = new AppleAnswer(null) { Simulators = ["iOS 27.0", "tvOS 27.0"] } }]).Said?.English);
         Assert.Equal("IosApp builds only on a Mac, with Xcode", Want([ios], onMac: false).Said?.English);

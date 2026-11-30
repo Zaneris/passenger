@@ -153,7 +153,7 @@
     <comment>Under a table tab's rows once Revert Changes dropped its changes.</comment>
   </data>
   <data name="TableOperationCancelled" xml:space="preserve">
-    <value>Table operation cancelled.</value>
+    <value>Table operation canceled.</value>
     <comment>Under a table tab's rows once Stop ended a read or write.</comment>
   </data>
   <data name="ProductionTable" xml:space="preserve">

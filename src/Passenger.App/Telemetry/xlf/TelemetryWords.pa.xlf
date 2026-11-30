@@ -43,13 +43,13 @@
         <note>A page's words while it connects to the dashboard.</note>
       </trans-unit>
       <trans-unit id="LiveTraces">
-        <source>Live · {count, number} retained traces</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, number} ਰੱਖੇ ਟ੍ਰੇਸ</target>
+        <source>Live · {count, plural, one {# retained trace} other {# retained traces}}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, number} ਰੱਖੇ ਟ੍ਰੇਸ</target>
         <note>The traces page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="LiveLogs">
-        <source>Live · {count, number} retained structured logs</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, number} ਰੱਖੇ ਸਟ੍ਰਕਚਰਡ ਲੌਗ</target>
+        <source>Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, number} ਰੱਖੇ ਸਟ੍ਰਕਚਰਡ ਲੌਗ</target>
         <note>The logs page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="Ended">
@@ -151,6 +151,11 @@
         <source>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦੇ {sent} Aspire ਦੇ ਡੈਸ਼ਬੋਰਡ ({dashboard}) ਵਿੱਚ ਜਾਂਦੇ ਹਨ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਕੰਟੇਨਰ ਵਿੰਡੋ ਦਾ ਟੈਲੀਮੈਟਰੀ ਟੈਬ ਅਤੇ ਏਜੰਟ ਦਾ telemetry ਪੜ੍ਹਦੇ ਹਨ</target>
         <note>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</note>
+      </trans-unit>
+      <trans-unit id="Signal">
+        <source>{signal, select, logs {logs} traces {traces} other {metrics}}</source>
+        <target state="new">{signal, select, logs {logs} traces {traces} other {metrics}}</target>
+        <note>A kind of telemetry a program sends, in a list after SentGoToDashboard's {name}'s ({signal}: logs, traces, metrics).</note>
       </trans-unit>
       <trans-unit id="RestElsewhere">
         <source>The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</source>

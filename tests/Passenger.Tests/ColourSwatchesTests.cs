@@ -91,7 +91,7 @@ public sealed class ColourSwatchesTests : IDisposable
         window.KeyTextInput("#AA0000");
         Ui.Press(window, "ENTER");
         Ui.Settle();
-        Assert.Equal("The colour was edited meanwhile: choose it again", window.Status);
+        Assert.Equal("The color was edited meanwhile: choose it again", window.Status);
         Assert.Equal(changed, editor.Document.Snapshot.ToString());
         window.Close();
     }

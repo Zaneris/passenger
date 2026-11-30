@@ -57,7 +57,7 @@
     <comment>What a theme file is, named in MemberPassedOver.</comment>
   </data>
   <data name="ACodeColourScheme" xml:space="preserve">
-    <value>a code colour scheme</value>
+    <value>a code color scheme</value>
     <comment>What a code colour scheme's file is, named in MemberPassedOver.</comment>
   </data>
   <data name="SectionOfLanguage" xml:space="preserve">
@@ -77,7 +77,7 @@
     <comment>A member of a theme file passed over: {token} is no token; {where} its section.</comment>
   </data>
   <data name="NotTheCodes" xml:space="preserve">
-    <value>gives {token}, which is not the code's: a code colour scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</value>
+    <value>gives {token}, which is not the code's: a code color scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</value>
     <comment>Why a theme file is refused, said after its name (FileRefused): a code colour scheme gives a token ({token}) that does not colour the code.</comment>
   </data>
   <data name="NotTheCodesFor" xml:space="preserve">
@@ -97,7 +97,7 @@
     <comment>Why a theme file is refused, said after its name (FileRefused): a token's value ({value}) is of the wrong kind; {expected} says what it takes (TakesColour, TakesGradient…).</comment>
   </data>
   <data name="WhereAColour" xml:space="preserve">
-    <value>{where}, a colour</value>
+    <value>{where}, a color</value>
     <comment>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token's colour written as an object ({where} names the token).</comment>
   </data>
   <data name="WhereAGradient" xml:space="preserve">
@@ -129,11 +129,11 @@
     <comment>A member of a theme file passed over: {member} is no member of what holds it ({what}: a theme, an index, a part of one as fonts' code).</comment>
   </data>
   <data name="TakesColour" xml:space="preserve">
-    <value>a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</value>
+    <value>a color: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</value>
     <comment>What a token of colour takes, said in GivenAsOtherKind; the quoted part is JSON as a file writes it, its words (0 to 1) excepted.</comment>
   </data>
   <data name="TakesGradient" xml:space="preserve">
-    <value>a gradient, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' with 2 to {most, number} stops in order from 0 to 1, or a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</value>
+    <value>a gradient, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' with 2 to {most, number} stops in order from 0 to 1, or a color: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</value>
     <comment>What a token of a gradient takes, said in GivenAsOtherKind; the quoted parts are JSON as a file writes it.</comment>
   </data>
   <data name="TakesShadows" xml:space="preserve">
@@ -385,11 +385,11 @@
     <comment>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json names no publisher or name.</comment>
   </data>
   <data name="TooManyColourThemes" xml:space="preserve">
-    <value>contributes {count, number} colour themes, more than the {most, number} Passenger reads of one extension</value>
+    <value>contributes {count, number} color themes, more than the {most, number} Passenger reads of one extension</value>
     <comment>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json contributes too many colour themes.</comment>
   </data>
   <data name="ContributedThemePassedOver" xml:space="preserve">
-    <value>{file}: a colour theme it contributes ({theme}) names no label, path inside the extension or kind Passenger reads, so it was passed over</value>
+    <value>{file}: a color theme it contributes ({theme}) names no label, path inside the extension or kind Passenger reads, so it was passed over</value>
     <comment>Something of a VS Code theme passed over: an extension's package.json ({file}) contributes a colour theme ({theme}, as the file writes it) Passenger cannot read.</comment>
   </data>
   <data name="TooManyIncludes" xml:space="preserve">
@@ -401,27 +401,27 @@
     <comment>Why a VS Code colour theme is refused: its file ({file}) includes one ({include}) outside its extension.</comment>
   </data>
   <data name="ColourPassedOver" xml:space="preserve">
-    <value>{file}: colors' {colour} is {value}, no colour Passenger reads, so it was passed over</value>
+    <value>{file}: colors' {colour} is {value}, no color Passenger reads, so it was passed over</value>
     <comment>Something of a VS Code theme passed over: a colour of a VS Code theme's colors ({colour}, its key) is no colour; {value} as the file writes it.</comment>
   </data>
   <data name="TextMateTokens" xml:space="preserve">
-    <value>{file} takes its token colours from {tokens}, a TextMate theme file, which Passenger does not read</value>
+    <value>{file} takes its token colors from {tokens}, a TextMate theme file, which Passenger does not read</value>
     <comment>Why a VS Code colour theme is refused: its file ({file}) takes its code's colours from a TextMate theme ({tokens}).</comment>
   </data>
   <data name="TooManyRules" xml:space="preserve">
-    <value>{file} gives more than the {most, number} token colours Passenger reads of one theme</value>
+    <value>{file} gives more than the {most, number} token colors Passenger reads of one theme</value>
     <comment>Why a VS Code colour theme is refused: its file ({file}) gives too many token colours.</comment>
   </data>
   <data name="NoColours" xml:space="preserve">
-    <value>{path} gives no colors and no tokenColors: it is no VS Code colour theme</value>
+    <value>{path} gives no colors and no tokenColors: it is no VS Code color theme</value>
     <comment>Why a VS Code colour theme is refused: its file ({path}) gives no colours; colors and tokenColors are its JSON's words.</comment>
   </data>
   <data name="NoThemeLabelled" xml:space="preserve">
-    <value>{id} {version} contributes no colour theme labelled {label}</value>
+    <value>{id} {version} contributes no color theme labeled {label}</value>
     <comment>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</comment>
   </data>
   <data name="NoThemeLabelledOf" xml:space="preserve">
-    <value>{id} {version} contributes no colour theme labelled {label}: it contributes {themes}</value>
+    <value>{id} {version} contributes no color theme labeled {label}: it contributes {themes}</value>
     <comment>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</comment>
   </data>
   <data name="VsixTooLarge" xml:space="preserve">
@@ -473,11 +473,11 @@
     <comment>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme defines no icon as an SVG.</comment>
   </data>
   <data name="NoIconThemeLabelled" xml:space="preserve">
-    <value>{id} {version} contributes no file icon theme labelled {label}</value>
+    <value>{id} {version} contributes no file icon theme labeled {label}</value>
     <comment>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</comment>
   </data>
   <data name="NoIconThemeLabelledOf" xml:space="preserve">
-    <value>{id} {version} contributes no file icon theme labelled {label}: it contributes {themes}</value>
+    <value>{id} {version} contributes no file icon theme labeled {label}: it contributes {themes}</value>
     <comment>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</comment>
   </data>
   <data name="IconKeepsOwn" xml:space="preserve">
@@ -685,15 +685,15 @@
     <comment>Why a theme's VS Code file icon theme could not be taken anew from Open VSX; {why} says why.</comment>
   </data>
   <data name="NoSourceNamed" xml:space="preserve">
-    <value>{source} names no folder, repository or address a {kind, select, scheme {code colour scheme} other {theme}} comes from</value>
+    <value>{source} names no folder, repository or address a {kind, select, scheme {code color scheme} other {theme}} comes from</value>
     <comment>Why a theme or code colour scheme ({kind}) could not be taken: where settings say it comes from ({source}) is no theme source.</comment>
   </data>
   <data name="SourceListsNone" xml:space="preserve">
-    <value>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}</value>
+    <value>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name}</value>
     <comment>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name.</comment>
   </data>
   <data name="SourceListsOthers" xml:space="preserve">
-    <value>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}; it lists {listed}</value>
+    <value>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name}; it lists {listed}</value>
     <comment>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name; {listed} lists those it does.</comment>
   </data>
   <data name="ComesFromNowhere" xml:space="preserve">
@@ -733,15 +733,15 @@
     <comment>Why a chosen theme could not be fetched from its source; {why} says why.</comment>
   </data>
   <data name="SourceListsNoneWhole" xml:space="preserve">
-    <value>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name} that reads whole</value>
+    <value>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name} that reads whole</value>
     <comment>Why a chosen theme or code colour scheme ({kind}) could not be fetched: its source lists none of its name that reads.</comment>
   </data>
   <data name="OwnShowsMeanwhile" xml:space="preserve">
-    <value>{why}. {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows in its place until it can be</value>
+    <value>{why}. {kind, select, scheme {The theme's own colors for the code show} other {Passenger's own theme shows}} in its place until it can be</value>
     <comment>The status bar's words where a chosen theme or code colour scheme ({kind}) cannot be drawn; {why} says why, as a sentence of its own.</comment>
   </data>
   <data name="OwnShowsWhileFetched" xml:space="preserve">
-    <value>{name} is being fetched from {source}, chosen before; {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows until it comes</value>
+    <value>{name} is being fetched from {source}, chosen before; {kind, select, scheme {the theme's own colors for the code show} other {Passenger's own theme shows}} until it comes</value>
     <comment>The status bar's words while a theme or code colour scheme ({kind}) chosen before is fetched from its source.</comment>
   </data>
   <data name="SystemFont" xml:space="preserve">
@@ -757,7 +757,7 @@
     <comment>Why a file the person added as a theme (Settings' Add from File) is refused; {why} says why.</comment>
   </data>
   <data name="VsixNoColourTheme" xml:space="preserve">
-    <value>{file} contributes no colour theme</value>
+    <value>{file} contributes no color theme</value>
     <comment>Why a .vsix the person added as a theme is refused: its extension contributes no colour theme.</comment>
   </data>
   <data name="VsixThemeRefused" xml:space="preserve">

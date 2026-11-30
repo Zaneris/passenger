@@ -81,7 +81,7 @@
     <comment>A XAML file's problem, marked in the editor and listed in Problems; an event handler the code-behind lacks; {name} the method, {type} the class.</comment>
   </data>
   <data name="NotColour" xml:space="preserve">
-    <value>''{value}'' is not a colour</value>
+    <value>''{value}'' is not a color</value>
     <comment>A XAML file's problem, marked in the editor and listed in Problems; a colour property given another value; {value} the value.</comment>
   </data>
   <data name="NotEnumValue" xml:space="preserve">

@@ -73,8 +73,8 @@
         <note>A migration added to a context, and the project's folder its files are in.</note>
       </trans-unit>
       <trans-unit id="RemoveCancelled">
-        <source>Remove cancelled</source>
-        <target state="translated" state-qualifier="leveraged-mt">已取消移除</target>
+        <source>Remove canceled</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消移除</target>
         <note>The person cancelled Remove Last Migration's question.</note>
       </trans-unit>
       <trans-unit id="Removed">
@@ -83,8 +83,8 @@
         <note>A context's last migration removed.</note>
       </trans-unit>
       <trans-unit id="UpdateCancelled">
-        <source>Update cancelled</source>
-        <target state="translated" state-qualifier="leveraged-mt">已取消更新</target>
+        <source>Update canceled</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消更新</target>
         <note>The person cancelled the question about rolling migrations back.</note>
       </trans-unit>
       <trans-unit id="Updated">
@@ -143,8 +143,8 @@
         <note>A fix asked for before the startup project was ever restored.</note>
       </trans-unit>
       <trans-unit id="FixCancelled">
-        <source>Fix cancelled</source>
-        <target state="translated" state-qualifier="leveraged-mt">已取消修复</target>
+        <source>Fix canceled</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消修复</target>
         <note>The person cancelled a fix's question.</note>
       </trans-unit>
       <trans-unit id="FixDone">

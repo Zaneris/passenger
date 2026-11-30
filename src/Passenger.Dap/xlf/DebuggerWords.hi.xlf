@@ -1084,8 +1084,8 @@
         <note>Why an expression has no value: the code the debugger makes to load a lambda in it did not compile; {errors} the compiler's messages, as written.</note>
       </trans-unit>
       <trans-unit id="NotAnObjectValue">
-        <source>CorDebugValue is not an CorDebugObjectValue</source>
-        <target state="translated" state-qualifier="leveraged-mt">CorDebugValue एक CorDebugObjectValue नहीं है</target>
+        <source>CorDebugValue is not a CorDebugObjectValue</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">CorDebugValue एक CorDebugObjectValue नहीं है</target>
         <note>Why a value could not be read or written: it is not an object as the runtime gives it; the interface names stay as written.</note>
       </trans-unit>
       <trans-unit id="ValueWrittenShort">
@@ -1554,8 +1554,8 @@
         <note>Why a step is refused: another step has not ended.</note>
       </trans-unit>
       <trans-unit id="AlreadyDebugging">
-        <source>A process is already being debugged, you must terminate/detach first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">एक प्रोसेस पहले से डीबग हो रहा है, पहले उसे बंद/डिटैच करें।</target>
+        <source>A process is already being debugged: stop it or detach from it first.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">एक प्रोसेस पहले से डीबग हो रहा है, पहले उसे बंद/डिटैच करें।</target>
         <note>Why a launch or attach is refused: the session debugs a program already.</note>
       </trans-unit>
       <trans-unit id="RunningUnread">

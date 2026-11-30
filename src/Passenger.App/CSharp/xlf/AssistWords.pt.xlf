@@ -333,8 +333,8 @@
         <note>The label over the signature as Change Signature will write it.</note>
       </trans-unit>
       <trans-unit id="MethodNameEmpty">
-        <source>Method name can not be empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">O nome do método não pode ficar vazio</target>
+        <source>Method name cannot be empty</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">O nome do método não pode ficar vazio</target>
         <note>Why Change Signature cannot go on: the name field of a GDScript function is empty.</note>
       </trans-unit>
       <trans-unit id="NotMethodName">
@@ -353,8 +353,8 @@
         <note>Why Change Signature cannot go on: what was typed for a GDScript parameter's type is no type.</note>
       </trans-unit>
       <trans-unit id="ParameterNameEmpty">
-        <source>Parameter name can not be empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">O nome do parâmetro não pode ficar vazio</target>
+        <source>Parameter name cannot be empty</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">O nome do parâmetro não pode ficar vazio</target>
         <note>Why Change Signature cannot go on: a GDScript parameter's name is empty.</note>
       </trans-unit>
       <trans-unit id="ParameterNameInvalid">
@@ -3005,8 +3005,8 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <note>What a completion item is, as a screen reader is told it after the item's name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindColour">
-        <source>colour</source>
-        <target state="translated" state-qualifier="leveraged-mt">cor</target>
+        <source>color</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">cor</target>
         <note>What a completion item is, as a screen reader is told it after the item's name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindFile">
@@ -3425,8 +3425,8 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <note>Completion's detail of a signal the open Godot editor answers: the type that has it.</note>
       </trans-unit>
       <trans-unit id="GherkinScenario">
-        <source>A scenario: an example of the feature''s behaviour</source>
-        <target state="translated" state-qualifier="leveraged-mt">Um cenário: um exemplo do comportamento da funcionalidade</target>
+        <source>A scenario: an example of the feature''s behavior</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Um cenário: um exemplo do comportamento da funcionalidade</target>
         <note>What completion says beside Gherkin's Scenario keyword.</note>
       </trans-unit>
       <trans-unit id="GherkinOutline">

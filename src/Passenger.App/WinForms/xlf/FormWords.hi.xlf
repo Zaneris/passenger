@@ -125,8 +125,8 @@
         <note>A form's Properties window while the designer reads the chosen component's.</note>
       </trans-unit>
       <trans-unit id="PickColour">
-        <source>Pick a colour: the form's code is written once one is chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">रंग चुनें: चुनते ही फ़ॉर्म का कोड लिखा जाता है</target>
+        <source>Pick a color: the form's code is written once one is chosen</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">रंग चुनें: चुनते ही फ़ॉर्म का कोड लिखा जाता है</target>
         <note>The tip of a colour property's swatch.</note>
       </trans-unit>
       <trans-unit id="EditItems">

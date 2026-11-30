@@ -738,9 +738,9 @@
         <note>A Godot project's page over its project.godot: a section's heading: the project's export presets.</note>
       </trans-unit>
       <trans-unit id="NoExportPresets">
-        <source>No {file}: Godot's editor makes it (Project, Export)</source>
-        <target state="translated" state-qualifier="leveraged-mt">没有 {file}：Godot 编辑器会创建它（项目，导出）</target>
-        <note>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project, Export is Godot's menu.</note>
+        <source>No {file}: Godot's editor makes it (Project | Export)</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">没有 {file}：Godot 编辑器会创建它（项目，导出）</target>
+        <note>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project | Export is Godot's menu.</note>
       </trans-unit>
       <trans-unit id="Preset">
         <source>{platform} · {templates}</source>
@@ -1038,8 +1038,8 @@
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the title of the question showing the values to set by hand.</note>
       </trans-unit>
       <trans-unit id="ByHandQuestion">
-        <source>{why}. In Godot's editor, open Editor, Editor Settings, turn on Advanced Settings, and set these:</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}。在 Godot 编辑器中，打开“编辑器”&gt;“编辑器设置”，打开“高级设置”，然后设置以下值：</target>
+        <source>{why}. In Godot's editor, open Editor | Editor Settings, turn on Advanced Settings, and set these:</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{why}。在 Godot 编辑器中，打开“编辑器”&gt;“编辑器设置”，打开“高级设置”，然后设置以下值：</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; Editor, Editor Settings and Advanced Settings are Godot's.</note>
       </trans-unit>
       <trans-unit id="CopyValues">
@@ -1988,13 +1988,13 @@
         <note>A Godot value's editor in the properties pane: a slider's tip: its range, each with its unit.</note>
       </trans-unit>
       <trans-unit id="PickColourGame">
-        <source>Pick a colour: the game takes each one as the pointer moves</source>
-        <target state="translated" state-qualifier="leveraged-mt">选择颜色：指针移动时游戏会采用每种颜色</target>
+        <source>Pick a color: the game takes each one as the pointer moves</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">选择颜色：指针移动时游戏会采用每种颜色</target>
         <note>A Godot value's editor in the properties pane: a colour swatch's tip in a running game.</note>
       </trans-unit>
       <trans-unit id="PickColourScene">
-        <source>Pick a colour: the scene is written once one is chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">选择颜色：选择后才会写入场景</target>
+        <source>Pick a color: the scene is written once one is chosen</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">选择颜色：选择后才会写入场景</target>
         <note>A Godot value's editor in the properties pane: a colour swatch's tip in a scene.</note>
       </trans-unit>
       <trans-unit id="Properties">

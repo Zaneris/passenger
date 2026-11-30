@@ -305,7 +305,7 @@
     <comment>A service action where no service of the run is chosen.</comment>
   </data>
   <data name="ServiceOfNoProject" xml:space="preserve">
-    <value>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run &gt; Edit Configurations)</value>
+    <value>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run | Edit Configurations)</value>
     <comment>A service action on a compose service no project of the solution is known to run; Run &gt; Edit Configurations is the menu's path.</comment>
   </data>
   <data name="NotDotnetService" xml:space="preserve">
@@ -877,7 +877,7 @@
     <comment>A container run whose compose file is gone.</comment>
   </data>
   <data name="StartsNothing" xml:space="preserve">
-    <value>{name} starts nothing: every service it would start is marked Don't start (Run &gt; Edit Configurations)</value>
+    <value>{name} starts nothing: every service it would start is marked Don't start (Run | Edit Configurations)</value>
     <comment>A container run every service of which is marked Don't start.</comment>
   </data>
   <data name="DashboardNameTaken" xml:space="preserve">
@@ -945,15 +945,15 @@
     <comment>A run's note on one of its services.</comment>
   </data>
   <data name="FastModeOneRuntime" xml:space="preserve">
-    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</value>
+    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</value>
     <comment>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project.</comment>
   </data>
   <data name="FastModeOneRuntimeOf" xml:space="preserve">
-    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run &gt; Edit Configurations</value>
+    <value>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in Run | Edit Configurations</value>
     <comment>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project.</comment>
   </data>
   <data name="FastModeNoRuntimeStage" xml:space="preserve">
-    <value>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run &gt; Edit Configurations</value>
+    <value>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in Run | Edit Configurations</value>
     <comment>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into.</comment>
   </data>
   <data name="ContainerServiceStarts" xml:space="preserve">
@@ -1221,7 +1221,7 @@
     <comment>Why a Godot run configuration starting in the scene at hand cannot run: no scene of the game is open.</comment>
   </data>
   <data name="NoMainScene" xml:space="preserve">
-    <value>its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings, Application, Run, Main Scene), or give one in the configuration's arguments (res://main.tscn)</value>
+    <value>its {file} names no main scene for the game to start in: choose one in Godot's editor (Project Settings | Application | Run | Main Scene), or give one in the configuration's arguments (res://main.tscn)</value>
     <comment>Why a Godot game cannot run: project.godot ({file}) names no main scene.</comment>
   </data>
   <data name="PublishButton" xml:space="preserve">
@@ -1345,7 +1345,7 @@
     <comment>The Godot export dialog: the templates the preset takes that Godot lacks, and where it looked.</comment>
   </data>
   <data name="NoExportPresets" xml:space="preserve">
-    <value>The project has no {file}: make an export preset in Godot's editor (Project, Export)</value>
+    <value>The project has no {file}: make an export preset in Godot's editor (Project | Export)</value>
     <comment>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg).</comment>
   </data>
   <data name="GiveExportFile" xml:space="preserve">
@@ -2369,7 +2369,7 @@
     <comment>Edit Configurations: a Godot editor configuration's note: what Hot Reload does there.</comment>
   </data>
   <data name="RunsInTerminal" xml:space="preserve">
-    <value>It runs in the terminal: {project} draws with {package}, whose colours, live output and prompts need one.</value>
+    <value>It runs in the terminal: {project} draws with {package}, whose colors, live output and prompts need one.</value>
     <comment>Edit Configurations: a generated configuration's note: why its program runs in the Terminal window, the package it draws with named.</comment>
   </data>
   <data name="CannotRunHereSentence" xml:space="preserve">
@@ -2505,7 +2505,7 @@
     <comment>What a Browser row left empty says, in Settings and Edit Configurations: the system's own browser opens the page.</comment>
   </data>
   <data name="ConfigurationPlace" xml:space="preserve">
-    <value>Run › Edit Configurations › {configuration} › {row}</value>
+    <value>Run | Edit Configurations | {configuration} | {row}</value>
     <comment>Where a run configuration names its own browser, as a message sends a person there: the Run menu's Edit Configurations, the configuration, its Browser row.</comment>
   </data>
   <data name="BrowserNamesNoProgram" xml:space="preserve">
@@ -2533,7 +2533,7 @@
     <comment>The name Undo and Local History give the publish dialog's saving of a publish profile; {profile} is its name (FolderProfile).</comment>
   </data>
   <data name="PackagesNeedDeveloperMode" xml:space="preserve">
-    <value>Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings › System › For developers</value>
+    <value>Windows registers a packaged app from its build only with Developer Mode on: turn it on in Settings | System | For developers</value>
     <comment>Why a packaged Windows app cannot run from its build; Settings › System › For developers is Windows' own page, named as Windows names it in the language.</comment>
   </data>
   <data name="NoPackageLayout" xml:space="preserve">
@@ -2557,7 +2557,7 @@
     <comment>Why a packaged Windows app cannot run, after "{name} cannot run:".</comment>
   </data>
   <data name="PackageInstalledOtherwise" xml:space="preserve">
-    <value>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings › Apps first</value>
+    <value>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in Settings | Apps first</value>
     <comment>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; Settings › Apps is Windows' own page.</comment>
   </data>
   <data name="PackageDependencyLacking" xml:space="preserve">
@@ -2577,7 +2577,7 @@
     <comment>How Windows PowerShell ended as it registered a package, saying nothing; {code} is its exit code.</comment>
   </data>
   <data name="PackageRegistered" xml:space="preserve">
-    <value>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings › Apps removes it</value>
+    <value>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings | Apps removes it</value>
     <comment>A run's note: a packaged Windows app was registered from its build; Settings › Apps is Windows' own page.</comment>
   </data>
   <data name="TheRunConfiguration" xml:space="preserve">

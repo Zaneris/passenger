@@ -273,8 +273,8 @@
         <note>The colour picker's button taking the colour.</note>
       </trans-unit>
       <trans-unit id="Colour">
-        <source>Colour</source>
-        <target state="translated" state-qualifier="leveraged-mt">रंग</target>
+        <source>Color</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">रंग</target>
         <note>What a screen reader is told of the colour picker.</note>
       </trans-unit>
       <trans-unit id="PhoneTurned">

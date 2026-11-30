@@ -58,8 +58,8 @@
         <note>What a theme file is, named in MemberPassedOver.</note>
       </trans-unit>
       <trans-unit id="ACodeColourScheme">
-        <source>a code colour scheme</source>
-        <target state="translated" state-qualifier="leveraged-mt">代码配色方案</target>
+        <source>a code color scheme</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">代码配色方案</target>
         <note>What a code colour scheme's file is, named in MemberPassedOver.</note>
       </trans-unit>
       <trans-unit id="SectionOfLanguage">
@@ -83,8 +83,8 @@
         <note>A member of a theme file passed over: {token} is no token; {where} its section.</note>
       </trans-unit>
       <trans-unit id="NotTheCodes">
-        <source>gives {token}, which is not the code's: a code colour scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</source>
-        <target state="translated" state-qualifier="leveraged-mt">设置了 {token}，但它不属于代码：代码配色方案只设置 Editor.*、Syntax.*、SyntaxStyle.* 和 Diff.*</target>
+        <source>gives {token}, which is not the code's: a code color scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">设置了 {token}，但它不属于代码：代码配色方案只设置 Editor.*、Syntax.*、SyntaxStyle.* 和 Diff.*</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a code colour scheme gives a token ({token}) that does not colour the code.</note>
       </trans-unit>
       <trans-unit id="NotTheCodesFor">
@@ -108,8 +108,8 @@
         <note>Why a theme file is refused, said after its name (FileRefused): a token's value ({value}) is of the wrong kind; {expected} says what it takes (TakesColour, TakesGradient…).</note>
       </trans-unit>
       <trans-unit id="WhereAColour">
-        <source>{where}, a colour</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where}（颜色）</target>
+        <source>{where}, a color</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{where}（颜色）</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token's colour written as an object ({where} names the token).</note>
       </trans-unit>
       <trans-unit id="WhereAGradient">
@@ -148,13 +148,13 @@
         <note>A member of a theme file passed over: {member} is no member of what holds it ({what}: a theme, an index, a part of one as fonts' code).</note>
       </trans-unit>
       <trans-unit id="TakesColour">
-        <source>a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
-        <target state="translated" state-qualifier="leveraged-mt">颜色："#RRGGBB"、"#AARRGGBB" 或 '{"colour": "#RRGGBB", "opacity": 0 到 1}'</target>
+        <source>a color: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">颜色："#RRGGBB"、"#AARRGGBB" 或 '{"colour": "#RRGGBB", "opacity": 0 到 1}'</target>
         <note>What a token of colour takes, said in GivenAsOtherKind; the quoted part is JSON as a file writes it, its words (0 to 1) excepted.</note>
       </trans-unit>
       <trans-unit id="TakesGradient">
-        <source>a gradient, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' with 2 to {most, number} stops in order from 0 to 1, or a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
-        <target state="translated" state-qualifier="leveraged-mt">渐变 '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}'，含 2 到 {most, number} 个按 0 到 1 排序的色标；或颜色："#RRGGBB"、"#AARRGGBB" 或 '{"colour": "#RRGGBB", "opacity": 0 到 1}'</target>
+        <source>a gradient, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' with 2 to {most, number} stops in order from 0 to 1, or a color: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">渐变 '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}'，含 2 到 {most, number} 个按 0 到 1 排序的色标；或颜色："#RRGGBB"、"#AARRGGBB" 或 '{"colour": "#RRGGBB", "opacity": 0 到 1}'</target>
         <note>What a token of a gradient takes, said in GivenAsOtherKind; the quoted parts are JSON as a file writes it.</note>
       </trans-unit>
       <trans-unit id="TakesShadows">
@@ -468,13 +468,13 @@
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json names no publisher or name.</note>
       </trans-unit>
       <trans-unit id="TooManyColourThemes">
-        <source>contributes {count, number} colour themes, more than the {most, number} Passenger reads of one extension</source>
-        <target state="translated" state-qualifier="leveraged-mt">提供了 {count, number} 个颜色主题，超过了 Passenger 从一个扩展读取的上限 {most, number} 个</target>
+        <source>contributes {count, number} color themes, more than the {most, number} Passenger reads of one extension</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">提供了 {count, number} 个颜色主题，超过了 Passenger 从一个扩展读取的上限 {most, number} 个</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json contributes too many colour themes.</note>
       </trans-unit>
       <trans-unit id="ContributedThemePassedOver">
-        <source>{file}: a colour theme it contributes ({theme}) names no label, path inside the extension or kind Passenger reads, so it was passed over</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}：它提供的颜色主题（{theme}）未指明 Passenger 可读取的标签、扩展内路径或类型，因此已忽略</target>
+        <source>{file}: a color theme it contributes ({theme}) names no label, path inside the extension or kind Passenger reads, so it was passed over</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file}：它提供的颜色主题（{theme}）未指明 Passenger 可读取的标签、扩展内路径或类型，因此已忽略</target>
         <note>Something of a VS Code theme passed over: an extension's package.json ({file}) contributes a colour theme ({theme}, as the file writes it) Passenger cannot read.</note>
       </trans-unit>
       <trans-unit id="TooManyIncludes">
@@ -488,33 +488,33 @@
         <note>Why a VS Code colour theme is refused: its file ({file}) includes one ({include}) outside its extension.</note>
       </trans-unit>
       <trans-unit id="ColourPassedOver">
-        <source>{file}: colors' {colour} is {value}, no colour Passenger reads, so it was passed over</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}：colors 的 {colour} 为 {value}，不是 Passenger 可读取的颜色，因此已忽略</target>
+        <source>{file}: colors' {colour} is {value}, no color Passenger reads, so it was passed over</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file}：colors 的 {colour} 为 {value}，不是 Passenger 可读取的颜色，因此已忽略</target>
         <note>Something of a VS Code theme passed over: a colour of a VS Code theme's colors ({colour}, its key) is no colour; {value} as the file writes it.</note>
       </trans-unit>
       <trans-unit id="TextMateTokens">
-        <source>{file} takes its token colours from {tokens}, a TextMate theme file, which Passenger does not read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} 从 {tokens}（TextMate 主题文件）获取标记颜色，而 Passenger 不读取此类文件</target>
+        <source>{file} takes its token colors from {tokens}, a TextMate theme file, which Passenger does not read</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file} 从 {tokens}（TextMate 主题文件）获取标记颜色，而 Passenger 不读取此类文件</target>
         <note>Why a VS Code colour theme is refused: its file ({file}) takes its code's colours from a TextMate theme ({tokens}).</note>
       </trans-unit>
       <trans-unit id="TooManyRules">
-        <source>{file} gives more than the {most, number} token colours Passenger reads of one theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} 设置的标记颜色超过了 Passenger 从一个主题读取的上限 {most, number} 种</target>
+        <source>{file} gives more than the {most, number} token colors Passenger reads of one theme</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file} 设置的标记颜色超过了 Passenger 从一个主题读取的上限 {most, number} 种</target>
         <note>Why a VS Code colour theme is refused: its file ({file}) gives too many token colours.</note>
       </trans-unit>
       <trans-unit id="NoColours">
-        <source>{path} gives no colors and no tokenColors: it is no VS Code colour theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} 未设置 colors 和 tokenColors：它不是 VS Code 颜色主题</target>
+        <source>{path} gives no colors and no tokenColors: it is no VS Code color theme</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{path} 未设置 colors 和 tokenColors：它不是 VS Code 颜色主题</target>
         <note>Why a VS Code colour theme is refused: its file ({path}) gives no colours; colors and tokenColors are its JSON's words.</note>
       </trans-unit>
       <trans-unit id="NoThemeLabelled">
-        <source>{id} {version} contributes no colour theme labelled {label}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的颜色主题</target>
+        <source>{id} {version} contributes no color theme labeled {label}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的颜色主题</target>
         <note>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</note>
       </trans-unit>
       <trans-unit id="NoThemeLabelledOf">
-        <source>{id} {version} contributes no colour theme labelled {label}: it contributes {themes}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的颜色主题：它提供的是 {themes}</target>
+        <source>{id} {version} contributes no color theme labeled {label}: it contributes {themes}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的颜色主题：它提供的是 {themes}</target>
         <note>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</note>
       </trans-unit>
       <trans-unit id="VsixTooLarge">
@@ -578,13 +578,13 @@
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme defines no icon as an SVG.</note>
       </trans-unit>
       <trans-unit id="NoIconThemeLabelled">
-        <source>{id} {version} contributes no file icon theme labelled {label}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的文件图标主题</target>
+        <source>{id} {version} contributes no file icon theme labeled {label}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的文件图标主题</target>
         <note>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</note>
       </trans-unit>
       <trans-unit id="NoIconThemeLabelledOf">
-        <source>{id} {version} contributes no file icon theme labelled {label}: it contributes {themes}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的文件图标主题：它提供的是 {themes}</target>
+        <source>{id} {version} contributes no file icon theme labeled {label}: it contributes {themes}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{id} {version} 未提供标签为 {label} 的文件图标主题：它提供的是 {themes}</target>
         <note>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</note>
       </trans-unit>
       <trans-unit id="IconKeepsOwn">
@@ -843,18 +843,18 @@
         <note>Why a theme's VS Code file icon theme could not be taken anew from Open VSX; {why} says why.</note>
       </trans-unit>
       <trans-unit id="NoSourceNamed">
-        <source>{source} names no folder, repository or address a {kind, select, scheme {code colour scheme} other {theme}} comes from</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} 未指明{kind, select, scheme {代码配色方案} other {主题}}所来自的文件夹、存储库或地址</target>
+        <source>{source} names no folder, repository or address a {kind, select, scheme {code color scheme} other {theme}} comes from</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{source} 未指明{kind, select, scheme {代码配色方案} other {主题}}所来自的文件夹、存储库或地址</target>
         <note>Why a theme or code colour scheme ({kind}) could not be taken: where settings say it comes from ({source}) is no theme source.</note>
       </trans-unit>
       <trans-unit id="SourceListsNone">
-        <source>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} 未列出名为 {name} 的{kind, select, scheme {代码配色方案} other {主题}}</target>
+        <source>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{source} 未列出名为 {name} 的{kind, select, scheme {代码配色方案} other {主题}}</target>
         <note>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name.</note>
       </trans-unit>
       <trans-unit id="SourceListsOthers">
-        <source>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}; it lists {listed}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} 未列出名为 {name} 的{kind, select, scheme {代码配色方案} other {主题}}；它列出的是 {listed}</target>
+        <source>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name}; it lists {listed}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{source} 未列出名为 {name} 的{kind, select, scheme {代码配色方案} other {主题}}；它列出的是 {listed}</target>
         <note>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name; {listed} lists those it does.</note>
       </trans-unit>
       <trans-unit id="ComesFromNowhere">
@@ -903,18 +903,18 @@
         <note>Why a chosen theme could not be fetched from its source; {why} says why.</note>
       </trans-unit>
       <trans-unit id="SourceListsNoneWhole">
-        <source>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name} that reads whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} 未列出名为 {name} 且可完整读取的{kind, select, scheme {代码配色方案} other {主题}}</target>
+        <source>{source} lists no {kind, select, scheme {code color scheme} other {theme}} named {name} that reads whole</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{source} 未列出名为 {name} 且可完整读取的{kind, select, scheme {代码配色方案} other {主题}}</target>
         <note>Why a chosen theme or code colour scheme ({kind}) could not be fetched: its source lists none of its name that reads.</note>
       </trans-unit>
       <trans-unit id="OwnShowsMeanwhile">
-        <source>{why}. {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows in its place until it can be</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}。在可以显示之前，{kind, select, scheme {代码使用主题自身的颜色} other {显示 Passenger 自己的主题}}</target>
+        <source>{why}. {kind, select, scheme {The theme's own colors for the code show} other {Passenger's own theme shows}} in its place until it can be</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{why}。在可以显示之前，{kind, select, scheme {代码使用主题自身的颜色} other {显示 Passenger 自己的主题}}</target>
         <note>The status bar's words where a chosen theme or code colour scheme ({kind}) cannot be drawn; {why} says why, as a sentence of its own.</note>
       </trans-unit>
       <trans-unit id="OwnShowsWhileFetched">
-        <source>{name} is being fetched from {source}, chosen before; {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows until it comes</source>
-        <target state="translated" state-qualifier="leveraged-mt">正在从 {source} 获取之前选择的 {name}；获取完成前，{kind, select, scheme {代码使用主题自身的颜色} other {显示 Passenger 自己的主题}}</target>
+        <source>{name} is being fetched from {source}, chosen before; {kind, select, scheme {the theme's own colors for the code show} other {Passenger's own theme shows}} until it comes</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">正在从 {source} 获取之前选择的 {name}；获取完成前，{kind, select, scheme {代码使用主题自身的颜色} other {显示 Passenger 自己的主题}}</target>
         <note>The status bar's words while a theme or code colour scheme ({kind}) chosen before is fetched from its source.</note>
       </trans-unit>
       <trans-unit id="SystemFont">
@@ -933,8 +933,8 @@
         <note>Why a file the person added as a theme (Settings' Add from File) is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="VsixNoColourTheme">
-        <source>{file} contributes no colour theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} 未提供颜色主题</target>
+        <source>{file} contributes no color theme</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file} 未提供颜色主题</target>
         <note>Why a .vsix the person added as a theme is refused: its extension contributes no colour theme.</note>
       </trans-unit>
       <trans-unit id="VsixThemeRefused">

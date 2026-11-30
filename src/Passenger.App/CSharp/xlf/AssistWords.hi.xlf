@@ -333,8 +333,8 @@
         <note>The label over the signature as Change Signature will write it.</note>
       </trans-unit>
       <trans-unit id="MethodNameEmpty">
-        <source>Method name can not be empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">मेथड का नाम खाली नहीं हो सकता</target>
+        <source>Method name cannot be empty</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">मेथड का नाम खाली नहीं हो सकता</target>
         <note>Why Change Signature cannot go on: the name field of a GDScript function is empty.</note>
       </trans-unit>
       <trans-unit id="NotMethodName">
@@ -353,8 +353,8 @@
         <note>Why Change Signature cannot go on: what was typed for a GDScript parameter's type is no type.</note>
       </trans-unit>
       <trans-unit id="ParameterNameEmpty">
-        <source>Parameter name can not be empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">पैरामीटर का नाम खाली नहीं हो सकता</target>
+        <source>Parameter name cannot be empty</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">पैरामीटर का नाम खाली नहीं हो सकता</target>
         <note>Why Change Signature cannot go on: a GDScript parameter's name is empty.</note>
       </trans-unit>
       <trans-unit id="ParameterNameInvalid">
@@ -3005,8 +3005,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>What a completion item is, as a screen reader is told it after the item's name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindColour">
-        <source>colour</source>
-        <target state="translated" state-qualifier="leveraged-mt">रंग</target>
+        <source>color</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">रंग</target>
         <note>What a completion item is, as a screen reader is told it after the item's name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindFile">
@@ -3425,8 +3425,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>Completion's detail of a signal the open Godot editor answers: the type that has it.</note>
       </trans-unit>
       <trans-unit id="GherkinScenario">
-        <source>A scenario: an example of the feature''s behaviour</source>
-        <target state="translated" state-qualifier="leveraged-mt">एक परिदृश्य: फ़ीचर के व्यवहार का एक उदाहरण</target>
+        <source>A scenario: an example of the feature''s behavior</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">एक परिदृश्य: फ़ीचर के व्यवहार का एक उदाहरण</target>
         <note>What completion says beside Gherkin's Scenario keyword.</note>
       </trans-unit>
       <trans-unit id="GherkinOutline">

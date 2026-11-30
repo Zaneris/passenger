@@ -534,8 +534,8 @@ Arrêter les éteint {leaving, select, quit {quand Passenger se ferme} window {q
         <note>The answer that opens a solution in a new window.</note>
       </trans-unit>
       <trans-unit id="AnalysedAs">
-        <source>{file} is analysed as {context}: click to choose another target framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} est analysé comme {context} : cliquez pour choisir un autre framework cible</target>
+        <source>{file} is analyzed as {context}: click to choose another target framework</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file} est analysé comme {context} : cliquez pour choisir un autre framework cible</target>
         <note>The tip of the status bar's widget of the context a file in several projects is analysed in; {context} is the project and target framework (Lib (net10.0)).</note>
       </trans-unit>
       <trans-unit id="TargetFrameworkNamed">
@@ -854,8 +854,8 @@ Arrêter les éteint {leaving, select, quit {quand Passenger se ferme} window {q
         <note>The answer of the question asking a value a fix sets (an AppHost parameter's) that sets it.</note>
       </trans-unit>
       <trans-unit id="ColourNotSet">
-        <source>The colour could not be set: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">La couleur n’a pas pu être définie : {why}</target>
+        <source>The color could not be set: {why}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">La couleur n’a pas pu être définie : {why}</target>
         <note>The status bar as a colour picked in the editor could not be written: why.</note>
       </trans-unit>
       <trans-unit id="NoReleaseNotes">
@@ -869,13 +869,13 @@ Arrêter les éteint {leaving, select, quit {quand Passenger se ferme} window {q
         <note>The heading, in the dock's or taskbar's menu, of the solution windows open.</note>
       </trans-unit>
       <trans-unit id="BrushColourFixed">
-        <source>A brush's own colour cannot be changed here</source>
-        <target state="translated" state-qualifier="leveraged-mt">La couleur propre d’un pinceau ne peut pas être modifiée ici</target>
+        <source>A brush's own color cannot be changed here</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">La couleur propre d’un pinceau ne peut pas être modifiée ici</target>
         <note>The status bar as a colour picked in the editor belongs to a brush whose colour its text does not write.</note>
       </trans-unit>
       <trans-unit id="ColourEditedMeanwhile">
-        <source>The colour was edited meanwhile: choose it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">La couleur a été modifiée entre-temps : choisissez-la de nouveau</target>
+        <source>The color was edited meanwhile: choose it again</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">La couleur a été modifiée entre-temps : choisissez-la de nouveau</target>
         <note>The status bar as a colour picked in the editor could not be written: its text changed while the picker was open.</note>
       </trans-unit>
       <trans-unit id="ClearReadOnlyTitle">
@@ -2267,8 +2267,8 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <note>The button only stopping the running program.</note>
       </trans-unit>
       <trans-unit id="ColourLeftAsItWas">
-        <source>{why}: the colour is left as it was</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why} : la couleur reste inchangée</target>
+        <source>{why}: the color is left as it was</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{why} : la couleur reste inchangée</target>
         <note>The status bar as a colour picked in the editor was not written: why (the file is shown read-only).</note>
       </trans-unit>
       <trans-unit id="ColourFileUnread">
@@ -2277,18 +2277,18 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <note>The status bar as a colour picked in the editor was not written: the file holding it could not be read.</note>
       </trans-unit>
       <trans-unit id="SetColourCommand">
-        <source>Set colour to {colour}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Définir la couleur sur {colour}</target>
+        <source>Set color to {colour}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Définir la couleur sur {colour}</target>
         <note>The command of global Undo writing a colour picked in the editor into a file not open: the colour as written (#RRGGBB).</note>
       </trans-unit>
       <trans-unit id="ColourSet">
-        <source>Colour set to {colour}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Couleur définie sur {colour}</target>
+        <source>Color set to {colour}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Couleur définie sur {colour}</target>
         <note>The status bar once a colour picked in the editor was written: the colour (#RRGGBB).</note>
       </trans-unit>
       <trans-unit id="ColourSetIn">
-        <source>Colour set to {colour} in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Couleur définie sur {colour} dans {file}</target>
+        <source>Color set to {colour} in {file}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Couleur définie sur {colour} dans {file}</target>
         <note>The status bar once a colour picked in the editor was written into another file (a resource the editor's file uses): the colour (#RRGGBB) and that file.</note>
       </trans-unit>
       <trans-unit id="PreviewLinkNeverOpened">
@@ -2542,8 +2542,8 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <note>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</note>
       </trans-unit>
       <trans-unit id="AnalysisOffTip">
-        <source>Solution-wide analysis is off: click to analyse every file of the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’analyse de toute la solution est désactivée : cliquez pour analyser chaque fichier de la solution</target>
+        <source>Solution-wide analysis is off: click to analyze every file of the solution</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">L’analyse de toute la solution est désactivée : cliquez pour analyser chaque fichier de la solution</target>
         <note>The tip of the status bar's solution-wide analysis button while the analysis is off.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">

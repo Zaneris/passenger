@@ -57,7 +57,7 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
             ["exception"] = "System.ArgumentException", ["scenarios"] = new[] { "thrownInUserCode", "thrownInExternalCode" },
         })).EnumerateArray(), b => b.TryGetProperty("exception", out JsonElement type) && type.GetString() == "System.ArgumentException");
         Assert.True(inactive.GetProperty("status").GetString() == "inactive"
-            && inactive.GetProperty("message").GetString() == "Exception breakpoint is currently inactive because all 'Exception handler' options are disabled",
+            && inactive.GetProperty("message").GetString() == "The exception breakpoint is currently inactive because all 'Exception handler' options are disabled",
             $"An exception breakpoint with no handler scenario was answered as one that stops: {inactive}");
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2, ["remove"] = true });
         JsonElement ranTo = await Call(client, McpTools.DebugContinue, new() { ["path"] = "Program.cs", ["line"] = 4 });

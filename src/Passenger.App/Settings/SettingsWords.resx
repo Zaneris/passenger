@@ -117,11 +117,11 @@
     <comment>Settings row note: PlainFolderIcons.</comment>
   </data>
   <data name="StatePaletteLabel" xml:space="preserve">
-    <value>Colours of states</value>
+    <value>Colors of states</value>
     <comment>Settings row label: StatePalette.</comment>
   </data>
   <data name="StatePaletteNote" xml:space="preserve">
-    <value>The colours tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Colour-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</value>
+    <value>The colors tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Color-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</value>
     <comment>Settings row note: StatePalette.</comment>
   </data>
   <data name="SoundCuesLabel" xml:space="preserve">
@@ -185,11 +185,11 @@
     <comment>Settings row note: NestFiles.</comment>
   </data>
   <data name="ColourSchemeLabel" xml:space="preserve">
-    <value>Colour scheme</value>
+    <value>Color scheme</value>
     <comment>Settings row label: ColourScheme.</comment>
   </data>
   <data name="ColourSchemeNote" xml:space="preserve">
-    <value>The colours the code is drawn in: the theme's own, or a code colour scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</value>
+    <value>The colors the code is drawn in: the theme's own, or a code color scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</value>
     <comment>Settings row note: ColourScheme.</comment>
   </data>
   <data name="EditorFontFamilyLabel" xml:space="preserve">
@@ -285,7 +285,7 @@
     <comment>Settings row label: SolutionWideAnalysis.</comment>
   </data>
   <data name="SolutionWideAnalysisNote" xml:space="preserve">
-    <value>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyses the whole solution for it, which in a large solution takes more processor time and memory; off, it analyses the open files alone. The status bar's analysis icon turns it on and off too.</value>
+    <value>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyzes the whole solution for it, which in a large solution takes more processor time and memory; off, it analyzes the open files alone. The status bar's analysis icon turns it on and off too.</value>
     <comment>Settings row note: SolutionWideAnalysis.</comment>
   </data>
   <data name="ParameterHintsLabel" xml:space="preserve">
@@ -321,7 +321,7 @@
     <comment>Settings row label: SignpostComplexity.</comment>
   </data>
   <data name="SignpostComplexityNote" xml:space="preserve">
-    <value>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its colour; a press shows what each of its lines adds, at the line's end.</value>
+    <value>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its color; a press shows what each of its lines adds, at the line's end.</value>
     <comment>Settings row note: SignpostComplexity.</comment>
   </data>
   <data name="SignpostComplexityMinimumLabel" xml:space="preserve">
@@ -365,7 +365,7 @@
     <comment>Settings row label: OptimizeImportsOnSave.</comment>
   </data>
   <data name="OptimizeImportsOnSaveNote" xml:space="preserve">
-    <value>File, Save and Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</value>
+    <value>File | Save and File | Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</value>
     <comment>Settings row note: OptimizeImportsOnSave.</comment>
   </data>
   <data name="CSharpFormatterLabel" xml:space="preserve">
@@ -537,7 +537,7 @@
     <comment>Settings row label: GDScriptFormatOnSave.</comment>
   </data>
   <data name="GDScriptFormatOnSaveNote" xml:space="preserve">
-    <value>File, Save and Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</value>
+    <value>File | Save and File | Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</value>
     <comment>Settings row note: GDScriptFormatOnSave.</comment>
   </data>
   <data name="SqlKeywordsLabel" xml:space="preserve">
@@ -593,7 +593,7 @@
     <comment>Settings row note: ShowElapsedAtStops.</comment>
   </data>
   <data name="GreyCodeAheadLabel" xml:space="preserve">
-    <value>Grey the code a stop won't run</value>
+    <value>Gray the code a stop won't run</value>
     <comment>Settings row label: GreyCodeAhead.</comment>
   </data>
   <data name="GreyCodeAheadNote" xml:space="preserve">
@@ -649,7 +649,7 @@
     <comment>Settings row label: EslintFixOnSave.</comment>
   </data>
   <data name="EslintFixOnSaveNote" xml:space="preserve">
-    <value>File, Save and Save All fix what ESLint can fix in each file it checks first.</value>
+    <value>File | Save and File | Save All fix what ESLint can fix in each file it checks first.</value>
     <comment>Settings row note: EslintFixOnSave.</comment>
   </data>
   <data name="PrettierOnReformatLabel" xml:space="preserve">
@@ -661,7 +661,7 @@
     <comment>Settings row label: PrettierOnSave.</comment>
   </data>
   <data name="PrettierOnSaveNote" xml:space="preserve">
-    <value>File, Save and Save All format each file the glob covers with Prettier first.</value>
+    <value>File | Save and File | Save All format each file the glob covers with Prettier first.</value>
     <comment>Settings row note: PrettierOnSave.</comment>
   </data>
   <data name="DownloadJsonSchemasLabel" xml:space="preserve">
@@ -785,7 +785,7 @@
     <comment>Settings row note: TerminalCursorStyle.</comment>
   </data>
   <data name="McpServerLabel" xml:space="preserve">
-    <value>Enable MCP Server</value>
+    <value>Enable MCP server</value>
     <comment>Settings row label: McpServer.</comment>
   </data>
   <data name="McpServerNote" xml:space="preserve">
@@ -797,8 +797,8 @@
     <comment>Settings row label: TraceProtocols.</comment>
   </data>
   <data name="TraceProtocolsNote" xml:space="preserve">
-    <value>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help, Show Log), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</value>
-    <comment>Settings row note: TraceProtocols.</comment>
+    <value>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help | Show Log in {fileManager}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</value>
+    <comment>Settings row note: TraceProtocols; Help | Show Log in {fileManager} is the menu path to the action that shows the logs, {fileManager} the system's file manager: Finder, Explorer, File Manager.</comment>
   </data>
   <data name="LogEveryProgramLabel" xml:space="preserve">
     <value>Log every program started</value>
@@ -857,7 +857,7 @@
     <comment>Why the theme row is greyed while the system asks for high contrast; {theme} is the high-contrast theme's name.</comment>
   </data>
   <data name="FollowSystemContrastNote" xml:space="preserve">
-    <value>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and colour scheme's place, dark or light as the system is, and they come back once it no longer asks.</value>
+    <value>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and color scheme's place, dark or light as the system is, and they come back once it no longer asks.</value>
     <comment>Settings row note: FollowSystemContrast; {theme} is the high-contrast theme's name.</comment>
   </data>
   <data name="WideLayoutNote" xml:space="preserve">
@@ -893,7 +893,7 @@
     <comment>The mouse wheel, as a gesture's words name it beside the keys held with it.</comment>
   </data>
   <data name="ReformatOnSaveNote" xml:space="preserve">
-    <value>File, Save and Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</value>
+    <value>File | Save and File | Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</value>
     <comment>Settings row note: ReformatOnSave; {page} is GDScript's code style page.</comment>
   </data>
   <data name="AttributeOrderLabel" xml:space="preserve">
@@ -1629,7 +1629,7 @@
     <comment>Settings › Colours of states: the name of the choice Theme.</comment>
   </data>
   <data name="StatePaletteColourBlindSafeChoice" xml:space="preserve">
-    <value>Colour-blind safe</value>
+    <value>Color-blind safe</value>
     <comment>Settings › Colours of states: the name of the choice ColourBlindSafe.</comment>
   </data>
   <data name="SoundCuesWithScreenReaderChoice" xml:space="preserve">
@@ -2053,7 +2053,7 @@
     <comment>Settings' search: the words that find the row “Node interpreter”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="NodeInterpreterNote" xml:space="preserve">
-    <value>The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, it is the first on the PATH, as the login shell finds it. Without one, those files keep their colours only.</value>
+    <value>The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, it is the first on the PATH, as the login shell finds it. Without one, those files keep their colors only.</value>
     <comment>Settings row note: Node interpreter.</comment>
   </data>
   <data name="NotOnPath" xml:space="preserve">
@@ -2617,7 +2617,7 @@
     <comment>Settings' search: the words that find the row “VS Code themes”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="VsCodeThemesNote" xml:space="preserve">
-    <value>Colour themes made for VS Code, from Open VSX, most downloaded first. Passenger reaches Open VSX only while this is open; a theme you choose is shown at once, kept so it works offline, and follows the window and the code's colours at AA contrast.</value>
+    <value>Color themes made for VS Code, from Open VSX, most downloaded first. Passenger reaches Open VSX only while this is open; a theme you choose is shown at once, kept so it works offline, and follows the window and the code's colors at AA contrast.</value>
     <comment>Settings row note: VS Code themes.</comment>
   </data>
   <data name="ThemeSourcesLabel" xml:space="preserve">
@@ -2633,7 +2633,7 @@
     <comment>Settings' search: the words that find the row “Theme sources”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ThemeSourcesNote" xml:space="preserve">
-    <value>Where themes and code colour schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</value>
+    <value>Where themes and code color schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</value>
     <comment>Settings row note: Theme sources.</comment>
   </data>
   <data name="SourceNotAdded" xml:space="preserve">
@@ -2754,11 +2754,11 @@
     <comment>Settings › VS Code themes: a search that failed, {why} as Open VSX's answer said.</comment>
   </data>
   <data name="OpenVsxNone" xml:space="preserve">
-    <value>Open VSX lists no colour theme for these words</value>
+    <value>Open VSX lists no color theme for these words</value>
     <comment>Settings › VS Code themes: a search that found nothing.</comment>
   </data>
   <data name="OpenVsxFound" xml:space="preserve">
-    <value>{themes, plural, one {# colour theme} other {# colour themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</value>
+    <value>{themes, plural, one {# color theme} other {# color themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</value>
     <comment>Settings › VS Code themes: what a search found.</comment>
   </data>
   <data name="FetchingTheme" xml:space="preserve">
@@ -2802,7 +2802,7 @@
     <comment>Settings › Appearance: while theme sources are read, naming them.</comment>
   </data>
   <data name="AddCodeColourScheme" xml:space="preserve">
-    <value>Add Code Colour Scheme</value>
+    <value>Add Code Color Scheme</value>
     <comment>Settings › Appearance › Add from File…: the file picker's title for a code colour scheme.</comment>
   </data>
   <data name="AddTheme" xml:space="preserve">

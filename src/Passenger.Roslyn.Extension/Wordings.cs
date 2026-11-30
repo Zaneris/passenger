@@ -43,7 +43,7 @@ public static class Wordings
 
     public static Wording ChooseDerivedClasses(string type) => Of($"Choose the classes derived from '{type}' to push members down to", nameof(ChooseDerivedClasses), Text("type", type));
 
-    public static Wording MethodUnnamed => Of("Method name can not be empty", nameof(MethodUnnamed));
+    public static Wording MethodUnnamed => Of("Method name cannot be empty", nameof(MethodUnnamed));
 
     public static Wording NotAMethodName(string name) => Of($"'{name}' is not a valid method name", nameof(NotAMethodName), Text("name", name));
 
@@ -63,7 +63,7 @@ public static class Wordings
 
     public static Wording ParameterTypeInvalid => Of("A parameter has an invalid type", nameof(ParameterTypeInvalid));
 
-    public static Wording ParameterUnnamed => Of("Parameter name can not be empty", nameof(ParameterUnnamed));
+    public static Wording ParameterUnnamed => Of("Parameter name cannot be empty", nameof(ParameterUnnamed));
 
     public static Wording ParameterNameInvalid => Of("A parameter has an invalid name", nameof(ParameterNameInvalid));
 

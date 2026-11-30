@@ -88,8 +88,8 @@
         <note>A XAML file's problem, marked in the editor and listed in Problems; an event handler the code-behind lacks; {name} the method, {type} the class.</note>
       </trans-unit>
       <trans-unit id="NotColour">
-        <source>''{value}'' is not a colour</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é uma cor</target>
+        <source>''{value}'' is not a color</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">“{value}” não é uma cor</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a colour property given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotEnumValue">

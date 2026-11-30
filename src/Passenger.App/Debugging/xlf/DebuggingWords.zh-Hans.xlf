@@ -1614,8 +1614,8 @@
         <note>An edit Hot Reload could not take, as the status bar names it: Roslyn's words (or Passenger's) and its file and line.</note>
       </trans-unit>
       <trans-unit id="ExceptionBreakpointInactive">
-        <source>Exception breakpoint is currently inactive because all ''{options}'' options are disabled</source>
-        <target state="translated" state-qualifier="leveraged-mt">异常断点当前处于非活动状态，因为“{options}”的所有选项均已禁用</target>
+        <source>The exception breakpoint is currently inactive because all ''{options}'' options are disabled</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">异常断点当前处于非活动状态，因为“{options}”的所有选项均已禁用</target>
         <note>Under an exception breakpoint's Suspend If, where no box of a row is checked, so it never stops: the row's heading (Exception thrown in, Exception handler).</note>
       </trans-unit>
       <trans-unit id="NoThreadPaused">

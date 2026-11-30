@@ -110,7 +110,7 @@
     <comment>A form's Properties window while the designer reads the chosen component's.</comment>
   </data>
   <data name="PickColour" xml:space="preserve">
-    <value>Pick a colour: the form's code is written once one is chosen</value>
+    <value>Pick a color: the form's code is written once one is chosen</value>
     <comment>The tip of a colour property's swatch.</comment>
   </data>
   <data name="EditItems" xml:space="preserve">

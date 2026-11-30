@@ -277,7 +277,7 @@
     <comment>The label over the signature as Change Signature will write it.</comment>
   </data>
   <data name="MethodNameEmpty" xml:space="preserve">
-    <value>Method name can not be empty</value>
+    <value>Method name cannot be empty</value>
     <comment>Why Change Signature cannot go on: the name field of a GDScript function is empty.</comment>
   </data>
   <data name="NotMethodName" xml:space="preserve">
@@ -293,7 +293,7 @@
     <comment>Why Change Signature cannot go on: what was typed for a GDScript parameter's type is no type.</comment>
   </data>
   <data name="ParameterNameEmpty" xml:space="preserve">
-    <value>Parameter name can not be empty</value>
+    <value>Parameter name cannot be empty</value>
     <comment>Why Change Signature cannot go on: a GDScript parameter's name is empty.</comment>
   </data>
   <data name="ParameterNameInvalid" xml:space="preserve">
@@ -2408,7 +2408,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
   </data>
   <data name="CompletionKindColour" xml:space="preserve">
-    <value>colour</value>
+    <value>color</value>
     <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
   </data>
   <data name="CompletionKindFile" xml:space="preserve">
@@ -2744,7 +2744,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>Completion's detail of a signal the open Godot editor answers: the type that has it.</comment>
   </data>
   <data name="GherkinScenario" xml:space="preserve">
-    <value>A scenario: an example of the feature''s behaviour</value>
+    <value>A scenario: an example of the feature''s behavior</value>
     <comment>What completion says beside Gherkin's Scenario keyword.</comment>
   </data>
   <data name="GherkinOutline" xml:space="preserve">

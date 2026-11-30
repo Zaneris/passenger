@@ -46,7 +46,7 @@ public static partial class BindingErrors
         }
         if (app.Untold.Messages > 0)
         {
-            yield return (LiveTreeWords.MessagesLeftOut(app.Untold.Messages, app.Name), LiveTreeWords.TooManyWaited);
+            yield return (LiveTreeWords.MessagesLeftOut(app.Name, app.Untold.Messages), LiveTreeWords.TooManyWaited);
         }
     }
 

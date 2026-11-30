@@ -1608,8 +1608,8 @@ Save changes and mark the conflict resolved anyway?</source>
         <note>The Clone dialog: the clone failed; {why} is git's or the system's words.</note>
       </trans-unit>
       <trans-unit id="AskCancelled">
-        <source>{asks} was cancelled</source>
-        <target state="translated" state-qualifier="leveraged-mt">已取消{asks}</target>
+        <source>{asks} was canceled</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消{asks}</target>
         <note>Git's question cancelled; {asks} says what it asked for (the login to github.com).</note>
       </trans-unit>
       <trans-unit id="UrlNeeded">
@@ -1763,8 +1763,8 @@ Save changes and mark the conflict resolved anyway?</source>
         <note>Add Remote's preview.</note>
       </trans-unit>
       <trans-unit id="FetchesNow">
-        <source>Fetches its branches now: they come under Remote › {name} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">立即提取其分支：它们会显示在 Git 日志分支中的“远程 › {name}”下，你的内容不会有任何更改。</target>
+        <source>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">立即提取其分支：它们会显示在 Git 日志分支中的“远程 › {name}”下，你的内容不会有任何更改。</target>
         <note>Add Remote's preview, fetching.</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
@@ -2083,8 +2083,8 @@ Save changes and mark the conflict resolved anyway?</source>
         <note>New Tag's check box with no key set up.</note>
       </trans-unit>
       <trans-unit id="NoKeyToSign">
-        <source>No key is set up to sign with: Git › {setUp} sets one up</source>
-        <target state="translated" state-qualifier="leveraged-mt">未设置用于签名的密钥：Git › {setUp} 可设置一个</target>
+        <source>No key is set up to sign with: Git | {setUp} sets one up</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">未设置用于签名的密钥：Git › {setUp} 可设置一个</target>
         <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
       </trans-unit>
       <trans-unit id="KeepInRepository">

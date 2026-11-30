@@ -408,9 +408,9 @@
         <note>The status bar at the start after an update was installed; {version} is the version now running.</note>
       </trans-unit>
       <trans-unit id="DidNotInstallSeeLog">
-        <source>Passenger {version} did not install: Help, Show Log says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} wurde nicht installiert: Hilfe | Protokoll anzeigen nennt den Grund</target>
-        <note>The status bar at the start after an update that was to install did not; {version} is its version, and the log says why.</note>
+        <source>Passenger {version} did not install: the log says why (Help | Show Log in {fileManager})</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger {version} wurde nicht installiert: Hilfe | Protokoll anzeigen nennt den Grund</target>
+        <note>The status bar at the start after an update that was to install did not; {version} is its version, and the log says why; Help | Show Log in {fileManager} is the menu path to the action that shows it, {fileManager} the system's file manager: Finder, Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="DidNotInstall">
         <source>Passenger {version} did not install: {why}</source>

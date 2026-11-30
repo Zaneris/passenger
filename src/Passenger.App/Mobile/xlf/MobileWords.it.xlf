@@ -43,8 +43,8 @@
         <note>What an Apple project lacks, in the banner's sentence: an Xcode found, which DEVELOPER_DIR keeps from being used.</note>
       </trans-unit>
       <trans-unit id="LacksSimulators">
-        <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode › Settings › Components, or {commands})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {il runtime del simulatore} other {i runtime del simulatore}} {runtimes}, che Xcode installa (Xcode › Settings › Components, o {commands})</target>
+        <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode | Settings | Components, or {commands})</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{count, plural, one {il runtime del simulatore} other {i runtime del simulatore}} {runtimes}, che Xcode installa (Xcode › Settings › Components, o {commands})</target>
         <note>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), and the commands that download them.</note>
       </trans-unit>
       <trans-unit id="Needs">
@@ -338,13 +338,13 @@
         <note>What Install Workloads came to.</note>
       </trans-unit>
       <trans-unit id="ReadingLicences">
-        <source>Reading the Android SDK's licences</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lettura delle licenze dell’SDK Android</target>
+        <source>Reading the Android SDK's licenses</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Lettura delle licenze dell’SDK Android</target>
         <note>What Install Android SDK and Java is doing first.</note>
       </trans-unit>
       <trans-unit id="LicencesUnread">
-        <source>Nothing was installed: Google's licences of the Android SDK could not be read ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nulla è stato installato: impossibile leggere le licenze di Google dell’SDK Android ({why})</target>
+        <source>Nothing was installed: Google's licenses of the Android SDK could not be read ({why})</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Nulla è stato installato: impossibile leggere le licenze di Google dell’SDK Android ({why})</target>
         <note>What Install Android SDK and Java came to when the licences could not be fetched.</note>
       </trans-unit>
       <trans-unit id="OpenJdk">
@@ -358,28 +358,28 @@
         <note>What Install Android SDK and Java downloads: the JDK of the version the workload asks, or later.</note>
       </trans-unit>
       <trans-unit id="AndroidInstallAsked">
-        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk}, solo per te. Installarli significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
+        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk}, solo per te. Installarli significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
         <note>Install Android SDK and Java's question, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AndroidInstallWithJdkAsked">
-        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk} e il JDK in {jdk}, solo per te. Installarli significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
+        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk} e il JDK in {jdk}, solo per te. Installarli significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
         <note>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AskingToAcceptLicences">
-        <source>Asking to accept the Android SDK's licences</source>
-        <target state="translated" state-qualifier="leveraged-mt">Richiesta di accettazione delle licenze dell’SDK Android</target>
+        <source>Asking to accept the Android SDK's licenses</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Richiesta di accettazione delle licenze dell’SDK Android</target>
         <note>What Install Android SDK and Java is doing while it asks the person.</note>
       </trans-unit>
       <trans-unit id="AcceptLicencesTitle">
-        <source>Accept the Android SDK's Licences?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Accettare le licenze dell’SDK Android?</target>
+        <source>Accept the Android SDK's Licenses?</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Accettare le licenze dell’SDK Android?</target>
         <note>The title of Install Android SDK and Java's question.</note>
       </trans-unit>
       <trans-unit id="LicencesDeclined">
-        <source>The Android SDK's licences were not accepted, so nothing was installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le licenze dell’SDK Android non sono state accettate, quindi non è stato installato nulla</target>
+        <source>The Android SDK's licenses were not accepted, so nothing was installed</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Le licenze dell’SDK Android non sono state accettate, quindi non è stato installato nulla</target>
         <note>What Install Android SDK and Java came to when declined.</note>
       </trans-unit>
       <trans-unit id="Installing">

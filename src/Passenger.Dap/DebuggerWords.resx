@@ -876,7 +876,7 @@
     <comment>Why an expression has no value: the code the debugger makes to load a lambda in it did not compile; {errors} the compiler's messages, as written.</comment>
   </data>
   <data name="NotAnObjectValue" xml:space="preserve">
-    <value>CorDebugValue is not an CorDebugObjectValue</value>
+    <value>CorDebugValue is not a CorDebugObjectValue</value>
     <comment>Why a value could not be read or written: it is not an object as the runtime gives it; the interface names stay as written.</comment>
   </data>
   <data name="ValueWrittenShort" xml:space="preserve">
@@ -1252,7 +1252,7 @@
     <comment>Why a step is refused: another step has not ended.</comment>
   </data>
   <data name="AlreadyDebugging" xml:space="preserve">
-    <value>A process is already being debugged, you must terminate/detach first.</value>
+    <value>A process is already being debugged: stop it or detach from it first.</value>
     <comment>Why a launch or attach is refused: the session debugs a program already.</comment>
   </data>
   <data name="RunningUnread" xml:space="preserve">

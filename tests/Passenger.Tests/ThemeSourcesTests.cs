@@ -274,7 +274,7 @@ public sealed class ThemeSourcesTests : IDisposable
             ThemePicker picker = dialog.ThemePicker;
             Ui.WaitFor(() => picker.Listed.Contains($"Ledger ({added})"), () => $"the source's readable theme listed, where it lists {string.Join(", ", picker.Listed)}");
             Assert.DoesNotContain(picker.Listed, l => l.StartsWith("Broken", StringComparison.Ordinal));
-            Assert.True(picker.Problems?.Contains("Frame in dark as \"teal\", where it takes a colour", StringComparison.Ordinal) == true,
+            Assert.True(picker.Problems?.Contains("Frame in dark as \"teal\", where it takes a color", StringComparison.Ordinal) == true,
                 $"The file the source lists that does not read is not said: {picker.Problems}");
             Assert.True(picker.Problems?.Contains($"{Path.Combine(added, "Huge.json")} is 1.2 MB, more than the 1 MB it may hold", StringComparison.Ordinal) == true,
                 $"The file the source lists past the most a theme file holds is not said in the sizes the IDE says: {picker.Problems}");

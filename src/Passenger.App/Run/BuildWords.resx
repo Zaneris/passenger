@@ -201,7 +201,7 @@
     <comment>A publish copying the app to its folder.</comment>
   </data>
   <data name="NoPresets" xml:space="preserve">
-    <value>{folder} has no {file}: make an export preset in Godot's editor (Project, Export)</value>
+    <value>{folder} has no {file}: make an export preset in Godot's editor (Project | Export)</value>
     <comment>A Godot export refused: the game's folder has no export_presets.cfg.</comment>
   </data>
   <data name="NoPreset" xml:space="preserve">
@@ -209,7 +209,7 @@
     <comment>A Godot export refused: export_presets.cfg has no preset of the name asked, and the presets it has.</comment>
   </data>
   <data name="PresetNamesNoFile" xml:space="preserve">
-    <value>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project, Export)</value>
+    <value>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project | Export)</value>
     <comment>A Godot export refused: its preset names no file to export to.</comment>
   </data>
   <data name="CannotExport" xml:space="preserve">

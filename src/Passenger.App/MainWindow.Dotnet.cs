@@ -315,7 +315,7 @@ public partial class MainWindow
         };
         installing.Say(MachineWords.WaitingToAllowInstall(sdk.Version));
         IdeErrors.Write($"Agents: {agent.English} asks to install the .NET SDK {sdk.Version} in the window on {Folder ?? "no folder"}");
-        Mcp.Admission said = await AskForAgentAsync(dialog, () => Answered(dialog.Answered), MachineWords.WaitsToInstall(agent, sdk.Version), installing.Stopping);
+        Mcp.Admission said = await AskForAgentAsync(dialog, () => Answered(dialog.Answered), MachineWords.WaitsToInstall(agent.Capitalized(), sdk.Version), installing.Stopping);
         IdeErrors.Write($"Agents: {agent.English} {said} to install the .NET SDK {sdk.Version}");
         return said switch
         {

@@ -102,7 +102,7 @@
   </data>
   <data name="WaitsToInstall" xml:space="preserve">
     <value>{agent} waits for you: install the .NET SDK {version}?</value>
-    <comment>The status bar while an agent's question to install a .NET SDK waits for the person.</comment>
+    <comment>The status bar while an agent's question to install a .NET SDK waits for the person; {agent} is the agent's name, or An agent, at the sentence's start.</comment>
   </data>
   <data name="InstallNotAllowed" xml:space="preserve">
     <value>The person did not allow installing the .NET SDK {version}, so nothing was installed</value>

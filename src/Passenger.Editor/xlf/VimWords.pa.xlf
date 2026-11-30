@@ -48,8 +48,8 @@
         <note>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</note>
       </trans-unit>
       <trans-unit id="OptionIsSetting">
-        <source>{option} is Passenger's {setting} (Settings › Editor)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{option} Passenger ਦੀ {setting} ਹੈ (ਸੈਟਿੰਗਾਂ › ਐਡੀਟਰ)</target>
+        <source>{option} is Passenger's {setting} (Settings | Editor)</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">{option} Passenger ਦੀ {setting} ਹੈ (ਸੈਟਿੰਗਾਂ › ਐਡੀਟਰ)</target>
         <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label.</note>
       </trans-unit>
       <trans-unit id="HighlightedBeforeStop">

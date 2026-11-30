@@ -433,7 +433,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <comment>The answer that opens a solution in a new window.</comment>
   </data>
   <data name="AnalysedAs" xml:space="preserve">
-    <value>{file} is analysed as {context}: click to choose another target framework</value>
+    <value>{file} is analyzed as {context}: click to choose another target framework</value>
     <comment>The tip of the status bar's widget of the context a file in several projects is analysed in; {context} is the project and target framework (Lib (net10.0)).</comment>
   </data>
   <data name="TargetFrameworkNamed" xml:space="preserve">
@@ -689,7 +689,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <comment>The answer of the question asking a value a fix sets (an AppHost parameter's) that sets it.</comment>
   </data>
   <data name="ColourNotSet" xml:space="preserve">
-    <value>The colour could not be set: {why}</value>
+    <value>The color could not be set: {why}</value>
     <comment>The status bar as a colour picked in the editor could not be written: why.</comment>
   </data>
   <data name="NoReleaseNotes" xml:space="preserve">
@@ -701,11 +701,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <comment>The heading, in the dock's or taskbar's menu, of the solution windows open.</comment>
   </data>
   <data name="BrushColourFixed" xml:space="preserve">
-    <value>A brush's own colour cannot be changed here</value>
+    <value>A brush's own color cannot be changed here</value>
     <comment>The status bar as a colour picked in the editor belongs to a brush whose colour its text does not write.</comment>
   </data>
   <data name="ColourEditedMeanwhile" xml:space="preserve">
-    <value>The colour was edited meanwhile: choose it again</value>
+    <value>The color was edited meanwhile: choose it again</value>
     <comment>The status bar as a colour picked in the editor could not be written: its text changed while the picker was open.</comment>
   </data>
   <data name="ClearReadOnlyTitle" xml:space="preserve">
@@ -1814,7 +1814,7 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <comment>The button only stopping the running program.</comment>
   </data>
   <data name="ColourLeftAsItWas" xml:space="preserve">
-    <value>{why}: the colour is left as it was</value>
+    <value>{why}: the color is left as it was</value>
     <comment>The status bar as a colour picked in the editor was not written: why (the file is shown read-only).</comment>
   </data>
   <data name="ColourFileUnread" xml:space="preserve">
@@ -1822,15 +1822,15 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <comment>The status bar as a colour picked in the editor was not written: the file holding it could not be read.</comment>
   </data>
   <data name="SetColourCommand" xml:space="preserve">
-    <value>Set colour to {colour}</value>
+    <value>Set color to {colour}</value>
     <comment>The command of global Undo writing a colour picked in the editor into a file not open: the colour as written (#RRGGBB).</comment>
   </data>
   <data name="ColourSet" xml:space="preserve">
-    <value>Colour set to {colour}</value>
+    <value>Color set to {colour}</value>
     <comment>The status bar once a colour picked in the editor was written: the colour (#RRGGBB).</comment>
   </data>
   <data name="ColourSetIn" xml:space="preserve">
-    <value>Colour set to {colour} in {file}</value>
+    <value>Color set to {colour} in {file}</value>
     <comment>The status bar once a colour picked in the editor was written into another file (a resource the editor's file uses): the colour (#RRGGBB) and that file.</comment>
   </data>
   <data name="PreviewLinkNeverOpened" xml:space="preserve">
@@ -2034,7 +2034,7 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <comment>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</comment>
   </data>
   <data name="AnalysisOffTip" xml:space="preserve">
-    <value>Solution-wide analysis is off: click to analyse every file of the solution</value>
+    <value>Solution-wide analysis is off: click to analyze every file of the solution</value>
     <comment>The tip of the status bar's solution-wide analysis button while the analysis is off.</comment>
   </data>
   <data name="AnalysisUnderWayErrorsTip" xml:space="preserve">

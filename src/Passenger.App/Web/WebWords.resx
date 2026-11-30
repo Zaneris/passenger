@@ -153,11 +153,11 @@
     <comment>The status bar as a person starts a server left stopped again; {name} is the language's or tool's.</comment>
   </data>
   <data name="ColoursOnly" xml:space="preserve">
-    <value>{language} has its colours only: {problem}.</value>
+    <value>{language} has its colors only: {problem}.</value>
     <comment>A web file's banner where its server cannot run; {language} is the file's language (TypeScript), {problem} why.</comment>
   </data>
   <data name="DockerfileColoursOnly" xml:space="preserve">
-    <value>A Dockerfile has its colours only: {problem}.</value>
+    <value>A Dockerfile has its colors only: {problem}.</value>
     <comment>A Dockerfile's banner where its server cannot run; {problem} is why.</comment>
   </data>
   <data name="StartItAgain" xml:space="preserve">
@@ -183,10 +183,6 @@
   <data name="NeedsServer" xml:space="preserve">
     <value>{what} needs the {server} language server: {why}</value>
     <comment>The status bar where a command asks a web file's server before it can answer; {what} is the command, {server} the language's name.</comment>
-  </data>
-  <data name="ServerIsState" xml:space="preserve">
-    <value>it is {state}</value>
-    <comment>Why a web file's server cannot answer yet: its state (starting…).</comment>
   </data>
   <data name="ServerNotStarted" xml:space="preserve">
     <value>it has not started</value>

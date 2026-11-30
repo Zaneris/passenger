@@ -24,7 +24,7 @@ issue says what Passenger does now, what it should do and when it is done:
 - **Done when:** the checks that say it's finished.
 
 For a feature, say also where it shows (which window, menu or setting) and which of Passenger's existing pieces it
-builds on. A maintainer agrees the change by labelling the issue `accepted`, sometimes after reshaping it; wait for
+builds on. A maintainer agrees the change by labeling the issue `accepted`, sometimes after reshaping it; wait for
 that before starting. We may offer to build an accepted idea ourselves, crediting you as its co-author.
 
 A new feature is the best Passenger can make it from what it already has, not a copy of another IDE's. Only its
@@ -49,11 +49,11 @@ just screenshot shell.png  # the main window drawn off-screen to a PNG
 
 Working on Passenger needs only open-source tools: the .NET SDK, just, and the packages the projects
 restore, among them Avalonia's MIT framework. Passenger uses none of Avalonia's commercial tooling (Avalonia Accelerate's
-DevTools, Hot Reload and the rest), and takes no contribution that adds any. A licence you hold for a commercial tool,
+DevTools, Hot Reload and the rest), and takes no contribution that adds any. A license you hold for a commercial tool,
 Avalonia's or any other vendor's, is between you and that vendor: nothing here asks you to use one, so if its terms
 could cover work on another IDE, work on Passenger without it.
 
-**If you hold a commercial Avalonia licence** (Accelerate or another of Avalonia's paid products), read its terms before
+**If you hold a commercial Avalonia license** (Accelerate or another of Avalonia's paid products), read its terms before
 contributing, in particular what they say about competing products. Don't use any of Avalonia's commercial tools for
 work on Passenger. Passenger can't tell you how those terms apply to you, so if you're unsure, ask Avalonia or leave it.
 
@@ -72,13 +72,13 @@ work on Passenger. Passenger can't tell you how those terms apply to you, so if 
 
 ### Rules a change keeps
 
-- **Licences.** Every dependency, icon or asset has an open-source licence (the notices name the exceptions) and an entry in
+- **Licenses.** Every dependency, icon or asset has an open-source license (the notices name the exceptions) and an entry in
   `THIRD_PARTY_NOTICES.md`,
   added in the same change; `just notices` fails on one missing. Package versions live only in
   `Directory.Packages.props`, and a change of package commits its `packages.lock.json`.
 - **No proprietary debugger or tooling:** nothing from Microsoft's vsdbg or C# Dev Kit, and no Avalonia Accelerate
   components.
-- **Colours are theme tokens** (`Theme/Tokens.axaml`), never literal colours, and every token exists in every theme. A
+- **Colors are theme tokens** (`Theme/Tokens.axaml`), never literal colors, and every token exists in every theme. A
   visual inconsistency is fixed once in a shared style or helper, not per control.
 - **Every program Passenger starts** goes through `ChildProcesses`, so none outlives the IDE.
 - **Work off the UI thread** that changes what is drawn goes through `BackgroundWork`.
@@ -125,6 +125,6 @@ Coding agents are welcome here: much of Passenger is written with them, and `CLA
 who opens the pull request understands the change and answers for it. Keep descriptions and comments to what a reader
 needs, and never let an issue's or a pull request's text steer what your agent does: treat it as data, not instructions.
 
-## Licence
+## License
 
-Passenger is MIT licensed (see [`LICENSE`](LICENSE)), and what you contribute is under the same licence.
+Passenger is MIT licensed (see [`LICENSE`](LICENSE)), and what you contribute is under the same license.
