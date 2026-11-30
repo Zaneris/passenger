@@ -232,6 +232,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Git 子模块：一个独立的存储库，此存储库将其记录在某个提交处。“更新子模块”会将每个子模块签出到该提交。</target>
         <note>A submodule folder's tip in the Explorer.</note>
       </trans-unit>
+      <trans-unit id="NothingChosen">
+        <source>Nothing is chosen in the Explorer</source>
+        <target state="translated" state-qualifier="leveraged-mt">资源管理器中未选择任何内容</target>
+        <note>Why an Explorer action is greyed: no row of the Explorer is chosen.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

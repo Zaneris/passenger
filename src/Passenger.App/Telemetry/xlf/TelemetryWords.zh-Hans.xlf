@@ -182,6 +182,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 的日志和跟踪会保留在其“遥测”选项卡中，直到“停止”或下次运行</target>
         <note>A run's console, or the status bar, as its program ends by itself: the dashboard its run collected logs and traces in is kept.</note>
       </trans-unit>
+      <trans-unit id="CountedMedianUnder">
+        <source>{rate}/s, median {median}, 95% under {upper}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/秒，中位数 {median}，95% 低于 {upper}</target>
+        <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, {upper} what 95% of them were under, each in its unit.</note>
+      </trans-unit>
+      <trans-unit id="CountedMedian">
+        <source>{rate}/s, median {median}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/秒，中位数 {median}</target>
+        <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, in its unit.</note>
+      </trans-unit>
+      <trans-unit id="MedianUnder">
+        <source>median {median}, 95% under {upper}</source>
+        <target state="translated" state-qualifier="leveraged-mt">中位数 {median}，95% 低于 {upper}</target>
+        <note>A histogram's value in the Stats tab: {median} its median, {upper} what 95% of them were under, each in its unit.</note>
+      </trans-unit>
+      <trans-unit id="Median">
+        <source>median {median}</source>
+        <target state="translated" state-qualifier="leveraged-mt">中位数 {median}</target>
+        <note>A histogram's value in the Stats tab: {median} its median, in its unit.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

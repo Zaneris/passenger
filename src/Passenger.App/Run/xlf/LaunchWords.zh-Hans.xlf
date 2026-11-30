@@ -3607,6 +3607,11 @@
         <target state="translated" state-qualifier="leveraged-mt">从其窗口重新启动</target>
         <note>Why a service of a run is restarted, as its console says after its name: the person restarted it from the Aspire or Containers window.</note>
       </trans-unit>
+      <trans-unit id="ConfigurationAppsRunning">
+        <source>{name} ({count, plural, one {# app running} other {# apps running}})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}（{count, plural, other {# 个应用正在运行}}）</target>
+        <note>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
