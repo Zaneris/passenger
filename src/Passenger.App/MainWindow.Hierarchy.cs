@@ -60,22 +60,16 @@ public partial class MainWindow
         {
             return why;
         }
-        List<Choice> choices = [];
-        if (found.Value is { } value)
-        {
-            choices.Add(new Choice(WindowWords.ValueOrigins, WindowWords.ValueOriginsOf(name), (Func<Task>)(() => ShowValueFlowAsync(name, value, destinations: false))));
-            choices.Add(new Choice(WindowWords.ValueDestinations, WindowWords.ValueDestinationsOf(name), (Func<Task>)(() => ShowValueFlowAsync(name, value, destinations: true))));
-        }
-        if (found.Calls)
-        {
-            choices.Add(new Choice(ToolWindows.ToolWindowWords.Callers, WindowWords.CallersOf(name), (Func<Task>)(() => ShowCallHierarchyAsync())));
-            choices.Add(new Choice(ToolWindows.ToolWindowWords.Callees, WindowWords.CalleesOf(name), (Func<Task>)(() => ShowCallHierarchyAsync(callees: true))));
-        }
-        if (found.Types)
-        {
-            choices.Add(new Choice(ToolWindows.ToolWindowWords.Supertypes, WindowWords.SupertypesOf(name), (Func<Task>)(() => ShowTypeHierarchyAsync())));
-            choices.Add(new Choice(ToolWindows.ToolWindowWords.Subtypes, WindowWords.SubtypesOf(name), (Func<Task>)(() => ShowTypeHierarchyAsync(subtypes: true))));
-        }
+        (bool Offered, Words Title, Words Detail, Func<Task> Show)[] offers =
+        [
+            (found.Value is not null, WindowWords.ValueOrigins, WindowWords.ValueOriginsOf(name), () => ShowValueFlowAsync(name, found.Value!, destinations: false)),
+            (found.Value is not null, WindowWords.ValueDestinations, WindowWords.ValueDestinationsOf(name), () => ShowValueFlowAsync(name, found.Value!, destinations: true)),
+            (found.Calls, ToolWindows.ToolWindowWords.Callers, WindowWords.CallersOf(name), () => ShowCallHierarchyAsync()),
+            (found.Calls, ToolWindows.ToolWindowWords.Callees, WindowWords.CalleesOf(name), () => ShowCallHierarchyAsync(callees: true)),
+            (found.Types, ToolWindows.ToolWindowWords.Supertypes, WindowWords.SupertypesOf(name), () => ShowTypeHierarchyAsync()),
+            (found.Types, ToolWindows.ToolWindowWords.Subtypes, WindowWords.SubtypesOf(name), () => ShowTypeHierarchyAsync(subtypes: true)),
+        ];
+        List<Choice> choices = [.. offers.Where(o => o.Offered).Select(o => new Choice(o.Title, o.Detail, o.Show))];
         if (choices.Count == 0)
         {
             return Said(Refusals.NothingToInspect(name));

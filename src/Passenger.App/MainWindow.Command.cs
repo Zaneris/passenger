@@ -113,19 +113,11 @@ public partial class MainWindow
             string folder = PathNames.Shown(PassengerCommand.Folder, null);
             Words path = read.OnPath is { } change ? MachineWords.CommandPathThen(change.Change) : MachineWords.CommandPathAlready(folder);
             Words text = MachineWords.AddCommandSays(link, PassengerCommand.Name, read.Held == CommandHeld.Passengers ? "true" : "false", path);
-            if (!await ConfirmAsync(MachineWords.AddCommandAsked(PassengerCommand.Name), text, MachineWords.AddCommand, null, Refusals.CommandIsThePersons))
+            if (await AskedChangeAsync(adding, MachineWords.AddCommandAsked(PassengerCommand.Name), text, MachineWords.AddCommand, MachineWords.CommandNotAdded(PassengerCommand.Name),
+                PassengerCommand.Add, failed => MachineWords.CommandNotAddedWhy(PassengerCommand.Name, failed)))
             {
-                Told(adding, false, MachineWords.CommandNotAdded(PassengerCommand.Name));
-                return;
+                Told(adding, true, read.OnPath?.File is { } file ? MachineWords.CommandAddedOnPath(link, PathNames.Shown(file, null), folder) : MachineWords.CommandAdded(link));
             }
-            (MacCommand? made, Words? failed) = await BackgroundWork.Run(() => Changed(PassengerCommand.Add));
-            if (made is null)
-            {
-                Told(adding, false, MachineWords.CommandNotAddedWhy(PassengerCommand.Name, failed!));
-                return;
-            }
-            Took(made);
-            Told(adding, true, read.OnPath?.File is { } file ? MachineWords.CommandAddedOnPath(link, PathNames.Shown(file, null), folder) : MachineWords.CommandAdded(link));
         }
     }
 
@@ -149,20 +141,32 @@ public partial class MainWindow
             }
             string link = PathNames.Shown(read.Link, null);
             Words text = MachineWords.RemoveCommandSays(link, read.Held == CommandHeld.This ? "this" : "other", PathNames.Shown(PassengerCommand.Folder, null));
-            if (!await ConfirmAsync(MachineWords.RemoveCommandAsked(PassengerCommand.Name), text, MachineWords.RemoveCommand, null, Refusals.CommandIsThePersons))
+            if (await AskedChangeAsync(removing, MachineWords.RemoveCommandAsked(PassengerCommand.Name), text, MachineWords.RemoveCommand, MachineWords.CommandLeft(PassengerCommand.Name),
+                PassengerCommand.Remove, failed => MachineWords.CommandNotRemoved(PassengerCommand.Name, failed)))
             {
-                Told(removing, false, MachineWords.CommandLeft(PassengerCommand.Name));
-                return;
+                Told(removing, true, MachineWords.CommandRemoved(link));
             }
-            (MacCommand? left, Words? failed) = await BackgroundWork.Run(() => Changed(PassengerCommand.Remove));
-            if (left is null)
-            {
-                Told(removing, false, MachineWords.CommandNotRemoved(PassengerCommand.Name, failed!));
-                return;
-            }
-            Took(left);
-            Told(removing, true, MachineWords.CommandRemoved(link));
         }
+    }
+
+    /// <summary>A change of the command, once the person allows it (<paramref name="asked"/>, said in <paramref name="text"/>,
+    /// done by <paramref name="button"/>), made off the UI thread and taken as it leaves the command; whether it was made,
+    /// <paramref name="work"/> told where not: <paramref name="declined"/>, or why it failed in <paramref name="failed"/>'s words.</summary>
+    private async Task<bool> AskedChangeAsync(Working work, Words asked, Words text, Words button, Words declined, Func<MacCommand> change, Func<Words, Words> failed)
+    {
+        if (!await ConfirmAsync(asked, text, button, null, Refusals.CommandIsThePersons))
+        {
+            Told(work, false, declined);
+            return false;
+        }
+        (MacCommand? after, Words? why) = await BackgroundWork.Run(() => Changed(change));
+        if (after is null)
+        {
+            Told(work, false, failed(why!));
+            return false;
+        }
+        Took(after);
+        return true;
     }
 
     /// <summary>A change of the command, off the UI thread: the command after it, or why it failed.</summary>

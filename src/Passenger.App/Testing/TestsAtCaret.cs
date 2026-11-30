@@ -28,14 +28,7 @@ public static class TestsAtCaret
     /// null where there is none.</summary>
     public static DeclaredPlace? At(ParsedText syntax, int line, Func<string, string?, bool>? found = null)
     {
-        TextSnapshot text = syntax.Text;
-        if (line < 0 || line >= text.LineCount)
-        {
-            return null;
-        }
-        string content = text.GetLineText(line);
-        SyntaxNode root = syntax.Root;
-        SyntaxNode? node = root.FindToken(Math.Min(text.GetLineStart(line) + (content.Length - content.TrimStart().Length), root.FullSpan.End)).Parent;
+        SyntaxNode? node = NodeAt(syntax, line);
         MethodDeclarationSyntax? method = node?.AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstOrDefault();
         TypeDeclarationSyntax? type = (method?.Parent as TypeDeclarationSyntax) ?? node?.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault();
         if (type is null)
@@ -59,7 +52,13 @@ public static class TestsAtCaret
 
     /// <summary>The class, struct, record or interface the caret's line (from zero, the editor's) is in, the innermost; null
     /// where it is in none.</summary>
-    public static DeclaredPlace? TypeAt(ParsedText syntax, int line)
+    public static DeclaredPlace? TypeAt(ParsedText syntax, int line) =>
+        NodeAt(syntax, line)?.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } type
+            ? Place(syntax, FullName(type), null, type.Identifier, type)
+            : null;
+
+    /// <summary>The syntax a line (from zero, the editor's) begins with, past its indent; null for a line the text lacks.</summary>
+    private static SyntaxNode? NodeAt(ParsedText syntax, int line)
     {
         TextSnapshot text = syntax.Text;
         if (line < 0 || line >= text.LineCount)
@@ -68,10 +67,7 @@ public static class TestsAtCaret
         }
         string content = text.GetLineText(line);
         SyntaxNode root = syntax.Root;
-        SyntaxNode? node = root.FindToken(Math.Min(text.GetLineStart(line) + (content.Length - content.TrimStart().Length), root.FullSpan.End)).Parent;
-        return node?.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } type
-            ? Place(syntax, FullName(type), null, type.Identifier, type)
-            : null;
+        return root.FindToken(Math.Min(text.GetLineStart(line) + (content.Length - content.TrimStart().Length), root.FullSpan.End)).Parent;
     }
 
     /// <summary>Every type and method a file declares and where, read without going into any member's body.</summary>

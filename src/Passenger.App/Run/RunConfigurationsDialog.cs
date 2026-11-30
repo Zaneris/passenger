@@ -110,12 +110,9 @@ public sealed class RunConfigurationsDialog : IdeWindow
         MinHeight = 440;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        AddButton = ToolButtons.Of(IconKeys.Add, LaunchWords.AddConfiguration);
-        CopyButton = ToolButtons.Of(IconKeys.Copy, LaunchWords.CopyConfiguration);
-        RemoveButton = ToolButtons.Of(IconKeys.Minimize, LaunchWords.RemoveConfiguration);
-        AddButton.Click += (_, _) => ChooseKind();
-        CopyButton.Click += (_, _) => Copy();
-        RemoveButton.Click += (_, _) => Remove();
+        AddButton = ToolButtons.Of(IconKeys.Add, LaunchWords.AddConfiguration, () => ChooseKind());
+        CopyButton = ToolButtons.Of(IconKeys.Copy, LaunchWords.CopyConfiguration, () => Copy());
+        RemoveButton = ToolButtons.Of(IconKeys.Minimize, LaunchWords.RemoveConfiguration, () => Remove());
         ReusedRows.Use(list, RowView);
         list.SelectionChanged += (_, _) =>
         {

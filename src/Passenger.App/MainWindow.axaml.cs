@@ -89,80 +89,21 @@ public partial class MainWindow : IdeWindow
         // One keymap for the whole window, seen before any control: editor actions go to the editor with the focus.
         windowKeys = new IdeKeys(this, keys, popups, OnEscape, OnKey, OnTypingRefused, RunThere, OnActivity, OnLeft);
         windowKeys.Attach(this);
-        AddActions();
-        AddTitleBar();
-        AddWelcome();
-        AddChords();
-        AddToolWindows();
-        AddToolTabs();
-        ShowActionWork();
-        AddVcs();
-        AddTerminal();
-        AddSettings();
-        AddActiveEditor();
-        AddFolding();
-        AddClipboard();
-        AddCompilationSymbols();
-        AddPackages();
-        AddProfiler();
-        AddLiveTree();
-        AddBreadcrumbs();
-        AddBookmarks();
-        AddGamePane();
-        AddEndpoints();
-        AddGodotEditor();
-        AddGodotProject();
-        AddGodotExport();
-        AddDotnet();
-        AddPassengerCommand();
-        AddTrust();
-        AddRoutes();
-        AddSteps();
-        AddStepLibrary();
-        AddCoverage();
-        AddContinuousTesting();
-        AddRequestMarks();
-        AddRequests();
-        AddMigrations();
-        AddDatabase();
-        AddContainers();
-        AddRunMarks();
-        AddRunHere();
-        AddPlaces();
-        AddSwitcher();
-        AddHierarchy();
-        AddSyntaxTree();
-        AddClones();
-        AddCodeMetrics();
-        AddDependencyMap();
-        AddIlViewer();
-        AddTestDoubles();
-        AddFileOperations();
-        AcceptDrops(this);
-        AddFileProperties();
-        AddTargetFramework();
-        AddRunTargets();
-        AddRunAnything();
-        AddCodeMoves();
-        AddBuildConfigurations();
-        AddMobile();
-        AddAutosave();
-        AddReadOnly();
-        AddConflicts();
-        AddLookingAgain();
-        AddErrors();
-        AddAbout();
-        AddContextHelp();
-        AddUpdates();
-        AddWhatsNew();
-        AddAgents();
-        AddDiscord();
-        AddShutdown();
-        AddOwnWindows();
-        AddPreview();
-        AddXamlWorkspace();
-        AddMarkdownPreview();
-        AddFormDesigner();
+        foreach (Action add in (Action[])
+        [
+            AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddTerminal, AddSettings,
+            AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
+            AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
+            AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,
+            AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
+            AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
+            AddBuildConfigurations, AddMobile, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddErrors, AddAbout, AddContextHelp,
+            AddUpdates, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
+            AddFormDesigner
+        ])
+        {
+            add();
+        }
         FollowThemeLayout();
         Explorer.FileOpened += (_, path) => OpenFile(path);
         Explorer.GeneratedOpened += (_, made) => IdeErrors.Observe(OpenGeneratedAsync(made));

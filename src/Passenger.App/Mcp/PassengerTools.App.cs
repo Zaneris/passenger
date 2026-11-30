@@ -226,17 +226,7 @@ public sealed partial class PassengerTools
         {
             return await GameClickAsync(game, control, x, y, window, button, count, modifiers);
         }
-        (LiveApp live, AppNode? element, AppNode target) = await Target(app, control, window, needsPoint: true, x, y, cancel);
-        (InputDone? sent, string? paused) = await SendAsync(live, new InputAction(InputKinds.Click)
-        {
-            Window = target.Window.Id,
-            Element = element?.Element.Id,
-            X = x,
-            Y = y,
-            Button = button,
-            Count = count,
-            Modifiers = Modifiers(modifiers),
-        }, cancel);
+        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Click) { Button = button, Count = count }, cancel, (x, y), modifiers);
         string clicked = count switch
         {
             2 => "Double-clicked",
@@ -274,11 +264,8 @@ public sealed partial class PassengerTools
         {
             return await GameTypeAsync(game, text, control, replace, window);
         }
-        (LiveApp live, AppNode? element, AppNode target) = await Target(app, control, window, needsPoint: false, null, null, cancel);
-        (InputDone? sent, string? paused) = await SendAsync(live, new InputAction(InputKinds.Type)
+        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Type)
         {
-            Window = target.Window.Id,
-            Element = element?.Element.Id,
             Text = text,
             Replace = replace,
         }, cancel);
@@ -307,11 +294,8 @@ public sealed partial class PassengerTools
             return await GameKeyAsync(game, keys, control, window);
         }
         List<Pressed> chords = Chords(keys);
-        (LiveApp live, AppNode? element, AppNode target) = await Target(app, control, window, needsPoint: false, null, null, cancel);
-        (InputDone? sent, string? paused) = await SendAsync(live, new InputAction(InputKinds.Key)
+        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Key)
         {
-            Window = target.Window.Id,
-            Element = element?.Element.Id,
             Keys = [.. chords.Select(c => c.Chord)],
         }, cancel);
         if (sent is not { } done)
@@ -321,6 +305,8 @@ public sealed partial class PassengerTools
         return $"Pressed {keys.Trim()} in {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}";
     });
 
+    /// <summary>A game's scroll goes through its helper, an app's through <see cref="SendToAsync"/>, as a click does: the
+    /// two tools' inputs are alike only in shape, so kept apart.</summary>
     [McpServerTool(Name = McpTools.AppScroll, Title = "Scroll in the app", Destructive = true), Description(
         "Turns the mouse wheel over control's centre or at x,y in the window, as a person scrolls: dy notches down, dx right, " +
         "negative up or left (3 down by default), modifiers held as app_key names them. Says where the scroll viewer under it " +
@@ -342,25 +328,40 @@ public sealed partial class PassengerTools
         {
             return await GameScrollAsync(game, control, down, across, x, y, window, modifiers);
         }
-        (LiveApp live, AppNode? element, AppNode target) = await Target(app, control, window, needsPoint: true, x, y, cancel);
-        (InputDone? sent, string? paused) = await SendAsync(live, new InputAction(InputKinds.Scroll)
-        {
-            Window = target.Window.Id,
-            Element = element?.Element.Id,
-            X = x,
-            Y = y,
-            DeltaX = across,
-            DeltaY = down,
-            Modifiers = Modifiers(modifiers),
-        }, cancel);
+        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Scroll) { DeltaX = across, DeltaY = down }, cancel, (x, y), modifiers);
         if (sent is not { } done)
         {
             return $"Scrolled over {Named(element)}, and {paused}";
         }
+        return Scrolled(element, done, down, across, "scroll viewer");
+    });
+
+    /// <summary>An input sent to an app's control, or its window, as <see cref="Target"/> finds it (at a point of it where
+    /// one is given, <paramref name="at"/>), <paramref name="action"/> given that window and element, the point and the
+    /// modifiers held through it: the element, and what the input did, else why it waits.</summary>
+    private async Task<(AppNode? Element, InputDone? Sent, string? Paused)> SendToAsync(string? app, string? control, string? window, InputAction action,
+        CancellationToken cancel, (double? X, double? Y)? at = null, IReadOnlyList<string>? modifiers = null)
+    {
+        (LiveApp live, AppNode? element, AppNode target) = await Target(app, control, window, needsPoint: at is not null, at?.X, at?.Y, cancel);
+        (InputDone? sent, string? paused) = await SendAsync(live, action with
+        {
+            Window = target.Window.Id,
+            Element = element?.Element.Id,
+            X = at?.X,
+            Y = at?.Y,
+            Modifiers = Modifiers(modifiers),
+        }, cancel);
+        return (element, sent, paused);
+    }
+
+    /// <summary>A scroll's answer: how far it turned the wheel over what, and what it scrolled, else that no
+    /// <paramref name="scroller"/> (the toolkit's name) holds the place.</summary>
+    private static string Scrolled(AppNode? element, InputDone done, double down, double across, string scroller)
+    {
         string turned = Plural.Listed([.. ((string[])[Notches(down, "down", "up"), Notches(across, "right", "left")]).Where(n => n.Length > 0)]);
         string scrolled = $"Scrolled {turned} over {Aimed(element, done)}{Took(element, done, "wheel")}";
-        return done.Shows is { } where ? $"{scrolled}: {where}" : $"{scrolled}, which no scroll viewer holds";
-    });
+        return done.Shows is { } where ? $"{scrolled}: {where}" : $"{scrolled}, which no {scroller} holds";
+    }
 
     /// <summary>Wheel notches in words: "3 notches down", "1 notch left"; none for none.</summary>
     private static string Notches(double notches, string ahead, string back) => notches == 0

@@ -48,14 +48,10 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         TypedText.Hear(NameBox, Update);
         TypedText.Hear(ReturnTypeBox, Update);
 
-        AddButton = ToolButtons.Of(IconKeys.Add, AssistWords.AddParameter);
-        RemoveButton = ToolButtons.Of(IconKeys.Minimize, AssistWords.RemoveParameter);
-        UpButton = ToolButtons.Of(IconKeys.ArrowUp, AssistWords.MoveParameterUp);
-        DownButton = ToolButtons.Of(IconKeys.ArrowDown, AssistWords.MoveParameterDown);
-        AddButton.Click += (_, _) => Add();
-        RemoveButton.Click += (_, _) => Remove();
-        UpButton.Click += (_, _) => Shift(-1);
-        DownButton.Click += (_, _) => Shift(1);
+        AddButton = ToolButtons.Of(IconKeys.Add, AssistWords.AddParameter, () => Add());
+        RemoveButton = ToolButtons.Of(IconKeys.Minimize, AssistWords.RemoveParameter, () => Remove());
+        UpButton = ToolButtons.Of(IconKeys.ArrowUp, AssistWords.MoveParameterUp, () => Shift(-1));
+        DownButton = ToolButtons.Of(IconKeys.ArrowDown, AssistWords.MoveParameterDown, () => Shift(1));
 
         Border tableFrame = new()
         {

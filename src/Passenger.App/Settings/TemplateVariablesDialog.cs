@@ -32,10 +32,8 @@ public sealed class TemplateVariablesDialog : IdeWindow
         MinHeight = 260;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        Button up = ToolButtons.Of(IconKeys.ArrowUp, SettingsWords.MoveUp);
-        Button down = ToolButtons.Of(IconKeys.ArrowDown, SettingsWords.MoveDown);
-        up.Click += (_, _) => Move(-1);
-        down.Click += (_, _) => Move(1);
+        Button up = ToolButtons.Of(IconKeys.ArrowUp, SettingsWords.MoveUp, () => Move(-1));
+        Button down = ToolButtons.Of(IconKeys.ArrowDown, SettingsWords.MoveDown, () => Move(1));
         names.SelectionChanged += (_, _) => ShowChosen();
         ParameterBox = new TextBox();
         TypedText.Hear(ParameterBox, () => Edit(v => v with { Parameter = ParameterBox.Text ?? string.Empty }));

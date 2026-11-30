@@ -50,6 +50,15 @@ public sealed class Banner : Border
         return banner;
     }
 
+    /// <summary>The warning's mark beside words that warn, at their top and a step before them.</summary>
+    public static PathIcon WarningMark()
+    {
+        PathIcon warning = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+        warning.Bind(PathIcon.DataProperty, warning.GetResourceObservable(IconKeys.Problems));
+        warning.Bind(PathIcon.ForegroundProperty, warning.GetResourceObservable(TokenKeys.Warning));
+        return warning;
+    }
+
     /// <summary>Styled as the Border it is.</summary>
     protected override Type StyleKeyOverride => typeof(Border);
 

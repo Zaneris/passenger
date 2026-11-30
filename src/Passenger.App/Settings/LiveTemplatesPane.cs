@@ -47,14 +47,10 @@ public sealed class LiveTemplatesPane : ListPane
         FormRows.Scope(this);
         this.templates = [.. templates];
         this.changed = changed;
-        NewButton = ToolButtons.Of(IconKeys.Add, SettingsWords.NewTemplate);
-        CloneButton = ToolButtons.Of(IconKeys.Copy, SettingsWords.CloneTemplate);
-        DeleteButton = ToolButtons.Of(IconKeys.Minimize, SettingsWords.DeleteTemplate);
-        RestoreButton = ToolButtons.Of(IconKeys.Rollback, SettingsWords.RestoreDefault);
-        NewButton.Click += (_, _) => New();
-        CloneButton.Click += (_, _) => Clone();
-        DeleteButton.Click += (_, _) => Delete();
-        RestoreButton.Click += (_, _) => Restore();
+        NewButton = ToolButtons.Of(IconKeys.Add, SettingsWords.NewTemplate, () => New());
+        CloneButton = ToolButtons.Of(IconKeys.Copy, SettingsWords.CloneTemplate, () => Clone());
+        DeleteButton = ToolButtons.Of(IconKeys.Minimize, SettingsWords.DeleteTemplate, () => Delete());
+        RestoreButton = ToolButtons.Of(IconKeys.Rollback, SettingsWords.RestoreDefault, () => Restore());
         ReusedRows.Use(list, RowView);
         list.SelectionChanged += (_, _) => ShowChosen();
 

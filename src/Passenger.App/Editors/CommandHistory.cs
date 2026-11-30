@@ -428,6 +428,20 @@ public sealed class CommandHistory
         ? command.Deleted.Any(d => PathNames.Same(d.Path, path)) || command.Moves.Any(m => PathNames.Same(m.From, path))
         : command.Copied.Any(c => PathNames.Same(c.Path, path)) || command.Moves.Any(m => PathNames.Same(m.To, path));
 
+    /// <summary>A command's parts that go first put, taking it back or making it again, and the way back from them begun
+    /// (<paramref name="redo"/> saying which): why not, where one is refused, or where what it puts changed while they were
+    /// put, then taken back (<see cref="ChangedSinceFirstAsync"/>).</summary>
+    private async Task<(Words? Refused, List<Func<Task<Words?>>> Done)> FirstPutAsync(Command command, bool redo, IReadOnlyDictionary<string, Look> looks)
+    {
+        (Words? unput, bool waited) = await PutFirstAsync(command, redo);
+        if (unput is not null)
+        {
+            return (unput, []);
+        }
+        List<Func<Task<Words?>>> done = [() => UnputAsync(FirstParts(command, redo), redo)];
+        return waited && await ChangedSinceFirstAsync(command, redo, looks) is { } since ? (await TakenBackAsync(since, done), done) : (null, done);
+    }
+
     /// <summary>Why the rest of a command cannot be put once its parts that go first are, where one let the window go on
     /// while it was put (a folder carried off the window's thread): its files not open looked at again off it, then what
     /// the window holds, so nothing comes between that look and the rest of the put; null when nothing it puts changed.</summary>
@@ -448,15 +462,10 @@ public sealed class CommandHistory
     /// (<see cref="TakenBackAsync"/>).</summary>
     private async Task<Words?> UndoAsync(Command command, IReadOnlyDictionary<string, Look> looks, Func<Func<Words?>, Words?> moving)
     {
-        (Words? unput, bool waited) = await PutFirstAsync(command, redo: false);
+        (Words? unput, List<Func<Task<Words?>>> done) = await FirstPutAsync(command, redo: false, looks);
         if (unput is not null)
         {
             return unput;
-        }
-        List<Func<Task<Words?>>> done = [() => UnputAsync(FirstParts(command, redo: false), redo: false)];
-        if (waited && await ChangedSinceFirstAsync(command, redo: false, looks) is { } since)
-        {
-            return await TakenBackAsync(since, done);
         }
         List<FilePut> writes = [.. command.Texts.Where(t => !IsOpen(t.Document)).Select(t => Text(t.Path, t.Before, t.After, looks[command.Moved(t.Path)].Stored))];
         // Before the moves go back, so a place a copy took is free.
@@ -531,15 +540,10 @@ public sealed class CommandHistory
     /// (<see cref="TakenBackAsync"/>).</summary>
     private async Task<Words?> RedoAsync(Command command, IReadOnlyDictionary<string, Look> looks, Func<Func<Words?>, Words?> moving)
     {
-        (Words? unput, bool waited) = await PutFirstAsync(command, redo: true);
+        (Words? unput, List<Func<Task<Words?>>> done) = await FirstPutAsync(command, redo: true, looks);
         if (unput is not null)
         {
             return unput;
-        }
-        List<Func<Task<Words?>>> done = [() => UnputAsync(FirstParts(command, redo: true), redo: true)];
-        if (waited && await ChangedSinceFirstAsync(command, redo: true, looks) is { } since)
-        {
-            return await TakenBackAsync(since, done);
         }
         List<FilePut> writes =
         [

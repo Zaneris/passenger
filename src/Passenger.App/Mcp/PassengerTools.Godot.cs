@@ -385,8 +385,6 @@ public sealed partial class PassengerTools
         (List<AppNode> nodes, AppNode? element, AppNode target) = await GameTarget(game, control, window, needsPoint: true, x, y);
         InputDone done = GameDone(nodes, target, await game.AskAsync("scroll", element?.Element.Id ?? 0L, target.Element.Id, x is not null && y is not null, x ?? 0, y ?? 0, across, down,
             GameModifiers(modifiers)));
-        string turned = Plural.Listed([.. ((string[])[Notches(down, "down", "up"), Notches(across, "right", "left")]).Where(n => n.Length > 0)]);
-        string scrolled = $"Scrolled {turned} over {Aimed(element, done)}{Took(element, done, "wheel")}";
-        return done.Shows is { } where ? $"{scrolled}: {where}" : $"{scrolled}, which no ScrollContainer holds";
+        return Scrolled(element, done, down, across, "ScrollContainer");
     }
 }

@@ -70,20 +70,16 @@ public sealed class OutputView : DockPanel, IOwnKeys
         Document = new TextDocument();
         Sink = new ConsoleSink(Flush, limit);
         colours.Links = Links;
-        rerun = ToolButtons.Of(IconKeys.Rerun, ActionTitles.Rerun);
-        stop = ToolButtons.Of(IconKeys.Stop, ActionTitles.Stop);
-        hotReload = ToolButtons.Of(IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges);
+        rerun = ToolButtons.Of(IconKeys.Rerun, ActionTitles.Rerun, () => RerunClicked?.Invoke(this, EventArgs.Empty));
+        stop = ToolButtons.Of(IconKeys.Stop, ActionTitles.Stop, () => StopClicked?.Invoke(this, EventArgs.Empty));
+        hotReload = ToolButtons.Of(IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges, () => HotReloadClicked?.Invoke(this, EventArgs.Empty));
         ((PathIcon)hotReload.Content!).Bind(PathIcon.ForegroundProperty, hotReload.GetResourceObservable(TokenKeys.HotReload));
         hotReload.IsVisible = false;
-        Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole);
+        Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole, () => Clear());
         foldFilter = ToolButtons.Toggle(IconKeys.Problems, ToolWindowWords.GodotErrorsOnly);
         foldFilter.IsVisible = false;
         foldFilter.Click += (_, _) => ShowFiltered(foldFilter.IsChecked == true);
         stop.IsEnabled = false;
-        rerun.Click += (_, _) => RerunClicked?.Invoke(this, EventArgs.Empty);
-        stop.Click += (_, _) => StopClicked?.Invoke(this, EventArgs.Empty);
-        hotReload.Click += (_, _) => HotReloadClicked?.Invoke(this, EventArgs.Empty);
-        clear.Click += (_, _) => Clear();
         empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Border tools = ToolBars.Side(rerun, stop, hotReload, clear, foldFilter, ToolBars.Gap(), Overlays);
         if (toolbar)

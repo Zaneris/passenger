@@ -1083,9 +1083,6 @@ public sealed partial class NuGetView : DockPanel
     /// find.</summary>
     private Border Vulnerability(IReadOnlyList<Advisory> advisories, IReadOnlyList<string> versions, string? fix, bool first)
     {
-        PathIcon warning = new() { Width = 14, Height = 14, Margin = new Thickness(0, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Top, [DockProperty] = Dock.Left };
-        warning.Bind(PathIcon.DataProperty, warning.GetResourceObservable(IconKeys.Problems));
-        warning.Bind(PathIcon.ForegroundProperty, warning.GetResourceObservable(TokenKeys.Warning));
         StackPanel said = new() { Spacing = Gaps.Tight };
         said.Children.Add(new TextBlock
         {
@@ -1114,24 +1111,13 @@ public sealed partial class NuGetView : DockPanel
             });
         }
         said.Children.Add(new TextBlock { Classes = { StyleClasses.Strong }, [ShownWords.TextProperty] = fix is null ? ToolWindowWords.NoFixOffered : ToolWindowWords.FixedIn(Words.Verbatim(fix)) });
-        Border block = new()
-        {
-            Name = first ? "Vulnerability" : "ChosenVulnerability",
-            Classes = { StyleClasses.Box },
-            Padding = new Thickness(Gaps.Wide, Gaps.Normal),
-            Child = new DockPanel { Children = { warning, said } },
-        };
-        block.Bind(Border.BackgroundProperty, block.GetResourceObservable(TokenKeys.Banner));
-        return block;
+        return Warned(first ? "Vulnerability" : "ChosenVulnerability", said);
     }
 
     /// <summary>The word on deprecated versions: why, their owner's own words, and the package they name to use instead,
     /// which a click searches the feeds for; the first of the details' named for a test to find.</summary>
     private Border Deprecated(IReadOnlyList<string> versions, Deprecation deprecation, bool first)
     {
-        PathIcon warning = new() { Width = 14, Height = 14, Margin = new Thickness(0, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Top, [DockProperty] = Dock.Left };
-        warning.Bind(PathIcon.DataProperty, warning.GetResourceObservable(IconKeys.Problems));
-        warning.Bind(PathIcon.ForegroundProperty, warning.GetResourceObservable(TokenKeys.Warning));
         StackPanel said = new() { Spacing = Gaps.Tight };
         said.Children.Add(new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.VersionsDeprecated(versions.Count, Plural.Listed(Words.Names(versions)), deprecation.Why), TextWrapping = TextWrapping.Wrap });
         if (deprecation.Message.Length > 0)
@@ -1155,12 +1141,21 @@ public sealed partial class NuGetView : DockPanel
             }
             said.Children.Add(instead);
         }
+        return Warned(first ? "Deprecation" : "ChosenDeprecation", said);
+    }
+
+    /// <summary>A word on versions in a box of the banner's tint under the warning mark, named for a test to find.</summary>
+    private static Border Warned(string name, StackPanel said)
+    {
+        PathIcon mark = Banner.WarningMark();
+        mark.Width = mark.Height = 14;
+        DockPanel.SetDock(mark, Dock.Left);
         Border block = new()
         {
-            Name = first ? "Deprecation" : "ChosenDeprecation",
+            Name = name,
             Classes = { StyleClasses.Box },
             Padding = new Thickness(Gaps.Wide, Gaps.Normal),
-            Child = new DockPanel { Children = { warning, said } },
+            Child = new DockPanel { Children = { mark, said } },
         };
         block.Bind(Border.BackgroundProperty, block.GetResourceObservable(TokenKeys.Banner));
         return block;

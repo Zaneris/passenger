@@ -34,9 +34,7 @@ public abstract class ShortcutDialog : IdeWindow
             }
         };
 
-        PathIcon warning = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
-        warning.Bind(PathIcon.DataProperty, warning.GetResourceObservable(IconKeys.Problems));
-        warning.Bind(PathIcon.ForegroundProperty, warning.GetResourceObservable(TokenKeys.Warning));
+        PathIcon warning = Banner.WarningMark();
         DockPanel.SetDock(warning, Dock.Left);
         conflictsPanel.Children.Add(warning);
         conflictsPanel.Children.Add(new StackPanel

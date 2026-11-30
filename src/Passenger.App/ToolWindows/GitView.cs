@@ -207,7 +207,8 @@ public sealed class GitView : DockPanel
         return view;
     }
 
-    /// <summary>A tab's view, whose requests are the window's.</summary>
+    /// <summary>A tab's view, whose requests are the window's: each forwarded on a line of its own, alike only in shape, so
+    /// kept apart.</summary>
     private GitLogView Take(GitLogView view)
     {
         view.DiffRequested += (_, chosen) => DiffRequested?.Invoke(this, chosen);
