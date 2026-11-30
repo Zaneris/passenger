@@ -46,7 +46,27 @@ public class XmlTreeTests
             ("&#xD83D;&#xDE00;", "&#xD83D;&#xDE00;"),
             ("&#0;&#x110000;", "&#0;&#x110000;"),
         ], row => Character_references_read_as_what_they_name_and_any_other_ampersand_as_written(row.Item1, row.Item2))),
-        ("a value written into a file escapes what would end it and reads back as it was", A_value_written_into_a_file_escapes_what_would_end_it_and_reads_back_as_it_was));
+        ("a value written into a file escapes what would end it and reads back as it was", A_value_written_into_a_file_escapes_what_would_end_it_and_reads_back_as_it_was),
+        ("a carets attribute and the one beside it read from its start tag alone are the whole files", () => Cases.Each<string>(
+        [
+            Window,
+            "<a>\n  <!-- <b x=\"1\" y=\"2\"/> -->\n  <c><![CDATA[ <d x=\"1\" y=\"2\"> ]]></c>\n  <e t=\"x > y\" u='&lt;' v=\"3\"/>\n</a>\n",
+            "<a x=\"1\"\n   y=\"2\" z>\n  <b p=\"1\" q=\"2\"\n  <c/>\n</a>",
+        ], A_carets_attribute_and_the_one_beside_it_read_from_its_start_tag_alone_are_the_whole_files)));
+
+    private static void A_carets_attribute_and_the_one_beside_it_read_from_its_start_tag_alone_are_the_whole_files(string text)
+    {
+        XmlTree whole = XmlTree.Parse(text);
+        TextSnapshot snapshot = TextSnapshot.From(text);
+        foreach (bool right in (bool[])[false, true])
+        {
+            for (int caret = 0; caret <= text.Length; caret++)
+            {
+                Assert.True(whole.AttributeSpans(caret, right) == XmlTree.AttributeSpans(snapshot, caret, right),
+                    $"At {caret} ({(right ? "right" : "left")}) the start tag alone read {XmlTree.AttributeSpans(snapshot, caret, right)}, the whole file {whole.AttributeSpans(caret, right)}");
+            }
+        }
+    }
 
     private void A_well_formed_file_reads_as_its_elements_in_order_each_name_and_value_where_it_is_written()
     {

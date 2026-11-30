@@ -81,6 +81,61 @@ public sealed class XmlTree
         return at >= 0 && other >= 0 && other < spans.Count ? (spans[at], spans[other]) : null;
     }
 
+    /// <summary>How far from a caret its start tag is looked for either way (<see cref="AttributeSpans(TextSnapshot, int, bool)"/>).</summary>
+    private const int TagReach = 20_000;
+
+    /// <summary>As <see cref="AttributeSpans(int, bool)"/> of the whole file's read, reading only the start tag a caret stands
+    /// in, so a press costs the tag, never the file: from the nearest <c>&lt;</c> before it (a value holds none) to its
+    /// <c>&gt;</c> outside a value, or the next <c>&lt;</c> where it is left open; none where that <c>&lt;</c> is a comment's
+    /// or CDATA's words, opened before it and not closed between, within <see cref="TagReach"/> of the caret.</summary>
+    public static (TextRange Moving, TextRange Beside)? AttributeSpans(TextSnapshot text, int caret, bool right)
+    {
+        caret = Math.Clamp(caret, 0, text.Length);
+        int from = Math.Max(0, caret - TagReach);
+        char[] held = System.Buffers.ArrayPool<char>.Shared.Rent(Math.Min(text.Length, caret + TagReach) - from);
+        try
+        {
+            Span<char> near = held.AsSpan(0, Math.Min(text.Length, caret + TagReach) - from);
+            text.CopyTo(from, near);
+            int at = caret - from;
+            int start = near[..at].LastIndexOf('<');
+            if (start < 0 || start + 1 >= near.Length || near[start + 1] is '/' or '!' or '?'
+                || Math.Max(near[..start].LastIndexOf("<!--"), near[..start].LastIndexOf("<![CDATA[")) > Math.Max(near[..start].LastIndexOf("-->"), near[..start].LastIndexOf("]]>")))
+            {
+                return null;
+            }
+            int end = start + 1;
+            for (char quote = '\0'; end < near.Length; end++)
+            {
+                char c = near[end];
+                if (quote != '\0')
+                {
+                    quote = c == quote ? '\0' : quote;
+                }
+                else if (c is '"' or '\'')
+                {
+                    quote = c;
+                }
+                else if (c is '>' or '<')
+                {
+                    end += c == '>' ? 1 : 0;
+                    break;
+                }
+            }
+            if (end < at)
+            {
+                return null;
+            }
+            return Parse(new string(near[start..end])).AttributeSpans(at - start, right) is { } spans
+                ? (new TextRange(spans.Moving.Start + from + start, spans.Moving.Length), new TextRange(spans.Beside.Start + from + start, spans.Beside.Length))
+                : null;
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<char>.Shared.Return(held);
+        }
+    }
+
     /// <summary>The innermost element whose tags or content hold an offset: one a caret just after <c>&lt;</c> is in
     /// counts, one whose end tag's <c>&gt;</c> it is after does not.</summary>
     public XmlElement? ElementAt(int offset)
