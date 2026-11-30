@@ -461,7 +461,7 @@ public sealed class EndpointsView : DockPanel
     {
         RowIcon headingIcon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
         TextBlock headingName = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        StackPanel heading = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { headingIcon, headingName } };
+        ShrinkingRow heading = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { headingIcon, headingName } };
         Panel row = new();
         (DockPanel request, Action<EndpointRequest> showRequest) = RequestRow(row);
         (DockPanel route, Action<WebRoute> showRoute) = RouteRow(row);
@@ -515,7 +515,7 @@ public sealed class EndpointsView : DockPanel
         test.Name = "endpointTest";
         ((PathIcon)test.Content!).Bind(PathIcon.ForegroundProperty, test.GetResourceObservable(TokenKeys.Run));
         interactive.Name = "endpointInteractive";
-        StackPanel buttons = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { test, interactive } };
+        ShrinkingRow buttons = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { test, interactive } };
         DockPanel.SetDock(buttons, Dock.Right);
         RowIcon outcome = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(outcome, Dock.Left);

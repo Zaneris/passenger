@@ -112,13 +112,14 @@ public sealed class GodotResourcePicker : Border
         }
     }
 
-    /// <summary>A resource's row: its thumbnail, its file's name, and its folder muted after it.</summary>
+    /// <summary>A resource's row: its thumbnail, its file's name, and its folder muted after it, which narrowed ends in an
+    /// ellipsis first, then the name.</summary>
     private Control Row()
     {
         Image thumbnail = new() { Width = 18, Height = 18, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, Gaps.Small, 0) };
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock where = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        StackPanel line = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Margin = ListRow.Inset, Children = { thumbnail, name, where } };
+        ShrinkingRow line = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { thumbnail, name, where } };
         return line.Showing<string>(path =>
         {
             name.Text = path.Split('/')[^1];

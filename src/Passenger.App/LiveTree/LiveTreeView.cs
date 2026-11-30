@@ -908,7 +908,8 @@ public sealed class LiveTreeView : DockPanel
         TextBlock classes = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock deeper = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, [ShownWords.TextProperty] = LiveTreeWords.MoreInside };
         deeper[ShownWords.TipProperty] = LiveTreeWords.ReadLevelsDeep(Element.DeepestNesting);
-        StackPanel line = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Children = { chevron, type, name, classes, deeper } };
+        ShrinkingRow.SetKeepsWidth(deeper, true);
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, type, name, classes, deeper } };
         return line.Showing<LiveTreeRow>(row =>
         {
             Element element = row.Element;

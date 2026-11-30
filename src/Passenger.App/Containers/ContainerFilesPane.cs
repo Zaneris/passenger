@@ -345,7 +345,7 @@ public sealed class ContainerFilesPane : DockPanel
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
         icon.ForegroundKey = TokenKeys.TextMuted;
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        StackPanel row = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Children = { icon, name } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { icon, name } };
         return row.Showing<ContainerFile>(file =>
         {
             icon.DataKey = file.IsFolder ? open.Contains(file.Path) ? IconKeys.FolderOpen : IconKeys.Explorer : IconKeys.DocumentText;

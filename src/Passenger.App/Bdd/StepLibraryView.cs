@@ -212,13 +212,15 @@ public sealed class StepLibraryView : DockPanel
         }
     }
 
-    /// <summary>A row for whichever heading, definition or hook the list hands its container.</summary>
+    /// <summary>A row for whichever heading, definition or hook the list hands its container, a heading's title ending in an
+    /// ellipsis where the list is too narrow for it, its count kept whole.</summary>
     private Control Row()
     {
         TextBlock title = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center };
         TextBlock count = MutedText.Of(string.Empty);
         count.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        StackPanel heading = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { title, count } };
+        ShrinkingRow.SetKeepsWidth(count, true);
+        ShrinkingRow heading = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { title, count } };
         Panel row = new();
         (DockPanel step, Action<LibraryStep> showStep) = StepRow(row);
         (DockPanel hook, Action<StepHook> showHook) = HookRow();
