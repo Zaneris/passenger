@@ -567,6 +567,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ESLint: ਸਾਰੀਆਂ “{rule}” ਸਮੱਸਿਆਵਾਂ ਠੀਕ ਕਰੋ</target>
         <note>ESLint's fix in the code actions list fixing every problem of a rule in the file.</note>
       </trans-unit>
+      <trans-unit id="StyleIn">
+        <source>&lt;style&gt; in {page}</source>
+        <target state="new">&lt;style&gt; in {page}</target>
+        <note>Where a CSS class a completion offers is defined: the style element of a page ({page}, the file's name); &lt;style&gt; as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

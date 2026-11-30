@@ -2591,6 +2591,16 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਰਸਿਵ ਢੰਗ ਨਾਲ</target>
         <note>A search option's toggle: a directory's subdirectories searched too, its tip with its key.</note>
       </trans-unit>
+      <trans-unit id="SearchHoldsNothing">
+        <source>Nothing holds “{typed}”</source>
+        <target state="new">Nothing holds “{typed}”</target>
+        <note>What a drop-down's or menu's search says over its list where no item holds what is typed ({typed}, as typed).</note>
+      </trans-unit>
+      <trans-unit id="SearchMatches">
+        <source>“{typed}”: {count, plural, one {# match} other {# matches}}</source>
+        <target state="new">“{typed}”: {count, plural, one {# match} other {# matches}}</target>
+        <note>What a drop-down's or menu's search says over its list: what is typed ({typed}) and how many items hold it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

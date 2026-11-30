@@ -232,6 +232,11 @@
         <target state="translated" state-qualifier="leveraged-mt">एक Git सबमॉड्यूल: अपनी अलग रिपॉज़िटरी, जिसे यह रिपॉज़िटरी एक कमिट पर रिकॉर्ड करती है। “सबमॉड्यूल अपडेट करें” हर एक को उस कमिट पर चेकआउट करता है।</target>
         <note>A submodule folder's tip in the Explorer.</note>
       </trans-unit>
+      <trans-unit id="NothingChosen">
+        <source>Nothing is chosen in the Explorer</source>
+        <target state="new">Nothing is chosen in the Explorer</target>
+        <note>Why an Explorer action is greyed: no row of the Explorer is chosen.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
