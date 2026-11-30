@@ -117,8 +117,7 @@ public sealed class DiagramCanvas : Control
 {
     private readonly Panel layer = new() { RenderTransformOrigin = RelativePoint.TopLeft };
     private readonly DiagramPanel panel;
-    private double zoom = 1;
-    private Vector offset = new(Gaps.Wide, Gaps.Wide);
+    private readonly PanAndZoom view;
     private Point? pressed;
     private Vector pressedOffset;
     private (string Table, double X, double Y)? moving;
@@ -126,6 +125,7 @@ public sealed class DiagramCanvas : Control
 
     public DiagramCanvas(SchemaShape schema, IReadOnlyDictionary<string, (double X, double Y)> places)
     {
+        view = new PanAndZoom(this, layer, () => Zoomed?.Invoke(this, EventArgs.Empty)) { Offset = new(Gaps.Wide, Gaps.Wide) };
         panel = new DiagramPanel(schema, places);
         layer.Children.Add(panel);
         VisualChildren.Add(layer);
@@ -143,8 +143,8 @@ public sealed class DiagramCanvas : Control
     /// <summary>The zoom changed.</summary>
     public event EventHandler? Zoomed;
 
-    public double Zoom => zoom;
-    public Vector Offset => offset;
+    public double Zoom => view.Zoom;
+    public Vector Offset => view.Offset;
     public DiagramPanel Panel => panel;
     public IReadOnlyDictionary<string, (double X, double Y)> Places => panel.Moved;
 
@@ -161,11 +161,11 @@ public sealed class DiagramCanvas : Control
     /// <summary>Lays the boxes out as they first were, forgetting where the person left them.</summary>
     public void LayOutAgain() => panel.LayOutAgain();
 
-    public void ZoomIn() => ZoomAbout(ZoomedPicture.StepIn(zoom), Middle);
+    public void ZoomIn() => view.ZoomIn();
 
-    public void ZoomOut() => ZoomAbout(ZoomedPicture.StepOut(zoom), Middle);
+    public void ZoomOut() => view.ZoomOut();
 
-    public void ActualSize() => ZoomAbout(1, Middle);
+    public void ActualSize() => view.ActualSize();
 
     /// <summary>The zoom at which the whole diagram fits, centred, never enlarged.</summary>
     public void Fit()
@@ -175,33 +175,20 @@ public sealed class DiagramCanvas : Control
         {
             return;
         }
-        zoom = Math.Min(1, Math.Min(Bounds.Width / (content.Width + 2 * Gaps.Wide), Bounds.Height / (content.Height + 2 * Gaps.Wide)));
-        offset = new Vector((Bounds.Width - content.Width * zoom) / 2 - content.X * zoom, (Bounds.Height - content.Height * zoom) / 2 - content.Y * zoom);
-        Place();
+        view.Zoom = Math.Min(1, Math.Min(Bounds.Width / (content.Width + 2 * Gaps.Wide), Bounds.Height / (content.Height + 2 * Gaps.Wide)));
+        view.Offset = new Vector((Bounds.Width - content.Width * view.Zoom) / 2 - content.X * view.Zoom, (Bounds.Height - content.Height * view.Zoom) / 2 - content.Y * view.Zoom);
+        view.Place();
         Zoomed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A point of the control in the diagram's own units.</summary>
-    public Point ToDiagram(Point at) => new((at.X - offset.X) / zoom, (at.Y - offset.Y) / zoom);
+    public Point ToDiagram(Point at) => view.ToContent(at);
 
     /// <summary>Where a table's box stands in the control as it is shown now.</summary>
     public Rect? Shown(string table) => panel.Boxes.FirstOrDefault(b => b.Table.Name == table) is { } box
-        ? new Rect(box.X * zoom + offset.X, box.Y * zoom + offset.Y, box.Width * zoom, box.Height * zoom)
+        ? new Rect(box.X * view.Zoom + view.Offset.X, box.Y * view.Zoom + view.Offset.Y, box.Width * view.Zoom, box.Height * view.Zoom)
         : null;
 
-    private Point Middle => new(Bounds.Width / 2, Bounds.Height / 2);
-
-    private void ZoomAbout(double to, Point at)
-    {
-        Point on = ToDiagram(at);
-        zoom = Math.Clamp(to, 0.05, ZoomedPicture.Most);
-        offset = new Vector(at.X - on.X * zoom, at.Y - on.Y * zoom);
-        Place();
-        Zoomed?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>The layer moved and zoomed to where the diagram stands: its transform alone.</summary>
-    private void Place() => layer.RenderTransform = new MatrixTransform(Matrix.CreateScale(zoom, zoom) * Matrix.CreateTranslation(offset.X, offset.Y));
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -212,7 +199,7 @@ public sealed class DiagramCanvas : Control
     protected override Size ArrangeOverride(Size finalSize)
     {
         layer.Arrange(new Rect(layer.DesiredSize));
-        Place();
+        view.Place();
         return finalSize;
     }
 
@@ -233,7 +220,7 @@ public sealed class DiagramCanvas : Control
             return;
         }
         pressed = at;
-        pressedOffset = offset;
+        pressedOffset = view.Offset;
         dragged = false;
         moving = box is null ? null : (box.Table.Name, box.X, box.Y);
         if (box is not null)
@@ -259,12 +246,12 @@ public sealed class DiagramCanvas : Control
         }
         if (moving is { } box)
         {
-            panel.MoveTo(box.Table, box.X + by.X / zoom, box.Y + by.Y / zoom);
+            panel.MoveTo(box.Table, box.X + by.X / view.Zoom, box.Y + by.Y / view.Zoom);
         }
         else
         {
-            offset = pressedOffset + by;
-            Place();
+            view.Offset = pressedOffset + by;
+            view.Place();
         }
     }
 
@@ -287,16 +274,7 @@ public sealed class DiagramCanvas : Control
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        if ((e.KeyModifiers & Keystroke.Command) != 0)
-        {
-            ZoomAbout(zoom * Math.Pow(1.2, e.Delta.Y), e.GetPosition(this));
-        }
-        else
-        {
-            offset += new Vector(e.Delta.X, e.Delta.Y) * 40;
-            Place();
-        }
-        e.Handled = true;
+        view.Wheel(e);
     }
 
     /// <summary>The zoom's keys, the arrows choosing a table, and Enter or F4 opening the chosen table's rows.</summary>
@@ -334,15 +312,15 @@ public sealed class DiagramCanvas : Control
     /// <summary>Pans the least that shows the whole of a box, or its top left where it is larger than the view.</summary>
     private void BringIntoView(DiagramBox box)
     {
-        Rect shown = new(box.X * zoom + offset.X, box.Y * zoom + offset.Y, box.Width * zoom, box.Height * zoom);
+        Rect shown = new(box.X * view.Zoom + view.Offset.X, box.Y * view.Zoom + view.Offset.Y, box.Width * view.Zoom, box.Height * view.Zoom);
         double x = shown.Left < Gaps.Wide || shown.Width > Bounds.Width - 2 * Gaps.Wide ? Gaps.Wide - shown.Left
             : shown.Right > Bounds.Width - Gaps.Wide ? Bounds.Width - Gaps.Wide - shown.Right : 0;
         double y = shown.Top < Gaps.Wide || shown.Height > Bounds.Height - 2 * Gaps.Wide ? Gaps.Wide - shown.Top
             : shown.Bottom > Bounds.Height - Gaps.Wide ? Bounds.Height - Gaps.Wide - shown.Bottom : 0;
         if (x != 0 || y != 0)
         {
-            offset += new Vector(x, y);
-            Place();
+            view.Offset += new Vector(x, y);
+            view.Place();
         }
     }
 }

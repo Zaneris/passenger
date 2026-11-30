@@ -36,14 +36,14 @@ public sealed class MapPicture : Control
     private IReadOnlyDictionary<MapNode, MapBox> boxes = new Dictionary<MapNode, MapBox>();
     private readonly Dictionary<MapNode, Label> labels = [];
     private Size content;
-    private double zoom = 1;
-    private Vector offset;
+    private readonly PanAndZoom view;
     private Point? pressed;
     private Vector pressedOffset;
     private bool dragged;
 
     public MapPicture()
     {
+        view = new PanAndZoom(this, layer, () => Zoomed?.Invoke(this, EventArgs.Empty));
         drawing = new Drawing(this);
         marks = new Marks(this);
         layer.Children.Add(drawing);
@@ -82,7 +82,7 @@ public sealed class MapPicture : Control
     private MapNode? chosen;
 
     /// <summary>The zoom the map is shown at: 1 is a unit a pixel.</summary>
-    public double Zoom => zoom;
+    public double Zoom => view.Zoom;
 
     /// <summary>Each node shown and its box, in the map's units.</summary>
     public IReadOnlyDictionary<MapNode, MapBox> Boxes => boxes;
@@ -124,9 +124,9 @@ public sealed class MapPicture : Control
         marks.InvalidateVisual();
         if (stood is { } at && chosen is { } kept && boxes.TryGetValue(kept, out MapBox box))
         {
-            offset = new Vector(at.X - (box.X * zoom), at.Y - (box.Y * zoom));
+            view.Offset = new Vector(at.X - (box.X * view.Zoom), at.Y - (box.Y * view.Zoom));
         }
-        Place();
+        view.Place();
     }
 
     /// <summary>A closed node's size: its name's width past its chevron, between the least and the most.</summary>
@@ -142,11 +142,11 @@ public sealed class MapPicture : Control
         return label.For(palette);
     }
 
-    public void ZoomIn() => ZoomAbout(ZoomedPicture.StepIn(zoom), Middle);
+    public void ZoomIn() => view.ZoomIn();
 
-    public void ZoomOut() => ZoomAbout(ZoomedPicture.StepOut(zoom), Middle);
+    public void ZoomOut() => view.ZoomOut();
 
-    public void ActualSize() => ZoomAbout(1, Middle);
+    public void ActualSize() => view.ActualSize();
 
     /// <summary>The zoom at which the whole map fits, centred.</summary>
     public void Fit()
@@ -155,9 +155,9 @@ public sealed class MapPicture : Control
         {
             return;
         }
-        zoom = Math.Min(1, Math.Min(Bounds.Width / content.Width, Bounds.Height / content.Height));
-        offset = new Vector((Bounds.Width - (content.Width * zoom)) / 2, (Bounds.Height - (content.Height * zoom)) / 2);
-        Place();
+        view.Zoom = Math.Min(1, Math.Min(Bounds.Width / content.Width, Bounds.Height / content.Height));
+        view.Offset = new Vector((Bounds.Width - (content.Width * view.Zoom)) / 2, (Bounds.Height - (content.Height * view.Zoom)) / 2);
+        view.Place();
         Zoomed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -168,17 +168,15 @@ public sealed class MapPicture : Control
         {
             return;
         }
-        Rect shown = new(-offset.X / zoom, -offset.Y / zoom, Bounds.Width / zoom, Bounds.Height / zoom);
+        Rect shown = new(-view.Offset.X / view.Zoom, -view.Offset.Y / view.Zoom, Bounds.Width / view.Zoom, Bounds.Height / view.Zoom);
         if (shown.Contains(new Rect(box.X, box.Y, Math.Min(box.Width, shown.Width), Math.Min(box.Height, shown.Height))))
         {
             return;
         }
-        offset = new Vector((Bounds.Width / 2) - ((box.X + (Math.Min(box.Width, Bounds.Width / zoom) / 2)) * zoom),
-            (Bounds.Height / 2) - ((box.Y + (Math.Min(box.Height, Bounds.Height / zoom) / 2)) * zoom));
-        Place();
+        view.Offset = new Vector((Bounds.Width / 2) - ((box.X + (Math.Min(box.Width, Bounds.Width / view.Zoom) / 2)) * view.Zoom),
+            (Bounds.Height / 2) - ((box.Y + (Math.Min(box.Height, Bounds.Height / view.Zoom) / 2)) * view.Zoom));
+        view.Place();
     }
-
-    private Point Middle => new(Bounds.Width / 2, Bounds.Height / 2);
 
     /// <summary>The pane given another size keeps the chosen node in view.</summary>
     protected override void OnSizeChanged(SizeChangedEventArgs e)
@@ -190,19 +188,6 @@ public sealed class MapPicture : Control
         }
     }
 
-    private void ZoomAbout(double to, Point at)
-    {
-        double next = Math.Clamp(to, 0.05, ZoomedPicture.Most);
-        // The map's point under the pointer stays under it.
-        Point on = new((at.X - offset.X) / zoom, (at.Y - offset.Y) / zoom);
-        zoom = next;
-        offset = new Vector(at.X - (on.X * zoom), at.Y - (on.Y * zoom));
-        Place();
-        Zoomed?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>The layer moved and zoomed to where the map stands: its transform alone, drawing nothing again.</summary>
-    private void Place() => layer.RenderTransform = new MatrixTransform(Matrix.CreateScale(zoom, zoom) * Matrix.CreateTranslation(offset.X, offset.Y));
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -219,7 +204,7 @@ public sealed class MapPicture : Control
     /// <summary>The node at a point of the control: the deepest whose box holds it, a closed node before the frame around it.</summary>
     public MapNode? NodeAt(Point at)
     {
-        Point on = new((at.X - offset.X) / zoom, (at.Y - offset.Y) / zoom);
+        Point on = new((at.X - view.Offset.X) / view.Zoom, (at.Y - view.Offset.Y) / view.Zoom);
         MapNode? found = null;
         foreach ((MapNode node, MapBox box) in boxes)
         {
@@ -233,12 +218,12 @@ public sealed class MapPicture : Control
 
     /// <summary>Where a node stands in the control as it is shown now.</summary>
     public Rect? Shown(MapNode node) => boxes.TryGetValue(node, out MapBox box)
-        ? new Rect((box.X * zoom) + offset.X, (box.Y * zoom) + offset.Y, box.Width * zoom, box.Height * zoom)
+        ? new Rect((box.X * view.Zoom) + view.Offset.X, (box.Y * view.Zoom) + view.Offset.Y, box.Width * view.Zoom, box.Height * view.Zoom)
         : null;
 
     /// <summary>Whether a point of the control is on a node's chevron: the column left of its name, on its title's row.</summary>
     private bool OnChevron(MapNode node, Point at) =>
-        node.Expands && Shown(node) is { } box && at.X - box.X < Inset * zoom && at.Y - box.Y < NodeHeight * zoom;
+        node.Expands && Shown(node) is { } box && at.X - box.X < Inset * view.Zoom && at.Y - box.Y < NodeHeight * view.Zoom;
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -250,7 +235,7 @@ public sealed class MapPicture : Control
         Focus();
         Point at = e.GetPosition(this);
         pressed = at;
-        pressedOffset = offset;
+        pressedOffset = view.Offset;
         dragged = false;
         e.Pointer.Capture(this);
         if (e.ClickCount == 2 && NodeAt(at) is { } twice && !OnChevron(twice, at))
@@ -271,8 +256,8 @@ public sealed class MapPicture : Control
             dragged |= Math.Abs(moved.X) + Math.Abs(moved.Y) > 4;
             if (dragged)
             {
-                offset = pressedOffset + moved;
-                Place();
+                view.Offset = pressedOffset + moved;
+                view.Place();
             }
             return;
         }
@@ -336,16 +321,7 @@ public sealed class MapPicture : Control
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        if ((e.KeyModifiers & Keystroke.Command) != 0)
-        {
-            ZoomAbout(zoom * Math.Pow(1.2, e.Delta.Y), e.GetPosition(this));
-        }
-        else
-        {
-            offset += new Vector(e.Delta.X, e.Delta.Y) * 40;
-            Place();
-        }
-        e.Handled = true;
+        view.Wheel(e);
     }
 
     /// <summary>What a node's tip says: its name and kind, and what it uses and what uses it, counted.</summary>
