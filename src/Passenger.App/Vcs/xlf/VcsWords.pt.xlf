@@ -1,0 +1,3419 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../VcsWords.resx">
+    <body>
+      <trans-unit id="RemoveRemoteAsks">
+        <source>Remove the remote {remote}? {branches, plural, =0 {It has no branches here} one {Its # branch here goes with it} other {Its # branches here go with it}}{tracking, plural, =0 {} one {, and {tracked} tracks nothing from then on} other {, and {tracked} track nothing from then on}}. The repository at {url} keeps everything: adding the remote again and fetching brings its branches back.</source>
+        <target state="new">Remove the remote {remote}? {branches, plural, =0 {It has no branches here} one {Its # branch here goes with it} other {Its # branches here go with it}}{tracking, plural, =0 {} one {, and {tracked} tracks nothing from then on} other {, and {tracked} track nothing from then on}}. The repository at {url} keeps everything: adding the remote again and fetching brings its branches back.</target>
+        <note>Remove Remote's question: {tracked} lists the local branches that track the remote's.</note>
+      </trans-unit>
+      <trans-unit id="RenamesRemote">
+        <source>Renames {remote} to {name}{branches, plural, =0 {} one {: its # branch here becomes {name}/…} other {: its # branches here become {name}/…}}{tracking, plural, =0 {} one {{branches, plural, =0 {:} other {, and}} {tracked} tracks its branch under the new name} other {{branches, plural, =0 {:} other {, and}} {tracked} track their branch under the new name}}.</source>
+        <target state="new">Renames {remote} to {name}{branches, plural, =0 {} one {: its # branch here becomes {name}/…} other {: its # branches here become {name}/…}}{tracking, plural, =0 {} one {{branches, plural, =0 {:} other {, and}} {tracked} tracks its branch under the new name} other {{branches, plural, =0 {:} other {, and}} {tracked} track their branch under the new name}}.</target>
+        <note>Edit Remote: what a new name does; {tracked} lists the local branches that track the remote's.</note>
+      </trans-unit>
+      <trans-unit id="RemovedRemote">
+        <source>Removed the remote {remote} and its branches here{tracking, plural, =0 {} one {; {tracked} tracks nothing now} other {; {tracked} track nothing now}}: the repository it named keeps everything</source>
+        <target state="new">Removed the remote {remote} and its branches here{tracking, plural, =0 {} one {; {tracked} tracks nothing now} other {; {tracked} track nothing now}}: the repository it named keeps everything</target>
+        <note>What Remove Remote did; {tracked} lists the local branches that tracked the remote's.</note>
+      </trans-unit>
+      <trans-unit id="SearchGitActions">
+        <source>Search Git actions</source>
+        <target state="new">Search Git actions</target>
+        <note>VCS Operations' search field.</note>
+      </trans-unit>
+      <trans-unit id="RollingBackChange">
+        <source>Rolling back the change at the caret…</source>
+        <target state="new">Rolling back the change at the caret…</target>
+        <note>Rollback Lines' stage while it works.</note>
+      </trans-unit>
+      <trans-unit id="GitBusy">
+        <source>Git is still busy with the last change</source>
+        <target state="new">Git is still busy with the last change</target>
+        <note>Why a Git change is refused: another is still running.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyUnderWay">
+        <source>Already under way</source>
+        <target state="new">Already under way</target>
+        <note>Why a Git operation is refused: one of its kind is under way already.</note>
+      </trans-unit>
+      <trans-unit id="WorksAloneUntrusted">
+        <source>Git works on {root} alone while it is not trusted: the repository's settings name its working tree at {named}</source>
+        <target state="new">Git works on {root} alone while it is not trusted: the repository's settings name its working tree at {named}</target>
+        <note>The status bar as a folder not trusted opens: {root} is the repository's top, {named} the working tree its settings name.</note>
+      </trans-unit>
+      <trans-unit id="WritingGitIgnore">
+        <source>Writing .gitignore…</source>
+        <target state="new">Writing .gitignore…</target>
+        <note>Create Git Repository's stage as it writes the .gitignore.</note>
+      </trans-unit>
+      <trans-unit id="CreatingRepository">
+        <source>Creating the Git repository…</source>
+        <target state="new">Creating the Git repository…</target>
+        <note>Create Git Repository's stage as git makes the repository.</note>
+      </trans-unit>
+      <trans-unit id="NoRepositoryCreated">
+        <source>No Git repository was created: {why}</source>
+        <target state="new">No Git repository was created: {why}</target>
+        <note>Create Git Repository failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="CreatedRepository">
+        <source>Created a Git repository in {folder}</source>
+        <target state="new">Created a Git repository in {folder}</target>
+        <note>What Create Git Repository did; {folder} is the folder's name.</note>
+      </trans-unit>
+      <trans-unit id="CreatedRepositoryNoIgnore">
+        <source>Created a Git repository in {folder}, with no .gitignore: {why}</source>
+        <target state="new">Created a Git repository in {folder}, with no .gitignore: {why}</target>
+        <note>What Create Git Repository did, its .gitignore not written; {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="NotCommittedYet">
+        <source>Not committed yet</source>
+        <target state="new">Not committed yet</target>
+        <note>Annotate's label for lines no commit holds.</note>
+      </trans-unit>
+      <trans-unit id="CommitDuringRebase">
+        <source>{underWay}: Continue Rebase commits what is resolved and goes on, or Abort Rebase ends it</source>
+        <target state="new">{underWay}: Continue Rebase commits what is resolved and goes on, or Abort Rebase ends it</target>
+        <note>Why Commit is refused while a rebase is stopped for conflicts; {underWay} says what is under way (Rebasing feature onto main).</note>
+      </trans-unit>
+      <trans-unit id="CommittingFiles">
+        <source>Committing {count, plural, one {# file} other {# files}}…</source>
+        <target state="new">Committing {count, plural, one {# file} other {# files}}…</target>
+        <note>Commit's stage while git commits.</note>
+      </trans-unit>
+      <trans-unit id="MovesCommittedNotRest">
+        <source>The moves were committed as {commit}, but not the rest: {why}</source>
+        <target state="new">The moves were committed as {commit}, but not the rest: {why}</target>
+        <note>A commit of moves first was made ({commit}, its short hash) but the rest failed; {why} is why.</note>
+      </trans-unit>
+      <trans-unit id="Committed">
+        <source>{count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</source>
+        <target state="new">{count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</target>
+        <note>What a commit did; {message} is the commit message's first line.</note>
+      </trans-unit>
+      <trans-unit id="CommittedMovesFirst">
+        <source>{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</source>
+        <target state="new">{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</target>
+        <note>What a commit of moves first then the rest did; {message} is the commit message's first line.</note>
+      </trans-unit>
+      <trans-unit id="PushingBranch">
+        <source>Pushing {branch}…</source>
+        <target state="new">Pushing {branch}…</target>
+        <note>Push's stage.</note>
+      </trans-unit>
+      <trans-unit id="DetachedNoPush">
+        <source>A detached head has no branch to push</source>
+        <target state="new">A detached head has no branch to push</target>
+        <note>Why Push is refused: no branch is checked out.</note>
+      </trans-unit>
+      <trans-unit id="PushStopped">
+        <source>Push stopped</source>
+        <target state="new">Push stopped</target>
+        <note>Push was stopped.</note>
+      </trans-unit>
+      <trans-unit id="PushedBranch">
+        <source>Pushed {branch}</source>
+        <target state="new">Pushed {branch}</target>
+        <note>What Push did.</note>
+      </trans-unit>
+      <trans-unit id="PushFailed">
+        <source>Push failed: {why}</source>
+        <target state="new">Push failed: {why}</target>
+        <note>Push failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="NoRemoteToPush">
+        <source>No remote to push {branch} to: the repository has none</source>
+        <target state="new">No remote to push {branch} to: the repository has none</target>
+        <note>Why Push is refused: no remote.</note>
+      </trans-unit>
+      <trans-unit id="SeveralRemotesToPush">
+        <source>{branch} tracks no remote's branch, and there are {count, plural, one {# remote} other {# remotes}} to push it to ({remotes}): Push… in the window asks which</source>
+        <target state="new">{branch} tracks no remote's branch, and there are {count, plural, one {# remote} other {# remotes}} to push it to ({remotes}): Push… in the window asks which</target>
+        <note>Why an agent's Push is refused: several remotes, none tracked; {remotes} lists them.</note>
+      </trans-unit>
+      <trans-unit id="PushBranchTo">
+        <source>Push {branch} to</source>
+        <target state="new">Push {branch} to</target>
+        <note>The question choosing which remote a branch is pushed to.</note>
+      </trans-unit>
+      <trans-unit id="NotPushedNoRemote">
+        <source>{branch} was not pushed: no remote was chosen</source>
+        <target state="new">{branch} was not pushed: no remote was chosen</target>
+        <note>Push was not done: the person chose no remote.</note>
+      </trans-unit>
+      <trans-unit id="UnmergedBeforeUpdate">
+        <source>Unmerged files detected. These conflicts must be resolved before update.</source>
+        <target state="new">Unmerged files detected. These conflicts must be resolved before update.</target>
+        <note>Why Update Project is refused: files in conflict.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingBranch">
+        <source>Updating {branch}…</source>
+        <target state="new">Updating {branch}…</target>
+        <note>Update's stage.</note>
+      </trans-unit>
+      <trans-unit id="DetachedNoUpdate">
+        <source>A detached head has no branch to update</source>
+        <target state="new">A detached head has no branch to update</target>
+        <note>Why Update Project is refused: no branch is checked out.</note>
+      </trans-unit>
+      <trans-unit id="UpdateStopped">
+        <source>Update stopped</source>
+        <target state="new">Update stopped</target>
+        <note>Update was stopped.</note>
+      </trans-unit>
+      <trans-unit id="UpdateFailed">
+        <source>Update failed: {why}</source>
+        <target state="new">Update failed: {why}</target>
+        <note>Update failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="RebasingOnto">
+        <source>Rebasing {branch} onto {upstream}…</source>
+        <target state="new">Rebasing {branch} onto {upstream}…</target>
+        <note>Update's stage as it rebases.</note>
+      </trans-unit>
+      <trans-unit id="MergingInto">
+        <source>Merging {upstream} into {branch}…</source>
+        <target state="new">Merging {upstream} into {branch}…</target>
+        <note>Update's stage as it merges.</note>
+      </trans-unit>
+      <trans-unit id="UpdateFromVcs">
+        <source>Update from VCS</source>
+        <target state="new">Update from VCS</target>
+        <note>Local History's name for what Update Project changed.</note>
+      </trans-unit>
+      <trans-unit id="RebaseStoppedConflicts">
+        <source>Rebase stopped due to conflicts</source>
+        <target state="new">Rebase stopped due to conflicts</target>
+        <note>A rebase stopped for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="MergedWithConflicts">
+        <source>Merged with conflicts</source>
+        <target state="new">Merged with conflicts</target>
+        <note>An update's merge stopped for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="ConflictedFiles">
+        <source>{what}: {files}</source>
+        <target state="new">{what}: {files}</target>
+        <note>An operation stopped for conflicts ({what}) and the files in conflict, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="UpToDate">
+        <source>Updated {branch}: already up to date with {upstream}</source>
+        <target state="new">Updated {branch}: already up to date with {upstream}</target>
+        <note>What Update Project did: nothing to bring in.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedFastForward">
+        <source>Updated {branch}: {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</source>
+        <target state="new">Updated {branch}: {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</target>
+        <note>What Update Project did: commits brought in.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedRebased">
+        <source>Updated {branch}: rebased onto {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</source>
+        <target state="new">Updated {branch}: rebased onto {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</target>
+        <note>What Update Project did: the branch's own commits rebased onto those brought in.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedMerged">
+        <source>Updated {branch}: merged {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</source>
+        <target state="new">Updated {branch}: merged {count, plural, one {# commit} other {# commits}} from {upstream}{setAside, select, true {; local changes set aside and put back} other {}}</target>
+        <note>What Update Project did: merged as git's config says.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedMergedUnset">
+        <source>Updated {branch}: merged {count, plural, one {# commit} other {# commits}} from {upstream}, as pull.rebase is not set{setAside, select, true {; local changes set aside and put back} other {}}</source>
+        <target state="new">Updated {branch}: merged {count, plural, one {# commit} other {# commits}} from {upstream}, as pull.rebase is not set{setAside, select, true {; local changes set aside and put back} other {}}</target>
+        <note>What Update Project did: merged, as git's config (pull.rebase) says neither.</note>
+      </trans-unit>
+      <trans-unit id="FetchingAll">
+        <source>Fetching…</source>
+        <target state="new">Fetching…</target>
+        <note>Fetch's stage.</note>
+      </trans-unit>
+      <trans-unit id="FetchStopped">
+        <source>Fetch stopped</source>
+        <target state="new">Fetch stopped</target>
+        <note>Fetch was stopped.</note>
+      </trans-unit>
+      <trans-unit id="FetchedAll">
+        <source>Fetched</source>
+        <target state="new">Fetched</target>
+        <note>What Fetch did.</note>
+      </trans-unit>
+      <trans-unit id="FetchFailed">
+        <source>Fetch failed: {why}</source>
+        <target state="new">Fetch failed: {why}</target>
+        <note>Fetch failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingSubmodules">
+        <source>Updating the submodules…</source>
+        <target state="new">Updating the submodules…</target>
+        <note>Update Submodules' stage.</note>
+      </trans-unit>
+      <trans-unit id="SubmodulesUpdateStopped">
+        <source>Update Submodules stopped</source>
+        <target state="new">Update Submodules stopped</target>
+        <note>Update Submodules was stopped.</note>
+      </trans-unit>
+      <trans-unit id="SubmodulesUpdated">
+        <source>Submodules updated</source>
+        <target state="new">Submodules updated</target>
+        <note>What Update Submodules did: each submodule checked out at the commit its repository records.</note>
+      </trans-unit>
+      <trans-unit id="SubmodulesUpdateFailed">
+        <source>Update Submodules failed: {why}</source>
+        <target state="new">Update Submodules failed: {why}</target>
+        <note>Update Submodules failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="UpdateSubmodulesActivity">
+        <source>Update Submodules</source>
+        <target state="new">Update Submodules</target>
+        <note>Local History's name for what Update Submodules changed.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleTag">
+        <source>submodule</source>
+        <target state="new">submodule</target>
+        <note>The tag of a changed submodule in a list of changed files: a Git repository of its own, which this one records at a commit.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleMoved">
+        <source>Its commit moved from {from} to {to}</source>
+        <target state="new">Its commit moved from {from} to {to}</target>
+        <note>A changed submodule's tip: the commit its repository recorded, {from}, and the one it is at, {to}, as short hashes.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleAddedAt">
+        <source>A submodule added at {to}</source>
+        <target state="new">A submodule added at {to}</target>
+        <note>A changed submodule's tip: one new here, at the commit {to}.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleRemovedFrom">
+        <source>A submodule removed, which was at {from}</source>
+        <target state="new">A submodule removed, which was at {from}</target>
+        <note>A changed submodule's tip: one taken away, at the commit {from}.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleCommitsMore">
+        <source>{count, plural, one {…and # more} other {…and # more}}</source>
+        <target state="new">{count, plural, one {…and # more} other {…and # more}}</target>
+        <note>Below a changed submodule's commits listed, how many more it moved past; {count} a number.</note>
+      </trans-unit>
+      <trans-unit id="FetchingRemote">
+        <source>Fetching {remote}…</source>
+        <target state="new">Fetching {remote}…</target>
+        <note>A remote's Fetch stage.</note>
+      </trans-unit>
+      <trans-unit id="FetchedRemote">
+        <source>Fetched {remote}</source>
+        <target state="new">Fetched {remote}</target>
+        <note>What a remote's Fetch did.</note>
+      </trans-unit>
+      <trans-unit id="SshNeedsKey">
+        <source>Signing with SSH needs a key: choose one, or type its file</source>
+        <target state="new">Signing with SSH needs a key: choose one, or type its file</target>
+        <note>Commit Signing refused: no SSH key.</note>
+      </trans-unit>
+      <trans-unit id="NotSshKey">
+        <source>{key} is no SSH public key, nor beside one (.pub)</source>
+        <target state="new">{key} is no SSH public key, nor beside one (.pub)</target>
+        <note>Commit Signing refused: the file named is no SSH key.</note>
+      </trans-unit>
+      <trans-unit id="SigningSetUp">
+        <source>Commits {global, select, true {for all your repositories} other {for this repository}} are signed with {key}{every, select, true {} other { where Sign is checked}}</source>
+        <target state="new">Commits {global, select, true {for all your repositories} other {for this repository}} are signed with {key}{every, select, true {} other { where Sign is checked}}</target>
+        <note>What Commit Signing set up; {key} names the key.</note>
+      </trans-unit>
+      <trans-unit id="SigningNotSetUp">
+        <source>Commit signing was not set up: {why}</source>
+        <target state="new">Commit signing was not set up: {why}</target>
+        <note>Commit Signing failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="CheckedOut">
+        <source>Checked out {name}</source>
+        <target state="new">Checked out {name}</target>
+        <note>What a checkout did.</note>
+      </trans-unit>
+      <trans-unit id="CreatedCheckedOutAt">
+        <source>Created and checked out {name} at {commit}</source>
+        <target state="new">Created and checked out {name} at {commit}</target>
+        <note>What New Branch from a commit did; {commit} is its short hash.</note>
+      </trans-unit>
+      <trans-unit id="CherryPicked">
+        <source>Cherry-picked {commit}</source>
+        <target state="new">Cherry-picked {commit}</target>
+        <note>What Cherry-Pick did.</note>
+      </trans-unit>
+      <trans-unit id="CherryPickConflicts">
+        <source>Cherry-pick was performed with conflicts</source>
+        <target state="new">Cherry-pick was performed with conflicts</target>
+        <note>Cherry-Pick stopped for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="Reverted">
+        <source>Reverted {commit}</source>
+        <target state="new">Reverted {commit}</target>
+        <note>What Revert Commit did.</note>
+      </trans-unit>
+      <trans-unit id="RevertConflicts">
+        <source>Revert was performed with conflicts</source>
+        <target state="new">Revert was performed with conflicts</target>
+        <note>Revert Commit stopped for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="ResetTo">
+        <source>Reset {branch} to {commit} ({mode})</source>
+        <target state="new">Reset {branch} to {commit} ({mode})</target>
+        <note>What Reset did; {mode} is git's mode (soft, mixed, hard, keep).</note>
+      </trans-unit>
+      <trans-unit id="GitCheckout">
+        <source>Git checkout</source>
+        <target state="new">Git checkout</target>
+        <note>Local History's name for what a checkout changed.</note>
+      </trans-unit>
+      <trans-unit id="GitCherryPick">
+        <source>Git cherry-pick</source>
+        <target state="new">Git cherry-pick</target>
+        <note>Local History's name for what a cherry-pick changed.</note>
+      </trans-unit>
+      <trans-unit id="GitRevert">
+        <source>Git revert</source>
+        <target state="new">Git revert</target>
+        <note>Local History's name for what a revert changed.</note>
+      </trans-unit>
+      <trans-unit id="GitReset">
+        <source>Git reset</source>
+        <target state="new">Git reset</target>
+        <note>Local History's name for what a reset changed.</note>
+      </trans-unit>
+      <trans-unit id="GitMerge">
+        <source>Git merge</source>
+        <target state="new">Git merge</target>
+        <note>Local History's name for what a merge changed.</note>
+      </trans-unit>
+      <trans-unit id="GitRebase">
+        <source>Git rebase</source>
+        <target state="new">Git rebase</target>
+        <note>Local History's name for what a rebase changed.</note>
+      </trans-unit>
+      <trans-unit id="GitBranch">
+        <source>Git branch</source>
+        <target state="new">Git branch</target>
+        <note>Local History's name for what a branch's rename or delete changed.</note>
+      </trans-unit>
+      <trans-unit id="GitTag">
+        <source>Git tag</source>
+        <target state="new">Git tag</target>
+        <note>Local History's name for what a tag's delete changed.</note>
+      </trans-unit>
+      <trans-unit id="GitPush">
+        <source>Git push</source>
+        <target state="new">Git push</target>
+        <note>Local History's name for what a remote branch's delete changed.</note>
+      </trans-unit>
+      <trans-unit id="GitUpdate">
+        <source>Git update</source>
+        <target state="new">Git update</target>
+        <note>Local History's name for what a branch's Update changed.</note>
+      </trans-unit>
+      <trans-unit id="GitStash">
+        <source>Git stash</source>
+        <target state="new">Git stash</target>
+        <note>Local History's name for what a stash changed.</note>
+      </trans-unit>
+      <trans-unit id="GitUnstash">
+        <source>Git unstash</source>
+        <target state="new">Git unstash</target>
+        <note>Local History's name for what an unstash changed.</note>
+      </trans-unit>
+      <trans-unit id="RollbackActivity">
+        <source>Rollback</source>
+        <target state="new">Rollback</target>
+        <note>Local History's name for what Rollback changed.</note>
+      </trans-unit>
+      <trans-unit id="CheckedOutNewBranch">
+        <source>Checked out new branch {name} from {from}</source>
+        <target state="new">Checked out new branch {name} from {from}</target>
+        <note>What a checkout that made a branch did.</note>
+      </trans-unit>
+      <trans-unit id="UnstashedAgain">
+        <source>{why}. Your changes were unstashed again</source>
+        <target state="new">{why}. Your changes were unstashed again</target>
+        <note>A checkout with the changes stashed first failed ({why}), and the changes were put back.</note>
+      </trans-unit>
+      <trans-unit id="NotUnstashedAgain">
+        <source>{why}. {back}</source>
+        <target state="new">{why}. {back}</target>
+        <note>A checkout with the changes stashed first failed ({why}), and putting them back failed too ({back}).</note>
+      </trans-unit>
+      <trans-unit id="MergedTo">
+        <source>Merged {branch} to {into}</source>
+        <target state="new">Merged {branch} to {into}</target>
+        <note>What Merge into Current did.</note>
+      </trans-unit>
+      <trans-unit id="MergedWithConflictsNamed">
+        <source>{branch} Merged with Conflicts</source>
+        <target state="new">{branch} Merged with Conflicts</target>
+        <note>Merge into Current stopped for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="RebaseDetached">
+        <source>Rebase is not possible in the detached HEAD state</source>
+        <target state="new">Rebase is not possible in the detached HEAD state</target>
+        <note>Why a rebase is refused: no branch is checked out.</note>
+      </trans-unit>
+      <trans-unit id="RebasedOn">
+        <source>Rebased {branch} on {onto}</source>
+        <target state="new">Rebased {branch} on {onto}</target>
+        <note>What a rebase did.</note>
+      </trans-unit>
+      <trans-unit id="CheckedOutAndRebased">
+        <source>Checked out {branch} and rebased it on {onto}</source>
+        <target state="new">Checked out {branch} and rebased it on {onto}</target>
+        <note>What Checkout and Rebase onto Current did.</note>
+      </trans-unit>
+      <trans-unit id="FinishOrAbortFirst">
+        <source>{underWay}: it is finished or aborted first</source>
+        <target state="new">{underWay}: it is finished or aborted first</target>
+        <note>Why an interactive rebase is refused: something is under way ({underWay}).</note>
+      </trans-unit>
+      <trans-unit id="Rebasing">
+        <source>Rebasing…</source>
+        <target state="new">Rebasing…</target>
+        <note>An interactive rebase's stage.</note>
+      </trans-unit>
+      <trans-unit id="RebasedAsPlanned">
+        <source>Rebased {branch} as planned, making {made, plural, one {# commit} other {# commits}} of the {count, number}</source>
+        <target state="new">Rebased {branch} as planned, making {made, plural, one {# commit} other {# commits}} of the {count, number}</target>
+        <note>What an interactive rebase did: the commits it made of those planned.</note>
+      </trans-unit>
+      <trans-unit id="SkippingCommit">
+        <source>Skipping the commit…</source>
+        <target state="new">Skipping the commit…</target>
+        <note>Skip Commit's stage.</note>
+      </trans-unit>
+      <trans-unit id="RebaseSuccessful">
+        <source>Rebase successful</source>
+        <target state="new">Rebase successful</target>
+        <note>A rebase ended.</note>
+      </trans-unit>
+      <trans-unit id="NoRebaseInProgress">
+        <source>No rebase in progress</source>
+        <target state="new">No rebase in progress</target>
+        <note>Why Skip Commit or Continue Rebase is refused.</note>
+      </trans-unit>
+      <trans-unit id="StoppedCommitMade">
+        <source>{underWay}, its commit made: Continue Rebase goes on</source>
+        <target state="new">{underWay}, its commit made: Continue Rebase goes on</target>
+        <note>Why Skip Commit is refused: the rebase stopped at a step whose commit is made.</note>
+      </trans-unit>
+      <trans-unit id="BranchRenamed">
+        <source>Branch {branch} was renamed to {name}</source>
+        <target state="new">Branch {branch} was renamed to {name}</target>
+        <note>What Rename did.</note>
+      </trans-unit>
+      <trans-unit id="DeletedBranch">
+        <source>Deleted branch {name}</source>
+        <target state="new">Deleted branch {name}</target>
+        <note>What Delete did.</note>
+      </trans-unit>
+      <trans-unit id="DeletedTagHere">
+        <source>Deleted tag {name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)</source>
+        <target state="new">Deleted tag {name} here: a remote that has it keeps it until it is deleted there (Delete on Remote…)</target>
+        <note>What Delete of a tag did.</note>
+      </trans-unit>
+      <trans-unit id="Deleting">
+        <source>Deleting {name}…</source>
+        <target state="new">Deleting {name}…</target>
+        <note>Delete's stage for a remote's branch.</note>
+      </trans-unit>
+      <trans-unit id="DeleteStopped">
+        <source>Delete stopped</source>
+        <target state="new">Delete stopped</target>
+        <note>A delete on a remote was stopped.</note>
+      </trans-unit>
+      <trans-unit id="DeletedRemoteBranch">
+        <source>Deleted remote branch {name}</source>
+        <target state="new">Deleted remote branch {name}</target>
+        <note>What Delete of a remote's branch did.</note>
+      </trans-unit>
+      <trans-unit id="TaggingAs">
+        <source>Tagging {commit} as {name}…</source>
+        <target state="new">Tagging {commit} as {name}…</target>
+        <note>New Tag's stage.</note>
+      </trans-unit>
+      <trans-unit id="MovingTag">
+        <source>Moving {name} to {commit}…</source>
+        <target state="new">Moving {name} to {commit}…</target>
+        <note>New Tag's stage as it moves one.</note>
+      </trans-unit>
+      <trans-unit id="TagNotMade">
+        <source>{name} was not made: {why}</source>
+        <target state="new">{name} was not made: {why}</target>
+        <note>New Tag failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="TagNotMoved">
+        <source>{name} was not moved: {why}</source>
+        <target state="new">{name} was not moved: {why}</target>
+        <note>New Tag failed to move a tag; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="TagMade">
+        <source>Tagged {commit} as {name}{kind, select, signed {, annotated and signed} annotated {, annotated} other {}}</source>
+        <target state="new">Tagged {commit} as {name}{kind, select, signed {, annotated and signed} annotated {, annotated} other {}}</target>
+        <note>What New Tag made, a clause of the sentences that say where it went.</note>
+      </trans-unit>
+      <trans-unit id="TagMoved">
+        <source>Moved {name} from {from} to {commit}</source>
+        <target state="new">Moved {name} from {from} to {commit}</target>
+        <note>What New Tag moved, a clause of the sentences that say where it went.</note>
+      </trans-unit>
+      <trans-unit id="TagAlone">
+        <source>{done}: it is in this repository alone until pushed</source>
+        <target state="new">{done}: it is in this repository alone until pushed</target>
+        <note>A tag made ({done}) and not pushed.</note>
+      </trans-unit>
+      <trans-unit id="TagMovedAlone">
+        <source>{done} here: a remote that has it keeps it where it was until it is pushed</source>
+        <target state="new">{done} here: a remote that has it keeps it where it was until it is pushed</target>
+        <note>A tag moved ({done}) and not pushed.</note>
+      </trans-unit>
+      <trans-unit id="PushingTagName">
+        <source>Pushing {name} to {remote}…</source>
+        <target state="new">Pushing {name} to {remote}…</target>
+        <note>New Tag's stage as it pushes.</note>
+      </trans-unit>
+      <trans-unit id="TagPushStopped">
+        <source>{done} here, but its push to {remote} was stopped</source>
+        <target state="new">{done} here, but its push to {remote} was stopped</target>
+        <note>A tag made or moved ({done}), its push stopped.</note>
+      </trans-unit>
+      <trans-unit id="TagPushFailed">
+        <source>{done} here, but it was not pushed to {remote}: {why}</source>
+        <target state="new">{done} here, but it was not pushed to {remote}: {why}</target>
+        <note>A tag made or moved ({done}), its push failed.</note>
+      </trans-unit>
+      <trans-unit id="TagPushed">
+        <source>{done} and pushed it to {remote}, where whoever fetches gets it</source>
+        <target state="new">{done} and pushed it to {remote}, where whoever fetches gets it</target>
+        <note>A tag made ({done}) and pushed.</note>
+      </trans-unit>
+      <trans-unit id="TagMovedPushed">
+        <source>{done} here and on {remote}: whoever fetched it before keeps it where it was</source>
+        <target state="new">{done} here and on {remote}: whoever fetched it before keeps it where it was</target>
+        <note>A tag moved ({done}) and pushed.</note>
+      </trans-unit>
+      <trans-unit id="NoRemoteForTag">
+        <source>The repository has no remote for tag {tag}</source>
+        <target state="new">The repository has no remote for tag {tag}</target>
+        <note>Why a tag's push or delete on a remote is refused: no remote.</note>
+      </trans-unit>
+      <trans-unit id="NoRemoteChosenForTag">
+        <source>No remote was chosen for tag {tag}</source>
+        <target state="new">No remote was chosen for tag {tag}</target>
+        <note>A tag's push or delete on a remote was not done: no remote chosen.</note>
+      </trans-unit>
+      <trans-unit id="RemotesNoneToAsk">
+        <source>There are {count, plural, one {# remote} other {# remotes}} ({remotes}) and none to ask which</source>
+        <target state="new">There are {count, plural, one {# remote} other {# remotes}} ({remotes}) and none to ask which</target>
+        <note>Why a tag's push or delete on a remote is refused: several remotes and nobody to choose.</note>
+      </trans-unit>
+      <trans-unit id="PushingTag">
+        <source>Pushing tag {tag} to {remote}…</source>
+        <target state="new">Pushing tag {tag} to {remote}…</target>
+        <note>A tag's Push stage.</note>
+      </trans-unit>
+      <trans-unit id="RemoteHasOwnTag">
+        <source>{remote} has its own tag {tag}, naming another commit: pushing it in place of that one moves it there for whoever fetches</source>
+        <target state="new">{remote} has its own tag {tag}, naming another commit: pushing it in place of that one moves it there for whoever fetches</target>
+        <note>A tag's push refused: the remote has its own of the name.</note>
+      </trans-unit>
+      <trans-unit id="PushedTagReplacing">
+        <source>Pushed tag {tag} to {remote} in place of its own: whoever fetched the old one keeps it until they fetch tags again with --force</source>
+        <target state="new">Pushed tag {tag} to {remote} in place of its own: whoever fetched the old one keeps it until they fetch tags again with --force</target>
+        <note>What a tag's push in place of the remote's did.</note>
+      </trans-unit>
+      <trans-unit id="PushedTag">
+        <source>Pushed tag {tag} to {remote}, where whoever fetches gets it</source>
+        <target state="new">Pushed tag {tag} to {remote}, where whoever fetches gets it</target>
+        <note>What a tag's push did.</note>
+      </trans-unit>
+      <trans-unit id="TagNotPushed">
+        <source>Tag {tag} was not pushed to {remote}: {why}</source>
+        <target state="new">Tag {tag} was not pushed to {remote}: {why}</target>
+        <note>A tag's push failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="DeletingTagOn">
+        <source>Deleting tag {tag} on {remote}…</source>
+        <target state="new">Deleting tag {tag} on {remote}…</target>
+        <note>Delete on Remote's stage.</note>
+      </trans-unit>
+      <trans-unit id="DeletedTagOn">
+        <source>Deleted tag {tag} on {remote}: a repository that fetched it keeps its own, this one's too, until it is deleted there</source>
+        <target state="new">Deleted tag {tag} on {remote}: a repository that fetched it keeps its own, this one's too, until it is deleted there</target>
+        <note>What Delete on Remote did.</note>
+      </trans-unit>
+      <trans-unit id="TagNotDeletedOn">
+        <source>Tag {tag} was not deleted on {remote}: {why}</source>
+        <target state="new">Tag {tag} was not deleted on {remote}: {why}</target>
+        <note>Delete on Remote failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="CheckingOutIn">
+        <source>Checking {branch} out in {folder}…</source>
+        <target state="new">Checking {branch} out in {folder}…</target>
+        <note>New Worktree's stage.</note>
+      </trans-unit>
+      <trans-unit id="CheckedOutInWorktree">
+        <source>Checked {branch} out in the worktree {folder}: its own files, sharing this repository's commits and branches</source>
+        <target state="new">Checked {branch} out in the worktree {folder}: its own files, sharing this repository's commits and branches</target>
+        <note>What New Worktree did.</note>
+      </trans-unit>
+      <trans-unit id="NoWorktreeMade">
+        <source>No worktree was made for {branch}: {why}</source>
+        <target state="new">No worktree was made for {branch}: {why}</target>
+        <note>New Worktree failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeNotTrashed">
+        <source>The worktree {name} was not removed: its folder could not be moved to the Trash: {why}</source>
+        <target state="new">The worktree {name} was not removed: its folder could not be moved to the Trash: {why}</target>
+        <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeGone">
+        <source>{how, select, forgot {Forgot the worktree} trashed {Moved to the Trash the folder of the worktree} other {Moved to the Trash, as {at}, the folder of the worktree}} {name}</source>
+        <target state="new">{how, select, forgot {Forgot the worktree} trashed {Moved to the Trash the folder of the worktree} other {Moved to the Trash, as {at}, the folder of the worktree}} {name}</target>
+        <note>What Remove Worktree did with the worktree {name}: forgot one whose folder was gone, or moved its folder to the Trash (as {at} where the Trash names it).</note>
+      </trans-unit>
+      <trans-unit id="WorktreeGoneBranchStays">
+        <source>{gone}; {branch} and its commits stay</source>
+        <target state="new">{gone}; {branch} and its commits stay</target>
+        <note>What Remove Worktree did ({gone}), its branch kept.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeNotForgotten">
+        <source>{gone}, but git did not forget it: {why}</source>
+        <target state="new">{gone}, but git did not forget it: {why}</target>
+        <note>What Remove Worktree did ({gone}), git failing to forget it.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedBranch">
+        <source>Updated {name}</source>
+        <target state="new">Updated {name}</target>
+        <note>What a branch's Update did.</note>
+      </trans-unit>
+      <trans-unit id="AddingRemote">
+        <source>Adding the remote {name}…</source>
+        <target state="new">Adding the remote {name}…</target>
+        <note>Add Remote's stage.</note>
+      </trans-unit>
+      <trans-unit id="ChangingRemote">
+        <source>Changing the remote {name}…</source>
+        <target state="new">Changing the remote {name}…</target>
+        <note>Edit Remote's stage.</note>
+      </trans-unit>
+      <trans-unit id="RemoteNotAdded">
+        <source>The remote {name} was not added: {why}</source>
+        <target state="new">The remote {name} was not added: {why}</target>
+        <note>Add Remote failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="RemoteAdded">
+        <source>Added the remote {name}, at {url}: Fetch brings its branches in</source>
+        <target state="new">Added the remote {name}, at {url}: Fetch brings its branches in</target>
+        <note>What Add Remote did, not fetching.</note>
+      </trans-unit>
+      <trans-unit id="RemoteAddedFetchStopped">
+        <source>Added the remote {name}, at {url}, but its fetch was stopped</source>
+        <target state="new">Added the remote {name}, at {url}, but its fetch was stopped</target>
+        <note>What Add Remote did, its fetch stopped.</note>
+      </trans-unit>
+      <trans-unit id="RemoteAddedFetched">
+        <source>Added the remote {name}, at {url} and fetched its branches</source>
+        <target state="new">Added the remote {name}, at {url} and fetched its branches</target>
+        <note>What Add Remote did, its branches fetched.</note>
+      </trans-unit>
+      <trans-unit id="RemoteAddedNotFetched">
+        <source>Added the remote {name}, at {url}, but its branches were not fetched: {why}</source>
+        <target state="new">Added the remote {name}, at {url}, but its branches were not fetched: {why}</target>
+        <note>What Add Remote did, its fetch failed.</note>
+      </trans-unit>
+      <trans-unit id="RemoteNotRenamed">
+        <source>The remote {name} was not renamed: {why}</source>
+        <target state="new">The remote {name} was not renamed: {why}</target>
+        <note>Edit Remote's rename failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="RemoteRenamed">
+        <source>Renamed the remote {was} to {name}, its branches here and those tracking them following</source>
+        <target state="new">Renamed the remote {was} to {name}, its branches here and those tracking them following</target>
+        <note>What Edit Remote's rename did.</note>
+      </trans-unit>
+      <trans-unit id="RemoteRepointed">
+        <source>The remote {name} fetches from and pushes to {url} now</source>
+        <target state="new">The remote {name} fetches from and pushes to {url} now</target>
+        <note>What Edit Remote's new URL did.</note>
+      </trans-unit>
+      <trans-unit id="RemoteRenamedRepointed">
+        <source>Renamed the remote {was} to {name}, its branches here and those tracking them following; it fetches from and pushes to {url} now</source>
+        <target state="new">Renamed the remote {was} to {name}, its branches here and those tracking them following; it fetches from and pushes to {url} now</target>
+        <note>What Edit Remote's rename and new URL did.</note>
+      </trans-unit>
+      <trans-unit id="RemoteUrlUnchanged">
+        <source>The remote {name} URL was not changed: {why}</source>
+        <target state="new">The remote {name} URL was not changed: {why}</target>
+        <note>Edit Remote's new URL failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="RemoteRenamedUrlUnchanged">
+        <source>Renamed the remote {was} to {name}, its branches here and those tracking them following; its URL was not changed: {why}</source>
+        <target state="new">Renamed the remote {was} to {name}, its branches here and those tracking them following; its URL was not changed: {why}</target>
+        <note>Edit Remote renamed the remote, its new URL failed.</note>
+      </trans-unit>
+      <trans-unit id="RemoteAsItWas">
+        <source>The remote {name} is as it was</source>
+        <target state="new">The remote {name} is as it was</target>
+        <note>Edit Remote changed nothing.</note>
+      </trans-unit>
+      <trans-unit id="RemovingRemote">
+        <source>Removing the remote {name}…</source>
+        <target state="new">Removing the remote {name}…</target>
+        <note>Remove Remote's stage.</note>
+      </trans-unit>
+      <trans-unit id="RemoteNotRemoved">
+        <source>The remote {name} was not removed: {why}</source>
+        <target state="new">The remote {name} was not removed: {why}</target>
+        <note>Remove Remote failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="PushingBranchTo">
+        <source>Pushing {branch} to {remote}…</source>
+        <target state="new">Pushing {branch} to {remote}…</target>
+        <note>The Push dialog's stage.</note>
+      </trans-unit>
+      <trans-unit id="ForcePushingBranchTo">
+        <source>Force pushing {branch} to {remote}…</source>
+        <target state="new">Force pushing {branch} to {remote}…</target>
+        <note>The Push dialog's stage, forcing.</note>
+      </trans-unit>
+      <trans-unit id="ForcePushStopped">
+        <source>Force push stopped</source>
+        <target state="new">Force push stopped</target>
+        <note>A force push was stopped.</note>
+      </trans-unit>
+      <trans-unit id="NotPushedTo">
+        <source>{branch} was not pushed to {there}: {why}</source>
+        <target state="new">{branch} was not pushed to {there}: {why}</target>
+        <note>The Push dialog's push failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="NotForcePushedTo">
+        <source>{branch} was not force pushed to {there}: {why}</source>
+        <target state="new">{branch} was not force pushed to {there}: {why}</target>
+        <note>The Push dialog's force push failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="PushedTo">
+        <source>Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</source>
+        <target state="new">Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</target>
+        <note>What the Push dialog's push did.</note>
+      </trans-unit>
+      <trans-unit id="ForcePushedTo">
+        <source>Force pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</source>
+        <target state="new">Force pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</target>
+        <note>What the Push dialog's force push did.</note>
+      </trans-unit>
+      <trans-unit id="CreatedCheckedOut">
+        <source>Created and checked out {name}</source>
+        <target state="new">Created and checked out {name}</target>
+        <note>What New Branch did.</note>
+      </trans-unit>
+      <trans-unit id="StashedChanges">
+        <source>Stashed the changes</source>
+        <target state="new">Stashed the changes</target>
+        <note>What Stash Changes did.</note>
+      </trans-unit>
+      <trans-unit id="StashedChangesNewLeft">
+        <source>Stashed the changes, new files left in place</source>
+        <target state="new">Stashed the changes, new files left in place</target>
+        <note>What Stash Changes did, new files left.</note>
+      </trans-unit>
+      <trans-unit id="StashNotPutBack">
+        <source>The stash "{message}" could not be put back: {why}</source>
+        <target state="new">The stash "{message}" could not be put back: {why}</target>
+        <note>Undo of a stash's drop failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="Unstashed">
+        <source>Unstashed {message}</source>
+        <target state="new">Unstashed {message}</target>
+        <note>What Unstash did, the stash dropped.</note>
+      </trans-unit>
+      <trans-unit id="AppliedStash">
+        <source>Applied {message}</source>
+        <target state="new">Applied {message}</target>
+        <note>What Unstash did, the stash kept.</note>
+      </trans-unit>
+      <trans-unit id="UnstashedWithConflicts">
+        <source>Unstashed with conflicts</source>
+        <target state="new">Unstashed with conflicts</target>
+        <note>Unstash stopped for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="DroppedStash">
+        <source>Dropped {message}</source>
+        <target state="new">Dropped {message}</target>
+        <note>What a stash's Drop did.</note>
+      </trans-unit>
+      <trans-unit id="NoChangedFileChosen">
+        <source>No changed file is chosen</source>
+        <target state="new">No changed file is chosen</target>
+        <note>Why Stage or Unstage is refused.</note>
+      </trans-unit>
+      <trans-unit id="InConflictResolveFirst">
+        <source>{name} is in conflict: resolve it first</source>
+        <target state="new">{name} is in conflict: resolve it first</target>
+        <note>Why Stage or Unstage is refused: a chosen file is in conflict.</note>
+      </trans-unit>
+      <trans-unit id="FilesCount">
+        <source>{count, plural, one {# file} other {# files}}</source>
+        <target state="new">{count, plural, one {# file} other {# files}}</target>
+        <note>How many files a stage or unstage takes.</note>
+      </trans-unit>
+      <trans-unit id="ChangesOf">
+        <source>{changes} of {file}</source>
+        <target state="new">{changes} of {file}</target>
+        <note>Some of a file's changes, as Stage, Unstage and Undo name them.</note>
+      </trans-unit>
+      <trans-unit id="ChangeNumber">
+        <source>change {number, number}</source>
+        <target state="new">change {number, number}</target>
+        <note>One change of a file, by its place among the file's changes.</note>
+      </trans-unit>
+      <trans-unit id="ChangesCount">
+        <source>{count, plural, one {# change} other {# changes}}</source>
+        <target state="new">{count, plural, one {# change} other {# changes}}</target>
+        <note>How many of a file's changes.</note>
+      </trans-unit>
+      <trans-unit id="LinesCount">
+        <source>{count, plural, one {# line} other {# lines}}</source>
+        <target state="new">{count, plural, one {# line} other {# lines}}</target>
+        <note>How many lines of a file's changes.</note>
+      </trans-unit>
+      <trans-unit id="Staged">
+        <source>Staged {what}</source>
+        <target state="new">Staged {what}</target>
+        <note>What Stage did.</note>
+      </trans-unit>
+      <trans-unit id="Unstaged">
+        <source>Unstaged {what}</source>
+        <target state="new">Unstaged {what}</target>
+        <note>What Unstage did.</note>
+      </trans-unit>
+      <trans-unit id="NotStaged">
+        <source>{what} could not be staged: {why}</source>
+        <target state="new">{what} could not be staged: {why}</target>
+        <note>Stage failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="NotUnstaged">
+        <source>{what} could not be unstaged: {why}</source>
+        <target state="new">{what} could not be unstaged: {why}</target>
+        <note>Unstage failed; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="NoFilesToRollBack">
+        <source>No files are chosen to roll back</source>
+        <target state="new">No files are chosen to roll back</target>
+        <note>Why Rollback is refused.</note>
+      </trans-unit>
+      <trans-unit id="RollbackNamed">
+        <source>Rollback {files}</source>
+        <target state="new">Rollback {files}</target>
+        <note>Undo's name for the files Rollback moved to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="LeftNoTrash">
+        <source>{file} was left as it is: nothing here moves it to the Trash</source>
+        <target state="new">{file} was left as it is: nothing here moves it to the Trash</target>
+        <note>Rollback left an unversioned file: nothing moves files to the Trash here.</note>
+      </trans-unit>
+      <trans-unit id="RolledBack">
+        <source>Rolled back {count, plural, one {# file} other {# files}}</source>
+        <target state="new">Rolled back {count, plural, one {# file} other {# files}}</target>
+        <note>What Rollback did.</note>
+      </trans-unit>
+      <trans-unit id="NoFilesToResolve">
+        <source>No files are chosen to resolve</source>
+        <target state="new">No files are chosen to resolve</target>
+        <note>Why Accept Yours or Accept Theirs is refused.</note>
+      </trans-unit>
+      <trans-unit id="AcceptYoursActivity">
+        <source>Accept Yours</source>
+        <target state="new">Accept Yours</target>
+        <note>Local History's name for what Accept Yours changed.</note>
+      </trans-unit>
+      <trans-unit id="AcceptTheirsActivity">
+        <source>Accept Theirs</source>
+        <target state="new">Accept Theirs</target>
+        <note>Local History's name for what Accept Theirs changed.</note>
+      </trans-unit>
+      <trans-unit id="AcceptedYours">
+        <source>Accept Yours: {files}</source>
+        <target state="new">Accept Yours: {files}</target>
+        <note>What Accept Yours did; {files} names the files, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="AcceptedTheirs">
+        <source>Accept Theirs: {files}</source>
+        <target state="new">Accept Theirs: {files}</target>
+        <note>What Accept Theirs did; {files} names the files, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="BinaryNotWritten">
+        <source>{name} is binary, so no text is written over it: Accept Yours or Accept Theirs keeps that side's file whole</source>
+        <target state="new">{name} is binary, so no text is written over it: Accept Yours or Accept Theirs keeps that side's file whole</target>
+        <note>Why a merge's result is refused for a binary file.</note>
+      </trans-unit>
+      <trans-unit id="ResolveConflictActivity">
+        <source>Resolve Conflict</source>
+        <target state="new">Resolve Conflict</target>
+        <note>Local History's name for what the merge window's Apply changed.</note>
+      </trans-unit>
+      <trans-unit id="Resolved">
+        <source>{file} resolved</source>
+        <target state="new">{file} resolved</target>
+        <note>What the merge window's Apply did.</note>
+      </trans-unit>
+      <trans-unit id="NothingToAbort">
+        <source>Nothing is under way to abort</source>
+        <target state="new">Nothing is under way to abort</target>
+        <note>Why Abort is refused.</note>
+      </trans-unit>
+      <trans-unit id="Aborting">
+        <source>Aborting the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}…</source>
+        <target state="new">Aborting the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}…</target>
+        <note>Abort's stage; {operation} is git's command.</note>
+      </trans-unit>
+      <trans-unit id="AbortSucceeded">
+        <source>Abort {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}} succeeded</source>
+        <target state="new">Abort {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}} succeeded</target>
+        <note>What Abort did; {operation} is git's command.</note>
+      </trans-unit>
+      <trans-unit id="GitAbort">
+        <source>Git abort {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}</source>
+        <target state="new">Git abort {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}</target>
+        <note>Local History's name for what Abort changed; {operation} is git's command.</note>
+      </trans-unit>
+      <trans-unit id="ContinuingRebase">
+        <source>Continuing the rebase…</source>
+        <target state="new">Continuing the rebase…</target>
+        <note>Continue Rebase's stage.</note>
+      </trans-unit>
+      <trans-unit id="ResolveToContinue">
+        <source>Resolve conflicts in order to continue rebase</source>
+        <target state="new">Resolve conflicts in order to continue rebase</target>
+        <note>Why Continue Rebase is refused: conflicts are left.</note>
+      </trans-unit>
+      <trans-unit id="MoveNotTaken">
+        <source>Git did not take {file}'s move: {why}</source>
+        <target state="new">Git did not take {file}'s move: {why}</target>
+        <note>A move git's index did not take; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="MovesNotTaken">
+        <source>Git did not take {count, plural, one {# move} other {# moves}}: {why}</source>
+        <target state="new">Git did not take {count, plural, one {# move} other {# moves}}: {why}</target>
+        <note>Moves git's index did not take; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="NotTrashed">
+        <source>{files} could not be moved to the Trash</source>
+        <target state="new">{files} could not be moved to the Trash</target>
+        <note>Rollback could not move files to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="FileNotTrashed">
+        <source>{file} could not be moved to the Trash: {why}</source>
+        <target state="new">{file} could not be moved to the Trash: {why}</target>
+        <note>Rollback could not move a file to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="RenamedFrom">
+        <source>Renamed from {was}</source>
+        <target state="new">Renamed from {was}</target>
+        <note>A changed file's tip: it was renamed in its folder; {was} is its old name.</note>
+      </trans-unit>
+      <trans-unit id="MovedFrom">
+        <source>Moved from {was}</source>
+        <target state="new">Moved from {was}</target>
+        <note>A changed file's tip: it was moved; {was} is its old path.</note>
+      </trans-unit>
+      <trans-unit id="ChangeUnversioned">
+        <source>Unversioned</source>
+        <target state="new">Unversioned</target>
+        <note>How a file changed, in a word: git does not track it.</note>
+      </trans-unit>
+      <trans-unit id="ChangeInConflict">
+        <source>In conflict</source>
+        <target state="new">In conflict</target>
+        <note>How a file changed, in a word: it is in conflict.</note>
+      </trans-unit>
+      <trans-unit id="ChangeAdded">
+        <source>Added</source>
+        <target state="new">Added</target>
+        <note>How a file changed, in a word.</note>
+      </trans-unit>
+      <trans-unit id="ChangeDeleted">
+        <source>Deleted</source>
+        <target state="new">Deleted</target>
+        <note>How a file changed, in a word.</note>
+      </trans-unit>
+      <trans-unit id="ChangeRenamed">
+        <source>Renamed</source>
+        <target state="new">Renamed</target>
+        <note>How a file changed, in a word.</note>
+      </trans-unit>
+      <trans-unit id="ChangeModified">
+        <source>Modified</source>
+        <target state="new">Modified</target>
+        <note>How a file changed, in a word.</note>
+      </trans-unit>
+      <trans-unit id="HighlightWords">
+        <source>Highlight Words</source>
+        <target state="new">Highlight Words</target>
+        <note>A change popup's toggle: the words that changed marked.</note>
+      </trans-unit>
+      <trans-unit id="NameNeeded">
+        <source>A name is needed</source>
+        <target state="new">A name is needed</target>
+        <note>A name popup's refusal: nothing was typed.</note>
+      </trans-unit>
+      <trans-unit id="PopStash">
+        <source>Pop</source>
+        <target state="new">Pop</target>
+        <note>The Unstash popup's button: the stash's changes back, the stash dropped.</note>
+      </trans-unit>
+      <trans-unit id="ApplyStash">
+        <source>Apply</source>
+        <target state="new">Apply</target>
+        <note>The Unstash popup's button: the stash's changes back, the stash kept.</note>
+      </trans-unit>
+      <trans-unit id="DropStash">
+        <source>Drop</source>
+        <target state="new">Drop</target>
+        <note>The Unstash popup's button: the stash dropped.</note>
+      </trans-unit>
+      <trans-unit id="UnstashChanges">
+        <source>Unstash Changes</source>
+        <target state="new">Unstash Changes</target>
+        <note>The Unstash popup's title.</note>
+      </trans-unit>
+      <trans-unit id="NothingStashed">
+        <source>Nothing is stashed</source>
+        <target state="new">Nothing is stashed</target>
+        <note>The Unstash popup with no stash.</note>
+      </trans-unit>
+      <trans-unit id="RemoveStashTitle">
+        <source>Remove Stash stash@'{'{index, number}'}'?</source>
+        <target state="new">Remove Stash stash@'{'{index, number}'}'?</target>
+        <note>The question's title before a stash is dropped; {index} is its place in git's list.</note>
+      </trans-unit>
+      <trans-unit id="RemoveStashQuestion">
+        <source>Do you want to remove stash@'{'{index, number}'}'?
+"{message}"
+Undo brings it back while git keeps its commit.</source>
+        <target state="new">Do you want to remove stash@'{'{index, number}'}'?
+"{message}"
+Undo brings it back while git keeps its commit.</target>
+        <note>The question before a stash is dropped; {message} is the stash's message.</note>
+      </trans-unit>
+      <trans-unit id="RemoveStashYes">
+        <source>Remove</source>
+        <target state="new">Remove</target>
+        <note>The button that drops a stash.</note>
+      </trans-unit>
+      <trans-unit id="PreviousDifference">
+        <source>Previous Difference</source>
+        <target state="new">Previous Difference</target>
+        <note>A diff's button: to the change before.</note>
+      </trans-unit>
+      <trans-unit id="NextDifference">
+        <source>Next Difference</source>
+        <target state="new">Next Difference</target>
+        <note>A diff's button: to the change after.</note>
+      </trans-unit>
+      <trans-unit id="YourVersion">
+        <source>Your version</source>
+        <target state="new">Your version</target>
+        <note>A diff's right side: the file as it is.</note>
+      </trans-unit>
+      <trans-unit id="YourVersionReadOnly">
+        <source>Your version (read-only)</source>
+        <target state="new">Your version (read-only)</target>
+        <note>A diff's right side: the file as it is, not to be edited there.</note>
+      </trans-unit>
+      <trans-unit id="StageChange">
+        <source>Stage change {number, number}</source>
+        <target state="new">Stage change {number, number}</target>
+        <note>A diff's button: stage that change.</note>
+      </trans-unit>
+      <trans-unit id="UnstageChange">
+        <source>Unstage change {number, number}</source>
+        <target state="new">Unstage change {number, number}</target>
+        <note>A diff's button: unstage that change.</note>
+      </trans-unit>
+      <trans-unit id="RollBackChangeTo">
+        <source>Roll back change {number, number} to {side}</source>
+        <target state="new">Roll back change {number, number} to {side}</target>
+        <note>A diff's arrow: that change put back as {side} (HEAD) has it.</note>
+      </trans-unit>
+      <trans-unit id="NewFile">
+        <source>New file</source>
+        <target state="new">New file</target>
+        <note>A diff's side where its version has no such file: it is new.</note>
+      </trans-unit>
+      <trans-unit id="DeletedFile">
+        <source>Deleted file</source>
+        <target state="new">Deleted file</target>
+        <note>A diff's side where its version has no such file: it was deleted.</note>
+      </trans-unit>
+      <trans-unit id="OnlyWorkingTreeStages">
+        <source>Only a diff of the working tree against the last commit stages its changes</source>
+        <target state="new">Only a diff of the working tree against the last commit stages its changes</target>
+        <note>Why Stage is refused in another diff.</note>
+      </trans-unit>
+      <trans-unit id="NoChangeToStage">
+        <source>No change here to stage</source>
+        <target state="new">No change here to stage</target>
+        <note>Why Stage is refused: no change at the caret.</note>
+      </trans-unit>
+      <trans-unit id="IncludeChange">
+        <source>Include change {number, number} in commit</source>
+        <target state="new">Include change {number, number} in commit</target>
+        <note>A diff's check box: commit that change.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSinceFound">
+        <source>The file changed since its differences were found: roll the change back again</source>
+        <target state="new">The file changed since its differences were found: roll the change back again</target>
+        <note>Why a change was not rolled back: the file changed meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="DiffClosed">
+        <source>The diff was closed</source>
+        <target state="new">The diff was closed</target>
+        <note>Why Rollback Lines did nothing: the diff closed.</note>
+      </trans-unit>
+      <trans-unit id="RolledBackChange">
+        <source>Rolled back change {number, number} to {side}</source>
+        <target state="new">Rolled back change {number, number} to {side}</target>
+        <note>What Rollback Lines did.</note>
+      </trans-unit>
+      <trans-unit id="NoChangeHere">
+        <source>No change here to roll back</source>
+        <target state="new">No change here to roll back</target>
+        <note>What Rollback Lines says with no change at the caret.</note>
+      </trans-unit>
+      <trans-unit id="LinesAdded">
+        <source>{lines} of {side} added</source>
+        <target state="new">{lines} of {side} added</target>
+        <note>Read as Text: a change that added lines; {lines} says which (Line 3, Lines 3 to 5).</note>
+      </trans-unit>
+      <trans-unit id="LinesRemoved">
+        <source>{lines} of {side} removed</source>
+        <target state="new">{lines} of {side} removed</target>
+        <note>Read as Text: a change that removed lines.</note>
+      </trans-unit>
+      <trans-unit id="LinesChanged">
+        <source>{lines} of {left} changed to {changed} of {right}</source>
+        <target state="new">{lines} of {left} changed to {changed} of {right}</target>
+        <note>Read as Text: a change of lines; {lines} and {changed} say which.</note>
+      </trans-unit>
+      <trans-unit id="ChangeOfCount">
+        <source>Change {number, number} of {count, number}: {where}</source>
+        <target state="new">Change {number, number} of {count, number}: {where}</target>
+        <note>Read as Text: a change and where it stands.</note>
+      </trans-unit>
+      <trans-unit id="LineNumber">
+        <source>Line {line, number}</source>
+        <target state="new">Line {line, number}</target>
+        <note>Read as Text: one line.</note>
+      </trans-unit>
+      <trans-unit id="LineRange">
+        <source>Lines {from, number} to {to, number}</source>
+        <target state="new">Lines {from, number} to {to, number}</target>
+        <note>Read as Text: several lines.</note>
+      </trans-unit>
+      <trans-unit id="HighlightingOff">
+        <source>Differences highlighting is off</source>
+        <target state="new">Differences highlighting is off</target>
+        <note>A diff's bar when Highlighting Differences is None.</note>
+      </trans-unit>
+      <trans-unit id="DifferencesCount">
+        <source>{count, plural, =0 {No differences} one {# difference} other {# differences}}</source>
+        <target state="new">{count, plural, =0 {No differences} one {# difference} other {# differences}}</target>
+        <note>A diff's bar: how many differences.</note>
+      </trans-unit>
+      <trans-unit id="HighlightLines">
+        <source>Lines</source>
+        <target state="new">Lines</target>
+        <note>Highlighting Differences: whole lines.</note>
+      </trans-unit>
+      <trans-unit id="HighlightWordsWay">
+        <source>Words</source>
+        <target state="new">Words</target>
+        <note>Highlighting Differences: words.</note>
+      </trans-unit>
+      <trans-unit id="HighlightCharacters">
+        <source>Characters</source>
+        <target state="new">Characters</target>
+        <note>Highlighting Differences: characters.</note>
+      </trans-unit>
+      <trans-unit id="HighlightNone">
+        <source>None</source>
+        <target state="new">None</target>
+        <note>Highlighting Differences: off.</note>
+      </trans-unit>
+      <trans-unit id="HighlightingDifferences">
+        <source>Highlighting Differences</source>
+        <target state="new">Highlighting Differences</target>
+        <note>The diff settings menu's heading.</note>
+      </trans-unit>
+      <trans-unit id="ResultTitle">
+        <source>Result</source>
+        <target state="new">Result</target>
+        <note>The merge window's middle pane: the merge's result.</note>
+      </trans-unit>
+      <trans-unit id="ApplyNonConflicting">
+        <source>Apply All Non-Conflicting Changes</source>
+        <target state="new">Apply All Non-Conflicting Changes</target>
+        <note>The merge window's button.</note>
+      </trans-unit>
+      <trans-unit id="ResolveSimple">
+        <source>Resolve Simple Conflicts</source>
+        <target state="new">Resolve Simple Conflicts</target>
+        <note>The merge window's button.</note>
+      </trans-unit>
+      <trans-unit id="AllConflictsResolved">
+        <source>All conflicts resolved</source>
+        <target state="new">All conflicts resolved</target>
+        <note>The merge window's bar once nothing is left.</note>
+      </trans-unit>
+      <trans-unit id="MergeLeft">
+        <source>{changes, plural, =0 {No changes} one {# change} other {# changes}}, {conflicts, plural, =0 {No conflicts} one {# conflict} other {# conflicts}}</source>
+        <target state="new">{changes, plural, =0 {No changes} one {# change} other {# changes}}, {conflicts, plural, =0 {No conflicts} one {# conflict} other {# conflicts}}</target>
+        <note>The merge window's bar: what is left to deal with.</note>
+      </trans-unit>
+      <trans-unit id="IgnoreLeftSide">
+        <source>Ignore Left Side</source>
+        <target state="new">Ignore Left Side</target>
+        <note>The merge window's X on the left side's change.</note>
+      </trans-unit>
+      <trans-unit id="IgnoreRightSide">
+        <source>Ignore Right Side</source>
+        <target state="new">Ignore Right Side</target>
+        <note>The merge window's X on the right side's change.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLeftSide">
+        <source>Accept Left Side</source>
+        <target state="new">Accept Left Side</target>
+        <note>The merge window's arrow on the left side's change.</note>
+      </trans-unit>
+      <trans-unit id="AcceptRightSide">
+        <source>Accept Right Side</source>
+        <target state="new">Accept Right Side</target>
+        <note>The merge window's arrow on the right side's change.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLeft">
+        <source>Accept Left</source>
+        <target state="new">Accept Left</target>
+        <note>The merge window's button: the file as the left side has it.</note>
+      </trans-unit>
+      <trans-unit id="AcceptRight">
+        <source>Accept Right</source>
+        <target state="new">Accept Right</target>
+        <note>The merge window's button: the file as the right side has it.</note>
+      </trans-unit>
+      <trans-unit id="ApplyChanges">
+        <source>Apply Changes</source>
+        <target state="new">Apply Changes</target>
+        <note>The merge window's button: the result written.</note>
+      </trans-unit>
+      <trans-unit id="AskYes">
+        <source>Yes</source>
+        <target state="new">Yes</target>
+        <note>A merge window question's button that agrees.</note>
+      </trans-unit>
+      <trans-unit id="AskNo">
+        <source>No</source>
+        <target state="new">No</target>
+        <note>A merge window question's button that does not.</note>
+      </trans-unit>
+      <trans-unit id="DiscardAcceptLeft">
+        <source>There are unsaved changes in the result file. Discard changes and accept left anyway?</source>
+        <target state="new">There are unsaved changes in the result file. Discard changes and accept left anyway?</target>
+        <note>Asked before Accept Left once the result was changed.</note>
+      </trans-unit>
+      <trans-unit id="DiscardAcceptRight">
+        <source>There are unsaved changes in the result file. Discard changes and accept right anyway?</source>
+        <target state="new">There are unsaved changes in the result file. Discard changes and accept right anyway?</target>
+        <note>Asked before Accept Right once the result was changed.</note>
+      </trans-unit>
+      <trans-unit id="DiscardAndAcceptLeft">
+        <source>Discard Changes and Accept Left</source>
+        <target state="new">Discard Changes and Accept Left</target>
+        <note>The button that agrees to Accept Left.</note>
+      </trans-unit>
+      <trans-unit id="DiscardAndAcceptRight">
+        <source>Discard Changes and Accept Right</source>
+        <target state="new">Discard Changes and Accept Right</target>
+        <note>The button that agrees to Accept Right.</note>
+      </trans-unit>
+      <trans-unit id="ContinueMerge">
+        <source>Continue Merge</source>
+        <target state="new">Continue Merge</target>
+        <note>The button that goes back to the merge.</note>
+      </trans-unit>
+      <trans-unit id="CancelFileMerge">
+        <source>Cancel File Merge</source>
+        <target state="new">Cancel File Merge</target>
+        <note>The question's title before the merge window closes unapplied.</note>
+      </trans-unit>
+      <trans-unit id="ExitUnapplied">
+        <source>Are you sure you want to exit without applying changes?</source>
+        <target state="new">Are you sure you want to exit without applying changes?</target>
+        <note>Asked before the merge window closes unapplied.</note>
+      </trans-unit>
+      <trans-unit id="UnprocessedChanges">
+        <source>{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</source>
+        <target state="new">{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</target>
+        <note>Asked before Apply Changes with changes left.</note>
+      </trans-unit>
+      <trans-unit id="UnprocessedConflicts">
+        <source>{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</source>
+        <target state="new">{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</target>
+        <note>Asked before Apply Changes with conflicts left.</note>
+      </trans-unit>
+      <trans-unit id="UnprocessedBoth">
+        <source>{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</source>
+        <target state="new">{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
+Save changes and mark the conflict resolved anyway?</target>
+        <note>Asked before Apply Changes with changes and conflicts left.</note>
+      </trans-unit>
+      <trans-unit id="ConflictsTitle">
+        <source>Conflicts</source>
+        <target state="new">Conflicts</target>
+        <note>The Conflicts dialog's title.</note>
+      </trans-unit>
+      <trans-unit id="MergeEllipsis">
+        <source>Merge…</source>
+        <target state="new">Merge…</target>
+        <note>The Conflicts dialog's button: the merge window on the file.</note>
+      </trans-unit>
+      <trans-unit id="StashFilesTitle">
+        <source>Files that {name} changes ("{message}"), each to compare with the working tree</source>
+        <target state="new">Files that {name} changes ("{message}"), each to compare with the working tree</target>
+        <note>A stash's files' tab title; {name} is stash@{n}.</note>
+      </trans-unit>
+      <trans-unit id="DifferFilesTitle">
+        <source>Files that differ between {name} and the working tree</source>
+        <target state="new">Files that differ between {name} and the working tree</target>
+        <note>Show Diff with Working Tree's tab title; {name} is the branch or tag.</note>
+      </trans-unit>
+      <trans-unit id="UserLabel">
+        <source>User</source>
+        <target state="new">User</target>
+        <note>Git's login question: the user's field.</note>
+      </trans-unit>
+      <trans-unit id="PassphraseLabel">
+        <source>Passphrase</source>
+        <target state="new">Passphrase</target>
+        <note>Git's question: a key's passphrase field.</note>
+      </trans-unit>
+      <trans-unit id="AnswerLabel">
+        <source>Answer</source>
+        <target state="new">Answer</target>
+        <note>Git's question: the answer's field.</note>
+      </trans-unit>
+      <trans-unit id="PasswordLabel">
+        <source>Password</source>
+        <target state="new">Password</target>
+        <note>Git's login question: the password's field.</note>
+      </trans-unit>
+      <trans-unit id="SignIn">
+        <source>Sign In</source>
+        <target state="new">Sign In</target>
+        <note>Git's login question's button.</note>
+      </trans-unit>
+      <trans-unit id="AskedForAgent">
+        <source>Asked for {agent}'s call through Passenger's MCP server: the answer goes to git, never to the agent. </source>
+        <target state="new">Asked for {agent}'s call through Passenger's MCP server: the answer goes to git, never to the agent. </target>
+        <note>Said under git's question asked for an agent's call; followed by what is kept.</note>
+      </trans-unit>
+      <trans-unit id="KnownHostsKept">
+        <source>ssh keeps a host it is told to trust in its known_hosts.</source>
+        <target state="new">ssh keeps a host it is told to trust in its known_hosts.</target>
+        <note>Said under ssh's question whether to trust a host.</note>
+      </trans-unit>
+      <trans-unit id="GivenToSign">
+        <source>It is given to {program} to sign this commit alone: Passenger keeps none of it.</source>
+        <target state="new">It is given to {program} to sign this commit alone: Passenger keeps none of it.</target>
+        <note>Said under a key's passphrase question; {program} is the program that signs.</note>
+      </trans-unit>
+      <trans-unit id="GivenToGit">
+        <source>It is given to git for this operation alone: Passenger keeps none of it, and git keeps it only where a credential helper is set (git config credential.helper).</source>
+        <target state="new">It is given to git for this operation alone: Passenger keeps none of it, and git keeps it only where a credential helper is set (git config credential.helper).</target>
+        <note>Said under git's login question.</note>
+      </trans-unit>
+      <trans-unit id="SignInTo">
+        <source>Sign in to {place}</source>
+        <target state="new">Sign in to {place}</target>
+        <note>Git's login question's title.</note>
+      </trans-unit>
+      <trans-unit id="PasswordFor">
+        <source>Password for {place}</source>
+        <target state="new">Password for {place}</target>
+        <note>Git's password question's title.</note>
+      </trans-unit>
+      <trans-unit id="PasswordForUser">
+        <source>Password for {user} at {place}</source>
+        <target state="new">Password for {user} at {place}</target>
+        <note>Git's password question's title, with the user.</note>
+      </trans-unit>
+      <trans-unit id="PassphraseFor">
+        <source>Passphrase for {place}</source>
+        <target state="new">Passphrase for {place}</target>
+        <note>A key's passphrase question's title.</note>
+      </trans-unit>
+      <trans-unit id="TrustPlace">
+        <source>Trust {place}?</source>
+        <target state="new">Trust {place}?</target>
+        <note>ssh's question whether to trust a host, its title.</note>
+      </trans-unit>
+      <trans-unit id="GitAsks">
+        <source>Git asks</source>
+        <target state="new">Git asks</target>
+        <note>Git's question's title where it asks something else.</note>
+      </trans-unit>
+      <trans-unit id="NeedsLogin">
+        <source>Git needs a login to reach {about}.</source>
+        <target state="new">Git needs a login to reach {about}.</target>
+        <note>Git's login question.</note>
+      </trans-unit>
+      <trans-unit id="NeedsPasswordOf">
+        <source>Git needs the password of {user} to reach {about}.</source>
+        <target state="new">Git needs the password of {user} to reach {about}.</target>
+        <note>Git's password question, with the user.</note>
+      </trans-unit>
+      <trans-unit id="NeedsPassword">
+        <source>Git needs a password to reach {about}.</source>
+        <target state="new">Git needs a password to reach {about}.</target>
+        <note>Git's password question.</note>
+      </trans-unit>
+      <trans-unit id="SigningNeedsPassphrase">
+        <source>Signing the commit needs the passphrase of the key {about}.</source>
+        <target state="new">Signing the commit needs the passphrase of the key {about}.</target>
+        <note>A signing key's passphrase question.</note>
+      </trans-unit>
+      <trans-unit id="SshNeedsPassphrase">
+        <source>ssh needs the passphrase of the key {about} to reach the remote.</source>
+        <target state="new">ssh needs the passphrase of the key {about} to reach the remote.</target>
+        <note>An SSH key's passphrase question.</note>
+      </trans-unit>
+      <trans-unit id="PushKey">
+        <source>{file}, which you push to {host} with</source>
+        <target state="new">{file}, which you push to {host} with</target>
+        <note>Commit Signing's offered key: the SSH key the person pushes with.</note>
+      </trans-unit>
+      <trans-unit id="AgentKey">
+        <source>{comment}, from the SSH agent</source>
+        <target state="new">{comment}, from the SSH agent</target>
+        <note>Commit Signing's offered key: one an SSH agent holds; {comment} is the key's comment.</note>
+      </trans-unit>
+      <trans-unit id="SshKeyFormat">
+        <source>SSH key</source>
+        <target state="new">SSH key</target>
+        <note>Commit Signing: sign with an SSH key.</note>
+      </trans-unit>
+      <trans-unit id="GpgKeyFormat">
+        <source>GPG key</source>
+        <target state="new">GPG key</target>
+        <note>Commit Signing: sign with a GPG key.</note>
+      </trans-unit>
+      <trans-unit id="X509Format">
+        <source>X.509 certificate</source>
+        <target state="new">X.509 certificate</target>
+        <note>Commit Signing: sign with an X.509 certificate.</note>
+      </trans-unit>
+      <trans-unit id="ThisRepository">
+        <source>This repository</source>
+        <target state="new">This repository</target>
+        <note>Commit Signing: set in this repository's config.</note>
+      </trans-unit>
+      <trans-unit id="AllRepositories">
+        <source>All your repositories (your global git config)</source>
+        <target state="new">All your repositories (your global git config)</target>
+        <note>Commit Signing: set in the global git config.</note>
+      </trans-unit>
+      <trans-unit id="SignEveryCommit">
+        <source>Sign every commit ({key})</source>
+        <target state="new">Sign every commit ({key})</target>
+        <note>Commit Signing's check box; {key} is git's config key (commit.gpgsign).</note>
+      </trans-unit>
+      <trans-unit id="SignWith">
+        <source>Sign with</source>
+        <target state="new">Sign with</target>
+        <note>Commit Signing's row: the format.</note>
+      </trans-unit>
+      <trans-unit id="KeyLabel">
+        <source>Key</source>
+        <target state="new">Key</target>
+        <note>Commit Signing's row: the key.</note>
+      </trans-unit>
+      <trans-unit id="SetIn">
+        <source>Set in</source>
+        <target state="new">Set in</target>
+        <note>Commit Signing's row: which config.</note>
+      </trans-unit>
+      <trans-unit id="CommitSigningTitle">
+        <source>Commit Signing</source>
+        <target state="new">Commit Signing</target>
+        <note>Commit Signing's title.</note>
+      </trans-unit>
+      <trans-unit id="NoSshKeyFound">
+        <source>No SSH key was found in ~/.ssh or an agent: type a key's file, or make one with ssh-keygen</source>
+        <target state="new">No SSH key was found in ~/.ssh or an agent: type a key's file, or make one with ssh-keygen</target>
+        <note>Commit Signing found no SSH key.</note>
+      </trans-unit>
+      <trans-unit id="NoCertificate">
+        <source>gpgsm has no certificate to sign with, or is not installed: type a certificate's id</source>
+        <target state="new">gpgsm has no certificate to sign with, or is not installed: type a certificate's id</target>
+        <note>Commit Signing found no X.509 certificate.</note>
+      </trans-unit>
+      <trans-unit id="NoGpgKey">
+        <source>gpg has no secret key, or is not installed: type a key's id, or leave it empty for the committer's own</source>
+        <target state="new">gpg has no secret key, or is not installed: type a key's id, or leave it empty for the committer's own</target>
+        <note>Commit Signing found no GPG key.</note>
+      </trans-unit>
+      <trans-unit id="KeyListedIn">
+        <source>Your public key is listed for your email in {file}, unless git's config names one already, so git shows your own signatures as good.</source>
+        <target state="new">Your public key is listed for your email in {file}, unless git's config names one already, so git shows your own signatures as good.</target>
+        <note>Commit Signing: where an SSH key is listed as the person's; {file} is the global allowed signers file.</note>
+      </trans-unit>
+      <trans-unit id="KeyListedHere">
+        <source>Your public key is listed for your email in the repository's own allowed_signers file (.git/allowed_signers), unless git's config names one already, so git shows your own signatures as good.</source>
+        <target state="new">Your public key is listed for your email in the repository's own allowed_signers file (.git/allowed_signers), unless git's config names one already, so git shows your own signatures as good.</target>
+        <note>Commit Signing: an SSH key listed as the person's in the repository's own file.</note>
+      </trans-unit>
+      <trans-unit id="CloneTitle">
+        <source>Clone Repository</source>
+        <target state="new">Clone Repository</target>
+        <note>The Clone dialog's title.</note>
+      </trans-unit>
+      <trans-unit id="CloneButton">
+        <source>Clone</source>
+        <target state="new">Clone</target>
+        <note>The Clone dialog's button.</note>
+      </trans-unit>
+      <trans-unit id="UrlLabel">
+        <source>URL</source>
+        <target state="new">URL</target>
+        <note>A form's URL row.</note>
+      </trans-unit>
+      <trans-unit id="DirectoryLabel">
+        <source>Directory</source>
+        <target state="new">Directory</target>
+        <note>The Clone dialog's folder row.</note>
+      </trans-unit>
+      <trans-unit id="CloningInto">
+        <source>Cloning into {folder}…</source>
+        <target state="new">Cloning into {folder}…</target>
+        <note>The Clone dialog's progress as it begins.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotClone">
+        <source>Could not clone: {why}</source>
+        <target state="new">Could not clone: {why}</target>
+        <note>The Clone dialog: the clone failed; {why} is git's or the system's words.</note>
+      </trans-unit>
+      <trans-unit id="AskCancelled">
+        <source>{asks} was cancelled</source>
+        <target state="new">{asks} was cancelled</target>
+        <note>Git's question cancelled; {asks} says what it asked for (the login to github.com).</note>
+      </trans-unit>
+      <trans-unit id="UrlNeeded">
+        <source>A repository URL is needed</source>
+        <target state="new">A repository URL is needed</target>
+        <note>Why Clone is refused: no URL.</note>
+      </trans-unit>
+      <trans-unit id="DirectoryNeeded">
+        <source>A directory to clone into is needed</source>
+        <target state="new">A directory to clone into is needed</target>
+        <note>Why Clone is refused: no folder.</note>
+      </trans-unit>
+      <trans-unit id="NamesNoRepository">
+        <source>''{url}'' names no repository to clone</source>
+        <target state="new">''{url}'' names no repository to clone</target>
+        <note>Why Clone is refused: the URL names no repository.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotExist">
+        <source>{path} does not exist</source>
+        <target state="new">{path} does not exist</target>
+        <note>Why Clone is refused: the folder to clone from is not there.</note>
+      </trans-unit>
+      <trans-unit id="IsAFile">
+        <source>{path} is a file</source>
+        <target state="new">{path} is a file</target>
+        <note>Why Clone is refused: a file stands where the folder would be.</note>
+      </trans-unit>
+      <trans-unit id="ExistsNotEmpty">
+        <source>{path} already exists and is not empty</source>
+        <target state="new">{path} already exists and is not empty</target>
+        <note>Why Clone is refused: the folder is there with files in it.</note>
+      </trans-unit>
+      <trans-unit id="ClonesInto">
+        <source>Clones into {folder}</source>
+        <target state="new">Clones into {folder}</target>
+        <note>The Clone dialog's note: the folder it makes.</note>
+      </trans-unit>
+      <trans-unit id="DirectoryToCloneInto">
+        <source>Directory to clone into</source>
+        <target state="new">Directory to clone into</target>
+        <note>The folder picker's title from the Clone dialog.</note>
+      </trans-unit>
+      <trans-unit id="NoRemotes">
+        <source>No remotes: Add Remote… adds one</source>
+        <target state="new">No remotes: Add Remote… adds one</target>
+        <note>Manage Remotes with none.</note>
+      </trans-unit>
+      <trans-unit id="RemotesTitle">
+        <source>Remotes</source>
+        <target state="new">Remotes</target>
+        <note>Manage Remotes' title.</note>
+      </trans-unit>
+      <trans-unit id="AddRemoteButton">
+        <source>Add Remote…</source>
+        <target state="new">Add Remote…</target>
+        <note>Manage Remotes' button.</note>
+      </trans-unit>
+      <trans-unit id="EditRemoteButton">
+        <source>Edit Remote…</source>
+        <target state="new">Edit Remote…</target>
+        <note>Manage Remotes' button.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRemoteButton">
+        <source>Remove Remote…</source>
+        <target state="new">Remove Remote…</target>
+        <note>Manage Remotes' button.</note>
+      </trans-unit>
+      <trans-unit id="RemotesAbout">
+        <source>Each remote is another copy of the repository that this one fetches branches from and pushes them to, by its name.</source>
+        <target state="new">Each remote is another copy of the repository that this one fetches branches from and pushes them to, by its name.</target>
+        <note>Manage Remotes' explanation.</note>
+      </trans-unit>
+      <trans-unit id="PushesTo">
+        <source>{url} (pushes to {push})</source>
+        <target state="new">{url} (pushes to {push})</target>
+        <note>A remote's row where it pushes elsewhere than it fetches from.</note>
+      </trans-unit>
+      <trans-unit id="ChooseRemoteFirst">
+        <source>Choose a remote first</source>
+        <target state="new">Choose a remote first</target>
+        <note>Why Edit or Remove Remote is greyed.</note>
+      </trans-unit>
+      <trans-unit id="AddRemoteTitle">
+        <source>Add Remote</source>
+        <target state="new">Add Remote</target>
+        <note>Add Remote's title and button.</note>
+      </trans-unit>
+      <trans-unit id="EditRemoteTitle">
+        <source>Edit Remote</source>
+        <target state="new">Edit Remote</target>
+        <note>Edit Remote's title.</note>
+      </trans-unit>
+      <trans-unit id="UrlMasked">
+        <source>It holds a password or token, shown masked: type the whole URL to change it.</source>
+        <target state="new">It holds a password or token, shown masked: type the whole URL to change it.</target>
+        <note>Edit Remote's note under a URL with a secret.</note>
+      </trans-unit>
+      <trans-unit id="FetchNow">
+        <source>Fetch its branches now</source>
+        <target state="new">Fetch its branches now</target>
+        <note>Add Remote's Then choice.</note>
+      </trans-unit>
+      <trans-unit id="LeaveUnfetched">
+        <source>Leave it until fetched</source>
+        <target state="new">Leave it until fetched</target>
+        <note>Add Remote's Then choice.</note>
+      </trans-unit>
+      <trans-unit id="NameLabel">
+        <source>Name</source>
+        <target state="new">Name</target>
+        <note>A form's name row.</note>
+      </trans-unit>
+      <trans-unit id="ThenLabel">
+        <source>Then</source>
+        <target state="new">Then</target>
+        <note>Add Remote's row: what follows.</note>
+      </trans-unit>
+      <trans-unit id="WhatItDoes">
+        <source>What it does</source>
+        <target state="new">What it does</target>
+        <note>Add or Edit Remote's preview heading.</note>
+      </trans-unit>
+      <trans-unit id="SaveRemote">
+        <source>Save Remote</source>
+        <target state="new">Save Remote</target>
+        <note>Edit Remote's button.</note>
+      </trans-unit>
+      <trans-unit id="RemoteAbout">
+        <source>A remote is another copy of the repository, on a server or in a folder, that this one fetches branches from and pushes them to, by a short name.</source>
+        <target state="new">A remote is another copy of the repository, on a server or in a folder, that this one fetches branches from and pushes them to, by a short name.</target>
+        <note>Add or Edit Remote's explanation.</note>
+      </trans-unit>
+      <trans-unit id="ChangeNameOrUrl">
+        <source>Change its name or its URL first</source>
+        <target state="new">Change its name or its URL first</target>
+        <note>Why Edit Remote will not save: nothing changed.</note>
+      </trans-unit>
+      <trans-unit id="NameRemoteAndUrl">
+        <source>Name the remote and give its URL.</source>
+        <target state="new">Name the remote and give its URL.</target>
+        <note>Add Remote's preview before anything is typed.</note>
+      </trans-unit>
+      <trans-unit id="NothingYet">
+        <source>Nothing yet: what stands in the way is said below.</source>
+        <target state="new">Nothing yet: what stands in the way is said below.</target>
+        <note>Edit Remote's preview while it will not save.</note>
+      </trans-unit>
+      <trans-unit id="AddsRemote">
+        <source>Adds the remote {name}, which this repository fetches from and pushes to at {url}.</source>
+        <target state="new">Adds the remote {name}, which this repository fetches from and pushes to at {url}.</target>
+        <note>Add Remote's preview.</note>
+      </trans-unit>
+      <trans-unit id="FetchesNow">
+        <source>Fetches its branches now: they come under Remote › {name} in the Git log's branches, and nothing of yours changes.</source>
+        <target state="new">Fetches its branches now: they come under Remote › {name} in the Git log's branches, and nothing of yours changes.</target>
+        <note>Add Remote's preview, fetching.</note>
+      </trans-unit>
+      <trans-unit id="FetchesNothingYet">
+        <source>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</source>
+        <target state="new">Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</target>
+        <note>Add Remote's preview, not fetching.</note>
+      </trans-unit>
+      <trans-unit id="FetchesFromNow">
+        <source>Fetches from and pushes to {url} from now on, in place of {was}; its branches here stay as last fetched until it is fetched again.</source>
+        <target state="new">Fetches from and pushes to {url} from now on, in place of {was}; its branches here stay as last fetched until it is fetched again.</target>
+        <note>Edit Remote's preview: a new URL.</note>
+      </trans-unit>
+      <trans-unit id="RemoteKept">
+        <source>The repository it names is not changed.</source>
+        <target state="new">The repository it names is not changed.</target>
+        <note>Add or Edit Remote's preview's last line.</note>
+      </trans-unit>
+      <trans-unit id="PushTitle">
+        <source>Push {branch}</source>
+        <target state="new">Push {branch}</target>
+        <note>The Push dialog's title.</note>
+      </trans-unit>
+      <trans-unit id="TrackFromNow">
+        <source>Track it from now on</source>
+        <target state="new">Track it from now on</target>
+        <note>The Push dialog's check box: the branch tracks the remote's from now on.</note>
+      </trans-unit>
+      <trans-unit id="ToLabel">
+        <source>To</source>
+        <target state="new">To</target>
+        <note>The Push dialog's row: the remote.</note>
+      </trans-unit>
+      <trans-unit id="AsLabel">
+        <source>As</source>
+        <target state="new">As</target>
+        <note>The Push dialog's row: the remote's branch.</note>
+      </trans-unit>
+      <trans-unit id="PushButton">
+        <source>Push</source>
+        <target state="new">Push</target>
+        <note>The Push dialog's button.</note>
+      </trans-unit>
+      <trans-unit id="ForcePushButton">
+        <source>Force Push</source>
+        <target state="new">Force Push</target>
+        <note>The Push dialog's button that forces.</note>
+      </trans-unit>
+      <trans-unit id="PushAboutTracks">
+        <source>Sends the commits of {branch} to a branch of any remote. {branch} tracks {upstream}, where Push… sends it.</source>
+        <target state="new">Sends the commits of {branch} to a branch of any remote. {branch} tracks {upstream}, where Push… sends it.</target>
+        <note>The Push dialog's explanation, the branch tracking one.</note>
+      </trans-unit>
+      <trans-unit id="PushAboutUntracked">
+        <source>Sends the commits of {branch} to a branch of any remote. {branch} tracks no remote's branch yet.</source>
+        <target state="new">Sends the commits of {branch} to a branch of any remote. {branch} tracks no remote's branch yet.</target>
+        <note>The Push dialog's explanation, the branch tracking none.</note>
+      </trans-unit>
+      <trans-unit id="NoRemoteManage">
+        <source>The repository has no remote: Manage Remotes…, in the Git menu, adds one</source>
+        <target state="new">The repository has no remote: Manage Remotes…, in the Git menu, adds one</target>
+        <note>Why Push is refused: no remote.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRemoteLastFetched">
+        <source>Reading what the remote has, as last fetched…</source>
+        <target state="new">Reading what the remote has, as last fetched…</target>
+        <note>Why Push waits: the remote's branch is being read.</note>
+      </trans-unit>
+      <trans-unit id="NoBranchToReplace">
+        <source>{remote} has no branch {branch} to replace, as last fetched: Push makes it</source>
+        <target state="new">{remote} has no branch {branch} to replace, as last fetched: Push makes it</target>
+        <note>Why Force Push is greyed: nothing is replaced.</note>
+      </trans-unit>
+      <trans-unit id="NoCommitLacking">
+        <source>{there} has no commit {branch} lacks, as last fetched: Push sends it</source>
+        <target state="new">{there} has no commit {branch} lacks, as last fetched: Push sends it</target>
+        <note>Why Force Push is greyed: nothing is replaced.</note>
+      </trans-unit>
+      <trans-unit id="TracksAlready">
+        <source>{branch} tracks {there} already</source>
+        <target state="new">{branch} tracks {there} already</target>
+        <note>The Push dialog's track box where it tracks that branch already.</note>
+      </trans-unit>
+      <trans-unit id="TrackThere">
+        <source>Track {there} from now on</source>
+        <target state="new">Track {there} from now on</target>
+        <note>The Push dialog's track box.</note>
+      </trans-unit>
+      <trans-unit id="NewestSent">
+        <source>The newest {shown, number} of the {count, plural, one {# commit} other {# commits}} it sends</source>
+        <target state="new">The newest {shown, number} of the {count, plural, one {# commit} other {# commits}} it sends</target>
+        <note>The Push dialog's list title, cut short.</note>
+      </trans-unit>
+      <trans-unit id="AllSent">
+        <source>The {count, plural, one {# commit} other {# commits}} it sends, newest first</source>
+        <target state="new">The {count, plural, one {# commit} other {# commits}} it sends, newest first</target>
+        <note>The Push dialog's list title.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRemote">
+        <source>Reading what the remote has…</source>
+        <target state="new">Reading what the remote has…</target>
+        <note>The Push dialog's preview while the remote's branch is read.</note>
+      </trans-unit>
+      <trans-unit id="SendsNothing">
+        <source>Sends nothing: {there} has every commit of {branch} already, as last fetched.</source>
+        <target state="new">Sends nothing: {there} has every commit of {branch} already, as last fetched.</target>
+        <note>The Push dialog's preview.</note>
+      </trans-unit>
+      <trans-unit id="SendsTo">
+        <source>Sends {count, plural, one {# commit} other {# commits}} to {there}, as last fetched.</source>
+        <target state="new">Sends {count, plural, one {# commit} other {# commits}} to {there}, as last fetched.</target>
+        <note>The Push dialog's preview.</note>
+      </trans-unit>
+      <trans-unit id="MakesBranchAt">
+        <source>Makes the branch {remoteBranch} on {remote} at {branch}'s commit, which {remote} has already.</source>
+        <target state="new">Makes the branch {remoteBranch} on {remote} at {branch}'s commit, which {remote} has already.</target>
+        <note>The Push dialog's preview.</note>
+      </trans-unit>
+      <trans-unit id="MakesBranchSending">
+        <source>Makes the branch {remoteBranch} on {remote}, sending {count, plural, one {# commit} other {# commits}} it lacks, as last fetched.</source>
+        <target state="new">Makes the branch {remoteBranch} on {remote}, sending {count, plural, one {# commit} other {# commits}} it lacks, as last fetched.</target>
+        <note>The Push dialog's preview.</note>
+      </trans-unit>
+      <trans-unit id="RemoteAhead">
+        <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
+        <target state="new">{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</target>
+        <note>The Push dialog's preview where the remote has commits the branch lacks.</note>
+      </trans-unit>
+      <trans-unit id="TracksFromNow">
+        <source>{branch} tracks {there} from now on: Push… and Update Project go there.</source>
+        <target state="new">{branch} tracks {there} from now on: Push… and Update Project go there.</target>
+        <note>The Push dialog's preview.</note>
+      </trans-unit>
+      <trans-unit id="KeepsTracking">
+        <source>{branch} keeps tracking {upstream}.</source>
+        <target state="new">{branch} keeps tracking {upstream}.</target>
+        <note>The Push dialog's preview.</note>
+      </trans-unit>
+      <trans-unit id="TracksNothing">
+        <source>{branch} still tracks nothing: Push… asks where to send it.</source>
+        <target state="new">{branch} still tracks nothing: Push… asks where to send it.</target>
+        <note>The Push dialog's preview.</note>
+      </trans-unit>
+      <trans-unit id="CommitRowName">
+        <source>{commit}, {subject}, {author}</source>
+        <target state="new">{commit}, {subject}, {author}</target>
+        <note>A commit's row as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="OpenInNewWindow">
+        <source>Open it in a new window</source>
+        <target state="new">Open it in a new window</target>
+        <note>New Worktree's check box.</note>
+      </trans-unit>
+      <trans-unit id="NewWorktreeTitle">
+        <source>New Worktree</source>
+        <target state="new">New Worktree</target>
+        <note>New Worktree's title.</note>
+      </trans-unit>
+      <trans-unit id="BranchThereIs">
+        <source>A branch there is</source>
+        <target state="new">A branch there is</target>
+        <note>New Worktree's choice: check out an existing branch.</note>
+      </trans-unit>
+      <trans-unit id="NewBranchChoice">
+        <source>A new branch</source>
+        <target state="new">A new branch</target>
+        <note>New Worktree's choice: make a branch.</note>
+      </trans-unit>
+      <trans-unit id="EveryBranchCheckedOut">
+        <source>Every branch is checked out in a worktree already</source>
+        <target state="new">Every branch is checked out in a worktree already</target>
+        <note>Why New Worktree's existing branch choice is greyed.</note>
+      </trans-unit>
+      <trans-unit id="BranchLabel">
+        <source>Branch</source>
+        <target state="new">Branch</target>
+        <note>New Worktree's row: the branch.</note>
+      </trans-unit>
+      <trans-unit id="FromLabel">
+        <source>From</source>
+        <target state="new">From</target>
+        <note>New Worktree's row: the commit a new branch starts from.</note>
+      </trans-unit>
+      <trans-unit id="ChecksOutLabel">
+        <source>Checks out</source>
+        <target state="new">Checks out</target>
+        <note>New Worktree's row: which kind of branch.</note>
+      </trans-unit>
+      <trans-unit id="FolderLabel">
+        <source>Folder</source>
+        <target state="new">Folder</target>
+        <note>New Worktree's row: the folder.</note>
+      </trans-unit>
+      <trans-unit id="CreateWorktree">
+        <source>Create Worktree</source>
+        <target state="new">Create Worktree</target>
+        <note>New Worktree's button.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeAbout">
+        <source>A worktree is another checkout of this repository in a folder of its own, so two branches are worked on at once without stashing or switching.</source>
+        <target state="new">A worktree is another checkout of this repository in a folder of its own, so two branches are worked on at once without stashing or switching.</target>
+        <note>New Worktree's explanation.</note>
+      </trans-unit>
+      <trans-unit id="FolderForWorktree">
+        <source>Folder for the worktree</source>
+        <target state="new">Folder for the worktree</target>
+        <note>The folder picker's title from New Worktree.</note>
+      </trans-unit>
+      <trans-unit id="ChooseBranch">
+        <source>Choose the branch to check out</source>
+        <target state="new">Choose the branch to check out</target>
+        <note>Why New Worktree will not create: no branch chosen.</note>
+      </trans-unit>
+      <trans-unit id="IsBranchAlready">
+        <source>{branch} is a branch already: choose it as a branch there is</source>
+        <target state="new">{branch} is a branch already: choose it as a branch there is</target>
+        <note>Why New Worktree will not create: the new branch's name is taken.</note>
+      </trans-unit>
+      <trans-unit id="SayStartCommit">
+        <source>Say which commit the branch starts from: a hash, a branch or HEAD</source>
+        <target state="new">Say which commit the branch starts from: a hash, a branch or HEAD</target>
+        <note>Why New Worktree will not create: no commit to start from.</note>
+      </trans-unit>
+      <trans-unit id="LookingUpCommit">
+        <source>Looking up the commit…</source>
+        <target state="new">Looking up the commit…</target>
+        <note>Why New Worktree waits: the commit is being looked up.</note>
+      </trans-unit>
+      <trans-unit id="NamesNoCommit">
+        <source>{revision} names no commit here</source>
+        <target state="new">{revision} names no commit here</target>
+        <note>Why New Worktree will not create: the revision names no commit.</note>
+      </trans-unit>
+      <trans-unit id="SayFolder">
+        <source>Say which folder the worktree goes in</source>
+        <target state="new">Say which folder the worktree goes in</target>
+        <note>Why New Worktree will not create: no folder.</note>
+      </trans-unit>
+      <trans-unit id="WholePath">
+        <source>Give the folder's whole path</source>
+        <target state="new">Give the folder's whole path</target>
+        <note>Why New Worktree will not create: the folder's path is not whole.</note>
+      </trans-unit>
+      <trans-unit id="HoldsFiles">
+        <source>{folder} holds files already</source>
+        <target state="new">{folder} holds files already</target>
+        <note>Why New Worktree will not create: the folder has files.</note>
+      </trans-unit>
+      <trans-unit id="FolderBeside">
+        <source>{folder}, a folder beside this repository's</source>
+        <target state="new">{folder}, a folder beside this repository's</target>
+        <note>New Worktree's preview: the folder, beside the repository's.</note>
+      </trans-unit>
+      <trans-unit id="ChecksOutIn">
+        <source>Checks {branch} out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one.</source>
+        <target state="new">Checks {branch} out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one.</target>
+        <note>New Worktree's preview: an existing branch.</note>
+      </trans-unit>
+      <trans-unit id="MakesBranchIn">
+        <source>Makes the branch {branch} from {commit} ({subject}) and checks it out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one.</source>
+        <target state="new">Makes the branch {branch} from {commit} ({subject}) and checks it out in {where}: a second working tree of this repository, with files and staged changes of its own, sharing every commit, branch, tag and stash with this one.</target>
+        <note>New Worktree's preview: a new branch.</note>
+      </trans-unit>
+      <trans-unit id="OneWorktreeABranch">
+        <source>While {branch} is checked out there, no other worktree can check it out: git keeps a branch in one worktree at a time.</source>
+        <target state="new">While {branch} is checked out there, no other worktree can check it out: git keeps a branch in one worktree at a time.</target>
+        <note>New Worktree's preview.</note>
+      </trans-unit>
+      <trans-unit id="OpensInWindow">
+        <source>Opens it in a new window, trusted as this repository is.</source>
+        <target state="new">Opens it in a new window, trusted as this repository is.</target>
+        <note>New Worktree's preview, opening it.</note>
+      </trans-unit>
+      <trans-unit id="LeavesClosed">
+        <source>Leaves it closed: Worktrees in the Git log's branches opens it.</source>
+        <target state="new">Leaves it closed: Worktrees in the Git log's branches opens it.</target>
+        <note>New Worktree's preview, not opening it.</note>
+      </trans-unit>
+      <trans-unit id="NewTagTitle">
+        <source>New Tag</source>
+        <target state="new">New Tag</target>
+        <note>New Tag's title.</note>
+      </trans-unit>
+      <trans-unit id="MoveTagTitle">
+        <source>Move Tag</source>
+        <target state="new">Move Tag</target>
+        <note>New Tag's title where the tag stands already; its button too.</note>
+      </trans-unit>
+      <trans-unit id="TagNameHint">
+        <source>v1.0</source>
+        <target state="new">v1.0</target>
+        <note>New Tag's name box's example.</note>
+      </trans-unit>
+      <trans-unit id="Lightweight">
+        <source>Lightweight</source>
+        <target state="new">Lightweight</target>
+        <note>New Tag's kind: a name alone.</note>
+      </trans-unit>
+      <trans-unit id="Annotated">
+        <source>Annotated</source>
+        <target state="new">Annotated</target>
+        <note>New Tag's kind: a record of its own.</note>
+      </trans-unit>
+      <trans-unit id="TagMessageHint">
+        <source>Why this commit is tagged: a release's notes, say</source>
+        <target state="new">Why this commit is tagged: a release's notes, say</target>
+        <note>New Tag's message box's hint.</note>
+      </trans-unit>
+      <trans-unit id="SignItWith">
+        <source>Sign it with {key}</source>
+        <target state="new">Sign it with {key}</target>
+        <note>New Tag's check box; {key} names the key.</note>
+      </trans-unit>
+      <trans-unit id="SignIt">
+        <source>Sign it</source>
+        <target state="new">Sign it</target>
+        <note>New Tag's check box with no key set up.</note>
+      </trans-unit>
+      <trans-unit id="NoKeyToSign">
+        <source>No key is set up to sign with: Git › {setUp} sets one up</source>
+        <target state="new">No key is set up to sign with: Git › {setUp} sets one up</target>
+        <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
+      </trans-unit>
+      <trans-unit id="KeepInRepository">
+        <source>Keep it in this repository</source>
+        <target state="new">Keep it in this repository</target>
+        <note>New Tag's Then choice: not pushed.</note>
+      </trans-unit>
+      <trans-unit id="PushItTo">
+        <source>Push it to {remote}</source>
+        <target state="new">Push it to {remote}</target>
+        <note>New Tag's Then choice: pushed to a remote.</note>
+      </trans-unit>
+      <trans-unit id="NoRemoteToPushTag">
+        <source>The repository has no remote to push it to</source>
+        <target state="new">The repository has no remote to push it to</target>
+        <note>Why New Tag's Then is greyed.</note>
+      </trans-unit>
+      <trans-unit id="MessageLabel">
+        <source>Message</source>
+        <target state="new">Message</target>
+        <note>New Tag's row: the message.</note>
+      </trans-unit>
+      <trans-unit id="AtLabel">
+        <source>At</source>
+        <target state="new">At</target>
+        <note>New Tag's row: the commit.</note>
+      </trans-unit>
+      <trans-unit id="KindLabel">
+        <source>Kind</source>
+        <target state="new">Kind</target>
+        <note>New Tag's row: the kind.</note>
+      </trans-unit>
+      <trans-unit id="CreateTag">
+        <source>Create Tag</source>
+        <target state="new">Create Tag</target>
+        <note>New Tag's button.</note>
+      </trans-unit>
+      <trans-unit id="TagAbout">
+        <source>A tag names a commit for good, as a release's version does, where a branch moves on with each commit.</source>
+        <target state="new">A tag names a commit for good, as a release's version does, where a branch moves on with each commit.</target>
+        <note>New Tag's explanation.</note>
+      </trans-unit>
+      <trans-unit id="SayCommitToTag">
+        <source>Say which commit to tag: a hash, a branch or HEAD</source>
+        <target state="new">Say which commit to tag: a hash, a branch or HEAD</target>
+        <note>Why New Tag will not create: no commit.</note>
+      </trans-unit>
+      <trans-unit id="LookingUpNameCommit">
+        <source>Looking up the name and the commit…</source>
+        <target state="new">Looking up the name and the commit…</target>
+        <note>Why New Tag waits.</note>
+      </trans-unit>
+      <trans-unit id="AnnotatedNeedsMessage">
+        <source>An annotated tag needs a message</source>
+        <target state="new">An annotated tag needs a message</target>
+        <note>Why New Tag will not create: no message.</note>
+      </trans-unit>
+      <trans-unit id="TagNamesAlready">
+        <source>{tag} names {commit} already</source>
+        <target state="new">{tag} names {commit} already</target>
+        <note>Why New Tag will not create: the tag is there already.</note>
+      </trans-unit>
+      <trans-unit id="AnnotatedNote">
+        <source>A record of its own: who tagged the commit, when and why, which can be signed, and which git describe and release tools go by.</source>
+        <target state="new">A record of its own: who tagged the commit, when and why, which can be signed, and which git describe and release tools go by.</target>
+        <note>New Tag's note on an annotated tag.</note>
+      </trans-unit>
+      <trans-unit id="LightweightNote">
+        <source>A name for the commit and nothing more: no message, tagger or date of its own, and never signed.</source>
+        <target state="new">A name for the commit and nothing more: no message, tagger or date of its own, and never signed.</target>
+        <note>New Tag's note on a lightweight tag.</note>
+      </trans-unit>
+      <trans-unit id="NameTagAndCommit">
+        <source>Name the tag, and say which commit it names.</source>
+        <target state="new">Name the tag, and say which commit it names.</target>
+        <note>New Tag's preview before anything is typed.</note>
+      </trans-unit>
+      <trans-unit id="MakesTag">
+        <source>Makes {kind, select, annotated {an annotated} other {a lightweight}} tag {name} at {target}.</source>
+        <target state="new">Makes {kind, select, annotated {an annotated} other {a lightweight}} tag {name} at {target}.</target>
+        <note>New Tag's preview.</note>
+      </trans-unit>
+      <trans-unit id="MakesTagAgain">
+        <source>Makes {name} again at {target}, as {kind, select, annotated {an annotated} other {a lightweight}} tag in place of the {was, select, annotated {annotated} other {lightweight}} one there.</source>
+        <target state="new">Makes {name} again at {target}, as {kind, select, annotated {an annotated} other {a lightweight}} tag in place of the {was, select, annotated {annotated} other {lightweight}} one there.</target>
+        <note>New Tag's preview: the tag made again at its commit.</note>
+      </trans-unit>
+      <trans-unit id="MovesTag">
+        <source>Moves {name} from {from} to {target}.</source>
+        <target state="new">Moves {name} from {from} to {target}.</target>
+        <note>New Tag's preview: the tag moved.</note>
+      </trans-unit>
+      <trans-unit id="KeepsMessageSigned">
+        <source>Keeps the message, you as its tagger and the time with it; signs it with {key}, so whoever fetches it can check it is yours.</source>
+        <target state="new">Keeps the message, you as its tagger and the time with it; signs it with {key}, so whoever fetches it can check it is yours.</target>
+        <note>New Tag's preview for a signed annotated tag.</note>
+      </trans-unit>
+      <trans-unit id="KeepsMessage">
+        <source>Keeps the message, you as its tagger and the time with it.</source>
+        <target state="new">Keeps the message, you as its tagger and the time with it.</target>
+        <note>New Tag's preview for an annotated tag.</note>
+      </trans-unit>
+      <trans-unit id="PushesTagTo">
+        <source>Pushes it to {remote}, where whoever fetches from {remote} gets it.</source>
+        <target state="new">Pushes it to {remote}, where whoever fetches from {remote} gets it.</target>
+        <note>New Tag's preview, pushing.</note>
+      </trans-unit>
+      <trans-unit id="PushesTagInPlace">
+        <source>Pushes it to {remote} in place of the {name} there, if it has one: whoever fetched that one keeps it until they fetch tags again with --force.</source>
+        <target state="new">Pushes it to {remote} in place of the {name} there, if it has one: whoever fetched that one keeps it until they fetch tags again with --force.</target>
+        <note>New Tag's preview, pushing a moved tag.</note>
+      </trans-unit>
+      <trans-unit id="KeepsTagHere">
+        <source>Keeps it in this repository alone: others get it once it is pushed (Push… in its menu in the Git log's branches).</source>
+        <target state="new">Keeps it in this repository alone: others get it once it is pushed (Push… in its menu in the Git log's branches).</target>
+        <note>New Tag's preview, not pushing.</note>
+      </trans-unit>
+      <trans-unit id="RemoteKeepsOld">
+        <source>A remote that has {name}, and whoever fetched it, keeps it where it was until it is pushed again.</source>
+        <target state="new">A remote that has {name}, and whoever fetched it, keeps it where it was until it is pushed again.</target>
+        <note>New Tag's preview, a moved tag not pushed.</note>
+      </trans-unit>
+      <trans-unit id="InteractiveRebaseTitle">
+        <source>Interactive Rebase</source>
+        <target state="new">Interactive Rebase</target>
+        <note>Interactive Rebase's window title.</note>
+      </trans-unit>
+      <trans-unit id="NoCommitBefore">
+        <source>No commit before them</source>
+        <target state="new">No commit before them</target>
+        <note>Interactive Rebase's history foot where the commits start the history.</note>
+      </trans-unit>
+      <trans-unit id="HistoryStarts">
+        <source>The history starts with the commits above</source>
+        <target state="new">The history starts with the commits above</target>
+        <note>Interactive Rebase's history foot, beneath.</note>
+      </trans-unit>
+      <trans-unit id="WhereCommitsGo">
+        <source>Where the commits go, as it is</source>
+        <target state="new">Where the commits go, as it is</target>
+        <note>Interactive Rebase's history foot: the commit they go onto.</note>
+      </trans-unit>
+      <trans-unit id="SetAlready">
+        <source>{commit} is set to {command} already</source>
+        <target state="new">{commit} is set to {command} already</target>
+        <note>Why a command in a commit's menu is greyed; {command} is git's rebase command (Pick).</note>
+      </trans-unit>
+      <trans-unit id="MoveUp">
+        <source>Move Up</source>
+        <target state="new">Move Up</target>
+        <note>Interactive Rebase: the chosen commit up.</note>
+      </trans-unit>
+      <trans-unit id="MoveDown">
+        <source>Move Down</source>
+        <target state="new">Move Down</target>
+        <note>Interactive Rebase: the chosen commit down.</note>
+      </trans-unit>
+      <trans-unit id="CommitsNewestFirst">
+        <source>Commits, newest first</source>
+        <target state="new">Commits, newest first</target>
+        <note>Interactive Rebase's left pane's title.</note>
+      </trans-unit>
+      <trans-unit id="MessageOfCommit">
+        <source>Message of the commit it makes</source>
+        <target state="new">Message of the commit it makes</target>
+        <note>Interactive Rebase's message box's title.</note>
+      </trans-unit>
+      <trans-unit id="HistoryItMakes">
+        <source>The history it makes</source>
+        <target state="new">The history it makes</target>
+        <note>Interactive Rebase's right pane's title.</note>
+      </trans-unit>
+      <trans-unit id="StartRebasing">
+        <source>Start Rebasing</source>
+        <target state="new">Start Rebasing</target>
+        <note>Interactive Rebase's button.</note>
+      </trans-unit>
+      <trans-unit id="RebaseFrom">
+        <source>Rebase {branch} from {commit}</source>
+        <target state="new">Rebase {branch} from {commit}</target>
+        <note>Interactive Rebase's heading.</note>
+      </trans-unit>
+      <trans-unit id="RebaseAbout">
+        <source>Drag a commit to move it, and choose what happens to each: the history it makes shows beside them before anything runs.</source>
+        <target state="new">Drag a commit to move it, and choose what happens to each: the history it makes shows beside them before anything runs.</target>
+        <note>Interactive Rebase's explanation.</note>
+      </trans-unit>
+      <trans-unit id="NoCommitChosen">
+        <source>No commit is chosen</source>
+        <target state="new">No commit is chosen</target>
+        <note>Why Move Up or Move Down is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NewestAlready">
+        <source>{commit} is the newest already</source>
+        <target state="new">{commit} is the newest already</target>
+        <note>Why Move Up is greyed.</note>
+      </trans-unit>
+      <trans-unit id="OldestAlready">
+        <source>{commit} is the oldest already</source>
+        <target state="new">{commit} is the oldest already</target>
+        <note>Why Move Down is greyed.</note>
+      </trans-unit>
+      <trans-unit id="LeftOut">
+        <source>Left out: {commits}</source>
+        <target state="new">Left out: {commits}</target>
+        <note>Interactive Rebase: the commits it leaves out, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="StopsAt">
+        <source>Stops at {commit} {subject} for conflicts in {files}</source>
+        <target state="new">Stops at {commit} {subject} for conflicts in {files}</target>
+        <note>A commit's tip where the rebase will stop for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="MayStopAt">
+        <source>May stop at {commit} {subject} for conflicts in {files}</source>
+        <target state="new">May stop at {commit} {subject} for conflicts in {files}</target>
+        <note>A commit's tip where the rebase may stop for conflicts.</note>
+      </trans-unit>
+      <trans-unit id="ForeseenAsIf">
+        <source>{stops}, foreseen as if the conflicts before it were resolved to each commit's own files</source>
+        <target state="new">{stops}, foreseen as if the conflicts before it were resolved to each commit's own files</target>
+        <note>A commit's tip where a stop is foreseen past another.</note>
+      </trans-unit>
+      <trans-unit id="StopsForConflicts">
+        <source>stops for conflicts</source>
+        <target state="new">stops for conflicts</target>
+        <note>A commit's tag: the rebase stops there.</note>
+      </trans-unit>
+      <trans-unit id="MayStopForConflicts">
+        <source>may stop for conflicts</source>
+        <target state="new">may stop for conflicts</target>
+        <note>A commit's tag: the rebase may stop there.</note>
+      </trans-unit>
+      <trans-unit id="MoreFiles">
+        <source>{count, plural, one {# more file} other {# more files}}</source>
+        <target state="new">{count, plural, one {# more file} other {# more files}}</target>
+        <note>The files past the first three in conflict.</note>
+      </trans-unit>
+      <trans-unit id="KeptAsItIs">
+        <source>{commit}, kept as it is</source>
+        <target state="new">{commit}, kept as it is</target>
+        <note>Where a commit the rebase makes comes from: kept.</note>
+      </trans-unit>
+      <trans-unit id="NewOfFolded">
+        <source>New, of {commit} with {folded} folded in</source>
+        <target state="new">New, of {commit} with {folded} folded in</target>
+        <note>Where a commit the rebase makes comes from: new, others folded in.</note>
+      </trans-unit>
+      <trans-unit id="NewOf">
+        <source>New, of {commit}</source>
+        <target state="new">New, of {commit}</target>
+        <note>Where a commit the rebase makes comes from: new.</note>
+      </trans-unit>
+      <trans-unit id="TagMovedCommit">
+        <source>moved</source>
+        <target state="new">moved</target>
+        <note>A commit's tag in the history: moved.</note>
+      </trans-unit>
+      <trans-unit id="TagNewMessage">
+        <source>new message</source>
+        <target state="new">new message</target>
+        <note>A commit's tag in the history: a new message.</note>
+      </trans-unit>
+      <trans-unit id="TagFoldedIn">
+        <source>{count, number} folded in</source>
+        <target state="new">{count, number} folded in</target>
+        <note>A commit's tag in the history: commits folded in.</note>
+      </trans-unit>
+      <trans-unit id="TagStopsToEdit">
+        <source>stops to edit</source>
+        <target state="new">stops to edit</target>
+        <note>A commit's tag in the history: the rebase stops after it.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutNoCommit">
+        <source>Left out, it makes no commit</source>
+        <target state="new">Left out, it makes no commit</target>
+        <note>Interactive Rebase's message box for a commit left out.</note>
+      </trans-unit>
+      <trans-unit id="PickTip">
+        <source>Pick: keep the commit as it is</source>
+        <target state="new">Pick: keep the commit as it is</target>
+        <note>Rebase's Pick, as its tip says it.</note>
+      </trans-unit>
+      <trans-unit id="RewordTip">
+        <source>Reword: keep the commit under a new message, written below the list</source>
+        <target state="new">Reword: keep the commit under a new message, written below the list</target>
+        <note>Rebase's Reword, as its tip says it.</note>
+      </trans-unit>
+      <trans-unit id="EditTip">
+        <source>Edit: stop after the commit, to change it and commit again before the rebase goes on</source>
+        <target state="new">Edit: stop after the commit, to change it and commit again before the rebase goes on</target>
+        <note>Rebase's Edit, as its tip says it.</note>
+      </trans-unit>
+      <trans-unit id="SquashTip">
+        <source>Squash: fold the commit into the one under it, their messages joined</source>
+        <target state="new">Squash: fold the commit into the one under it, their messages joined</target>
+        <note>Rebase's Squash, as its tip says it.</note>
+      </trans-unit>
+      <trans-unit id="FixupTip">
+        <source>Fixup: fold the commit into the one under it, keeping that one's message</source>
+        <target state="new">Fixup: fold the commit into the one under it, keeping that one's message</target>
+        <note>Rebase's Fixup, as its tip says it.</note>
+      </trans-unit>
+      <trans-unit id="DropTip">
+        <source>Drop: leave the commit and its change out</source>
+        <target state="new">Drop: leave the commit and its change out</target>
+        <note>Rebase's Drop, as its tip says it.</note>
+      </trans-unit>
+      <trans-unit id="ActionName">
+        <source>Action</source>
+        <target state="new">Action</target>
+        <note>A commit's command box, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="IntoCommit">
+        <source>into {commit}</source>
+        <target state="new">into {commit}</target>
+        <note>A commit folded into another: which.</note>
+      </trans-unit>
+      <trans-unit id="StageChangesOf">
+        <source>Stage {changes} of {file}</source>
+        <target state="new">Stage {changes} of {file}</target>
+        <note>Undo's name for staging some of a file's changes.</note>
+      </trans-unit>
+      <trans-unit id="UnstageChangesOf">
+        <source>Unstage {changes} of {file}</source>
+        <target state="new">Unstage {changes} of {file}</target>
+        <note>Undo's name for unstaging some of a file's changes.</note>
+      </trans-unit>
+      <trans-unit id="IncludeNewFiles">
+        <source>Put new files away too</source>
+        <target state="new">Put new files away too</target>
+        <note>Stash Changes' check box: new files, which git does not track yet, put away too.</note>
+      </trans-unit>
+      <trans-unit id="CloneUrlHint">
+        <source>https://github.com/owner/repository.git</source>
+        <target state="new">https://github.com/owner/repository.git</target>
+        <note>The Clone dialog's URL box's example.</note>
+      </trans-unit>
+      <trans-unit id="RemoteUrlHint">
+        <source>https://example.com/team/project.git</source>
+        <target state="new">https://example.com/team/project.git</target>
+        <note>Add Remote's URL box's example.</note>
+      </trans-unit>
+      <trans-unit id="BranchNameHint">
+        <source>feature/login</source>
+        <target state="new">feature/login</target>
+        <note>New Worktree's branch name box's example.</note>
+      </trans-unit>
+      <trans-unit id="DiffSettingsTip">
+        <source>Settings</source>
+        <target state="new">Settings</target>
+        <note>A diff's settings button's tip: Highlighting Differences and the rest.</note>
+      </trans-unit>
+      <trans-unit id="GitIndexOf">
+        <source>Git's index of {files}</source>
+        <target state="new">Git's index of {files}</target>
+        <note>What else a command changes besides files, as the question before its Undo names it: Git's index entries of the files it moved.</note>
+      </trans-unit>
+      <trans-unit id="GitIndexChanged">
+        <source>Git's index has changed since</source>
+        <target state="new">Git's index has changed since</target>
+        <note>Why Undo or Redo cannot put Git's index entries back: Git's index changed after the command.</note>
+      </trans-unit>
+      <trans-unit id="TheStash">
+        <source>the stash {name}</source>
+        <target state="new">the stash {name}</target>
+        <note>What else Drop Stash changes, as the question before its Undo names it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseFileInExplorer">
+        <source>Choose a file in the Explorer</source>
+        <target state="new">Choose a file in the Explorer</target>
+        <note>Why an action on a file's history (Show History, Compare with…) is greyed in the Explorer: no file is chosen.</note>
+      </trans-unit>
+      <trans-unit id="ChooseFileOrFolderInExplorer">
+        <source>Choose a file or folder in the Explorer</source>
+        <target state="new">Choose a file or folder in the Explorer</target>
+        <note>Why Show History is greyed in the Explorer: no file or folder is chosen.</note>
+      </trans-unit>
+      <trans-unit id="HistoryOfLine">
+        <source>{file}, line {line}</source>
+        <target state="new">{file}, line {line}</target>
+        <note>The title of the Git window's tab of Show History for Selection over one line.</note>
+      </trans-unit>
+      <trans-unit id="HistoryOfLines">
+        <source>{file}, lines {first}–{last}</source>
+        <target state="new">{file}, lines {first}–{last}</target>
+        <note>The title of the Git window's tab of Show History for Selection over several lines.</note>
+      </trans-unit>
+      <trans-unit id="NotInRepository">
+        <source>{file} is not in the Git repository</source>
+        <target state="new">{file} is not in the Git repository</target>
+        <note>Why Git has no history to show of a file or folder: it is outside the folder's repository.</note>
+      </trans-unit>
+      <trans-unit id="SelectionHistoryNeedsFile">
+        <source>Show History for Selection needs a file, not a folder</source>
+        <target state="new">Show History for Selection needs a file, not a folder</target>
+        <note>Why Show History for Selection has nothing to show: it was asked of a folder.</note>
+      </trans-unit>
+      <trans-unit id="LinesNotCommitted">
+        <source>The lines chosen are not committed yet</source>
+        <target state="new">The lines chosen are not committed yet</target>
+        <note>Why Show History for Selection has nothing to show: no commit has the lines chosen.</note>
+      </trans-unit>
+      <trans-unit id="ReadingBranchesAndTags">
+        <source>Reading the branches and tags…</source>
+        <target state="new">Reading the branches and tags…</target>
+        <note>Compare with Branch or Tag's and Get from Branch or Tag's work while they read the repository's branches and tags.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithBranchTitle">
+        <source>Compare {file} with Branch or Tag</source>
+        <target state="new">Compare {file} with Branch or Tag</target>
+        <note>The title of Compare with Branch or Tag's list.</note>
+      </trans-unit>
+      <trans-unit id="GetFromBranchTitle">
+        <source>Get {file} from Branch or Tag</source>
+        <target state="new">Get {file} from Branch or Tag</target>
+        <note>The title of Get from Branch or Tag's list.</note>
+      </trans-unit>
+      <trans-unit id="SearchBranchesAndTags">
+        <source>Search for branches and tags</source>
+        <target state="new">Search for branches and tags</target>
+        <note>The search field of Compare with Branch or Tag's and Get from Branch or Tag's lists.</note>
+      </trans-unit>
+      <trans-unit id="CurrentBranch">
+        <source>current branch</source>
+        <target state="new">current branch</target>
+        <note>What a branch is, beside its name in Compare with Branch or Tag's list: the one checked out.</note>
+      </trans-unit>
+      <trans-unit id="LocalBranch">
+        <source>local branch</source>
+        <target state="new">local branch</target>
+        <note>What a branch is, beside its name in Compare with Branch or Tag's list.</note>
+      </trans-unit>
+      <trans-unit id="RemoteBranch">
+        <source>remote branch</source>
+        <target state="new">remote branch</target>
+        <note>What a branch is, beside its name in Compare with Branch or Tag's list: a remote's.</note>
+      </trans-unit>
+      <trans-unit id="TagKind">
+        <source>tag</source>
+        <target state="new">tag</target>
+        <note>What a tag is, beside its name in Compare with Branch or Tag's list.</note>
+      </trans-unit>
+      <trans-unit id="NoBranchOrTagMatches">
+        <source>No branch or tag matches</source>
+        <target state="new">No branch or tag matches</target>
+        <note>Compare with Branch or Tag's list when nothing matches its search.</note>
+      </trans-unit>
+      <trans-unit id="ReadingHistoryOf">
+        <source>Reading the history of {file}…</source>
+        <target state="new">Reading the history of {file}…</target>
+        <note>Compare with Revision's work while it reads the file's history.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithRevisionTitle">
+        <source>Compare {file} with Revision</source>
+        <target state="new">Compare {file} with Revision</target>
+        <note>The title of Compare with Revision's list.</note>
+      </trans-unit>
+      <trans-unit id="SearchRevisions">
+        <source>Search by message, author or hash</source>
+        <target state="new">Search by message, author or hash</target>
+        <note>The search field of Compare with Revision's list.</note>
+      </trans-unit>
+      <trans-unit id="NoHistoryOf">
+        <source>Git has no history of {file}</source>
+        <target state="new">Git has no history of {file}</target>
+        <note>Compare with Revision's list where git has no commit of the file.</note>
+      </trans-unit>
+      <trans-unit id="NoRevisionMatches">
+        <source>No revision matches</source>
+        <target state="new">No revision matches</target>
+        <note>Compare with Revision's list when nothing matches its search.</note>
+      </trans-unit>
+      <trans-unit id="NotInVersion">
+        <source>{file} is not in {version}</source>
+        <target state="new">{file} is not in {version}</target>
+        <note>The status bar as Compare with a branch, tag or revision finds no such file in it.</note>
+      </trans-unit>
+      <trans-unit id="BinaryInVersion">
+        <source>{file} is binary in {version}, so it has no lines to compare</source>
+        <target state="new">{file} is binary in {version}, so it has no lines to compare</target>
+        <note>The status bar as Compare with a branch, tag or revision finds the file binary there.</note>
+      </trans-unit>
+      <trans-unit id="LinkHere">
+        <source>{file} is a symbolic link here: Get from Branch takes a text file's version alone</source>
+        <target state="new">{file} is a symbolic link here: Get from Branch takes a text file's version alone</target>
+        <note>Why Get from Branch or Tag took nothing: the file is a symbolic link in the working tree.</note>
+      </trans-unit>
+      <trans-unit id="LinkInVersion">
+        <source>{file} is a symbolic link in {version}: Get from Branch takes a text file's version alone</source>
+        <target state="new">{file} is a symbolic link in {version}: Get from Branch takes a text file's version alone</target>
+        <note>Why Get from Branch or Tag took nothing: the file is a symbolic link in the version chosen.</note>
+      </trans-unit>
+      <trans-unit id="BinaryInVersionTaken">
+        <source>{file} is binary in {version}: Get from Branch takes a text file's version alone</source>
+        <target state="new">{file} is binary in {version}: Get from Branch takes a text file's version alone</target>
+        <note>Why Get from Branch or Tag took nothing: the file is binary in the version chosen.</note>
+      </trans-unit>
+      <trans-unit id="WindowLeftFolder">
+        <source>The window left the folder</source>
+        <target state="new">The window left the folder</target>
+        <note>Why a Git action stopped before it changed anything: the window opened another folder meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="GetFrom">
+        <source>Get {files} from {version}</source>
+        <target state="new">Get {files} from {version}</target>
+        <note>The name Undo and Local History give Get from Branch or Tag's change: the files and the branch, tag or revision.</note>
+      </trans-unit>
+      <trans-unit id="DidNotTakeVersion">
+        <source>{files} did not take {version}'s version: {why}</source>
+        <target state="new">{files} did not take {version}'s version: {why}</target>
+        <note>What Get from Branch or Tag came to where a file could not be written or moved to the Trash: why, and what was taken back.</note>
+      </trans-unit>
+      <trans-unit id="NoTrashMove">
+        <source>a file could not be moved to the Trash</source>
+        <target state="new">a file could not be moved to the Trash</target>
+        <note>Why Get from Branch or Tag did not take a version, where nothing else says why.</note>
+      </trans-unit>
+      <trans-unit id="TookVersion">
+        <source>{count, plural, one {{files} now has {version}'s version} other {{files} now have {version}'s version}}</source>
+        <target state="new">{count, plural, one {{files} now has {version}'s version} other {{files} now have {version}'s version}}</target>
+        <note>Part of what Get from Branch or Tag came to: the files that took the version chosen.</note>
+      </trans-unit>
+      <trans-unit id="TrashedNotInVersion">
+        <source>{files}, which {version} has not, went to the Trash</source>
+        <target state="new">{files}, which {version} has not, went to the Trash</target>
+        <note>Part of what Get from Branch or Tag came to: the files the version chosen does not have.</note>
+      </trans-unit>
+      <trans-unit id="UndoPutsYoursBack">
+        <source>{said}: Undo puts yours back</source>
+        <target state="new">{said}: Undo puts yours back</target>
+        <note>What Get from Branch or Tag came to: what it took and trashed, then that Undo puts the files back.</note>
+      </trans-unit>
+      <trans-unit id="GitBranchTip">
+        <source>Git branch: {branch}
+
+Click to check out another branch or make a new one</source>
+        <target state="new">Git branch: {branch}
+
+Click to check out another branch or make a new one</target>
+        <note>The tip of the status bar's Git branch widget.</note>
+      </trans-unit>
+      <trans-unit id="NoChangesToCommit">
+        <source>No changes to commit
+
+Click to open the Commit window</source>
+        <target state="new">No changes to commit
+
+Click to open the Commit window</target>
+        <note>The tip of the status bar's Git changes widget where nothing is changed.</note>
+      </trans-unit>
+      <trans-unit id="ChangesToCommit">
+        <source>{count, plural, one {# changed file} other {# changed files}} to commit
+
+Click to open the Commit window</source>
+        <target state="new">{count, plural, one {# changed file} other {# changed files}} to commit
+
+Click to open the Commit window</target>
+        <note>The tip of the status bar's Git changes widget.</note>
+      </trans-unit>
+      <trans-unit id="ChangesToCommitUnversioned">
+        <source>{count, plural, one {# changed file} other {# changed files}} to commit, {unversioned, number} of them unversioned
+
+Click to open the Commit window</source>
+        <target state="new">{count, plural, one {# changed file} other {# changed files}} to commit, {unversioned, number} of them unversioned
+
+Click to open the Commit window</target>
+        <note>The tip of the status bar's Git changes widget where some changed files are unversioned.</note>
+      </trans-unit>
+      <trans-unit id="SyncTip">
+        <source>{incoming, plural, one {# incoming commit} other {# incoming commits}} from {upstream}, as last fetched
+{outgoing, plural, one {# outgoing commit} other {# outgoing commits}} of {branch} to push
+
+Click to compare {branch} with {upstream} in the Git window</source>
+        <target state="new">{incoming, plural, one {# incoming commit} other {# incoming commits}} from {upstream}, as last fetched
+{outgoing, plural, one {# outgoing commit} other {# outgoing commits}} of {branch} to push
+
+Click to compare {branch} with {upstream} in the Git window</target>
+        <note>The tip of the status bar's Git widget of commits to pull and push.</note>
+      </trans-unit>
+      <trans-unit id="DetachedTracksNone">
+        <source>A detached head tracks no remote's branch</source>
+        <target state="new">A detached head tracks no remote's branch</target>
+        <note>Why the branch cannot be compared with its upstream: a detached head tracks none.</note>
+      </trans-unit>
+      <trans-unit id="AskingIgnoringLine">
+        <source>Asking git which line decides {path}…</source>
+        <target state="new">Asking git which line decides {path}…</target>
+        <note>Go to Ignoring Line's work.</note>
+      </trans-unit>
+      <trans-unit id="IgnoresNothing">
+        <source>Git ignores nothing of {path}: no line of an ignore file matches it</source>
+        <target state="new">Git ignores nothing of {path}: no line of an ignore file matches it</target>
+        <note>What Go to Ignoring Line came to where no line matches the path.</note>
+      </trans-unit>
+      <trans-unit id="IgnoringLine">
+        <source>{path} {decides, select, tracked {matches} ignored {is ignored by} other {is kept by}} line {line} of {file} ({pattern}){decides, select, tracked {, but git tracks it, so it is not ignored} other {}}</source>
+        <target state="new">{path} {decides, select, tracked {matches} ignored {is ignored by} other {is kept by}} line {line} of {file} ({pattern}){decides, select, tracked {, but git tracks it, so it is not ignored} other {}}</target>
+        <note>What Go to Ignoring Line came to: the line that decides the path, whether it ignores it (ignored), keeps it by a ! line (kept) or matches a file git tracks (tracked), the ignore file and its pattern.</note>
+      </trans-unit>
+      <trans-unit id="ReadingBranchesAndWorktrees">
+        <source>Reading the branches and worktrees…</source>
+        <target state="new">Reading the branches and worktrees…</target>
+        <note>New Worktree's work while it reads the repository's branches and worktrees.</note>
+      </trans-unit>
+      <trans-unit id="RemoveWorktreeTitle">
+        <source>Remove Worktree</source>
+        <target state="new">Remove Worktree</target>
+        <note>The title of Remove Worktree's question.</note>
+      </trans-unit>
+      <trans-unit id="ForgetWorktree">
+        <source>Forget the worktree {name}? Its folder is gone already.</source>
+        <target state="new">Forget the worktree {name}? Its folder is gone already.</target>
+        <note>Remove Worktree's question where the worktree's folder is gone.</note>
+      </trans-unit>
+      <trans-unit id="ForgetWorktreeBranchStays">
+        <source>Forget the worktree {name}? Its folder is gone already. The branch {branch} and its commits stay.</source>
+        <target state="new">Forget the worktree {name}? Its folder is gone already. The branch {branch} and its commits stay.</target>
+        <note>Remove Worktree's question where the worktree's folder is gone, naming the branch that stays.</note>
+      </trans-unit>
+      <trans-unit id="TrashWorktree">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}}</source>
+        <target state="new">Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}}</target>
+        <note>Remove Worktree's question where files changed in the worktree no commit holds.</note>
+      </trans-unit>
+      <trans-unit id="TrashWorktreeBranchStays">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}} The branch {branch} and its commits stay.</source>
+        <target state="new">Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}} The branch {branch} and its commits stay.</target>
+        <note>Remove Worktree's question where files changed in the worktree no commit holds, naming the branch that stays.</note>
+      </trans-unit>
+      <trans-unit id="TrashCommittedWorktree">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it.</source>
+        <target state="new">Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it.</target>
+        <note>Remove Worktree's question where every change in the worktree is committed.</note>
+      </trans-unit>
+      <trans-unit id="TrashCommittedWorktreeBranchStays">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it. The branch {branch} and its commits stay.</source>
+        <target state="new">Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it. The branch {branch} and its commits stay.</target>
+        <note>Remove Worktree's question where every change in the worktree is committed, naming the branch that stays.</note>
+      </trans-unit>
+      <trans-unit id="RemoveAnswer">
+        <source>Remove</source>
+        <target state="new">Remove</target>
+        <note>The answer of Remove Worktree's question that removes it.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeShownElsewhere">
+        <source>A window shows {name}: close it there first</source>
+        <target state="new">A window shows {name}: close it there first</target>
+        <note>Why Remove Worktree is greyed: a window of Passenger has the worktree open.</note>
+      </trans-unit>
+      <trans-unit id="Bring">
+        <source>Bring</source>
+        <target state="new">Bring</target>
+        <note>The answer of a checkout's question of uncommitted changes that brings them to the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="StashAnswer">
+        <source>Stash</source>
+        <target state="new">Stash</target>
+        <note>The answer of a checkout's question of uncommitted changes that stashes them first.</note>
+      </trans-unit>
+      <trans-unit id="DiscardAnswer">
+        <source>Discard…</source>
+        <target state="new">Discard…</target>
+        <note>The answer of a checkout's question of uncommitted changes that asks to discard them first.</note>
+      </trans-unit>
+      <trans-unit id="UnstashOnReturn">
+        <source>Unstash them as {branch} is checked out again</source>
+        <target state="new">Unstash them as {branch} is checked out again</target>
+        <note>The check box under a checkout's question of uncommitted changes: the stash is unstashed once the branch left is checked out again.</note>
+      </trans-unit>
+      <trans-unit id="UncommittedChanges">
+        <source>Uncommitted Changes</source>
+        <target state="new">Uncommitted Changes</target>
+        <note>The title of a checkout's question of uncommitted changes.</note>
+      </trans-unit>
+      <trans-unit id="UncommittedAsked">
+        <source>Your changes to {count, plural, one {{name}} other {these # files}} are not committed. Bring them to {to}, stash them, or discard them?</source>
+        <target state="new">Your changes to {count, plural, one {{name}} other {these # files}} are not committed. Bring them to {to}, stash them, or discard them?</target>
+        <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="CannotBringSentence">
+        <source>{why}.</source>
+        <target state="new">{why}.</target>
+        <note>Why Bring cannot bring the changes, as a sentence under a checkout's question.</note>
+      </trans-unit>
+      <trans-unit id="DiscardChangesTitle">
+        <source>Discard Changes</source>
+        <target state="new">Discard Changes</target>
+        <note>The title of the question before a checkout discards uncommitted changes.</note>
+      </trans-unit>
+      <trans-unit id="DiscardAsked">
+        <source>Discard the changes to {count, plural, one {{name}} other {these # files}} and check out {to}?</source>
+        <target state="new">Discard the changes to {count, plural, one {{name}} other {these # files}} and check out {to}?</target>
+        <note>The question before a checkout discards uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="DiscardAnswerDo">
+        <source>Discard</source>
+        <target state="new">Discard</target>
+        <note>The answer that discards uncommitted changes, then checks out.</note>
+      </trans-unit>
+      <trans-unit id="AddedStayUnversioned">
+        <source>Files added to Git stay on disk, unversioned.</source>
+        <target state="new">Files added to Git stay on disk, unversioned.</target>
+        <note>What discarding changes leaves: files added to Git are kept, no longer added.</note>
+      </trans-unit>
+      <trans-unit id="UnversionedToTrash">
+        <source>Unversioned files are deleted to the Trash, and Undo brings them back.</source>
+        <target state="new">Unversioned files are deleted to the Trash, and Undo brings them back.</target>
+        <note>What discarding changes does to unversioned files.</note>
+      </trans-unit>
+      <trans-unit id="OthersCannotBeUndone">
+        <source>The other changes cannot be undone.</source>
+        <target state="new">The other changes cannot be undone.</target>
+        <note>What discarding changes does to the rest, beside unversioned files Undo brings back.</note>
+      </trans-unit>
+      <trans-unit id="CannotBeUndone">
+        <source>This cannot be undone.</source>
+        <target state="new">This cannot be undone.</target>
+        <note>What discarding changes of tracked files is.</note>
+      </trans-unit>
+      <trans-unit id="UnstashedOnReturn">
+        <source>{said}, and the changes left on it were unstashed</source>
+        <target state="new">{said}, and the changes left on it were unstashed</target>
+        <note>What a checkout came to where it unstashed the changes left on the branch checked out again: what the checkout said first.</note>
+      </trans-unit>
+      <trans-unit id="NoConflictsFound">
+        <source>No conflicts found</source>
+        <target state="new">No conflicts found</target>
+        <note>Why Resolve Conflicts is greyed, or what it says: no file is in conflict.</note>
+      </trans-unit>
+      <trans-unit id="AbortRebaseTitle">
+        <source>Abort Rebase</source>
+        <target state="new">Abort Rebase</target>
+        <note>The title of the question before a rebase is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortRebaseAsked">
+        <source>Abort rebase in {repository}?</source>
+        <target state="new">Abort rebase in {repository}?</target>
+        <note>The question before a rebase is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortMergeTitle">
+        <source>Abort Merge</source>
+        <target state="new">Abort Merge</target>
+        <note>The title of the question before a merge is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortMergeAsked">
+        <source>Abort merge?</source>
+        <target state="new">Abort merge?</target>
+        <note>The question before a merge is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortCherryPickTitle">
+        <source>Abort Cherry-Pick</source>
+        <target state="new">Abort Cherry-Pick</target>
+        <note>The title of the question before a cherry-pick is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortCherryPickAsked">
+        <source>Abort cherry-pick?</source>
+        <target state="new">Abort cherry-pick?</target>
+        <note>The question before a cherry-pick is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortRevertTitle">
+        <source>Abort Revert</source>
+        <target state="new">Abort Revert</target>
+        <note>The title of the question before a revert is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortRevertAsked">
+        <source>Abort revert?</source>
+        <target state="new">Abort revert?</target>
+        <note>The question before a revert is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortAnswer">
+        <source>Abort</source>
+        <target state="new">Abort</target>
+        <note>The answer that aborts a rebase, merge, cherry-pick or revert.</note>
+      </trans-unit>
+      <trans-unit id="NoMergeInProgress">
+        <source>No merge in progress</source>
+        <target state="new">No merge in progress</target>
+        <note>Why Abort Merge is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NoCherryPickInProgress">
+        <source>No cherry-pick in progress</source>
+        <target state="new">No cherry-pick in progress</target>
+        <note>Why Abort Cherry-Pick is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NoRevertInProgress">
+        <source>No revert in progress</source>
+        <target state="new">No revert in progress</target>
+        <note>Why Abort Revert is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NoRebaseInProgressNow">
+        <source>No rebase in progress</source>
+        <target state="new">No rebase in progress</target>
+        <note>Why Continue Rebase and Abort Rebase are greyed.</note>
+      </trans-unit>
+      <trans-unit id="ResolveConflictsTitle">
+        <source>Resolve Conflicts</source>
+        <target state="new">Resolve Conflicts</target>
+        <note>The title of the question, once the Conflicts dialog closes with a rebase's last conflict resolved, whether to continue it.</note>
+      </trans-unit>
+      <trans-unit id="ContinueRebaseAsked">
+        <source>All conflicts have been resolved. Do you want to continue rebase?</source>
+        <target state="new">All conflicts have been resolved. Do you want to continue rebase?</target>
+        <note>The question, once a rebase's last conflict is resolved, whether to continue it.</note>
+      </trans-unit>
+      <trans-unit id="ContinueRebaseAnswer">
+        <source>Continue Rebase</source>
+        <target state="new">Continue Rebase</target>
+        <note>The answer that continues a rebase once its conflicts are resolved.</note>
+      </trans-unit>
+      <trans-unit id="MergeRevisionsFor">
+        <source>Merge Revisions for {file}</source>
+        <target state="new">Merge Revisions for {file}</target>
+        <note>The title of the merge window of a file in conflict.</note>
+      </trans-unit>
+      <trans-unit id="BinaryNoLinesToMerge">
+        <source>{file} is binary, so it has no lines to merge: Accept Yours or Accept Theirs keeps that side's file whole</source>
+        <target state="new">{file} is binary, so it has no lines to merge: Accept Yours or Accept Theirs keeps that side's file whole</target>
+        <note>The status bar as a binary file in conflict is chosen to merge.</note>
+      </trans-unit>
+      <trans-unit id="OnlyInYours">
+        <source>{file} is only in yours, so there is nothing to merge: Accept Yours keeps it, Accept Theirs deletes it</source>
+        <target state="new">{file} is only in yours, so there is nothing to merge: Accept Yours keeps it, Accept Theirs deletes it</target>
+        <note>The status bar as a file in conflict that only your side has is chosen to merge.</note>
+      </trans-unit>
+      <trans-unit id="OnlyInTheirs">
+        <source>{file} is only in theirs, so there is nothing to merge: Accept Theirs keeps it, Accept Yours deletes it</source>
+        <target state="new">{file} is only in theirs, so there is nothing to merge: Accept Theirs keeps it, Accept Yours deletes it</target>
+        <note>The status bar as a file in conflict that only their side has is chosen to merge.</note>
+      </trans-unit>
+      <trans-unit id="InNeitherSide">
+        <source>{file} is in neither side, so there is nothing to merge: Accept Yours or Accept Theirs deletes it</source>
+        <target state="new">{file} is in neither side, so there is nothing to merge: Accept Yours or Accept Theirs deletes it</target>
+        <note>The status bar as a file in conflict that neither side has is chosen to merge.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRemotes">
+        <source>Reading the remotes…</source>
+        <target state="new">Reading the remotes…</target>
+        <note>Manage Remotes' work while it reads the repository's remotes.</note>
+      </trans-unit>
+      <trans-unit id="NoRemoteNow">
+        <source>There is no remote {name} now</source>
+        <target state="new">There is no remote {name} now</target>
+        <note>The status bar as a remote chosen is no longer there.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRemoteTitle">
+        <source>Remove Remote</source>
+        <target state="new">Remove Remote</target>
+        <note>The title of Remove Remote's question.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRemoteAnswer">
+        <source>Remove</source>
+        <target state="new">Remove</target>
+        <note>The answer of Remove Remote's question that removes it.</note>
+      </trans-unit>
+      <trans-unit id="ReadingPush">
+        <source>Reading what Push sends…</source>
+        <target state="new">Reading what Push sends…</target>
+        <note>Push's work while it reads what a push sends.</note>
+      </trans-unit>
+      <trans-unit id="ForcePushTitle">
+        <source>Force Push</source>
+        <target state="new">Force Push</target>
+        <note>The title of the question before a force push, and its answer.</note>
+      </trans-unit>
+      <trans-unit id="ForcePushAsked">
+        <source>Force push {branch} to {there}? The commits there that {branch} lacks are replaced. Git replaces only what {branch} once held, as {there} was last fetched: where someone pushed there since, it refuses and nothing is replaced.</source>
+        <target state="new">Force push {branch} to {there}? The commits there that {branch} lacks are replaced. Git replaces only what {branch} once held, as {there} was last fetched: where someone pushed there since, it refuses and nothing is replaced.</target>
+        <note>The question before a force push: the branch and where it goes (origin/main).</note>
+      </trans-unit>
+      <trans-unit id="StashBinary">
+        <source>{file} is binary in the stash, so it has no lines to compare</source>
+        <target state="new">{file} is binary in the stash, so it has no lines to compare</target>
+        <note>The status bar as a stash's binary file is chosen to compare.</note>
+      </trans-unit>
+      <trans-unit id="NotThereBefore">
+        <source>Not there before</source>
+        <target state="new">Not there before</target>
+        <note>The left side's title in a stash's diff of a file the stash added.</note>
+      </trans-unit>
+      <trans-unit id="BranchAsItWas">
+        <source>{branch} as it was</source>
+        <target state="new">{branch} as it was</target>
+        <note>The left side's title in a stash's diff: the branch the stash was made on, before it.</note>
+      </trans-unit>
+      <trans-unit id="BeforeTheStash">
+        <source>Before the stash</source>
+        <target state="new">Before the stash</target>
+        <note>The left side's title in a stash's diff where its branch is not known.</note>
+      </trans-unit>
+      <trans-unit id="Stashed">
+        <source>Stashed</source>
+        <target state="new">Stashed</target>
+        <note>The right side's title in a stash's diff.</note>
+      </trans-unit>
+      <trans-unit id="StashDiffTitle">
+        <source>{file}: stash "{message}"</source>
+        <target state="new">{file}: stash "{message}"</target>
+        <note>The title of a stash's diff of a file: the file and the stash's message.</note>
+      </trans-unit>
+      <trans-unit id="DropStashTitle">
+        <source>Drop Stash</source>
+        <target state="new">Drop Stash</target>
+        <note>The title of Drop Stash's question.</note>
+      </trans-unit>
+      <trans-unit id="DropStashAsked">
+        <source>Drop the stash "{message}" without putting its changes back? Undo brings it back while git keeps its commit, {commit}.</source>
+        <target state="new">Drop the stash "{message}" without putting its changes back? Undo brings it back while git keeps its commit, {commit}.</target>
+        <note>Drop Stash's question: the stash's message and its commit's short hash.</note>
+      </trans-unit>
+      <trans-unit id="DropAnswer">
+        <source>Drop</source>
+        <target state="new">Drop</target>
+        <note>The answer of Drop Stash's question that drops it.</note>
+      </trans-unit>
+      <trans-unit id="DropStashNamed">
+        <source>Drop Stash {name}</source>
+        <target state="new">Drop Stash {name}</target>
+        <note>The name Undo and Local History give Drop Stash's change.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRemotesAndSigning">
+        <source>Reading the remotes and how tags are signed…</source>
+        <target state="new">Reading the remotes and how tags are signed…</target>
+        <note>New Tag's work while it reads the remotes and the repository's signing.</note>
+      </trans-unit>
+      <trans-unit id="PushTagTo">
+        <source>Push tag {tag} to</source>
+        <target state="new">Push tag {tag} to</target>
+        <note>The title of the list of remotes to push a tag to, where there are several.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceRemoteTagTitle">
+        <source>Replace {remote}'s Tag {tag}</source>
+        <target state="new">Replace {remote}'s Tag {tag}</target>
+        <note>The title of the question before a tag replaces the remote's own of its name.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceRemoteTagAsked">
+        <source>{remote} has its own tag {tag}, naming another commit. Push this one in its place? Whoever fetches from {remote} gets this one from then on; whoever fetched {remote}'s keeps it until they fetch tags again with --force.</source>
+        <target state="new">{remote} has its own tag {tag}, naming another commit. Push this one in its place? Whoever fetches from {remote} gets this one from then on; whoever fetched {remote}'s keeps it until they fetch tags again with --force.</target>
+        <note>The question before a tag replaces the remote's own of its name.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceAnswer">
+        <source>Replace</source>
+        <target state="new">Replace</target>
+        <note>The answer that pushes a tag in place of the remote's own.</note>
+      </trans-unit>
+      <trans-unit id="DeleteTagOn">
+        <source>Delete tag {tag} on</source>
+        <target state="new">Delete tag {tag} on</target>
+        <note>The title of the list of remotes to delete a tag on, where there are several.</note>
+      </trans-unit>
+      <trans-unit id="DeleteRemoteTagTitle">
+        <source>Delete Tag on Remote</source>
+        <target state="new">Delete Tag on Remote</target>
+        <note>The title of the question before a tag is deleted on a remote.</note>
+      </trans-unit>
+      <trans-unit id="DeleteRemoteTagAsked">
+        <source>Delete tag {tag} on {remote}? Whoever fetches from {remote} gets it no more; a repository that fetched it, this one too, keeps its own until it is deleted there.</source>
+        <target state="new">Delete tag {tag} on {remote}? Whoever fetches from {remote} gets it no more; a repository that fetched it, this one too, keeps its own until it is deleted there.</target>
+        <note>The question before a tag is deleted on a remote.</note>
+      </trans-unit>
+      <trans-unit id="DeleteAnswer">
+        <source>Delete</source>
+        <target state="new">Delete</target>
+        <note>The answer that deletes a branch or a tag.</note>
+      </trans-unit>
+      <trans-unit id="CreateBranchFrom">
+        <source>Create Branch from {from}</source>
+        <target state="new">Create Branch from {from}</target>
+        <note>The title of the box naming a branch made from another branch or a tag.</note>
+      </trans-unit>
+      <trans-unit id="RenameBranchNamed">
+        <source>Rename Branch {branch}</source>
+        <target state="new">Rename Branch {branch}</target>
+        <note>The title of the box renaming a local branch.</note>
+      </trans-unit>
+      <trans-unit id="NotFullyMergedTitle">
+        <source>Branch Was Not Fully Merged</source>
+        <target state="new">Branch Was Not Fully Merged</target>
+        <note>The title of the question before a branch with commits HEAD lacks is deleted.</note>
+      </trans-unit>
+      <trans-unit id="NotFullyMergedAsked">
+        <source>The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</source>
+        <target state="new">The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</target>
+        <note>The question before a branch with commits HEAD lacks is deleted; {head} is the branch checked out, or HEAD.</note>
+      </trans-unit>
+      <trans-unit id="DeleteRemoteBranchTitle">
+        <source>Delete Remote Branch</source>
+        <target state="new">Delete Remote Branch</target>
+        <note>The title of the question before a remote's branch is deleted on the remote.</note>
+      </trans-unit>
+      <trans-unit id="DeleteRemoteBranchAsked">
+        <source>Delete remote branch {branch}?</source>
+        <target state="new">Delete remote branch {branch}?</target>
+        <note>The question before a remote's branch is deleted on the remote.</note>
+      </trans-unit>
+      <trans-unit id="NewBranchFrom">
+        <source>New Branch from {commit}</source>
+        <target state="new">New Branch from {commit}</target>
+        <note>The title of the box naming a branch made at a commit of the Git log; {commit} is its short hash.</note>
+      </trans-unit>
+      <trans-unit id="StashChangesTitle">
+        <source>Stash Changes</source>
+        <target state="new">Stash Changes</target>
+        <note>The title of Stash Changes' box, which takes the stash's message.</note>
+      </trans-unit>
+      <trans-unit id="CreateNewBranch">
+        <source>Create New Branch</source>
+        <target state="new">Create New Branch</target>
+        <note>The title of the box naming a branch made at HEAD.</note>
+      </trans-unit>
+      <trans-unit id="VersionControl">
+        <source>Version control</source>
+        <target state="new">Version control</target>
+        <note>The toolbar's Git widget, and its tip, outside a Git repository.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarBranchTip">
+        <source>Git branch: {branch}</source>
+        <target state="new">Git branch: {branch}</target>
+        <note>The tip of the toolbar's Git widget: the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="DetachedHead">
+        <source>Detached HEAD</source>
+        <target state="new">Detached HEAD</target>
+        <note>What the Git widgets name where no branch is checked out.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryBranch">
+        <source>{repository}: {branch}</source>
+        <target state="new">{repository}: {branch}</target>
+        <note>What the Git widgets name where the folder holds several repositories: the repository and its branch.</note>
+      </trans-unit>
+      <trans-unit id="ReadingBranches">
+        <source>Reading the branches…</source>
+        <target state="new">Reading the branches…</target>
+        <note>Branches' work while it reads the repository's branches.</note>
+      </trans-unit>
+      <trans-unit id="GitNotInstalled">
+        <source>Git is not installed</source>
+        <target state="new">Git is not installed</target>
+        <note>The Git widget's menu where git is not installed.</note>
+      </trans-unit>
+      <trans-unit id="GitRefusesRepository">
+        <source>Git refuses this folder's repository</source>
+        <target state="new">Git refuses this folder's repository</target>
+        <note>The Git widget's menu where git refuses the folder's repository (an owner it does not trust).</note>
+      </trans-unit>
+      <trans-unit id="LocalHeading">
+        <source>Local</source>
+        <target state="new">Local</target>
+        <note>The heading of the local branches in the Git widget's menu.</note>
+      </trans-unit>
+      <trans-unit id="RemoteHeading">
+        <source>Remote</source>
+        <target state="new">Remote</target>
+        <note>The heading of the remotes' branches in the Git widget's menu.</note>
+      </trans-unit>
+      <trans-unit id="MoreBranches">
+        <source>More Branches…</source>
+        <target state="new">More Branches…</target>
+        <note>The item of the Git widget's menu that shows every branch in the Git window.</note>
+      </trans-unit>
+      <trans-unit id="SearchRemotes">
+        <source>Search for remotes</source>
+        <target state="new">Search for remotes</target>
+        <note>The search field of the list of remotes to choose from.</note>
+      </trans-unit>
+      <trans-unit id="NoRemoteMatches">
+        <source>No remote matches</source>
+        <target state="new">No remote matches</target>
+        <note>The list of remotes when nothing matches its search.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForYou">
+        <source>{agent} waits for you: {question}</source>
+        <target state="new">{agent} waits for you: {question}</target>
+        <note>The status bar while git's question for an agent's call waits for the person: the agent and git's question's title.</note>
+      </trans-unit>
+      <trans-unit id="ReadingStashes">
+        <source>Reading the stashes…</source>
+        <target state="new">Reading the stashes…</target>
+        <note>Unstash's work while it reads the repository's stashes.</note>
+      </trans-unit>
+      <trans-unit id="HeadAndYours">
+        <source>{file}: HEAD and your version</source>
+        <target state="new">{file}: HEAD and your version</target>
+        <note>The title of a diff of a submodule's change against the last commit.</note>
+      </trans-unit>
+      <trans-unit id="VersionAndYours">
+        <source>{file}: {version} and your version</source>
+        <target state="new">{file}: {version} and your version</target>
+        <note>The title of a diff of a file against a branch, tag or revision.</note>
+      </trans-unit>
+      <trans-unit id="FilesCompared">
+        <source>{left} vs {right}</source>
+        <target state="new">{left} vs {right}</target>
+        <note>The title of a diff of two files.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlySide">
+        <source>{side} (read-only)</source>
+        <target state="new">{side} (read-only)</target>
+        <note>A diff side's title where its file is not open to edit.</note>
+      </trans-unit>
+      <trans-unit id="CommitDiffTitle">
+        <source>{file}: {commit} {subject}</source>
+        <target state="new">{file}: {commit} {subject}</target>
+        <note>The title of a diff of a file in a commit: the file, the commit's short hash and its subject.</note>
+      </trans-unit>
+      <trans-unit id="BeforeFirstCommit">
+        <source>Before the first commit</source>
+        <target state="new">Before the first commit</target>
+        <note>The left side's title in a diff of a file in a repository's first commit.</note>
+      </trans-unit>
+      <trans-unit id="NotOnDisk">
+        <source>{file} is not on disk</source>
+        <target state="new">{file} is not on disk</target>
+        <note>Why Jump to Source is greyed in a diff: its file is not on disk.</note>
+      </trans-unit>
+      <trans-unit id="NotTracked">
+        <source>{file} is not tracked by Git</source>
+        <target state="new">{file} is not tracked by Git</target>
+        <note>The status bar as Annotate finds the file not tracked by Git.</note>
+      </trans-unit>
+      <trans-unit id="AddSnapshotPoint">
+        <source>Add Snapshot Point</source>
+        <target state="new">Add Snapshot Point</target>
+        <note>An item of the editor's gutter menu that adds a snapshot point on the line.</note>
+      </trans-unit>
+      <trans-unit id="CloseAnnotations">
+        <source>Close Annotations</source>
+        <target state="new">Close Annotations</target>
+        <note>An item of the editor's gutter menu that hides Git blame's annotations.</note>
+      </trans-unit>
+      <trans-unit id="AnnotateWithBlame">
+        <source>Annotate with Git Blame</source>
+        <target state="new">Annotate with Git Blame</target>
+        <note>An item of the editor's gutter menu that shows Git blame's annotations.</note>
+      </trans-unit>
+      <trans-unit id="ChooseOldestCommit">
+        <source>Choose the oldest commit to rebase in the Git log first</source>
+        <target state="new">Choose the oldest commit to rebase in the Git log first</target>
+        <note>Why Interactively Rebase from Here is greyed: no commit is chosen in the Git log.</note>
+      </trans-unit>
+      <trans-unit id="NoDiffHasKeys">
+        <source>No diff has the keys</source>
+        <target state="new">No diff has the keys</target>
+        <note>Why an action on a diff is greyed: no diff has the keys.</note>
+      </trans-unit>
+      <trans-unit id="CommitMessageHistory">
+        <source>Commit Message History</source>
+        <target state="new">Commit Message History</target>
+        <note>The title of Commit Message History's list.</note>
+      </trans-unit>
+      <trans-unit id="SearchMessages">
+        <source>Search messages</source>
+        <target state="new">Search messages</target>
+        <note>The search field of Commit Message History's list.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSigning">
+        <source>Reading how commits are signed…</source>
+        <target state="new">Reading how commits are signed…</target>
+        <note>Commit Signing's work while it reads how the repository signs.</note>
+      </trans-unit>
+      <trans-unit id="ResetToHereTitle">
+        <source>Reset Current Branch to Here</source>
+        <target state="new">Reset Current Branch to Here</target>
+        <note>The title of the question before a hard reset.</note>
+      </trans-unit>
+      <trans-unit id="ResetToHereAsked">
+        <source>Move {branch} to {commit} and drop every change since, committed or not?</source>
+        <target state="new">Move {branch} to {commit} and drop every change since, committed or not?</target>
+        <note>The question before a hard reset: the branch (or HEAD) and the commit's short hash.</note>
+      </trans-unit>
+      <trans-unit id="ResetAnswer">
+        <source>Reset</source>
+        <target state="new">Reset</target>
+        <note>The answer that makes a hard reset.</note>
+      </trans-unit>
+      <trans-unit id="ReadingCommits">
+        <source>Reading the commits…</source>
+        <target state="new">Reading the commits…</target>
+        <note>Interactively Rebase from Here's work while it reads the commits.</note>
+      </trans-unit>
+      <trans-unit id="NoCommitsToRebase">
+        <source>No commits to rebase</source>
+        <target state="new">No commits to rebase</target>
+        <note>What Interactively Rebase from Here came to where no commit is after the one chosen.</note>
+      </trans-unit>
+      <trans-unit id="RollbackChangesTitle">
+        <source>Rollback Changes</source>
+        <target state="new">Rollback Changes</target>
+        <note>The title of Rollback's question.</note>
+      </trans-unit>
+      <trans-unit id="RollbackAsked">
+        <source>Roll back the changes to {count, plural, one {{name}} other {these # files}}?</source>
+        <target state="new">Roll back the changes to {count, plural, one {{name}} other {these # files}}?</target>
+        <note>Rollback's question: {name} is the one file's name.</note>
+      </trans-unit>
+      <trans-unit id="RollbackAnswer">
+        <source>Rollback</source>
+        <target state="new">Rollback</target>
+        <note>The answer of Rollback's question that rolls the changes back.</note>
+      </trans-unit>
+      <trans-unit id="NoChangesInFile">
+        <source>No changes in this file</source>
+        <target state="new">No changes in this file</target>
+        <note>The status bar as Next or Previous Change finds no change in the file.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerShown">
+        <source>{file} is no longer shown</source>
+        <target state="new">{file} is no longer shown</target>
+        <note>Why Rollback Lines did nothing: the file changed tabs while its differences were read.</note>
+      </trans-unit>
+      <trans-unit id="RolledBackLine">
+        <source>Rolled back the change at line {line} of {file}</source>
+        <target state="new">Rolled back the change at line {line} of {file}</target>
+        <note>What Rollback Lines came to.</note>
+      </trans-unit>
+      <trans-unit id="RollBackOf">
+        <source>Roll back {what} of {file} to {version}</source>
+        <target state="new">Roll back {what} of {file} to {version}</target>
+        <note>The name Undo and Local History give a diff's change put back in a file not open: the change (change 2), the file and the version.</note>
+      </trans-unit>
+      <trans-unit id="OpenedSinceDiff">
+        <source>{file} was opened since its diff was shown: roll the change back there</source>
+        <target state="new">{file} was opened since its diff was shown: roll the change back there</target>
+        <note>Why a diff's change was not put back in a file: it was opened since.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSinceDiff">
+        <source>{file} changed on disk since its diff read it: roll the change back again</source>
+        <target state="new">{file} changed on disk since its diff read it: roll the change back again</target>
+        <note>Why a diff's change was not put back in a file: it changed on disk since.</note>
+      </trans-unit>
+      <trans-unit id="OnlyWorkingTreeDiffStages">
+        <source>Only a diff of the working tree against the last commit stages its changes</source>
+        <target state="new">Only a diff of the working tree against the last commit stages its changes</target>
+        <note>Why Stage is greyed in another diff.</note>
+      </trans-unit>
+      <trans-unit id="NothingToStage">
+        <source>No diff or Commit window has the keys to stage what they show</source>
+        <target state="new">No diff or Commit window has the keys to stage what they show</target>
+        <note>Why Stage is greyed: neither a diff nor the Commit window has the keys.</note>
+      </trans-unit>
+      <trans-unit id="NothingToUnstage">
+        <source>No diff or Commit window has the keys to unstage what they show</source>
+        <target state="new">No diff or Commit window has the keys to unstage what they show</target>
+        <note>Why Unstage is greyed: neither a diff nor the Commit window has the keys.</note>
+      </trans-unit>
+      <trans-unit id="Staging">
+        <source>Staging…</source>
+        <target state="new">Staging…</target>
+        <note>Stage's work.</note>
+      </trans-unit>
+      <trans-unit id="Unstaging">
+        <source>Unstaging…</source>
+        <target state="new">Unstaging…</target>
+        <note>Unstage's work.</note>
+      </trans-unit>
+      <trans-unit id="StageFiles">
+        <source>Stage {files}</source>
+        <target state="new">Stage {files}</target>
+        <note>The name Undo and Local History give Stage's change of files.</note>
+      </trans-unit>
+      <trans-unit id="UnstageFiles">
+        <source>Unstage {files}</source>
+        <target state="new">Unstage {files}</target>
+        <note>The name Undo and Local History give Unstage's change of files.</note>
+      </trans-unit>
+      <trans-unit id="FileNoChangeToStage">
+        <source>{file} has no change to stage</source>
+        <target state="new">{file} has no change to stage</target>
+        <note>What Stage came to where the file has no change.</note>
+      </trans-unit>
+      <trans-unit id="FileNoChangeToUnstage">
+        <source>{file} has no change to unstage</source>
+        <target state="new">{file} has no change to unstage</target>
+        <note>What Unstage came to where the file has no change.</note>
+      </trans-unit>
+      <trans-unit id="GitIgnoreUnchangedBreak">
+        <source>.gitignore was not changed: {name} holds a line break, which no line of it can</source>
+        <target state="new">.gitignore was not changed: {name} holds a line break, which no line of it can</target>
+        <note>Why Add to .gitignore did nothing: the name holds a line break.</note>
+      </trans-unit>
+      <trans-unit id="AddToGitIgnore">
+        <source>Add {name} to .gitignore</source>
+        <target state="new">Add {name} to .gitignore</target>
+        <note>The name Undo and Local History give Add to .gitignore's change.</note>
+      </trans-unit>
+      <trans-unit id="GitIgnoreNotText">
+        <source>.gitignore is not a text file</source>
+        <target state="new">.gitignore is not a text file</target>
+        <note>Why Add to .gitignore did nothing: .gitignore is not text.</note>
+      </trans-unit>
+      <trans-unit id="GitIgnoreUnchanged">
+        <source>.gitignore was not changed: {why}</source>
+        <target state="new">.gitignore was not changed: {why}</target>
+        <note>Why Add to .gitignore did nothing.</note>
+      </trans-unit>
+      <trans-unit id="AddedToGitIgnore">
+        <source>Added {name} to .gitignore</source>
+        <target state="new">Added {name} to .gitignore</target>
+        <note>What Add to .gitignore came to.</note>
+      </trans-unit>
+      <trans-unit id="RevisionDetail">
+        <source>{revision}  {author}  {when}</source>
+        <target state="new">{revision}  {author}  {when}</target>
+        <note>Under a commit's subject in Compare with Revision's list: its short hash, its author and when it was made (Today 14:02).</note>
+      </trans-unit>
+      <trans-unit id="NobodyToGive">
+        <source>git asked for {asks}, and nobody is at {where, select, ide {this IDE} other {the window}} to give it: {what, select, signs {an agent holding the key (ssh-add, gpg-agent) lets git sign without asking} other {a credential helper (git config credential.helper), or an ssh agent holding the key, lets git reach the remote without asking}}</source>
+        <target state="new">git asked for {asks}, and nobody is at {where, select, ide {this IDE} other {the window}} to give it: {what, select, signs {an agent holding the key (ssh-add, gpg-agent) lets git sign without asking} other {a credential helper (git config credential.helper), or an ssh agent holding the key, lets git reach the remote without asking}}</target>
+        <note>Why an agent's git call got no answer to git's question: nobody is at the window (or it is an agent's own IDE); {asks} what git asked for, and what lets git sign or reach the remote without asking.</note>
+      </trans-unit>
+      <trans-unit id="PersonGaveNot">
+        <source>the person at {where} did not give {asks}</source>
+        <target state="new">the person at {where} did not give {asks}</target>
+        <note>Why git got no answer to its question for an agent's call: the person at the window said no; {where} the window, {asks} what git asked for.</note>
+      </trans-unit>
+      <trans-unit id="NotGivenFolderLeft">
+        <source>{asks} was not given: the window left the folder before the person answered</source>
+        <target state="new">{asks} was not given: the window left the folder before the person answered</target>
+        <note>Why git got no answer to its question for an agent's call: the window opened another folder meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="NobodyGave">
+        <source>nobody at {where} gave {asks} within {limit}</source>
+        <target state="new">nobody at {where} gave {asks} within {limit}</target>
+        <note>Why git got no answer to its question for an agent's call: nobody answered in time; {where} the window, {asks} what git asked for.</note>
+      </trans-unit>
+      <trans-unit id="NotGivenStopped">
+        <source>{asks} was not given: the operation was stopped</source>
+        <target state="new">{asks} was not given: the operation was stopped</target>
+        <note>Why git got no answer to its question: the git operation was stopped.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
