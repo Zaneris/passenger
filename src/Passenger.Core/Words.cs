@@ -197,6 +197,7 @@ public sealed class Words : IEquatable<Words>
             ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),
             ("capitalized", _) when items.Count == 1 => items[0].Capitalized(),
             ("uncapitalized", _) when items.Count == 1 => items[0].Uncapitalized(),
+            ("language", _) when items is [{ IsVerbatim: true } culture] => CultureNames.Words(culture.Key),
             _ => null,
         };
     }

@@ -197,7 +197,7 @@ internal sealed partial class CSharpAssist
         {
             Again = _ => LackingKeys(file, null).FirstOrDefault(m => m.Key == key && m.File == target) is { } now
                 ? TranslationFix(file, now.Range, key, target, culture, basePath, now.Untranslated) : null,
-            Asks = new ValueAsked(AssistWords.KeyInLanguage(Words.Verbatim(key), Words.Verbatim(ResourceFiles.LanguageOf(culture)), Words.Verbatim(name)), false, (value, _) => TranslateAsync(file, key, target, culture, basePath, value)),
+            Asks = new ValueAsked(AssistWords.KeyInLanguage(Words.Verbatim(key), CultureNames.Words(culture), Words.Verbatim(name)), false, (value, _) => TranslateAsync(file, key, target, culture, basePath, value)),
         };
     }
 

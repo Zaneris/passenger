@@ -34,8 +34,8 @@ public sealed record ResourceFile(string Path, string Culture, ResourceFormat Fo
 {
     public string Name => System.IO.Path.GetFileName(Path);
 
-    /// <summary>The language as a person reads it ("French", "French (Canada)"), or "the neutral language" for the neutral file.</summary>
-    public Words Language => Culture.Length == 0 ? LocalizationWords.NeutralLanguage : Words.Verbatim(ResourceFiles.LanguageOf(Culture));
+    /// <summary>The language as a person reads it (<see cref="CultureNames"/>), or "the neutral language" for the neutral file.</summary>
+    public Words Language => Culture.Length == 0 ? LocalizationWords.NeutralLanguage : CultureNames.Words(Culture);
 
     /// <summary>A key's entry, as ResourceManager looks it up (its letter case counts); the first of two of one name.</summary>
     public ResourceEntry? Entry(string key) => Entries.FirstOrDefault(e => e.Name == key);
@@ -263,19 +263,6 @@ public static class ResourceFiles
     {
         int dot = stem.LastIndexOf('.');
         return dot > 0 && stem[(dot + 1)..] is { Length: > 0 } last && KnownCultures.Value.Contains(last) ? last : string.Empty;
-    }
-
-    /// <summary>A culture's language in English ("French", "Spanish (Mexico)"); its name where .NET has no data for it.</summary>
-    public static string LanguageOf(string culture)
-    {
-        try
-        {
-            return CultureInfo.GetCultureInfo(culture) is { EnglishName: { Length: > 0 } english } && !english.StartsWith("Unknown", StringComparison.Ordinal) ? english : culture;
-        }
-        catch (CultureNotFoundException)
-        {
-            return culture;
-        }
     }
 
     private static ResourceFile? Load(string path, string culture, ResourceFormat format, Func<string, TextSnapshot?>? open)

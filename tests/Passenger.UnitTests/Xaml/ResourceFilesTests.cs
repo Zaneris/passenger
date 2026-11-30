@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Xaml.Localization;
 
 namespace Passenger.UnitTests.Xaml;
@@ -111,6 +112,8 @@ public class ResourceFilesTests
         Assert.Equal(["neutral: none (Strings.resx)", "de: none (Strings.de.resx)", "fr: Au revoir (needs review)"], set.Languages("Bye").Select(l => l.English));
         Assert.Equal("'Bye' (Resources, Strings):\nneutral: none (Strings.resx)\nde: none (Strings.de.resx)\nfr: Au revoir (needs review)", set.Card("Bye", "Resources").English);
         Assert.Equal("'Raw' is not translated to French yet (Strings.fr.xlf)", set.Lacking("Raw").Last().Message.English);
+        string german = set.Lacking("Raw").Last().Message.In(UiLanguage.Of("de", UiLanguage.CarriedBy(typeof(ResourceFiles).Assembly))!);
+        Assert.True(german.Contains("Französisch", StringComparison.Ordinal), $"a German reader is told the language a file lacks in English: {german}");
     }
 
     private void A_key_written_into_a_resx_follows_its_last_entrys_layout_without_its_comment_and_is_refused_once_there()

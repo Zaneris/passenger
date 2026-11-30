@@ -107,7 +107,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         {
             start = lineStart + indent;
             items.AddRange(GherkinDialects.Languages.Select(l => (Item($"{LanguageLine}{l}", CompletionItemKind.Constant, AssistWords.GherkinLanguageDetail.Shown, l),
-                AssistWords.GherkinKeywordsIn(Passenger.Xaml.Localization.ResourceFiles.LanguageOf(l)), (StepSample?)null, $"{LanguageLine}{l}")));
+                AssistWords.GherkinKeywordsIn(CultureNames.Words(l)), (StepSample?)null, $"{LanguageLine}{l}")));
         }
         else if (trimmed.StartsWith('@'))
         {
