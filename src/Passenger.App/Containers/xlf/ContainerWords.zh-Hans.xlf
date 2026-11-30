@@ -244,7 +244,7 @@
       </trans-unit>
       <trans-unit id="ReplaceThem">
         <source>Replace Them</source>
-        <target state="new">Replace Them</target>
+        <target state="translated" state-qualifier="leveraged-mt">替换</target>
         <note>The default button of the question asked where a container run would replace containers Passenger did not make for the folder; ReplaceThenRun names it.</note>
       </trans-unit>
       <trans-unit id="ReplaceThenRun">

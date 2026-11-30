@@ -74,7 +74,7 @@
       </trans-unit>
       <trans-unit id="RemoveCancelled">
         <source>Remove canceled</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消移除</target>
+        <target state="translated" state-qualifier="leveraged-mt">已取消移除</target>
         <note>The person cancelled Remove Last Migration's question.</note>
       </trans-unit>
       <trans-unit id="Removed">
@@ -84,7 +84,7 @@
       </trans-unit>
       <trans-unit id="UpdateCancelled">
         <source>Update canceled</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消更新</target>
+        <target state="translated" state-qualifier="leveraged-mt">已取消更新</target>
         <note>The person cancelled the question about rolling migrations back.</note>
       </trans-unit>
       <trans-unit id="Updated">
@@ -144,7 +144,7 @@
       </trans-unit>
       <trans-unit id="FixCancelled">
         <source>Fix canceled</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">已取消修复</target>
+        <target state="translated" state-qualifier="leveraged-mt">已取消修复</target>
         <note>The person cancelled a fix's question.</note>
       </trans-unit>
       <trans-unit id="FixDone">

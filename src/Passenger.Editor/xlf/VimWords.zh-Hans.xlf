@@ -49,7 +49,7 @@
       </trans-unit>
       <trans-unit id="OptionIsSetting">
         <source>{option} is Passenger's {setting} (Settings | Editor)</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{option} 是 Passenger 的“{setting}”设置（设置 › 编辑器）</target>
+        <target state="translated" state-qualifier="leveraged-mt">{option} 是 Passenger 的“{setting}”设置（设置 | 编辑器）</target>
         <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label.</note>
       </trans-unit>
       <trans-unit id="HighlightedBeforeStop">

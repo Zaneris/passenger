@@ -323,12 +323,12 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
       </trans-unit>
       <trans-unit id="NotesShownAgain">
         <source>Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“帮助”中的“新增功能”会再次显示这些说明。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“帮助 | 新增功能”会再次显示这些说明。</target>
         <note>Under the title of the release notes shown after an update.</note>
       </trans-unit>
       <trans-unit id="NotesFollow">
         <source>{versions} notes follow. Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">以下是 {versions}的说明。“帮助”中的“新增功能”会再次显示这些说明。</target>
+        <target state="translated" state-qualifier="leveraged-mt">以下是 {versions} 的说明。“帮助 | 新增功能”会再次显示这些说明。</target>
         <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
       </trans-unit>
       <trans-unit id="VersionsOwn">

@@ -264,7 +264,7 @@
       </trans-unit>
       <trans-unit id="FetchedNotUpdated">
         <source>{branch} is a remote's branch, which Git | Fetch brings up to date</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{branch} 是远程分支，由“Git › 提取”更新</target>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} 是远程分支，由“Git | 提取”更新</target>
         <note>A remote's branch, which a fetch brings up to date where Update brings a local branch.</note>
       </trans-unit>
       <trans-unit id="CheckedOut">
@@ -434,7 +434,7 @@
       </trans-unit>
       <trans-unit id="NoGameInWindow">
         <source>A Godot game whose run configuration starts it in Passenger's Game window draws here (Run | Edit Configurations | Starts). While the game has the keys, {keys} or a click anywhere in Passenger takes them back</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">运行配置将其在 Passenger 的“游戏”窗口中启动的 Godot 游戏会在此处绘制（运行 › 编辑配置，“启动”）。游戏具有键盘焦点时，按 {keys} 或在 Passenger 中的任意位置单击可收回焦点</target>
+        <target state="translated" state-qualifier="leveraged-mt">运行配置将其在 Passenger 的“游戏”窗口中启动的 Godot 游戏会在此处绘制（运行 | 编辑配置 | 启动）。游戏具有键盘焦点时，按 {keys} 或在 Passenger 中的任意位置单击可收回焦点</target>
         <note>What the Game window shows while it holds no game: which game draws there, and the keys that take the keys back from a game that has them.</note>
       </trans-unit>
       <trans-unit id="NoGameInPane">
@@ -474,7 +474,7 @@
       </trans-unit>
       <trans-unit id="AgentInstalls">
         <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or Tools | Install .NET SDK…</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">代理自己的 Passenger 无人值守，从不安装软件：请让用户通过 Passenger 窗口上方的横幅或“工具”中的“安装 .NET SDK…”来安装</target>
+        <target state="translated" state-qualifier="leveraged-mt">代理自己的 Passenger 无人值守，从不安装软件：请让用户通过 Passenger 窗口上方的横幅或“工具 | 安装 .NET SDK…”来安装</target>
         <note>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with.</note>
       </trans-unit>
       <trans-unit id="InstallIsThePersons">
@@ -484,7 +484,7 @@
       </trans-unit>
       <trans-unit id="AgentChangesPath">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or Tools | Add .NET to the Shell's PATH…</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">代理从不更改用户的 Shell PATH：请让用户通过 Passenger 窗口上方的横幅或“工具”中的“将 .NET 添加到 Shell 的 PATH…”来更改</target>
+        <target state="translated" state-qualifier="leveraged-mt">代理从不更改用户的 Shell PATH：请让用户通过 Passenger 窗口上方的横幅或“工具 | 将 .NET 添加到 Shell 的 PATH…”来更改</target>
         <note>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change.</note>
       </trans-unit>
       <trans-unit id="LooseWithoutSdk">
@@ -1439,7 +1439,7 @@
       </trans-unit>
       <trans-unit id="AgentInstallsMobile">
         <source>Only the person installs what a mobile project needs (a workload downloads from NuGet, the Android SDK asks them to accept its licenses): ask them to, with the banner over Passenger's window</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">只有用户才能安装移动项目所需的内容（工作负载从 NuGet 下载，Android SDK 会要求用户接受其许可证）：请让用户通过 Passenger 窗口上方的横幅进行安装</target>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能安装移动项目所需的内容（工作负载从 NuGet 下载，Android SDK 会要求用户接受其许可证）：请让用户通过 Passenger 窗口上方的横幅进行安装</target>
         <note>An agent's install of what a mobile project needs: the person installs it, accepting what it asks.</note>
       </trans-unit>
       <trans-unit id="NoWorkloadLacking">
@@ -2064,7 +2064,7 @@
       </trans-unit>
       <trans-unit id="CommandIsThePersonsOf">
         <source>An agent never adds or removes the person's {command} command: ask the person, who does it with Tools | Add the {command} Command… or Remove the {command} Command…</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">代理从不添加或移除用户的 {command} 命令：请让用户通过“工具”中的“添加 {command} 命令…”或“移除 {command} 命令…”来操作</target>
+        <target state="translated" state-qualifier="leveraged-mt">代理从不添加或移除用户的 {command} 命令：请让用户通过“工具 | 添加 {command} 命令…”或“移除 {command} 命令…”来操作</target>
         <note>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change.</note>
       </trans-unit>
       <trans-unit id="McpServerIsThePersons">
@@ -2584,7 +2584,7 @@
       </trans-unit>
       <trans-unit id="ContinuousTestingOff">
         <source>Continuous testing is off: Tests | Continuous Testing turns it on</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">连续测试已关闭：“测试 › 连续测试”可将其打开</target>
+        <target state="translated" state-qualifier="leveraged-mt">连续测试已关闭：“测试 | 连续测试”可将其打开</target>
         <note>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off.</note>
       </trans-unit>
       <trans-unit id="NoTestMappedToLine">

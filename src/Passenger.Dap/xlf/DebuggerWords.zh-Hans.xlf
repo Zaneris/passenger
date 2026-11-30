@@ -1085,7 +1085,7 @@
       </trans-unit>
       <trans-unit id="NotAnObjectValue">
         <source>CorDebugValue is not a CorDebugObjectValue</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">CorDebugValue 不是 CorDebugObjectValue</target>
+        <target state="translated" state-qualifier="leveraged-mt">CorDebugValue 不是 CorDebugObjectValue</target>
         <note>Why a value could not be read or written: it is not an object as the runtime gives it; the interface names stay as written.</note>
       </trans-unit>
       <trans-unit id="ValueWrittenShort">
@@ -1555,7 +1555,7 @@
       </trans-unit>
       <trans-unit id="AlreadyDebugging">
         <source>A process is already being debugged: stop it or detach from it first.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">已在调试一个进程，必须先终止或分离该进程。</target>
+        <target state="translated" state-qualifier="leveraged-mt">已在调试一个进程：请先停止该进程或与其分离。</target>
         <note>Why a launch or attach is refused: the session debugs a program already.</note>
       </trans-unit>
       <trans-unit id="RunningUnread">

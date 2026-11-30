@@ -134,12 +134,12 @@
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
         <source>Colors of states</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">状态颜色</target>
+        <target state="translated" state-qualifier="leveraged-mt">状态颜色</target>
         <note>Settings row label: StatePalette.</note>
       </trans-unit>
       <trans-unit id="StatePaletteNote">
         <source>The colors tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Color-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">测试结果、变更（在差异、装订线和已更改文件列表中）以及签名所用的颜色。色盲友好：已通过和已添加为蓝色，已更改和运行中为橙色，失败和冲突为朱红色，新文件为紫色，不依赖红色和绿色即可区分，每种颜色在其背景上都与主题自身的颜色一样清晰。每种状态还各有自己的形状、符号或字母。</target>
+        <target state="translated" state-qualifier="leveraged-mt">测试结果、变更（在差异、装订线和已更改文件列表中）以及签名所用的颜色。色盲友好：已通过和已添加为蓝色，已更改和运行中为橙色，失败和冲突为朱红色，新文件为紫色，不依赖红色和绿色即可区分，每种颜色在其背景上都与主题自身的颜色一样清晰。每种状态还各有自己的形状、符号或字母。</target>
         <note>Settings row note: StatePalette.</note>
       </trans-unit>
       <trans-unit id="SoundCuesLabel">
@@ -219,12 +219,12 @@
       </trans-unit>
       <trans-unit id="ColourSchemeLabel">
         <source>Color scheme</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">配色方案</target>
+        <target state="translated" state-qualifier="leveraged-mt">配色方案</target>
         <note>Settings row label: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="ColourSchemeNote">
         <source>The colors the code is drawn in: the theme's own, or a code color scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">绘制代码所用的颜色：主题自带的颜色，或某个代码配色方案的颜色，随主题取深色或浅色。编辑器保留主题的背景。</target>
+        <target state="translated" state-qualifier="leveraged-mt">绘制代码所用的颜色：主题自带的颜色，或某个代码配色方案的颜色，随主题取深色或浅色。编辑器保留主题的背景。</target>
         <note>Settings row note: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="EditorFontFamilyLabel">
@@ -344,7 +344,7 @@
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisNote">
         <source>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyzes the whole solution for it, which in a large solution takes more processor time and memory; off, it analyzes the open files alone. The status bar's analysis icon turns it on and off too.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">所有 C# 文件（无论是否打开）的错误和警告会随代码更改列在“问题”的“解决方案”选项卡中，无需生成。为此，语言服务器会分析整个解决方案，在大型解决方案中这会占用更多处理器时间和内存；关闭后，它只分析打开的文件。状态栏的分析图标也可以开关此设置。</target>
+        <target state="translated" state-qualifier="leveraged-mt">所有 C# 文件（无论是否打开）的错误和警告会随代码更改列在“问题”的“解决方案”选项卡中，无需生成。为此，语言服务器会分析整个解决方案，在大型解决方案中这会占用更多处理器时间和内存；关闭后，它只分析打开的文件。状态栏的分析图标也可以开关此设置。</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
       <trans-unit id="ParameterHintsLabel">
@@ -389,7 +389,7 @@
       </trans-unit>
       <trans-unit id="SignpostComplexityNote">
         <source>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its color; a press shows what each of its lines adds, at the line's end.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">每个 C# 函数的控制流有多难理解，其分支和循环嵌套越深计分越多，旁边显示相应颜色的圆点；单击会在每行末尾显示该行增加的分数。</target>
+        <target state="translated" state-qualifier="leveraged-mt">每个 C# 函数的控制流有多难理解，其分支和循环嵌套越深计分越多，旁边显示相应颜色的圆点；单击会在每行末尾显示该行增加的分数。</target>
         <note>Settings row note: SignpostComplexity.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityMinimumLabel">
@@ -444,7 +444,7 @@
       </trans-unit>
       <trans-unit id="OptimizeImportsOnSaveNote">
         <source>File | Save and File | Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“文件”菜单中的“保存”和“全部保存”会先移除已更改 C# 文件中未使用的 using 并对其余的排序（与“优化导入”相同），然后再执行“保存时重新格式化”；自动保存从不这样做。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先移除已更改 C# 文件中未使用的 using 并对其余的排序（与“优化导入”相同），然后再执行“保存时重新格式化”；自动保存从不这样做。</target>
         <note>Settings row note: OptimizeImportsOnSave.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterLabel">
@@ -659,7 +659,7 @@
       </trans-unit>
       <trans-unit id="GDScriptFormatOnSaveNote">
         <source>File | Save and File | Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“文件”菜单中的“保存”和“全部保存”会先重新格式化每个已更改的脚本（与“重新格式化代码”相同），作为一次可撤消的编辑。自动保存从不这样做。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先重新格式化每个已更改的脚本（与“重新格式化代码”相同），作为一次可撤消的编辑。自动保存从不这样做。</target>
         <note>Settings row note: GDScriptFormatOnSave.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsLabel">
@@ -729,7 +729,7 @@
       </trans-unit>
       <trans-unit id="GreyCodeAheadLabel">
         <source>Gray the code a stop won't run</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">将停止后不会运行的代码显示为灰色</target>
+        <target state="translated" state-qualifier="leveraged-mt">将停止后不会运行的代码显示为灰色</target>
         <note>Settings row label: GreyCodeAhead.</note>
       </trans-unit>
       <trans-unit id="GreyCodeAheadNote">
@@ -799,7 +799,7 @@
       </trans-unit>
       <trans-unit id="EslintFixOnSaveNote">
         <source>File | Save and File | Save All fix what ESLint can fix in each file it checks first.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“文件”菜单中的“保存”和“全部保存”会先修复 ESLint 能在其检查的每个文件中修复的问题。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先修复 ESLint 能在其检查的每个文件中修复的问题。</target>
         <note>Settings row note: EslintFixOnSave.</note>
       </trans-unit>
       <trans-unit id="PrettierOnReformatLabel">
@@ -814,7 +814,7 @@
       </trans-unit>
       <trans-unit id="PrettierOnSaveNote">
         <source>File | Save and File | Save All format each file the glob covers with Prettier first.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“文件”菜单中的“保存”和“全部保存”会先用 Prettier 格式化 glob 匹配的每个文件。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先用 Prettier 格式化 glob 匹配的每个文件。</target>
         <note>Settings row note: PrettierOnSave.</note>
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasLabel">
@@ -969,7 +969,7 @@
       </trans-unit>
       <trans-unit id="McpServerLabel">
         <source>Enable MCP server</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">启用 MCP 服务器</target>
+        <target state="translated" state-qualifier="leveraged-mt">启用 MCP 服务器</target>
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
@@ -984,7 +984,7 @@
       </trans-unit>
       <trans-unit id="TraceProtocolsNote">
         <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help | Show Log in {fileManager}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">与 C# 语言服务器、调试器和测试运行程序之间往来的每条消息都会写入日志文件夹（“帮助”中的“显示日志”）中的 lsp.log、dap.log 和 vstest.log，每个代理的 MCP 调用及其等待的内容和时长写入 mcp.log。</target>
+        <target state="translated" state-qualifier="leveraged-mt">与 C# 语言服务器、调试器和测试运行程序之间往来的每条消息都会写入日志文件夹（“帮助 | 在 {fileManager} 中显示日志”）中的 lsp.log、dap.log 和 vstest.log，每个代理的 MCP 调用及其等待的内容和时长写入 mcp.log。</target>
         <note>Settings row note: TraceProtocols; Help | Show Log in {fileManager} is the menu path to the action that shows the logs, {fileManager} the system's file manager: Finder, Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramLabel">
@@ -1059,7 +1059,7 @@
       </trans-unit>
       <trans-unit id="FollowSystemContrastNote">
         <source>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and color scheme's place, dark or light as the system is, and they come back once it no longer asks.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">系统要求高对比度时（Windows 的对比度主题、macOS 的“增强对比度”、GNOME 的“高对比度”），{theme} 会替代所选主题和配色方案显示，深浅随系统，系统不再要求时恢复原样。</target>
+        <target state="translated" state-qualifier="leveraged-mt">系统要求高对比度时（Windows 的对比度主题、macOS 的“增强对比度”、GNOME 的“高对比度”），{theme} 会替代所选主题和配色方案显示，深浅随系统，系统不再要求时恢复原样。</target>
         <note>Settings row note: FollowSystemContrast; {theme} is the high-contrast theme's name.</note>
       </trans-unit>
       <trans-unit id="WideLayoutNote">
@@ -1104,7 +1104,7 @@
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">
         <source>File | Save and File | Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“文件”菜单中的“保存”和“全部保存”会先重新格式化每个已更改的文件（与“重新格式化代码”相同），作为一次可撤消的编辑；自动保存从不这样做。文件夹指定了 Oxfmt 或 Biome 的 Web 文件由其排版；否则，Prettier 的“保存时运行”所涵盖的文件只由 Prettier 排版；GDScript 自己的“保存时重新格式化”（{page}）只对脚本开启此功能。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“文件 | 保存”和“文件 | 全部保存”会先重新格式化每个已更改的文件（与“重新格式化代码”相同），作为一次可撤消的编辑；自动保存从不这样做。文件夹指定了 Oxfmt 或 Biome 的 Web 文件由其排版；否则，Prettier 的“保存时运行”所涵盖的文件只由 Prettier 排版；GDScript 自己的“保存时重新格式化”（{page}）只对脚本开启此功能。</target>
         <note>Settings row note: ReformatOnSave; {page} is GDScript's code style page.</note>
       </trans-unit>
       <trans-unit id="AttributeOrderLabel">
@@ -2024,7 +2024,7 @@
       </trans-unit>
       <trans-unit id="StatePaletteColourBlindSafeChoice">
         <source>Color-blind safe</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">色盲友好</target>
+        <target state="translated" state-qualifier="leveraged-mt">色盲友好</target>
         <note>Settings › Colours of states: the name of the choice ColourBlindSafe.</note>
       </trans-unit>
       <trans-unit id="SoundCuesWithScreenReaderChoice">
@@ -2554,7 +2554,7 @@
       </trans-unit>
       <trans-unit id="NodeInterpreterNote">
         <source>The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, it is the first on the PATH, as the login shell finds it. Without one, those files keep their colors only.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">JavaScript、TypeScript、HTML、CSS 和 JSON 语言服务器在 Node.js 上运行时所用的 Node.js。留空时，使用 PATH 中的第一个（按登录 shell 的查找方式）。没有 Node.js 时，这些文件只保留其颜色。</target>
+        <target state="translated" state-qualifier="leveraged-mt">JavaScript、TypeScript、HTML、CSS 和 JSON 语言服务器在 Node.js 上运行时所用的 Node.js。留空时，使用 PATH 中的第一个（按登录 shell 的查找方式）。没有 Node.js 时，这些文件只保留其颜色。</target>
         <note>Settings row note: Node interpreter.</note>
       </trans-unit>
       <trans-unit id="NotOnPath">
@@ -3259,7 +3259,7 @@
       </trans-unit>
       <trans-unit id="VsCodeThemesNote">
         <source>Color themes made for VS Code, from Open VSX, most downloaded first. Passenger reaches Open VSX only while this is open; a theme you choose is shown at once, kept so it works offline, and follows the window and the code's colors at AA contrast.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">为 VS Code 制作的颜色主题，来自 Open VSX，按下载量从高到低排列。Passenger 只在此处打开时访问 Open VSX；你选择的主题会立即显示并保存下来以便离线使用，并以 AA 级对比度应用到窗口和代码的颜色。</target>
+        <target state="translated" state-qualifier="leveraged-mt">为 VS Code 制作的颜色主题，来自 Open VSX，按下载量从高到低排列。Passenger 只在此处打开时访问 Open VSX；你选择的主题会立即显示并保存下来以便离线使用，并以 AA 级对比度应用到窗口和代码的颜色。</target>
         <note>Settings row note: VS Code themes.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesLabel">
@@ -3279,7 +3279,7 @@
       </trans-unit>
       <trans-unit id="ThemeSourcesNote">
         <source>Where themes and code color schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">主题和代码配色方案的来源。只有在你查看某个源的主题、选择主题或刷新时，Passenger 才会读取该源。你选择的主题会保存下来，因此可离线使用；“刷新”会获取更新的副本。</target>
+        <target state="translated" state-qualifier="leveraged-mt">主题和代码配色方案的来源。只有在你查看某个源的主题、选择主题或刷新时，Passenger 才会读取该源。你选择的主题会保存下来，因此可离线使用；“刷新”会获取更新的副本。</target>
         <note>Settings row note: Theme sources.</note>
       </trans-unit>
       <trans-unit id="SourceNotAdded">
@@ -3431,12 +3431,12 @@
       </trans-unit>
       <trans-unit id="OpenVsxNone">
         <source>Open VSX lists no color theme for these words</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Open VSX 中没有与这些关键字匹配的颜色主题</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX 中没有与这些关键字匹配的颜色主题</target>
         <note>Settings › VS Code themes: a search that found nothing.</note>
       </trans-unit>
       <trans-unit id="OpenVsxFound">
         <source>{themes, plural, one {# color theme} other {# color themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Open VSX 上 {extensions, plural, other {# 个扩展}}中的 {themes, plural, other {# 个颜色主题}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX 上 {extensions, plural, other {# 个扩展}}中的 {themes, plural, other {# 个颜色主题}}</target>
         <note>Settings › VS Code themes: what a search found.</note>
       </trans-unit>
       <trans-unit id="FetchingTheme">
@@ -3491,7 +3491,7 @@
       </trans-unit>
       <trans-unit id="AddCodeColourScheme">
         <source>Add Code Color Scheme</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">添加代码配色方案</target>
+        <target state="translated" state-qualifier="leveraged-mt">添加代码配色方案</target>
         <note>Settings › Appearance › Add from File…: the file picker's title for a code colour scheme.</note>
       </trans-unit>
       <trans-unit id="AddTheme">

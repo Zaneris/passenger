@@ -44,12 +44,12 @@
       </trans-unit>
       <trans-unit id="LiveTraces">
         <source>Live · {count, plural, one {# retained trace} other {# retained traces}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">实时 · 已保留 {count, number} 个跟踪</target>
+        <target state="translated" state-qualifier="leveraged-mt">实时 · 已保留 {count, plural, other {# 个跟踪}}</target>
         <note>The traces page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="LiveLogs">
         <source>Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">实时 · 已保留 {count, number} 条结构化日志</target>
+        <target state="translated" state-qualifier="leveraged-mt">实时 · 已保留 {count, plural, other {# 条结构化日志}}</target>
         <note>The logs page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="Ended">
@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="Signal">
         <source>{signal, select, logs {logs} traces {traces} other {metrics}}</source>
-        <target state="new">{signal, select, logs {logs} traces {traces} other {metrics}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{signal, select, logs {日志} traces {跟踪} other {指标}}</target>
         <note>A kind of telemetry a program sends, in a list after SentGoToDashboard's {name}'s ({signal}: logs, traces, metrics).</note>
       </trans-unit>
       <trans-unit id="RestElsewhere">

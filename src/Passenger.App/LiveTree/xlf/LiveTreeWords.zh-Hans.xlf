@@ -699,7 +699,7 @@
       </trans-unit>
       <trans-unit id="MessagesLeftOut">
         <source>{app}''s inspector left out {count, plural, one {# message of its own} other {# messages of its own}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">已省略 {app} 的检查器自身的 {count, number} 条消息</target>
+        <target state="translated" state-qualifier="leveraged-mt">{app} 的检查器省略了 {count, plural, other {# 条自身的消息}}</target>
         <note>Problems' Bindings: how many of the inspector's messages it did not send; {app} is the app's name.</note>
       </trans-unit>
       <trans-unit id="TooManyWaited">

@@ -89,7 +89,7 @@
       </trans-unit>
       <trans-unit id="NotColour">
         <source>''{value}'' is not a color</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“{value}”不是颜色</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}”不是颜色</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a colour property given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotEnumValue">
