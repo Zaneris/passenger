@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Endpoints;
 
@@ -17,10 +19,9 @@ public sealed class OpenApiDocumentDialog : IdeWindow
         Ok.Click += (_, _) => Accept();
         Button cancel = DialogFooter.Cancel(() => Close(false));
         TypedText.Hear(Address, Check);
-        DialogFooter.Question(this, $"Name {project}'s OpenAPI Document",
+        DialogFooter.Question(this, EndpointWords.NameDocumentTitle(project),
             [
-                DialogFooter.Paragraph($"Where {project}'s app serves its OpenAPI document, which its code names nowhere: a path (/docs/v1.json), or its URL on this machine. "
-                    + "Its answers in the Endpoints window are held to that document's schemas, and Generate Requests from OpenAPI reads it."),
+                DialogFooter.Paragraph(EndpointWords.NameDocumentNote(project)),
                 Address,
                 why,
             ],
@@ -38,9 +39,9 @@ public sealed class OpenApiDocumentDialog : IdeWindow
 
     private void Check()
     {
-        (string? document, string? said) = OpenApiAddresses.Named(Address.Text);
+        (string? document, Words? said) = OpenApiAddresses.Named(Address.Text);
         Ok.IsEnabled = document is not null;
-        why.Text = (Address.Text ?? string.Empty).Trim().Length == 0 ? string.Empty : said ?? string.Empty;
+        ShownWords.Set(why, TextBlock.TextProperty, (Address.Text ?? string.Empty).Trim().Length == 0 ? null : said);
     }
 
     private void Accept()

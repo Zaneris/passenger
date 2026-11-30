@@ -30,7 +30,7 @@ public sealed partial class EndpointBodyFileTests
                 Task<EndpointResponse> sent = EndpointClient.SendAsync(call, new SendOptions { Timeout = TimeSpan.FromHours(1) }, test);
                 Assert.True(await Waiting.Within(sent, TimeSpan.FromSeconds(20), test),
                     $"Send {send} of a request whose body's file is a FIFO nothing writes was still under way after 20 s: it waits to open the FIFO, where it is refused at once");
-                Assert.Equal($"The body's file {fifo} could not be read: it is a FIFO, not a regular file", (await sent).Error);
+                Assert.Equal($"The body's file {fifo} could not be read: it is a FIFO, not a regular file", (await sent).Error?.English);
             }
             writer = Open(fifo, OperatingSystem.IsMacOS() ? 0x1 | 0x4 : 0x1 | 0x800);
             int error = Marshal.GetLastPInvokeError();

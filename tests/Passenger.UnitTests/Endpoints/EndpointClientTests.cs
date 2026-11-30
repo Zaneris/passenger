@@ -11,8 +11,8 @@ public sealed class EndpointClientTests
     {
         KeyValuePair<string, string>[] headers = [new("Content-Type", contentType)];
         EndpointRequest request = new(Path.Combine(Path.GetTempPath(), "requests.http"), 1, string.Empty, "POST", "http://localhost:5123/upload", headers, body, []);
-        (EndpointCall? call, string? problem) = EndpointClient.Prepare(request, request.Method, request.Url, headers, body, new Dictionary<string, string>(), null);
-        Assert.True(call is not null, $"The request was not made ready: {problem}");
+        (EndpointCall? call, Passenger.Core.Words? problem) = EndpointClient.Prepare(request, request.Method, request.Url, headers, body, new Dictionary<string, string>(), null);
+        Assert.True(call is not null, $"The request was not made ready: {problem?.English}");
         return call;
     }
 

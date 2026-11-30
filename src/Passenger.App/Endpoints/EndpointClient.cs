@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -16,8 +17,7 @@ public sealed record EndpointRead(bool IsFile, string Name, bool Missing = false
     public string Key(string host) => $"{host} {(IsFile ? "file" : "env")} {Name}";
 
     /// <summary>What the question says of it.</summary>
-    public override string ToString() => IsFile ? $"the file {Name}"
-        : Missing ? $"the environment variable {Name}, which is not set, so it goes empty" : $"the environment variable {Name}";
+    public Words Said => IsFile ? EndpointWords.ReadFile(Name) : Missing ? EndpointWords.ReadUnsetVariable(Name) : EndpointWords.ReadVariable(Name);
 }
 
 /// <summary>A request ready to send: every variable resolved, and the file its body is (<c>&lt; file</c>), read only as it
@@ -57,10 +57,10 @@ public sealed record EndpointResponse
 
     /// <summary>What the person should know of how it came (a redirect followed without the request's headers, or not
     /// followed), one line each.</summary>
-    public IReadOnlyList<string> Notes { get; init; } = [];
+    public IReadOnlyList<Words> Notes { get; init; } = [];
 
     public TimeSpan Elapsed { get; init; }
-    public string? Error { get; init; }
+    public Words? Error { get; init; }
 
     public string? ContentType => Headers.FirstOrDefault(h => h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)).Value;
 
@@ -75,7 +75,7 @@ public sealed record EndpointResponse
         {
             if (Body.Length > MostShown)
             {
-                return $"{Body[..MostShown]}\n… {Numbers.Said(Body.Length - MostShown)} more characters not shown";
+                return $"{Body[..MostShown]}\n{EndpointWords.MoreCharacters(Body.Length - MostShown).Shown}";
             }
             string trimmed = Body.TrimStart();
             if (trimmed.StartsWith('{') || trimmed.StartsWith('['))
@@ -121,7 +121,7 @@ public static class EndpointClient
     /// <summary>A request of a file made ready in an environment's variables, or why it cannot be sent; what it reads of
     /// the person's environment, and a body's file outside <paramref name="root"/>, are its <see cref="EndpointCall.Reads"/>.
     /// Reads env files' values already given and no file, so it can run anywhere.</summary>
-    public static (EndpointCall? Call, string? Problem) Prepare(EndpointRequest request, string method, string url,
+    public static (EndpointCall? Call, Words? Problem) Prepare(EndpointRequest request, string method, string url,
         IEnumerable<KeyValuePair<string, string>> headers, string body, IReadOnlyDictionary<string, string> variables, string? root)
     {
         HttpVariables.Filling filling = new();
@@ -131,12 +131,12 @@ public static class EndpointClient
         string resolvedBody = HttpVariables.Resolve(body, variables, filling);
         if (filling.Overflowed)
         {
-            return (null, $"The request's variables fill in more than {Numbers.Said(HttpVariables.MostFilledIn)} characters: does one name another over and over?");
+            return (null, EndpointWords.VariablesOverflow(HttpVariables.MostFilledIn));
         }
         HashSet<string> unresolved = filling.Unresolved;
         if (unresolved.Count > 0)
         {
-            return (null, $"No value for {string.Join(", ", unresolved.Select(u => "{{" + u + "}}"))}: set it in the file (@{unresolved.First()} = …) or in {HttpVariables.PublicFile}");
+            return (null, EndpointWords.NoValueFor(string.Join(", ", unresolved.Select(u => "{{" + u + "}}")), unresolved.First(), HttpVariables.PublicFile));
         }
         List<EndpointRead> reads = [.. filling.Environment.Select(name => new EndpointRead(IsFile: false, name, filling.Unset.Contains(name)))];
         if (resolvedHeaders.FirstOrDefault(h => h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)).Value is { } contentType)
@@ -157,7 +157,7 @@ public static class EndpointClient
         resolvedUrl = WithScheme(resolvedUrl);
         if (!Uri.TryCreate(resolvedUrl, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
         {
-            return (null, $"\"{resolvedUrl}\" is no http or https URL");
+            return (null, EndpointWords.NoHttpUrl(resolvedUrl));
         }
         return (new EndpointCall(method.Trim().ToUpperInvariant(), uri.AbsoluteUri, resolvedHeaders, resolvedBody) { BodyFile = bodyFile, Reads = reads }, null);
     }
@@ -179,19 +179,19 @@ public static class EndpointClient
         if (call.BodyFile is { } file)
         {
             // Not held, on a thread of its own: opening or reading a file of a share that never answers waits for good.
-            Task<(string? Text, string? Error)> reading = BackgroundWork.UnheldThread(() => ReadText(file));
+            Task<(string? Text, Words? Error)> reading = BackgroundWork.UnheldThread(() => ReadText(file));
             try
             {
-                (string? text, string? error) = await reading.WaitAsync(limit.Token).ConfigureAwait(false);
+                (string? text, Words? error) = await reading.WaitAsync(limit.Token).ConfigureAwait(false);
                 if (text is null)
                 {
-                    return new EndpointResponse { Error = $"The body's file {file} could not be read: {error}", Elapsed = clock.Elapsed };
+                    return new EndpointResponse { Error = EndpointWords.BodyFileUnread(file, error!), Elapsed = clock.Elapsed };
                 }
                 body = text;
             }
             catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
             {
-                return new EndpointResponse { Error = $"The body's file {file} was not read within {Durations.Said(options.Timeout)}", Elapsed = clock.Elapsed };
+                return new EndpointResponse { Error = EndpointWords.BodyFileNotReadIn(file, Durations.Words(options.Timeout)), Elapsed = clock.Elapsed };
             }
         }
         try
@@ -214,11 +214,11 @@ public static class EndpointClient
             Uri at = first;
             string method = call.Method;
             bool withHeaders = true;
-            List<string> notes = [];
+            List<Words> notes = [];
             HttpResponseMessage response;
             for (int redirects = 0; ; redirects++)
             {
-                (HttpRequestMessage? message, string? refused) = Message(method, at, withHeaders ? call.Headers : [], body);
+                (HttpRequestMessage? message, Words? refused) = Message(method, at, withHeaders ? call.Headers : [], body);
                 if (message is null)
                 {
                     return new EndpointResponse { Error = refused, Elapsed = clock.Elapsed };
@@ -236,9 +236,9 @@ public static class EndpointClient
                 bool asGet = status == 303 ? method != "HEAD" : status is 301 or 302 && method == "POST";
                 // By origin, as what a request reads is allowed to one server: another port of the same host is another server.
                 bool sameOrigin = next.Scheme == first.Scheme && next.Port == first.Port && string.Equals(next.Host, first.Host, StringComparison.OrdinalIgnoreCase);
-                string? stop = redirects == MostRedirects ? $"Not followed to {next}: {Numbers.Said(MostRedirects)} redirects were followed already"
-                    : at.Scheme == Uri.UriSchemeHttps && next.Scheme != Uri.UriSchemeHttps ? $"Not followed to {next}: it leaves HTTPS"
-                    : !sameOrigin && !asGet && body.Length > 0 ? $"Not followed to {Origin(next)}: a {status} would send the request's body there"
+                Words? stop = redirects == MostRedirects ? EndpointWords.NotFollowedMost(next.ToString(), MostRedirects)
+                    : at.Scheme == Uri.UriSchemeHttps && next.Scheme != Uri.UriSchemeHttps ? EndpointWords.NotFollowedHttps(next.ToString())
+                    : !sameOrigin && !asGet && body.Length > 0 ? EndpointWords.NotFollowedBody(Origin(next), status.ToString(CultureInfo.InvariantCulture))
                     : null;
                 if (stop is not null)
                 {
@@ -247,7 +247,7 @@ public static class EndpointClient
                 }
                 if (!sameOrigin && withHeaders && call.Headers.Count > 0)
                 {
-                    notes.Add($"Redirected to {Origin(next)}, another origin, without the request's headers");
+                    notes.Add(EndpointWords.RedirectedWithoutHeaders(Origin(next)));
                     withHeaders = false;
                 }
                 if (asGet)
@@ -277,15 +277,15 @@ public static class EndpointClient
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            return new EndpointResponse { Error = $"No answer within {Durations.Said(options.Timeout)}", Elapsed = clock.Elapsed };
+            return new EndpointResponse { Error = EndpointWords.NoAnswerWithin(Durations.Words(options.Timeout)), Elapsed = clock.Elapsed };
         }
         catch (HttpRequestException error)
         {
-            return new EndpointResponse { Error = error.InnerException?.Message ?? error.Message, Elapsed = clock.Elapsed };
+            return new EndpointResponse { Error = Words.Verbatim(error.InnerException?.Message ?? error.Message), Elapsed = clock.Elapsed };
         }
         catch (Exception error) when (error is InvalidOperationException or NotSupportedException or FormatException or IOException)
         {
-            return new EndpointResponse { Error = error.Message, Elapsed = clock.Elapsed };
+            return new EndpointResponse { Error = Words.Verbatim(error.Message), Elapsed = clock.Elapsed };
         }
     }
 
@@ -293,7 +293,7 @@ public static class EndpointClient
     private static string Origin(Uri url) => $"{url.Scheme}://{url.Authority}";
 
     /// <summary>One request of the exchange, or why its headers cannot be sent.</summary>
-    private static (HttpRequestMessage? Message, string? Refused) Message(string method, Uri url, IReadOnlyList<KeyValuePair<string, string>> headers, string body)
+    private static (HttpRequestMessage? Message, Words? Refused) Message(string method, Uri url, IReadOnlyList<KeyValuePair<string, string>> headers, string body)
     {
         HttpRequestMessage message = new(new HttpMethod(method), url);
         if (body.Length > 0 || headers.Any(h => ContentHeaders.Contains(h.Key)))
@@ -308,7 +308,7 @@ public static class EndpointClient
             if (!added)
             {
                 message.Dispose();
-                return (null, $"The header {name} could not be sent as \"{value}\"");
+                return (null, EndpointWords.HeaderNotSent(name, value));
             }
         }
         return (message, null);
@@ -323,16 +323,16 @@ public static class EndpointClient
 
     /// <summary>A body's file as text, or why it could not be read: past <see cref="MostSent"/> characters, or at once,
     /// unopened, a FIFO, a device or a socket, whose open or reading may never end.</summary>
-    private static (string? Text, string? Error) ReadText(string file)
+    private static (string? Text, Words? Error) ReadText(string file)
     {
         if (FileKinds.Of(file) is { } kind && kind is not (FileKind.File or FileKind.Folder))
         {
             return (null, kind switch
             {
-                FileKind.Fifo => "it is a FIFO, not a regular file",
-                FileKind.Device => "it is a device, not a regular file",
-                FileKind.Socket => "it is a socket, not a regular file",
-                _ => "it is not a regular file",
+                FileKind.Fifo => EndpointWords.IsFifo,
+                FileKind.Device => EndpointWords.IsDevice,
+                FileKind.Socket => EndpointWords.IsSocket,
+                _ => EndpointWords.NotRegularFile,
             });
         }
         try
@@ -340,7 +340,7 @@ public static class EndpointClient
             using FileStream stream = new(file, new FileStreamOptions { Access = FileAccess.Read, Share = FileShare.ReadWrite | FileShare.Delete });
             if (!stream.CanSeek)
             {
-                return (null, "it is a pipe or a device, not a regular file");
+                return (null, EndpointWords.PipeOrDevice);
             }
             using StreamReader reader = new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
             StringBuilder text = new();
@@ -351,14 +351,14 @@ public static class EndpointClient
                 text.Append(chunk, 0, count);
                 if (text.Length > MostSent)
                 {
-                    return (null, $"it is over {Sizes.Said(MostSent)}");
+                    return (null, EndpointWords.OverSize(Sizes.Words(MostSent)));
                 }
             }
             return (text.ToString(), null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            return (null, error.Message);
+            return (null, Words.Verbatim(error.Message));
         }
     }
 

@@ -156,7 +156,7 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
         {
             LineSpan line = text.GetLine(problem.Line);
             int start = line.Start + Math.Min(problem.Column, line.Length);
-            marks.Add(new Marker(new TextRange(start, Math.Min(problem.Length, line.End - start)), MarkerKind.Error, problem.Why));
+            marks.Add(Worded(new TextRange(start, Math.Min(problem.Length, line.End - start)), MarkerKind.Error, problem.Why));
         }
         return marks;
     }

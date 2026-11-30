@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.Endpoints;
 
 /// <summary>A request written in an .http or .rest file: its method, URL, headers and body as written,
@@ -19,7 +21,7 @@ public sealed record EndpointRequest(
 
 /// <summary>A line of an .http or .rest file that does not read as what it says (an <c># @expect</c> that is no criterion):
 /// its line and the columns of what does not read, from 0, and why.</summary>
-public sealed record HttpFileProblem(int Line, int Column, int Length, string Why);
+public sealed record HttpFileProblem(int Line, int Column, int Length, Words Why);
 
 /// <summary>An .http or .rest file read: its requests in order and the variables it sets (<c>@host = localhost</c>).
 /// What the file cannot mean (a block with no request line) is passed over; a criterion that does not read is one of its
@@ -113,7 +115,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
                     expectations.Add(expectation);
                     if (expectation.Malformed is { } why)
                     {
-                        problems.Add(new HttpFileProblem(i, lines[i].TrimEnd().Length - expected.Length, expected.Length, $"No criterion, so the request fails its check: {why}"));
+                        problems.Add(new HttpFileProblem(i, lines[i].TrimEnd().Length - expected.Length, expected.Length, EndpointWords.NoCriterionInFile(why)));
                     }
                 }
                 continue;

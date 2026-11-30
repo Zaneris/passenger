@@ -29,12 +29,12 @@ public sealed class ResponseView : DockPanel
     private readonly EmptyState empty;
     private readonly Panel shown;
 
-    public ResponseView(string emptyText)
+    public ResponseView(Words emptyText)
     {
         ScrollViewer.SetHorizontalScrollBarVisibility(text, ScrollBarVisibility.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(text, ScrollBarVisibility.Auto);
-        parts.Add(true, "Body");
-        parts.Add(false, "Headers");
+        parts.Add(true, EndpointWords.Body);
+        parts.Add(false, EndpointWords.Headers);
         parts.Choice = true;
         parts.Chosen += (_, body) => ShowPart(body);
         DockPanel head = new() { Margin = new Thickness(Gaps.Normal, Gaps.Small), LastChildFill = true };
@@ -47,7 +47,7 @@ public sealed class ResponseView : DockPanel
         content.Children.Add(head);
         content.Children.Add(criteria);
         content.Children.Add(text);
-        empty = new EmptyState { Text = emptyText };
+        empty = new EmptyState(emptyText);
         shown = content;
         shown.IsVisible = false;
         Children.Add(new Panel { Children = { shown, empty } });
@@ -72,21 +72,21 @@ public sealed class ResponseView : DockPanel
     public string Shown => text.Text ?? string.Empty;
 
     /// <summary>A request under way: its line said, the last answer's parts cleared.</summary>
-    public void Sending(string what)
+    public void Sending(Words what)
     {
         Response = null;
         Results = [];
         Breaks = [];
         shown.IsVisible = true;
         empty.IsVisible = false;
-        summary.Text = what;
+        ShownWords.Set(summary, TextBlock.TextProperty, what);
         Paint(summary, TokenKeys.TextMuted);
         criteria.Children.Clear();
         text.Text = string.Empty;
     }
 
     /// <summary>A request that could not be sent, and why.</summary>
-    public void Refused(string why)
+    public void Refused(Words why)
     {
         Sending(why);
         Paint(summary, TokenKeys.Test_Failed);
@@ -100,14 +100,15 @@ public sealed class ResponseView : DockPanel
         shown.IsVisible = true;
         empty.IsVisible = false;
         bool passed = Passed;
-        summary.Text = response.Error is { } error
-            ? $"Failed: {error} ({Durations.Said(response.Elapsed)})"
-            : $"{response.Status} {response.Reason}   {Durations.Said(response.Elapsed)}   {Sizes.Said(response.Size)}{(response.Cut ? ", the rest unread" : string.Empty)}";
+        string status = response.Status.ToString(CultureInfo.InvariantCulture);
+        ShownWords.Set(summary, TextBlock.TextProperty, response.Error is { } error ? EndpointWords.FailedIn(error, Durations.Words(response.Elapsed))
+            : response.Cut ? EndpointWords.AnsweredCut(status, response.Reason, Durations.Words(response.Elapsed), Sizes.Words(response.Size))
+            : EndpointWords.Answered(status, response.Reason, Durations.Words(response.Elapsed), Sizes.Words(response.Size)));
         Paint(summary, passed ? TokenKeys.Test_Passed : TokenKeys.Test_Failed);
         criteria.Children.Clear();
-        foreach (string note in response.Notes)
+        foreach (Words note in response.Notes)
         {
-            TextBlock said = new() { Classes = { StyleClasses.Caption }, Text = note, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
+            TextBlock said = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = note, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
             Paint(said, TokenKeys.TextMuted);
             criteria.Children.Add(said);
         }
@@ -117,7 +118,7 @@ public sealed class ResponseView : DockPanel
             mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(result.Passed ? IconKeys.TestPassed : IconKeys.TestFailed));
             Paint(mark, result.Passed ? TokenKeys.Test_Passed : TokenKeys.Test_Failed);
             TextBlock what = new TextBlock { Classes = { StyleClasses.Code }, Text = result.Expectation.ToString(), VerticalAlignment = VerticalAlignment.Center };
-            TextBlock had = new() { Classes = { StyleClasses.Caption }, Text = $"  got {result.Actual}", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            TextBlock had = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = EndpointWords.Got(result.Actual), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             Paint(had, TokenKeys.TextMuted);
             // What the answer had takes what the row leaves, so a narrow pane ends it in an ellipsis rather than cutting it.
             DockPanel.SetDock(mark, Dock.Left);
@@ -138,11 +139,11 @@ public sealed class ResponseView : DockPanel
         PathIcon mark = new() { Width = 12, Height = 12, Margin = new Thickness(0, 0, Gaps.Small, 0) };
         mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(broken.Unjudged ? IconKeys.TestSkipped : IconKeys.TestFailed));
         Paint(mark, broken.Unjudged ? TokenKeys.Test_Skipped : TokenKeys.Test_Failed);
-        TextBlock lead = new() { Classes = { StyleClasses.Caption }, Text = broken.Unjudged ? "Not checked at " : "Breaks its schema at ", VerticalAlignment = VerticalAlignment.Center };
+        TextBlock lead = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = broken.Unjudged ? EndpointWords.NotCheckedAt : EndpointWords.BreaksAt, VerticalAlignment = VerticalAlignment.Center };
         TextBlock at = new TextBlock { Classes = { StyleClasses.Code }, Text = broken.At, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock said = new() { Classes = { StyleClasses.Caption }, Text = $": {broken.Said}", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock said = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = EndpointWords.BreakSaid(broken.Said), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Paint(said, TokenKeys.TextMuted);
-        ToolTip.SetTip(said, broken.Said);
+        said[ShownWords.TipProperty] = broken.Said;
         DockPanel.SetDock(mark, Dock.Left);
         DockPanel.SetDock(lead, Dock.Left);
         DockPanel.SetDock(at, Dock.Left);
