@@ -4458,6 +4458,95 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
+    /// <summary>A row a list reuses lays its parts side by side in a ShrinkingRow, whose words end in an ellipsis where the
+    /// row has no room for them and read whole in their tip, those that must stay whole kept so: a horizontal StackPanel
+    /// in a row (the code round its Showing, a row's class a list makes, a method a list makes its rows with) or in a
+    /// method of the App's that its code calls fails here, naming its line, as it lays each part at its whole width and
+    /// the row's edge cuts the last mid-letter (#2462).</summary>
+    [Fact]
+    public void Every_rows_parts_side_by_side_are_a_ShrinkingRow_never_a_horizontal_StackPanel()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))
+            .Select(f => (f.Path, Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(f.Text, cancellationToken: token).GetRoot(token)))];
+        Dictionary<Microsoft.CodeAnalysis.SyntaxTree, string> pathOf = files.ToDictionary(f => f.Root.SyntaxTree, f => f.Path);
+        Dictionary<(string Type, string Name), List<Microsoft.CodeAnalysis.SyntaxNode>> members = [];
+        foreach ((string _, Microsoft.CodeAnalysis.SyntaxNode root) in files)
+        {
+            foreach (Syntax.TypeDeclarationSyntax type in root.DescendantNodes().OfType<Syntax.TypeDeclarationSyntax>())
+            {
+                foreach (Syntax.MethodDeclarationSyntax method in type.Members.OfType<Syntax.MethodDeclarationSyntax>())
+                {
+                    (string, string) key = (type.Identifier.ValueText, method.Identifier.ValueText);
+                    members[key] = [.. members.GetValueOrDefault(key) ?? [], method];
+                }
+            }
+        }
+        // A row's own code: round each Showing, a factory a list is given by name, and a row's class a factory makes.
+        HashSet<Microsoft.CodeAnalysis.SyntaxNode> rows = [];
+        foreach ((string _, Microsoft.CodeAnalysis.SyntaxNode root) in files)
+        {
+            foreach (Syntax.InvocationExpressionSyntax call in root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+            {
+                if (call.Expression is Syntax.MemberAccessExpressionSyntax { Name: Syntax.GenericNameSyntax { Identifier.ValueText: "Showing" } })
+                {
+                    rows.Add(call.Ancestors().First(a => a is Syntax.BlockSyntax or Syntax.MemberDeclarationSyntax));
+                }
+                else if (call.Expression is Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ReusedRows" }, Name.Identifier.ValueText: "Use" }
+                    && call.ArgumentList.Arguments.ElementAtOrDefault(1)?.Expression is { } factory)
+                {
+                    Syntax.TypeDeclarationSyntax? at = call.Ancestors().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault();
+                    if (factory is Syntax.IdentifierNameSyntax named && at is not null)
+                    {
+                        rows.UnionWith(members.GetValueOrDefault((at.Identifier.ValueText, named.Identifier.ValueText)) ?? []);
+                    }
+                    else if (factory is Syntax.LambdaExpressionSyntax { Body: Syntax.ObjectCreationExpressionSyntax made } && TypeName(made.Type) is { } kind
+                        && files.SelectMany(f => f.Root.DescendantNodes().OfType<Syntax.ClassDeclarationSyntax>()).FirstOrDefault(c => c.Identifier.ValueText == kind) is { } row)
+                    {
+                        rows.Add(row);
+                    }
+                }
+            }
+        }
+        // And the methods a row's code calls to make its parts: its own type's by name, another's through its type.
+        foreach (Microsoft.CodeAnalysis.SyntaxNode row in rows.ToList())
+        {
+            string? type = row.AncestorsAndSelf().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText;
+            foreach (Syntax.InvocationExpressionSyntax call in row.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+            {
+                (string? owner, Syntax.SimpleNameSyntax? name) = call.Expression switch
+                {
+                    Syntax.SimpleNameSyntax own => (type, own),
+                    Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax other, Name: { } member } => (other.Identifier.ValueText, member),
+                    _ => (null, null),
+                };
+                if (owner is not null && name is not null)
+                {
+                    rows.UnionWith(members.GetValueOrDefault((owner, name.Identifier.ValueText)) ?? []);
+                }
+            }
+        }
+        SortedSet<string> found = new(StringComparer.Ordinal);
+        foreach (Microsoft.CodeAnalysis.SyntaxNode row in rows)
+        {
+            Syntax.TypeDeclarationSyntax? type = row.AncestorsAndSelf().OfType<Syntax.TypeDeclarationSyntax>().FirstOrDefault();
+            bool stacks = type?.BaseList?.Types.Any(t => TypeName(t.Type) == nameof(StackPanel)) == true;
+            foreach (Syntax.AssignmentExpressionSyntax set in row.DescendantNodes().OfType<Syntax.AssignmentExpressionSyntax>())
+            {
+                Syntax.BaseObjectCreationExpressionSyntax? made = (set.Parent as Syntax.InitializerExpressionSyntax)?.Parent as Syntax.BaseObjectCreationExpressionSyntax;
+                if (set is { Left: Syntax.IdentifierNameSyntax { Identifier.ValueText: "Orientation" }, Right: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Horizontal" } }
+                    && (made is null ? stacks : MadeType(made) == nameof(StackPanel)))
+                {
+                    int line = ((Microsoft.CodeAnalysis.SyntaxNode?)made ?? set).GetLocation().GetLineSpan().StartLinePosition.Line;
+                    found.Add($"{pathOf[set.SyntaxTree]}:{line + 1}: {set.SyntaxTree.GetText(token).Lines[line].ToString().Trim()}");
+                }
+            }
+        }
+        Assert.True(rows.Count > 60, $"Only {rows.Count} rows a list reuses were found: the search no longer reads them");
+        Assert.True(found.Count == 0, $"{found.Count} rows lay their parts side by side in a horizontal StackPanel, which lays each at its whole width, "
+            + $"so the row's edge cuts the last mid-letter with no ellipsis: lay each out in a ShrinkingRow, what must stay whole kept so (KeepsWidth):\n{string.Join("\n", found)}");
+    }
+
     /// <summary>Every tag, symbol kind's badge, solution's initials and filter chip is made by Tags or FilterChip, so a tag's
     /// words stand at one step and colour, a badge at one size, and a filter clears one way everywhere: their classes named
     /// anywhere else fail here, naming the line. The title bar's project badge, made in its XAML, wears the initials' class.</summary>
