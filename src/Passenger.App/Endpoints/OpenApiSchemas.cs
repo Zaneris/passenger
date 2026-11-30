@@ -11,13 +11,13 @@ namespace Passenger.App.Endpoints;
 
 /// <summary>Where a JSON value breaks its schema: the member, as a JSON pointer (<c>/items/0/price</c>; <c>/</c> for the
 /// whole), and what is wrong there; or, <see cref="Unjudged"/>, where the check could not tell whether it does.</summary>
-public sealed record SchemaBreak(string At, string Said)
+public sealed record SchemaBreak(string At, Words Said)
 {
     /// <summary>Whether the check of the member could not finish (its pattern stopped at its time limit), which neither
     /// passes nor fails the value.</summary>
     public bool Unjudged { get; init; }
 
-    public override string ToString() => $"at {At}: {Said}";
+    public override string ToString() => $"at {At}: {Said.English}";
 }
 
 /// <summary>An OpenAPI document's schemas put to use: a response's value held to one, each place it breaks it said
@@ -89,7 +89,7 @@ public static class OpenApiSchemas
         {
             if (schema.ValueKind == JsonValueKind.False)
             {
-                return Broken(breaks, at, "nothing is allowed here");
+                return Broken(breaks, at, EndpointWords.NothingAllowed);
             }
             if (schema.ValueKind != JsonValueKind.Object)
             {
@@ -115,11 +115,11 @@ public static class OpenApiSchemas
             IReadOnlyList<string> types = TypesOf(schema);
             if (types.Count > 0 && !types.Any(type => IsA(value, type)))
             {
-                return Broken(breaks, at, $"{Plural.Either([.. types.OrderBy(t => t == "null").Select(Named)])} was expected, not {Describe(value)}");
+                return Broken(breaks, at, EndpointWords.ExpectedNot(Plural.Either([.. types.OrderBy(t => t == "null").Select(Named)]), Describe(value)));
             }
             if (JsonMembers.Items(schema, "enum") is { Count: > 0 } allowed && !allowed.Any(item => JsonElement.DeepEquals(item, value)))
             {
-                return Broken(breaks, at, $"{Describe(value)} is not one of {string.Join(", ", allowed.Take(8).Select(item => item.GetRawText()))}{(allowed.Count > 8 ? ", …" : string.Empty)}");
+                return Broken(breaks, at, EndpointWords.NotOneOf(Describe(value), string.Join(", ", allowed.Take(8).Select(item => item.GetRawText())) + (allowed.Count > 8 ? ", …" : string.Empty)));
             }
             switch (value.ValueKind)
             {
@@ -128,12 +128,12 @@ public static class OpenApiSchemas
                     {
                         if (Matches(pattern, value.GetString()!) == false)
                         {
-                            return Broken(breaks, at, $"{Describe(value)} does not match its pattern {pattern}");
+                            return Broken(breaks, at, EndpointWords.NoPatternMatch(Describe(value), pattern));
                         }
                     }
                     catch (RegexMatchTimeoutException)
                     {
-                        SchemaBreak unjudged = new(at.Length == 0 ? "/" : at, $"{Describe(value)} was not checked against its pattern {pattern}: {TextSearch.RegexStopped}") { Unjudged = true };
+                        SchemaBreak unjudged = new(at.Length == 0 ? "/" : at, EndpointWords.PatternUnchecked(Describe(value), pattern, TextSearch.RegexStopped)) { Unjudged = true };
                         if (!Unjudged.Contains(unjudged))
                         {
                             Unjudged.Add(unjudged);
@@ -163,7 +163,7 @@ public static class OpenApiSchemas
             {
                 if (JsonMembers.Value(value, required) is null && !Marked(document, whole, required, "writeOnly", everyOption: true))
                 {
-                    kept = Broken(breaks, $"{at}/{Escaped(required)}", "is missing, though its schema requires it");
+                    kept = Broken(breaks, $"{at}/{Escaped(required)}", EndpointWords.MissingRequired);
                     if (breaks is null)
                     {
                         return false;
@@ -178,7 +178,7 @@ public static class OpenApiSchemas
                 string place = $"{at}/{Escaped(member.Name)}";
                 bool held = JsonMembers.Value(properties, member.Name) is { } own
                     ? Down(own, $"{key}/properties/{Escaped(member.Name)}", member.Value, place, depth + 1, breaks, own)
-                    : closed ? Broken(breaks, place, "is not a member its schema has")
+                    : closed ? Broken(breaks, place, EndpointWords.NotAMember)
                     : others is not { } kind || Down(kind, $"{key}/additionalProperties", member.Value, place, depth + 1, breaks, kind);
                 if (!held && breaks is null)
                 {
@@ -191,7 +191,7 @@ public static class OpenApiSchemas
 
         /// <summary>What a choice says of a value that keeps to none of its options, or to more than one of a
         /// <c>oneOf</c>'s; null where it keeps to it.</summary>
-        private string? Chosen(JsonElement schema, string key, string choice, JsonElement value, string at, int depth, JsonElement whole)
+        private Words? Chosen(JsonElement schema, string key, string choice, JsonElement value, string at, int depth, JsonElement whole)
         {
             IReadOnlyList<JsonElement> options = JsonMembers.Items(schema, choice);
             List<int> held = [];
@@ -203,8 +203,8 @@ public static class OpenApiSchemas
                 }
             }
             return options.Count == 0 || held.Count == 1 ? null
-                : held.Count == 0 ? $"{Describe(value)} is none of the {Numbers.Said(options.Count)} kinds its schema's {choice} allows"
-                : $"{Describe(value)} fits both {Option(options, held[0])} and {Option(options, held[1])} of its schema's oneOf, which allows one alone";
+                : held.Count == 0 ? EndpointWords.NoneOfKinds(Describe(value), options.Count, choice)
+                : EndpointWords.FitsBoth(Describe(value), Option(options, held[0]), Option(options, held[1]));
         }
 
         /// <summary>A schema beneath another walked, its breaks said, or asked whether it holds.</summary>
@@ -231,12 +231,12 @@ public static class OpenApiSchemas
         }
 
         /// <summary>An option as a break names it: the schema its <c>$ref</c> names, else its place in the list.</summary>
-        private static string Option(IReadOnlyList<JsonElement> options, int option) =>
+        private static Words Option(IReadOnlyList<JsonElement> options, int option) =>
             JsonMembers.Text(options[option], "$ref") is { } reference
-                ? reference[(reference.LastIndexOf('/') + 1)..].Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal)
-                : $"option {Numbered(option + 1)}";
+                ? Words.Verbatim(reference[(reference.LastIndexOf('/') + 1)..].Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal))
+                : EndpointWords.OptionNumbered(Numbered(option + 1));
 
-        private static bool Broken(List<SchemaBreak>? breaks, string at, string said)
+        private static bool Broken(List<SchemaBreak>? breaks, string at, Words said)
         {
             if (breaks is { Count: < Most })
             {
@@ -306,27 +306,25 @@ public static class OpenApiSchemas
         _ => true,
     };
 
-    private static string Named(string type) => type switch
+    private static Words Named(string type) => type switch
     {
-        "null" => "null",
-        "integer" => "a whole number",
-        "number" => "a number",
-        "string" => "a string",
-        "boolean" => "true or false",
-        "array" => "an array",
-        "object" => "an object",
-        _ => type,
+        "integer" => EndpointWords.WholeNumber,
+        "number" => EndpointWords.Number,
+        "string" => EndpointWords.String,
+        "boolean" => EndpointWords.TrueOrFalse,
+        "array" => EndpointWords.AnArray,
+        "object" => EndpointWords.AnObject,
+        _ => Words.Verbatim(type),
     };
 
     /// <summary>A value as a break says it: <c>the string "cheap"</c>, <c>the number 42</c>, <c>an object</c>.</summary>
-    private static string Describe(JsonElement value) => value.ValueKind switch
+    private static Words Describe(JsonElement value) => value.ValueKind switch
     {
-        JsonValueKind.String => $"the string {JsonSerializer.Serialize(Shortened(value.GetString()!))}",
-        JsonValueKind.Number => $"the number {value.GetRawText()}",
-        JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
-        JsonValueKind.Null => "null",
-        JsonValueKind.Array => "an array",
-        _ => "an object",
+        JsonValueKind.String => EndpointWords.TheString(JsonSerializer.Serialize(Shortened(value.GetString()!))),
+        JsonValueKind.Number => EndpointWords.TheNumber(value.GetRawText()),
+        JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null => Words.Verbatim(value.GetRawText()),
+        JsonValueKind.Array => EndpointWords.AnArray,
+        _ => EndpointWords.AnObject,
     };
 
     private static string Shortened(string text) => text.Length > 40 ? text[..40] + "…" : text;

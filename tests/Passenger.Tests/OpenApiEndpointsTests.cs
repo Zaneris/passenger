@@ -74,8 +74,8 @@ public sealed class OpenApiEndpointsTests
             Ui.Await(window.Endpoints.TestAsync(broken), "the broken answer", TimeSpan.FromMinutes(1));
             ResponseView answer = window.Endpoints.Response;
             Assert.False(answer.Passed, "An answer that breaks its schema passed");
-            Assert.Contains(new SchemaBreak("/name", "a string or null was expected, not the number 42"), answer.Breaks);
-            Assert.Contains(answer.Breaks, b => b.At == "/price" && b.Said.StartsWith("the string \"cheap\" does not match its pattern", StringComparison.Ordinal));
+            Assert.Contains(answer.Breaks, b => b.At == "/name" && b.Said.English == "a string or null was expected, not the number 42");
+            Assert.Contains(answer.Breaks, b => b.At == "/price" && b.Said.English.StartsWith("the string \"cheap\" does not match its pattern", StringComparison.Ordinal));
 
             // A request written by hand with no body has its body made from its schema.
             InteractiveTestDialog dialog = window.OpenInteractiveTest(add with { Body = string.Empty });

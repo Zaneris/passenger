@@ -17,7 +17,10 @@ public sealed class InteractiveTestDialog : IdeWindow
     private readonly EndpointRequest request;
     private readonly EndpointsView endpoints;
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, MaxWidth = 520 };
-    private static readonly string[] TabNames = ["Params", "Headers", "Body", "Expected"];
+    private static readonly Words[] TabNames = [EndpointWords.Params, EndpointWords.Headers, EndpointWords.Body, EndpointWords.Expected];
+
+    /// <summary>Criteria as Expected takes them, shown while it is empty: written as the .http file writes them, in every language.</summary>
+    private const string CriteriaExamples = "status 2xx\ntime < 500\nheader Content-Type contains json\njson $.id exists";
     private readonly ToolWindows.ToolTabs.Strip<int> tabs = new();
     private readonly Control[] pages;
 
@@ -28,7 +31,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         this.request = request;
         this.endpoints = endpoints;
         string? environment = endpoints.Environment;
-        Title = $"Interactive Test: {request.Title}";
+        this[ShownWords.TitleProperty] = EndpointWords.InteractiveTitle(request.Title);
         Width = DialogWidths.Workspace;
         Height = 640;
         MinWidth = 640;
@@ -38,18 +41,17 @@ public sealed class InteractiveTestDialog : IdeWindow
         // A method of the request's own beyond those offered is offered too, so it goes as written.
         Method = new ComboBox { ItemsSource = HttpFile.Methods.Contains(request.Method) ? HttpFile.Methods : [.. HttpFile.Methods, request.Method], SelectedItem = request.Method, Width = 110 };
         Url = Mono(request.Url, multiline: false);
-        Params = new KeyValueGrid("Key", "Value");
+        Params = new KeyValueGrid(EndpointWords.Key, EndpointWords.Value);
         Params.Set(SplitQuery(request.Url).Pairs.Select(p => (true, p.Key, p.Value)));
-        Headers = new KeyValueGrid("Header", "Value");
+        Headers = new KeyValueGrid(EndpointWords.Header, EndpointWords.Value);
         Headers.Set(request.Headers.Select(h => (true, h.Key, h.Value)));
         Body = Mono(request.Body, multiline: true);
-        Body.PlaceholderText = "The request's body; < ./file.json sends that file";
+        Body[ShownWords.PlaceholderTextProperty] = EndpointWords.BodyPlaceholder;
         Criteria = Mono(string.Join("\n", request.Expectations.Select(e => e.ToString())), multiline: true);
-        Criteria.PlaceholderText = "status 2xx\ntime < 500\nheader Content-Type contains json\njson $.id exists";
+        Criteria.PlaceholderText = CriteriaExamples;
         Timeout = new NumericUpDown { Minimum = 1, Maximum = 600, Value = 30, Increment = 5, FormatString = "0", Width = 120 };
-        FollowRedirects = new CheckBox { Content = "Follow redirects", IsChecked = true };
-        AcceptAnyCertificate = new CheckBox { Content = "Accept any certificate" };
-        ToolTip.SetTip(AcceptAnyCertificate, "Take a certificate the system does not trust, as a development server's own");
+        FollowRedirects = new CheckBox { [ShownWords.ContentProperty] = EndpointWords.FollowRedirects, IsChecked = true };
+        AcceptAnyCertificate = new CheckBox { [ShownWords.ContentProperty] = EndpointWords.AcceptAnyCertificate, [ShownWords.TipProperty] = EndpointWords.AcceptAnyTip };
 
         // The URL's query and the Params table are one: typing in either rewrites the other.
         TypedText.Hear(Url, FollowUrl);
@@ -64,10 +66,10 @@ public sealed class InteractiveTestDialog : IdeWindow
 
         pages =
         [
-            Page(Params, "The URL's query: {{variables}} are resolved as it is sent, a row turned off is left out"),
+            Page(Params, EndpointWords.ParamsNote),
             Page(Headers, null),
             Page(Body, null),
-            Page(Criteria, "One criterion a line; with none, an answer below 400 passes"),
+            Page(Criteria, EndpointWords.CriteriaNote),
         ];
         for (int i = 0; i < TabNames.Length; i++)
         {
@@ -79,10 +81,10 @@ public sealed class InteractiveTestDialog : IdeWindow
 
         Grid fields = new() { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto"), RowSpacing = Gaps.Small };
         Add(fields, urlRow, 0);
-        Add(fields, Caption(environment is null ? "No environment: {{variables}} take the file's values" : $"Variables from the {environment} environment and the file"), 1);
+        Add(fields, Caption(environment is null ? EndpointWords.FileValues : EndpointWords.EnvironmentValues(environment)), 1);
         Add(fields, tabs, 2);
         Add(fields, pageArea, 3);
-        TextBlock timeoutLabel = new() { Text = "Timeout (s)", VerticalAlignment = VerticalAlignment.Center };
+        TextBlock timeoutLabel = new() { [ShownWords.TextProperty] = EndpointWords.Timeout, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetLabeledBy(Timeout, timeoutLabel);
         // Wrapped, so a narrow request pane puts the check boxes under the timeout rather than past the divider.
         WrapPanel options = new()
@@ -103,7 +105,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         ShowPage((Body.Text ?? string.Empty).Length > 0 && SplitQuery(request.Url).Pairs.Count == 0 ? 2 : 0);
         Count();
 
-        Response = new ResponseView("Send to see the response");
+        Response = new ResponseView(EndpointWords.SendToSee);
         Grid panes = new() { ColumnDefinitions = new ColumnDefinitions("*,1,*"), Margin = new Thickness(0) };
         fields.Margin = new Thickness(Gaps.Group, Gaps.Group, Gaps.Wide, Gaps.Wide);
         panes.Children.Add(fields);
@@ -112,8 +114,8 @@ public sealed class InteractiveTestDialog : IdeWindow
         Response.Margin = new Thickness(Gaps.Tight, Gaps.Normal, Gaps.Normal, Gaps.Normal);
         panes.Children.Add(Response);
 
-        Send = new Button { Content = "Send", IsDefault = true, Classes = { StyleClasses.Primary } };
-        Button close = new() { Content = "Close", IsCancel = true };
+        Send = new Button { [ShownWords.ContentProperty] = EndpointWords.Send, IsDefault = true, Classes = { StyleClasses.Primary } };
+        Button close = new() { [ShownWords.ContentProperty] = SharedWords.Close, IsCancel = true };
         Send.Click += (_, _) => IdeErrors.Observe(SendAsync());
         close.Click += (_, _) => Close();
         // A send under way is the window's test, which ends with the dialog.
@@ -162,11 +164,11 @@ public sealed class InteractiveTestDialog : IdeWindow
     public async Task SendAsync()
     {
         UiThread.Check();
-        problem.Text = string.Empty;
+        ShownWords.Set(problem, TextBlock.TextProperty, null);
         IReadOnlyList<KeyValuePair<string, string>> headers = Headers.Enabled;
         if (headers.Any(h => h.Key.Length == 0))
         {
-            problem.Text = $"The header with the value \"{headers.First(h => h.Key.Length == 0).Value}\" has no name";
+            ShownWords.Set(problem, TextBlock.TextProperty, EndpointWords.HeaderUnnamed(headers.First(h => h.Key.Length == 0).Value));
             ShowPage(1);
             return;
         }
@@ -175,7 +177,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         {
             if (Expectation.Problem(line) is { } why)
             {
-                problem.Text = why;
+                ShownWords.Set(problem, TextBlock.TextProperty, why);
                 return;
             }
             criteria.Add(Expectation.Parse(line)!);
@@ -190,7 +192,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         };
         if (endpoints.Busy is { } under)
         {
-            problem.Text = ActionWork.Busy(under).Shown;
+            ShownWords.Set(problem, TextBlock.TextProperty, ActionWork.Busy(under));
             return;
         }
         await endpoints.SendAsync(request, draft, options, criteria.Count > 0 ? criteria : [Expectation.Answered], Response, this);
@@ -217,7 +219,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         int[] counts = [Params.Enabled.Count, Headers.Enabled.Count, 0, Lines(Criteria.Text).Count()];
         for (int i = 0; i < TabNames.Length; i++)
         {
-            tabs[i].Content = counts[i] > 0 ? $"{TabNames[i]} ({Numbers.Said(counts[i])})" : TabNames[i];
+            tabs[i][ShownWords.ContentProperty] = counts[i] > 0 ? EndpointWords.TabCounted(TabNames[i], counts[i]) : TabNames[i];
         }
     }
 
@@ -271,7 +273,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         return query.Length == 0 ? head : $"{head}?{query}";
     }
 
-    private static Control Page(Control content, string? caption)
+    private static Control Page(Control content, Words? caption)
     {
         if (caption is null)
         {
@@ -297,9 +299,9 @@ public sealed class InteractiveTestDialog : IdeWindow
         return box;
     }
 
-    private static TextBlock Caption(string text)
+    private static TextBlock Caption(Words text)
     {
-        TextBlock caption = new() { Classes = { StyleClasses.Caption }, Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock caption = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = text, TextTrimming = TextTrimming.CharacterEllipsis };
         Paint(caption, TokenKeys.TextMuted);
         return caption;
     }

@@ -177,7 +177,7 @@ public sealed class EndpointsTests : IDisposable
         Ui.Click(dialog.Send);
         Ui.WaitFor(() => dialog.Response.Response is not null, "the dialog's answer");
 
-        Assert.True(dialog.Response.Passed, $"The changed request's answer failed: {string.Join("; ", dialog.Response.Results.Where(r => !r.Passed).Select(r => $"{r.Expectation} got {r.Actual}"))}");
+        Assert.True(dialog.Response.Passed, $"The changed request's answer failed: {string.Join("; ", dialog.Response.Results.Where(r => !r.Passed).Select(r => $"{r.Expectation} got {r.Actual.English}"))}");
         StandInApi.Request received = api.Received[^1];
         Assert.Equal("PUT /items", received.Line);
         Assert.Equal("t-42", received.Header("X-Trace"));
@@ -188,7 +188,7 @@ public sealed class EndpointsTests : IDisposable
         Ui.WaitFor(() => dialog.Response.Response is not null, "the second answer");
         ExpectationResult failed = Assert.Single(dialog.Response.Results);
         Assert.False(failed.Passed);
-        Assert.Equal("201", failed.Actual);
+        Assert.Equal("201", failed.Actual.English);
         Assert.Contains("POST {{base}}/items", File.ReadAllText(add.File));
 
         int sent = api.Received.Count;
@@ -211,7 +211,7 @@ public sealed class EndpointsTests : IDisposable
         Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the huge answer");
 
         EndpointResponse answer = window.Endpoints.Response.Response!;
-        Assert.True(answer.Error is null, $"The huge answer failed: {answer.Error}");
+        Assert.True(answer.Error is null, $"The huge answer failed: {answer.Error?.English}");
         Assert.True(answer.Cut, "An answer longer than Passenger reads was read whole");
         Assert.Equal(EndpointClient.MostRead, answer.Size);
         Assert.Contains("the rest unread", window.Endpoints.Response.Summary);
@@ -414,7 +414,7 @@ public sealed class EndpointsTests : IDisposable
         Assert.StartsWith("localhost:", api.Received[^1].Header("Host"), StringComparison.Ordinal);
         Assert.Null(api.Received[^1].Header("X-Trace"));
         Assert.Equal(200, window.Endpoints.Response.Response!.Status);
-        Assert.Equal([$"Redirected to http://localhost:{api.Port}, another origin, without the request's headers"], window.Endpoints.Response.Response.Notes);
+        Assert.Equal([$"Redirected to http://localhost:{api.Port}, another origin, without the request's headers"], window.Endpoints.Response.Response.Notes.Select(n => n.English));
         window.Close();
     }
 
@@ -440,14 +440,14 @@ public sealed class EndpointsTests : IDisposable
         Assert.Equal("GET /items", redirected.Line);
         Assert.True(redirected.Header("X-Secret") is null, "What the request read was allowed to one port of the host and sent to another");
         Assert.Equal(200, window.Endpoints.Response.Response!.Status);
-        Assert.Equal([$"Redirected to {other.Root}, another origin, without the request's headers"], window.Endpoints.Response.Response.Notes);
+        Assert.Equal([$"Redirected to {other.Root}, another origin, without the request's headers"], window.Endpoints.Response.Response.Notes.Select(n => n.English));
 
         Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Name == "Posted to another port"), "endpointTest"));
         Assert.Equal("POST /other-port", api.Received[^1].Line);
         Assert.Contains("posted", api.Received[^1].Body, StringComparison.Ordinal);
         Assert.True(other.Received.Count == 1, "A 307 carried the request's body to another port of the host");
         Assert.Equal(307, window.Endpoints.Response.Response!.Status);
-        Assert.Equal([$"Not followed to {other.Root}: a 307 would send the request's body there"], window.Endpoints.Response.Response.Notes);
+        Assert.Equal([$"Not followed to {other.Root}: a 307 would send the request's body there"], window.Endpoints.Response.Response.Notes.Select(n => n.English));
         window.Close();
     }
 
@@ -468,7 +468,7 @@ public sealed class EndpointsTests : IDisposable
             Assert.Equal(Environment.GetEnvironmentVariable(StateStore.Variable), Assert.Single(api.Received).Header("X-Secret"));
             Assert.Null(Assert.Single(other.Received).Header("X-Secret"));
             Assert.Equal(200, window.Endpoints.Response.Response!.Status);
-            Assert.Equal([$"Redirected to {other.Root}, another origin, without the request's headers"], window.Endpoints.Response.Response.Notes);
+            Assert.Equal([$"Redirected to {other.Root}, another origin, without the request's headers"], window.Endpoints.Response.Response.Notes.Select(n => n.English));
         }
         finally
         {

@@ -49,13 +49,13 @@ public sealed class RequestsView : DockPanel
         ListKeys.Act(list, new ListActs { Open = Open, Source = Open });
         ListMenus.Attach(list, () => Chosen is not CommandRow ? [] :
         [
-            ListMenus.Open("Open Command", Open),
-            ListMenus.Item("Open in SQL Console", () => ActionRequested?.Invoke(this, AppActions.RequestsCommandConsole), icon: IconKeys.SqlConsole),
+            ListMenus.Open(EndpointWords.OpenCommand, Open),
+            ListMenus.Item(EndpointWords.OpenInSqlConsole, () => ActionRequested?.Invoke(this, AppActions.RequestsCommandConsole), icon: IconKeys.SqlConsole),
         ]);
-        placeholder = new EmptyState { Text = "No requests yet: run or debug a web app and send it one" };
+        placeholder = new EmptyState(EndpointWords.NoRequestsYet);
         following = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Tight, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         following.Classes.Add(StyleClasses.Muted);
-        Button clear = ToolButtons.Of(IconKeys.Clear, "Clear the requests", log.Clear);
+        Button clear = ToolButtons.Of(IconKeys.Clear, EndpointWords.ClearRequests, log.Clear);
         DockPanel.SetDock(clear, Dock.Left);
         Children.Add(ToolBars.Top(new DockPanel { Margin = new Thickness(Gaps.Normal, 0), Children = { clear, following } }));
         Children.Add(new Panel { Children = { list, placeholder } });
@@ -216,7 +216,7 @@ public sealed class RequestsView : DockPanel
     {
         private readonly Border method = EndpointsView.MethodTag(string.Empty);
         private readonly TextBlock outcome = Muted(string.Empty);
-        private readonly Border repeated = Marked("N+1", TokenKeys.Warning);
+        private readonly Border repeated = Marked(Words.Verbatim("N+1"), TokenKeys.Warning);
         private readonly TextBlock path = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private string? methodColour = EndpointsView.MethodColour(string.Empty);
         private string? outcomeColour;
@@ -236,7 +236,7 @@ public sealed class RequestsView : DockPanel
             TextBlock verb = Tags.WordsOf(method);
             verb.Text = request.Method;
             verb.Resource(TextBlock.ForegroundProperty, ref methodColour, EndpointsView.MethodColour(request.Method));
-            string time = request.Milliseconds is { } ms ? $"{Numbers.Said(ms, 0)} ms" : "…";
+            string time = request.Milliseconds is { } ms ? EndpointWords.Milliseconds(Numbers.Words(ms, 0)).Shown : "…";
             outcome.Text = $"{(request.Status is { } status ? status.ToString(CultureInfo.InvariantCulture) : "…")}  {time}";
             outcome.Resource(TextBlock.ForegroundProperty, ref outcomeColour, request.Error is not null || request.Status >= 500 ? TokenKeys.Error : null);
             repeated.IsVisible = request.HasRepeats;
@@ -250,8 +250,8 @@ public sealed class RequestsView : DockPanel
     private sealed class CommandLine
     {
         private readonly TextBlock outcome = Muted(string.Empty);
-        private readonly Border slow = Marked("slow", TokenKeys.Error);
-        private readonly Border repeated = Marked(string.Empty, TokenKeys.Warning);
+        private readonly Border slow = Marked(EndpointWords.Slow, TokenKeys.Error);
+        private readonly Border repeated = Marked(Words.Verbatim(string.Empty), TokenKeys.Warning);
         private readonly TextBlock text = new TextBlock
         {
             Classes = { StyleClasses.Code },
@@ -271,9 +271,10 @@ public sealed class RequestsView : DockPanel
 
         public void Show(LiveCommand command)
         {
-            string rows = command.Rows is { } count and >= 0 ? $"{Plural.Of(count, "row")} changed  "
-                : command.Reads is { } reads ? $"{Plural.Of(reads, "read")}  " : string.Empty;
-            outcome.Text = command.Error ?? $"{rows}{Numbers.Said(command.Milliseconds, 1)} ms";
+            Words time = Numbers.Words(command.Milliseconds, 1);
+            ShownWords.Set(outcome, TextBlock.TextProperty, command.Error is { } error ? Words.Verbatim(error)
+                : command.Rows is { } count and >= 0 ? EndpointWords.RowsChanged(count, time)
+                : command.Reads is { } reads ? EndpointWords.Reads(reads, time) : EndpointWords.Milliseconds(time));
             slow.IsVisible = command.Slow;
             repeated.IsVisible = command.Repeated;
             ((TextBlock)repeated.Child!).Text = command.Repeated ? $"×{command.Runs}" : string.Empty;
@@ -289,9 +290,9 @@ public sealed class RequestsView : DockPanel
         return text;
     }
 
-    private static Border Marked(string words, string colour)
+    private static Border Marked(Words words, string colour)
     {
-        Border tag = Tags.Of(words, colour);
+        Border tag = Tags.Said(words, colour);
         tag.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         return tag;
     }

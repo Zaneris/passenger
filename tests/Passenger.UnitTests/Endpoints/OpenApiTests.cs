@@ -57,8 +57,11 @@ public sealed class OpenApiTests
     {
         OpenApiOperation found = Document.Operations.Single(o => o.OperationId == operation);
         using JsonDocument value = JsonDocument.Parse(json);
-        return OpenApiSchemas.Check(Document, found.ResponseSchema(status)!.Value, value.RootElement);
+        return English(OpenApiSchemas.Check(Document, found.ResponseSchema(status)!.Value, value.RootElement));
     }
+
+    /// <summary>Breaks as their English says them, to compare with the breaks a test writes.</summary>
+    private static IReadOnlyList<SchemaBreak> English(IEnumerable<SchemaBreak> breaks) => [.. breaks.Select(b => b with { Said = Passenger.Core.Words.Verbatim(b.Said.English) })];
 
     /// <summary>A document's operations are read and its requests found, never reaching beyond the app's
     /// origin.</summary>
@@ -156,7 +159,7 @@ public sealed class OpenApiTests
         using JsonDocument answer = JsonDocument.Parse("""{ "xml": 1 }""");
         Assert.Empty(OpenApiSchemas.Check(given, given.OperationFor("GET", "/files/a.xml")!.ResponseSchema(200)!.Value, answer.RootElement));
         Assert.Equal([new SchemaBreak("/json", "is missing, though its schema requires it")],
-            OpenApiSchemas.Check(given, given.OperationFor("GET", "/files/a.json")!.ResponseSchema(200)!.Value, answer.RootElement));
+            English(OpenApiSchemas.Check(given, given.OperationFor("GET", "/files/a.json")!.ResponseSchema(200)!.Value, answer.RootElement)));
     }
 
     private static OpenApiDocument Orders(string member) => OpenApiDocument.Parse($$"""
@@ -233,15 +236,15 @@ public sealed class OpenApiTests
             """)!;
         using JsonDocument answer = JsonDocument.Parse("""{ "code": "abc", "count": "two" }""");
         JsonElement schema = given.Operations.Single().ResponseSchema(200)!.Value;
-        Assert.Contains(new SchemaBreak("/code", "the string \"abc\" does not match its pattern ^[A-Z]{3}-[0-9]+$(?#held1984-code)"), OpenApiSchemas.Check(given, schema, answer.RootElement));
+        Assert.Contains(new SchemaBreak("/code", "the string \"abc\" does not match its pattern ^[A-Z]{3}-[0-9]+$(?#held1984-code)"), English(OpenApiSchemas.Check(given, schema, answer.RootElement)));
         using (Passenger.Text.TextSearch.HoldPastLimit("held1984-code"))
         {
             Assert.Equal(
                 [
                     new SchemaBreak("/count", "a whole number was expected, not the string \"two\""),
-                    new SchemaBreak("/code", $"the string \"abc\" was not checked against its pattern ^[A-Z]{{3}}-[0-9]+$(?#held1984-code): {Passenger.Text.TextSearch.RegexStopped}") { Unjudged = true },
+                    new SchemaBreak("/code", $"the string \"abc\" was not checked against its pattern ^[A-Z]{{3}}-[0-9]+$(?#held1984-code): {Passenger.Text.TextSearch.RegexStopped.English}") { Unjudged = true },
                 ],
-                OpenApiSchemas.Check(given, schema, answer.RootElement));
+                English(OpenApiSchemas.Check(given, schema, answer.RootElement)));
         }
     }
 
@@ -340,7 +343,7 @@ public sealed class OpenApiTests
         long shallow = Checked(10, "42").Bytes;
         long deep = Checked(20, "42").Bytes;
         Assert.True(deep < shallow * 8, $"A body 20 levels deep took {deep} bytes to check where one 10 levels deep took {shallow}, so a deeper body's check grows past what its size explains and stalls the window's background work");
-        Assert.Equal([new SchemaBreak("/", "an object is none of the 2 kinds its schema's anyOf allows")], Checked(40, "42").Breaks);
+        Assert.Equal([new SchemaBreak("/", "an object is none of the 2 kinds its schema's anyOf allows")], English(Checked(40, "42").Breaks));
         Assert.Empty(Checked(40, "\"tea\"").Breaks);
     }
 
@@ -355,7 +358,7 @@ public sealed class OpenApiTests
         OpenApiOperation add = Assert.Single(given.Operations);
         Assert.Equal("""{"name":"string"}""", OpenApiSchemas.Sample(given, add.RequestSchema!.Value)!.ToJsonString());
         using JsonDocument nameless = JsonDocument.Parse("{}");
-        Assert.Equal([new SchemaBreak("/name", "is missing, though its schema requires it")], OpenApiSchemas.Check(given, add.ResponseSchema(200)!.Value, nameless.RootElement));
+        Assert.Equal([new SchemaBreak("/name", "is missing, though its schema requires it")], English(OpenApiSchemas.Check(given, add.ResponseSchema(200)!.Value, nameless.RootElement)));
     }
 
     /// <summary>OpenAPI 3.2's operations beyond the methods 3.1 names: a path's <c>query</c>, a QUERY with its body, and its

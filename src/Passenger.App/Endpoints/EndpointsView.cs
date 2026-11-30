@@ -13,7 +13,7 @@ namespace Passenger.App.Endpoints;
 /// <summary>What the Endpoints window works with: the window's actions' work (a test is one), the open folder's answers
 /// to what its requests may take from the person's computer, the status bar, its rows' menus' items of the window's
 /// actions (greyed with why), and the OpenAPI documents its answers are held to.</summary>
-public sealed record EndpointsParts(ActionWork Work, Func<EndpointGrants> Grants, Action<string> Say, Func<string, MenuItem> Item)
+public sealed record EndpointsParts(ActionWork Work, Func<EndpointGrants> Grants, StatusSay Say, Func<string, MenuItem> Item)
 {
     /// <summary>The OpenAPI document of the app a request went to, where the folder runs it and it describes itself; null for
     /// any other.</summary>
@@ -65,7 +65,7 @@ public sealed class EndpointsView : DockPanel
     public EndpointsView(EndpointsParts parts)
     {
         this.parts = parts;
-        Response = new ResponseView("Test a request to see its response here");
+        Response = new ResponseView(EndpointWords.TestToSee);
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
@@ -75,7 +75,7 @@ public sealed class EndpointsView : DockPanel
         ListKeys.Act(list, new ListActs { Open = GoToChosen, Source = GoToChosen, Enter = SendChosen });
         ListMenus.Attach(list, () => list.SelectedItem is WebRoute route ?
         [
-            .. RouteRequests.Sendable(route) ? (IEnumerable<MenuItem>)[ListMenus.Open("Send Request", () => RouteSendRequested?.Invoke(this, route))] : [],
+            .. RouteRequests.Sendable(route) ? (IEnumerable<MenuItem>)[ListMenus.Open(EndpointWords.SendRequest, () => RouteSendRequested?.Invoke(this, route))] : [],
             ListMenus.Source(() => RouteGoToRequested?.Invoke(this, route)),
             new Separator(),
             parts.Item(AppActions.GenerateOpenApiRequests),
@@ -83,18 +83,18 @@ public sealed class EndpointsView : DockPanel
         ] : list.SelectedItem is ProjectRow ? [parts.Item(AppActions.GenerateOpenApiRequests), parts.Item(AppActions.NameOpenApiDocument)]
         : list.SelectedItem is not EndpointRequest chosen ? [] :
         [
-            ListMenus.Open("Test", () => IdeErrors.Observe(TestAsync(chosen))),
-            ListMenus.Item("Interactive Test…", () => InteractiveRequested?.Invoke(this, chosen)),
+            ListMenus.Open(EndpointWords.Test, () => IdeErrors.Observe(TestAsync(chosen))),
+            ListMenus.Item(EndpointWords.InteractiveTest, () => InteractiveRequested?.Invoke(this, chosen)),
             ListMenus.Source(GoToChosen),
         ]);
-        placeholder = new EmptyState { Text = "No requests: add an .http file (GET https://…)" };
+        placeholder = new EmptyState(EndpointWords.NoRequests);
 
-        environments = new ToolDropDown("None") { VerticalAlignment = VerticalAlignment.Center };
+        environments = new ToolDropDown(EndpointWords.NoEnvironmentChosen) { VerticalAlignment = VerticalAlignment.Center };
         environments.SelectionChanged += (_, _) => EnvironmentChanged?.Invoke(this, EventArgs.Empty);
-        ToolTip.SetTip(environments, $"The environment of {HttpVariables.PublicFile} whose variables the requests use");
-        Button refresh = ToolButtons.Of(AppActions.EndpointsRefresh, IconKeys.Rerun, "Read the .http files again", action => ActionRequested?.Invoke(this, action));
+        environments[ShownWords.TipProperty] = EndpointWords.EnvironmentTip(HttpVariables.PublicFile);
+        Button refresh = ToolButtons.Of(AppActions.EndpointsRefresh, IconKeys.Rerun, EndpointWords.ReadAgain, action => ActionRequested?.Invoke(this, action));
         // The shared bar, whose parts take a row of their own where the window is too narrow for them, never running past it.
-        Children.Add(ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Tight, Children = { ToolDropDown.Labelled("Environment", environments), refresh } }));
+        Children.Add(ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Tight, Children = { ToolDropDown.Labelled(EndpointWords.Environment, environments), refresh } }));
 
         Grid panes = new() { RowDefinitions = new RowDefinitions("*,1,*") };
         Panel top = new() { Children = { list, placeholder } };
@@ -141,10 +141,8 @@ public sealed class EndpointsView : DockPanel
     /// <summary>The requests listed, in the files' order.</summary>
     public IReadOnlyList<EndpointRequest> Requests => [.. files.SelectMany(f => f.Requests)];
 
-    /// <summary>The environment chosen, null with none.</summary>
-    public string? Environment => environments.SelectedItem as string is { } chosen && chosen != NoEnvironment ? chosen : null;
-
-    private const string NoEnvironment = "No environment";
+    /// <summary>The environment chosen, null with none: the list's first choice is none.</summary>
+    public string? Environment => environments.SelectedIndex > 0 ? environments.SelectedItem as string : null;
 
     /// <summary>Whether a request's last test passed, failed (false) or has not run (null).</summary>
     public bool? Outcome(EndpointRequest request) => outcomes.TryGetValue(OutcomeKey(request), out bool passed) ? passed : null;
@@ -206,9 +204,9 @@ public sealed class EndpointsView : DockPanel
             return;
         }
         files = found;
-        string? chosen = environments.SelectedItem as string;
-        environments.ItemsSource = (string[])[NoEnvironment, .. names];
-        environments.SelectedItem = chosen is not null && names.Contains(chosen) ? chosen : names.Count > 0 ? names[0] : NoEnvironment;
+        string? chosen = Environment;
+        environments.ItemsSource = (string[])[EndpointWords.NoEnvironment.Shown, .. names];
+        environments.SelectedIndex = chosen is not null && names.Contains(chosen) ? names.IndexOf(chosen) + 1 : names.Count > 0 ? 1 : 0;
         Refresh();
     }
 
@@ -274,9 +272,9 @@ public sealed class EndpointsView : DockPanel
         IReadOnlyList<Expectation> criteria, ResponseView shown, Window? owner, HttpFile? written = null)
     {
         UiThread.Check();
-        if (parts.Work.Begin(AppActions.TestEndpoint, $"Testing {draft.Method} {request.Title}…") is not { } testing)
+        if (parts.Work.Begin(AppActions.TestEndpoint, EndpointWords.Testing(draft.Method, request.Title)) is not { } testing)
         {
-            parts.Say(ActionWork.Busy(parts.Work.Of(AppActions.TestEndpoint)!).Shown);
+            parts.Say(ActionWork.Busy(parts.Work.Of(AppActions.TestEndpoint)!));
             return EndpointSent.Withheld;
         }
         using Working held = testing;
@@ -293,13 +291,13 @@ public sealed class EndpointsView : DockPanel
             }
             if (!reading.IsCompleted)
             {
-                testing.Say("Reading the folder's environments…");
+                testing.Say(EndpointWords.ReadingEnvironments);
                 await reading;
             }
             HttpFile file = written ?? FileOf(request);
             string? environment = Environment;
             string? folder = root;
-            (EndpointCall? call, string? problem) = await BackgroundWork.Run(() => EndpointClient.Prepare(request, draft.Method, draft.Url,
+            (EndpointCall? call, Words? problem) = await BackgroundWork.Run(() => EndpointClient.Prepare(request, draft.Method, draft.Url,
                 draft.Headers, draft.Body, HttpVariables.For(file, environment, folder), folder));
             mine.Token.ThrowIfCancellationRequested();
             if (call is null)
@@ -313,11 +311,10 @@ public sealed class EndpointsView : DockPanel
             {
                 if (owner is null)
                 {
-                    shown.Refused($"Not sent: nothing could ask whether {call.Host} may have what it reads");
-                    Told(false, shown.Summary);
+                    Refuse(EndpointWords.NothingCouldAsk(call.Host));
                     return EndpointSent.Withheld;
                 }
-                testing.Say($"Waiting for your answer: may {request.Title} send what it reads to {call.Host}?");
+                testing.Say(EndpointWords.WaitingForAnswer(request.Title, call.Host));
                 EndpointQuestionDialog question = new(request.Title, call.Host, call.Reads);
                 Question = question;
                 bool allowed;
@@ -332,28 +329,28 @@ public sealed class EndpointsView : DockPanel
                 mine.Token.ThrowIfCancellationRequested();
                 if (!allowed)
                 {
-                    shown.Refused($"Not sent: what it reads was not allowed to go to {call.Host}");
-                    Told(false, shown.Summary);
+                    Refuse(EndpointWords.NotAllowed(call.Host));
                     return EndpointSent.Withheld;
                 }
                 grants.Allow(call, question.Always.IsChecked == true);
             }
-            testing.Say($"Sending {call.Method} {call.Url}…");
-            shown.Sending($"Sending {call.Method} {call.Url}…");
+            testing.Say(EndpointWords.Sending(call.Method, call.Url));
+            shown.Sending(EndpointWords.Sending(call.Method, call.Url));
             EndpointResponse response = await BackgroundWork.Run(() => EndpointClient.SendAsync(call, options, mine.Token), mine.Token);
             // Held to the schema its app's document gives it, where the folder runs that app on this machine and it describes itself.
             OpenApiDocument? document = parts.DocumentOf is { } of && Uri.TryCreate(call.Url, UriKind.Absolute, out Uri? sent) && WebAddress.OnThisMachine(sent)
                 ? await of(sent, mine.Token) : null;
             IReadOnlyList<SchemaBreak> breaks = document is null ? [] : OpenApiSources.Check(document, call.Method, call.Url, response);
             shown.Show(response, [.. criteria.Select(c => c.Check(response))], breaks);
-            Told(shown.Passed, response.Error is { } error ? $"{request.Title} failed: {error}"
-                : $"{request.Title}: {response.Status} {response.Reason} in {Durations.Said(response.Elapsed)}{(shown.Passed ? string.Empty : ", not as its checks expect")}");
+            string status = response.Status.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Told(shown.Passed, response.Error is { } error ? EndpointWords.TestFailed(request.Title, error)
+                : shown.Passed ? EndpointWords.TestAnswered(request.Title, status, response.Reason, Durations.Words(response.Elapsed))
+                : EndpointWords.TestAnsweredUnexpected(request.Title, status, response.Reason, Durations.Words(response.Elapsed)));
             return EndpointSent.Answered;
         }
         catch (OperationCanceledException)
         {
-            shown.Refused("Stopped before an answer came");
-            Told(false, shown.Summary);
+            Refuse(EndpointWords.StoppedUnanswered);
             return EndpointSent.Withheld;
         }
         finally
@@ -365,10 +362,17 @@ public sealed class EndpointsView : DockPanel
         }
 
         // What it came to, said in the status bar in place of its last stage, and to an agent's action.
-        void Told(bool passed, string said)
+        void Told(bool passed, Words said)
         {
             testing.Tell(passed, said);
             parts.Say(said);
+        }
+
+        // Not sent: why, in its answer's pane and as what it came to.
+        void Refuse(Words why)
+        {
+            shown.Refused(why);
+            Told(false, why);
         }
     }
 
@@ -494,14 +498,14 @@ public sealed class EndpointsView : DockPanel
     /// <summary>A request's line in a row, and what shows a request in it; its buttons act on the request the row shows.</summary>
     private (DockPanel Line, Action<EndpointRequest> Show) RequestRow(Control row)
     {
-        Button test = ToolButtons.Of(IconKeys.Run, "Test", () =>
+        Button test = ToolButtons.Of(IconKeys.Run, EndpointWords.Test, () =>
         {
             if (row.DataContext is EndpointRequest request)
             {
                 IdeErrors.Observe(TestAsync(request));
             }
         });
-        Button interactive = ToolButtons.Of(IconKeys.Edit, "Interactive Test…", () =>
+        Button interactive = ToolButtons.Of(IconKeys.Edit, EndpointWords.InteractiveTest, () =>
         {
             if (row.DataContext is EndpointRequest request)
             {
@@ -543,7 +547,7 @@ public sealed class EndpointsView : DockPanel
     /// and Send where a request can reach it, which sends the route the row shows.</summary>
     private (DockPanel Line, Action<WebRoute> Show) RouteRow(Control row)
     {
-        Button send = ToolButtons.Of(IconKeys.Run, "Send Request", () =>
+        Button send = ToolButtons.Of(IconKeys.Run, EndpointWords.SendRequest, () =>
         {
             if (row.DataContext is WebRoute route)
             {

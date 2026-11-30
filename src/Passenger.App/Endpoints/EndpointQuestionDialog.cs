@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Endpoints;
 
@@ -8,28 +10,24 @@ namespace Passenger.App.Endpoints;
 /// (never a no). Escape and closing answer no.</summary>
 public sealed class EndpointQuestionDialog : IdeWindow
 {
-    public const string Allow = "Allow";
-    public const string DontAllow = "Don't allow";
-
     public EndpointQuestionDialog(string request, string host, IReadOnlyList<EndpointRead> reads)
     {
         Reads = reads;
-        AllowButton = new Button { Content = Allow, IsDefault = true, Classes = { StyleClasses.Primary } };
-        DontAllowButton = new Button { Content = DontAllow, IsCancel = true };
+        AllowButton = new Button { [ShownWords.ContentProperty] = EndpointWords.Allow, IsDefault = true, Classes = { StyleClasses.Primary } };
+        DontAllowButton = new Button { [ShownWords.ContentProperty] = EndpointWords.DontAllow, IsCancel = true };
         AllowButton.Click += (_, _) => Close(true);
         DontAllowButton.Click += (_, _) => Close(false);
 
         StackPanel listed = new() { Spacing = Gaps.Tight };
         foreach (EndpointRead read in reads)
         {
-            listed.Children.Add(DialogFooter.Paragraph($"• {read}"));
+            listed.Children.Add(DialogFooter.Paragraph(EndpointWords.ReadListed(read.Said)));
         }
-        DialogFooter.Question(this, $"Send to {host} what this request reads from your computer?",
+        DialogFooter.Question(this, EndpointWords.QuestionTitle(host),
         [
-            DialogFooter.Paragraph($"“{request}” sends to {host}:"),
+            DialogFooter.Paragraph(EndpointWords.SendsTo(request, host)),
             listed,
-            DialogFooter.Paragraph($"A folder's .http and env files can name anything on your computer. Allowed, these go to {host} from this "
-                + "folder until it closes; Always for this folder keeps that, and anything else asks again."),
+            DialogFooter.Paragraph(EndpointWords.QuestionNote(host)),
         ], DialogFooter.Answers(AllowButton, DontAllowButton), Always);
     }
 
@@ -41,5 +39,5 @@ public sealed class EndpointQuestionDialog : IdeWindow
     public Button DontAllowButton { get; }
 
     /// <summary>Always for this folder, which keeps an Allow.</summary>
-    public CheckBox Always { get; } = new() { Content = "Always for this folder" };
+    public CheckBox Always { get; } = new() { [ShownWords.ContentProperty] = EndpointWords.AlwaysForFolder };
 }

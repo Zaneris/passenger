@@ -20,15 +20,15 @@ public sealed class HttpFileTests
 
         HttpFileProblem problem = Assert.Single(file.Problems);
         Assert.Equal((1, "status 20O"), (problem.Line, lines[problem.Line].Substring(problem.Column, problem.Length)));
-        Assert.Contains("status takes a number", problem.Why, StringComparison.Ordinal);
+        Assert.Contains("status takes a number", problem.Why.English, StringComparison.Ordinal);
 
         EndpointRequest request = Assert.Single(file.Requests);
         EndpointResponse answer = new() { Status = 200, Body = "ok" };
         ExpectationResult[] results = [.. request.Expectations.Select(e => e.Check(answer))];
         Assert.Equal(["status 20O", "body contains ok"], results.Select(r => r.Expectation.ToString()));
         Assert.False(results[0].Passed, "A 200 passed \"status 20O\", a criterion that does not read: a typo turns the request's check off");
-        Assert.Contains("status takes a number", results[0].Actual, StringComparison.Ordinal);
-        Assert.True(results[1].Passed, $"The criterion that reads failed on a 200 whose body is ok: {results[1].Actual}");
+        Assert.Contains("status takes a number", results[0].Actual.English, StringComparison.Ordinal);
+        Assert.True(results[1].Passed, $"The criterion that reads failed on a 200 whose body is ok: {results[1].Actual.English}");
     }
 
     private void A_file_whose_criteria_all_read_has_no_problem()

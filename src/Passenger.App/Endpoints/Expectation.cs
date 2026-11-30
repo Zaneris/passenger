@@ -24,18 +24,18 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
     public static Expectation? Parse(string text) => TryParse(text, out Expectation? expectation, out _) ? expectation : null;
 
     /// <summary>Why a line is no criterion, or null when it is one.</summary>
-    public static string? Problem(string text) => TryParse(text, out _, out string? why) ? null : why;
+    public static Words? Problem(string text) => TryParse(text, out _, out Words? why) ? null : why;
 
     /// <summary>A criterion from its text, or for text that is none one standing for it (<see cref="Malformed"/>), which
     /// fails every response saying why.</summary>
-    public static Expectation Read(string text) => TryParse(text, out Expectation? expectation, out string? why)
+    public static Expectation Read(string text) => TryParse(text, out Expectation? expectation, out Words? why)
         ? expectation!
         : new Expectation(string.Empty, string.Empty, string.Empty, text.Trim()) { Malformed = why };
 
     /// <summary>Why the text this stands for, its <see cref="Value"/>, is no criterion; null for a criterion.</summary>
-    public string? Malformed { get; init; }
+    public Words? Malformed { get; init; }
 
-    private static bool TryParse(string text, out Expectation? expectation, out string? why)
+    private static bool TryParse(string text, out Expectation? expectation, out Words? why)
     {
         expectation = null;
         why = null;
@@ -45,7 +45,7 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         string rest = space < 0 ? string.Empty : trimmed[(space + 1)..].Trim();
         if (!Kinds.Contains(kind))
         {
-            why = $"\"{kind}\" is no criterion: begin with status, time, header, body or json";
+            why = EndpointWords.NotACriterion(kind);
             return false;
         }
         if (kind is "status" or "time")
@@ -58,7 +58,7 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
             }
             if (pattern.Length == 0 || NumberMatches(0, pattern) is null)
             {
-                why = $"{kind} takes a number, 2xx, a range (200-299), a list (200,201) or a comparison (<500)";
+                why = EndpointWords.TakesNumber(kind);
                 return false;
             }
             expectation = new Expectation(kind, string.Empty, string.Empty, pattern);
@@ -70,12 +70,12 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
             (subject, rest) = Word(rest);
             if (subject.Length == 0)
             {
-                why = kind == "header" ? "header takes the header's name" : "json takes a path, as $.items[0].name";
+                why = kind == "header" ? EndpointWords.HeaderTakesName : EndpointWords.JsonTakesPath;
                 return false;
             }
             if (kind == "json" && Steps(subject) is null)
             {
-                why = $"\"{subject}\" is no path: each step a .name, an [index] or a [\"name\"], as $.items[0].name";
+                why = EndpointWords.NotAPath(subject);
                 return false;
             }
         }
@@ -90,13 +90,13 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         };
         if (!Ops.Contains(op))
         {
-            why = $"\"{op}\" is no check: use {string.Join(", ", Ops)}";
+            why = EndpointWords.NotACheck(op, string.Join(", ", Ops));
             return false;
         }
         value = Unquote(value);
         if (op == "matches" && !ValidPattern(value))
         {
-            why = $"\"{value}\" is no regular expression";
+            why = EndpointWords.NotARegex(value);
             return false;
         }
         expectation = new Expectation(kind, subject, op, value);
@@ -115,26 +115,26 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
     {
         if (Malformed is { } why)
         {
-            return new ExpectationResult(this, false, $"no criterion: {why}");
+            return new ExpectationResult(this, false, EndpointWords.NoCriterion(why));
         }
         if (response.Error is { } error)
         {
-            return new ExpectationResult(this, false, $"no response: {error}");
+            return new ExpectationResult(this, false, EndpointWords.NoResponse(error));
         }
         switch (Kind)
         {
             case "status":
-                return new ExpectationResult(this, NumberMatches(response.Status, Value) == true, response.Status.ToString(CultureInfo.InvariantCulture));
+                return new ExpectationResult(this, NumberMatches(response.Status, Value) == true, Words.Verbatim(response.Status.ToString(CultureInfo.InvariantCulture)));
             case "time":
                 int ms = (int)Math.Round(response.Elapsed.TotalMilliseconds);
-                return new ExpectationResult(this, NumberMatches(ms, Value) == true, $"{ms} ms");
+                return new ExpectationResult(this, NumberMatches(ms, Value) == true, EndpointWords.Milliseconds(ms.ToString(CultureInfo.InvariantCulture)));
             case "header":
                 string[] values = [.. response.Headers.Where(h => h.Key.Equals(Subject, StringComparison.OrdinalIgnoreCase)).Select(h => h.Value)];
                 return Text(values.Length == 0 ? null : string.Join(", ", values));
             case "body":
                 return response.Cut ? CutText(response.Body) : Text(response.Body);
             default:
-                return response.Cut ? new ExpectationResult(this, false, Cut("which this needs whole")) : Json(response.Body);
+                return response.Cut ? new ExpectationResult(this, false, EndpointWords.CutNeedsWhole(Sizes.Words(EndpointClient.MostRead))) : Json(response.Body);
         }
     }
 
@@ -149,12 +149,10 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         if (Op is "contains" or "matches")
         {
             ExpectationResult found = Text(read);
-            return found.Passed ? found : found with { Actual = Cut("not in the part read") };
+            return found.Passed ? found : found with { Actual = EndpointWords.CutNotInPart(Sizes.Words(EndpointClient.MostRead)) };
         }
-        return new ExpectationResult(this, false, Cut("which this needs whole"));
+        return new ExpectationResult(this, false, EndpointWords.CutNeedsWhole(Sizes.Words(EndpointClient.MostRead)));
     }
-
-    private static string Cut(string why) => $"a body cut at {Sizes.Said(EndpointClient.MostRead)}, {why}";
 
     private ExpectationResult Text(string? actual)
     {
@@ -162,11 +160,11 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         {
             try
             {
-                return new ExpectationResult(this, TextSearch.IsWrittenMatch(actual, Value, RegexOptions.None, TextSearch.AtOnce), Shortened(actual));
+                return new ExpectationResult(this, TextSearch.IsWrittenMatch(actual, Value, RegexOptions.None, TextSearch.AtOnce), Words.Verbatim(Shortened(actual)));
             }
             catch (RegexMatchTimeoutException)
             {
-                return new ExpectationResult(this, false, TextSearch.RegexStopped.Shown);
+                return new ExpectationResult(this, false, TextSearch.RegexStopped);
             }
         }
         bool passed = Op switch
@@ -181,7 +179,7 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
             // matches, with nothing to match.
             _ => false,
         };
-        return new ExpectationResult(this, passed, actual is null ? "none" : Shortened(actual));
+        return new ExpectationResult(this, passed, actual is null ? EndpointWords.Nothing : Words.Verbatim(Shortened(actual)));
     }
 
     private ExpectationResult Json(string body)
@@ -193,7 +191,7 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         }
         catch (JsonException)
         {
-            return new ExpectationResult(this, false, "the body is no JSON");
+            return new ExpectationResult(this, false, EndpointWords.NoJson);
         }
         using (document)
         {
@@ -334,5 +332,6 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
     private static string Shortened(string text) => text.Length <= 80 ? text : text[..77] + "…";
 }
 
-/// <summary>A criterion checked: whether the response met it, and what the response had in its place.</summary>
-public sealed record ExpectationResult(Expectation Expectation, bool Passed, string Actual);
+/// <summary>A criterion checked: whether the response met it, and what the response had in its place (its value as it
+/// came, or words saying why it had none).</summary>
+public sealed record ExpectationResult(Expectation Expectation, bool Passed, Words Actual);

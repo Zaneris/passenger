@@ -21,7 +21,7 @@ public static class OpenApiAddresses
 
     /// <summary>A document as the person names it, or why it is none: a path the app serves it at (<c>/docs/v1.json</c>), or
     /// an http or https URL on this machine's loopback; never another host, which is never asked.</summary>
-    public static (string? Document, string? Why) Named(string? text)
+    public static (string? Document, Words? Why) Named(string? text)
     {
         string given = (text ?? string.Empty).Trim();
         if (given.StartsWith('/') && At(AnyApp, given) is not null)
@@ -30,9 +30,9 @@ public static class OpenApiAddresses
         }
         if (!Uri.TryCreate(given, UriKind.Absolute, out Uri? address) || address.Scheme is not ("http" or "https"))
         {
-            return (null, "Name the path the app serves its OpenAPI document at (/openapi/v1.json), or its URL on this machine");
+            return (null, EndpointWords.NameThePath);
         }
-        return WebAddress.OnThisMachine(address) ? (address.ToString(), null) : (null, $"{address.Host} is not this machine: Passenger asks for a document only of the app on this machine");
+        return WebAddress.OnThisMachine(address) ? (address.ToString(), null) : (null, EndpointWords.NotThisMachine(address.Host));
     }
 
     private static bool SameOrigin(Uri one, Uri other) =>

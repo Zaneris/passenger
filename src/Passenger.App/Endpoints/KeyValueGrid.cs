@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Endpoints;
@@ -17,11 +18,11 @@ public sealed class KeyValueGrid : EditableTable
     }
 
     private readonly List<Row> rows = [];
-    private readonly string keyHint;
-    private readonly string valueHint;
+    private readonly Words keyHint;
+    private readonly Words valueHint;
 
-    public KeyValueGrid(string keyHint, string valueHint)
-        : base("32,*,*,32", ["", "Key", "Value"], scrolls: true)
+    public KeyValueGrid(Words keyHint, Words valueHint)
+        : base("32,*,*,32", [Words.Verbatim(string.Empty), EndpointWords.Key, EndpointWords.Value], scrolls: true)
     {
         this.keyHint = keyHint;
         this.valueHint = valueHint;
@@ -58,7 +59,7 @@ public sealed class KeyValueGrid : EditableTable
         CheckBox check = new() { IsChecked = on, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
         TextBox keyBox = new TextBox { Classes = { StyleClasses.Cell, StyleClasses.Code }, Text = key };
         TextBox valueBox = new TextBox { Classes = { StyleClasses.Cell, StyleClasses.Code }, Text = value };
-        Button remove = ToolButtons.Glyph(IconKeys.Close, "Remove");
+        Button remove = ToolButtons.Glyph(IconKeys.Close, EndpointWords.Remove);
         remove.VerticalAlignment = VerticalAlignment.Center;
         Border view = Ruled(check, keyBox, valueBox, remove);
         Row row = new(check, keyBox, valueBox, remove, view);
@@ -102,7 +103,7 @@ public sealed class KeyValueGrid : EditableTable
         bool last = rows.Count > 0 && row == rows[^1] && row.IsEmpty;
         row.On.IsVisible = !last;
         row.Remove.IsVisible = !last;
-        row.Key.PlaceholderText = last ? keyHint : null;
-        row.Value.PlaceholderText = last ? valueHint : null;
+        ShownWords.Set(row.Key, TextBox.PlaceholderTextProperty, last ? keyHint : null);
+        ShownWords.Set(row.Value, TextBox.PlaceholderTextProperty, last ? valueHint : null);
     }
 }

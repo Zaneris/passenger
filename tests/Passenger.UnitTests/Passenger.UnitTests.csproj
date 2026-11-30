@@ -367,6 +367,8 @@
     <Compile Include="../../src/Passenger.App/Endpoints/OpenApiSchemas.cs" Link="App/OpenApiSchemas.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/FreshReads.cs" Link="App/FreshReads.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/Messages.cs" Link="App/RoslynMessages.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Endpoints/EndpointWords.resx" WordsNamespace="Passenger.App.Endpoints" />
+    <EmbeddedResource Include="../../src/Passenger.App/Endpoints/EndpointWords.resx" LogicalName="Passenger.App.Endpoints.EndpointWords.resources" WordsNamespace="Passenger.App.Endpoints" />
   </ItemGroup>
 
   <!-- How a Markdown file reads into blocks and words, GFM's emphasis and the HTML a README holds, from its text alone,
