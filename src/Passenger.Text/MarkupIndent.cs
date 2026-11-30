@@ -175,13 +175,7 @@ internal static class MarkupIndent
                 i = past;
                 continue;
             }
-            bool endTag = lt + 1 < s.Length && s[lt + 1] == '/';
-            int nameStart = lt + (endTag ? 2 : 1);
-            int nameEnd = nameStart;
-            while (nameEnd < s.Length && MarkupNames.IsNameChar(s[nameEnd]))
-            {
-                nameEnd++;
-            }
+            (bool endTag, int nameStart, int nameEnd) = TagName(s, lt, s.Length);
             if (nameEnd == nameStart)
             {
                 i = lt + 1;
@@ -430,13 +424,7 @@ internal static class MarkupIndent
                 p = lt;
                 continue;
             }
-            bool endTag = lt + 1 < p && s[lt + 1] == '/';
-            int nameStart = lt + (endTag ? 2 : 1);
-            int nameEnd = nameStart;
-            while (nameEnd < p && MarkupNames.IsNameChar(s[nameEnd]))
-            {
-                nameEnd++;
-            }
+            (bool endTag, int nameStart, int nameEnd) = TagName(s, lt, p);
             if (nameEnd == nameStart)
             {
                 // A '<' just typed is a tag begun, where Enter keeps the line's indentation; any other is text.
@@ -455,8 +443,7 @@ internal static class MarkupIndent
                 {
                     return null;
                 }
-                bool onTagLine = attribute >= 0 && s[lt..attribute].IndexOfAny('\r', '\n') < 0;
-                return quote != '\0' || endTag ? new Place(PlaceKind.Other) : new Place(PlaceKind.Tag, Tag: from + lt, Attribute: onTagLine ? from + attribute : -1);
+                return InTag(s, lt, endTag, quote, attribute, from);
             }
             p = lt;
             ReadOnlySpan<char> name = s[nameStart..nameEnd];
@@ -519,6 +506,28 @@ internal static class MarkupIndent
         return start >= 0 && IndexIn(s, closer, start + opener.Length, s.Length) == end ? start : -1;
     }
 
+    /// <summary>A tag's name after its '<' at <paramref name="lt"/>, read up to <paramref name="limit"/>: whether it is an end
+    /// tag, and where its name starts and ends (one place where it has none).</summary>
+    private static (bool EndTag, int NameStart, int NameEnd) TagName(ReadOnlySpan<char> s, int lt, int limit)
+    {
+        bool endTag = lt + 1 < limit && s[lt + 1] == '/';
+        int nameStart = lt + (endTag ? 2 : 1);
+        int nameEnd = nameStart;
+        while (nameEnd < limit && MarkupNames.IsNameChar(s[nameEnd]))
+        {
+            nameEnd++;
+        }
+        return (endTag, nameStart, nameEnd);
+    }
+
+    /// <summary>Where a caret inside a tag not yet ended stands: in a quoted value or an end tag, nothing to indent by, else
+    /// the tag, with its first attribute where that is on the tag's own line.</summary>
+    private static Place InTag(ReadOnlySpan<char> s, int lt, bool endTag, char quote, int attribute, int from)
+    {
+        bool onTagLine = attribute >= 0 && s[lt..attribute].IndexOfAny('\r', '\n') < 0;
+        return quote != '\0' || endTag ? new Place(PlaceKind.Other) : new Place(PlaceKind.Tag, Tag: from + lt, Attribute: onTagLine ? from + attribute : -1);
+    }
+
     /// <summary>A tag's '>' (outside its quoted values) from its name's end, <paramref name="limit"/> where it has none
     /// before it, with the quote still open there and its first attribute's offset (-1 with none).</summary>
     private static (int End, char Quote, int Attribute) TagEnd(ReadOnlySpan<char> s, int from, int limit)
@@ -577,13 +586,7 @@ internal static class MarkupIndent
                 i = declaration;
                 continue;
             }
-            bool endTag = lt + 1 < s.Length && s[lt + 1] == '/';
-            int nameStart = lt + (endTag ? 2 : 1);
-            int nameEnd = nameStart;
-            while (nameEnd < s.Length && MarkupNames.IsNameChar(s[nameEnd]))
-            {
-                nameEnd++;
-            }
+            (bool endTag, int nameStart, int nameEnd) = TagName(s, lt, s.Length);
             if (nameEnd == nameStart)
             {
                 // A '<' just typed is a tag begun, where Enter keeps the line's indentation; any other is text.
@@ -598,8 +601,7 @@ internal static class MarkupIndent
             (int gt, char quote, int attribute) = TagEnd(s, nameEnd, s.Length);
             if (gt == s.Length)
             {
-                bool onTagLine = attribute >= 0 && s[lt..attribute].IndexOfAny('\r', '\n') < 0;
-                return quote != '\0' || endTag ? new Place(PlaceKind.Other) : new Place(PlaceKind.Tag, Tag: from + lt, Attribute: onTagLine ? from + attribute : -1);
+                return InTag(s, lt, endTag, quote, attribute, from);
             }
             i = gt + 1;
             if (endTag)

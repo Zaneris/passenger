@@ -1146,9 +1146,7 @@ public static class TextEditing
         List<(int Start, bool Moved)> lines = [];
         for (int number = moving.First; number <= moving.Last; number++)
         {
-            LineSpan line = text.GetLine(number);
-            string content = text.GetText(line.Start, line.End - line.Start);
-            bool moved = content.Length > 0 && !strings.Contains(number) && content.StartsWith(from, StringComparison.Ordinal);
+            (LineSpan line, string content, bool moved) = Reindenting(text, number, strings, from);
             lines.Add((written.Length, moved));
             written.Append(moved ? indent + content[from.Length..] : content);
             written.Append(number < moving.Last ? text.GetText(line.End, line.BreakLength) : lineBreak);
@@ -1195,9 +1193,7 @@ public static class TextEditing
         System.Text.StringBuilder written = new();
         for (int number = inside.First; number <= inside.Last; number++)
         {
-            LineSpan line = text.GetLine(number);
-            string content = text.GetText(line.Start, line.End - line.Start);
-            bool moved = content.Length > 0 && !strings.Contains(number) && content.StartsWith(inner, StringComparison.Ordinal);
+            (LineSpan line, string content, bool moved) = Reindenting(text, number, strings, inner);
             if (caret >= line.Start && caret <= line.End)
             {
                 caretAt = written.Length + (moved ? outer.Length + Math.Max(0, caret - line.Start - inner.Length) : caret - line.Start);
@@ -1210,6 +1206,15 @@ public static class TextEditing
         }
         TextEdit edit = new(top.Start, bottom.End - top.Start, written.ToString());
         return new EditPlan([edit], SelectionSet.Single(top.Start + (caretAt ?? outer.Length)), EditKind.Other);
+    }
+
+    /// <summary>A line of lines moved to another indentation, its text, and whether its indentation moves: it has text, no
+    /// string runs on into it, and it starts with the indentation <paramref name="from"/>.</summary>
+    private static (LineSpan Line, string Content, bool Moves) Reindenting(TextSnapshot text, int number, IReadOnlySet<int> strings, string from)
+    {
+        LineSpan line = text.GetLine(number);
+        string content = text.GetText(line.Start, line.End - line.Start);
+        return (line, content, content.Length > 0 && !strings.Contains(number) && content.StartsWith(from, StringComparison.Ordinal));
     }
 
     /// <summary>Ctrl+K on macOS: removes from each caret to the end of its line, or the line break if

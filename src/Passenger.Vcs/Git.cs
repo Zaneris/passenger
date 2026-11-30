@@ -863,7 +863,7 @@ public sealed partial class Git
     private static readonly byte[] SavingSuffix = Encoding.UTF8.GetBytes(FileText.SaveSuffix);
 
     /// <summary>The bytes up to the next NUL, which ends each of a -z output's entries; <paramref name="output"/> is moved past.</summary>
-    private static ReadOnlySpan<byte> Entry(ref ReadOnlySpan<byte> output)
+    internal static ReadOnlySpan<byte> Entry(ref ReadOnlySpan<byte> output)
     {
         int end = output.IndexOf((byte)0);
         ReadOnlySpan<byte> entry = end < 0 ? output : output[..end];
@@ -2164,6 +2164,22 @@ public sealed partial class Git
         return files;
     }
 
+    /// <summary>A file as the disk holds it, where it and HEAD's are still as they were when some of its changes were chosen;
+    /// null where either changed since.</summary>
+    private async Task<FileText?> AsChosenAsync(string path, PartialCommit chosen)
+    {
+        FileText? disk = await BackgroundWork.Run(() => File.Exists(path) ? FileText.Load(path) : null);
+        byte[]? before = await BytesAtAsync("HEAD", chosen.From ?? path);
+        FileText? head = before is null ? null : FileText.FromBytes(before, disk?.Encoding);
+        return disk is null || head is null || disk.Text != chosen.Diff.Text.ToString() || head.Text != chosen.Diff.Head ? null : disk;
+    }
+
+    /// <summary>Bytes written into the repository as a blob, by its id: through the filters of the path git stores
+    /// <paramref name="filteredAs"/> as (named on git's command line, as hash-object takes no path on stdin beside the
+    /// bytes), else as they are.</summary>
+    private Task<(GitResult Ran, string? Read)> BlobAsync(byte[] bytes, string? filteredAs) =>
+        RunAsync(Root, ["hash-object", "-w", "--stdin", filteredAs is null ? "--no-filters" : $"--path={filteredAs}"], TextAsync, bytes);
+
     /// <summary>Stages some of a file's changes: what the index holds of it takes in <paramref name="chosen"/>'s changes as
     /// git keeps text (the file's conversions run on them), what it held besides kept (<see cref="PartialCommit.Restaged"/>).
     /// Refused where the file changed since they were chosen, the index has no text of it, or what it holds can't be kept
@@ -2175,10 +2191,7 @@ public sealed partial class Git
         {
             return unfiltered;
         }
-        FileText? disk = await BackgroundWork.Run(() => File.Exists(path) ? FileText.Load(path) : null);
-        byte[]? before = await BytesAtAsync("HEAD", chosen.From ?? path);
-        FileText? head = before is null ? null : FileText.FromBytes(before, disk?.Encoding);
-        if (disk is null || head is null || disk.Text != chosen.Diff.Text.ToString() || head.Text != chosen.Diff.Head)
+        if (await AsChosenAsync(path, chosen) is not { } disk)
         {
             return GitResult.Refusal(GitWords.ChangedSinceChosen(Words.Verbatim(System.IO.Path.GetFileName(path))));
         }
@@ -2189,7 +2202,7 @@ public sealed partial class Git
             return GitResult.Refusal(GitWords.IndexNoTextStage(Words.Verbatim(System.IO.Path.GetFileName(path))));
         }
         byte[] bytes = FileText.Encoded(chosen.Content(), disk.Encoding, disk.HasBom, disk.CrBreaks);
-        (GitResult Ran, string? Read) blob = await RunAsync(Root, ["hash-object", "-w", "--stdin", $"--path={name}"], TextAsync, bytes);
+        (GitResult Ran, string? Read) blob = await BlobAsync(bytes, name);
         if (!blob.Ran.Succeeded)
         {
             return blob.Ran;
@@ -2227,7 +2240,7 @@ public sealed partial class Git
         {
             return GitResult.Refusal(GitWords.CannotTakeOut(Words.Verbatim(System.IO.Path.GetFileName(path))));
         }
-        (GitResult Ran, string? Read) written = await RunAsync(Root, ["hash-object", "-w", "--stdin", "--no-filters"], TextAsync, kept);
+        (GitResult Ran, string? Read) written = await BlobAsync(kept, null);
         return !written.Ran.Succeeded ? written.Ran
             : await RunAsync(Root, ["update-index", "-z", "--index-info"], $"{entry.Mode} {written.Read!.Trim()}\t{name}\0");
     }
@@ -2406,11 +2419,7 @@ public sealed partial class Git
         Dictionary<string, byte[]> contents = new(PathNames.Comparer);
         foreach ((string path, PartialCommit selection) in partial)
         {
-            FileText? disk = await BackgroundWork.Run(() => File.Exists(path) ? FileText.Load(path) : null);
-            byte[]? before = await BytesAtAsync("HEAD", selection.From ?? path);
-            FileText? head = before is null ? null : FileText.FromBytes(before, disk?.Encoding);
-            if (!paths.Contains(path, PathNames.Comparer) || disk is null || head is null
-                || disk.Text != selection.Diff.Text.ToString() || head.Text != selection.Diff.Head)
+            if (!paths.Contains(path, PathNames.Comparer) || await AsChosenAsync(path, selection) is not { } disk)
             {
                 return GitResult.Refusal(GitWords.ChangedSinceSelected(Words.Verbatim(System.IO.Path.GetFileName(path))));
             }
@@ -2448,8 +2457,7 @@ public sealed partial class Git
             {
                 return GitResult.Refusal(GitWords.OnlyTextPartial);
             }
-            // A path on git's command line, as hash-object takes none on stdin beside the bytes: --path picks their filters.
-            (GitResult Ran, string? Read) blob = await RunAsync(Root, ["hash-object", "-w", "--stdin", $"--path={name}"], TextAsync, bytes);
+            (GitResult Ran, string? Read) blob = await BlobAsync(bytes, name);
             if (!blob.Ran.Succeeded)
             {
                 return blob.Ran;
@@ -2550,7 +2558,7 @@ public sealed partial class Git
                 return (null, false, GitResult.Refusal(
                     GitWords.StagedCannotKeep(Words.Verbatim(System.IO.Path.GetFileName(name)))));
             }
-            (GitResult Ran, string? Read) written = await RunAsync(Root, ["hash-object", "-w", "--stdin", "--no-filters"], TextAsync, merged);
+            (GitResult Ran, string? Read) written = await BlobAsync(merged, null);
             if (!written.Ran.Succeeded)
             {
                 return (null, false, written.Ran);

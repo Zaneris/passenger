@@ -91,15 +91,9 @@ public static class MachOFile
         ulong text = 0;
         ulong mapped = ulong.MaxValue;
         (uint At, uint Count, uint Names, uint NamesSize)? table = null;
-        for (int at = 0; at + 8 <= commands.Length;)
+        foreach ((uint kind, int at, int length) in LoadCommands(commands))
         {
-            uint kind = BinaryPrimitives.ReadUInt32LittleEndian(commands.AsSpan(at));
-            uint length = BinaryPrimitives.ReadUInt32LittleEndian(commands.AsSpan(at + 4));
-            if (length < 8 || length > commands.Length - at)
-            {
-                break;
-            }
-            ReadOnlySpan<byte> command = commands.AsSpan(at, (int)length);
+            ReadOnlySpan<byte> command = commands.AsSpan(at, length);
             if (kind == Segment64 && length >= 40 && command[8..24].SequenceEqual("__TEXT\0\0\0\0\0\0\0\0\0\0"u8))
             {
                 text = BinaryPrimitives.ReadUInt64LittleEndian(command[24..]);
@@ -110,7 +104,6 @@ public static class MachOFile
                 table = (BinaryPrimitives.ReadUInt32LittleEndian(command[8..]), BinaryPrimitives.ReadUInt32LittleEndian(command[12..]),
                     BinaryPrimitives.ReadUInt32LittleEndian(command[16..]), BinaryPrimitives.ReadUInt32LittleEndian(command[20..]));
             }
-            at += (int)length;
         }
         if (table is not { } symbols || (ulong)symbols.Count * SymbolSize > MostSymbolBytes || symbols.NamesSize > MostSymbolBytes
             || Read(program, symbols.At, (int)symbols.Count * SymbolSize) is not { } entries || Read(program, symbols.Names, (int)symbols.NamesSize) is not { } named)
@@ -177,21 +170,30 @@ public static class MachOFile
             return [];
         }
         List<string> libraries = [];
-        for (int at = 0; at + 8 <= read.Length;)
+        foreach ((uint kind, int at, int length) in LoadCommands(read))
         {
-            uint kind = BinaryPrimitives.ReadUInt32LittleEndian(read.AsSpan(at));
-            uint length = BinaryPrimitives.ReadUInt32LittleEndian(read.AsSpan(at + 4));
-            if (length < 8 || length > read.Length - at)
-            {
-                break;
-            }
-            if (Linking.Contains(kind) && length >= 12 && Named(read.AsSpan(at, (int)length)) is { } library)
+            if (Linking.Contains(kind) && length >= 12 && Named(read.AsSpan(at, length)) is { } library)
             {
                 libraries.Add(library);
             }
-            at += (int)length;
         }
         return libraries;
+    }
+
+    /// <summary>A program's load commands, each's kind and where it lies, up to one whose length does not fit what is left.</summary>
+    private static IEnumerable<(uint Kind, int At, int Length)> LoadCommands(byte[] commands)
+    {
+        for (int at = 0; at + 8 <= commands.Length;)
+        {
+            uint kind = BinaryPrimitives.ReadUInt32LittleEndian(commands.AsSpan(at));
+            uint length = BinaryPrimitives.ReadUInt32LittleEndian(commands.AsSpan(at + 4));
+            if (length < 8 || length > commands.Length - at)
+            {
+                yield break;
+            }
+            yield return (kind, at, (int)length);
+            at += (int)length;
+        }
     }
 
     /// <summary>The library a command names: the text its third field points to, ended by a zero or the command's end.</summary>

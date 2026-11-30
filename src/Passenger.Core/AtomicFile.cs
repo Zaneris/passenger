@@ -58,9 +58,7 @@ public static partial class AtomicFile
     /// and the file as it was.</summary>
     public static async Task WriteAsync(string path, Func<Stream, Task> fill, UnixFileMode? mode, string suffix, Action<string, string> put)
     {
-        string full = Path.GetFullPath(path);
-        string temporary = Path.Combine(Path.GetDirectoryName(full)!, Guid.NewGuid().ToString("N") + suffix);
-        UnixFile? replaced = OperatingSystem.IsWindows() ? null : UnixFileMetadata.Of(full);
+        (string full, string temporary, UnixFile? replaced) = Beside(path, suffix);
         bool made = false;
         try
         {
@@ -86,13 +84,18 @@ public static partial class AtomicFile
 
     private delegate void Filling<TState>(FileStream stream, TState state) where TState : allows ref struct;
 
+    /// <summary>A file's full path, a temporary one of a name of its own made new beside it (one already there by a known
+    /// name, a link a cloned repository holds, would take the write wherever it led), and the metadata of the file it replaces.</summary>
+    private static (string Full, string Temporary, UnixFile? Replaced) Beside(string path, string suffix)
+    {
+        string full = Path.GetFullPath(path);
+        return (full, Path.Combine(Path.GetDirectoryName(full)!, Guid.NewGuid().ToString("N") + suffix), OperatingSystem.IsWindows() ? null : UnixFileMetadata.Of(full));
+    }
+
     private static void Write<TState>(string path, TState state, Filling<TState> fill, UnixFileMode? mode, string suffix, Action<string, string> put)
         where TState : allows ref struct
     {
-        // A name of its own, made new: one already there by a known name (a link a cloned repository holds) took the write wherever it led.
-        string full = Path.GetFullPath(path);
-        string temporary = Path.Combine(Path.GetDirectoryName(full)!, Guid.NewGuid().ToString("N") + suffix);
-        UnixFile? replaced = OperatingSystem.IsWindows() ? null : UnixFileMetadata.Of(full);
+        (string full, string temporary, UnixFile? replaced) = Beside(path, suffix);
         bool made = false;
         try
         {

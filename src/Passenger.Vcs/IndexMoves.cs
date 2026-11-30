@@ -22,9 +22,7 @@ internal static class IndexMoves
         char[] chars = new char[256];
         while (!index.IsEmpty)
         {
-            int end = index.IndexOf((byte)0);
-            ReadOnlySpan<byte> entry = end < 0 ? index : index[..end];
-            index = end < 0 ? [] : index[(end + 1)..];
+            ReadOnlySpan<byte> entry = Git.Entry(ref index);
             // "<mode> <object> <stage>\t<path>"
             int tab = entry.IndexOf((byte)'\t');
             if (tab < 0)

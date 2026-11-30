@@ -50,12 +50,7 @@ public static class GpgLoopback
 
     private static async Task<int> SignAsync(string gpg, string[] args, string file, string socket)
     {
-        ProcessStartInfo start = ChildProcesses.Command(gpg, ["--pinentry-mode", "loopback", "--command-fd", "0", "--output", "-", .. args, "--", file]);
-        MsysGpg.Fit(start, gpg);
-        start.RedirectStandardInput = true;
-        start.RedirectStandardOutput = true;
-        start.RedirectStandardError = true;
-        using Process signing = await ChildProcesses.StartAsync(start);
+        using Process signing = await StartAsync(gpg, ["--pinentry-mode", "loopback", "--command-fd", "0", "--output", "-", .. args, "--", file]);
         await using Stream output = Console.OpenStandardOutput();
         Task signature = ChildProcesses.OutputStream(signing).CopyToAsync(output);
         await using Stream errors = Console.OpenStandardError();
@@ -165,15 +160,22 @@ public static class GpgLoopback
         return (signing.ExitCode, output.ToArray(), errors.ToArray());
     }
 
-    /// <summary>gpg run as git asked, its input, output and errors git's own.</summary>
-    private static async Task<int> ThroughAsync(string gpg, string[] args)
+    /// <summary>A gpg started with its input, output and errors this program's to carry, an MSYS gpg given its home as MSYS
+    /// reads one.</summary>
+    private static Task<Process> StartAsync(string gpg, string[] args)
     {
         ProcessStartInfo start = ChildProcesses.Command(gpg, args);
         MsysGpg.Fit(start, gpg);
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
-        using Process through = await ChildProcesses.StartAsync(start);
+        return ChildProcesses.StartAsync(start);
+    }
+
+    /// <summary>gpg run as git asked, its input, output and errors git's own.</summary>
+    private static async Task<int> ThroughAsync(string gpg, string[] args)
+    {
+        using Process through = await StartAsync(gpg, args);
         await using Stream input = Console.OpenStandardInput();
         await using Stream output = Console.OpenStandardOutput();
         await using Stream errors = Console.OpenStandardError();

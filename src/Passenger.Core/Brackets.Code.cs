@@ -613,15 +613,19 @@ public partial struct Brackets
         return column && Conflicted(text, at) ? Lost(at) : To(Place.Code, at);
     }
 
-    private int InBlock(ReadOnlySpan<char> text, int at)
+    private int InBlock(ReadOnlySpan<char> text, int at) => ToMark(text, at, BlockMarks, '*', Place.BlockStar, Place.Block);
+
+    /// <summary>Reads on to the next of <paramref name="marks"/>: past <paramref name="closer"/>, which may end what is read,
+    /// to <paramref name="closing"/>, else to the next line still <paramref name="inside"/>; the text's end where none comes.</summary>
+    private int ToMark(ReadOnlySpan<char> text, int at, System.Buffers.SearchValues<char> marks, char closer, Place closing, Place inside)
     {
-        int next = text[at..].IndexOfAny(BlockMarks);
+        int next = text[at..].IndexOfAny(marks);
         if (next < 0)
         {
             return text.Length;
         }
         at += next;
-        return text[at] == '*' ? To(Place.BlockStar, at + 1) : NextLine(at, Place.Block);
+        return text[at] == closer ? To(closing, at + 1) : NextLine(at, inside);
     }
 
     /// <summary>A directive's name: <c>#if</c> opens a condition, and <c>#endif</c> closes one, being one wherever it
@@ -785,16 +789,7 @@ public partial struct Brackets
         return lines ? NextLine(at, Place.Raw) : Lost(at);
     }
 
-    private int InVerbatim(ReadOnlySpan<char> text, int at)
-    {
-        int next = text[at..].IndexOfAny(QuoteMarks);
-        if (next < 0)
-        {
-            return text.Length;
-        }
-        at += next;
-        return text[at] == '"' ? To(Place.VerbatimQuote, at + 1) : NextLine(at, Place.Verbatim);
-    }
+    private int InVerbatim(ReadOnlySpan<char> text, int at) => ToMark(text, at, QuoteMarks, '"', Place.VerbatimQuote, Place.Verbatim);
 
     /// <summary>An interpolated string opens, in code or in a hole of another.</summary>
     private int Interpolated(int at, bool verbatim)

@@ -14,16 +14,18 @@ public static class StartupHooks
     /// Passenger's) after it.</summary>
     public static string First(IReadOnlyDictionary<string, string> environment, string hook)
     {
-        string? others = environment.TryGetValue(RuntimeVariables.StartupHooks, out string? given) ? given : Environment.GetEnvironmentVariable(RuntimeVariables.StartupHooks);
-        return others is { Length: > 0 } ? $"{hook}{Path.PathSeparator}{others}" : hook;
+        return Others(environment) is { Length: > 0 } others ? $"{hook}{Path.PathSeparator}{others}" : hook;
     }
+
+    /// <summary>The startup hooks a program's own environment names, else Passenger's.</summary>
+    private static string? Others(IReadOnlyDictionary<string, string> environment) =>
+        environment.TryGetValue(RuntimeVariables.StartupHooks, out string? given) ? given : Environment.GetEnvironmentVariable(RuntimeVariables.StartupHooks);
 
     /// <summary>A program's startup hooks with <paramref name="hook"/> after those its own environment names (else Passenger's):
     /// a hook that may run the program itself in place of its Main, which those after it would never reach.</summary>
     public static string Last(IReadOnlyDictionary<string, string> environment, string hook)
     {
-        string? others = environment.TryGetValue(RuntimeVariables.StartupHooks, out string? given) ? given : Environment.GetEnvironmentVariable(RuntimeVariables.StartupHooks);
-        return others is { Length: > 0 } ? $"{others}{Path.PathSeparator}{hook}" : hook;
+        return Others(environment) is { Length: > 0 } others ? $"{others}{Path.PathSeparator}{hook}" : hook;
     }
 
     /// <summary>The path of an assembly the program will load, by its file's name ("Avalonia.Base.dll"), from those the runtime

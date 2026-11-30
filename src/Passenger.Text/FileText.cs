@@ -166,26 +166,16 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         : new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
 
     /// <summary>The bytes the last save of a file still landing lands, or null when none is.</summary>
-    private static byte[]? LandingBytes(string path)
-    {
-        lock (Landing)
-        {
-            if (Landing.Count == 0)
-            {
-                return null;
-            }
-        }
-        string target = Path.GetFullPath(AtomicFile.Target(path));
-        lock (Landing)
-        {
-            return Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) landing) ? landing.Bytes : null;
-        }
-    }
+    private static byte[]? LandingBytes(string path) => LandingOf(path)?.Bytes;
 
     /// <summary>The save of a file still landing last, which ends once it has, with what kept it from landing (or null);
     /// null when none is. A save Windows refuses while another program holds the file lands off the caller's thread, the
     /// saves of that file made meanwhile after it, in order.</summary>
-    public static Task<Exception?>? Landed(string path)
+    public static Task<Exception?>? Landed(string path) => LandingOf(path)?.Last;
+
+    /// <summary>A file's save still landing, by the file a link names; null when none is, asked without the file's target
+    /// where no save is landing at all.</summary>
+    private static (Task<Exception?> Last, int Count, byte[] Bytes)? LandingOf(string path)
     {
         lock (Landing)
         {
@@ -197,7 +187,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         string target = Path.GetFullPath(AtomicFile.Target(path));
         lock (Landing)
         {
-            return Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) landing) ? landing.Last : null;
+            return Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) landing) ? landing : null;
         }
     }
 
