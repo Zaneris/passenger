@@ -2290,4 +2290,8 @@ Hold {key} to select multiple filters</value>
     <value>the solution for the selection in {file}</value>
     <comment>What Find Clones of Selection searched: the solution, for the statements chosen in a file.</comment>
   </data>
+  <data name="AllFeeds" xml:space="preserve">
+    <value>All Feeds</value>
+    <comment>The NuGet window's choice of the feeds searched: every enabled feed at once; and what it searches then (Searching All Feeds…).</comment>
+  </data>
 </root>

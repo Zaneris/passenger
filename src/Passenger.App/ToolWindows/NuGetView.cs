@@ -388,15 +388,21 @@ public sealed partial class NuGetView : DockPanel
     public PackageSourceSet PackageSources => model.Sources;
 
     /// <summary>What the feed chooser offers: All Feeds, then each enabled feed by name.</summary>
-    public IReadOnlyList<string> FeedChoices => [.. chooser.Items.OfType<string>()];
+    public IReadOnlyList<string> FeedChoices => [.. chooser.Items.OfType<ComboBoxItem>().Select(c => c.Tag).OfType<string>()];
 
     /// <summary>The chooser's choice: All Feeds or a feed's name.</summary>
     public string ChosenFeed
     {
-        get => chooser.SelectedItem as string ?? FeedSet.All;
-        set => chooser.SelectedItem = FeedChoices.FirstOrDefault(c => c.Equals(value, StringComparison.OrdinalIgnoreCase))
-            ?? throw new ArgumentException($"The NuGet window has no feed {value}; it offers {string.Join(", ", FeedChoices)}");
+        get => (chooser.SelectedItem as ComboBoxItem)?.Tag as string ?? FeedSet.All;
+        set => chooser.SelectedItem = FeedChoiceOf(value) ?? throw new ArgumentException($"The NuGet window has no feed {value}; it offers {string.Join(", ", FeedChoices)}");
     }
+
+    /// <summary>The chooser's choice of a feed by its name, or of All Feeds; null where it offers none of that name.</summary>
+    private ComboBoxItem? FeedChoiceOf(string name) =>
+        chooser.Items.OfType<ComboBoxItem>().FirstOrDefault(c => c.Tag is string feed && feed.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A feed as the window says it, by its name: All Feeds in the person's language, any other as it is named.</summary>
+    private static Words FeedShown(string name) => name == FeedSet.All ? ToolWindowWords.AllFeeds : Words.Verbatim(name);
 
     /// <summary>Where packages are searched: the chooser's feeds, unless one is set (the folder's packages' own).</summary>
     public IPackageFeed Feed
@@ -533,7 +539,7 @@ public sealed partial class NuGetView : DockPanel
             }
             else
             {
-                Tell(ToolWindowWords.SearchingFeed(Words.Verbatim(feed.Name)));
+                Tell(ToolWindowWords.SearchingFeed(FeedShown(feed.Name)));
                 FeedSearch answer = feed is FeedSet set
                     ? await set.SearchEachAsync(Query.Trim(), prerelease.IsChecked == true, cancel.Token)
                     : new FeedSearch(await feed.SearchAsync(Query.Trim(), prerelease.IsChecked == true, cancel.Token), [], 0);
@@ -569,7 +575,7 @@ public sealed partial class NuGetView : DockPanel
         {
             if (!cancel.IsCancellationRequested)
             {
-                Tell(ToolWindowWords.FeedNotAnswered(Words.Verbatim(feed.Name), RefusedException.Of(failed)));
+                Tell(ToolWindowWords.FeedNotAnswered(FeedShown(feed.Name), RefusedException.Of(failed)));
             }
         }
     }
@@ -800,8 +806,9 @@ public sealed partial class NuGetView : DockPanel
         choosing = true;
         try
         {
-            chooser.ItemsSource = new[] { FeedSet.All }.Concat(loaded.Enabled.Select(f => f.Name)).ToList();
-            chooser.SelectedItem = FeedChoices.FirstOrDefault(c => c.Equals(was, StringComparison.OrdinalIgnoreCase)) ?? FeedSet.All;
+            chooser.ItemsSource = new[] { FeedSet.All }.Concat(loaded.Enabled.Select(f => f.Name))
+                .Select(name => new ComboBoxItem { Tag = name, [ShownWords.ContentProperty] = FeedShown(name) }).ToList();
+            chooser.SelectedItem = FeedChoiceOf(was) ?? FeedChoiceOf(FeedSet.All);
         }
         finally
         {
