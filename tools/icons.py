@@ -155,8 +155,7 @@ ICONS = [
     # The Database and Migrations windows: the database itself, and changes applied to it.
     ("Database", "Database", "20_regular"),
     ("Migrations", "Database Arrow Right", "20_regular"),
-    # The database explorer's rows: a schema, a table, a view (a table looked into), a column, a key, an index (rows kept in
-    # order), a routine (a body of code), and a SQL console.
+    # The database explorer's rows: a schema, a table, a view, a column, a key, an index, a routine and a SQL console.
     ("DatabaseSchema", "Organization", "20_regular"),
     ("DatabaseTable", "Table", "20_regular"),
     ("DatabaseView", "Table Search", "20_regular"),

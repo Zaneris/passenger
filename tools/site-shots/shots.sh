@@ -123,8 +123,7 @@ fi
 services="$tmp/passenger-site-shots/GreenhouseServices"
 # The AppHost's home of its own, short as macOS's socket paths ask, since its record of itself is a socket there.
 aspire_home=/private/tmp/passenger-site-shots-aspire
-# Aspire's home there too: the aspire CLI's bundle, the dashboard and orchestrator the AppHost's build unpacks and runs on,
-# goes there, never into the person's ~/.aspire, and the CLI that unpacks it sends nothing.
+# Aspire's home there too, so the CLI's bundle the AppHost's build unpacks never goes into the person's ~/.aspire.
 export ASPIRE_HOME="$aspire_home/.aspire"
 export ASPIRE_CLI_TELEMETRY_OPTOUT=1
 services_prepared=

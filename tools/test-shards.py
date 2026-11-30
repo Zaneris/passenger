@@ -125,10 +125,9 @@ TOGETHER = {
                                        r"|\bContainerEngine\.Shared\b"),
 }
 # What only some shards' jobs give the machine (test.yml), by what a class's source names, so every class needing it is
-# dealt to those: .NET's mobile workloads, the debug relays, an Android emulator or Xcode's simulators and MAUI's packages
-# for a mobile platform, the shards --apart-shards names, which run its classes last, apart from the rest dealt to them
-# (--apart), as their devices' times are their own; the run's own aspire CLI, whose bundle holds Aspire's dashboard and
-# orchestrator, which the build downloads (PassengerAspireRuntime), the second shard's, beside the classes dealt there too
+# dealt to those: .NET's mobile workloads, the debug relays, an emulator or simulators and MAUI's mobile packages, the shards
+# --apart-shards names, which run its classes last and apart (--apart), as their devices' times are their own; the run's
+# own aspire CLI, which the build downloads (PassengerAspireRuntime), the second shard's, beside the classes dealt there too
 # (--second).
 SET_UPS = {
     "aspire": re.compile(r"\bAspire(?:Functions)?App\.(?:IsUnavailable|Unavailable|AppHostSkipped)\b"),

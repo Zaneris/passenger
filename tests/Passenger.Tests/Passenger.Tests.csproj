@@ -71,14 +71,11 @@
     <AssemblyMetadata Include="Aspire13Version" Value="$(Aspire13Version)" />
   </ItemGroup>
 
-  <!-- The aspire CLI of the run's own for this machine (about 360 MB in the package cache), whose bundle holds the
-       dashboard and orchestrator every AppHost the tests run takes, unpacked into the run's Aspire home (AspireCli): only
-       a test that runs an AppHost or the CLI needs it, so it is downloaded where PassengerAspireRuntime is true (a
-       property, or an environment variable of that name, which the person or CI sets), and a test that would run one
-       skips without it, saying how to have it (AspireApp.Unavailable). The run puts it on its PATH behind a wrapper that
-       gives it a home of the run's own (TestRun): the tests never run the person's. On Windows an AppHost and the CLI
-       keep their record of running AppHosts in the person's profile whatever the environment says, so there the tests
-       that would run one skip. -->
+  <!-- The run's own aspire CLI for this machine (about 360 MB), whose bundle holds the dashboard and orchestrator every AppHost
+       the tests run takes (AspireCli), downloaded only where PassengerAspireRuntime is true (a property or environment
+       variable): a test that would run an AppHost or the CLI skips without it, saying how to have it (AspireApp.Unavailable).
+       The run puts it on its PATH behind a wrapper giving it a home of the run's own (TestRun). Off Windows only, where an
+       AppHost keeps its record of running AppHosts in the person's profile whatever the environment says. -->
   <PropertyGroup>
     <PassengerAspireRuntime Condition="'$(PassengerAspireRuntime)' != 'true'">false</PassengerAspireRuntime>
   </PropertyGroup>

@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Keeps every translation of Passenger's words in step with its English.
-
-Each neutral .resx under src/ (and the unit tests' own) is the English; each xlf/Name.<culture>.xlf beside it is one
-language's translation, XLIFF 1.2 as Arcade's XliffTasks writes it. This writes each XLIFF file again from its English:
-a key the English gained comes in untranslated (state "new"), a key whose English changed keeps its translation marked
-"needs-review-translation" (shown until a person reviews it, while its arguments still match), a key the English lost
-goes, and each unit's note is the English's comment. It then says, for each language, how many units are untranslated
-and how many translations are older than their English. A language added is begun for Passenger's words alone: the unit
-tests' own are in the languages their tests name, which WordsTests holds to the files there.
+"""Keeps every translation of Passenger's words in step with its English. Each neutral .resx under src/ (and the unit
+tests' own) is the English; each xlf/Name.<culture>.xlf beside it, XLIFF 1.2 as Arcade's XliffTasks writes it, one
+language's translation, written again from its English: a key gained comes in "new", a changed key keeps its translation
+as "needs-review-translation" (shown until reviewed, while its arguments match), a key lost goes, and each unit's note
+is the English's comment; then each language's untranslated and older units are counted. A language added is begun for
+Passenger's words alone (the unit tests' are in the languages WordsTests names).
 
     just words              # every file brought in step
     just words --add de     # and a file begun for a new language beside every .resx under src/

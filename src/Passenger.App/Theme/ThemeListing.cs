@@ -130,8 +130,7 @@ public static class ThemeListing
                 (VsCodeTaken? taken, Words? why) = await VsCodeBases.FetchAsync(wanted with { Version = newest.Version }, CancellationToken.None);
                 said.Add(taken is null ? why : KeptThemes.KeepBase(source, code, name, taken.Files));
             }
-            // A file icon theme by its extension's id, as a base: each one's kept version read before any is taken anew, as a
-            // dark and a light theme of one extension share its manifest, and the first taken would pass the second over.
+            // Each icon set's kept version is read before any is taken anew: a dark and a light theme of one extension share it.
             foreach ((ThemeSource source, string name, VsCodeBase wanted, string? kept) in iconSets.Select(i =>
                 (i.Source, i.Name, i.IconTheme, VsCodeIconSets.KeptVersion(i.IconTheme, path => KeptThemes.Beside(i.Source, false, i.Name, path)))).ToList())
             {
