@@ -109,6 +109,18 @@ public static class WebAssemblyValues
         JsonMembers.Text(value, "type") == "object" && JsonMembers.Text(value, "subtype") != "null"
             && JsonMembers.Text(value, "objectId") is { } id && id.StartsWith(DotnetId, StringComparison.Ordinal) ? id : null;
 
+    /// <summary>Whether an object the proxy names is an array, whose members it reads are its elements, all of them at once.</summary>
+    public static bool IsArray(string objectId) => objectId.StartsWith(ArrayId, StringComparison.Ordinal);
+
+    /// <summary>How the proxy's id of an array begins.</summary>
+    private const string ArrayId = "dotnet:array:";
+
+    /// <summary>An array's elements in order as the proxy read them (<see cref="IsArray"/>), each by its index as C# writes
+    /// it between brackets ("4", or "1, 2" in an array of two dimensions) and its value.</summary>
+    public static IReadOnlyList<(string Index, JsonElement Value)> Elements(JsonElement read) =>
+        [.. JsonMembers.Items(read, "result").Select(element => (Index: JsonMembers.Text(element, "name"), Value: JsonMembers.Object(element, "value")))
+            .Where(element => element.Index is not null && element.Value is not null).Select(element => (element.Index!, element.Value!.Value))];
+
     /// <summary>The words of an evaluation the proxy refused, or of an exception the program threw.</summary>
     public static string Failure(JsonElement details) =>
         JsonMembers.Text(JsonMembers.Object(details, "exception"), "description") ?? JsonMembers.Text(details, "text") ?? "The expression could not be evaluated";

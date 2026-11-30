@@ -6,7 +6,8 @@ using Passenger.Dap;
 namespace Passenger.UnitTests.Debugger;
 
 /// <summary>What .NET's browser debug proxy says of a stop and of values, as the Debug window shows them: a stop's .NET frames
-/// alone, the browser's own passed over; values in C#'s words and types; a breakpoint's file matched whole by its pattern.</summary>
+/// alone, the browser's own passed over; values in C#'s words and types, an array's elements by their indices; a breakpoint's file
+/// matched whole by its pattern.</summary>
 public sealed class WebAssemblyValuesTests
 {
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
@@ -42,6 +43,17 @@ public sealed class WebAssemblyValuesTests
             Assert.Equal("null", WebAssemblyValues.Shown(none));
             Assert.Null(WebAssemblyValues.Inside(none));
             Assert.Null(WebAssemblyValues.TypeOf(Json("""{"type":"number","value":1.0,"description":"1","className":"Object"}""")));
+        }),
+        ("an array's elements are read in order by their indices, an object's members are no array's", () =>
+        {
+            JsonElement numbers = Json("""{"type":"object","value":null,"description":"int[250]","className":"int[]","objectId":"dotnet:array:7","subtype":"array"}""");
+            Assert.True(WebAssemblyValues.Inside(numbers) is { } array && WebAssemblyValues.IsArray(array), "An array's value opened to no elements");
+            Assert.False(WebAssemblyValues.IsArray("dotnet:object:2"), "An object's members were read as an array's elements");
+            JsonElement read = Json("""
+                {"result":[{"name":"0","value":{"type":"number","value":4,"description":"4","className":"Int32"}},
+                  {"name":"1, 2","value":{"type":"number","value":5,"description":"5","className":"Int32"}},{"name":"broken"}]}
+                """);
+            Assert.Equal(["0 = 4", "1, 2 = 5"], WebAssemblyValues.Elements(read).Select(element => $"{element.Index} = {WebAssemblyValues.Shown(element.Value)}"));
         }),
         ("a breakpoint's pattern matches its file whole by either separator and in any case only where asked", () =>
         {

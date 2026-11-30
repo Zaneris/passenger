@@ -840,25 +840,9 @@ public partial class ManagedDebugger
         }
     }
 
-    /// <summary>The most rows one level of an array opens to: a stretch longer is split into ranges (<see cref="RangeSize"/>).</summary>
-    private const uint RangeRows = 100;
-
-    /// <summary>How long each range is that a stretch of <paramref name="length"/> elements is split into: the least power of
-    /// <see cref="RangeRows"/> that leaves at most <see cref="RangeRows"/> of them, so a range opens to ranges again until
-    /// they hold elements: 10,000,000 elements open to 10 ranges of 1,000,000, each to 100 of 10,000, each to 100 of 100.</summary>
-    internal static ulong RangeSize(ulong length)
-    {
-        ulong size = RangeRows;
-        while ((length + size - 1) / size > RangeRows)
-        {
-            size *= RangeRows;
-        }
-        return size;
-    }
-
     /// <summary>An array's rows under <paramref name="indexPrefix"/>, its outer dimensions' indices, over the dimension from
-    /// <paramref name="startOffset"/> for <paramref name="count"/> (whole but in a range): over 100 long in ranges nested by
-    /// <see cref="RangeSize"/>, an outer dimension's indices each opening to the next, the last's elements, typed as
+    /// <paramref name="startOffset"/> for <paramref name="count"/> (whole but in a range): over 100 long in ranges nested as
+    /// <see cref="ValueRanges"/> nests them, an outer dimension's indices each opening to the next, the last's elements, typed as
     /// <paramref name="declared"/>'s element (else the array's), reached from <paramref name="expression"/>, at most
     /// <paramref name="most"/> rows. Ranges and outer indices are virtual rows. True when they open through the array.</summary>
     private async Task<bool> AddArrayElements(ICorDebugArrayValue arrayValue, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result, uint[]? indexPrefix = null, uint? startOffset = null, uint? count = null, ICorDebugValue? referenceValue = null,
@@ -875,16 +859,18 @@ public partial class ManagedDebugger
         uint first = startOffset ?? 0;
         uint span = count ?? currentDimensionLength;
 
-        if (span > RangeRows)
+        if (span > ValueRanges.Most)
         {
-            ulong size = RangeSize(span);
-            for (ulong rangeStart = first; rangeStart < (ulong)first + span && result.Count < most; rangeStart += size)
+            foreach ((ulong rangeStart, ulong rangeCount) in ValueRanges.Of(first, span))
             {
-                uint rangeCount = (uint)Math.Min(size, (ulong)first + span - rangeStart);
+                if (result.Count >= most)
+                {
+                    break;
+                }
                 ulong firstIndex = currentDimensionStart + rangeStart;
                 ulong lastIndex = firstIndex + rangeCount - 1;
-                string name = $"[{string.Concat(indexPrefix.Select(index => $"{index}, "))}{firstIndex}..{lastIndex}{(outer ? ", ..." : "")}]";
-                result.Add(GroupRow(name, new VariablesReference(StoredReferenceKind.ArrayRange, referenceValue ?? arrayValue, threadId, stackDepth, null, indexPrefix, (uint)rangeStart, rangeCount,
+                string name = ValueRanges.Name($"{string.Concat(indexPrefix.Select(index => $"{index}, "))}{firstIndex}", $"{lastIndex}{(outer ? ", ..." : "")}");
+                result.Add(GroupRow(name, new VariablesReference(StoredReferenceKind.ArrayRange, referenceValue ?? arrayValue, threadId, stackDepth, null, indexPrefix, (uint)rangeStart, (uint)rangeCount,
                     Declared: declared, Expression: expression), PresentationHintKind.Virtual));
             }
             return true;

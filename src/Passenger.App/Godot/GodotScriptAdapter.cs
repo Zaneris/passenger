@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Debugging;
 using Passenger.Core;
 using Passenger.Dap;
@@ -498,14 +499,16 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     /// <summary>The usage flag of a property Godot's inspector shows read-only.</summary>
     private const long ReadOnlyUsage = 1 << 28;
 
-    /// <summary>A variable's row: its value shown, its type, and what it holds behind a reference.</summary>
+    /// <summary>A variable's row: its value shown, its type, and what it holds behind a reference, a long array's or
+    /// dictionary's in ranges.</summary>
     private DapVariable Row(string name, string? expression, object? value, GodotType type, string hint)
     {
         int reference = value switch
         {
             GodotObjectId id => Reference(() => PropertiesAsync(id.Id, expression)),
-            _ when GodotScriptValues.Inside(value, expression) is { Count: > 0 } held => Reference(() => Task.FromResult<IReadOnlyList<DapVariable>>(
-                [.. held.Select(h => Row(h.Name, h.Expression, h.Value, GodotVariant.TypeOf(h.Value), string.Empty) with { Unsettable = NoPartSet })])),
+            _ when GodotScriptValues.Inside(value, expression) is { Count: > 0 } held => Reference(() => Task.FromResult(InRanges(0, held.Count,
+                at => at.ToString(CultureInfo.InvariantCulture),
+                at => Row(held[at].Name, held[at].Expression, held[at].Value, GodotVariant.TypeOf(held[at].Value), string.Empty) with { Unsettable = NoPartSet }))),
             _ => 0,
         };
         return new DapVariable { Name = name, Value = GodotScriptValues.Shown(value, hint), Type = GodotScriptValues.TypeName(type, hint), EvaluateName = expression, VariablesReference = reference };

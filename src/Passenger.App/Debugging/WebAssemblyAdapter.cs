@@ -431,9 +431,20 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         Value = WebAssemblyValues.Shown(value),
         Type = WebAssemblyValues.TypeOf(value),
         EvaluateName = expression,
-        VariablesReference = WebAssemblyValues.Inside(value) is { } id ? Reference(() => PropertiesAsync(id, expression, frame)) : 0,
+        VariablesReference = WebAssemblyValues.Inside(value) is not { } id ? 0
+            : WebAssemblyValues.IsArray(id) ? Reference(() => ElementsAsync(id, expression, frame))
+            : Reference(() => PropertiesAsync(id, expression, frame)),
         Unsettable = NoSet,
     };
+
+    /// <summary>An array's elements, each by its index between brackets as C# reaches it from <paramref name="expression"/>,
+    /// a long array's in ranges.</summary>
+    private async Task<IReadOnlyList<DapVariable>> ElementsAsync(string arrayId, string? expression, WebAssemblyFrame frame)
+    {
+        IReadOnlyList<(string Index, JsonElement Value)> elements = WebAssemblyValues.Elements(await browser!.Page.SendAsync(CdpCommands.GetProperties, new { objectId = arrayId, ownProperties = false }));
+        return InRanges(0, elements.Count, at => elements[at].Index,
+            at => Row($"[{elements[at].Index}]", expression is null ? null : $"{expression}[{elements[at].Index}]", elements[at].Value, frame));
+    }
 
     private async Task<EvaluateResponse> EvaluateAsync(EvaluateArguments arguments)
     {

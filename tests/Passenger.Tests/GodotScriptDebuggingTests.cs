@@ -44,9 +44,9 @@ public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggi
 
         """;
 
-    /// <summary>The GDScript of the root's child: each frame counts and doubles, every tenth says so, and every 25th fails at a
-    /// null where the project holds a fail.txt.</summary>
-    private const string Ticker = "extends Node\n\nvar counter := 0\n\n\nfunc _process(_delta: float) -> void:\n\tcounter += 1\n"
+    /// <summary>The GDScript of the root's child, holding a long array: each frame counts and doubles, every tenth says so, and
+    /// every 25th fails at a null where the project holds a fail.txt.</summary>
+    private const string Ticker = "extends Node\n\nvar counter := 0\nvar samples := range(250)\n\n\nfunc _process(_delta: float) -> void:\n\tcounter += 1\n"
         + "\tvar doubled := twice(counter)\n\tif counter % 10 == 0:\n\t\tprint(\"ticker \", doubled)\n"
         + "\tif counter % 25 == 0 and FileAccess.file_exists(\"res://fail.txt\"):\n\t\tfail()\n\n\n"
         + "func twice(value: int) -> int:\n\treturn value * 2\n\n\nfunc fail() -> void:\n\tvar missing: Node = null\n\tprint(missing.get_name())\n";
@@ -109,8 +109,9 @@ public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggi
     }
 
     /// <summary>A breakpoint on _process's call of twice stops the game there in a GDScript tab of its own beside the game's,
-    /// the breakpoint bound, Variables showing the frame's locals and self; Step Over goes to the next line, the local it set
-    /// shown; an evaluation in the frame calls the script's own method; and the game, its breakpoint gone, runs on.</summary>
+    /// the breakpoint bound, Variables showing the frame's locals and self, whose long array opens to ranges of a hundred as a
+    /// .NET program's does; Step Over goes to the next line, the local it set shown; an evaluation in the frame calls the
+    /// script's own method; and the game, its breakpoint gone, runs on.</summary>
     private void A_breakpoint_in_a_scripts_process_stops_the_game_with_its_locals_a_step_goes_to_the_next_line_and_an_evaluation_answers()
     {
         MainWindow window = Open(TickerPath);
@@ -133,6 +134,14 @@ public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggi
             Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "_delta" && r.Type == "float") && view.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "self"),
                 () => $"the frame's locals and self in Variables ({Rows(view)})");
             Assert.Contains(view.Tree.Rows, r => r.Depth == 0 && r.Name == "doubled" && r.Value == "null");
+            VariableNode self = view.Tree.Rows.First(r => r.Depth == 0 && r.Name == "self");
+            Ui.Await(view.Tree.Expand(self), "self's members to open");
+            VariableNode samples = view.Tree.Rows.First(r => r.Parent == self && r.Name == "samples");
+            Ui.Await(view.Tree.Expand(samples), "the long array's ranges to open");
+            Assert.Equal(["[0..99]", "[100..199]", "[200..249]"], view.Tree.Rows.Where(r => r.Parent == samples).Select(r => r.Name));
+            VariableNode last = view.Tree.Rows.Single(r => r.Parent == samples && r.Name == "[200..249]");
+            Ui.Await(view.Tree.Expand(last), "the last range's elements to open");
+            Assert.Equal(Enumerable.Range(200, 50).Select(i => ($"[{i}]", $"{i}")), view.Tree.Rows.Where(r => r.Parent == last).Select(r => (r.Name, r.Value)));
 
             Ui.Run(window, AppActions.StepOver);
             Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && Stopped(editor) == line + 1,

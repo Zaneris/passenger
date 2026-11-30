@@ -6,8 +6,8 @@ namespace Passenger.App.Debugging;
 
 /// <summary>What a debug adapter inside the IDE shares (<see cref="WebAssemblyAdapter"/>, <see cref="Godot.GodotScriptAdapter"/>):
 /// its connection to its session over an <see cref="InProcessEnd"/>, the capabilities both answer, the program it launched
-/// and the input typed for it, the references a stop's values are read through until it goes on, and its line breakpoints,
-/// asked for again and hit as every debugger's are (<see cref="BreakpointHits"/>).</summary>
+/// and the input typed for it, the references a stop's values are read through until it goes on, a long run of values in
+/// ranges, and its line breakpoints, asked for again and hit as every debugger's are (<see cref="BreakpointHits"/>).</summary>
 public abstract class InProcessAdapter
 {
     private readonly Dictionary<int, Func<Task<IReadOnlyList<DapVariable>>>> inside = [];
@@ -86,6 +86,18 @@ public abstract class InProcessAdapter
         inside[reference] = read;
         return reference;
     }
+
+    /// <summary>The rows of a run of <paramref name="count"/> values from <paramref name="first"/>: each value's own
+    /// (<paramref name="row"/>), or, past <see cref="ValueRanges.Most"/>, ranges of them named by their first and last
+    /// values' <paramref name="index"/>, each opening to its own as <see cref="ValueRanges"/> nests them.</summary>
+    protected IReadOnlyList<DapVariable> InRanges(int first, int count, Func<int, string> index, Func<int, DapVariable> row) => count <= ValueRanges.Most
+        ? [.. Enumerable.Range(first, count).Select(row)]
+        : [.. ValueRanges.Of((ulong)first, (ulong)count).Select(range => new DapVariable
+        {
+            Name = ValueRanges.Name(index((int)range.First), index((int)(range.First + range.Count - 1))),
+            PresentationHint = new DapPresentationHint(Kind: PresentationHintKinds.Virtual),
+            VariablesReference = Reference(() => Task.FromResult(InRanges((int)range.First, (int)range.Count, index, row))),
+        })];
 
     protected async Task<VariablesResponse> VariablesAsync(int reference) => inside.TryGetValue(reference, out Func<Task<IReadOnlyList<DapVariable>>>? read)
         ? new VariablesResponse(await read())
