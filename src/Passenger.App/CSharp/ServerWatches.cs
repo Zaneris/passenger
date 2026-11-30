@@ -776,6 +776,9 @@ public sealed class ServerWatches : IDisposable
             }
         }
 
+        /// <summary>A file taken in as come that was written: told the server as changed.</summary>
+        protected override void TakeAsWritten(Notice made) => came.Remove(made.Canonical!);
+
         protected override FolderChanges? Gathered(bool lost, bool overflowed)
         {
             FolderChanges changes = new(new HashSet<string>(paths, PathNames.Comparer), Structure: came.Count > 0, Projects: false, Git: false)

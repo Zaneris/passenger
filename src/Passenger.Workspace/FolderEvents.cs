@@ -39,8 +39,8 @@ public static class FolderEvents
     /// <summary>Adds to <paramref name="into"/> what an event at <paramref name="path"/>, of a watcher reading from <paramref
     /// name="from"/>, is to a watcher of <paramref name="folder"/>, below its children only where <paramref name="recursive"/>:
     /// a drop or a failure whatever its path, the folder gone (itself, or one above it below <paramref name="from"/>, renamed or
-    /// deleted and not there now), else each change in turn, nothing else of the folder or above it. A path renamed is moved
-    /// in or gone as <paramref name="there"/> finds it now (given the path and whether the event says it is a file).</summary>
+    /// deleted and not there now), else each change in turn, nothing of the folder or above it: a path renamed moved in, made
+    /// flag or not, or gone as <paramref name="there"/> finds it now (given the path and whether the event says a file).</summary>
     public static void Read(string path, uint flags, string folder, bool recursive, string from, Func<string, bool, bool> there, List<FolderEvent> into)
     {
         if ((flags & Failed) != 0)
@@ -74,7 +74,9 @@ public static class FolderEvents
         {
             into.Add(new FolderEvent(path, FolderEventKind.Changed));
         }
-        if ((flags & ItemCreated) != 0)
+        // A made flag beside a rename is one the system kept from before.
+        bool movedIn = (flags & ItemRenamed) != 0 && there(path, (flags & ItemIsFile) != 0);
+        if ((flags & ItemCreated) != 0 && !movedIn)
         {
             into.Add(new FolderEvent(path, FolderEventKind.Made));
         }
@@ -82,19 +84,13 @@ public static class FolderEvents
         {
             into.Add(new FolderEvent(path, FolderEventKind.Deleted));
         }
-        if ((flags & ItemRenamed) != 0)
+        if (movedIn)
         {
-            if (there(path, (flags & ItemIsFile) != 0))
-            {
-                if ((flags & ItemCreated) == 0)
-                {
-                    into.Add(new FolderEvent(path, FolderEventKind.MovedIn));
-                }
-            }
-            else if ((flags & ItemRemoved) == 0)
-            {
-                into.Add(new FolderEvent(path, FolderEventKind.Deleted));
-            }
+            into.Add(new FolderEvent(path, FolderEventKind.MovedIn));
+        }
+        else if ((flags & ItemRenamed) != 0 && (flags & ItemRemoved) == 0)
+        {
+            into.Add(new FolderEvent(path, FolderEventKind.Deleted));
         }
     }
 
