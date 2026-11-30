@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
@@ -40,11 +41,11 @@ public class DetailsTables : DockPanel
     public string Said => said.IsVisible ? said.Text ?? string.Empty : string.Empty;
 
     /// <summary>Takes the tables away and says why in their place; null says nothing.</summary>
-    public void Say(string? why)
+    public void Say(Words? why)
     {
         sections.Children.Clear();
         shownWords = null;
-        said.Text = why ?? string.Empty;
+        said.Say(why);
         said.IsVisible = why is not null;
     }
 
@@ -77,10 +78,10 @@ public class DetailsTables : DockPanel
     }
 
     /// <summary>A heading over a framed table of names and what each is, the names in the page's one column of names.</summary>
-    public void Section(string title, IReadOnlyList<(string Name, Control Value)> rows)
+    public void Section(Words title, IReadOnlyList<(Words Name, Control Value)> rows)
     {
-        words?.Append(title).Append('\u0001');
-        TextBlock heading = new() { Classes = { StyleClasses.PaneTitle }, Text = title, Margin = new Thickness(0, Gaps.Wide, 0, Gaps.Tight) };
+        words?.Append(title.Shown).Append('\u0001');
+        TextBlock heading = new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title, Margin = new Thickness(0, Gaps.Wide, 0, Gaps.Tight) };
         Grid table = new()
         {
             ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "DetailsNames" }, new ColumnDefinition(GridLength.Star) },
@@ -91,13 +92,12 @@ public class DetailsTables : DockPanel
             table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             TextBlock name = new()
             {
-                Text = rows[i].Name, Classes = { StyleClasses.Muted }, MaxWidth = namesMost, MinHeight = ListRow.Height, Margin = new Thickness(0, 0, Gaps.Group, 0),
+                [ShownWords.TextProperty] = rows[i].Name, [ShownWords.TipProperty] = rows[i].Name, Classes = { StyleClasses.Muted }, MaxWidth = namesMost, MinHeight = ListRow.Height, Margin = new Thickness(0, 0, Gaps.Group, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(0, Gaps.Tight),
                 [Grid.RowProperty] = i,
             };
-            ToolTip.SetTip(name, rows[i].Name);
             Control value = rows[i].Value;
-            words?.Append(rows[i].Name).Append('\u0002').Append(Described(value)).Append('\u0003');
+            words?.Append(rows[i].Name.Shown).Append('\u0002').Append(Described(value)).Append('\u0003');
             value[Grid.RowProperty] = i;
             value[Grid.ColumnProperty] = 1;
             table.Children.Add(name);
@@ -140,11 +140,11 @@ public class DetailsTables : DockPanel
         .OfType<string>());
 
     /// <summary>A value to read and copy, wrapped rather than cut; a program's words in the editor's font.</summary>
-    public static SelectableWords Words(string text, bool code = false, string? brush = null)
+    public static SelectableWords Words(Words text, bool code = false, string? brush = null)
     {
         SelectableWords words = new()
         {
-            Text = text, TextWrapping = TextWrapping.Wrap, MinHeight = ListRow.Height, Padding = new Thickness(0, Gaps.Tight), VerticalAlignment = VerticalAlignment.Top,
+            [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap, MinHeight = ListRow.Height, Padding = new Thickness(0, Gaps.Tight), VerticalAlignment = VerticalAlignment.Top,
         };
         if (code)
         {
@@ -158,23 +158,22 @@ public class DetailsTables : DockPanel
     }
 
     /// <summary>A value that opens something (an address in the browser, a file in the editor), as a named link.</summary>
-    public static Button Link(string words, string tip, Action open, string name)
+    public static Button Link(Words words, Words tip, Action open, string name)
     {
         Button link = new()
         {
-            Classes = { StyleClasses.Link }, Content = words, Name = name, HorizontalAlignment = HorizontalAlignment.Left,
+            Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = words, [ShownWords.TipProperty] = tip, Name = name, HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center, MinHeight = ListRow.Height,
         };
-        ToolTip.SetTip(link, tip);
         link.Click += (_, _) => open();
         return link;
     }
 
     /// <summary>A state in words beside its health's tag, as the lists show it.</summary>
-    public static Control State(string state, string? health)
+    public static Control State(Words state, string? health)
     {
         StackPanel shown = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, MinHeight = ListRow.Height };
-        shown.Children.Add(new TextBlock { Text = state, VerticalAlignment = VerticalAlignment.Center });
+        shown.Children.Add(new TextBlock { [ShownWords.TextProperty] = state, VerticalAlignment = VerticalAlignment.Center });
         if (health is not null)
         {
             shown.Children.Add(Containers.ContainerDetailsPane.HealthTag(health));

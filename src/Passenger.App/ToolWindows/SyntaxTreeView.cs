@@ -156,20 +156,20 @@ internal sealed class SyntaxTreeView : Panel
     {
         if (list.SelectedItem is not Row row || shown is not { } parsed)
         {
-            details.Say("Select a syntax item to see its details.");
+            details.Say(ToolWindowWords.SelectSyntaxItem);
             return;
         }
-        List<(string Name, Control Value)> properties = [];
-        Add("Kind", row.Kind.ToString(), code: true);
-        Add("Description", row.Description);
-        Add("Roslyn type", row.RoslynType, code: true);
-        Add("Span", row.Span.ToString(), code: true);
-        Add("Full span", row.FullSpan.ToString(), code: true);
-        Add("Source", Preview(parsed.Text, row.Span), code: true);
-        Add("Syntax", row.IsMissing ? "Missing from source" : row.Diagnostic);
-        details.Show(() => details.Section("Properties", properties));
+        List<(Words Name, Control Value)> properties = [];
+        Add(ToolWindowWords.SyntaxKindRow, row.Kind.ToString(), code: true);
+        Add(ToolWindowWords.SyntaxDescription, row.Description);
+        Add(ToolWindowWords.SyntaxRoslynType, row.RoslynType, code: true);
+        Add(ToolWindowWords.SyntaxSpan, row.Span.ToString(), code: true);
+        Add(ToolWindowWords.SyntaxFullSpan, row.FullSpan.ToString(), code: true);
+        Add(ToolWindowWords.SyntaxSource, Preview(parsed.Text, row.Span), code: true);
+        Add(ToolWindowWords.SyntaxProblem, row.IsMissing ? ToolWindowWords.SyntaxMissing : row.Diagnostic);
+        details.Show(() => details.Section(ToolWindowWords.DetailsProperties, properties));
 
-        void Add(string name, string? value, bool code = false)
+        void Add(Words name, Words? value, bool code = false)
         {
             if (value is not null)
             {
@@ -267,7 +267,7 @@ internal sealed class SyntaxTreeView : Panel
             glyphs.IconKey = row.Icon;
             kind.Text = row.Kind.ToString();
             string span = row.Span.ToString();
-            ToolTip.SetTip(line, row.Description is { } description ? $"{description}\n{span}" : span);
+            ShownWords.Set(line, ToolTip.TipProperty, row.Description is { } description ? Clauses.Below(description, span) : span);
         });
     }
 
@@ -282,33 +282,33 @@ internal sealed class SyntaxTreeView : Panel
         public bool Expands => IsTrivia ? trivia.HasStructure : syntax.IsNode
             ? syntax.ChildNodesAndTokens().Count > 0 : syntax.HasLeadingTrivia || syntax.HasTrailingTrivia;
         public SyntaxKind Kind => IsTrivia ? trivia.Kind() : syntax.Kind();
-        public string? Description => Kind switch
+        public Words? Description => Kind switch
         {
-            SyntaxKind.CompilationUnit => "The root of a C# source file.",
-            SyntaxKind.NamespaceDeclaration or SyntaxKind.FileScopedNamespaceDeclaration => "Declares a namespace for the enclosed code.",
-            SyntaxKind.ClassDeclaration => "Declares a class type.",
-            SyntaxKind.MethodDeclaration => "Declares a method, its parameters, and any body.",
-            SyntaxKind.LocalDeclarationStatement => "Declares one or more local variables or constants.",
-            SyntaxKind.Block => "A group of statements enclosed in braces.",
-            SyntaxKind.IfStatement => "Runs a statement when a condition is true, with an optional else branch.",
-            SyntaxKind.ReturnStatement => "Exits a function, optionally returning a value.",
-            SyntaxKind.IdentifierName => "Refers to a name written as an identifier.",
-            SyntaxKind.InvocationExpression => "Invokes a callable expression with an argument list.",
-            SyntaxKind.SimpleMemberAccessExpression => "Accesses a named member with a dot.",
-            SyntaxKind.ObjectCreationExpression or SyntaxKind.ImplicitObjectCreationExpression => "Creates a new instance with the new keyword.",
-            SyntaxKind.ParenthesizedExpression => "An expression enclosed in parentheses.",
-            SyntaxKind.ConditionalExpression => "Chooses a value using the conditional ? : operator.",
-            SyntaxKind.SimpleAssignmentExpression => "Assigns the right operand to the left operand.",
-            SyntaxKind.AddExpression => "A binary + expression.",
-            SyntaxKind.SubtractExpression => "A binary - expression.",
-            SyntaxKind.MultiplyExpression => "A binary * expression.",
-            SyntaxKind.DivideExpression => "A binary / expression.",
-            SyntaxKind.EqualsExpression => "An equality comparison using ==.",
-            SyntaxKind.NotEqualsExpression => "An inequality comparison using !=.",
-            SyntaxKind.LogicalAndExpression => "A conditional AND expression using &&.",
-            SyntaxKind.LogicalOrExpression => "A conditional OR expression using ||.",
-            SyntaxKind.CoalesceExpression => "A null-coalescing expression using ??.",
-            SyntaxKind.SimpleLambdaExpression or SyntaxKind.ParenthesizedLambdaExpression => "An anonymous function written with =>.",
+            SyntaxKind.CompilationUnit => ToolWindowWords.SyntaxCompilationUnit,
+            SyntaxKind.NamespaceDeclaration or SyntaxKind.FileScopedNamespaceDeclaration => ToolWindowWords.SyntaxNamespaceDeclaration,
+            SyntaxKind.ClassDeclaration => ToolWindowWords.SyntaxClassDeclaration,
+            SyntaxKind.MethodDeclaration => ToolWindowWords.SyntaxMethodDeclaration,
+            SyntaxKind.LocalDeclarationStatement => ToolWindowWords.SyntaxLocalDeclarationStatement,
+            SyntaxKind.Block => ToolWindowWords.SyntaxBlock,
+            SyntaxKind.IfStatement => ToolWindowWords.SyntaxIfStatement,
+            SyntaxKind.ReturnStatement => ToolWindowWords.SyntaxReturnStatement,
+            SyntaxKind.IdentifierName => ToolWindowWords.SyntaxIdentifierName,
+            SyntaxKind.InvocationExpression => ToolWindowWords.SyntaxInvocationExpression,
+            SyntaxKind.SimpleMemberAccessExpression => ToolWindowWords.SyntaxSimpleMemberAccessExpression,
+            SyntaxKind.ObjectCreationExpression or SyntaxKind.ImplicitObjectCreationExpression => ToolWindowWords.SyntaxObjectCreationExpression,
+            SyntaxKind.ParenthesizedExpression => ToolWindowWords.SyntaxParenthesizedExpression,
+            SyntaxKind.ConditionalExpression => ToolWindowWords.SyntaxConditionalExpression,
+            SyntaxKind.SimpleAssignmentExpression => ToolWindowWords.SyntaxSimpleAssignmentExpression,
+            SyntaxKind.AddExpression => ToolWindowWords.SyntaxAddExpression,
+            SyntaxKind.SubtractExpression => ToolWindowWords.SyntaxSubtractExpression,
+            SyntaxKind.MultiplyExpression => ToolWindowWords.SyntaxMultiplyExpression,
+            SyntaxKind.DivideExpression => ToolWindowWords.SyntaxDivideExpression,
+            SyntaxKind.EqualsExpression => ToolWindowWords.SyntaxEqualsExpression,
+            SyntaxKind.NotEqualsExpression => ToolWindowWords.SyntaxNotEqualsExpression,
+            SyntaxKind.LogicalAndExpression => ToolWindowWords.SyntaxLogicalAndExpression,
+            SyntaxKind.LogicalOrExpression => ToolWindowWords.SyntaxLogicalOrExpression,
+            SyntaxKind.CoalesceExpression => ToolWindowWords.SyntaxCoalesceExpression,
+            SyntaxKind.SimpleLambdaExpression or SyntaxKind.ParenthesizedLambdaExpression => ToolWindowWords.SyntaxLambdaExpression,
             _ => null,
         };
         public TextSpan Span => IsTrivia ? trivia.Span : syntax.Span;

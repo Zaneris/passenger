@@ -2118,4 +2118,156 @@ Hold {key} to select multiple filters</value>
     <value>machine</value>
     <comment>Where a nuget.config applies, beside its name in the Sources tab: every user's of the machine.</comment>
   </data>
+  <data name="DetailsState" xml:space="preserve">
+    <value>State</value>
+    <comment>A row of a Details tab (a container's, an Aspire resource's): its state, beside its health's tag.</comment>
+  </data>
+  <data name="DetailsHealth" xml:space="preserve">
+    <value>Health</value>
+    <comment>A Details tab's heading over a container's health check or an Aspire resource's health reports.</comment>
+  </data>
+  <data name="DetailsEnvironment" xml:space="preserve">
+    <value>Environment</value>
+    <comment>A Details tab's heading over a container's or an Aspire resource's environment variables.</comment>
+  </data>
+  <data name="DetailsProperties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>A Details tab's heading over the properties of what it shows (an Aspire resource's, a syntax item's).</comment>
+  </data>
+  <data name="SelectSyntaxItem" xml:space="preserve">
+    <value>Select a syntax item to see its details.</value>
+    <comment>The Syntax Tree window's details while no syntax item is chosen.</comment>
+  </data>
+  <data name="SyntaxKindRow" xml:space="preserve">
+    <value>Kind</value>
+    <comment>A row of a syntax item's details: its Roslyn SyntaxKind.</comment>
+  </data>
+  <data name="SyntaxDescription" xml:space="preserve">
+    <value>Description</value>
+    <comment>A row of a syntax item's details: what it is, in words.</comment>
+  </data>
+  <data name="SyntaxRoslynType" xml:space="preserve">
+    <value>Roslyn type</value>
+    <comment>A row of a syntax item's details: the Roslyn type that holds it.</comment>
+  </data>
+  <data name="SyntaxSpan" xml:space="preserve">
+    <value>Span</value>
+    <comment>A row of a syntax item's details: where it stands in the text.</comment>
+  </data>
+  <data name="SyntaxFullSpan" xml:space="preserve">
+    <value>Full span</value>
+    <comment>A row of a syntax item's details: where it stands in the text with its leading and trailing trivia.</comment>
+  </data>
+  <data name="SyntaxSource" xml:space="preserve">
+    <value>Source</value>
+    <comment>A row of a syntax item's details: its text.</comment>
+  </data>
+  <data name="SyntaxProblem" xml:space="preserve">
+    <value>Syntax</value>
+    <comment>A row of a syntax item's details: the parser's diagnostic on it, or that it is missing from the source.</comment>
+  </data>
+  <data name="SyntaxMissing" xml:space="preserve">
+    <value>Missing from source</value>
+    <comment>A syntax item's details where the parser made it up: the source lacks it.</comment>
+  </data>
+  <data name="SyntaxCompilationUnit" xml:space="preserve">
+    <value>The root of a C# source file.</value>
+    <comment>What a syntax item of the kind CompilationUnit is.</comment>
+  </data>
+  <data name="SyntaxNamespaceDeclaration" xml:space="preserve">
+    <value>Declares a namespace for the enclosed code.</value>
+    <comment>What a syntax item of the kind NamespaceDeclaration or FileScopedNamespaceDeclaration is.</comment>
+  </data>
+  <data name="SyntaxClassDeclaration" xml:space="preserve">
+    <value>Declares a class type.</value>
+    <comment>What a syntax item of the kind ClassDeclaration is.</comment>
+  </data>
+  <data name="SyntaxMethodDeclaration" xml:space="preserve">
+    <value>Declares a method, its parameters, and any body.</value>
+    <comment>What a syntax item of the kind MethodDeclaration is.</comment>
+  </data>
+  <data name="SyntaxLocalDeclarationStatement" xml:space="preserve">
+    <value>Declares one or more local variables or constants.</value>
+    <comment>What a syntax item of the kind LocalDeclarationStatement is.</comment>
+  </data>
+  <data name="SyntaxBlock" xml:space="preserve">
+    <value>A group of statements enclosed in braces.</value>
+    <comment>What a syntax item of the kind Block is.</comment>
+  </data>
+  <data name="SyntaxIfStatement" xml:space="preserve">
+    <value>Runs a statement when a condition is true, with an optional else branch.</value>
+    <comment>What a syntax item of the kind IfStatement is.</comment>
+  </data>
+  <data name="SyntaxReturnStatement" xml:space="preserve">
+    <value>Exits a function, optionally returning a value.</value>
+    <comment>What a syntax item of the kind ReturnStatement is.</comment>
+  </data>
+  <data name="SyntaxIdentifierName" xml:space="preserve">
+    <value>Refers to a name written as an identifier.</value>
+    <comment>What a syntax item of the kind IdentifierName is.</comment>
+  </data>
+  <data name="SyntaxInvocationExpression" xml:space="preserve">
+    <value>Invokes a callable expression with an argument list.</value>
+    <comment>What a syntax item of the kind InvocationExpression is.</comment>
+  </data>
+  <data name="SyntaxSimpleMemberAccessExpression" xml:space="preserve">
+    <value>Accesses a named member with a dot.</value>
+    <comment>What a syntax item of the kind SimpleMemberAccessExpression is.</comment>
+  </data>
+  <data name="SyntaxObjectCreationExpression" xml:space="preserve">
+    <value>Creates a new instance with the new keyword.</value>
+    <comment>What a syntax item of the kind ObjectCreationExpression or ImplicitObjectCreationExpression is.</comment>
+  </data>
+  <data name="SyntaxParenthesizedExpression" xml:space="preserve">
+    <value>An expression enclosed in parentheses.</value>
+    <comment>What a syntax item of the kind ParenthesizedExpression is.</comment>
+  </data>
+  <data name="SyntaxConditionalExpression" xml:space="preserve">
+    <value>Chooses a value using the conditional ? : operator.</value>
+    <comment>What a syntax item of the kind ConditionalExpression is.</comment>
+  </data>
+  <data name="SyntaxSimpleAssignmentExpression" xml:space="preserve">
+    <value>Assigns the right operand to the left operand.</value>
+    <comment>What a syntax item of the kind SimpleAssignmentExpression is.</comment>
+  </data>
+  <data name="SyntaxAddExpression" xml:space="preserve">
+    <value>A binary + expression.</value>
+    <comment>What a syntax item of the kind AddExpression is.</comment>
+  </data>
+  <data name="SyntaxSubtractExpression" xml:space="preserve">
+    <value>A binary - expression.</value>
+    <comment>What a syntax item of the kind SubtractExpression is.</comment>
+  </data>
+  <data name="SyntaxMultiplyExpression" xml:space="preserve">
+    <value>A binary * expression.</value>
+    <comment>What a syntax item of the kind MultiplyExpression is.</comment>
+  </data>
+  <data name="SyntaxDivideExpression" xml:space="preserve">
+    <value>A binary / expression.</value>
+    <comment>What a syntax item of the kind DivideExpression is.</comment>
+  </data>
+  <data name="SyntaxEqualsExpression" xml:space="preserve">
+    <value>An equality comparison using ==.</value>
+    <comment>What a syntax item of the kind EqualsExpression is.</comment>
+  </data>
+  <data name="SyntaxNotEqualsExpression" xml:space="preserve">
+    <value>An inequality comparison using !=.</value>
+    <comment>What a syntax item of the kind NotEqualsExpression is.</comment>
+  </data>
+  <data name="SyntaxLogicalAndExpression" xml:space="preserve">
+    <value>A conditional AND expression using &amp;&amp;.</value>
+    <comment>What a syntax item of the kind LogicalAndExpression is.</comment>
+  </data>
+  <data name="SyntaxLogicalOrExpression" xml:space="preserve">
+    <value>A conditional OR expression using ||.</value>
+    <comment>What a syntax item of the kind LogicalOrExpression is.</comment>
+  </data>
+  <data name="SyntaxCoalesceExpression" xml:space="preserve">
+    <value>A null-coalescing expression using ??.</value>
+    <comment>What a syntax item of the kind CoalesceExpression is.</comment>
+  </data>
+  <data name="SyntaxLambdaExpression" xml:space="preserve">
+    <value>An anonymous function written with =&gt;.</value>
+    <comment>What a syntax item of the kind SimpleLambdaExpression or ParenthesizedLambdaExpression is.</comment>
+  </data>
 </root>

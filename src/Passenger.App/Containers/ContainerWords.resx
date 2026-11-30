@@ -312,4 +312,192 @@
     <value>A number from 0 to 100</value>
     <comment>Why Scale's box refused what was typed.</comment>
   </data>
+  <data name="ReadingDetails" xml:space="preserve">
+    <value>Reading what the engine says of {container}…</value>
+    <comment>A container's Details tab while docker inspect is asked of it.</comment>
+  </data>
+  <data name="EngineSaysNothing" xml:space="preserve">
+    <value>The engine says nothing of {container}</value>
+    <comment>A container's Details tab where docker inspect answered nothing of it.</comment>
+  </data>
+  <data name="DetailsImage" xml:space="preserve">
+    <value>Image</value>
+    <comment>A row of a container's Details tab: its image; and the Details tab's heading over an image's.</comment>
+  </data>
+  <data name="DetailsRestarts" xml:space="preserve">
+    <value>Restarts</value>
+    <comment>A row of a container's Details tab: how many times the engine restarted it.</comment>
+  </data>
+  <data name="RestartsWith" xml:space="preserve">
+    <value>{count, number, integer} (restarted {policy})</value>
+    <comment>A container's restarts in its Details tab: how many, and its restart policy (always, unless stopped, on failure).</comment>
+  </data>
+  <data name="PolicyAlways" xml:space="preserve">
+    <value>always</value>
+    <comment>A container's restart policy always, in its restarts (restarted always).</comment>
+  </data>
+  <data name="PolicyUnlessStopped" xml:space="preserve">
+    <value>unless stopped</value>
+    <comment>A container's restart policy unless-stopped, in its restarts (restarted unless stopped).</comment>
+  </data>
+  <data name="PolicyOnFailure" xml:space="preserve">
+    <value>on failure</value>
+    <comment>A container's restart policy on-failure, in its restarts (restarted on failure).</comment>
+  </data>
+  <data name="DetailsLastExit" xml:space="preserve">
+    <value>Last exit</value>
+    <comment>A row of a container's Details tab: how it last ended.</comment>
+  </data>
+  <data name="LastExit" xml:space="preserve">
+    <value>Exit code {code}, {when}</value>
+    <comment>A container's last exit in its Details tab: its exit code and when (a time of day, or a date and time).</comment>
+  </data>
+  <data name="DetailsError" xml:space="preserve">
+    <value>Error</value>
+    <comment>A row of a container's Details tab: the engine's error starting or running it.</comment>
+  </data>
+  <data name="DetailsContainer" xml:space="preserve">
+    <value>Container</value>
+    <comment>A container's Details tab's heading over what the engine says of it.</comment>
+  </data>
+  <data name="DetailsCheck" xml:space="preserve">
+    <value>Check</value>
+    <comment>A row of a container's Details tab: the command its health check runs.</comment>
+  </data>
+  <data name="DetailsStatus" xml:space="preserve">
+    <value>Status</value>
+    <comment>A row of a container's Details tab: its health check's state (healthy, unhealthy, starting).</comment>
+  </data>
+  <data name="UnhealthyStreak" xml:space="preserve">
+    <value>unhealthy: its last {count, plural, one {# check} other {# checks}} failed</value>
+    <comment>A container's health in its Details tab where its last checks failed: how many.</comment>
+  </data>
+  <data name="ProbeAt" xml:space="preserve">
+    <value>{when}, exit {code}</value>
+    <comment>A row of a container's Details tab: one of its health check's runs, when it started and its exit code.</comment>
+  </data>
+  <data name="ProbeUntimed" xml:space="preserve">
+    <value>A check, exit {code}</value>
+    <comment>A row of a container's Details tab: one of its health check's runs, with no time read, and its exit code.</comment>
+  </data>
+  <data name="PrintedNothing" xml:space="preserve">
+    <value>(printed nothing)</value>
+    <comment>A health check's run's output in a container's Details tab where it printed nothing.</comment>
+  </data>
+  <data name="DetailsPorts" xml:space="preserve">
+    <value>Ports</value>
+    <comment>A container's Details tab's heading over its ports.</comment>
+  </data>
+  <data name="NotPublished" xml:space="preserve">
+    <value>Not published</value>
+    <comment>A port a container exposes but publishes on no port of the host, in its Details tab.</comment>
+  </data>
+  <data name="HostPort" xml:space="preserve">
+    <value>Host port {port}</value>
+    <comment>A port a container publishes, in its Details tab, while it is not running: the host's port.</comment>
+  </data>
+  <data name="DetailsDependsOn" xml:space="preserve">
+    <value>Depends on</value>
+    <comment>A container's Details tab's heading over the services it waits for.</comment>
+  </data>
+  <data name="OnceHealthy" xml:space="preserve">
+    <value>Once it is healthy</value>
+    <comment>When a container starts after a service it depends on (service_healthy).</comment>
+  </data>
+  <data name="OnceSucceeded" xml:space="preserve">
+    <value>Once it has run to success</value>
+    <comment>When a container starts after a service it depends on (service_completed_successfully).</comment>
+  </data>
+  <data name="OnceStarted" xml:space="preserve">
+    <value>Once it has started</value>
+    <comment>When a container starts after a service it depends on (service_started).</comment>
+  </data>
+  <data name="RestartedWithIt" xml:space="preserve">
+    <value>{condition}, restarted with it</value>
+    <comment>When a container starts after a service it depends on, and that it restarts as the service does.</comment>
+  </data>
+  <data name="DetailsMounts" xml:space="preserve">
+    <value>Mounts</value>
+    <comment>A container's Details tab's heading over its mounts.</comment>
+  </data>
+  <data name="MountReadOnly" xml:space="preserve">
+    <value>{mount} (read-only)</value>
+    <comment>A mount in a Details tab (a container's, an Aspire resource's volume) that is read-only: its kind and source.</comment>
+  </data>
+  <data name="DetailsNetworks" xml:space="preserve">
+    <value>Networks</value>
+    <comment>A container's Details tab's heading over its networks.</comment>
+  </data>
+  <data name="DetailsName" xml:space="preserve">
+    <value>Name</value>
+    <comment>A row of an image's Details tab: its name.</comment>
+  </data>
+  <data name="DetailsId" xml:space="preserve">
+    <value>Id</value>
+    <comment>A row of an image's Details tab: its id.</comment>
+  </data>
+  <data name="DetailsSize" xml:space="preserve">
+    <value>Size</value>
+    <comment>A row of an image's Details tab: its size.</comment>
+  </data>
+  <data name="DetailsVulnerabilities" xml:space="preserve">
+    <value>Vulnerabilities</value>
+    <comment>An image's Details tab's heading over what Docker Scout says of it.</comment>
+  </data>
+  <data name="ScoutName" xml:space="preserve">
+    <value>Docker Scout</value>
+    <comment>The product's name, a row of an image's Details tab: what it says of the image.</comment>
+  </data>
+  <data name="ScoutCheckingImage" xml:space="preserve">
+    <value>Checking {image}…</value>
+    <comment>An image's Details tab while Docker Scout checks the image.</comment>
+  </data>
+  <data name="CheckWithScout" xml:space="preserve">
+    <value>Check with Docker Scout</value>
+    <comment>The link in an image's Details tab asking Docker Scout of its known vulnerabilities.</comment>
+  </data>
+  <data name="ScoutAsk" xml:space="preserve">
+    <value>Ask Docker Scout for {image}'s known vulnerabilities</value>
+    <comment>The tip of Check with Docker Scout.</comment>
+  </data>
+  <data name="CheckAgain" xml:space="preserve">
+    <value>Check again</value>
+    <comment>The link in an image's Details tab asking Docker Scout again.</comment>
+  </data>
+  <data name="ScoutAskAgain" xml:space="preserve">
+    <value>Ask Docker Scout for {image}'s known vulnerabilities again</value>
+    <comment>The tip of Check again.</comment>
+  </data>
+  <data name="DetailsFound" xml:space="preserve">
+    <value>Found</value>
+    <comment>A row of an image's Details tab: Docker Scout's counts of its vulnerabilities by severity.</comment>
+  </data>
+  <data name="DetailsBaseImage" xml:space="preserve">
+    <value>Base image</value>
+    <comment>A row of an image's Details tab: the tag of its base Docker Scout recommends.</comment>
+  </data>
+  <data name="ScoutRecommendsTag" xml:space="preserve">
+    <value>Scout recommends its tag {tag}</value>
+    <comment>The base image's tag Docker Scout recommends, in an image's Details tab.</comment>
+  </data>
+  <data name="CveFixed" xml:space="preserve">
+    <value>{severity}: {package}, fixed in {version}</value>
+    <comment>A vulnerability in an image's Details tab: its severity as Scout says it (critical, high), the package and its version, and the version that fixes it.</comment>
+  </data>
+  <data name="CveUnfixed" xml:space="preserve">
+    <value>{severity}: {package}, no fix yet</value>
+    <comment>A vulnerability in an image's Details tab no version fixes yet: its severity as Scout says it (critical, high), the package and its version.</comment>
+  </data>
+  <data name="ScoutSends" xml:space="preserve">
+    <value>Docker Scout makes the image's package list (its SBOM) on this machine and sends it to Docker's Scout service under your Docker login, to match it with known vulnerabilities; an image this machine lacks it reads from its registry first. Passenger sends nothing itself.</value>
+    <comment>What a check with Docker Scout sends, said before the person asks for one.</comment>
+  </data>
+  <data name="EndedForMemory" xml:space="preserve">
+    <value>Ended by the kernel for want of memory</value>
+    <comment>A container's error in its Details tab where the kernel ended it for want of memory (OOMKilled).</comment>
+  </data>
+  <data name="EndedForMemoryAfter" xml:space="preserve">
+    <value>ended by the kernel for want of memory</value>
+    <comment>After the engine's error in a container's Details tab, a semicolon before it: the kernel also ended it for want of memory.</comment>
+  </data>
 </root>

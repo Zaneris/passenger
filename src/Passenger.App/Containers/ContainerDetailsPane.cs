@@ -58,7 +58,7 @@ public sealed record ContainerDetails
     public (int Code, DateTimeOffset At)? LastExit { get; init; }
 
     /// <summary>Why the engine could not run it, or that the kernel ended it for memory.</summary>
-    public string? Error { get; init; }
+    public Words? Error { get; init; }
 
     /// <summary>Its environment, each secret's value masked, by name.</summary>
     public IReadOnlyList<(string Name, string Value)> Environment { get; init; } = [];
@@ -98,10 +98,10 @@ public sealed record ContainerDetails
             }
             ports.AddRange(bound);
         }
-        string? errors = JsonMembers.Scalar(state, "Error") is { Length: > 0 } error ? error : null;
+        Words? errors = JsonMembers.Scalar(state, "Error") is { Length: > 0 } error ? Words.Verbatim(error) : null;
         if (JsonMembers.Scalar(state, "OOMKilled") == "true")
         {
-            errors = errors is null ? "Ended by the kernel for want of memory" : $"{errors}; ended by the kernel for want of memory";
+            errors = errors is null ? ContainerWords.EndedForMemory : Clauses.Then(errors, ContainerWords.EndedForMemoryAfter);
         }
         string status = JsonMembers.Scalar(state, "Status") ?? string.Empty;
         string[] test = [.. JsonMembers.Texts(JsonMembers.Object(config, "Healthcheck"), "Test")];
@@ -204,7 +204,7 @@ public sealed class ContainerDetailsPane : DetailsTables
         if (Details?.Id != next.Id)
         {
             Details = null;
-            Say($"Reading what the engine says of {next.Name}…");
+            Say(ContainerWords.ReadingDetails(next.Name));
         }
         IdeErrors.Observe(ReadAsync(next, reads));
     }
@@ -212,18 +212,18 @@ public sealed class ContainerDetailsPane : DetailsTables
     private async Task ReadAsync(ContainerInfo shown, int read)
     {
         ContainerEngine asked = engine();
-        (ContainerDetails? details, string? problem) = await BackgroundWork.Run(async () =>
+        (ContainerDetails? details, Words? problem) = await BackgroundWork.Run(async () =>
         {
             try
             {
                 JsonElement inspected = await asked.JsonAsync(["inspect", "--type", "container", shown.Id]);
                 JsonElement one = inspected.ValueKind == JsonValueKind.Array ? inspected.EnumerateArray().FirstOrDefault() : inspected;
-                return one.ValueKind == JsonValueKind.Object ? (ContainerDetails.Read(one), (string?)null) : (null, $"The engine says nothing of {shown.Name}");
+                return one.ValueKind == JsonValueKind.Object ? (ContainerDetails.Read(one), (Words?)null) : (null, ContainerWords.EngineSaysNothing(shown.Name));
             }
             catch (Exception failed) when (failed is ContainerCommandException or TimeoutException or JsonException or FileNotFoundException
                 or System.ComponentModel.Win32Exception)
             {
-                return ((ContainerDetails?)null, failed.Message);
+                return ((ContainerDetails?)null, RefusedException.Of(failed));
             }
         });
         if (read != reads)
@@ -233,7 +233,7 @@ public sealed class ContainerDetailsPane : DetailsTables
         Details = details;
         if (details is null)
         {
-            Say(problem ?? string.Empty);
+            Say(problem);
         }
         else
         {
@@ -244,61 +244,62 @@ public sealed class ContainerDetailsPane : DetailsTables
 
     private void Fill(ContainerDetails details)
     {
-        List<(string, Control)> about =
+        List<(Words, Control)> about =
         [
-            ("Image", Words(details.Image)),
-            ("State", State(details.State, details.Health)),
-            ("Restarts", Words(details.RestartPolicy is { } policy ? $"{Numbers.Said(details.RestartCount)} (restarted {Policy(policy)})" : Numbers.Said(details.RestartCount))),
+            (ContainerWords.DetailsImage, Words(details.Image)),
+            (ToolWindowWords.DetailsState, State(details.State, details.Health)),
+            (ContainerWords.DetailsRestarts, Words(details.RestartPolicy is { } policy ? ContainerWords.RestartsWith(details.RestartCount, Policy(policy)) : Numbers.Words(details.RestartCount))),
         ];
         if (details.LastExit is { } exit)
         {
-            about.Add(("Last exit", Words($"Exit code {exit.Code}, {When(exit.At)}")));
+            about.Add((ContainerWords.DetailsLastExit, Words(ContainerWords.LastExit(exit.Code.ToString(CultureInfo.InvariantCulture), When(exit.At)))));
         }
         if (details.Error is { } error)
         {
-            about.Add(("Error", Words(error, brush: TokenKeys.Error)));
+            about.Add((ContainerWords.DetailsError, Words(error, brush: TokenKeys.Error)));
         }
-        Section("Container", about);
+        Section(ContainerWords.DetailsContainer, about);
         if (details.HealthCheck is not null || details.Health is not null)
         {
-            List<(string, Control)> health = [];
+            List<(Words, Control)> health = [];
             if (details.HealthCheck is { } check)
             {
-                health.Add(("Check", Words(check, code: true)));
+                health.Add((ContainerWords.DetailsCheck, Words(check, code: true)));
             }
             if (details.Health is { } now)
             {
-                health.Add(("Status", Words(now == "unhealthy" && details.FailingStreak > 0
-                    ? $"unhealthy: its last {Plural.Of(details.FailingStreak, "check")} failed" : now,
+                health.Add((ContainerWords.DetailsStatus, Words(now == "unhealthy" && details.FailingStreak > 0 ? ContainerWords.UnhealthyStreak(details.FailingStreak) : now,
                     brush: now == "unhealthy" ? TokenKeys.Error : null)));
             }
             foreach (HealthProbe probe in details.Probes)
             {
-                health.Add(($"{(probe.Started is { } at ? When(at) : "A check")}, exit {probe.ExitCode}",
-                    Words(probe.Output.Length > 0 ? probe.Output : "(printed nothing)", code: probe.Output.Length > 0)));
+                string code = probe.ExitCode.ToString(CultureInfo.InvariantCulture);
+                health.Add((probe.Started is { } at ? ContainerWords.ProbeAt(When(at), code) : ContainerWords.ProbeUntimed(code),
+                    Words(probe.Output.Length > 0 ? probe.Output : ContainerWords.PrintedNothing, code: probe.Output.Length > 0)));
             }
-            Section("Health", health);
+            Section(ToolWindowWords.DetailsHealth, health);
         }
         if (details.Ports.Count > 0 || details.Unpublished.Count > 0)
         {
-            Section("Ports", [.. details.Ports.Select(p => ($"{p.Inside}/{p.Protocol}", Port(p, details.State == "running"))),
-                .. details.Unpublished.Select(p => (p, (Control)Words("Not published", brush: TokenKeys.TextMuted)))]);
+            Section(ContainerWords.DetailsPorts, [.. details.Ports.Select(p => (Core.Words.Verbatim($"{p.Inside}/{p.Protocol}"), Port(p, details.State == "running"))),
+                .. details.Unpublished.Select(p => (Core.Words.Verbatim(p), (Control)Words(ContainerWords.NotPublished, brush: TokenKeys.TextMuted)))]);
         }
         if (details.DependsOn.Count > 0)
         {
-            Section("Depends on", [.. details.DependsOn.Select(d => (d.Service, (Control)Words($"{Condition(d.Condition)}{(d.Restart ? ", restarted with it" : string.Empty)}")))]);
+            Section(ContainerWords.DetailsDependsOn, [.. details.DependsOn.Select(d => (Core.Words.Verbatim(d.Service),
+                (Control)Words(d.Restart ? ContainerWords.RestartedWithIt(Condition(d.Condition)) : Condition(d.Condition))))]);
         }
         if (details.Environment.Count > 0)
         {
-            Section("Environment", [.. details.Environment.Select(e => (e.Name, (Control)Words(e.Value, code: true)))]);
+            Section(ToolWindowWords.DetailsEnvironment, [.. details.Environment.Select(e => (Core.Words.Verbatim(e.Name), (Control)Words(e.Value, code: true)))]);
         }
         if (details.Mounts.Count > 0)
         {
-            Section("Mounts", [.. details.Mounts.Select(m => (m.Destination, (Control)Words($"{m.Type} {m.Source}{(m.ReadOnly ? " (read-only)" : string.Empty)}")))]);
+            Section(ContainerWords.DetailsMounts, [.. details.Mounts.Select(m => (Core.Words.Verbatim(m.Destination), (Control)Words(Mount($"{m.Type} {m.Source}", m.ReadOnly))))]);
         }
         if (details.Networks.Count > 0)
         {
-            Section("Networks", [.. details.Networks.Select(n => (n.Name, (Control)Words(string.Join("  ·  ",
+            Section(ContainerWords.DetailsNetworks, [.. details.Networks.Select(n => (Core.Words.Verbatim(n.Name), (Control)Words(string.Join("  ·  ",
                 ((string?[])[n.Address, n.Aliases.Count > 0 ? string.Join(", ", n.Aliases) : null]).OfType<string>()))))]);
         }
     }
@@ -306,26 +307,29 @@ public sealed class ContainerDetailsPane : DetailsTables
     /// <summary>A published port: a link to it on the engine's machine while the container runs, else its port in words.</summary>
     private Control Port(ContainerPort port, bool running) => running && port.LinkOn(endpoint()) is { } link
         ? Link($"{link.Host}:{port.HostPort}", link.ToString(), () => browse(link), "detailsPort")
-        : Words($"Host port {port.HostPort}");
+        : Words(ContainerWords.HostPort(port.HostPort));
 
     /// <summary>A health check's state as a tag in its colour.</summary>
     internal static Border HealthTag(string health) =>
         Tags.Of(health, health == "healthy" ? TokenKeys.Test_Passed : health == "unhealthy" ? TokenKeys.Error : TokenKeys.Warning);
 
-    private static string Condition(string condition) => condition switch
+    private static Words Condition(string condition) => condition switch
     {
-        "service_healthy" => "Once it is healthy",
-        "service_completed_successfully" => "Once it has run to success",
-        _ => "Once it has started",
+        "service_healthy" => ContainerWords.OnceHealthy,
+        "service_completed_successfully" => ContainerWords.OnceSucceeded,
+        _ => ContainerWords.OnceStarted,
     };
 
-    private static string Policy(string policy) => policy switch
+    private static Words Policy(string policy) => policy switch
     {
-        "always" => "always",
-        "unless-stopped" => "unless stopped",
-        "on-failure" => "on failure",
+        "always" => ContainerWords.PolicyAlways,
+        "unless-stopped" => ContainerWords.PolicyUnlessStopped,
+        "on-failure" => ContainerWords.PolicyOnFailure,
         _ => policy,
     };
+
+    /// <summary>A mount's kind and source as the Details tabs say them, read-only where it is.</summary>
+    internal static Words Mount(string mount, bool readOnly) => readOnly ? ContainerWords.MountReadOnly(mount) : mount;
 
     /// <summary>A time in the person's own zone: its time of day today, else its date too.</summary>
     internal static string When(DateTimeOffset at)
