@@ -288,7 +288,7 @@ public sealed class TestNode : Observable, ITreeRow
 
     /// <summary>An output's last lines, at most a number of them and about 80 characters each (a longer last line's end),
     /// after a note of how much came before them.</summary>
-    private static string Tail(string output, int lines)
+    private static Words Tail(string output, int lines)
     {
         int most = lines * 80;
         int start = output.Length;
@@ -311,7 +311,7 @@ public sealed class TestNode : Observable, ITreeRow
             return output;
         }
         int left = output.AsSpan(0, start).Count('\n') + (output[start - 1] == '\n' ? 0 : 1);
-        return $"[{Plural.Of(left, "earlier line")} of output ({Numbers.Said(start)} characters) left out; the Unit Tests window shows them]\n{output[start..]}";
+        return TestingWords.OutputLeftOut(left, start, output[start..]);
     }
 
     /// <summary>The pictures its results carry, the frames of a failing headless test's windows among them, in its results'

@@ -510,4 +510,41 @@
     <value>{name} could not start: {why}</value>
     <comment>A run of a device's tests whose test app could not start there: {name} names the test app, {why} why not.</comment>
   </data>
+  <data name="InstrumentationFailed" xml:space="preserve">
+    <value>the instrumentation failed: {why}</value>
+    <comment>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: its result names an error; {why} the error's first line, as written.</comment>
+  </data>
+  <data name="InstrumentedAppEnded" xml:space="preserve">
+    <value>its app ended as it ran: {why}</value>
+    <comment>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: the system said the app crashed; {why} its first line, as written.</comment>
+  </data>
+  <data name="InstrumentationUnstarted" xml:space="preserve">
+    <value>the instrumentation could not start: {why}</value>
+    <comment>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: the system refused to start it; {why} its first line, as written.</comment>
+  </data>
+  <data name="InstrumentationCutShort" xml:space="preserve">
+    <value>the instrumentation ended before it finished: its app may have crashed</value>
+    <comment>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: it wrote no end.</comment>
+  </data>
+  <data name="InstrumentationCode" xml:space="preserve">
+    <value>the instrumentation finished with code {code}</value>
+    <comment>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: it ended with a code other than a finished run's; {code} that code, as written.</comment>
+  </data>
+  <data name="AssemblyProblem" xml:space="preserve">
+    <value>{name}: {why}</value>
+    <comment>Why a test assembly's run on a device did not finish as meant: {name} the assembly's name, {why} why.</comment>
+  </data>
+  <data name="BrokenWhile" xml:space="preserve">
+    <value>while {tests} ran</value>
+    <comment>Why a VSTest run broke off, where nothing said why: the tests running then, by their full names, apart by commas.</comment>
+  </data>
+  <data name="BrokenBecauseWhile" xml:space="preserve">
+    <value>{why}, while {tests} ran</value>
+    <comment>Why a VSTest run broke off: {why} VSTest's own words or the last error it logged, {tests} the tests running then by their full names, apart by commas.</comment>
+  </data>
+  <data name="OutputLeftOut" xml:space="preserve">
+    <value>[{lines, plural, one {# earlier line} other {# earlier lines}} of output ({characters, number} characters) left out; the Unit Tests window shows them]
+{rest}</value>
+    <comment>A test's output cut to its last lines, as an agent's answer gives a failed test's: a note of what came before, then {rest}, the lines kept, as the test wrote them.</comment>
+  </data>
 </root>

@@ -22,21 +22,21 @@ public class BrokenRunsTests
         {
             Assert.Equal("One or more errors occurred. (The operation was canceled.)", HostEndedFirst().Message);
             string said = $"{Crashed}, while {Running} ran";
-            Assert.Equal(said, BrokenRuns.Said(null, Crashed, [Running]));
-            Assert.Equal(said, BrokenRuns.Said(HostEndedFirst(), Crashed, [Running]));
-            Assert.Equal(said, BrokenRuns.Said(new OperationCanceledException(), Crashed, [Running]));
+            Assert.Equal(said, BrokenRuns.Said(null, Crashed, [Running])?.English);
+            Assert.Equal(said, BrokenRuns.Said(HostEndedFirst(), Crashed, [Running])?.English);
+            Assert.Equal(said, BrokenRuns.Said(new OperationCanceledException(), Crashed, [Running])?.English);
         }),
         ("an error of VSTest's own is said in place of what it logged each of an aggregate's by its words with the test running", () =>
         {
             AggregateException failed = new([new InvalidOperationException("Unable to read the test host's message"), new OperationCanceledException()]);
-            Assert.Equal($"Unable to read the test host's message; The operation was canceled., while {Running} ran", BrokenRuns.Said(failed, Crashed, [Running]));
-            Assert.Equal("Unable to read the test host's message", BrokenRuns.Said(new InvalidOperationException("Unable to read the test host's message"), Crashed, []));
+            Assert.Equal($"Unable to read the test host's message; The operation was canceled., while {Running} ran", BrokenRuns.Said(failed, Crashed, [Running])?.English);
+            Assert.Equal("Unable to read the test host's message", BrokenRuns.Said(new InvalidOperationException("Unable to read the test host's message"), Crashed, [])?.English);
         }),
         ("a run broken off with nothing said names only the tests running and with none running only why", () =>
         {
-            Assert.Equal("while A.One, A.Two ran", BrokenRuns.Said(HostEndedFirst(), null, ["A.One", "A.Two"]));
-            Assert.Equal(Crashed, BrokenRuns.Said(HostEndedFirst(), Crashed, []));
-            Assert.Null(BrokenRuns.Said(null, null, []));
+            Assert.Equal("while A.One, A.Two ran", BrokenRuns.Said(HostEndedFirst(), null, ["A.One", "A.Two"])?.English);
+            Assert.Equal(Crashed, BrokenRuns.Said(HostEndedFirst(), Crashed, [])?.English);
+            Assert.Null(BrokenRuns.Said(null, null, [])?.English);
             Assert.Null(BrokenRuns.Told(HostEndedFirst()));
         }));
 

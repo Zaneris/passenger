@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Passenger.Core;
 
 namespace Passenger.App.Testing;
 
@@ -77,25 +78,25 @@ public sealed class InstrumentationLines
 
     /// <summary>Why the run did not finish as the instrumentation meant, from what it wrote, the whole of it read: the error
     /// its result names, the crash or refusal the system said, its code; null where it finished.</summary>
-    public string? Problem()
+    public Words? Problem()
     {
         if (result.GetValueOrDefault("error") is { Length: > 0 } thrown)
         {
-            return $"the instrumentation failed: {FirstLine(thrown)}";
+            return TestingWords.InstrumentationFailed(FirstLine(thrown));
         }
         if ((result.GetValueOrDefault("longMsg") ?? result.GetValueOrDefault("shortMsg")) is { Length: > 0 } crashed)
         {
-            return $"its app ended as it ran: {FirstLine(crashed)}";
+            return TestingWords.InstrumentedAppEnded(FirstLine(crashed));
         }
         if (error is not null || failed is not null)
         {
-            return $"the instrumentation could not start: {FirstLine(error ?? failed!)}";
+            return TestingWords.InstrumentationUnstarted(FirstLine(error ?? failed!));
         }
         return code switch
         {
-            null => "the instrumentation ended before it finished: its app may have crashed",
+            null => TestingWords.InstrumentationCutShort,
             Finished => null,
-            { } other => $"the instrumentation finished with code {other.ToString(CultureInfo.InvariantCulture)}",
+            { } other => TestingWords.InstrumentationCode(other.ToString(CultureInfo.InvariantCulture)),
         };
     }
 
