@@ -4,22 +4,22 @@
     <body>
       <trans-unit id="RunsAs32Bit">
         <source>runs as a 32-bit (x86) program</source>
-        <target state="new">runs as a 32-bit (x86) program</target>
+        <target state="translated" state-qualifier="leveraged-mt">s’exécute en tant que programme 32 bits (x86)</target>
         <note>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
       </trans-unit>
       <trans-unit id="Unreadable32Bit">
         <source>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</source>
-        <target state="new">process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</target>
+        <target state="translated" state-qualifier="leveraged-mt">le processus {id} s’exécute en tant que programme 32 bits (x86), dont ce Passenger 64 bits ne peut pas charger le lecteur de mémoire du runtime</target>
         <note>Why a program's memory (a dump, a heap's snapshot) is read only through its own runtime on Windows; {id} the process's number.</note>
       </trans-unit>
       <trans-unit id="UnreadableHardened">
         <source>{program} is signed with macOS's hardened runtime and without the com.apple.security.get-task-allow entitlement, so macOS lets no other program read its memory: signed again with that entitlement (as a native debugger needs), or run on Linux or Windows, it can be</source>
-        <target state="new">{program} is signed with macOS's hardened runtime and without the com.apple.security.get-task-allow entitlement, so macOS lets no other program read its memory: signed again with that entitlement (as a native debugger needs), or run on Linux or Windows, it can be</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} est signé avec le Hardened Runtime de macOS et sans le droit com.apple.security.get-task-allow ; macOS ne laisse donc aucun autre programme lire sa mémoire : signé de nouveau avec ce droit (comme l’exige un débogueur natif), ou exécuté sous Linux ou Windows, il peut l’être</target>
         <note>Why a program's memory is read only through its own runtime on macOS; {program} its app or executable's path, or "process" and its number.</note>
       </trans-unit>
       <trans-unit id="ProcessNumbered">
         <source>process {id}</source>
-        <target state="new">process {id}</target>
+        <target state="translated" state-qualifier="leveraged-mt">le processus {id}</target>
         <note>A process named by its number alone, where its program could not be read.</note>
       </trans-unit>
     </body>

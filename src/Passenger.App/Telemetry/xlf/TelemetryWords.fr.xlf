@@ -4,182 +4,182 @@
     <body>
       <trans-unit id="StructuredLogs">
         <source>Structured logs</source>
-        <target state="new">Structured logs</target>
+        <target state="translated" state-qualifier="leveraged-mt">Journaux structurés</target>
         <note>The Telemetry tab's page and list of a run's structured logs.</note>
       </trans-unit>
       <trans-unit id="Traces">
         <source>Traces</source>
-        <target state="new">Traces</target>
+        <target state="translated" state-qualifier="leveraged-mt">Traces</target>
         <note>The Telemetry tab's page and list of a run's traces.</note>
       </trans-unit>
       <trans-unit id="SpanHierarchy">
         <source>Trace span hierarchy</source>
-        <target state="new">Trace span hierarchy</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hiérarchie des spans de la trace</target>
         <note>The accessible name of the list of a trace's spans.</note>
       </trans-unit>
       <trans-unit id="ShowLogTrace">
         <source>Show the structured log's trace and span</source>
-        <target state="new">Show the structured log's trace and span</target>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher la trace et le span du journal structuré</target>
         <note>The logs page's button going to the chosen log's trace.</note>
       </trans-unit>
       <trans-unit id="ShowSpanLogs">
         <source>Show a retained log of this trace and span</source>
-        <target state="new">Show a retained log of this trace and span</target>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher un journal conservé de cette trace et de ce span</target>
         <note>The traces page's button going to the chosen span's logs.</note>
       </trans-unit>
       <trans-unit id="LogsStreamHere">
         <source>Structured logs stream here while this page is shown.</source>
-        <target state="new">Structured logs stream here while this page is shown.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les journaux structurés arrivent ici en continu tant que cette page est affichée.</target>
         <note>The logs page's words before anything is read.</note>
       </trans-unit>
       <trans-unit id="TracesStreamHere">
         <source>Traces stream here while this page is shown.</source>
-        <target state="new">Traces stream here while this page is shown.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les traces arrivent ici en continu tant que cette page est affichée.</target>
         <note>The traces page's words before anything is read.</note>
       </trans-unit>
       <trans-unit id="Connecting">
         <source>Connecting to dashboard telemetry…</source>
-        <target state="new">Connecting to dashboard telemetry…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Connexion à la télémétrie du tableau de bord…</target>
         <note>A page's words while it connects to the dashboard.</note>
       </trans-unit>
       <trans-unit id="LiveTraces">
         <source>Live · {count, number} retained traces</source>
-        <target state="new">Live · {count, number} retained traces</target>
+        <target state="translated" state-qualifier="leveraged-mt">En direct · {count, number} traces conservées</target>
         <note>The traces page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="LiveLogs">
         <source>Live · {count, number} retained structured logs</source>
-        <target state="new">Live · {count, number} retained structured logs</target>
+        <target state="translated" state-qualifier="leveraged-mt">En direct · {count, number} journaux structurés conservés</target>
         <note>The logs page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="Ended">
         <source>Telemetry ended. Refresh to reconnect.</source>
-        <target state="new">Telemetry ended. Refresh to reconnect.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Télémétrie terminée. Actualisez pour vous reconnecter.</target>
         <note>A page's words once the dashboard's stream ended.</note>
       </trans-unit>
       <trans-unit id="FailedReconnect">
         <source>{reason}. Refresh to reconnect.</source>
-        <target state="new">{reason}. Refresh to reconnect.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{reason}. Actualisez pour vous reconnecter.</target>
         <note>A page's words once its read failed; {reason} says what failed.</note>
       </trans-unit>
       <trans-unit id="NoDashboard">
         <source>{run}'s dashboard is not up: it has no logs or traces to read</source>
-        <target state="new">{run}'s dashboard is not up: it has no logs or traces to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le tableau de bord de {run} n’est pas démarré : il n’y a ni journaux ni traces à lire</target>
         <note>Why a run's logs and traces cannot be read.</note>
       </trans-unit>
       <trans-unit id="Unread">
         <source>The dashboard's logs and traces could not be read: {reason}</source>
-        <target state="new">The dashboard's logs and traces could not be read: {reason}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de lire les journaux et les traces du tableau de bord : {reason}</target>
         <note>A failed read of a dashboard; {reason} is its own words, secrets masked.</note>
       </trans-unit>
       <trans-unit id="NoProgram">
         <source>{name} runs no .NET program on this machine to read metrics from</source>
-        <target state="new">{name} runs no .NET program on this machine to read metrics from</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’exécute sur cet ordinateur aucun programme .NET dont lire les métriques</target>
         <note>The Stats page's words for a run with no .NET program here.</note>
       </trans-unit>
       <trans-unit id="WaitingForMetrics">
         <source>Waiting for {name}'s first metrics…</source>
-        <target state="new">Waiting for {name}'s first metrics…</target>
+        <target state="translated" state-qualifier="leveraged-mt">En attente des premières métriques de {name}…</target>
         <note>The Stats page's words until the program's first readings come.</note>
       </trans-unit>
       <trans-unit id="Failed">
         <source>{name}: {why}</source>
-        <target state="new">{name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : {why}</target>
         <note>The Stats page's words where reading the program's metrics failed.</note>
       </trans-unit>
       <trans-unit id="WaitingForPort">
         <source>Waiting for {name}'s runtime to open its diagnostic port…</source>
-        <target state="new">Waiting for {name}'s runtime to open its diagnostic port…</target>
+        <target state="translated" state-qualifier="leveraged-mt">En attente de l’ouverture du port de diagnostic par le runtime de {name}…</target>
         <note>The Stats page's words while the program's runtime starts.</note>
       </trans-unit>
       <trans-unit id="AskingAgain">
         <source>{name}: {why}; asking again…</source>
-        <target state="new">{name}: {why}; asking again…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : {why} ; nouvelle demande…</target>
         <note>The Stats page's words where a read failed and is asked again.</note>
       </trans-unit>
       <trans-unit id="EndedBefore">
         <source>{name} ended before its first metrics</source>
-        <target state="new">{name} ended before its first metrics</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} s’est terminé avant ses premières métriques</target>
         <note>The Stats page's words where the program ended before any reading.</note>
       </trans-unit>
       <trans-unit id="EndedAfter">
         <source>{name} ended: its metrics stop at its end</source>
-        <target state="new">{name} ended: its metrics stop at its end</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} s’est terminé : ses métriques s’arrêtent à sa fin</target>
         <note>The Stats page's words once the program ended.</note>
       </trans-unit>
       <trans-unit id="NoneThisSecond">
         <source>none this second</source>
-        <target state="new">none this second</target>
+        <target state="translated" state-qualifier="leveraged-mt">aucune pendant cette seconde</target>
         <note>A histogram's line for a second it measured nothing.</note>
       </trans-unit>
       <trans-unit id="SentEverySecond">
         <source>{name}: sent every second</source>
-        <target state="new">{name}: sent every second</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : envoyées chaque seconde</target>
         <note>The Stats page's words for metrics a source sends (a Godot game's monitors).</note>
       </trans-unit>
       <trans-unit id="ReadEverySecond">
         <source>{name}, process {process}{container, select, true { in its container} other {}}: read every second</source>
-        <target state="new">{name}, process {process}{container, select, true { in its container} other {}}: read every second</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, processus {process}{container, select, true { dans son conteneur} other {}} : lues chaque seconde</target>
         <note>The Stats page's words once the program's metrics are read; {process} is its id.</note>
       </trans-unit>
       <trans-unit id="NoLogWithTrace">
         <source>No log with a trace is selected</source>
-        <target state="new">No log with a trace is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun journal avec une trace n’est sélectionné</target>
         <note>Show Trace refused: the log chosen carries no trace.</note>
       </trans-unit>
       <trans-unit id="NoTraceSpan">
         <source>No trace span is selected</source>
-        <target state="new">No trace span is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun span de trace n’est sélectionné</target>
         <note>Show Related Logs refused: no span of a trace is chosen.</note>
       </trans-unit>
       <trans-unit id="SendsElsewhere">
         <source>{name} sends its logs and traces where its own {variables} {count, plural, one {says} other {say}}, so Passenger's dashboard is not started for it</source>
-        <target state="new">{name} sends its logs and traces where its own {variables} {count, plural, one {says} other {say}}, so Passenger's dashboard is not started for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} envoie ses journaux et ses traces là où {count, plural, one {sa propre variable {variables} l’indique} many {ses propres variables {variables} l’indiquent} other {ses propres variables {variables} l’indiquent}} ; le tableau de bord de Passenger n’est donc pas démarré pour lui</target>
         <note>A run's note: the program's own OpenTelemetry variables send its telemetry elsewhere.</note>
       </trans-unit>
       <trans-unit id="Uncollected">
         <source>{name} runs without its logs and traces collected: {why}</source>
-        <target state="new">{name} runs without its logs and traces collected: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} s’exécute sans que ses journaux et ses traces soient collectés : {why}</target>
         <note>A run's note: Passenger's dashboard did not start, and why.</note>
       </trans-unit>
       <trans-unit id="GoToDashboard">
         <source>{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="new">{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les journaux et les traces de {name} vont au tableau de bord Aspire ({dashboard}), que lisent l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent</target>
         <note>A run's note: its telemetry goes to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="SentGoToDashboard">
         <source>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="new">{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les signaux {sent} de {name} vont au tableau de bord Aspire ({dashboard}), que lisent l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent</target>
         <note>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="RestElsewhere">
         <source>The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</source>
-        <target state="new">The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le reste de ce qu’envoie {name} va là où {count, plural, one {sa propre variable {variables} l’indique} many {ses propres variables {variables} l’indiquent} other {ses propres variables {variables} l’indiquent}}, sans la clé du tableau de bord</target>
         <note>A run's note: the rest of its telemetry goes where its own variables say.</note>
       </trans-unit>
       <trans-unit id="KeepsOwn">
         <source>{name} keeps its own {variables}, as its environment sets</source>
-        <target state="new">{name} keeps its own {variables}, as its environment sets</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} conserve ses propres valeurs de {variables}, telles que son environnement les définit</target>
         <note>A run's note: the program keeps its own OpenTelemetry variables.</note>
       </trans-unit>
       <trans-unit id="DashboardComposeUnwritten">
         <source>its dashboard's compose file could not be written: {problem}</source>
-        <target state="new">its dashboard's compose file could not be written: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">le fichier compose de son tableau de bord n’a pas pu être écrit : {problem}</target>
         <note>Why a run's logs and traces are not collected: the dashboard's compose file could not be written, {problem} the system's words; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="DashboardDidNotComeUp">
         <source>its dashboard did not come up: {said}</source>
-        <target state="new">its dashboard did not come up: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">son tableau de bord n’a pas démarré : {said}</target>
         <note>Why a run's logs and traces are not collected: its dashboard's container did not start, {said} what the engine said; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="DashboardPortsUnread">
         <source>its dashboard's ports could not be read ({said})</source>
-        <target state="new">its dashboard's ports could not be read ({said})</target>
+        <target state="translated" state-qualifier="leveraged-mt">les ports de son tableau de bord n’ont pas pu être lus ({said})</target>
         <note>Why a run's logs and traces are not collected: docker compose port failed, {said} what it said; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="KeptUntilStop">
         <source>{name}'s logs and traces stay in its Telemetry tab until Stop or its next run</source>
-        <target state="new">{name}'s logs and traces stay in its Telemetry tab until Stop or its next run</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les journaux et les traces de {name} restent dans son onglet Télémétrie jusqu’à Arrêter ou sa prochaine exécution</target>
         <note>A run's console, or the status bar, as its program ends by itself: the dashboard its run collected logs and traces in is kept.</note>
       </trans-unit>
     </body>
