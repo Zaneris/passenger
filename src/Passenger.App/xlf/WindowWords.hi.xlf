@@ -535,7 +535,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="AnalysedAs">
         <source>{file} is analyzed as {context}: click to choose another target framework</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file} का विश्लेषण {context} के रूप में होता है: दूसरा टारगेट फ़्रेमवर्क चुनने के लिए क्लिक करें</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} का विश्लेषण {context} के रूप में होता है: दूसरा टारगेट फ़्रेमवर्क चुनने के लिए क्लिक करें</target>
         <note>The tip of the status bar's widget of the context a file in several projects is analysed in; {context} is the project and target framework (Lib (net10.0)).</note>
       </trans-unit>
       <trans-unit id="TargetFrameworkNamed">
@@ -855,7 +855,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="ColourNotSet">
         <source>The color could not be set: {why}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">रंग सेट नहीं किया जा सका: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">रंग सेट नहीं किया जा सका: {why}</target>
         <note>The status bar as a colour picked in the editor could not be written: why.</note>
       </trans-unit>
       <trans-unit id="NoReleaseNotes">
@@ -870,12 +870,12 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="BrushColourFixed">
         <source>A brush's own color cannot be changed here</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ब्रश का अपना रंग यहाँ नहीं बदला जा सकता</target>
+        <target state="translated" state-qualifier="leveraged-mt">ब्रश का अपना रंग यहाँ नहीं बदला जा सकता</target>
         <note>The status bar as a colour picked in the editor belongs to a brush whose colour its text does not write.</note>
       </trans-unit>
       <trans-unit id="ColourEditedMeanwhile">
         <source>The color was edited meanwhile: choose it again</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">इस बीच रंग संपादित हो गया: इसे फिर से चुनें</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस बीच रंग संपादित हो गया: इसे फिर से चुनें</target>
         <note>The status bar as a colour picked in the editor could not be written: its text changed while the picker was open.</note>
       </trans-unit>
       <trans-unit id="ClearReadOnlyTitle">
@@ -2268,7 +2268,7 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
       </trans-unit>
       <trans-unit id="ColourLeftAsItWas">
         <source>{why}: the color is left as it was</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{why}: रंग जैसा था वैसा छोड़ा गया</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}: रंग जैसा था वैसा छोड़ा गया</target>
         <note>The status bar as a colour picked in the editor was not written: why (the file is shown read-only).</note>
       </trans-unit>
       <trans-unit id="ColourFileUnread">
@@ -2278,17 +2278,17 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
       </trans-unit>
       <trans-unit id="SetColourCommand">
         <source>Set color to {colour}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">रंग {colour} पर सेट करें</target>
+        <target state="translated" state-qualifier="leveraged-mt">रंग {colour} पर सेट करें</target>
         <note>The command of global Undo writing a colour picked in the editor into a file not open: the colour as written (#RRGGBB).</note>
       </trans-unit>
       <trans-unit id="ColourSet">
         <source>Color set to {colour}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">रंग {colour} पर सेट किया गया</target>
+        <target state="translated" state-qualifier="leveraged-mt">रंग {colour} पर सेट किया गया</target>
         <note>The status bar once a colour picked in the editor was written: the colour (#RRGGBB).</note>
       </trans-unit>
       <trans-unit id="ColourSetIn">
         <source>Color set to {colour} in {file}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{file} में रंग {colour} पर सेट किया गया</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में रंग {colour} पर सेट किया गया</target>
         <note>The status bar once a colour picked in the editor was written into another file (a resource the editor's file uses): the colour (#RRGGBB) and that file.</note>
       </trans-unit>
       <trans-unit id="PreviewLinkNeverOpened">
@@ -2543,7 +2543,7 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
       </trans-unit>
       <trans-unit id="AnalysisOffTip">
         <source>Solution-wide analysis is off: click to analyze every file of the solution</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">पूरे सॉल्यूशन का विश्लेषण बंद है: सॉल्यूशन की हर फ़ाइल का विश्लेषण करने के लिए क्लिक करें</target>
+        <target state="translated" state-qualifier="leveraged-mt">पूरे सॉल्यूशन का विश्लेषण बंद है: सॉल्यूशन की हर फ़ाइल का विश्लेषण करने के लिए क्लिक करें</target>
         <note>The tip of the status bar's solution-wide analysis button while the analysis is off.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">
