@@ -4,362 +4,362 @@
     <body>
       <trans-unit id="AllUnloaded">
         <source>Nothing to build: every project is unloaded</source>
-        <target state="new">Nothing to build: every project is unloaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">没有要生成的内容：所有项目均已卸载</target>
         <note>Why Build has nothing to build.</note>
       </trans-unit>
       <trans-unit id="Doing">
         <source>{kind, select, rebuild {Rebuilding {what}…} clean {Cleaning {what}…} publish {Publishing {what}…} other {Building {what}…}}</source>
-        <target state="new">{kind, select, rebuild {Rebuilding {what}…} clean {Cleaning {what}…} publish {Publishing {what}…} other {Building {what}…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {正在重新生成 {what}…} clean {正在清理 {what}…} publish {正在发布 {what}…} other {正在生成 {what}…}}</target>
         <note>A build under way (a build, rebuild, clean or publish) of what it builds.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>{kind, select, rebuild {Rebuild stopped} clean {Clean stopped} publish {Publish stopped} other {Build stopped}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild stopped} clean {Clean stopped} publish {Publish stopped} other {Build stopped}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {重新生成已停止} clean {清理已停止} publish {发布已停止} other {生成已停止}}</target>
         <note>A build (a build, rebuild, clean or publish) stopped.</note>
       </trans-unit>
       <trans-unit id="Succeeded">
         <source>{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {重新生成成功} clean {清理成功} publish {发布成功} other {生成成功}}</target>
         <note>A build (a build, rebuild, clean or publish) that succeeded.</note>
       </trans-unit>
       <trans-unit id="SucceededWarned">
         <source>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {重新生成成功，有 {warnings, plural, other {# 个警告}}} clean {清理成功，有 {warnings, plural, other {# 个警告}}} publish {发布成功，有 {warnings, plural, other {# 个警告}}} other {生成成功，有 {warnings, plural, other {# 个警告}}}}</target>
         <note>A build that succeeded, with how many warnings it gave.</note>
       </trans-unit>
       <trans-unit id="FailedBecause">
         <source>{kind, select, rebuild {Rebuild failed: {why}} clean {Clean failed: {why}} publish {Publish failed: {why}} other {Build failed: {why}}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {why}} clean {Clean failed: {why}} publish {Publish failed: {why}} other {Build failed: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {重新生成失败：{why}} clean {清理失败：{why}} publish {发布失败：{why}} other {生成失败：{why}}}</target>
         <note>A build that failed, and the SDK's words why.</note>
       </trans-unit>
       <trans-unit id="FailedListed">
         <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {重新生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出} clean {清理失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出} publish {发布失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出} other {生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出}}</target>
         <note>A build that failed, with its errors and warnings, which Problems lists.</note>
       </trans-unit>
       <trans-unit id="FailedEnded">
         <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {重新生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因} clean {清理失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因} publish {发布失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因} other {生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因}}</target>
         <note>A build that failed with no error to list: how dotnet ended ({exit}, as "exit code 1").</note>
       </trans-unit>
       <trans-unit id="FailedInListed">
         <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{projects} 中重新生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出} clean {{projects} 中清理失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出} publish {{projects} 中发布失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出} other {{projects} 中生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；已在“问题”中列出}}</target>
         <note>A build of several projects side by side that failed, the projects whose errors it named, with its errors and warnings.</note>
       </trans-unit>
       <trans-unit id="FailedInEnded">
         <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{projects} 中重新生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因} clean {{projects} 中清理失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因} publish {{projects} 中发布失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因} other {{projects} 中生成失败：{errors, plural, other {# 个错误}}，{warnings, plural, other {# 个警告}}；dotnet 以{exit}结束，“生成”窗口中说明了原因}}</target>
         <note>A build of several projects side by side that failed with no error to list, and how dotnet ended.</note>
       </trans-unit>
       <trans-unit id="WaitingForDesignTime">
         <source>Waiting for the design-time build of {project} to end…</source>
-        <target state="new">Waiting for the design-time build of {project} to end…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待 {project} 的设计时生成结束…</target>
         <note>A build waiting for the design-time build of a project, which writes what it would write.</note>
       </trans-unit>
       <trans-unit id="WaitingForDesignTimes">
         <source>{count, plural, one {Waiting for the design-time builds of # project to end…} other {Waiting for the design-time builds of # projects to end…}}</source>
-        <target state="new">{count, plural, one {Waiting for the design-time builds of # project to end…} other {Waiting for the design-time builds of # projects to end…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {正在等待 # 个项目的设计时生成结束…}}</target>
         <note>A build waiting for the design-time builds of several projects.</note>
       </trans-unit>
       <trans-unit id="WaitingForBuild">
         <source>Waiting for the build under way to end…</source>
-        <target state="new">Waiting for the build under way to end…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待进行中的生成结束…</target>
         <note>A start's build waiting for the build under way.</note>
       </trans-unit>
       <trans-unit id="UpToDate">
         <source>{project} is up to date: nothing its build reads has changed since it was built, so it was not built again</source>
-        <target state="new">{project} is up to date: nothing its build reads has changed since it was built, so it was not built again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 已是最新：自上次生成以来，其生成所读取的内容均未更改，因此未再次生成</target>
         <note>A start that did not build its project, which stands as last built.</note>
       </trans-unit>
       <trans-unit id="AllUpToDate">
         <source>{projects} are up to date: nothing their builds read has changed since they were built, so they were not built again</source>
-        <target state="new">{projects} are up to date: nothing their builds read has changed since they were built, so they were not built again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} 已是最新：自上次生成以来，它们的生成所读取的内容均未更改，因此未再次生成</target>
         <note>A start that built none of its projects, each standing as last built.</note>
       </trans-unit>
       <trans-unit id="OpenFolderIn">
         <source>open {folder} in {fileManager}</source>
-        <target state="new">open {folder} in {fileManager}</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 {fileManager} 中打开 {folder}</target>
         <note>What a click on a publish's words in the status bar does, after "Click to": the folder it published to shown in the file manager (Finder, Explorer).</note>
       </trans-unit>
       <trans-unit id="OpenFile">
         <source>open {file}</source>
-        <target state="new">open {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">打开 {file}</target>
         <note>What a click on a failed build's words in the status bar does, after "Click to": the file that chose the SDK opened.</note>
       </trans-unit>
       <trans-unit id="ReadingPublish">
         <source>Reading how {what} publishes…</source>
-        <target state="new">Reading how {what} publishes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {what} 的发布方式…</target>
         <note>A publish reading the project's profile for where and how it publishes.</note>
       </trans-unit>
       <trans-unit id="LookingForLogin">
         <source>Looking for a login for {registry}…</source>
-        <target state="new">Looking for a login for {registry}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找 {registry} 的登录信息…</target>
         <note>A container publish looking for a login the SDK would find for the registry it pushes to.</note>
       </trans-unit>
       <trans-unit id="AskingForLogin">
         <source>Asking {registry} whether it wants a login…</source>
-        <target state="new">Asking {registry} whether it wants a login…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在询问 {registry} 是否需要登录…</target>
         <note>A container publish asking the registry whether a push needs a login.</note>
       </trans-unit>
       <trans-unit id="NotPushed">
         <source>{what} was not pushed: {why}</source>
-        <target state="new">{what} was not pushed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} 未推送：{why}</target>
         <note>A container publish refused before it started: the registry wants a login none was found for.</note>
       </trans-unit>
       <trans-unit id="NotIntoEngine">
         <source>{what} cannot be published into the engine: {why}</source>
-        <target state="new">{what} cannot be published into the engine: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法将 {what} 发布到容器引擎：{why}</target>
         <note>A container publish into this machine's engine, refused as the engine cannot take it, and why.</note>
       </trans-unit>
       <trans-unit id="RunningStep">
         <source>Running {step} of {name}…</source>
-        <target state="new">Running {step} of {name}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在运行 {name} 的 {step}…</target>
         <note>An AppHost's deploy step running.</note>
       </trans-unit>
       <trans-unit id="PublishingThrough">
         <source>Publishing {name} through its publishers…</source>
-        <target state="new">Publishing {name} through its publishers…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在通过 {name} 自己的发布程序发布它…</target>
         <note>An AppHost published through its own publishers (Docker Compose's, Kubernetes').</note>
       </trans-unit>
       <trans-unit id="LookingForNeeds">
         <source>Looking for what {step} needs…</source>
-        <target state="new">Looking for what {step} needs…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找 {step} 所需的内容…</target>
         <note>An AppHost's deploy step looking for the logins and the engine it needs.</note>
       </trans-unit>
       <trans-unit id="StepNotRun">
         <source>{what} was not run: {why}</source>
-        <target state="new">{what} was not run: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} 未运行：{why}</target>
         <note>An AppHost's deploy step refused, and why: the step named and what it needs that is missing here.</note>
       </trans-unit>
       <trans-unit id="CannotPublish">
         <source>{name} cannot be published: {why}</source>
-        <target state="new">{name} cannot be published: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法发布 {name}：{why}</target>
         <note>An AppHost's publish that could not start, and why.</note>
       </trans-unit>
       <trans-unit id="NoImage">
         <source>{what} made no image: {why}</source>
-        <target state="new">{what} made no image: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} 未创建镜像：{why}</target>
         <note>A container publish whose build made no image, and the SDK's warning why.</note>
       </trans-unit>
       <trans-unit id="NoImageSaid">
         <source>{what} made no image: the Build window says why</source>
-        <target state="new">{what} made no image: the Build window says why</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} 未创建镜像：“生成”窗口中说明了原因</target>
         <note>A container publish whose build made no image, with no warning to say why.</note>
       </trans-unit>
       <trans-unit id="PublishedIntoEngine">
         <source>Published {what} as the {images, plural, one {image} other {images}} {image}, into the engine</source>
-        <target state="new">Published {what} as the {images, plural, one {image} other {images}} {image}, into the engine</target>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {what} 发布到容器引擎，{images, plural, other {镜像为}} {image}</target>
         <note>A container publish into this machine's engine, the images it made named.</note>
       </trans-unit>
       <trans-unit id="PublishedPushed">
         <source>Published {what}: pushed the {images, plural, one {image} other {images}} {image}</source>
-        <target state="new">Published {what}: pushed the {images, plural, one {image} other {images}} {image}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已发布 {what}：已推送{images, plural, other {镜像}} {image}</target>
         <note>A container publish pushed to a registry, the images it pushed named.</note>
       </trans-unit>
       <trans-unit id="Published">
         <source>Published {what}</source>
-        <target state="new">Published {what}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已发布 {what}</target>
         <note>A publish that succeeded.</note>
       </trans-unit>
       <trans-unit id="PublishedTo">
         <source>Published {what} to {folder}</source>
-        <target state="new">Published {what} to {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {what} 发布到 {folder}</target>
         <note>A publish that succeeded, and the folder it published to.</note>
       </trans-unit>
       <trans-unit id="WithWarnings">
         <source>{said} with {warnings, plural, one {# warning} other {# warnings}}</source>
-        <target state="new">{said} with {warnings, plural, one {# warning} other {# warnings}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}，有 {warnings, plural, other {# 个警告}}</target>
         <note>A build or publish that succeeded ({said}, as "Published Api to bin/publish"), with how many warnings it gave.</note>
       </trans-unit>
       <trans-unit id="WritingFiles">
         <source>Publishing {name}: writing its files to {folder}…</source>
-        <target state="new">Publishing {name}: writing its files to {folder}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在发布 {name}：正在将其文件写入 {folder}…</target>
         <note>An AppHost's publish putting the files its publishers wrote into the folder chosen.</note>
       </trans-unit>
       <trans-unit id="FilesUnwritten">
         <source>{name} published, but its files were not written to {folder}: {why}</source>
-        <target state="new">{name} published, but its files were not written to {folder}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已发布，但其文件未写入 {folder}：{why}</target>
         <note>An AppHost's publish whose files could not be put into the folder chosen.</note>
       </trans-unit>
       <trans-unit id="RanStep">
         <source>Ran {step} of {name}</source>
-        <target state="new">Ran {step} of {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已运行 {name} 的 {step}</target>
         <note>An AppHost's deploy step that ran.</note>
       </trans-unit>
       <trans-unit id="NothingWritten">
         <source>{name}'s publishers wrote nothing: its code adds none (AddDockerComposeEnvironment adds Docker Compose's)</source>
-        <target state="new">{name}'s publishers wrote nothing: its code adds none (AddDockerComposeEnvironment adds Docker Compose's)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的发布程序未写入任何内容：其代码未添加任何发布程序（AddDockerComposeEnvironment 会添加 Docker Compose 的发布程序）</target>
         <note>An AppHost's publish that wrote no files, as its code adds no publisher.</note>
       </trans-unit>
       <trans-unit id="RanStepWrote">
         <source>Ran {step} of {name}, its files written to {folder}: {files}</source>
-        <target state="new">Ran {step} of {name}, its files written to {folder}: {files}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已运行 {name} 的 {step}，其文件已写入 {folder}：{files}</target>
         <note>An AppHost's deploy step that ran, and the files it wrote.</note>
       </trans-unit>
       <trans-unit id="PublishedFiles">
         <source>Published {name} to {folder}: {files}</source>
-        <target state="new">Published {name} to {folder}: {files}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {name} 发布到 {folder}：{files}</target>
         <note>An AppHost's publish, and the files its publishers wrote.</note>
       </trans-unit>
       <trans-unit id="Restoring">
         <source>Restoring {what}…</source>
-        <target state="new">Restoring {what}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在还原 {what}…</target>
         <note>A publish restoring the project's packages.</note>
       </trans-unit>
       <trans-unit id="MakingImage">
         <source>Publishing {what}: making its image…</source>
-        <target state="new">Publishing {what}: making its image…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在发布 {what}：正在创建其镜像…</target>
         <note>A container publish making its image.</note>
       </trans-unit>
       <trans-unit id="ImageInEngine">
         <source>Publishing {what}: its image is in the engine</source>
-        <target state="new">Publishing {what}: its image is in the engine</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在发布 {what}：其镜像已在容器引擎中</target>
         <note>A container publish whose image is in this machine's engine.</note>
       </trans-unit>
       <trans-unit id="ImagePushed">
         <source>Publishing {what}: its image is pushed</source>
-        <target state="new">Publishing {what}: its image is pushed</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在发布 {what}：其镜像已推送</target>
         <note>A container publish whose image is pushed to its registry.</note>
       </trans-unit>
       <trans-unit id="PublishersWriting">
         <source>Publishing {name}: its publishers are writing…</source>
-        <target state="new">Publishing {name}: its publishers are writing…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在发布 {name}：其发布程序正在写入…</target>
         <note>An AppHost's publish whose publishers are writing its files.</note>
       </trans-unit>
       <trans-unit id="CopyingForImage">
         <source>Publishing {what}: copying it to its folder for its image…</source>
-        <target state="new">Publishing {what}: copying it to its folder for its image…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在发布 {what}：正在将其复制到用于镜像的文件夹…</target>
         <note>A container publish copying the app to its folder for its image.</note>
       </trans-unit>
       <trans-unit id="Copying">
         <source>Publishing {what}: copying it to its folder…</source>
-        <target state="new">Publishing {what}: copying it to its folder…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在发布 {what}：正在将其复制到其文件夹…</target>
         <note>A publish copying the app to its folder.</note>
       </trans-unit>
       <trans-unit id="NoPresets">
         <source>{folder} has no {file}: make an export preset in Godot's editor (Project, Export)</source>
-        <target state="new">{folder} has no {file}: make an export preset in Godot's editor (Project, Export)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中没有 {file}：请在 Godot 编辑器中创建导出预设（项目，导出）</target>
         <note>A Godot export refused: the game's folder has no export_presets.cfg.</note>
       </trans-unit>
       <trans-unit id="NoPreset">
         <source>{file} has no preset {preset}: it has {presets}</source>
-        <target state="new">{file} has no preset {preset}: it has {presets}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中没有预设 {preset}：其中有 {presets}</target>
         <note>A Godot export refused: export_presets.cfg has no preset of the name asked, and the presets it has.</note>
       </trans-unit>
       <trans-unit id="PresetNamesNoFile">
         <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project, Export)</source>
-        <target state="new">The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor (Project, Export)</target>
+        <target state="translated" state-qualifier="leveraged-mt">预设 {preset} 未指定要导出到的文件（其 export_path）：请指定一个，或在 Godot 编辑器中设置（项目，导出）</target>
         <note>A Godot export refused: its preset names no file to export to.</note>
       </trans-unit>
       <trans-unit id="CannotExport">
         <source>{preset} cannot be exported: {why}</source>
-        <target state="new">{preset} cannot be exported: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法导出 {preset}：{why}</target>
         <note>A Godot export refused, and why.</note>
       </trans-unit>
       <trans-unit id="ReadingExport">
         <source>Reading how {preset} exports…</source>
-        <target state="new">Reading how {preset} exports…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 {preset} 的导出方式…</target>
         <note>A Godot export reading its preset and the Godot that exports it.</note>
       </trans-unit>
       <trans-unit id="TemplatesMissing">
         <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates: install them from a {archive} in Publish</source>
-        <target state="new">{preset} cannot be exported: Godot {version} has no {missing} among its export templates: install them from a {archive} in Publish</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法导出 {preset}：Godot {version} 的导出模板中没有 {missing}：请在“发布”中从 {archive} 文件安装它们</target>
         <note>A Godot export refused: the Godot that exports lacks the export templates it needs, and how to install them.</note>
       </trans-unit>
       <trans-unit id="TemplatesMissingIn">
         <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates ({folder}): install them from a {archive} in Publish</source>
-        <target state="new">{preset} cannot be exported: Godot {version} has no {missing} among its export templates ({folder}): install them from a {archive} in Publish</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法导出 {preset}：Godot {version} 的导出模板（{folder}）中没有 {missing}：请在“发布”中从 {archive} 文件安装它们</target>
         <note>A Godot export refused: the Godot that exports lacks export templates in its templates' folder, and how to install them.</note>
       </trans-unit>
       <trans-unit id="ExportStopped">
         <source>Export stopped</source>
-        <target state="new">Export stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">导出已停止</target>
         <note>A Godot export stopped before Godot started.</note>
       </trans-unit>
       <trans-unit id="FolderUnmade">
         <source>{folder} could not be made: {why}</source>
-        <target state="new">{folder} could not be made: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法创建 {folder}：{why}</target>
         <note>A Godot export whose output folder could not be made.</note>
       </trans-unit>
       <trans-unit id="Exporting">
         <source>{kind, select, debug {Exporting {preset}, a debug export…} other {Exporting {preset}, a release export…}}</source>
-        <target state="new">{kind, select, debug {Exporting {preset}, a debug export…} other {Exporting {preset}, a release export…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, debug {正在导出 {preset}（调试版导出）…} other {正在导出 {preset}（发行版导出）…}}</target>
         <note>A Godot export under way, a debug or a release export.</note>
       </trans-unit>
       <trans-unit id="ExportingWith">
         <source>Exporting {preset} with Godot {version}</source>
-        <target state="new">Exporting {preset} with Godot {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在使用 Godot {version} 导出 {preset}</target>
         <note>A Godot export begun, and the Godot that exports.</note>
       </trans-unit>
       <trans-unit id="ExportStage">
         <source>Exporting {preset}: {stage} ({done, number}%)</source>
-        <target state="new">Exporting {preset}: {stage} ({done, number}%)</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在导出 {preset}：{stage}（{done, number}%）</target>
         <note>A Godot export under way: what Godot says it is doing, and how much of it is done.</note>
       </trans-unit>
       <trans-unit id="ExportOfStopped">
         <source>Export of {preset} stopped</source>
-        <target state="new">Export of {preset} stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} 的导出已停止</target>
         <note>A Godot export stopped.</note>
       </trans-unit>
       <trans-unit id="Exported">
         <source>Exported {preset} to {path}</source>
-        <target state="new">Exported {preset} to {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {preset} 导出到 {path}</target>
         <note>A Godot export that wrote the game.</note>
       </trans-unit>
       <trans-unit id="GodotWroteNothing">
         <source>Godot ended without writing {path}</source>
-        <target state="new">Godot ended without writing {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 已结束，但未写入 {path}</target>
         <note>How a Godot export failed: Godot ended well but wrote no game.</note>
       </trans-unit>
       <trans-unit id="GodotLeftOutCSharp">
         <source>Godot ended well, but wrote the game without its C#</source>
-        <target state="new">Godot ended well, but wrote the game without its C#</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 正常结束，但写入的游戏不含其 C# 代码</target>
         <note>How a Godot export failed: Godot ended well, but its build of the game's C# failed, so the game it wrote lacks it.</note>
       </trans-unit>
       <trans-unit id="ExportFailed">
         <source>Export of {preset} failed ({ended})</source>
-        <target state="new">Export of {preset} failed ({ended})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} 导出失败（{ended}）</target>
         <note>A Godot export that failed, and how Godot ended ({ended}, as "exit code 1").</note>
       </trans-unit>
       <trans-unit id="ExportFailedSaying">
         <source>Export of {preset} failed ({ended}): {error}</source>
-        <target state="new">Export of {preset} failed ({ended}): {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} 导出失败（{ended}）：{error}</target>
         <note>A Godot export that failed, how Godot ended, and the first error Godot said.</note>
       </trans-unit>
       <trans-unit id="ImagesFor">
         <source>{images} for {platforms}</source>
-        <target state="new">{images} for {platforms}</target>
+        <target state="translated" state-qualifier="leveraged-mt">用于 {platforms} 的 {images}</target>
         <note>The images a container publish makes, for the platforms named.</note>
       </trans-unit>
       <trans-unit id="PushesWithLogin">
         <source>Pushes {registry}/{images} with the login {user} and {password} give</source>
-        <target state="new">Pushes {registry}/{images} with the login {user} and {password} give</target>
+        <target state="translated" state-qualifier="leveraged-mt">使用 {user} 和 {password} 提供的登录信息推送 {registry}/{images}</target>
         <note>Publish's line for a container pushed to a registry with the login the variables named give.</note>
       </trans-unit>
       <trans-unit id="PushesWithDockerLogin">
         <source>Pushes {registry}/{images} with docker's login for {registry}, if it asks for one (docker login)</source>
-        <target state="new">Pushes {registry}/{images} with docker's login for {registry}, if it asks for one (docker login)</target>
+        <target state="translated" state-qualifier="leveraged-mt">推送 {registry}/{images}，如果 {registry} 要求登录，则使用 docker 对它的登录信息（docker login）</target>
         <note>Publish's line for a container pushed to a registry with docker's own login.</note>
       </trans-unit>
       <trans-unit id="MakesInEngine">
         <source>Makes {images} in the engine on this machine</source>
-        <target state="new">Makes {images} in the engine on this machine</target>
+        <target state="translated" state-qualifier="leveraged-mt">在本机的容器引擎中创建 {images}</target>
         <note>Publish's line for a container image made in this machine's engine.</note>
       </trans-unit>
       <trans-unit id="PublishCommand">
         <source>Publish {name}</source>
-        <target state="new">Publish {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">发布 {name}</target>
         <note>The name Undo and Local History give the files an AppHost's publish wrote into the open folder; {name} is the AppHost's.</note>
       </trans-unit>
       <trans-unit id="WindowWritesNoFiles">
         <source>this window writes no files</source>
-        <target state="new">this window writes no files</target>
+        <target state="translated" state-qualifier="leveraged-mt">此窗口不写入文件</target>
         <note>Why an AppHost's publish's files were not written: the build runs in no window that writes files (after FilesUnwritten's colon).</note>
       </trans-unit>
       <trans-unit id="WroteFile">
         <source>Wrote {path}</source>
-        <target state="new">Wrote {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已写入 {path}</target>
         <note>A line of the Build window's console for each file an AppHost's publish wrote: its path, a link to the file.</note>
       </trans-unit>
     </body>
