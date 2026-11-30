@@ -667,7 +667,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>A stand-in of NSubstitute's Substitute.For, whose doubles answer every call with its type's default.</summary>
-    private const string SubstituteStandIn = """
+    internal const string SubstituteStandIn = """
         using System.Reflection;
 
         namespace NSubstitute;

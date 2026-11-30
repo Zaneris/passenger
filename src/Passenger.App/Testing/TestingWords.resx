@@ -180,6 +180,10 @@
     <value>Continuous testing waits: {why}</value>
     <comment>A continuous testing round put off for the person's own work ({why}, as "the tests are running").</comment>
   </data>
+  <data name="ContinuousOn" xml:space="preserve">
+    <value>Continuous testing is on: a save runs the tests its changes reach</value>
+    <comment>Continuous Testing's toggle's tip while it is on and no round has run yet.</comment>
+  </data>
   <data name="ContinuousStopped" xml:space="preserve">
     <value>Continuous testing stopped</value>
     <comment>A continuous testing round stopped.</comment>
@@ -271,6 +275,14 @@
   <data name="TestsProgram" xml:space="preserve">
     <value>Tests</value>
     <comment>The name of the program a debugged test run starts, as the debugger names it.</comment>
+  </data>
+  <data name="SessionOfSeveral" xml:space="preserve">
+    <value>{first} and {more, plural, one {# more} other {# more}}</value>
+    <comment>The name a new unit test session of several tests, classes or projects takes: {first} the first one's name, {more} how many more it holds.</comment>
+  </data>
+  <data name="SessionRenamed" xml:space="preserve">
+    <value>Unit test session renamed {name}</value>
+    <comment>The status bar once a unit test session is renamed; {name} its new name.</comment>
   </data>
   <data name="SessionMade" xml:space="preserve">
     <value>New unit test session: {name}</value>

@@ -2075,4 +2075,12 @@
     <value>Nothing is running</value>
     <comment>Why Stop and Stop All are greyed: no program runs, is debugged or profiled, and no build or work they stop is under way.</comment>
   </data>
+  <data name="ContinuousTestingOff" xml:space="preserve">
+    <value>Continuous testing is off: Tests › Continuous Testing turns it on</value>
+    <comment>Why Tests Running This Line is greyed: continuous testing, which maps the tests to the lines they run, is off.</comment>
+  </data>
+  <data name="NoTestMappedToLine" xml:space="preserve">
+    <value>Continuous testing has mapped no test to line {line}</value>
+    <comment>Why Tests Running This Line is greyed: no test continuous testing mapped runs the caret's line ({line}, its number).</comment>
+  </data>
 </root>

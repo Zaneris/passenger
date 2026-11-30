@@ -15,7 +15,7 @@ namespace Passenger.App.Testing;
 public sealed class ContinuousTests : IDisposable
 {
     /// <summary>What a round's work is held under: no action's, so Continuous Testing turns it off while one runs.</summary>
-    private const string RoundWork = "continuous-testing-round";
+    public const string RoundWork = "continuous-testing-round";
 
     /// <summary>How long saves must pause before a round begins.</summary>
     private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(1);
@@ -88,7 +88,28 @@ public sealed class ContinuousTests : IDisposable
     public IReadOnlyList<TestItem> LastRan { get; private set; } = [];
 
     /// <summary>What the last round came to, in words.</summary>
-    public Words Said { get; private set; } = Words.Verbatim(string.Empty);
+    public Words Said
+    {
+        get;
+        private set
+        {
+            field = value;
+            StandingChanged?.Invoke(this, EventArgs.Empty);
+        }
+    } = Words.Verbatim(string.Empty);
+
+    /// <summary>How it stands while on, in words: the stage of the round under way, why it waits for the person's work, else
+    /// what its last round came to, or that it is on where none has run.</summary>
+    public Words Standing => Work?.Of(RoundWork) is { } under ? under.Stage
+        : Paused() is { } why ? TestingWords.ContinuousWaits(why)
+        : Said.English.Length > 0 ? Said : TestingWords.ContinuousOn;
+
+    /// <summary>Whether a round shows itself as under way: from its first stage until its work ends.</summary>
+    public bool ShowsRound => Work?.Of(RoundWork) is not null;
+
+    /// <summary><see cref="Standing"/> may have changed: a round's end said, or the person's work began or ended (a round's
+    /// stages change the window's work).</summary>
+    public event EventHandler? StandingChanged;
 
     /// <summary>A folder's continuous testing, its map as kept, on or off; no round until a save or its turning on.</summary>
     public void Open(string? opened, TestReachState map)
@@ -235,6 +256,7 @@ public sealed class ContinuousTests : IDisposable
         {
             waiting.Restart();
         }
+        StandingChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Stops the round under way and drops the one waiting.</summary>

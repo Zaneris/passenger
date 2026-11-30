@@ -312,10 +312,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     }
 
     /// <summary>Test sessions from the keys (#2311): New Session at the caret makes one of the test there, alone in its tab;
-    /// New Session in the window makes a second of the class chosen, Append to Session adds the theory at the caret, and Run
-    /// Current Session runs those tests alone; Delete takes a test out; the sessions come back with the folder, a tab shows
-    /// another, and sessions restored anew have tabs of their own; Go to Test goes from a type to its test class and back; and
-    /// a method appended inside a class left out is in.</summary>
+    /// New Session in the window makes a second of the class chosen, renamed from its tab's menu, Append to Session adds the
+    /// theory at the caret, and Run Current Session runs those tests alone; Delete takes a test out; the sessions come back
+    /// with the folder, a tab shows another, and sessions restored anew have tabs of their own; Go to Test goes from a type to
+    /// its test class and back; and a method appended inside a class left out is in.</summary>
     private void Test_sessions_made_appended_to_and_run_from_the_keys_run_their_tests_alone_and_come_back_with_the_folder()
     {
         string doubler = Write("Doubler.cs", "namespace Sums.Tests;\n\npublic static class Doubler\n{\n    public static int Twice(int value) => value * 2;\n}\n");
@@ -343,6 +343,15 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(["Two_and_two_make_four", "DoublerTests"], window.Tests.Tree.Sessions.Select(s => s.Name));
         Assert.Equal("DoublerTests", window.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    DoublerTests", "      Twice_two"], Shown(window));
+        // Renamed from its tab's menu in the naming popup, the session's tab takes the name.
+        Passenger.App.ToolWindows.ToolTabs.Strip<object> sessionTabs = window.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
+        Ui.ChooseFromMenu(sessionTabs.Toggles[2], "Rename Unit Test Session…");
+        Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup).Text = string.Empty;
+        window.KeyTextInput("Doubling");
+        Ui.Press(window, "ENTER");
+        Assert.True(window.Tests.Tree.Sessions.Select(s => s.Name).SequenceEqual(["Two_and_two_make_four", "Doubling"])
+            && window.BottomPanel.Tests.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Doubling" && t.IsEffectivelyVisible),
+            $"Rename Unit Test Session left the sessions [{string.Join(", ", window.Tests.Tree.Sessions.Select(s => s.Name))}], where the shown one is Doubling on its tab too");
 
         editor.Focus();
         Ui.PlaceAfter(editor, "public void Doubles");
@@ -368,8 +377,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
 
         MainWindow again = Keeping(settings, Folder);
         Ui.WaitFor(() => Method(again, "Doubles") is not null, "the tests read from the code");
-        Assert.Equal(["Two_and_two_make_four", "DoublerTests"], again.Tests.Tree.Sessions.Select(s => s.Name));
-        Assert.Equal("DoublerTests", again.Tests.Tree.Shown?.Name);
+        Assert.Equal(["Two_and_two_make_four", "Doubling"], again.Tests.Tree.Sessions.Select(s => s.Name));
+        Assert.Equal("Doubling", again.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    SumTests", "      Doubles"], Shown(again).Take(4));
         Passenger.App.ToolWindows.ToolTabs.Strip<object> tabs = again.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
         Assert.Equal(3, tabs.Toggles.Count);
@@ -413,19 +422,26 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         again.Close();
     }
 
-    /// <summary>Show Context Actions at an interface's name offers Create Fake into the test project that sees it, first, and at
-    /// a sealed class the seam it needs beside it; the fake is made as one command of global Undo, and tests that stand it in
-    /// for the greeter's clock run green (#2087). Create Fake from its keys while the server loads says it waits for the
-    /// server, never that there is nothing to fake. A signpost counts the usages of its own project's type where another
-    /// project's has the same name.</summary>
+    /// <summary>Show Context Actions offers Create Fake at an interface's name into the test project that sees it, first, and
+    /// at a sealed class the seam it needs; the fake is made as one command of Undo; Fill Arguments with Doubles from the Code
+    /// menu writes a call's missing clock as a double of the mocking library the project references, one step of Undo; and
+    /// tests standing them in run green (#2087). Create Fake while the server loads says it waits for the server, never that there is nothing to
+    /// fake. A signpost counts the usages of its own project's type where another project's has the same name.</summary>
     private void A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green()
     {
         string solution = NewFolder();
         Write(solution, "Shop/Shop.csproj", TestProjects.Library("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>"));
         Write(solution, "Shop/Greeter.cs", McpTests.ClockedGreeter);
-        Write(solution, "Shop.Tests/Shop.Tests.csproj", TestProject(TestProjects.Framework).With("  <ItemGroup>\n    <ProjectReference Include=\"../Shop/Shop.csproj\" />\n  </ItemGroup>\n"));
+        Write(solution, "Shop.Tests/Shop.Tests.csproj", TestProject(TestProjects.Framework).With(
+            "  <ItemGroup>\n    <ProjectReference Include=\"../Shop/Shop.csproj\" />\n    <ProjectReference Include=\"../NSubstitute/NSubstitute.csproj\" />\n  </ItemGroup>\n"));
         Write(solution, "Shop.Tests/Diary.cs", "namespace Shop;\n\npublic sealed class Calendar\n{\n}\n\npublic static class Diary\n{\n    public static Calendar Make() => new Calendar();\n}\n");
-        Write(solution, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Shop.Tests/Shop.Tests.csproj\" />\n</Solution>\n");
+        string substituted = Write(solution, "Shop.Tests/SubstitutedTests.cs",
+            "using Xunit;\n\nnamespace Shop.Tests;\n\npublic class SubstitutedTests\n{\n    [Fact]\n    public void Greets_at_midnight()\n    {\n" +
+            "        Assert.Equal(\"Good morning, Ada\", new Greeter().Greet(\"Ada\"));\n    }\n}\n");
+        Write(solution, "NSubstitute/NSubstitute.csproj", TestProjects.Library("<Nullable>enable</Nullable>"));
+        Write(solution, "NSubstitute/Substitute.cs", McpTests.SubstituteStandIn);
+        Write(solution, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Shop.Tests/Shop.Tests.csproj\" />\n" +
+            "  <Project Path=\"NSubstitute/NSubstitute.csproj\" />\n</Solution>\n");
         Restore.Run(Path.Combine(solution, "Shop.slnx"));
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
@@ -476,11 +492,27 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => File.Exists(fake) && window.EditorArea.Commands.ToUndo(null)?.Name.English == "Create Fake", () => $"the fake made as one command, the last {window.EditorArea.Commands.ToUndo(null)?.Name}");
         Assert.StartsWith("#nullable enable\n\nnamespace Shop.Tests.Fakes;", File.ReadAllText(fake).ReplaceLineEndings("\n"), StringComparison.Ordinal);
 
+        // Fill Arguments with Doubles from the Code menu, in the call missing the clock, takes the library the project references.
+        window.OpenFile(substituted);
+        Ui.Settle();
+        string unfilled = editor.Document.Snapshot.ToString();
+        Ui.PlaceAfter(editor, "new Greeter(");
+        Assert.True(window.Perform(AppActions.FillArgumentsWithDoubles));
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("new Greeter(Substitute.For<IClock>())", StringComparison.Ordinal),
+            () => $"the call filled, the file reading\n{editor.Document.Snapshot}");
+        string filled = editor.Document.Snapshot.ToString();
+        Assert.StartsWith("using NSubstitute;", filled, StringComparison.Ordinal);
+        // The double and its using are one step of Undo.
+        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+        Assert.Equal(unfilled, editor.Document.Snapshot.ToString());
+        Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+        Assert.Equal(filled, editor.Document.Snapshot.ToString());
+
         Write(solution, "Shop.Tests/GreeterTests.cs", McpTests.GreeterTests);
         Assert.True(window.Perform(AppActions.RunAllTests));
-        Ui.WaitFor(() => !window.Tests.IsBusy, "the run of the tests standing the fake in for the clock", TimeSpan.FromSeconds(180));
-        Assert.True(Method(window, "Greets_in_the_morning")?.State == TestState.Passed && Method(window, "Says_the_zone_later_on")?.State == TestState.Passed,
-            $"the tests using the fake ran as {string.Join(", ", Shown(window))}");
+        Ui.WaitFor(() => !window.Tests.IsBusy, "the run of the tests standing the fake and the double in for the clock", TimeSpan.FromSeconds(180));
+        Assert.True(Method(window, "Greets_in_the_morning")?.State == TestState.Passed && Method(window, "Says_the_zone_later_on")?.State == TestState.Passed
+            && Method(window, "Greets_at_midnight")?.State == TestState.Passed, $"the tests using the fake and the double ran as {string.Join(", ", Shown(window))}");
         window.Close();
     }
 

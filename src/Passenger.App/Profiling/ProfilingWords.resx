@@ -534,7 +534,7 @@
     <comment>The Godot Frames page's legend: the part of a frame's bar spent in the C# the engine called, as sampled.</comment>
   </data>
   <data name="NoAvaloniaFrames" xml:space="preserve">
-    <value>No Avalonia frames in this run. Passenger records an Avalonia app's frames, layout and rendering when it profiles one it launched (Profile) or one Run or Debug started (Attach Profiler).</value>
+    <value>No Avalonia frames in this run: Passenger records an Avalonia app's frames, layout and rendering when it profiles one it launched (Profile) or one Run or Debug started (Attach Profiler)</value>
     <comment>The Frames page of a run with no Avalonia frames. Profile and Attach Profiler are commands' titles.</comment>
   </data>
   <data name="AvaloniaFramesInContainer" xml:space="preserve">
@@ -562,7 +562,7 @@
     <comment>The Godot Frames page's note under its summary on how its two languages' times meet. GodotObject.Call is a method's name.</comment>
   </data>
   <data name="NoGodotFrames" xml:space="preserve">
-    <value>No Godot frames in this run. Passenger records a Godot game's own frame profile beside its samples when it profiles one Run, Debug or Profile started.</value>
+    <value>No Godot frames in this run: Passenger records a Godot game's own frame profile beside its samples when it profiles one Run, Debug or Profile started</value>
     <comment>The Godot Frames page of a game's run that recorded no frames. Run, Debug and Profile are commands' titles.</comment>
   </data>
   <data name="GameFrameSummary" xml:space="preserve">

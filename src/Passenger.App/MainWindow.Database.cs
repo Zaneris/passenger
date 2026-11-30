@@ -544,18 +544,26 @@ public partial class MainWindow
         }
     }
 
-    private async Task RenameDatabaseConnectionAsync()
+    /// <summary>Rename Database Connection…: the chosen connection named anew in the naming popup every rename of a name in
+    /// place takes, as the connection stands once the name is taken.</summary>
+    private Task RenameDatabaseConnectionAsync()
     {
-        if (ChosenConnection() is not { } source)
+        if (ChosenConnection() is { } source)
         {
-            return;
+            AskName(DatabaseWords.RenameConnectionTitle, source.Name, name =>
+            {
+                if (name.Trim().Length == 0)
+                {
+                    return WindowWords.NameNeeded;
+                }
+                if (database?.Find(source.Id) is { } now)
+                {
+                    database.Replace(now, now with { Name = name.Trim() });
+                }
+                return null;
+            });
         }
-        Avalonia.Controls.TextBox name = new() { Name = "DatabaseRenameName", Text = source.Name };
-        ConfirmDialog dialog = new(DatabaseWords.RenameConnectionTitle, DatabaseWords.RenameConnectionAsked, DatabaseWords.Rename, detail: FormRows.Of(DatabaseWords.ConnectionName, name));
-        if (await dialog.ShowDialog<bool>(this) && name.Text?.Trim() is { Length: > 0 } title && database!.Find(source.Id) is not null)
-        {
-            database.Replace(source, source with { Name = title });
-        }
+        return Task.CompletedTask;
     }
 
     private async Task RemoveDatabaseConnectionAsync()

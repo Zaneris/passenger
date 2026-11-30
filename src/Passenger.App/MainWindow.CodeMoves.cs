@@ -99,7 +99,7 @@ public partial class MainWindow
         int caret = editor.Selections.Primary.Caret;
         (TextRange Moving, TextRange Beside)? found = shown.Syntax?.Current is { } csharp ? CodeMoves.ElementSpans(csharp, caret, right)
             : ListElements.Spans(text, editor.Highlighter, caret, right)
-                ?? (shown.Language.Markup == MarkupKind.Xml ? Passenger.Xaml.Syntax.XmlTree.Parse(text.ToString()).AttributeSpans(caret, right) : null);
+                ?? (shown.Language.Markup == MarkupKind.Xml ? Passenger.Xaml.Syntax.XmlTree.AttributeSpans(text, caret, right) : null);
         if (found is not { } spans)
         {
             Refuse(right ? Refusals.NoElementRight : Refusals.NoElementLeft);

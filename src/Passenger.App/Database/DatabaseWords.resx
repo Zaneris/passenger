@@ -608,17 +608,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Rename Database Connection</value>
     <comment>The title of the question renaming a connection.</comment>
   </data>
-  <data name="RenameConnectionAsked" xml:space="preserve">
-    <value>A name for this connection:</value>
-    <comment>The question renaming a connection.</comment>
-  </data>
   <data name="ConnectionName" xml:space="preserve">
     <value>Name</value>
     <comment>The label of a connection's name, renaming it.</comment>
-  </data>
-  <data name="Rename" xml:space="preserve">
-    <value>Rename</value>
-    <comment>The answer that renames a connection.</comment>
   </data>
   <data name="RemoveConnectionTitle" xml:space="preserve">
     <value>Remove Database Connection</value>
@@ -1993,7 +1985,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>A step of a statement's query plan in a console's Plan tab, its detail of several parts, each after the one before (on orders o using orders_pkey).</comment>
   </data>
   <data name="ChooseDocument" xml:space="preserve">
-    <value>Choose a document to see its fields.</value>
+    <value>Choose a document to see its fields</value>
     <comment>A document's tree beside a collection's rows or a console's results, before a row is chosen.</comment>
   </data>
   <data name="DocumentFields" xml:space="preserve">

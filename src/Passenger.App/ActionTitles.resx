@@ -1644,6 +1644,10 @@
     <value>Show All Unit Tests</value>
     <comment>The title of the action app.tests.showAll, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="RenameTestSession" xml:space="preserve">
+    <value>Rename Unit Test Session…</value>
+    <comment>The title of the action app.tests.renameSession, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="ShowTestSession" xml:space="preserve">
     <value>Show Current Unit Test Session</value>
     <comment>The title of the action app.tests.showSession, as the menus, Find Action and its tips show it.</comment>
@@ -1719,6 +1723,10 @@
   <data name="ContinuousTesting" xml:space="preserve">
     <value>Continuous Testing</value>
     <comment>The title of the action app.tests.continuous, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="TestsAtLine" xml:space="preserve">
+    <value>Tests Running This Line…</value>
+    <comment>The title of the action app.tests.atLine, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="SplitRight" xml:space="preserve">
     <value>Split Right</value>
