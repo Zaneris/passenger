@@ -307,8 +307,7 @@ public partial class MainWindow
     /// they let it install, else why not, which the agent is told in English.</summary>
     private async Task<Words?> AskAgentInstallAsync(SdkDownload sdk, Words text, CheckBox? addToPath, Working installing)
     {
-        string? known = Mcp.AgentCall.Current?.Agent;
-        Words agent = known is null ? MachineWords.AnAgent : Words.Verbatim(known);
+        Words agent = Mcp.AgentCall.Current?.Agent ?? MachineWords.AnAgent;
         ConfirmDialog dialog = new(MachineWords.AgentInstallAsked(agent, sdk.Version), MachineWords.AgentInstallSays(agent.Capitalized(), text),
             MachineWords.Install, MachineWords.DontInstall, addToPath)
         {

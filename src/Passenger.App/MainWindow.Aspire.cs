@@ -177,7 +177,7 @@ public partial class MainWindow
             if (connection.Failure is { } failure)
             {
                 connection.Dispose();
-                throw new IOException(failure);
+                throw new AspireConnectionException(failure);
             }
             return connection;
         };
@@ -193,7 +193,7 @@ public partial class MainWindow
             {
                 if (session == next && !next.IsEnded && next.Aspire.FindApp(app.Configuration.Project) == app)
                 {
-                    app.Console.Append($"Aspire interactions: {message}\n", error: true);
+                    app.Console.Say(AspireWords.InteractionsFailed(message), error: true);
                 }
             };
             // Taken whether or not the window shows, as its run follows the stream: a view built later shows what came.

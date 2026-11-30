@@ -1453,7 +1453,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             // The window's own load again of Uses, which its evaluation of the change asks for, held: only the server's comes.
             csharp.HoldReloads(uses, keeping.Task);
             TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library().With(sample.Replace("Version=\"1.0.0\"", "Version=\"[1.0.0, )\"", StringComparison.Ordinal)));
-            Ui.PumpUntil(() => csharp.ReloadingWhat(caller)?.Contains("to load Uses again with what its restore brought", StringComparison.Ordinal) == true,
+            Ui.PumpUntil(() => csharp.ReloadingWhat(caller)?.English.Contains("to load Uses again with what its restore brought", StringComparison.Ordinal) == true,
                 "the server to restore Uses once its package was written again", AgentLimit);
             Assert.True(File.GetLastWriteTimeUtc(assets) == written, "The restore of the same package written again wrote Uses's assets file again, so the server loads Uses again after all");
             Ui.PumpUntil(() => csharp.ReloadingWhat(caller) is null, "the wait for a load of Uses to be let go once the server said nothing of its loads for its quiet time", AgentLimit);

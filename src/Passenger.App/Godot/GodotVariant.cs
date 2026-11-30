@@ -848,6 +848,7 @@ public static class GodotVariant
     /// <summary>A value of several vectors in its parts, as it is typed back: a 2D transform's x and y axes and origin, a
     /// basis's rows, a 3D transform's basis and origin, a box's position and size, a plane's normal and distance, a
     /// projection's columns.</summary>
+    [VerbatimWords("Godot's own members of the type, as its inspector and GDScript write them")]
     private static string Parts(GodotMath math)
     {
         IReadOnlyList<string> numbers = GodotText.Numbers(math);

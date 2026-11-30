@@ -216,7 +216,7 @@ public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggi
             Ui.WaitFor(() => Run(window).Contains("tocker ", StringComparison.Ordinal), () => $"the game to print what the saved script prints ({window.Status}; {Run(window)})", TimeSpan.FromMinutes(1));
             string after = Run(window)[Run(window).IndexOf("tocker ", StringComparison.Ordinal)..].Split('\n')[0];
             Assert.True(int.Parse(after["tocker ".Length..].Trim(), System.Globalization.CultureInfo.InvariantCulture) > 20, $"The counter started again after the reload: {after}");
-            Assert.Contains($"Hot Reload: {BuildRunController.ScriptReloadKeeps}", Run(window), StringComparison.Ordinal);
+            Assert.Contains(LaunchWords.ScriptReloadKeeps.Shown, Run(window), StringComparison.Ordinal);
         }
         finally
         {

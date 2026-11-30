@@ -43,6 +43,7 @@ internal static class RoslynNames
     public static readonly IReadOnlyList<string> UnusedLocals = ["CS0168", "CS8321"];
 
     /// <summary>The fix that removes the usings nothing needs, the whole title.</summary>
+    [VerbatimWords("Roslyn's own code action title, by which its action is found")]
     public const string RemoveUnnecessaryUsings = "Remove unnecessary usings";
 
     /// <summary>Sort Usings' action, the whole title.</summary>

@@ -182,7 +182,7 @@ public partial class MainWindow
         }
         if (taker.Kind == RunningKind.Run)
         {
-            Bottom.Run.Append(Debugging.DebuggingWords.HotReloadSaid(outcome.Said).Shown + "\n", outcome.Result is not (HotReloadResult.Applied or HotReloadResult.NothingToApply));
+            Bottom.Run.Say(Debugging.DebuggingWords.HotReloadSaid(outcome.Said), outcome.Result is not (HotReloadResult.Applied or HotReloadResult.NothingToApply));
         }
         else
         {
@@ -536,7 +536,7 @@ public partial class MainWindow
             }
         }
         status.Text = DebuggingWords.RestartingToApply;
-        tab.Console.Append($"{DebuggingWords.RestartingToApplyLine.Shown}\n");
+        tab.Console.Say(DebuggingWords.RestartingToApplyLine);
         if (tab.RestartFor is { } restart)
         {
             bool restarted = await restart(outcome);
@@ -558,7 +558,7 @@ public partial class MainWindow
         Bottom.Problems.Shown = ProblemsTab.HotReload;
         Words said = Debugging.DebuggingWords.RestartedToApply(Durations.Words(took.Elapsed), outcome.Said);
         IdeLog.Write(IdeLog.Debugger, said.English);
-        tab.Console.Append(Debugging.DebuggingWords.HotReloadSaid(said).Shown + "\n");
+        tab.Console.Say(Debugging.DebuggingWords.HotReloadSaid(said));
         // Each edit that needed it, in a compiler message's shape, at the compiler's line, which the console links to its line.
         foreach (Run.Problem rude in outcome.Problems.Where(p => p.Path is not null))
         {

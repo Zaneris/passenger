@@ -72,17 +72,22 @@ public sealed record TestResultsState : IStateDocument<TestResultsState>
             .Select(p => p.r with
             {
                 Message = Start(p.r.Message, MostMessage),
+                MessageLeftOut = p.r.MessageLeftOut + Over(p.r.Message, MostMessage),
                 StackTrace = Start(p.r.StackTrace, MostStackTrace),
+                StackTraceLeftOut = p.r.StackTraceLeftOut + Over(p.r.StackTrace, MostStackTrace),
                 Output = End(p.r.Output, MostOutput),
+                OutputLeftOut = p.r.OutputLeftOut + Over(p.r.Output, MostOutput),
             })];
 
-    /// <summary>How far past its bound a text may go before it is cut, which the note of a cut fits in: a text cut once
-    /// is never cut again.</summary>
+    /// <summary>How far past its bound a text may go before it is cut: a text a little over keeps it all.</summary>
     private const int Slack = 64;
 
-    private static string? Start(string? text, int most) => text is { } whole && whole.Length > most + Slack ? $"{whole[..most]}\n[{Numbers.Said(whole.Length - most)} more characters left out]" : text;
+    /// <summary>How many characters of a text its bound leaves out: none of one within it and its slack.</summary>
+    private static int Over(string? text, int most) => text is { } whole && whole.Length > most + Slack ? whole.Length - most : 0;
 
-    private static string? End(string? text, int most) => text is { } whole && whole.Length > most + Slack ? $"[{Numbers.Said(whole.Length - most)} earlier characters left out]\n{whole[^most..]}" : text;
+    private static string? Start(string? text, int most) => Over(text, most) > 0 ? text![..most] : text;
+
+    private static string? End(string? text, int most) => Over(text, most) > 0 ? text![^most..] : text;
 }
 
 /// <summary>A method's results as one run left them: when the run began, the method's code then
@@ -139,17 +144,29 @@ public sealed record KeptResult
 
     public string? Output { get; init; }
 
+    /// <summary>How many characters the bounds left out (<see cref="TestResultsState.Bounded"/>) at the end of its message,
+    /// and of its stack trace, and at the start of its output: said when the result is read back.</summary>
+    public int MessageLeftOut { get; init; }
+
+    public int StackTraceLeftOut { get; init; }
+
+    public int OutputLeftOut { get; init; }
+
     /// <summary>When the run it is of began, where that was before its method's run (<see cref="KeptRun.Ran"/>).</summary>
     public DateTimeOffset? Ran { get; init; }
 
     /// <summary>The result as the tree takes it, of a test of this project, marked as of its run, the one that began then
-    /// unless it says another.</summary>
+    /// unless it says another, with what the bounds left out of its words: its message's said after it in each reader's
+    /// language.</summary>
     public TestOutcome Outcome(string project, DateTimeOffset ran) =>
         new(new TestItem(project, FullyQualifiedName, DisplayName) { Framework = Framework, Row = Row }, State, Duration)
         {
-            Message = Message,
+            Message = MessageLeftOut > 0 ? null : Message,
+            Said = MessageLeftOut > 0 ? TestingWords.MoreLeftOut(Message ?? string.Empty, MessageLeftOut) : null,
             StackTrace = StackTrace,
+            StackTraceLeftOut = StackTraceLeftOut,
             Output = Output,
+            OutputLeftOut = OutputLeftOut,
             Earlier = Ran ?? ran,
         };
 }

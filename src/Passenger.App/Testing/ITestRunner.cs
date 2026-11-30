@@ -44,7 +44,17 @@ public sealed record UnfoundTests(TestAssembly Assembly, Words Why)
 {
     /// <summary>An assembly's tests not found, as its runner said why: an exception's message without its type's name or its
     /// stack, its lines joined, the assembly's path named by its file's name.</summary>
-    public static UnfoundTests Of(TestAssembly assembly, string said)
+    public static UnfoundTests Of(TestAssembly assembly, string said) =>
+        new(assembly, Line(assembly, said) is { } line ? Words.Verbatim(line) : TestingWords.RunnerGaveNoReason);
+
+    /// <summary>An assembly's tests not found, as Passenger says why, with what its program wrote where it wrote anything,
+    /// as one line as <see cref="Of(TestAssembly, string)"/> makes it.</summary>
+    public static UnfoundTests Of(TestAssembly assembly, Words why, string said) =>
+        new(assembly, Line(assembly, said) is { } line ? TestingWords.HostFailedSayingLine(why, line) : why);
+
+    /// <summary>What a runner or a program said as one line: an exception's message without its type's name or its stack,
+    /// its lines joined, the assembly's path named by its file's name; null for nothing.</summary>
+    private static string? Line(TestAssembly assembly, string said)
     {
         StringBuilder line = new();
         foreach (string each in said.Split('\n'))
@@ -64,9 +74,7 @@ public sealed record UnfoundTests(TestAssembly Assembly, Words Why)
                 line.Append(line.Length == 0 || text[0] is '.' or ',' ? string.Empty : " ").Append(text);
             }
         }
-        Words why = line.Length == 0 ? TestingWords.RunnerGaveNoReason
-            : Words.Verbatim(line.ToString().Replace(assembly.Path, System.IO.Path.GetFileName(assembly.Path), StringComparison.Ordinal));
-        return new UnfoundTests(assembly, why);
+        return line.Length == 0 ? null : line.ToString().Replace(assembly.Path, System.IO.Path.GetFileName(assembly.Path), StringComparison.Ordinal);
     }
 }
 

@@ -547,4 +547,55 @@
 {rest}</value>
     <comment>A test's output cut to its last lines, as an agent's answer gives a failed test's: a note of what came before, then {rest}, the lines kept, as the test wrote them.</comment>
   </data>
+  <data name="MoreLeftOut" xml:space="preserve">
+    <value>{text}
+[{count, number} more characters left out]</value>
+    <comment>A test's message or stack trace kept from an earlier session, cut to its first characters: the text as kept, then how many characters were left out.</comment>
+  </data>
+  <data name="EarlierLeftOut" xml:space="preserve">
+    <value>[{count, number} earlier characters left out]
+{text}</value>
+    <comment>A test's output kept from an earlier session, cut to its last characters: how many characters were left out before it, then the text as kept.</comment>
+  </data>
+  <data name="HostCouldNotStart" xml:space="preserve">
+    <value>{host} could not start: {why}</value>
+    <comment>A Testing Platform test host's program could not start, and why.</comment>
+  </data>
+  <data name="HostNotDebugged" xml:space="preserve">
+    <value>{host} could not be debugged: {why}</value>
+    <comment>A Testing Platform test host on a device could not be debugged, and why.</comment>
+  </data>
+  <data name="HostRefused" xml:space="preserve">
+    <value>{host} refused {method}: {why}</value>
+    <comment>A Testing Platform test host refused a request of its protocol, {method} the request's name, {why} the host's own words.</comment>
+  </data>
+  <data name="HostEndedUnanswered" xml:space="preserve">
+    <value>{host} ended before it answered {method}</value>
+    <comment>A Testing Platform test host ended before answering a request of its protocol, {method} the request's name.</comment>
+  </data>
+  <data name="HostFailedWithCode" xml:space="preserve">
+    <value>{why} ({code})</value>
+    <comment>Why a Testing Platform test host failed, then its exit code as the system writes it.</comment>
+  </data>
+  <data name="HostEndedUnconnected" xml:space="preserve">
+    <value>{host} ended before it connected</value>
+    <comment>A Testing Platform test host's program ended before it connected back to Passenger.</comment>
+  </data>
+  <data name="HostEndedWithCodeUnconnected" xml:space="preserve">
+    <value>{host} ended with {code} before it connected</value>
+    <comment>A Testing Platform test host's program ended before it connected back to Passenger, {code} its exit code as the system writes it.</comment>
+  </data>
+  <data name="HostUnconnected" xml:space="preserve">
+    <value>{host} had not connected after {while}</value>
+    <comment>A Testing Platform test host's program had not connected back to Passenger within the time it is given.</comment>
+  </data>
+  <data name="HostFailedSaying" xml:space="preserve">
+    <value>{why}:
+{said}</value>
+    <comment>Why a test host failed, then what its program wrote last, as written.</comment>
+  </data>
+  <data name="HostFailedSayingLine" xml:space="preserve">
+    <value>{why}: {said}</value>
+    <comment>Why a test host failed, then what its program wrote last as one line, as the Unit Tests window says an assembly whose tests were not found.</comment>
+  </data>
 </root>

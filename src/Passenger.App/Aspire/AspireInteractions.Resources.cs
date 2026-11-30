@@ -188,7 +188,7 @@ public sealed partial class AspireInteractions
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
             throw cancellation.IsCancellationRequested
-                ? new IOException(Failure ?? "The AppHost's resource connection has ended.")
+                ? new AspireConnectionException(Failure ?? AspireWords.ResourceConnectionEnded)
                 : new TimeoutException($"The AppHost sent no resources within {Durations.Said(ResourcesWait)}.");
         }
     }

@@ -1479,4 +1479,36 @@
     <value>{time} since the last stop</value>
     <comment>The chip after a stop's line: how long the program ran from the stop before to this one.</comment>
   </data>
+  <data name="UpdateHandlerFailed" xml:space="preserve">
+    <value>Hot Reload: the program's update handler {failure}</value>
+    <comment>A Hot Reload program's console: an update handler of the program failed, {failure} the hook's own words of which handler and how (in English, as the program writes them).</comment>
+  </data>
+  <data name="OutputUnfollowed" xml:space="preserve">
+    <value>Its output could not be followed: {why}</value>
+    <comment>A debugged program's console: its output, followed from outside (a container's log), could not be, and why.</comment>
+  </data>
+  <data name="PlaceStopped" xml:space="preserve">
+    <value>{place} stopped</value>
+    <comment>Why a debugging session ended: the place its debugger ran in (a container, by name) stopped.</comment>
+  </data>
+  <data name="PlaceStoppedWithProgram" xml:space="preserve">
+    <value>{place} stopped, and {program} with it</value>
+    <comment>A debugged program's console: the place its debugger ran in (a container, by name) stopped, taking the program with it.</comment>
+  </data>
+  <data name="DebuggerStoppedUnexpectedly" xml:space="preserve">
+    <value>Passenger's debugger stopped unexpectedly with {code}</value>
+    <comment>A debugged program's console: Passenger's debugger crashed, {code} its exit code as the system writes it.</comment>
+  </data>
+  <data name="DebuggerStoppedAfterEnd" xml:space="preserve">
+    <value>Passenger's debugger stopped with {code} after the program ended</value>
+    <comment>A debugged program's console: Passenger's debugger crashed after the program had ended, {code} its exit code as the system writes it.</comment>
+  </data>
+  <data name="EndedLeftInTerminal" xml:space="preserve">
+    <value>{program} (process {id}) was left running in the terminal by the debugger, and is ended with it</value>
+    <comment>A debugged program's console: the debugger went and left the program it ran in a terminal running, which Passenger ends; {id} its process id.</comment>
+  </data>
+  <data name="EndedLeftRunning" xml:space="preserve">
+    <value>{program} (process {id}) was left running by the debugger, and is ended with it</value>
+    <comment>A debugged program's console: the debugger went and left the program it launched running, which Passenger ends; {id} its process id.</comment>
+  </data>
 </root>

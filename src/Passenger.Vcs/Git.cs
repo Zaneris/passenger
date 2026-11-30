@@ -954,7 +954,7 @@ public sealed partial class Git
             {
                 continue;
             }
-            string theirs = rebased.StartsWith("refs/heads/", StringComparison.Ordinal) ? rebased[11..] : "detached HEAD";
+            string theirs = rebased.StartsWith("refs/heads/", StringComparison.Ordinal) ? rebased[11..] : MergeState.DetachedHead;
             string? onto = Read(System.IO.Path.Combine(folder, "onto"));
             string? applying = Read("REBASE_HEAD") ?? Read(System.IO.Path.Combine(folder, "stopped-sha"));
             // A pick stopped for conflicts leaves its message in MERGE_MSG, which an edit, a break or an exec never writes.

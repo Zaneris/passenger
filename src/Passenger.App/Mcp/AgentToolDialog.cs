@@ -14,14 +14,14 @@ public sealed class AgentToolDialog : IdeWindow
 {
     /// <param name="ownWindows">Whether the call gives input to Passenger's own windows (an app_ tool's app ide), which the
     /// question names, as there the agent's input does what the person's would.</param>
-    public AgentToolDialog(string agent, string tool, string what, bool ownWindows, Control? arguments)
+    public AgentToolDialog(Words agent, string tool, string what, bool ownWindows, Control? arguments)
     {
         Button once = new() { [ShownWords.ContentProperty] = McpWords.AllowOnce, Classes = { StyleClasses.Primary } };
         Button session = new() { [ShownWords.ContentProperty] = McpWords.AllowForSession };
         once.Click += (_, _) => Answer(Admission.AllowedOnce);
         session.Click += (_, _) => Answer(Admission.Allowed);
 
-        Words agentName = Words.Verbatim(agent);
+        Words agentName = agent;
         Words toolName = Words.Verbatim(tool);
         DialogFooter.Question(this, ownWindows ? McpWords.AllowToolInOwnWindows(toolName) : McpWords.AllowTool(toolName),
         [
@@ -33,13 +33,13 @@ public sealed class AgentToolDialog : IdeWindow
 
     /// <summary>The question for every tool that changes something at once (the agent's request_full_access), naming what
     /// they do in the person's words over <paramref name="tools"/>, the list of them.</summary>
-    public AgentToolDialog(string agent, Control tools)
+    public AgentToolDialog(Words agent, Control tools)
     {
         Button session = new() { [ShownWords.ContentProperty] = McpWords.AllowForSession, Classes = { StyleClasses.Primary } };
         session.Click += (_, _) => Answer(Admission.Allowed);
         DialogFooter.Question(this, McpWords.AllowEveryTool,
         [
-            DialogFooter.Paragraph(McpWords.AsksEveryTool(Words.Verbatim(agent))),
+            DialogFooter.Paragraph(McpWords.AsksEveryTool(agent)),
             DialogFooter.Paragraph(McpWords.EveryToolSays),
             tools,
         ], DialogFooter.Answers(session, Denial()));

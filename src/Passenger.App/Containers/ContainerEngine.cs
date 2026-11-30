@@ -228,9 +228,9 @@ public sealed class ContainerEngine
     };
 
     /// <summary>A <c>docker</c> command to start (a stream into a console, a shell in the terminal), in a folder when one is
-    /// given, told <see cref="Variables"/>; a <see cref="FileNotFoundException"/> with no CLI.</summary>
+    /// given, told <see cref="Variables"/>; a <see cref="ContainerCliMissingException"/> with no CLI.</summary>
     public ProcessStartInfo Command(IEnumerable<string> arguments, string? folder = null) =>
-        ChildProcesses.Command(Cli ?? throw new FileNotFoundException(ContainerWords.NoDockerCommand.English), arguments, folder, Variables);
+        ChildProcesses.Command(Cli ?? throw new ContainerCliMissingException(ContainerWords.NoDockerCommand), arguments, folder, Variables);
 
     /// <summary>Runs a command to its end, its output and errors read whole; an exit code among <paramref name="answers"/>
     /// is its answer (a check that found something), not a failure to log.</summary>
@@ -930,6 +930,12 @@ public sealed class ContainerEngine
 
 /// <summary>A <c>docker</c> command that failed, with what it said.</summary>
 public sealed class ContainerCommandException(Words why) : Exception(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
+
+/// <summary>No <c>docker</c> or <c>podman</c> command here to start, said in each reader's language.</summary>
+public sealed class ContainerCliMissingException(Words why) : FileNotFoundException(why.English), IWordedFailure
 {
     public Words Why { get; } = why;
 }

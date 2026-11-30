@@ -36,10 +36,9 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 {
                     if (FindApp(made.AppHost) is { } app)
                     {
-                        string said = $"{app.Configuration.Name}'s orchestrator made {Plural.Of(made.Containers, "container")} on an engine Passenger reaches "
-                            + $"neither through docker nor through the runtime it was told or would find ({string.Join(", ", AspireContainerOwnership.Runtimes)}), so Passenger cannot list, "
-                            + $"follow or remove them: set {AspireVariables.ContainerRuntime} to the engine docker or podman reaches, or docker's context to DCP's";
-                        app.Console.Append(said + "\n", error: true);
+                        Words said = AspireWords.ContainersElsewhere(app.Configuration.Name, made.Containers, string.Join(", ", AspireContainerOwnership.Runtimes),
+                            AspireVariables.ContainerRuntime);
+                        app.Console.Say(said, error: true);
                         ContainersElsewhere?.Invoke(this, said);
                     }
                 };
@@ -50,7 +49,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     }
 
     /// <summary>What a run's orchestrator made on an engine Passenger reaches no way, in words for the status bar.</summary>
-    public event EventHandler<string>? ContainersElsewhere;
+    public event EventHandler<Words>? ContainersElsewhere;
 
     /// <summary>The engines besides the window's that hold the folder's AppHosts' containers: the runtime an orchestrator
     /// chose where it is not the engine Passenger's docker reaches (Podman's beside Docker's).</summary>
@@ -317,7 +316,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             https ??= HttpsChoice.None;
             foreach (RunConfiguration chosen in configurations)
             {
-                IReadOnlyList<string> said = started.Count == 0 ? https.Said : [];
+                IReadOnlyList<Words> said = started.Count == 0 ? https.Said : [];
                 for (int tries = 1; ; tries++)
                 {
                     try
@@ -383,7 +382,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
 
     private async Task<AspireAppRun> StartAppAsync(RunConfiguration configuration, RunStart mode, string group,
         Func<BuildStep, Action?, WorkspaceModel?, Task<BuildOutcome>> build, CancellationToken cancellation, (string AppHost, string Name)? profileTarget, HttpsChoice https,
-        IReadOnlyList<string> said)
+        IReadOnlyList<Words> said)
     {
         // Followed from the save of the AppHost's build, which builds the services it starts: each start's session copies them.
         BuiltEdits? followed = null;
@@ -432,9 +431,9 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         {
             app.Notes.Add(note);
         }
-        foreach (string line in said)
+        foreach (Words line in said)
         {
-            app.Console.Append($"{line}\n", error: true);
+            app.Console.Say(line, error: true);
         }
         LastAppConsole = app.Console;
         apps.Add(app);
@@ -655,8 +654,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         public const int Tries = 3;
 
         /// <summary>What the console of its next start says first.</summary>
-        public string Again { get; } = $"Port {port}, chosen for the AppHost's resource service, was taken by another program as the AppHost started "
-            + $"({said}): it is started again on another port.";
+        public Words Again { get; } = AspireWords.PortTakenAgain(port.ToString(System.Globalization.CultureInfo.InvariantCulture), said);
     }
 
     /// <summary>Where the AppHost's dashboard is called, and its key: the first HTTP address its environment gives, else one
@@ -1121,7 +1119,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                     (resource.Browser, inspected) = (browser, refreshed);
                     if (unkept is not null)
                     {
-                        resource.Console.Append($"{unkept.Shown}\n");
+                        resource.Console.Say(unkept);
                     }
                 }
             }
@@ -1216,7 +1214,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     /// <summary>Says what a service's start says of itself (<see cref="Said"/>), written in its AppHost's console too.</summary>
     private void Say(AspireAppRun app, Words said)
     {
-        app.Console.Append(said.English + "\n", error: true);
+        app.Console.Say(said, error: true);
         Said?.Invoke(this, said);
     }
 
@@ -1707,8 +1705,8 @@ public sealed class AspireAppRun : ServiceRun
     public override bool BuildsBeforeRestart => false;
 
     /// <summary>In the service's own console, which its resource shows in the Aspire window.</summary>
-    public override void Say(IRunService service, string line, bool error) =>
-        ((service as AspireResourceRun ?? ServiceNamed(service.Name) as AspireResourceRun)?.Console ?? Console).Append($"{line}\n", error);
+    public override void Say(IRunService service, Words line, bool error) =>
+        ((service as AspireResourceRun ?? ServiceNamed(service.Name) as AspireResourceRun)?.Console ?? Console).Say(line, error);
 
     /// <summary>By its AppHost too, as two AppHosts may each run a resource of one name, and a replica of several by its own
     /// resource (<see cref="ReplicaOf"/>), so each is debugged in a tab of its own; a start keeps the name it was first given,
@@ -1821,7 +1819,7 @@ public sealed class AspireAppRun : ServiceRun
     /// <summary>Restarts services through the AppHost, one after another, each waited for until its next start has started
     /// and been attached to (a held one) as it started; built between its stop and its start when asked, the replicas of a
     /// project given together stopped before its one build, so none runs over the files it writes.</summary>
-    public override async Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, string? why = null, bool build = false)
+    public override async Task<Words?> RestartAsync(IReadOnlyList<IRunService> services, CancellationToken cancel, Words? why = null, bool build = false)
     {
         List<AspireResourceRun> starts = [];
         foreach (IRunService service in services)
@@ -1840,7 +1838,7 @@ public sealed class AspireAppRun : ServiceRun
             (string Name, Task<string?> Next)[] nexts = [.. round.Select(start => (((IRunService)start).Name, NextStart(start)))];
             foreach ((string name, _) in nexts)
             {
-                Console.Append($"Restarting {name}{(why is null ? string.Empty : $": {why}")}\n");
+                Console.Say(why is null ? AspireWords.ServiceRestarting(name) : AspireWords.ServiceRestartingWhy(name, why));
             }
             await (Restarting ?? throw new InvalidOperationException("Aspire resource restart is unavailable"))(this, round, build, cancel);
             TimeSpan limit = Waits.Of(StartLimit);

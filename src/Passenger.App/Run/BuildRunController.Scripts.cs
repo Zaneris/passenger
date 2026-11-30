@@ -74,7 +74,7 @@ public sealed partial class BuildRunController
         parts.Dock.Show(ToolWindowIds.Run);
         foreach (Words note in notes)
         {
-            parts.Views.Run.Append($"{note.English}\n");
+            parts.Views.Run.Say(note);
         }
         Running(work, running);
         return Started(await session.Runner.StartAsync(start, variables));

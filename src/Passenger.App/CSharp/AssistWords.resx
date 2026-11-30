@@ -2808,4 +2808,32 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
 Click to toggle the increments at the ends of lines</value>
     <comment>The card over a function's cognitive complexity above its first line: its name and score, then that a click shows or hides what adds to it at the ends of its lines.</comment>
   </data>
+  <data name="ServerToLoadRestored" xml:space="preserve">
+    <value>the C# language server to load {project} again with what its restore brought</value>
+    <comment>What an agent's C# question waits for (Passenger waited for it, which has not come): a project loaded again after its restore.</comment>
+  </data>
+  <data name="ServerToLoadRestoredProjects" xml:space="preserve">
+    <value>the C# language server to load again the projects its restore brought packages to</value>
+    <comment>What an agent's C# question waits for: the projects a restore brought packages to, loaded again.</comment>
+  </data>
+  <data name="ServerGeneratorsToRun" xml:space="preserve">
+    <value>the C# language server's source generators to run again after its load</value>
+    <comment>What an agent's C# question waits for: the source generators run again after a load.</comment>
+  </data>
+  <data name="ServerToReadRewritten" xml:space="preserve">
+    <value>the C# language server to read {file}, which a design-time build wrote again</value>
+    <comment>What an agent's C# question waits for: the language server reading a file a design-time build wrote again.</comment>
+  </data>
+  <data name="FolderProjects" xml:space="preserve">
+    <value>the folder's projects</value>
+    <comment>What a restore under way restores where it names no project, as what an agent's C# question waits for names it.</comment>
+  </data>
+  <data name="ServerToRestore" xml:space="preserve">
+    <value>the C# language server to restore {project}</value>
+    <comment>What an agent's C# question waits for: a project's restore, {project} its name or the folder's projects.</comment>
+  </data>
+  <data name="ServerToReadOnDisk" xml:space="preserve">
+    <value>the C# language server to read {file} as it is on disk</value>
+    <comment>What an agent's C# question waits for: the language server reading a file written a moment before.</comment>
+  </data>
 </root>

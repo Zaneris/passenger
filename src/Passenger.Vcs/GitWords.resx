@@ -764,4 +764,8 @@
     <value>No {kind} driver {value}: git has none built in, and its configuration declares no [{kind} "{value}"]</value>
     <comment>A .gitattributes problem, as its mark and hover card say it; {kind} diff, merge or filter, {value} the driver named.</comment>
   </data>
+  <data name="DetachedHead" xml:space="preserve">
+    <value>detached HEAD</value>
+    <comment>A side of a merge or rebase that is no branch (a rebase of a detached HEAD), as the conflict's words name it; HEAD is git's own word.</comment>
+  </data>
 </root>

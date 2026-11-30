@@ -2712,4 +2712,24 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>{revision}  {author}  {when}</value>
     <comment>Under a commit's subject in Compare with Revision's list: its short hash, its author and when it was made (Today 14:02).</comment>
   </data>
+  <data name="NobodyToGive" xml:space="preserve">
+    <value>git asked for {asks}, and nobody is at {where, select, ide {this IDE} other {the window}} to give it: {what, select, signs {an agent holding the key (ssh-add, gpg-agent) lets git sign without asking} other {a credential helper (git config credential.helper), or an ssh agent holding the key, lets git reach the remote without asking}}</value>
+    <comment>Why an agent's git call got no answer to git's question: nobody is at the window (or it is an agent's own IDE); {asks} what git asked for, and what lets git sign or reach the remote without asking.</comment>
+  </data>
+  <data name="PersonGaveNot" xml:space="preserve">
+    <value>the person at {where} did not give {asks}</value>
+    <comment>Why git got no answer to its question for an agent's call: the person at the window said no; {where} the window, {asks} what git asked for.</comment>
+  </data>
+  <data name="NotGivenFolderLeft" xml:space="preserve">
+    <value>{asks} was not given: the window left the folder before the person answered</value>
+    <comment>Why git got no answer to its question for an agent's call: the window opened another folder meanwhile.</comment>
+  </data>
+  <data name="NobodyGave" xml:space="preserve">
+    <value>nobody at {where} gave {asks} within {limit}</value>
+    <comment>Why git got no answer to its question for an agent's call: nobody answered in time; {where} the window, {asks} what git asked for.</comment>
+  </data>
+  <data name="NotGivenStopped" xml:space="preserve">
+    <value>{asks} was not given: the operation was stopped</value>
+    <comment>Why git got no answer to its question: the git operation was stopped.</comment>
+  </data>
 </root>

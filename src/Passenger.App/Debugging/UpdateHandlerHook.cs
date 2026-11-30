@@ -57,7 +57,7 @@ public sealed class UpdateHandlerHook : IDisposable
     }
 
     /// <summary>Says a line where the program's output is (a handler's failure); set by the session's tab.</summary>
-    public Action<string, bool>? Says { get; set; }
+    public Action<Words, bool>? Says { get; set; }
 
     /// <summary>Whether the hook connected: the program started with it and runs its handlers when told.</summary>
     public bool Connected => stream is not null;
@@ -246,7 +246,7 @@ public sealed class UpdateHandlerHook : IDisposable
             {
                 if (line.StartsWith(Wire.Failed, StringComparison.Ordinal))
                 {
-                    string said = $"Hot Reload: the program's update handler {line[Wire.Failed.Length..]}";
+                    Words said = DebuggingWords.UpdateHandlerFailed(line[Wire.Failed.Length..]);
                     UiThread.Post(() => Says?.Invoke(said, true));
                 }
             }

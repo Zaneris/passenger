@@ -1643,4 +1643,8 @@
     <value>{count, number} more, not listed while the program's code may not run</value>
     <comment>The value of a row standing for the members of a list kept by the program that are not listed: listing them runs the program's code, which may not run now.</comment>
   </data>
+  <data name="AMethod" xml:space="preserve">
+    <value>a method</value>
+    <comment>A recorded call whose method the debugger could not read, as a moment of step back debugging names it.</comment>
+  </data>
 </root>

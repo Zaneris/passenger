@@ -250,10 +250,17 @@ public sealed partial class DebugController : IDisposable
     /// now, what is on its way to it taken in first.</summary>
     public TextSnapshot Output(DebugSession? session = null)
     {
-        OutputView console = (session is null ? chosen : TabOf(session))?.Console ?? view.Console;
+        OutputView console = ConsoleOf(session);
         console.Flush();
         return console.Document.Snapshot;
     }
+
+    /// <summary>What a session's program has written as an agent reads it, the IDE's own lines in English
+    /// (<see cref="OutputView.ForAgents"/>).</summary>
+    public TextSnapshot OutputForAgents(DebugSession? session = null) => ConsoleOf(session).ForAgents();
+
+    /// <summary>The console of a session's tab, the chosen one's by default.</summary>
+    private OutputView ConsoleOf(DebugSession? session) => (session is null ? chosen : TabOf(session))?.Console ?? view.Console;
 
     /// <summary>The chosen tab's session, which the window shows and its actions act on.</summary>
     public DebugSession? Session => chosen?.Session;
@@ -665,7 +672,7 @@ public sealed partial class DebugController : IDisposable
             : services ?? program!;
         foreach ((IHotReloadTarget target, HotReloadOutcome its) in quiet)
         {
-            target.Say(DebuggingWords.HotReloadSaid(its.Said).Shown, Unapplied(its));
+            target.Say(DebuggingWords.HotReloadSaid(its.Said), Unapplied(its));
             if (its.Code is { Result: HotReloadResult.Applied, HandlersTold: false } && target is RunningReload run)
             {
                 ToldHandlers(run, its.Code);
@@ -676,7 +683,7 @@ public sealed partial class DebugController : IDisposable
         bool gone = applied is not null && (disposed || applied.Session != tabs[0].Session || !applied.IsLive);
         if (applied is IHotReloadTarget own && program is { } said && !gone)
         {
-            own.Say(DebuggingWords.HotReloadSaid(said.Said).Shown, Unapplied(said));
+            own.Say(DebuggingWords.HotReloadSaid(said.Said), Unapplied(said));
         }
         if (!gone || quiet.Count > 0)
         {
@@ -706,7 +713,7 @@ public sealed partial class DebugController : IDisposable
             {
                 said = true;
                 Words held = HeldApply(target.Name);
-                target.Say(held.Shown, false);
+                target.Say(held, false);
                 Message?.Invoke(this, held);
             }
         }
@@ -795,7 +802,7 @@ public sealed partial class DebugController : IDisposable
         }
         else if (run.Session.Elsewhere && toldUnhandled.Add(run))
         {
-            run.Says(HandlersUnreached.Shown, false);
+            run.Says(HandlersUnreached, false);
         }
     }
 
@@ -810,7 +817,7 @@ public sealed partial class DebugController : IDisposable
         else if (session.Elsewhere && !tab.ToldUnhandled)
         {
             tab.ToldUnhandled = true;
-            tab.Console.Append($"{HandlersUnreached.Shown}\n");
+            tab.Console.Say(HandlersUnreached);
         }
     }
 
@@ -1206,7 +1213,7 @@ public sealed partial class DebugController : IDisposable
         {
             tab.RestartFor = _ =>
             {
-                tab.Console.Append($"{DebuggingWords.ResourceNeedsRestartLine.Shown}\n", error: true);
+                tab.Console.Say(DebuggingWords.ResourceNeedsRestartLine, error: true);
                 return Task.FromResult(false);
             };
             configure?.Invoke(tab);
@@ -1266,7 +1273,7 @@ public sealed partial class DebugController : IDisposable
     /// tab is chosen, and its session <see cref="Session"/> from its first moment, so Stop is there as soon as a session begins.
     /// A start that failed leaves its tab ended, with no session. Tabs of one <paramref name="group"/> (a container run's
     /// services) take Hot Reload's changes together; its tab holds an inspected <paramref name="app"/> and given edits.</summary>
-    private async Task<Words?> OpenAsync(Func<BuiltLines, Action<string>, Action<OutputEvent>, Action<DebugSession>, Task<DebugSession>> open, string name, bool launched,
+    private async Task<Words?> OpenAsync(Func<BuiltLines, Action<Words>, Action<OutputEvent>, Action<DebugSession>, Task<DebugSession>> open, string name, bool launched,
         bool inTerminal = false, bool hotReloadOn = false, AdapterPlace? place = null, string? group = null, DebugTab? tab = null, LiveApp? app = null,
         Run.LaunchPlan? plan = null, BuiltEdits? edits = null, UpdateHandlerHook? hook = null, DebugTab? companion = null, Words? attachedWords = null,
         BrowserRefresh? browser = null, Words? unkept = null, (IReadOnlyList<string> Projects, string Program)? inBrowser = null, bool copy = false,
@@ -1325,15 +1332,15 @@ public sealed partial class DebugController : IDisposable
         DebugTab says = tab;
         if (hook is not null)
         {
-            hook.Says = (line, error) => says.Console.Append($"{line}\n", error);
+            hook.Says = says.Console.Say;
         }
         if (browser is not null)
         {
-            browser.Says = (line, error) => says.Console.Append($"{line}\n", error);
+            browser.Says = says.Console.Say;
         }
         if (unkept is not null)
         {
-            tab.Console.Append($"{unkept.Shown}\n");
+            tab.Console.Say(unkept);
         }
         // Followed since the build read the files where it began there, else from now: an edit made since is one Apply takes.
         BuiltEdits own = edits ?? Building(hotReloadOn);
@@ -1368,11 +1375,11 @@ public sealed partial class DebugController : IDisposable
         OutputView shown = tab.Console;
         if (inTerminal)
         {
-            shown.Append($"{DebuggingWords.RunsInTerminalWindow(name).Shown}\n");
+            shown.Say(DebuggingWords.RunsInTerminalWindow(name));
         }
         else if (!launched && starts is { } starter)
         {
-            shown.Append($"{attachedWords?.Shown}\n");
+            shown.Say(attachedWords ?? Words.Verbatim(string.Empty));
             if (await FollowAsync(starter.Start, shown, tab) is { } process)
             {
                 tab.FollowedStarts = true;
@@ -1385,22 +1392,22 @@ public sealed partial class DebugController : IDisposable
         }
         else if (!launched)
         {
-            shown.Append($"{(attachedWords ?? AttachedConsole).Shown}\n");
+            shown.Say(attachedWords ?? AttachedConsole);
         }
         if (plan?.NotDebugged is { } notDebugged)
         {
-            shown.Append($"{notDebugged.English}\n");
+            shown.Say(notDebugged);
         }
         foreach (Words note in plan?.Notes ?? [])
         {
-            shown.Append($"{note.English}\n");
+            shown.Say(note);
         }
         Message?.Invoke(this, DebuggingWords.DebuggingName(name));
         DebugSession? starting = null;
         try
         {
             ConsoleSink console = shown.Sink;
-            DebugSession session = await open(built, line => shown.Append($"{line}\n"), output =>
+            DebugSession session = await open(built, line => shown.Say(line), output =>
             {
                 ConsoleStream? stream = output.Category switch
                 {
@@ -1491,7 +1498,7 @@ public sealed partial class DebugController : IDisposable
             tab.OnStateChanged();
             if (stopped)
             {
-                shown.Append(failed.Shown + "\n");
+                shown.Say(failed);
             }
             shown.Flush();
             if (tab == chosen)
@@ -1523,7 +1530,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            console.Append($"Its output could not be followed: {failed.Message}\n");
+            console.Say(DebuggingWords.OutputUnfollowed(RefusedException.Of(failed)));
             return null;
         }
         if (disposed || !view.Sessions.Contains(tab))
@@ -1556,7 +1563,7 @@ public sealed partial class DebugController : IDisposable
     /// whose image has no SDK, or an Aspire AppHost's; a Godot game, which runs no startup hook): attached quietly, no breakpoint
     /// sent and no stop shown, so Apply Hot Reload Changes and a save apply the edits to it; ended with its run. Its built lines
     /// follow the edits for a restart on its build.</summary>
-    public sealed record RunningReload(string Name, DebugSession Session, HotReload Reload, BuiltLines Lines, Action<string, bool> Says) : IHotReloadTarget
+    public sealed record RunningReload(string Name, DebugSession Session, HotReload Reload, BuiltLines Lines, Action<Words, bool> Says) : IHotReloadTarget
     {
         /// <summary>Passenger's hook in its program, which runs its update handlers after each update; null where it has none.</summary>
         internal UpdateHandlerHook? Handlers { get; init; }
@@ -1572,7 +1579,7 @@ public sealed partial class DebugController : IDisposable
 
         bool IHotReloadTarget.Quiet => true;
 
-        void IHotReloadTarget.Say(string line, bool error) => Says(line, error);
+        void IHotReloadTarget.Say(Words line, bool error) => Says(line, error);
     }
 
     private readonly List<RunningReload> running = [];
@@ -1587,7 +1594,7 @@ public sealed partial class DebugController : IDisposable
     /// game) held at its start with DOTNET_MODIFIABLE_ASSEMBLIES=debug: the attach lets it go. What its applies come to is said by
     /// <paramref name="says"/>, where its output is, each told to <paramref name="handlers"/> it started with; its build,
     /// which Hot Reload checks, <paramref name="builds"/>. Null once attached, else why not.</summary>
-    public Task<Words?> AttachForHotReloadAsync(int processId, string name, Action<string, bool> says, AdapterPlace? place = null,
+    public Task<Words?> AttachForHotReloadAsync(int processId, string name, Action<Words, bool> says, AdapterPlace? place = null,
         CancellationToken cancellation = default, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null,
         LiveTree.LiveApp? app = null, ProgramBuild? builds = null) =>
         AttachQuietlyAsync(name, async (built, starting) => await DebugSession.AttachAsync(processId, Breakpoints, Own(), built, _ => { }, _ => { }, starting: starting,
@@ -1597,14 +1604,14 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Attaches quietly for Hot Reload alone, as <see cref="AttachForHotReloadAsync"/> does, to an app Run started on
     /// a device through Passenger's relay in it (<see cref="Run.Devices.DeviceLaunches.PutRelayAsync"/>), whose start waits
     /// there until the attach lets it go, each update told to <paramref name="handlers"/>. Null once attached, else why not.</summary>
-    public Task<Words?> AttachForHotReloadThroughRelayAsync(Run.Devices.RelaySession relay, string name, Action<string, bool> says, CancellationToken cancellation,
+    public Task<Words?> AttachForHotReloadThroughRelayAsync(Run.Devices.RelaySession relay, string name, Action<Words, bool> says, CancellationToken cancellation,
         BuiltEdits? edits, LiveTree.LiveApp? app, ProgramBuild? builds, UpdateHandlerHook? handlers) =>
         AttachQuietlyAsync(name, (built, starting) => DebugSession.AttachThroughRelayAsync(name, relay, Breakpoints, Own(), built, _ => { }, _ => { }, starting: starting, hotReload: true,
             quiet: true), says, cancellation, edits, handlers, null, app, builds);
 
     /// <summary>A quiet session for Hot Reload alone, opened by <paramref name="attach"/> over the lines built and handed the
     /// session as it begins, kept among <see cref="Running"/> until it ends. Null once attached, else why not.</summary>
-    private async Task<Words?> AttachQuietlyAsync(string name, Func<BuiltLines, Action<DebugSession>, Task<DebugSession>> attach, Action<string, bool> says,
+    private async Task<Words?> AttachQuietlyAsync(string name, Func<BuiltLines, Action<DebugSession>, Task<DebugSession>> attach, Action<Words, bool> says,
         CancellationToken cancellation, BuiltEdits? edits, UpdateHandlerHook? handlers, BrowserRefresh? browser, LiveTree.LiveApp? app, ProgramBuild? builds)
     {
         UiThread.Check();
@@ -1715,11 +1722,11 @@ public sealed partial class DebugController : IDisposable
         tab.Browser = reload.Browser;
         if (reload.Handlers is { } hook)
         {
-            hook.Says = (line, error) => tab.Console.Append($"{line}\n", error);
+            hook.Says = tab.Console.Say;
         }
         if (reload.Browser is { } browser)
         {
-            browser.Says = (line, error) => tab.Console.Append($"{line}\n", error);
+            browser.Says = tab.Console.Say;
         }
         tab.Session = quiet;
         quiet.StateChanged += (_, _) => IdeErrors.Observe(OnStateChanged(tab));
@@ -1730,7 +1737,7 @@ public sealed partial class DebugController : IDisposable
         }
         else
         {
-            tab.Console.Append($"{AttachedConsole.Shown}\n");
+            tab.Console.Say(AttachedConsole);
         }
         await quiet.DebugAsync();
         await ChooseAsync(tab);
@@ -3145,7 +3152,7 @@ public sealed partial class DebugController : IDisposable
             }
             if (bindingStop is { } failed)
             {
-                view.Console.Append(BindingErrors.StopLine(failed.Problem, Folder), error: true);
+                view.Console.Say(BindingErrors.StopLine(failed.Problem, Folder), error: true);
             }
         }
         if (session.StopReason == StopReasons.Exception)

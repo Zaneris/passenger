@@ -71,7 +71,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             // The person's folder is theirs: an agent on their window replaces it only with their leave.
             if (connection is { Attached: true } && !window.AgentsUnattended && Session.Folder is { } open && !PathNames.Same(open, opening))
             {
-                AgentCall.Current?.Waits($"Waiting for the person at {AgentConnection.Where(window)} to let {connection.Agent} open {full} (at most {AgentConnection.Limit(window)})");
+                AgentCall.Current?.Waits($"Waiting for the person at {AgentConnection.Where(window).English} to let {connection.Agent.English} open {full} (at most {AgentConnection.Limit(window)})");
                 Admission said = await window.AllowAgentOpenAsync(connection.Agent, full, open, cancel);
                 AgentCall.Current?.Waited(said.ToString());
                 cancel.ThrowIfCancellationRequested();
@@ -79,9 +79,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 {
                     throw new RefusedException(said switch
                     {
-                        Admission.NotAllowed => $"The person at this Passenger window did not let {connection.Agent} open {full} in place of {open}. Ask them, or work in {open}.",
+                        Admission.NotAllowed => $"The person at this Passenger window did not let {connection.Agent.English} open {full} in place of {open}. Ask them, or work in {open}.",
                         Admission.FolderChanged => Refusals.FolderChanged(open),
-                        _ => $"Nobody at {AgentConnection.Where(window)} answered within {AgentConnection.Limit(window)} whether {connection.Agent} may open {full} in place of {open}. A later call asks again.",
+                        _ => $"Nobody at {AgentConnection.Where(window).English} answered within {AgentConnection.Limit(window)} whether {connection.Agent.English} may open {full} in place of {open}. A later call asks again.",
                     });
                 }
             }
@@ -1062,7 +1062,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<string> changed = [.. renaming.Files.Where(f => f.Change == RefactoredChange.Changed).Select(f => Relative(f.Path))];
         List<string> moved = [.. renaming.Files.Where(f => f.Change == RefactoredChange.Moved).Select(f => $"{Relative(f.Path)} to {Relative(f.To!)}")];
         string renamed = moved.Count > 0 ? $"; renamed {string.Join(", ", moved)}" : string.Empty;
-        return $"{Refusals.EditedMeanwhile($"Renamed in {Plural.Of(changed.Count, "file")}: {string.Join(", ", changed)}{renamed}", renaming.Left).English}{(renaming.Unmoved is { } unmoved ? $"; but {unmoved.English}" : string.Empty)}";
+        return $"{Refusals.EditedMeanwhile(ToAgent($"Renamed in {Plural.Of(changed.Count, "file")}: {string.Join(", ", changed)}{renamed}"), renaming.Left).English}{(renaming.Unmoved is { } unmoved ? $"; but {unmoved.English}" : string.Empty)}";
     }
 
     [McpServerTool(Name = McpTools.CodeActions, Title = "Fixes and refactorings", ReadOnly = true), Description(
@@ -1257,7 +1257,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<string> moved = [.. made.Files.Where(f => f.Change == RefactoredChange.Moved).Select(f => $"{Relative(f.Path)} to {Relative(f.To!)}")];
         string to = changed > 0 || moved.Count == 0 ? $" to {Plural.Of(changed, "file")}" : string.Empty;
         string renaming = moved.Count > 0 ? $", renaming {string.Join(", ", moved)}" : string.Empty;
-        return $"{Refusals.EditedMeanwhile($"Applied {what}{to}{renaming}{unrun}", made.Left).English}{(made.Unmoved is { } unmoved ? $"; but {unmoved.English}" : string.Empty)}";
+        return $"{Refusals.EditedMeanwhile(ToAgent($"Applied {what}{to}{renaming}{unrun}"), made.Left).English}{(made.Unmoved is { } unmoved ? $"; but {unmoved.English}" : string.Empty)}";
     }
 
     /// <summary>A code action whose change its server makes by its own command, made as the window makes it
@@ -1281,7 +1281,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string changed = AgentAnswers.Named([.. made.Files.Where(f => f.Change != RefactoredChange.Created).Select(f => Relative(f.Path))], "file", FilesOfTheChange);
         string created = AgentAnswers.Named([.. made.Files.Where(f => f.Change == RefactoredChange.Created).Select(f => Relative(f.Path))], "file", FilesOfTheChange);
         string where = (changed.Length > 0 ? $" to {changed}" : string.Empty) + (created.Length > 0 ? $"{(changed.Length > 0 ? "," : string.Empty)} making {created}" : string.Empty);
-        return Refusals.EditedMeanwhile($"Applied {what}{where}{named}", made.Left).English;
+        return Refusals.EditedMeanwhile(ToAgent($"Applied {what}{where}{named}"), made.Left).English;
     }
 
     /// <summary>A code action as code_actions lists it: its title, its kind, and the choices it offers, a Suppress or
@@ -1394,7 +1394,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<SymbolInformation> kept = [.. matching.Take(Math.Max(0, limit - indexers.Count))];
         if (indexers.Count == 0 && kept.Count == 0 && FailedLoads() is { Count: > 0 } failed)
         {
-            throw new RefusedException(Refusals.NoneWhileUnloaded($"No {kind ?? "symbol"} of the solution's own code matches {query}", failed));
+            throw new RefusedException(Refusals.NoneWhileUnloaded(ToAgent($"No {kind ?? "symbol"} of the solution's own code matches {query}"), failed));
         }
         // A Razor file's C# at its place in the Razor file, another generator's in a copy of its code.
         IReadOnlyList<Place> places = await Places(await session.WrittenAsync([.. kept.Select(s => s.Location)], cancel), cancel);
@@ -1475,8 +1475,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (kept.Count == 0 && noneRefused)
         {
             string none = $"No {kind ?? "symbol"} of the solution's own code is named {name}";
-            throw new RefusedException(FailedLoads() is { Count: > 0 } failed ? Refusals.NoneWhileUnloaded(none, failed)
-                : $"{none}: find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without}" : string.Empty)}");
+            throw new RefusedException(FailedLoads() is { Count: > 0 } failed ? Refusals.NoneWhileUnloaded(ToAgent(none), failed)
+                : ToAgent($"{none}: find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without}" : string.Empty)}"));
         }
         // A symbol only a source generator declares is at its place in a copy of the generator's code.
         IReadOnlyList<Place> places = await Places([.. kept.Select(s => new LspLocation(s.Path is { } path ? DocumentUris.FromPath(path) : s.Generated!,
@@ -1773,7 +1773,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (builds.Containers is { } running)
         {
             // Its services are up once Run answers: what an agent wants is how each stands and what they said.
-            return new RunResult(true, null, await ServicesAsync(running, cancel), Tail(Session.Runner.Shown(), 200));
+            return new RunResult(true, null, await ServicesAsync(running, cancel), Tail(Session.Runner.ForAgents(), 200));
         }
         Task<int> ended = builds.RunEnd;
         LiveTree.LiveApp? app = Session.RunApp;
@@ -1882,7 +1882,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A terminal's screen raises nothing an agent's wait can hear: looked at every 50 ms.
         await Until(() => each.All(e => e.Run.Ended.IsCompleted || e.Serving.Serves() || GameUpIn(e.Run)), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         IEnumerable<string> stands = each.Select(e => Stands(e.Run, e.Serving, GameUpIn(e.Run)));
-        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40) : Tail(((PartRun)e.Run).Runner.Shown(), 40))}"));
+        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40) : Tail(((PartRun)e.Run).Runner.ForAgents(), 40))}"));
         string games = each.Any(e => GameUpIn(e.Run)) ? $". {GameUp}, each game by its name as app" : string.Empty;
         return new RunResult(each.Any(e => !e.Run.Ended.IsCompleted), null,
             $"{BuildRunController.ProjectsStarted(name, debugged, [.. ran.Select(r => r.Name)], [.. ran.Select(r => r is TerminalRun)])}. {string.Join("; ", stands)}{games}{string.Concat(notes.Select(n => $"\nNote: {n}"))}", output);
@@ -1917,7 +1917,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         switch (of ?? (debugged ? "debug" : "run"))
         {
             case "build":
-                return Tail(Session.Builder.Shown(), lines);
+                return Tail(Session.Builder.ForAgents(), lines);
             case "debug":
                 return DebugOutput(lines, session);
             case "terminal":
@@ -1933,7 +1933,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             if (PartNamed(resource) is { } part)
             {
-                return $"{part.Name} ({part.Said}):\n{Tail(part.Runner.Shown(), lines)}";
+                return $"{part.Name} ({part.Said}):\n{Tail(part.Runner.ForAgents(), lines)}";
             }
             if (await ComposeTargetAsync(resource, null, starts: false, cancel) is { } compose)
             {
@@ -1942,8 +1942,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             Aspire.AspireSelection target = (await window.ResolveOwnedAspireResourceAsync(resource, null, cancel))!;
             Aspire.AspireResourceRun service = Session.Aspire.FindService(target)
                 ?? throw new InvalidOperationException($"{resource} is no .NET service Passenger runs for its AppHost; telemetry reads its logs");
-            service.Console.Flush();
-            return Tail(service.Console.Document.Snapshot, lines);
+            return Tail(service.Console.ForAgents(), lines);
         }
         if (AppHostOutput(lines) is { } appHost)
         {
@@ -1965,7 +1964,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         AgentCall.Follow(window.Actions.Work, AppActions.RunProgram, AppActions.Build);
         if (!await builds.RestartPartAsync(part).WaitAsync(cancel))
         {
-            throw new InvalidOperationException($"{part.Name} could not restart: {Tail(part.Runner.Shown(), 5)}");
+            throw new InvalidOperationException($"{part.Name} could not restart: {Tail(part.Runner.ForAgents(), 5)}");
         }
         HeardServing serving = new(() => part, () => null, part.Runner.Shown);
         // A part's console raises nothing an agent's wait can hear as a whole: looked at every 50 ms.
@@ -1973,7 +1972,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         Task<int> ended = part.Ended;
         string stands = ended.IsCompletedSuccessfully ? BuildRunController.RunEnded(part.Name, await ended) : serving.Said is { } said ? $"{part.Name}, {said}" : $"{part.Name}, running";
         return new RunResult(!ended.IsCompleted, ended.IsCompletedSuccessfully ? await ended : null, $"Restarted {part.Name}, its run's other parts running on. {stands}",
-            Tail(part.Runner.Shown(), 40));
+            Tail(part.Runner.ForAgents(), 40));
     }
 
     /// <summary>The last lines of the console of the AppHost the chosen configuration runs (or ran last), which Run's own
@@ -1985,8 +1984,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return null;
         }
-        console.Flush();
-        return Tail(console.Document.Snapshot, lines);
+        return Tail(console.ForAgents(), lines);
     }
 
     /// <summary>output's run: the console's last lines under a line naming the program Run last started and how it stands,
@@ -3259,7 +3257,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         ToolWindows.DebugTab? tab = TabFor(session);
         DebugSession? debugged = tab?.Session;
-        string output = debugged?.Terminal is { } inTerminal ? Tail(inTerminal.Session, lines) : Tail(Session.Debug.Output(debugged), lines);
+        string output = debugged?.Terminal is { } inTerminal ? Tail(inTerminal.Session, lines) : Tail(Session.Debug.OutputForAgents(debugged), lines);
         return tab is not null ? $"{tab.Name}, debugged, {StateOf(tab)}:\n{output}"
             : output.Length > 0 ? output
             : "Nothing has been debugged yet, so the Debug console is empty: debug_start starts a configuration under the debugger";
@@ -4131,7 +4129,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private async Task ServerSettledAsync(string? path, Func<CSharpService, bool> held, CancellationToken cancel)
     {
         await LookedAgainForCodeAsync(cancel);
-        string? reloading = null;
+        Words? reloading = null;
         bool waited = false;
         bool settled = false;
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -4159,7 +4157,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new TimeoutException(Refusals.StillLoading(ServerLimit, unready.State).English);
         }
-        if (!settled && (reloading ?? (Session.CSharp is { } restoring && RestoreAwaited(restoring) is { } project ? $"the C# language server to restore {project}" : null)) is { } coming)
+        if (!settled && (reloading ?? (Session.CSharp is { } restoring && RestoreAwaited(restoring) is { } project ? AssistWords.ServerToRestore(project) : null)) is { } coming)
         {
             throw new TimeoutException(Refusals.StillComing(ServerLimit, coming).English);
         }
@@ -4175,13 +4173,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 reloading = what;
                 waited |= what is not null;
-                AgentCall.Say(what is null ? null : $"Waiting for {what}");
+                AgentCall.Say(what is null ? null : $"Waiting for {what.English}");
             }
             return settled = csharp.IsReady && reloading is null && RestoreAwaited(csharp) is null && held(csharp);
         }
 
         // The project whose restore the answer waits for, by name: the file's, or with none, any the server loaded.
-        string? RestoreAwaited(CSharpService csharp) => path is null ? csharp.RestoreAwaited()
+        Words? RestoreAwaited(CSharpService csharp) => path is null ? csharp.RestoreAwaited()
             : csharp.AwaitsRestore(path) ? Session.ProjectOf(path)?.Name ?? string.Empty : null;
     }
 
@@ -4221,7 +4219,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if (Session.CSharp is { } csharp && await csharp.TakeInWrittenAsync(Patience.Limit, SayReading, cancel) is { } unread)
         {
-            throw new TimeoutException(Refusals.StillComing(Patience.Limit, $"the C# language server to read {Relative(unread)} as it is on disk").English);
+            throw new TimeoutException(Refusals.StillComing(Patience.Limit, AssistWords.ServerToReadOnDisk(Relative(unread))).English);
         }
     }
 
@@ -4646,7 +4644,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// said as workspace says it; null while they have one, or the folder has no project.</summary>
     private string? Unloadable() =>
         (Session is { Projects.Count: > 0 } session && (window.DotnetWant.NoSdkAtAll || session.Models.MissingSdk is not null) && SdkMissingSaid(session) is { } lacking
-            ? Refusals.ProjectsUnloadable(lacking)
+            ? Refusals.ProjectsUnloadable(ToAgent(lacking))
             : null)?.English;
 
     /// <summary>A solution that does not read as an agent is told it: its path, where its reader stopped as the editor
@@ -4711,7 +4709,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>The last lines of what Run's program wrote, where it runs: its tab of the terminal, else the Run console.</summary>
-    private string RunOutput(int lines) => Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines) : Tail(Session.Runner.Shown(), lines);
+    private string RunOutput(int lines) => Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines) : Tail(Session.Runner.ForAgents(), lines);
+
+    /// <summary>An agent's answer's own words, written in English, carried by words the window says too (a refusal's): said
+    /// as written, as an agent reads every answer in English whatever the person's language.</summary>
+    private static global::Passenger.Core.Words ToAgent([VerbatimWords("an agent's answer, in English in every language")] string english) =>
+        global::Passenger.Core.Words.Verbatim(english);
 
     /// <summary>A console's last lines, masked.</summary>
     private string Tail(TextSnapshot text, int lines)

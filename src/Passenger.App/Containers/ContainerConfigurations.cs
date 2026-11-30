@@ -80,7 +80,7 @@ public static class ContainerConfigurations
             {
                 made.Add(new RunConfiguration
                 {
-                    Name = $"{project.Name}: SDK container",
+                    Name = SdkContainerName(project.Name),
                     Kind = RunKind.SdkContainer,
                     Project = project.Path,
                     RunArguments = "-P",
@@ -283,4 +283,8 @@ public static class ContainerConfigurations
 
     /// <summary>A file's text, read again only once it changed since (<see cref="FileMemo{T}"/>); null for one that is not there.</summary>
     public static string? Text(string path) => Texts.Read(path, File.ReadAllText);
+
+    /// <summary>The name of a project's SDK container configuration, which the window and agents find it by.</summary>
+    [VerbatimWords("a run configuration's name, kept and found by as written")]
+    private static string SdkContainerName(string project) => $"{project}: SDK container";
 }

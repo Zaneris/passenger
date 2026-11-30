@@ -131,7 +131,7 @@ public sealed class ContainerLogPane : DockPanel
             }
             catch (FileNotFoundException missing)
             {
-                Console.Append($"{missing.Message}\n", error: true);
+                Console.Say(RefusedException.Of(missing), error: true);
                 return;
             }
             Dictionary<string, string> environment = start.Environment.Where(v => v.Value is not null).ToDictionary(v => v.Key, v => v.Value!);
@@ -142,7 +142,7 @@ public sealed class ContainerLogPane : DockPanel
             }
             catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
             {
-                Console.Append($"{container.Name}: {ProcessRunner.WhyNotStarted(followed, error).English}\n", error: true);
+                Console.Say(ContainerWords.LogUnfollowed(container.Name, ProcessRunner.WhyNotStarted(followed, error)), error: true);
                 continue;
             }
             said.Add(ContainerEngine.Words(words));
@@ -237,14 +237,14 @@ public sealed class ContainerLogPane : DockPanel
         }
         catch (FileNotFoundException missing)
         {
-            Console.Append($"{missing.Message}\n", error: true);
+            Console.Say(RefusedException.Of(missing), error: true);
             return;
         }
         runner = new ProcessRunner(Console);
         Dictionary<string, string> environment = start.Environment.Where(v => v.Value is not null).ToDictionary(v => v.Key, v => v.Value!);
         if (runner.Start(start.FileName, words, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), environment) is { } problem)
         {
-            Console.Append($"{problem.English}\n", error: true);
+            Console.Say(problem, error: true);
             return;
         }
         streaming = ContainerEngine.Words(words);

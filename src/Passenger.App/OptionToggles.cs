@@ -12,19 +12,19 @@ namespace Passenger.App;
 public static class OptionToggles
 {
     /// <summary>An option: its name, its icon (none for Regex, whose mark is <c>.*</c> in the code font) and its key.</summary>
-    public sealed record Option(string Name, string? Icon, Keystroke Key);
+    public sealed record Option(Passenger.Core.Words Name, string? Icon, Keystroke Key);
 
-    public static Option MatchCase { get; } = new("Match case", IconKeys.MatchCase, new Keystroke(Key.C, KeyModifiers.Alt));
+    public static Option MatchCase { get; } = new(WindowWords.OptionMatchCase, IconKeys.MatchCase, new Keystroke(Key.C, KeyModifiers.Alt));
 
-    public static Option Words { get; } = new("Words", IconKeys.WholeWord, new Keystroke(Key.O, KeyModifiers.Alt));
+    public static Option Words { get; } = new(WindowWords.OptionWords, IconKeys.WholeWord, new Keystroke(Key.O, KeyModifiers.Alt));
 
-    public static Option Regex { get; } = new("Regex", null, new Keystroke(Key.X, KeyModifiers.Alt));
+    public static Option Regex { get; } = new(WindowWords.OptionRegex, null, new Keystroke(Key.X, KeyModifiers.Alt));
 
     /// <summary>The find bar's search kept inside the stretch chosen as it was turned on.</summary>
-    public static Option InSelection { get; } = new("In selection", IconKeys.Selection, new Keystroke(Key.L, KeyModifiers.Alt));
+    public static Option InSelection { get; } = new(WindowWords.OptionInSelection, IconKeys.Selection, new Keystroke(Key.L, KeyModifiers.Alt));
 
     /// <summary>A directory's subdirectories searched too.</summary>
-    public static Option Recursively { get; } = new("Recursively", IconKeys.Structure, new Keystroke(Key.Y, KeyModifiers.Alt));
+    public static Option Recursively { get; } = new(WindowWords.OptionRecursively, IconKeys.Structure, new Keystroke(Key.Y, KeyModifiers.Alt));
 
     public static ToggleButton Of(Option option) => Give(new ToggleButton(), option);
 

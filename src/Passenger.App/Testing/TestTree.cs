@@ -282,8 +282,11 @@ public sealed class TestNode : Observable, ITreeRow
         string header = (named ? TestingWords.ResultNamedState(ResultName(result), state) : TestingWords.ResultState(state)).In(language);
         string? attachments = result.Attachments.Count > 0
             ? TestingWords.ResultAttachments(string.Join('\n', result.Attachments.Select(a => $"  {a.Name}: {a.Path}"))).In(language) : null;
-        string? output = result.Output?.TrimEnd() is { } written ? TestingWords.ResultOutput(outputTail is { } tail ? Tail(written, tail) : written).In(language) : null;
-        return string.Join('\n', new[] { header, result.Said?.In(language) ?? result.Message, result.StackTrace, output, attachments }.Where(t => !string.IsNullOrWhiteSpace(t)));
+        string? output = result.Output?.TrimEnd() is { } written
+            ? TestingWords.ResultOutput(outputTail is { } tail ? Tail(written, tail) : result.OutputLeftOut > 0 ? TestingWords.EarlierLeftOut(result.OutputLeftOut, written).In(language) : written).In(language)
+            : null;
+        string? stack = result.StackTrace is { } trace && result.StackTraceLeftOut > 0 ? TestingWords.MoreLeftOut(trace, result.StackTraceLeftOut).In(language) : result.StackTrace;
+        return string.Join('\n', new[] { header, result.Said?.In(language) ?? result.Message, stack, output, attachments }.Where(t => !string.IsNullOrWhiteSpace(t)));
     }
 
     /// <summary>An output's last lines, at most a number of them and about 80 characters each (a longer last line's end),

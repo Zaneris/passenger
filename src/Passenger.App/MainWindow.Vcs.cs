@@ -494,18 +494,16 @@ public partial class MainWindow
         UiThread.Check();
         if (call is not null && (AgentsOwn || AgentsUnattended))
         {
-            IdeErrors.Write($"Git: {call.Agent}'s {call.Tool} needed {question.Asks.English}, with nobody at the window to give it");
-            return GitAnswer.No($"git asked for {question.Asks.English}, and nobody is at {(AgentsOwn ? "this IDE" : "the window")} to give it: "
-                + (question.Signs ? "an agent holding the key (ssh-add, gpg-agent) lets git sign without asking"
-                    : "a credential helper (git config credential.helper), or an ssh agent holding the key, lets git reach the remote without asking"));
+            IdeErrors.Write($"Git: {call.Agent.English}'s {call.Tool} needed {question.Asks.English}, with nobody at the window to give it");
+            return GitAnswer.No(VcsWords.NobodyToGive(question.Asks, AgentsOwn ? "ide" : "window", question.Signs ? "signs" : "reaches"));
         }
         GitQuestionDialog dialog = new(question, call?.Agent);
         GitQuestion = dialog;
-        IdeErrors.Write($"Git: asks the person for {question.Asks.English}{(call is null ? string.Empty : $" for {call.Agent}'s {call.Tool}")}");
+        IdeErrors.Write($"Git: asks the person for {question.Asks.English}{(call is null ? string.Empty : $" for {call.Agent.English}'s {call.Tool}")}");
         try
         {
             GitAnswer? answer;
-            string? unanswered = null;
+            Words? unanswered = null;
             if (call is null)
             {
                 using CancellationTokenRegistration closing = stop.Register(() => UiThread.Post(() =>
@@ -520,7 +518,7 @@ public partial class MainWindow
             }
             else
             {
-                call.Waits($"Waiting for the person at {Mcp.AgentConnection.Where(this)} to give {question.Asks.English} (at most {Mcp.AgentConnection.Limit(this)})");
+                call.Waits($"Waiting for the person at {Mcp.AgentConnection.Where(this).English} to give {question.Asks.English} (at most {Mcp.AgentConnection.Limit(this)})");
                 Mcp.Admission said = await AskForAgentAsync(dialog, () => dialog.Answered switch
                 {
                     true => Mcp.Admission.Allowed,
@@ -533,9 +531,9 @@ public partial class MainWindow
                 unanswered = said switch
                 {
                     Mcp.Admission.Allowed => null,
-                    Mcp.Admission.NotAllowed => $"the person at {Mcp.AgentConnection.Where(this)} did not give {question.Asks.English}",
-                    Mcp.Admission.FolderChanged => $"{question.Asks.English} was not given: the window left the folder before the person answered",
-                    _ => $"nobody at {Mcp.AgentConnection.Where(this)} gave {question.Asks.English} within {Mcp.AgentConnection.Limit(this)}",
+                    Mcp.Admission.NotAllowed => VcsWords.PersonGaveNot(Mcp.AgentConnection.Where(this), question.Asks),
+                    Mcp.Admission.FolderChanged => VcsWords.NotGivenFolderLeft(question.Asks),
+                    _ => VcsWords.NobodyGave(Mcp.AgentConnection.Where(this), question.Asks, Durations.Words(AgentAnswerLimit)),
                 };
             }
             if (answer is { Text: not null })
@@ -543,8 +541,8 @@ public partial class MainWindow
                 IdeErrors.Write($"Git: {question.Asks.English} given");
                 return answer;
             }
-            string why = unanswered ?? (stop.IsCancellationRequested ? $"{question.Asks.English} was not given: the operation was stopped" : $"{question.Asks.English} was cancelled");
-            IdeErrors.Write($"Git: {why}");
+            Words why = unanswered ?? (stop.IsCancellationRequested ? VcsWords.NotGivenStopped(question.Asks) : VcsWords.AskCancelled(question.Asks));
+            IdeErrors.Write($"Git: {why.English}");
             return GitAnswer.No(why);
         }
         finally

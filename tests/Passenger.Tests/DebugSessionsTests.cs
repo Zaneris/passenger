@@ -349,7 +349,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             // The IDE ends it on the window's thread as the adapter's end lands there: the wait runs that thread's loop.
             Ui.PumpUntil(() => !Processes.IsRunning(here.Id), "a session here to end the program its adapter let go of, left running");
             DebugSession placed = window.Debugger.SessionNamed("Here")!;
-            string endedHere = DebugSession.EndedLeftRunning(Path.GetFileName(placed.Program), here.Id);
+            string endedHere = DebugSession.EndedLeftRunning(Path.GetFileName(placed.Program), here.Id).Shown;
             Ui.WaitFor(() => window.Debugger.Output(placed).ToString().Contains(endedHere, StringComparison.Ordinal), $"the session here to say \"{endedHere}\"");
 
             (OwnProcess program, OwnProcess adapter) = LeftRunning(window, "Elsewhere", elsewhere: true);
@@ -358,7 +358,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             DebugSession elsewhere = window.Debugger.SessionNamed("Elsewhere")!;
             Ui.WaitFor(() => elsewhere.AdapterEnded.IsCompleted, "the adapter's end to reach the session, which ends a program left running");
             Assert.True(Processes.IsRunning(program.Id), "A session whose program is elsewhere ended the process of this machine that has its program's id");
-            Assert.DoesNotContain(DebugSession.EndedLeftRunning(Path.GetFileName(elsewhere.Program), program.Id), window.Debugger.Output(elsewhere).ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(DebugSession.EndedLeftRunning(Path.GetFileName(elsewhere.Program), program.Id).Shown, window.Debugger.Output(elsewhere).ToString(), StringComparison.Ordinal);
         }
         finally
         {

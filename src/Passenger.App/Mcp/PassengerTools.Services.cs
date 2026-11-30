@@ -56,7 +56,7 @@ public sealed partial class PassengerTools
         if (!starts)
         {
             return aspireRuns ? null : throw new RefusedException(Builds.Containers is { } up
-                ? Builds.ServiceOf(up, resource).WhyNot ?? LaunchWords.DoesNotStart(up.Name, resource) : NoRunHas(resource));
+                ? Builds.ServiceOf(up, resource).WhyNot ?? LaunchWords.DoesNotStart(up.Name, resource) : ToAgent(NoRunHas(resource)));
         }
         if (named is not null && named.Kind != RunKind.Compose)
         {

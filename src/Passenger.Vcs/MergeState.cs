@@ -74,8 +74,14 @@ public sealed record MergeState(MergeOperation Operation, string Ours, string? T
         _ => new(GitWords.SidesConflicts, Ours, null, GitWords.SideYourVersion, GitWords.SideTheirVersion, Swapped: false),
     };
 
-    /// <summary>A branch, commit or command named in the words, as written; nothing where git named none.</summary>
-    private static Words Named(string? name) => Words.Verbatim(name ?? string.Empty);
+    /// <summary>A branch, commit or command named in the words, as written, a side that is no branch in the reader's
+    /// language; nothing where git named none.</summary>
+    internal static Words Named(string? name) => name == DetachedHead ? GitWords.DetachedHead : Words.Verbatim(name ?? string.Empty);
+
+    /// <summary>What git's state names a side that is no branch (a rebase of a detached HEAD), said in the reader's language
+    /// where the words name it (<see cref="Named"/>).</summary>
+    [VerbatimWords("a side's name as the state keeps it, which the words name in the reader's language")]
+    public const string DetachedHead = "detached HEAD";
 }
 
 /// <summary>The steps of a rebase's list that stop it with no conflicts, handing the tree to the person.</summary>
@@ -117,9 +123,9 @@ public sealed record RebaseStop(RebaseStep Step, string? Command = null)
 /// "theirs" (a rebase).</summary>
 public sealed record ConflictSides(Words Description, string? Yours, string? Theirs, Words LeftTitle, Words RightTitle, bool Swapped)
 {
-    public Words YoursColumn => Yours is null ? GitWords.ColumnYours : GitWords.ColumnYoursOf(Words.Verbatim(Yours));
+    public Words YoursColumn => Yours is null ? GitWords.ColumnYours : GitWords.ColumnYoursOf(MergeState.Named(Yours));
 
-    public Words TheirsColumn => Theirs is null ? GitWords.ColumnTheirs : GitWords.ColumnTheirsOf(Words.Verbatim(Theirs));
+    public Words TheirsColumn => Theirs is null ? GitWords.ColumnTheirs : GitWords.ColumnTheirsOf(MergeState.Named(Theirs));
 
     /// <summary>Whether yours has the file, git's ours or theirs as the sides are swapped.</summary>
     public bool YoursHas(GitConflict conflict) => Swapped ? conflict.HasTheirs : conflict.HasOurs;

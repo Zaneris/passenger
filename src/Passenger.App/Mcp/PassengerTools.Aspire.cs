@@ -141,8 +141,7 @@ public sealed partial class PassengerTools
         }
         AspireResource? resource = resources.FirstOrDefault(resource => resource.Name == name);
         AspireResourceRun? service = app.Services.Where(run => ((IRunService)run).Name == name).MaxBy(run => run.Sequence);
-        service?.Console.Flush();
-        string output = service is null ? string.Empty : Tail(service.Console.Document.Snapshot, 200);
+        string output = service is null ? string.Empty : Tail(service.Console.ForAgents(), 200);
         bool unstarted = resource is not null && app.IsLeftUnstarted(resource);
         RunResult answer = ResourceAnswer(name, app.Name, "Resources", resource is null ? null : StandingOf(app, resource),
             [.. resources.Where(shown => !shown.IsHidden)

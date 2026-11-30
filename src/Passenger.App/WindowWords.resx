@@ -2053,4 +2053,24 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Solution-wide analysis: {count, plural, one {# error} other {# errors}}; Problems lists them. Click to turn it off</value>
     <comment>The tip of the status bar's solution-wide analysis button once it found {count} errors.</comment>
   </data>
+  <data name="OptionMatchCase" xml:space="preserve">
+    <value>Match case</value>
+    <comment>A search option's toggle (Find, Find in Files), its tip with its key.</comment>
+  </data>
+  <data name="OptionWords" xml:space="preserve">
+    <value>Words</value>
+    <comment>A search option's toggle: whole words only, its tip with its key.</comment>
+  </data>
+  <data name="OptionRegex" xml:space="preserve">
+    <value>Regex</value>
+    <comment>A search option's toggle: the search is a regular expression, its tip with its key.</comment>
+  </data>
+  <data name="OptionInSelection" xml:space="preserve">
+    <value>In selection</value>
+    <comment>A search option's toggle: Find within the selection, its tip with its key.</comment>
+  </data>
+  <data name="OptionRecursively" xml:space="preserve">
+    <value>Recursively</value>
+    <comment>A search option's toggle: a directory's subdirectories searched too, its tip with its key.</comment>
+  </data>
 </root>
