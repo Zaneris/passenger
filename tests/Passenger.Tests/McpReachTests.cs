@@ -43,7 +43,7 @@ public sealed class McpReachTests : McpRig
         await Flow.StepApartAsync("an agent reads and edits a project its trusted solution names beside the folder and nothing else there", () => new McpReachTests(), t => t.An_agent_reads_and_edits_a_project_its_trusted_solution_names_beside_the_folder_and_nothing_else_there());
         await Flow.StepApartAsync("an agent reads a packages file and a generators code outside the folder where its places lead and changes neither", () => new McpReachTests(), t => t.An_agent_reads_a_packages_file_and_a_generators_code_outside_the_folder_where_its_places_lead_and_changes_neither());
         await Flow.StepApartAsync("an agent reads the language servers library code only where its folder is the persons own", () => new McpReachTests(), t => t.An_agent_reads_the_language_servers_library_code_only_where_its_folder_is_the_persons_own());
-        await Flow.StepApartAsync("settings naming a program passenger runs are refused to an agent and kept as the person set them", () => new McpReachTests(), t => t.Settings_naming_a_program_passenger_runs_are_refused_to_an_agent_and_kept_as_the_person_set_them());
+        await Flow.StepApartAsync("settings naming a program passenger runs or a server it asks are refused to an agent and kept as the person set them", () => new McpReachTests(), t => t.Settings_naming_a_program_passenger_runs_or_a_server_it_asks_are_refused_to_an_agent_and_kept_as_the_person_set_them());
     }
 
     /// <summary>What an attached agent's edits reach as one flow, each step one test's check in an instance of its own:
@@ -440,29 +440,36 @@ public sealed class McpReachTests : McpRig
         static Dictionary<string, string?> Temporary(string folder) => new() { ["TMPDIR"] = folder, ["TMP"] = folder, ["TEMP"] = folder };
     }
 
-    /// <summary>settings_set refuses an agent each setting naming a program Passenger runs or code it loads, saying the
-    /// person sets it, and keeps the one the person set.</summary>
-    private async Task Settings_naming_a_program_passenger_runs_are_refused_to_an_agent_and_kept_as_the_person_set_them()
+    /// <summary>settings_set refuses an agent each setting naming a program Passenger runs or code it loads, and each deciding
+    /// which servers it asks of its own accord (the symbol servers), saying the person sets it, and keeps the one the person
+    /// set.</summary>
+    private async Task Settings_naming_a_program_passenger_runs_or_a_server_it_asks_are_refused_to_an_agent_and_kept_as_the_person_set_them()
     {
         (string folder, _, _) = WorkAndHome();
-        KeepSettings(new JsonObject { ["terminalShell"] = "/bin/sh" });
+        KeepSettings(new JsonObject { ["terminalShell"] = "/bin/sh", ["symbolServerAddresses"] = "https://symbols.example.com/" });
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         string[] named = [.. AppSettings.NamingPrograms.Select(JsonNamingPolicy.CamelCase.ConvertName).Order(StringComparer.Ordinal)];
         Assert.Equal(["browser", "eslintPackage", "godotExecutable", "nodeInterpreter", "prettierPackage", "terminalShell"], named);
         Assert.All(Declared.Every.OfType<ProgramSetting>(), program => Assert.Contains(program.Member, named));
+        string[] servers = [.. AppSettings.NamingServers.Select(JsonNamingPolicy.CamelCase.ConvertName).Order(StringComparer.Ordinal)];
+        Assert.Equal(["symbolServerAddresses", "symbolServers"], servers);
         List<string> answered = [];
-        foreach (string name in named)
+        foreach ((string name, object value, Words why) in named.Select(n => (n, (object)"/tmp/elsewhere", Refusals.SettingNamesProgram(n)))
+            .Concat(servers.Select(n => (n, n == "symbolServers" ? (object)!new AppSettings().SymbolServers : "http://127.0.0.1:9/", Refusals.SettingNamesServers(n)))))
         {
-            CallToolResult refused = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { [name] = "/tmp/elsewhere" } });
-            if (refused.IsError != true || !Text(refused).Contains($"{name} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent", StringComparison.Ordinal))
+            CallToolResult refused = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { [name] = value } });
+            if (refused.IsError != true || !Text(refused).Contains(why.English, StringComparison.Ordinal))
             {
                 answered.Add($"{name}: {Text(refused)}");
             }
         }
-        Assert.True(answered.Count == 0, $"settings_set took a program's setting from an agent:\n{string.Join('\n', answered)}");
+        Assert.True(answered.Count == 0, $"settings_set took a setting naming a program or a server from an agent:\n{string.Join('\n', answered)}");
         JsonElement[] settings = [.. (await Call(client, McpTools.Settings)).GetProperty("settings").EnumerateArray()];
-        Assert.Equal("/bin/sh", settings.Single(s => s.GetProperty("name").GetString() == "terminalShell").GetProperty("value").GetString());
+        JsonElement Value(string name) => settings.Single(s => s.GetProperty("name").GetString() == name).GetProperty("value");
+        Assert.Equal("/bin/sh", Value("terminalShell").GetString());
         Assert.True(settings.Where(s => s.GetProperty("name").GetString() is { } name && name != "terminalShell" && named.Contains(name)).All(s => s.GetProperty("value").ValueKind == JsonValueKind.Null),
             $"A program's setting refused was kept all the same: {string.Join(", ", settings.Select(s => s.GetRawText()))}");
+        Assert.True(Value("symbolServers").GetBoolean() == new AppSettings().SymbolServers && Value("symbolServerAddresses").GetString() == "https://symbols.example.com/",
+            $"The symbol servers refused were changed all the same: {Value("symbolServers")}, {Value("symbolServerAddresses")}");
     }
 }

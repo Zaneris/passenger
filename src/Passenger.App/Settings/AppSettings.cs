@@ -608,6 +608,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(EslintPackage), nameof(PrettierPackage),
     };
 
+    /// <summary>The settings deciding which servers this machine sends requests to of its own accord (the symbol servers a
+    /// library's symbols are downloaded from, and whether they are asked): the person's alone to change, which settings_set
+    /// refuses an agent.</summary>
+    public static IReadOnlySet<string> NamingServers { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        nameof(SymbolServers), nameof(SymbolServerAddresses),
+    };
+
+    /// <summary>Why a setting (a property's name) is the person's alone to change, in Refusals' words naming it as
+    /// settings.json does (<paramref name="name"/>), which settings_set refuses an agent: whether agents are let in and
+    /// where, a program Passenger runs (<see cref="NamingPrograms"/>), a server it asks (<see cref="NamingServers"/>); null
+    /// for one an agent may change.</summary>
+    public static Passenger.Core.Words? PersonsAlone(string property, string name) =>
+        property == nameof(McpServer) ? Refusals.McpServerIsThePersons
+        : property == nameof(AgentFolders) ? Refusals.AgentFoldersAreThePersons
+        : NamingPrograms.Contains(property) ? Refusals.SettingNamesProgram(name)
+        : NamingServers.Contains(property) ? Refusals.SettingNamesServers(name)
+        : null;
+
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";
 
