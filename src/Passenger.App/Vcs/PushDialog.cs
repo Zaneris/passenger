@@ -47,8 +47,7 @@ public sealed class PushDialog : IdeWindow
     private readonly TextBlock sendsTitle = new() { Classes = { StyleClasses.PaneTitle } };
     private readonly ListBox sends = new() { Classes = { StyleClasses.Tree }, Focusable = false, MaxHeight = ListRow.Height * RowsShown };
     private readonly StackPanel sendsPane;
-    private readonly StackPanel said = new() { Spacing = Gaps.Tight };
-    private readonly TextBlock gitWords = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+    private readonly GitPreview whatItDoes = new();
     private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
     private readonly Debounce looking;
     private bool touched;
@@ -103,15 +102,6 @@ public sealed class PushDialog : IdeWindow
             Spacing = Gaps.Tight,
             Children = { sendsTitle, new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = sends } },
         };
-        StackPanel preview = new()
-        {
-            Spacing = Gaps.Tight,
-            Children =
-            {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
-                new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
-            },
-        };
         PushButton = DialogFooter.Default(VcsWords.PushButton);
         PushButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
         ForceButton = new Button { [ShownWords.ContentProperty] = VcsWords.ForcePushButton };
@@ -127,7 +117,7 @@ public sealed class PushDialog : IdeWindow
                 TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = start.Upstream is { } upstream ? VcsWords.PushAboutTracks(pushed, Words.Verbatim(upstream)) : VcsWords.PushAboutUntracked(pushed),
             },
-            new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, preview } },
+            new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, whatItDoes.Framed() } },
             DialogFooter.OkCancel(PushButton, () => Close(null), left));
         Lay();
         Opened += (_, _) =>
@@ -156,10 +146,10 @@ public sealed class PushDialog : IdeWindow
     public IReadOnlyList<CommitInfo> Sends => Current && looked.Preview is { } preview ? preview.Sends : [];
 
     /// <summary>What it will do, a sentence each, as the preview says it.</summary>
-    public IReadOnlyList<string> WhatItDoes => [.. said.Children.OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+    public IReadOnlyList<string> WhatItDoes => whatItDoes.Sentences;
 
     /// <summary>What it does in git's words.</summary>
-    public string GitWords => gitWords.Text ?? string.Empty;
+    public string GitWords => whatItDoes.GitWords;
 
     /// <summary>Why Push will not push, once the person has had a hand in it; empty while it will.</summary>
     public string Problem => problem.Text ?? string.Empty;
@@ -246,13 +236,7 @@ public sealed class PushDialog : IdeWindow
         sendsPane.IsVisible = preview is { Sends.Count: > 0 };
         sendsTitle[ShownWords.TextProperty] = preview is null ? null : preview.Sends.Count < preview.SendsCount
             ? VcsWords.NewestSent(preview.Sends.Count, preview.SendsCount) : VcsWords.AllSent(preview.SendsCount);
-        said.Children.Clear();
-        foreach (Words sentence in Sentences(plan))
-        {
-            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
-        }
-        gitWords.Text = plan is null ? null : GitSaid(plan);
-        gitWords.IsVisible = plan is not null;
+        whatItDoes.Show(Sentences(plan), plan is null ? null : Words.Verbatim(GitSaid(plan)));
     }
 
     /// <summary>The preview's sentences: what it sends and makes, what stands in its way, and what the branch tracks after.</summary>

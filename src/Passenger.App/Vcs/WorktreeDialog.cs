@@ -38,8 +38,7 @@ public sealed class WorktreeDialog : IdeWindow
     private readonly Grid existingRow;
     private readonly Grid nameRow;
     private readonly Grid fromRow;
-    private readonly StackPanel said = new() { Spacing = Gaps.Tight };
-    private readonly TextBlock gitWords = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+    private readonly GitPreview whatItDoes = new();
     private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
     private readonly Debounce looking;
     private bool touched;
@@ -105,15 +104,6 @@ public sealed class WorktreeDialog : IdeWindow
                 FormRows.Of(null, open),
             },
         };
-        StackPanel preview = new()
-        {
-            Spacing = Gaps.Tight,
-            Children =
-            {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
-                new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
-            },
-        };
         CreateButton = DialogFooter.Default(VcsWords.CreateWorktree);
         CreateButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
         Content = DialogFooter.Headed(VcsWords.NewWorktreeTitle,
@@ -123,7 +113,7 @@ public sealed class WorktreeDialog : IdeWindow
                 TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = VcsWords.WorktreeAbout,
             },
-            new StackPanel { Spacing = Gaps.Group, Children = { fields, preview } },
+            new StackPanel { Spacing = Gaps.Group, Children = { fields, whatItDoes.Framed() } },
             DialogFooter.OkCancel(CreateButton, () => Close(null), problem));
         TypedText.Set(folder, Beside());
         Lay();
@@ -153,10 +143,10 @@ public sealed class WorktreeDialog : IdeWindow
     public CheckBox OpenBox => open;
 
     /// <summary>What it will do, a sentence each, as the preview says it.</summary>
-    public IReadOnlyList<string> WhatItDoes => [.. said.Children.OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+    public IReadOnlyList<string> WhatItDoes => whatItDoes.Sentences;
 
     /// <summary>What it does in git's words.</summary>
-    public string GitWords => gitWords.Text ?? string.Empty;
+    public string GitWords => whatItDoes.GitWords;
 
     /// <summary>Why Create Worktree will not make it, once the person has had a hand in it; empty while it will.</summary>
     public string Problem => problem.Text ?? string.Empty;
@@ -279,13 +269,7 @@ public sealed class WorktreeDialog : IdeWindow
             : looked.Commit is { } commit ? Words.Verbatim($"{commit.Short} {commit.Subject}") : VcsWords.NamesNoCommit(Words.Verbatim(From));
         folderNote[ShownWords.TextProperty] = Folder.Length > 0 && Path.IsPathFullyQualified(Folder) ? Words.Verbatim(PathNames.Shown(Folder, null)) : null;
         WorktreePlan? plan = Planned();
-        said.Children.Clear();
-        foreach (Words sentence in Sentences(plan))
-        {
-            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
-        }
-        gitWords.Text = plan is null ? null : GitSaid(plan);
-        gitWords.IsVisible = plan is not null;
+        whatItDoes.Show(Sentences(plan), plan is null ? null : Words.Verbatim(GitSaid(plan)));
     }
 
     /// <summary>The preview's sentences: the branch made where it is new, the checkout in its folder and what a worktree

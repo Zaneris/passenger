@@ -34,8 +34,7 @@ public sealed class TagDialog : IdeWindow
     private readonly Grid signRow;
     private readonly CheckBox sign;
     private readonly FormDropDown push;
-    private readonly StackPanel said = new() { Spacing = Gaps.Tight };
-    private readonly TextBlock gitWords = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+    private readonly GitPreview whatItDoes = new();
     private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
     private readonly Debounce looking;
     private readonly IReadOnlyList<string> remotes;
@@ -99,15 +98,6 @@ public sealed class TagDialog : IdeWindow
                 FormRows.Of(VcsWords.ThenLabel, push),
             },
         };
-        StackPanel preview = new()
-        {
-            Spacing = Gaps.Tight,
-            Children =
-            {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
-                new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
-            },
-        };
         CreateButton = DialogFooter.Default(start.Name is null ? VcsWords.CreateTag : VcsWords.MoveTagTitle);
         CreateButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
         Content = DialogFooter.Headed(start.Name is null ? VcsWords.NewTagTitle : VcsWords.MoveTagTitle,
@@ -117,7 +107,7 @@ public sealed class TagDialog : IdeWindow
                 TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = VcsWords.TagAbout,
             },
-            new StackPanel { Spacing = Gaps.Group, Children = { fields, preview } },
+            new StackPanel { Spacing = Gaps.Group, Children = { fields, whatItDoes.Framed() } },
             DialogFooter.OkCancel(CreateButton, () => Close(null), problem));
         Lay();
         Opened += (_, _) =>
@@ -158,10 +148,10 @@ public sealed class TagDialog : IdeWindow
     }
 
     /// <summary>What it will do, a sentence each, as the preview says it.</summary>
-    public IReadOnlyList<string> WhatItDoes => [.. said.Children.OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+    public IReadOnlyList<string> WhatItDoes => whatItDoes.Sentences;
 
     /// <summary>What it does in git's words.</summary>
-    public string GitWords => gitWords.Text ?? string.Empty;
+    public string GitWords => whatItDoes.GitWords;
 
     /// <summary>Why Create Tag will not make it, once the person has had a hand in it; empty while it will.</summary>
     public string Problem => problem.Text ?? string.Empty;
@@ -276,13 +266,7 @@ public sealed class TagDialog : IdeWindow
         TagPlan? plan = Planned();
         string? moving = looked.Tag is { } tag && current && looked.Commit is not null ? Shown(tag, looked.TagCommit) : null;
         CreateButton[ShownWords.ContentProperty] = moving is null ? VcsWords.CreateTag : VcsWords.MoveTagTitle;
-        said.Children.Clear();
-        foreach (Words sentence in Sentences(plan, moving))
-        {
-            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
-        }
-        gitWords.Text = plan is null ? null : GitSaid(plan);
-        gitWords.IsVisible = plan is not null;
+        whatItDoes.Show(Sentences(plan, moving), plan is null ? null : Words.Verbatim(GitSaid(plan)));
     }
 
     /// <summary>Where a tag stands now, as the preview names it.</summary>

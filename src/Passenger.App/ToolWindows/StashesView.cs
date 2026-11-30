@@ -48,8 +48,7 @@ public sealed class StashesView : DockPanel
     private readonly TreeList list;
     private readonly TreeRows<StashNode> rows = [];
     private readonly EmptyState empty = new();
-    private readonly StackPanel said = new() { Spacing = Gaps.Tight };
-    private readonly TextBlock gitWords = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+    private readonly GitPreview whatItDoes = new();
     private readonly Button pop;
     private readonly Button apply;
     private readonly Button drop;
@@ -94,8 +93,7 @@ public sealed class StashesView : DockPanel
                 Spacing = Gaps.Normal,
                 Children =
                 {
-                    said,
-                    gitWords,
+                    whatItDoes,
                     new WrapPanel { ItemSpacing = Gaps.Normal, LineSpacing = Gaps.Normal, Children = { pop, apply, drop } },
                 },
             },
@@ -151,10 +149,10 @@ public sealed class StashesView : DockPanel
     public Button DropButton => drop;
 
     /// <summary>What Pop, Apply and Drop do with the stash chosen, a sentence each.</summary>
-    public IReadOnlyList<string> WhatItDoes => [.. said.Children.OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+    public IReadOnlyList<string> WhatItDoes => whatItDoes.Sentences;
 
     /// <summary>The same in git's words.</summary>
-    public string GitWords => gitWords.Text ?? string.Empty;
+    public string GitWords => whatItDoes.GitWords;
 
     /// <summary>What it says while nothing is listed.</summary>
     public string? Placeholder => empty.IsVisible ? empty.Text : null;
@@ -336,14 +334,8 @@ public sealed class StashesView : DockPanel
             ToolButtons.Grey(button, why);
         }
         actions.IsVisible = roots.Count > 0;
-        said.Children.Clear();
-        foreach (Words sentence in Sentences(stash))
-        {
-            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
-        }
         string place = stash is null ? string.Empty : $"stash@{{{stash.Stash.Index}}}";
-        ShownWords.Set(gitWords, TextBlock.TextProperty, stash is null ? null : Words.Verbatim($"git stash pop {place}\ngit stash apply {place}\ngit stash drop {place}"));
-        gitWords.IsVisible = stash is not null;
+        whatItDoes.Show(Sentences(stash), stash is null ? null : Words.Verbatim($"git stash pop {place}\ngit stash apply {place}\ngit stash drop {place}"));
     }
 
     /// <summary>Pop's, Apply's and Drop's words for a stash: what it puts back, as far as its files are read.</summary>

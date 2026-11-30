@@ -24,8 +24,7 @@ public sealed class RemoteDialog : IdeWindow
     private readonly TextBox url;
     private readonly TextBlock urlNote = FormRows.Note();
     private readonly FormDropDown then;
-    private readonly StackPanel said = new() { Spacing = Gaps.Tight };
-    private readonly TextBlock gitWords = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+    private readonly GitPreview whatItDoes = new();
     private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
 
     /// <summary>The URL as the box first showed it: masked where it holds a secret, which keeps the URL as it is.</summary>
@@ -60,15 +59,6 @@ public sealed class RemoteDialog : IdeWindow
         {
             fields.Children.Add(FormRows.Of(VcsWords.ThenLabel, then));
         }
-        StackPanel preview = new()
-        {
-            Spacing = Gaps.Tight,
-            Children =
-            {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = VcsWords.WhatItDoes },
-                new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = new StackPanel { Spacing = Gaps.Normal, Children = { said, gitWords } } },
-            },
-        };
         SaveButton = DialogFooter.Default(start.Editing is null ? VcsWords.AddRemoteTitle : VcsWords.SaveRemote);
         SaveButton.Click += (_, _) => Save();
         Content = DialogFooter.Headed(title,
@@ -78,7 +68,7 @@ public sealed class RemoteDialog : IdeWindow
                 TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = VcsWords.RemoteAbout,
             },
-            new StackPanel { Spacing = Gaps.Group, Children = { fields, preview } },
+            new StackPanel { Spacing = Gaps.Group, Children = { fields, whatItDoes.Framed() } },
             DialogFooter.OkCancel(SaveButton, () => Close(null), problem));
         Lay();
         Opened += (_, _) => Dispatcher.UIThread.Post(() =>
@@ -102,10 +92,10 @@ public sealed class RemoteDialog : IdeWindow
     public ComboBox ThenBox => then;
 
     /// <summary>What it will do, a sentence each, as the preview says it.</summary>
-    public IReadOnlyList<string> WhatItDoes => [.. said.Children.OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+    public IReadOnlyList<string> WhatItDoes => whatItDoes.Sentences;
 
     /// <summary>What it does in git's words, a URL's secret masked.</summary>
-    public string GitWords => gitWords.Text ?? string.Empty;
+    public string GitWords => whatItDoes.GitWords;
 
     /// <summary>Why it will not save, once the person has had a hand in it; empty while it will.</summary>
     public string Problem => problem.Text ?? string.Empty;
@@ -160,13 +150,7 @@ public sealed class RemoteDialog : IdeWindow
     private void Lay()
     {
         RemotePlan? plan = Planned();
-        said.Children.Clear();
-        foreach (Words sentence in Sentences(plan))
-        {
-            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
-        }
-        gitWords.Text = plan is null ? null : GitSaid(plan);
-        gitWords.IsVisible = plan is not null;
+        whatItDoes.Show(Sentences(plan), plan is null ? null : Words.Verbatim(GitSaid(plan)));
     }
 
     /// <summary>The preview's sentences: what is added or changed, what comes of it here, and what the remote keeps.</summary>
