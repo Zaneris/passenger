@@ -576,6 +576,9 @@
           "Passenger.Core": "[0.4.6, )"
         }
       },
+      "passenger.unity.analyzers": {
+        "type": "Project"
+      },
       "passenger.vcs": {
         "type": "Project",
         "dependencies": {

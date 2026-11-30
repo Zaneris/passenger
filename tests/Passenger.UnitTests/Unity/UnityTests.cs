@@ -1,10 +1,16 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Passenger.Core;
+using Passenger.Unity.Analyzers;
 using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Unity;
 
 /// <summary>Unity as Passenger reads it from its files alone: a running program told as Unity's editor on its project or a
-/// player by the executable's layout, and a project by its version file.</summary>
+/// player by the executable's layout, a project by its version file, and Unity's messages, which Unity calls by name, kept
+/// from the language server's findings of unused members and parameters.</summary>
 public sealed class UnityTests : IDisposable
 {
     private readonly string root = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
@@ -14,7 +20,8 @@ public sealed class UnityTests : IDisposable
     [Fact]
     public Task Unity_is_read_from_its_files_alone() => Cases.AllApartAsync<UnityTests>(
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
-        ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()));
+        ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
+        ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()));
 
     private Task A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()
     {
@@ -63,6 +70,54 @@ public sealed class UnityTests : IDisposable
         return Task.CompletedTask;
     }
 
+    private async Task Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()
+    {
+        const string Code = """
+            namespace UnityEngine
+            {
+                public class Object { }
+                public class Component : Object { }
+                public class Behaviour : Component { }
+                public class MonoBehaviour : Behaviour { }
+                public class ScriptableObject : Object { }
+                public class Collision { }
+            }
+
+            public class Mover : UnityEngine.MonoBehaviour
+            {
+                private void Update() { }
+                private void OnCollisionEnter(UnityEngine.Collision collision) { }
+                private void Helper(int unused) { }
+                private static void Start() { }
+            }
+
+            public class Settings : UnityEngine.ScriptableObject
+            {
+                private void OnEnable() { }
+                private void Update() { }
+            }
+
+            public class Plain
+            {
+                private void Update() { }
+            }
+            """;
+        CSharpCompilation compilation = CSharpCompilation.Create("Messages", [CSharpSyntaxTree.ParseText(Code)],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([Unused.Value, new UnityMessages()],
+            new CompilationWithAnalyzersOptions(new AnalyzerOptions([]), null, concurrentAnalysis: false, logAnalyzerExecutionTime: false, reportSuppressedDiagnostics: true))
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+        string[] kept = [.. found.Where(d => !d.IsSuppressed).Select(Said).Order(StringComparer.Ordinal)];
+        string[] suppressed = [.. found.Where(d => d.IsSuppressed).Select(Said).Order(StringComparer.Ordinal)];
+
+        Assert.True(suppressed.SequenceEqual(["IDE0051 Mover.OnCollisionEnter", "IDE0051 Mover.Update", "IDE0051 Settings.OnEnable", "IDE0060 Mover.OnCollisionEnter"], StringComparer.Ordinal),
+            $"Unity's messages had [{string.Join(", ", suppressed)}] suppressed, so a message Unity calls is said unused");
+        Assert.True(kept.SequenceEqual(["IDE0051 Mover.Helper", "IDE0051 Mover.Start", "IDE0051 Plain.Update", "IDE0051 Settings.Update", "IDE0060 Mover.Helper"], StringComparer.Ordinal),
+            $"[{string.Join(", ", kept)}] were kept, so a method Unity never calls is no longer said unused");
+
+        static string Said(Diagnostic diagnostic) => $"{diagnostic.Id} {diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
+    }
+
     /// <summary>An empty file at a path below the test's folder, its folders made: a program's executable or library.</summary>
     private string Executable(string relative)
     {
@@ -71,4 +126,54 @@ public sealed class UnityTests : IDisposable
         File.WriteAllText(path, string.Empty);
         return path;
     }
+
+    /// <summary>The language server's findings as Roslyn's own analyzer words them, made for each private method (IDE0051) and
+    /// each of its parameters (IDE0060), its message the method's type and name: compiled here in memory, as an analyzer is
+    /// no part of a test project.</summary>
+    private const string StandIn = """
+        using System.Collections.Immutable;
+        using Microsoft.CodeAnalysis;
+        using Microsoft.CodeAnalysis.CSharp;
+        using Microsoft.CodeAnalysis.CSharp.Syntax;
+        using Microsoft.CodeAnalysis.Diagnostics;
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class UnusedStandIn : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Member = new("IDE0051", "Unused", "{0}", "Style", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+            private static readonly DiagnosticDescriptor Parameter = new("IDE0060", "Unused", "{0}", "Style", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Member, Parameter);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.RegisterSyntaxNodeAction(method =>
+                {
+                    MethodDeclarationSyntax declared = (MethodDeclarationSyntax)method.Node;
+                    string name = ((TypeDeclarationSyntax)declared.Parent).Identifier.Text + "." + declared.Identifier.Text;
+                    method.ReportDiagnostic(Diagnostic.Create(Member, declared.Identifier.GetLocation(), name));
+                    foreach (ParameterSyntax parameter in declared.ParameterList.Parameters)
+                    {
+                        method.ReportDiagnostic(Diagnostic.Create(Parameter, parameter.GetLocation(), name));
+                    }
+                }, SyntaxKind.MethodDeclaration);
+            }
+        }
+        """;
+
+    /// <summary>The stand-in, compiled against the Roslyn this run loads and loaded once.</summary>
+    private static readonly Lazy<DiagnosticAnalyzer> Unused = new(() =>
+    {
+        IEnumerable<MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
+            .Append(typeof(DiagnosticAnalyzer).Assembly.Location).Append(typeof(CSharpSyntaxTree).Assembly.Location)
+            .Select(p => MetadataReference.CreateFromFile(p));
+        CSharpCompilation compilation = CSharpCompilation.Create("UnusedStandIn", [CSharpSyntaxTree.ParseText(StandIn)], references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using MemoryStream image = new();
+        Microsoft.CodeAnalysis.Emit.EmitResult emitted = compilation.Emit(image);
+        Assert.True(emitted.Success, $"The stand-in analyzer did not compile:\n{string.Join('\n', emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error))}");
+        return (DiagnosticAnalyzer)Activator.CreateInstance(System.Reflection.Assembly.Load(image.ToArray()).GetType("UnusedStandIn")!)!;
+    });
 }

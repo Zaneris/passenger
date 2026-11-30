@@ -175,7 +175,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     {
         Dictionary<string, bool> deep = new(StringComparer.Ordinal);
         ProjectFileInfo[] read = [.. infos.Select(info => info.Language == LanguageNames.CSharp
-            ? info with { Documents = [.. info.Documents.Where(d => !TooDeep(d.FilePath, info, deep))] }
+            ? info with { Documents = [.. info.Documents.Where(d => !TooDeep(d.FilePath, info, deep))], CommandLineArgs = WithUnitysAnalyzers(info) }
             : info)];
         DiagnosticLogItem[] said = [.. problems, .. deep.Where(d => d.Value).Select(d => new DiagnosticLogItem(DiagnosticLogItemKind.Warning,
             $"{Path.GetFileName(d.Key)} is nested too deeply for the C# language server to read, so it is left out and what it declares reads as missing", projectPath))];
@@ -233,6 +233,16 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         return deep[path] = DeepText.TooDeep(text, csharp: true) && DeepText.Read(text.Length, () =>
             CodeBrackets.DeepAt(Microsoft.CodeAnalysis.Text.SourceText.From(text), Parsing(info)) is not null);
     }
+
+    /// <summary>The analyzers Passenger gives a Unity project, carried beside the extension (Passenger.Unity.Analyzers).</summary>
+    private static readonly string UnitysAnalyzers = Path.Combine(Path.GetDirectoryName(typeof(PassengerProjectLoader).Assembly.Location) ?? ".", "Passenger.Unity.Analyzers.dll");
+
+    /// <summary>A build's compiler arguments, those of a project Unity generated (its capability Unity) with Passenger's
+    /// analyzers for Unity's ways after them, where they are carried.</summary>
+    private static string[] WithUnitysAnalyzers(ProjectFileInfo info) =>
+        info.ProjectCapabilities.Contains("Unity", StringComparer.OrdinalIgnoreCase) && File.Exists(UnitysAnalyzers)
+            ? [.. info.CommandLineArgs, $"-analyzer:{UnitysAnalyzers}"]
+            : info.CommandLineArgs;
 
     /// <summary>What a framework's build parses its files with: its preprocessor symbols and C# version.</summary>
     private static Microsoft.CodeAnalysis.CSharp.CSharpParseOptions Parsing(ProjectFileInfo info) =>

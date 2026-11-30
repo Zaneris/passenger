@@ -32,6 +32,10 @@
          built once for every platform, as the server's own assemblies it is compiled against are the same on each. -->
     <ProjectReference Include="../Passenger.Roslyn.Extension/Passenger.Roslyn.Extension.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <!-- Built first and carried beside the extension under roslyn-extension/, never linked: the extension gives it to a Unity
+         project as an analyzer (ProjectLoader.cs). -->
+    <ProjectReference Include="../Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- The extension's messages, one definition for both ends. -->
     <Compile Include="../Passenger.Roslyn.Extension/Messages.cs" Link="RefactoringMessages.cs" />
     <Compile Include="../Passenger.Roslyn.Extension/ProjectMessages.cs" Link="ProjectMessages.cs" />
@@ -101,12 +105,12 @@
     </MSBuild>
   </Target>
 
-  <!-- Passenger's own extension to the server becomes this project's output under roslyn-extension/: a folder of its own,
-       since the server loads an extension's folder into a context of its own and Roslyn's assemblies must come from the
-       server's. -->
+  <!-- Passenger's own extension to the server, and the analyzers it gives Unity's projects, become this project's output
+       under roslyn-extension/: a folder of its own, since the server loads an extension's folder into a context of its own
+       and Roslyn's assemblies must come from the server's. -->
   <Target Name="IncludeRoslynExtension" BeforeTargets="AssignTargetPaths">
-    <MSBuild Projects="../Passenger.Roslyn.Extension/Passenger.Roslyn.Extension.csproj" Targets="GetTargetPath"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+    <MSBuild Projects="../Passenger.Roslyn.Extension/Passenger.Roslyn.Extension.csproj;../Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj"
+             Targets="GetTargetPath" RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="RoslynExtensionAssembly" />
     </MSBuild>
     <ItemGroup>

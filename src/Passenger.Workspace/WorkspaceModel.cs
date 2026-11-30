@@ -168,10 +168,18 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     public static WorkspaceModel Read(string folder, string? named = null)
     {
         List<string> games = [];
+        string? unity = UnityProject.Of(folder);
         return ReadSolution(folder, named, out UnreadSolution? unread, out string? none) is { } read
-            ? read.WithPrograms(Walk(folder, [.. read.Projects.Where(p => !p.IsProgram).Select(p => p.Folder)], games)) with { GodotGames = games }
-            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(ProjectModel.Unevaluated)]) { Unread = unread, NoSolution = none, GodotGames = games };
+            ? read.WithPrograms(Walk(folder, [.. read.Projects.Where(p => !p.IsProgram).Select(p => p.Folder)], games)) with { GodotGames = games, Unity = unity }
+            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(ProjectModel.Unevaluated)]) { Unread = unread, NoSolution = none, GodotGames = games, Unity = unity };
     }
+
+    /// <summary>The Unity project the folder is or lies in (<see cref="UnityProject.Of"/>), or null.</summary>
+    public string? Unity { get; init; }
+
+    /// <summary>Whether a project is one Unity generated for its project (<see cref="Unity"/>): its file at that project's
+    /// top, where Unity writes them, Unity compiling its code itself.</summary>
+    public bool IsUnitys(ProjectModel project) => Unity is { } unity && Path.GetDirectoryName(project.Path) is { } folder && PathNames.Same(folder, unity);
 
     /// <summary>The folders of the Godot projects its walk found with no C# project of their own: a project.godot in a
     /// folder holding no project file, none inside another (Godot's editor passes over a folder with a project.godot of its
@@ -260,7 +268,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>A folder without a solution read again through the projects found before: those still there, as quick as
     /// a solution's read. Only the walk finds those added since.</summary>
     public WorkspaceModel Reread() =>
-        new(Folder, null, [.. Projects.Where(p => File.Exists(p.Path)).Select(p => ProjectModel.Unevaluated(p.Path))]) { GodotGames = GamesStill(this) };
+        new(Folder, null, [.. Projects.Where(p => File.Exists(p.Path)).Select(p => ProjectModel.Unevaluated(p.Path))]) { GodotGames = GamesStill(this), Unity = Unity };
 
     /// <summary>The Godot projects of GDScript alone a read before found, those still there, until the walk for them lands.</summary>
     private static IReadOnlyList<string> GamesStill(WorkspaceModel before) =>
@@ -269,7 +277,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>A solution's or project's read with the programs found beside it before, those still there, until the walk
     /// for them lands: what the language server loaded stays loaded meanwhile.</summary>
     public WorkspaceModel KeepingPrograms(WorkspaceModel before) =>
-        WithPrograms(before.Programs.Where(p => File.Exists(p.Path)).Select(p => p.Path)) with { GodotGames = GamesStill(before) };
+        WithPrograms(before.Programs.Where(p => File.Exists(p.Path)).Select(p => p.Path)) with { GodotGames = GamesStill(before), Unity = before.Unity };
 
     /// <summary>The same workspace with these programs in place of those it had, after its solution's or folder's projects.</summary>
     public WorkspaceModel WithPrograms(IEnumerable<string> programs) =>

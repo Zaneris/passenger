@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What Passenger's extension to Roslyn's language server gives a Unity project as an analyzer of its own: suppressors
+       of the server's findings that Unity's ways make wrong. Carried beside the extension (Passenger.Lsp), never linked. -->
+  <PropertyGroup>
+    <!-- What the compiler loads an analyzer as, whichever host runs it. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- The SDK's C#, which netstandard2.0 would otherwise hold at 7.3. -->
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Passenger.Unity.Analyzers</RootNamespace>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <!-- At an MIT release: netstandard2.0's library takes 1.1.0, under Microsoft's .NET Library terms, not an open licence. -->
+    <PackageReference Include="Microsoft.NETCore.Platforms" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

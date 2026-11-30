@@ -567,6 +567,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} esegue uno script di package.json con il suo gestore di pacchetti, che Esegui avvia: Passenger esegue il debug e la profilatura di programmi .NET</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="UnityCompiles">
+        <source>The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</source>
+        <target state="new">The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</target>
+        <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
+      </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
         <source>The open folder's Godot project is GDScript alone, which Godot runs as it is: there is nothing to build (Run, Debug and Profile start its game)</source>
         <target state="translated" state-qualifier="leveraged-mt">Il progetto Godot della cartella aperta è solo GDScript, che Godot esegue così com’è: non c’è nulla da compilare (Esegui, Debug e Profila ne avviano il gioco)</target>

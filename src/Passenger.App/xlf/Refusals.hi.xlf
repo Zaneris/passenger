@@ -567,6 +567,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} अपने पैकेज मैनेजर से package.json की एक स्क्रिप्ट चलाता है, जिसे रन शुरू करता है: Passenger .NET प्रोग्राम डीबग और प्रोफ़ाइल करता है</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="UnityCompiles">
+        <source>The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</source>
+        <target state="new">The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</target>
+        <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
+      </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
         <source>The open folder's Godot project is GDScript alone, which Godot runs as it is: there is nothing to build (Run, Debug and Profile start its game)</source>
         <target state="translated" state-qualifier="leveraged-mt">खुले फ़ोल्डर का Godot प्रोजेक्ट केवल GDScript है, जिसे Godot जैसा है वैसा चलाता है: बिल्ड करने को कुछ नहीं है (रन, डीबग और प्रोफ़ाइल इसका गेम शुरू करते हैं)</target>
