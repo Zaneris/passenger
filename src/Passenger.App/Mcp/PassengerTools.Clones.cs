@@ -33,15 +33,24 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.Clones, Title = "Duplicated code", ReadOnly = true), Description(
         "Code clones in the C# code, as Find Code Clones finds them: runs of whole statements the same (exact) or the same but " +
         "for names and literals (renamed; alike, the percent of tokens written alike), the most code repeated first, each " +
-        "clone's lines and member. within, a folder, file or project file, looks only there; path with line and endLine instead " +
-        "finds the statements on those lines anywhere in the solution. tokens is the fewest a clone holds (50).")]
+        "clone's lines and member. path with line and endLine finds the statements on those lines anywhere in the solution. " +
+        "tokens is the fewest a clone holds (50).")]
     public Task<CallToolResult> Clones(string? within = null, string? path = null, int? line = null, int? endLine = null, int tokens = CloneSearch.LeastTokens,
-        CancellationToken cancel = default) => OnUi(cancel, async () =>
+        int? from = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         string? inside = Within(within);
         CloneRun? selection = null;
+        int skipped = (from ?? 1) - 1;
+        if (skipped < 0)
+        {
+            throw new ArgumentException($"from {from} is no group: they count from 1", nameof(from));
+        }
         if (path is not null)
         {
+            if (from is not null)
+            {
+                throw new ArgumentException("from reads on the groups of a search: the statements path names make one group", nameof(from));
+            }
             string full = Resolve(path);
             int first = line ?? throw new ArgumentException("line is the first line of the statements path names", nameof(line));
             TextSnapshot text = Editors.TextOf(full) ?? throw new ArgumentException($"{path} could not be read", nameof(path));
@@ -64,8 +73,12 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException(problem);
         }
+        if (skipped > 0 && skipped >= found.Sets.Count)
+        {
+            throw new ArgumentException($"from {from} is past the {Plural.Of(found.Sets.Count, "group")} found", nameof(from));
+        }
         List<ClonesAnswer> groups = [];
-        foreach (CloneSet set in found.Sets)
+        foreach (CloneSet set in found.Sets.Skip(skipped))
         {
             List<CloneAnswer> clones = [.. set.Clones.Select(c => new CloneAnswer(Relative(c.Path), c.Start.Line + 1, c.End.Line + 1, c.Member))];
             // A selection's one group takes the room a list has; a group among many its first few.
@@ -76,6 +89,7 @@ public sealed partial class PassengerTools
                     : (clones, null);
             groups.Add(new ClonesAnswer(set.Exact ? "exact" : "renamed", set.Alike, set.Statements, set.Lines, kept) { More = more });
         }
-        return Held(groups, "group", "tokens raised or within narrowed lists fewer", note: $"{Plural.Of(found.Files, "file")} read in {Durations.Said(found.Took)}");
+        return Held(groups, "group", "tokens raised or within narrowed lists fewer", readOn: last => $"from {skipped + groups.FindIndex(g => ReferenceEquals(g, last)) + 2} reads on",
+            note: $"{Plural.Of(found.Files, "file")} read in {Durations.Said(found.Took)}");
     });
 }
