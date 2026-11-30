@@ -105,8 +105,8 @@
     <comment>The submenu Migrations, in the main menu or a context menu.</comment>
   </data>
   <data name="Database" xml:space="preserve">
-    <value>Database</value>
-    <comment>The submenu Database, in the main menu or a context menu.</comment>
+    <value>DB Deck</value>
+    <comment>The submenu of DB Deck's actions, in Tools of the main menu. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board; the same words as the DB Deck window's name.</comment>
   </data>
   <data name="CodeCompletion" xml:space="preserve">
     <value>Code Completion</value>
