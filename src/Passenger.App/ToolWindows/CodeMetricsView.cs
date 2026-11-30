@@ -172,7 +172,7 @@ internal sealed class CodeMetricsView : Panel
             chevron.IsOpen = row.IsExpanded;
             label.Margin = new Thickness(Gaps.Normal + row.Depth * Gaps.Indent, 0, 0, 0);
             Put(name, row.Name, ReferenceEquals(row, totals));
-            ToolTip.SetTip(name, row.ProjectPath ?? row.Name.Shown);
+            ToolTip.SetTip(name, row.ProjectPath);
             for (int i = 0; i < numbers.Length; i++)
             {
                 Words? value = Metrics[i].Value(row.Values) is { } number ? Numbers.Words(number) : null;
