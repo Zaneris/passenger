@@ -25,9 +25,12 @@ public partial class MainWindow
     /// <summary>Run Anything: a configuration chosen runs (Shift+Enter debugs it), a command line runs in a Terminal tab.</summary>
     private void ShowRunAnything(ActionContext context)
     {
-        RunOffer[] offered = [.. ConfigurationChoices(RunWords.RunConfiguration), .. session.Configurations.RecentCommands.Select(c => new RunOffer(Words.Verbatim(c), RunWords.RecentInTerminal, Command: c))];
+        RunOffer[] offered = [.. ConfigurationChoices(RunWords.RunConfiguration),
+            .. session.Configurations.RecentCommands.Select(c => new RunOffer(Words.Verbatim(c), RunWords.RecentInTerminal, Command: c) { Recent = true })];
         RunOffersPopup popup = new(TitleOf(A.RunAnything), LaunchWords.RunAnythingHint(OtherwiseKey), offered, commands: true,
             Refusals.NothingToRunYet);
+        ProjectSession asked = session;
+        popup.Forgot += (_, command) => asked.Configurations.Forget(command);
         popups.Show(popup, chosen => Take(chosen, popup.Otherwise, context));
     }
 
@@ -71,18 +74,21 @@ public partial class MainWindow
     }
 
     /// <summary>A command line run in a new Terminal tab of the open folder, as if typed there, and kept with the folder's
-    /// state to be offered again.</summary>
+    /// state to be offered again once written; refused, saying so, where the tab's shell ended before it could be.</summary>
     private async Task RunCommandAsync(string command)
     {
         if (Folder is not { } folder)
         {
             return;
         }
-        session.Configurations.Ran(command);
+        ProjectSession asked = session;
         Terminal.TerminalSession shell = await OpenTerminalAt(folder);
-        if (shell.IsRunning)
+        if (!shell.IsRunning)
         {
-            shell.Write(command + "\r");
+            Refuse(Refusals.ShellEndedBeforeCommand(command));
+            return;
         }
+        shell.Write(command + "\r");
+        asked.Configurations.Ran(command);
     }
 }

@@ -44,6 +44,16 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         Write();
     }
 
+    /// <summary>A command line run before let go of, offered no more.</summary>
+    public void Forget(string command)
+    {
+        UiThread.Check();
+        if (commands.Remove(command))
+        {
+            Write();
+        }
+    }
+
     /// <summary>Every configuration: the generated ones, then the folder's own.</summary>
     public IReadOnlyList<RunConfiguration> All { get; private set; } = [];
 

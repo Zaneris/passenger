@@ -26,7 +26,23 @@ public class FuzzyMatchTests
         ("Initials of a names words match it across case separators and runs of capitals", Initials_of_a_names_words_match_it_across_case_separators_and_runs_of_capitals),
         ("A query whose letters are not in the name in order or are spread through it matches nothing", A_query_whose_letters_are_not_in_the_name_in_order_or_are_spread_through_it_matches_nothing),
         ("A query with a slash matches along the path either slash alike inside first then letters in order", A_query_with_a_slash_matches_along_the_path_either_slash_alike_inside_first_then_letters_in_order),
-        ("A completion label ranks by prefix in its case then any case then humps from its start then later then inside", A_completion_label_ranks_by_prefix_in_its_case_then_any_case_then_humps_from_its_start_then_later_then_inside));
+        ("A completion label ranks by prefix in its case then any case then humps from its start then later then inside", A_completion_label_ranks_by_prefix_in_its_case_then_any_case_then_humps_from_its_start_then_later_then_inside),
+        ("A choice list keeps what holds each word in its order then what the text names by its humps", A_choice_list_keeps_what_holds_each_word_in_its_order_then_what_the_text_names_by_its_humps));
+
+    /// <summary>Run Anything's and every choice popup's narrowing: the words typed, each in the label or the words beside it,
+    /// keep their list's order; a label the whole text names by its humps ("wapi", WebApi) follows, where words alone found
+    /// nothing; nothing typed leaves all.</summary>
+    private void A_choice_list_keeps_what_holds_each_word_in_its_order_then_what_the_text_names_by_its_humps()
+    {
+        (string Label, string Detail)[] choices = [("Shop.WebApi", "Run configuration"), ("Worker", "Run configuration"), ("dotnet watch", "Run again in the Terminal"),
+            ("WebApp", "Run configuration")];
+        string[] Left(string query) => [.. FuzzyMatch.Narrowed(choices, query, c => c.Label, c => c.Detail).Select(c => c.Label)];
+        Assert.Equal(["Shop.WebApi", "WebApp"], Left("web"));
+        Assert.Equal(["dotnet watch"], Left("terminal watch"));
+        Assert.Equal(["Shop.WebApi"], Left("wapi"));
+        Assert.Equal(["Shop.WebApi", "Worker", "dotnet watch", "WebApp"], Left("  "));
+        Assert.Empty(Left("zzz"));
+    }
 
     private void A_files_name_ranks_by_exact_then_prefix_then_humps_then_inside_then_letters_close_in_order()
     {

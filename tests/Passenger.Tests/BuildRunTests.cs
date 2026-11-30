@@ -1056,7 +1056,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>Choose and Run's keys list the folder's configurations, Edit Configurations last, and Enter on one chooses it
     /// and runs it; Choose and Debug's open its own list; Run Anything's double Ctrl takes a command line typed and runs it in
     /// a Terminal tab of the open folder, then offers it again, kept with the folder, Ctrl's double tap in that terminal
-    /// opening it too (#2314, #2388).</summary>
+    /// opening it too, until Delete forgets it (#2314, #2388).</summary>
     private void Choose_and_Run_runs_the_configuration_chosen_and_Run_Anything_a_command_line_in_a_Terminal_tab_from_their_keys()
     {
         string settings = TestFolders.Create("state-");
@@ -1099,6 +1099,19 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.Press(window, "control , control");
             Assert.True(window.Popup is RunOffersPopup { Rows: [.., { Command: "echo ran-from-anything" }] },
                 "Run Anything offered no command line run before the folder opened again: it is not kept with the folder");
+            // Delete on it, with nothing typed, forgets it, as the folder does.
+            RunOffersPopup kept = (RunOffersPopup)window.Popup!;
+            for (int down = kept.Rows.ToList().FindIndex(r => r.Command == "echo ran-from-anything"); down > 0; down--)
+            {
+                Ui.Press(window, "DOWN");
+            }
+            Ui.Press(window, "DELETE");
+            Assert.True(window.Popup == kept && kept.Rows.All(r => r.Command != "echo ran-from-anything"),
+                $"Delete on a command line run before left Run Anything offering [{string.Join(", ", kept.Rows.Select(r => r.Label))}]");
+            Ui.Press(window, "ESCAPE");
+            Ui.Press(window, "control , control");
+            Assert.True(window.Popup is RunOffersPopup again && again.Rows.All(r => r.Command != "echo ran-from-anything"),
+                "Run Anything offered a command line forgotten by Delete again");
             Ui.Press(window, "ESCAPE");
         }
         finally

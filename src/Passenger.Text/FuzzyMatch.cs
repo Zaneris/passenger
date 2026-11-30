@@ -180,6 +180,36 @@ public static class FuzzyMatch
         return null;
     }
 
+    /// <summary>What a query leaves of a list to choose from (a choice popup's): those whose label or what it says beside it
+    /// holds each word typed, in their order; then those whose label the text typed names as <see cref="Label"/> names one
+    /// (its humps, "wapi" for WebApi), the best way first, then in their order. All of them with nothing typed.</summary>
+    public static IReadOnlyList<T> Narrowed<T>(IReadOnlyList<T> all, string query, Func<T, string> label, Func<T, string> detail)
+    {
+        string typed = query.Trim();
+        string[] words = typed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0)
+        {
+            return all;
+        }
+        List<T> found = [];
+        List<(T Item, int At, int Way)> named = [];
+        for (int at = 0; at < all.Count; at++)
+        {
+            T item = all[at];
+            string shown = label(item);
+            if (words.All(w => shown.Contains(w, StringComparison.OrdinalIgnoreCase) || detail(item).Contains(w, StringComparison.OrdinalIgnoreCase)))
+            {
+                found.Add(item);
+            }
+            else if (Label(typed, shown) is int score)
+            {
+                named.Add((item, at, LabelWay(typed, shown, score)));
+            }
+        }
+        found.AddRange(named.OrderByDescending(n => n.Way).ThenBy(n => n.At).Select(n => n.Item));
+        return found;
+    }
+
     /// <summary>The way <see cref="Label"/> found a label it scored <paramref name="score"/>, higher the better: the label
     /// typed whole in its own case, then each of its ways in its order; one way for every label when nothing is typed.</summary>
     public static int LabelWay(string query, string label, int score)

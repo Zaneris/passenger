@@ -315,6 +315,10 @@
     <value>No run configuration matches</value>
     <comment>Choose and Run or Debug where no run configuration matches what is typed, or the folder has none.</comment>
   </data>
+  <data name="ShellEndedBeforeCommand" xml:space="preserve">
+    <value>The Terminal's shell ended before {command} could run in it</value>
+    <comment>Run Anything's command line where the Terminal tab it opened for it had no shell running to type it into; {command} the command line.</comment>
+  </data>
   <data name="NothingToRunYet" xml:space="preserve">
     <value>No run configurations: type a command line to run it in the Terminal</value>
     <comment>Run Anything with nothing typed in a folder with no run configuration.</comment>
