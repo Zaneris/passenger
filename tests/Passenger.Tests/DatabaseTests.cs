@@ -329,6 +329,30 @@ public sealed class DatabaseTests
                 Passenger.App.Mcp.DatabaseTableInfo ordered = Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(Ui.Await(tools.Database(connection: "Shop", table: "Orders"), "an agent's read of Orders"));
                 Assert.StartsWith("CREATE TRIGGER Noted AFTER INSERT ON Orders", Assert.Single(ordered.Triggers).Definition, StringComparison.Ordinal);
             });
+            Flow.Step("the schema diagram chooses a table by the arrows, the nearest that way, and opens it on Enter", () =>
+            {
+                Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
+                Assert.True(window.Perform(AppActions.DatabaseDiagram), "Show Schema Diagram did not run");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said.English);
+                SchemaDiagramTab diagram = (SchemaDiagramTab)window.EditorArea.Active!.DatabaseTab!;
+                DiagramCanvas canvas = diagram.Shown!;
+                canvas.Focus();
+                List<string?> chosen = [];
+                foreach (string key in (string[])["RIGHT", "RIGHT", "RIGHT", "LEFT"])
+                {
+                    Ui.Press(window, key);
+                    chosen.Add(canvas.Chosen);
+                }
+                Assert.Equal(["Products", "Orders", "Orders", "Products"], chosen);
+                Ui.Press(window, "RIGHT");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Table.Name: "Orders" }, () => window.Database.Said.English);
+                window.EditorArea.Close(window.EditorArea.Active!);
+                window.EditorArea.Close(diagram.Document);
+                window.EditorArea.Activate(console);
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
+            });
             Flow.Step("a statement's parameters are asked for before it runs and remembered, a file runs whole to its first failure, and the history runs one again", () =>
             {
                 SqlConsole sql = window.EditorArea.ActiveGroup.Console!.Console!;

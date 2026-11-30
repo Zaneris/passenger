@@ -107,7 +107,8 @@ public sealed class SchemaDiagramTab : IDatabaseTab
 /// <summary>A schema's diagram shown at a zoom and a place: drawn once in its own units (<see cref="DiagramPanel"/>) and
 /// moved and zoomed as a whole through its layer's transform, so panning and zooming lay nothing out again. The wheel pans,
 /// with the command key it zooms about the pointer, and a drag on the ground pans; a click chooses a table, whose lines are
-/// drawn over the rest, a drag on its box moves it, and a double click or Enter opens its rows.</summary>
+/// drawn over the rest, or the arrow keys the nearest that way, brought into view; a drag on its box moves it, and a double
+/// click or Enter opens its rows.</summary>
 public sealed class DiagramCanvas : Control
 {
     private readonly Panel layer = new() { RenderTransformOrigin = RelativePoint.TopLeft };
@@ -294,7 +295,7 @@ public sealed class DiagramCanvas : Control
         e.Handled = true;
     }
 
-    /// <summary>The zoom's keys, and Enter or F4 opening the chosen table's rows.</summary>
+    /// <summary>The zoom's keys, the arrows choosing a table, and Enter or F4 opening the chosen table's rows.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -312,6 +313,32 @@ public sealed class DiagramCanvas : Control
         {
             Opened?.Invoke(this, box.Table);
             e.Handled = true;
+        }
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        {
+            DiagramBox? from = panel.Boxes.FirstOrDefault(b => b.Table.Name == Chosen);
+            (int across, int down) = e.Key switch { Key.Left => (-1, 0), Key.Right => (1, 0), Key.Up => (0, -1), _ => (0, 1) };
+            if (DiagramLayout.Toward(panel.Boxes, from, across, down) is { } next)
+            {
+                Chosen = next.Table.Name;
+                BringIntoView(next);
+            }
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Pans the least that shows the whole of a box, or its top left where it is larger than the view.</summary>
+    private void BringIntoView(DiagramBox box)
+    {
+        Rect shown = new(box.X * zoom + offset.X, box.Y * zoom + offset.Y, box.Width * zoom, box.Height * zoom);
+        double x = shown.Left < Gaps.Wide || shown.Width > Bounds.Width - 2 * Gaps.Wide ? Gaps.Wide - shown.Left
+            : shown.Right > Bounds.Width - Gaps.Wide ? Bounds.Width - Gaps.Wide - shown.Right : 0;
+        double y = shown.Top < Gaps.Wide || shown.Height > Bounds.Height - 2 * Gaps.Wide ? Gaps.Wide - shown.Top
+            : shown.Bottom > Bounds.Height - Gaps.Wide ? Bounds.Height - Gaps.Wide - shown.Bottom : 0;
+        if (x != 0 || y != 0)
+        {
+            offset += new Vector(x, y);
+            Place();
         }
     }
 }

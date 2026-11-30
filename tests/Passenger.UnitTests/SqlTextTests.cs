@@ -468,5 +468,11 @@ public sealed class SqlTextTests
             new Dictionary<string, (double X, double Y)> { ["orders"] = (400, 300) });
         Assert.Equal((400d, 300d), (left.Single(b => b.Table.Name == "orders").X, left.Single(b => b.Table.Name == "orders").Y));
         Assert.Equal([(400d, 361d), (128d, 361d), (128d, 37d), (100d, 37d)], Assert.Single(moved).Points);
+        // The arrows go to the nearest box that way, a step aside weighing twice one ahead; none chosen yet, to the first.
+        (IReadOnlyList<DiagramBox> three, _) = DiagramLayout.Place(new SchemaShape(DatabaseKind.Postgres, "public", [orders, products, reviews], []), _ => 100);
+        DiagramBox Box(string table) => three.Single(b => b.Table.Name == table);
+        Assert.Equal(["products", "orders", "reviews", "orders", "products", null],
+            new (DiagramBox? From, int Across, int Down)[] { (null, 1, 0), (Box("products"), 1, 0), (Box("orders"), 0, 1), (Box("reviews"), 0, -1), (Box("orders"), -1, 0), (Box("products"), -1, 0) }
+                .Select(arrow => DiagramLayout.Toward(three, arrow.From, arrow.Across, arrow.Down)?.Table.Name));
     }
 }

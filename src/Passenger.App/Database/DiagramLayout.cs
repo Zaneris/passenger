@@ -28,6 +28,35 @@ public static class DiagramLayout
     /// <summary>The room between two lanes running through one gap.</summary>
     public const double Lane = 6;
 
+    /// <summary>The box an arrow key goes to from <paramref name="from"/>: of those whose middles stand that way
+    /// (<paramref name="across"/> and <paramref name="down"/> each -1, 0 or 1), the nearest, a step aside weighing twice a
+    /// step ahead; with none chosen, the first in reading order. Null where none stands that way.</summary>
+    public static DiagramBox? Toward(IReadOnlyList<DiagramBox> boxes, DiagramBox? from, int across, int down)
+    {
+        if (from is null)
+        {
+            return boxes.OrderBy(b => b.Y).ThenBy(b => b.X).FirstOrDefault();
+        }
+        (double x, double y) = Middle(from);
+        DiagramBox? best = null;
+        double nearest = double.MaxValue;
+        foreach (DiagramBox box in boxes)
+        {
+            (double bx, double by) = Middle(box);
+            double ahead = (bx - x) * across + (by - y) * down;
+            double aside = Math.Abs(across != 0 ? by - y : bx - x);
+            if (box == from || ahead <= 0 || ahead + 2 * aside >= nearest)
+            {
+                continue;
+            }
+            best = box;
+            nearest = ahead + 2 * aside;
+        }
+        return best;
+
+        static (double X, double Y) Middle(DiagramBox box) => (box.X + box.Width / 2, box.Y + box.Height / 2);
+    }
+
     public static (IReadOnlyList<DiagramBox> Boxes, IReadOnlyList<DiagramLine> Lines) Place(SchemaShape schema, Func<TableShape, double> width,
         IReadOnlyDictionary<string, (double X, double Y)>? moved = null)
     {
