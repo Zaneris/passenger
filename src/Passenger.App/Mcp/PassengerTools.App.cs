@@ -32,7 +32,7 @@ public sealed partial class PassengerTools
     private static readonly TimeSpan AppUiLimit = TimeSpan.FromSeconds(60);
 
     [McpServerTool(Name = McpTools.AppWindows, Title = "The app's windows", ReadOnly = true), Description(
-        "The windows of the app (an Avalonia 12 app Run or Debug started, a WPF, WinUI or Windows Forms one on Windows, a MAUI one on Android, a Godot game; one starting is waited for): " +
+        "The windows of the app (an Avalonia 12 app Run or Debug started, a WPF, WinUI or Windows Forms one on Windows, a MAUI one on Android, an iOS simulator or Mac Catalyst, a Godot game; one starting is waited for): " +
         "each one's @N, type, title, size in units, pixels a unit, whether active and shown, and a popup's owner. Every app_ " +
         "tool's app is run, debug, profile, a debugged program's or an AppHost service's name, or ide for Passenger's own windows, by default the one running; " +
         "its window @N, type or \"title\", by default the first.")]
@@ -548,7 +548,7 @@ public sealed partial class PassengerTools
         }
         return (apps.FirstOrDefault() is { } ended
             ? ended.Tab?.Session is { State: not DebugState.Ended } ? Refusals.InspectorGone(ended.App.Name) : Ended(ended.App)
-            : "No Avalonia, WPF, WinUI, Windows Forms or MAUI app or Godot game is running: run or debug_start one (Avalonia 12, WPF, WinUI or Windows Forms on Windows, MAUI on Android or an iOS simulator, a Godot 4 game in C# or GDScript), or name app ide for Passenger's own windows").English;
+            : "No Avalonia, WPF, WinUI, Windows Forms or MAUI app or Godot game is running: run or debug_start one (Avalonia 12, WPF, WinUI or Windows Forms on Windows, MAUI on Android, an iOS simulator or Mac Catalyst, a Godot 4 game in C# or GDScript), or name app ide for Passenger's own windows").English;
 
         static string Ended(LiveApp app) => $"{app.Name} has ended: run or debug_start starts it again, or name app ide for Passenger's own windows";
     }

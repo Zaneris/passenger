@@ -1297,6 +1297,8 @@ public sealed class ContainersTests
             Assert.True(view.State is { Status: EngineStatus.NoCompose, IsWslc: true, EngineName: ContainerEngine.WslContainers, ServerVersion: "2.7.3.0" },
                 $"The engine's state is not WSL Containers' serving with no Compose: {view.State}");
             Assert.Contains(window.BottomPanel.Problems.ContainerProblems, problem => problem.Message == Refusals.WslcNoCompose.Shown);
+            object told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Containers(), "an agent's look at the engine");
+            Assert.True(told is Passenger.App.Mcp.ContainersInfo { Engine: ContainerEngine.WslContainers }, $"An agent was not told the engine is WSL Containers: {told}");
             Assert.True(view.Choose(row => row.Container is { } container && ContainerRow.SameId(wslc.Id, container.Id)), "The container's row");
             Ui.Settle();
             Assert.Equal(Refusals.WslcNoPause.Shown, window.Actions.WhyNot(AppActions.ContainerPause, window.Actions.Context())?.Shown);

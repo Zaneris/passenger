@@ -2306,7 +2306,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // The debugger
 
     [McpServerTool(Name = McpTools.BreakpointSet, Title = "Set a breakpoint", Destructive = true), Description(
-        "Sets, changes or with remove takes away a breakpoint: on a line (path, line; in .axaml where the line's first element " +
+        "Sets, changes or with remove takes away a breakpoint: on a line (path, line; in Avalonia, WPF or MAUI XAML where the line's first element " +
         "or attribute is made or set, or attribute's property, as written; in C#, at the statement the line begins, or with " +
         "column inside the lambda there, each time it runs); on an exception type (its full name, or \"Any " +
         "exception\", which remove only turns off), in its scenarios (all by default); XAML Binding Errors (bindingErrors: a " +
