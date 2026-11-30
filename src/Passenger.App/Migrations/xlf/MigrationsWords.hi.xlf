@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="Going">
         <source>{stage}…</source>
-        <target state="new">{stage}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
         <note>A stage of the Migrations window's work under way, as its progress says it ({stage}, the stage's words).</note>
       </trans-unit>
       <trans-unit id="ListingStage">
@@ -179,7 +179,7 @@
       </trans-unit>
       <trans-unit id="FileThere">
         <source>{file} is already there</source>
-        <target state="new">{file} is already there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} पहले से मौजूद है</target>
         <note>A design-time factory's file, already in the project.</note>
       </trans-unit>
       <trans-unit id="FactoryAdded">
@@ -409,7 +409,7 @@
       </trans-unit>
       <trans-unit id="Sentences">
         <source>{first} {then}</source>
-        <target state="new">{first} {then}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first} {then}</target>
         <note>Two sentences said one after the other, the first ending in its own full stop.</note>
       </trans-unit>
       <trans-unit id="MoveFailed">

@@ -4,102 +4,102 @@
     <body>
       <trans-unit id="NewSolution">
         <source>New Solution</source>
-        <target state="new">New Solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">नया सॉल्यूशन</target>
         <note>The dialog making a new solution: its title, and its heading while no template is chosen.</note>
       </trans-unit>
       <trans-unit id="NewProject">
         <source>New Project</source>
-        <target state="new">New Project</target>
+        <target state="translated" state-qualifier="leveraged-mt">नया प्रोजेक्ट</target>
         <note>The dialog adding a project to the solution: its title, and its heading while no template is chosen.</note>
       </trans-unit>
       <trans-unit id="NewItem">
         <source>New Item</source>
-        <target state="new">New Item</target>
+        <target state="translated" state-qualifier="leveraged-mt">नया आइटम</target>
         <note>The dialog adding a file of a template to a folder: its title, and its heading while no template is chosen.</note>
       </trans-unit>
       <trans-unit id="SearchTemplates">
         <source>Search templates</source>
-        <target state="new">Search templates</target>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट ढूँढें</target>
         <note>The template list's search field while empty.</note>
       </trans-unit>
       <trans-unit id="LoadingTemplates">
         <source>Loading templates…</source>
-        <target state="new">Loading templates…</target>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट लोड हो रहे हैं…</target>
         <note>The template list's words while dotnet new's templates are read.</note>
       </trans-unit>
       <trans-unit id="NoProjectTemplates">
         <source>dotnet new has no project templates installed</source>
-        <target state="new">dotnet new has no project templates installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new में कोई प्रोजेक्ट टेम्पलेट इंस्टॉल नहीं है</target>
         <note>The template list's words where dotnet new lists none.</note>
       </trans-unit>
       <trans-unit id="Create">
         <source>Create</source>
-        <target state="new">Create</target>
+        <target state="translated" state-qualifier="leveraged-mt">बनाएँ</target>
         <note>The dialog's button making what it shows.</note>
       </trans-unit>
       <trans-unit id="Install">
         <source>Install</source>
-        <target state="new">Install</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंस्टॉल करें</target>
         <note>The button installing a template's package or workload.</note>
       </trans-unit>
       <trans-unit id="CopyCommand">
         <source>Copy Command</source>
-        <target state="new">Copy Command</target>
+        <target state="translated" state-qualifier="leveraged-mt">कमांड कॉपी करें</target>
         <note>The button copying the command the person is to run themselves.</note>
       </trans-unit>
       <trans-unit id="SameDirectory">
         <source>Put solution and project in the same directory</source>
-        <target state="new">Put solution and project in the same directory</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन और प्रोजेक्ट एक ही डायरेक्टरी में रखें</target>
         <note>New Solution's check box.</note>
       </trans-unit>
       <trans-unit id="CreateRepository">
         <source>Create Git repository</source>
-        <target state="new">Create Git repository</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git रिपॉज़िटरी बनाएँ</target>
         <note>New Solution's check box.</note>
       </trans-unit>
       <trans-unit id="TypeLabel">
         <source>Type</source>
-        <target state="new">Type</target>
+        <target state="translated" state-qualifier="leveraged-mt">टाइप</target>
         <note>The label of the chooser of a family's templates (Unit Test's xUnit, NUnit, MSTest).</note>
       </trans-unit>
       <trans-unit id="ProjectName">
         <source>Project name</source>
-        <target state="new">Project name</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट का नाम</target>
         <note>A form's label.</note>
       </trans-unit>
       <trans-unit id="SolutionName">
         <source>Solution name</source>
-        <target state="new">Solution name</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन का नाम</target>
         <note>A form's label.</note>
       </trans-unit>
       <trans-unit id="SolutionFormat">
         <source>Solution format</source>
-        <target state="new">Solution format</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन फ़ॉर्मेट</target>
         <note>A form's label: .slnx or .sln.</note>
       </trans-unit>
       <trans-unit id="SolutionDirectory">
         <source>Solution directory</source>
-        <target state="new">Solution directory</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन डायरेक्टरी</target>
         <note>A form's label.</note>
       </trans-unit>
       <trans-unit id="ProjectDirectory">
         <source>Project directory</source>
-        <target state="new">Project directory</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट डायरेक्टरी</target>
         <note>A form's label.</note>
       </trans-unit>
       <trans-unit id="LanguageLabel">
         <source>Language</source>
-        <target state="new">Language</target>
+        <target state="translated" state-qualifier="leveraged-mt">भाषा</target>
         <note>A form's label: the template's language (C#, F#, VB).</note>
       </trans-unit>
       <trans-unit id="SetUp">
         <source>Set up</source>
-        <target state="new">Set up</target>
+        <target state="translated" state-qualifier="leveraged-mt">सेटअप</target>
         <note>A form's label: how a service project is run (a container, Compose, Aspire).</note>
       </trans-unit>
       <trans-unit id="TargetFramework">
         <source>Target framework</source>
-        <target state="new">Target framework</target>
+        <target state="translated" state-qualifier="leveraged-mt">टारगेट फ़्रेमवर्क</target>
         <note>A form's label.</note>
       </trans-unit>
       <trans-unit id="NameLabel">
@@ -114,112 +114,112 @@
       </trans-unit>
       <trans-unit id="SelectSolutionDirectory">
         <source>Select Solution Directory</source>
-        <target state="new">Select Solution Directory</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन डायरेक्टरी चुनें</target>
         <note>The folder picker's title.</note>
       </trans-unit>
       <trans-unit id="SelectProjectDirectory">
         <source>Select Project Directory</source>
-        <target state="new">Select Project Directory</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट डायरेक्टरी चुनें</target>
         <note>The folder picker's title.</note>
       </trans-unit>
       <trans-unit id="Recent">
         <source>Recent</source>
-        <target state="new">Recent</target>
+        <target state="translated" state-qualifier="leveraged-mt">हाल ही के</target>
         <note>The template list's heading over the templates made from lately.</note>
       </trans-unit>
       <trans-unit id="AllTemplates">
         <source>All templates</source>
-        <target state="new">All templates</target>
+        <target state="translated" state-qualifier="leveraged-mt">सभी टेम्पलेट</target>
         <note>The template list's heading over every template.</note>
       </trans-unit>
       <trans-unit id="NotInstalled">
         <source>Not installed</source>
-        <target state="new">Not installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंस्टॉल नहीं</target>
         <note>A template row's mark: dotnet new has not got it.</note>
       </trans-unit>
       <trans-unit id="WindowsOnly">
         <source>Windows only</source>
-        <target state="new">Windows only</target>
+        <target state="translated" state-qualifier="leveraged-mt">केवल Windows</target>
         <note>A template row's mark: its app runs only on Windows.</note>
       </trans-unit>
       <trans-unit id="NotInstalledTip">
         <source>{name}, from {pack}, which is not installed</source>
-        <target state="new">{name}, from {pack}, which is not installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, {pack} से, जो इंस्टॉल नहीं है</target>
         <note>A template row's tip; {pack} is its package or workload (the .NET maui workload).</note>
       </trans-unit>
       <trans-unit id="FamilyNotInstalledTip">
         <source>{family}{types}, from {pack}, which is not installed</source>
-        <target state="new">{family}{types}, from {pack}, which is not installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{family}{types}, {pack} से, जो इंस्टॉल नहीं है</target>
         <note>A family row's tip; {types} is ': ' and its templates' names, or nothing.</note>
       </trans-unit>
       <trans-unit id="FamilyWindowsTip">
         <source>{family}{types}: they build here but run only on Windows</source>
-        <target state="new">{family}{types}: they build here but run only on Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">{family}{types}: ये यहाँ बिल्ड होते हैं पर केवल Windows पर चलते हैं</target>
         <note>A family row's tip; {types} is ': ' and its templates' names, or nothing.</note>
       </trans-unit>
       <trans-unit id="OwnTip">
         <source>{name}, Passenger's own</source>
-        <target state="new">{name}, Passenger's own</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, Passenger का अपना</target>
         <note>New Item's tip of a template Passenger makes itself.</note>
       </trans-unit>
       <trans-unit id="DotnetNewTip">
         <source>{name} (dotnet new {shortName})</source>
-        <target state="new">{name} (dotnet new {shortName})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (dotnet new {shortName})</target>
         <note>New Item's tip of a template dotnet new makes; {shortName} is the template's.</note>
       </trans-unit>
       <trans-unit id="MoreOptions">
         <source>More options ({count, number})</source>
-        <target state="new">More options ({count, number})</target>
+        <target state="translated" state-qualifier="leveraged-mt">और विकल्प ({count, number})</target>
         <note>The link opening a template's options of less weight, with how many.</note>
       </trans-unit>
       <trans-unit id="FamilyUnitTest">
         <source>Unit Test</source>
-        <target state="new">Unit Test</target>
+        <target state="translated" state-qualifier="leveraged-mt">यूनिट टेस्ट</target>
         <note>A row of New Project's list: the test projects (xUnit, NUnit, MSTest).</note>
       </trans-unit>
       <trans-unit id="FamilyDesktop">
         <source>Desktop</source>
-        <target state="new">Desktop</target>
+        <target state="translated" state-qualifier="leveraged-mt">डेस्कटॉप</target>
         <note>A row of New Project's list: WPF and Windows Forms apps.</note>
       </trans-unit>
       <trans-unit id="FamilyWeb">
         <source>Web</source>
-        <target state="new">Web</target>
+        <target state="translated" state-qualifier="leveraged-mt">वेब</target>
         <note>A row of New Project's list: ASP.NET Core apps and APIs.</note>
       </trans-unit>
       <trans-unit id="FamilyClassLibrary">
         <source>Class Library</source>
-        <target state="new">Class Library</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्लास लाइब्रेरी</target>
         <note>A row of New Project's list.</note>
       </trans-unit>
       <trans-unit id="FamilyServices">
         <source>Services</source>
-        <target state="new">Services</target>
+        <target state="translated" state-qualifier="leveraged-mt">सेवाएँ</target>
         <note>A row of New Project's list: worker services.</note>
       </trans-unit>
       <trans-unit id="FamilyConsole">
         <source>Console</source>
-        <target state="new">Console</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंसोल</target>
         <note>A row of New Project's list: console apps.</note>
       </trans-unit>
       <trans-unit id="CreatingSolution">
         <source>Creating the solution {name}…</source>
-        <target state="new">Creating the solution {name}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन {name} बनाया जा रहा है…</target>
         <note>Create's stage.</note>
       </trans-unit>
       <trans-unit id="WritingOwn">
         <source>Writing {name} from Passenger's {template}…</source>
-        <target state="new">Writing {name} from Passenger's {template}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के {template} से {name} लिखा जा रहा है…</target>
         <note>Create's stage of a template Passenger writes itself (WinUI App).</note>
       </trans-unit>
       <trans-unit id="CreatingFrom">
         <source>Creating {name} from {template} (dotnet new {shortName})…</source>
-        <target state="new">Creating {name} from {template} (dotnet new {shortName})…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} से {name} बनाया जा रहा है (dotnet new {shortName})…</target>
         <note>Create's stage; {shortName} is the template's.</note>
       </trans-unit>
       <trans-unit id="ReadingPackages">
         <source>Reading how {project}'s packages are managed…</source>
-        <target state="new">Reading how {project}'s packages are managed…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} के पैकेज कैसे प्रबंधित होते हैं, यह पढ़ा जा रहा है…</target>
         <note>Create's stage: whether the solution manages its packages centrally.</note>
       </trans-unit>
       <trans-unit id="Restoring">
@@ -229,17 +229,17 @@
       </trans-unit>
       <trans-unit id="WritingGame">
         <source>Writing the Godot game {name}…</source>
-        <target state="new">Writing the Godot game {name}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot गेम {name} लिखा जा रहा है…</target>
         <note>Create's stage of a Godot game.</note>
       </trans-unit>
       <trans-unit id="RestoringGame">
         <source>Restoring {name} from Godot {version}'s own packages…</source>
-        <target state="new">Restoring {name} from Godot {version}'s own packages…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} Godot {version} के अपने पैकेज से रीस्टोर हो रहा है…</target>
         <note>Create's stage of a C# Godot game.</note>
       </trans-unit>
       <trans-unit id="Making">
         <source>Making {file}…</source>
-        <target state="new">Making {file}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} बनाई जा रही है…</target>
         <note>Create's stage: a repository's file (.gitignore).</note>
       </trans-unit>
       <trans-unit id="CreatingRepository">
@@ -249,37 +249,37 @@
       </trans-unit>
       <trans-unit id="Installing">
         <source>Installing {pack} ({command})…</source>
-        <target state="new">Installing {pack} ({command})…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} इंस्टॉल हो रहा है ({command})…</target>
         <note>Install's stage; {pack} is the package or workload, {command} what runs.</note>
       </trans-unit>
       <trans-unit id="ReadingTemplates">
         <source>Reading the templates…</source>
-        <target state="new">Reading the templates…</target>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट पढ़े जा रहे हैं…</target>
         <note>Install's stage once installed.</note>
       </trans-unit>
       <trans-unit id="NotCreated">
         <source>{name} could not be created: {why}</source>
-        <target state="new">{name} could not be created: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} नहीं बन सका: {why}</target>
         <note>Why Create failed; {why} is dotnet's or the system's words.</note>
       </trans-unit>
       <trans-unit id="MadeNoProject">
         <source>dotnet new {shortName} made no project in {folder}</source>
-        <target state="new">dotnet new {shortName} made no project in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new {shortName} ने {folder} में कोई प्रोजेक्ट नहीं बनाया</target>
         <note>Why Create failed.</note>
       </trans-unit>
       <trans-unit id="MadeNothing">
         <source>dotnet new {shortName} made nothing in {folder}</source>
-        <target state="new">dotnet new {shortName} made nothing in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new {shortName} ने {folder} में कुछ नहीं बनाया</target>
         <note>Why New Item's Create failed.</note>
       </trans-unit>
       <trans-unit id="DidNotRestore">
         <source>{project} did not restore: {why}</source>
-        <target state="new">{project} did not restore: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} रीस्टोर नहीं हुआ: {why}</target>
         <note>What Create came to where a project did not restore; {why} is dotnet's words.</note>
       </trans-unit>
       <trans-unit id="FileNotMade">
         <source>{file} could not be made: {why}</source>
-        <target state="new">{file} could not be made: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} नहीं बन सकी: {why}</target>
         <note>Why Create failed: a repository's file (.gitignore); {why} is dotnet's words.</note>
       </trans-unit>
       <trans-unit id="FileNotWritten">
@@ -289,142 +289,142 @@
       </trans-unit>
       <trans-unit id="WroteNoFile">
         <source>dotnet new {template} wrote no {file}</source>
-        <target state="new">dotnet new {template} wrote no {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new {template} ने कोई {file} नहीं लिखी</target>
         <note>Why a repository's file was not made.</note>
       </trans-unit>
       <trans-unit id="SolutionNotCreated">
         <source>The solution could not be created: {why}</source>
-        <target state="new">The solution could not be created: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन नहीं बन सका: {why}</target>
         <note>Why Create failed; {why} is dotnet's words.</note>
       </trans-unit>
       <trans-unit id="InstalledNoTemplate">
         <source>{pack} is installed, but dotnet new has no {template} ({shortName}) from it</source>
-        <target state="new">{pack} is installed, but dotnet new has no {template} ({shortName}) from it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} इंस्टॉल है, पर dotnet new में उससे कोई {template} ({shortName}) नहीं है</target>
         <note>What Install came to; {pack} is the package or workload.</note>
       </trans-unit>
       <trans-unit id="InstalledNoAppHost">
         <source>{pack} is installed, but dotnet new has no Aspire AppHost (aspire-apphost) from it</source>
-        <target state="new">{pack} is installed, but dotnet new has no Aspire AppHost (aspire-apphost) from it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} इंस्टॉल है, पर dotnet new में उससे कोई Aspire AppHost (aspire-apphost) नहीं है</target>
         <note>What Install of Aspire's templates came to.</note>
       </trans-unit>
       <trans-unit id="InstallFailed">
         <source>Installation of {pack} has failed: {why}</source>
-        <target state="new">Installation of {pack} has failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} का इंस्टॉलेशन विफल रहा: {why}</target>
         <note>Why Install failed.</note>
       </trans-unit>
       <trans-unit id="InstallFailedOutput">
         <source>Installation of {pack} has failed ({ended}): its output says why</source>
-        <target state="new">Installation of {pack} has failed ({ended}): its output says why</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} का इंस्टॉलेशन विफल रहा ({ended}): कारण इसके आउटपुट में है</target>
         <note>Why Install failed; {ended} is how dotnet ended (exit code 1).</note>
       </trans-unit>
       <trans-unit id="Unread">
         <source>The templates could not be read: {why}</source>
-        <target state="new">The templates could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट पढ़े नहीं जा सके: {why}</target>
         <note>Why the template list is empty.</note>
       </trans-unit>
       <trans-unit id="ChooseTemplate">
         <source>Choose a template</source>
-        <target state="new">Choose a template</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई टेम्पलेट चुनें</target>
         <note>Why Create is greyed.</note>
       </trans-unit>
       <trans-unit id="ComesWith">
         <source>{template} comes with {pack}, which is not installed: Install it first</source>
-        <target state="new">{template} comes with {pack}, which is not installed: Install it first</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} {pack} के साथ आता है, जो इंस्टॉल नहीं है: पहले इसे इंस्टॉल करें</target>
         <note>Why Create is greyed; Install is the button.</note>
       </trans-unit>
       <trans-unit id="DirectoryNeeded">
         <source>A directory is needed</source>
-        <target state="new">A directory is needed</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक डायरेक्टरी चाहिए</target>
         <note>Why Create is greyed.</note>
       </trans-unit>
       <trans-unit id="NotFullPath">
         <source>{folder} is not a full path</source>
-        <target state="new">{folder} is not a full path</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} पूरा पथ नहीं है</target>
         <note>Why Create is greyed.</note>
       </trans-unit>
       <trans-unit id="ProjectInSolution">
         <source>Project {name} already exists in the solution</source>
-        <target state="new">Project {name} already exists in the solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट {name} सॉल्यूशन में पहले से है</target>
         <note>Why Create is greyed.</note>
       </trans-unit>
       <trans-unit id="IsAFile">
         <source>{kind, select, solution {Solution {name} cannot be created: {path} is a file} other {Project {name} cannot be created: {path} is a file}}</source>
-        <target state="new">{kind, select, solution {Solution {name} cannot be created: {path} is a file} other {Project {name} cannot be created: {path} is a file}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, solution {सॉल्यूशन {name} नहीं बनाया जा सकता: {path} एक फ़ाइल है} other {प्रोजेक्ट {name} नहीं बनाया जा सकता: {path} एक फ़ाइल है}}</target>
         <note>Why Create is greyed; {kind} is solution or project.</note>
       </trans-unit>
       <trans-unit id="NotEmpty">
         <source>{kind, select, solution {Solution {name} already exists in this location: {path} is not empty} other {Project {name} already exists in this location: {path} is not empty}}</source>
-        <target state="new">{kind, select, solution {Solution {name} already exists in this location: {path} is not empty} other {Project {name} already exists in this location: {path} is not empty}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, solution {सॉल्यूशन {name} इस जगह पहले से है: {path} ख़ाली नहीं है} other {प्रोजेक्ट {name} इस जगह पहले से है: {path} ख़ाली नहीं है}}</target>
         <note>Why Create is greyed; {kind} is solution or project.</note>
       </trans-unit>
       <trans-unit id="NameEmpty">
         <source>{what, select, Solution {Solution name cannot be empty} Item {Item name cannot be empty} other {Project name cannot be empty}}</source>
-        <target state="new">{what, select, Solution {Solution name cannot be empty} Item {Item name cannot be empty} other {Project name cannot be empty}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, Solution {सॉल्यूशन का नाम ख़ाली नहीं हो सकता} Item {आइटम का नाम ख़ाली नहीं हो सकता} other {प्रोजेक्ट का नाम ख़ाली नहीं हो सकता}}</target>
         <note>Why Create is greyed; {what} is Solution, Project or Item.</note>
       </trans-unit>
       <trans-unit id="NameInvalid">
         <source>{what, select, Solution {Solution name contains invalid characters} Item {Item name contains invalid characters} other {Project name contains invalid characters}}</source>
-        <target state="new">{what, select, Solution {Solution name contains invalid characters} Item {Item name contains invalid characters} other {Project name contains invalid characters}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, Solution {सॉल्यूशन के नाम में अमान्य अक्षर हैं} Item {आइटम के नाम में अमान्य अक्षर हैं} other {प्रोजेक्ट के नाम में अमान्य अक्षर हैं}}</target>
         <note>Why Create is greyed; {what} is Solution, Project or Item.</note>
       </trans-unit>
       <trans-unit id="NameKeyword">
         <source>{what, select, Solution {Solution name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it} Item {Item name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it} other {Project name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it}}</source>
-        <target state="new">{what, select, Solution {Solution name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it} Item {Item name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it} other {Project name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, Solution {सॉल्यूशन का नाम C# कीवर्ड “{keyword}” इस्तेमाल नहीं कर सकता: इसके कोड का नेमस्पेस इसी के नाम पर होता है} Item {आइटम का नाम C# कीवर्ड “{keyword}” इस्तेमाल नहीं कर सकता: इसके कोड का नेमस्पेस इसी के नाम पर होता है} other {प्रोजेक्ट का नाम C# कीवर्ड “{keyword}” इस्तेमाल नहीं कर सकता: इसके कोड का नेमस्पेस इसी के नाम पर होता है}}</target>
         <note>Why Create is greyed; {keyword} is the C# keyword a part of the name is (class).</note>
       </trans-unit>
       <trans-unit id="OptionNeeded">
         <source>{label} is needed</source>
-        <target state="new">{label} is needed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label} चाहिए</target>
         <note>Why Create is greyed: a template's option given no value; {label} is the option's.</note>
       </trans-unit>
       <trans-unit id="IntegerNeeded">
         <source>{label}: please enter an integer number</source>
-        <target state="new">{label}: please enter an integer number</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: कृपया एक पूर्णांक दर्ज करें</target>
         <note>Why Create is greyed: a template's option of a whole number.</note>
       </trans-unit>
       <trans-unit id="FloatNeeded">
         <source>{label}: please enter a float number</source>
-        <target state="new">{label}: please enter a float number</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: कृपया एक दशमलव संख्या दर्ज करें</target>
         <note>Why Create is greyed: a template's option of a number.</note>
       </trans-unit>
       <trans-unit id="NotCSharpName">
         <source>{name} is not a C# name</source>
-        <target state="new">{name} is not a C# name</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} C# नाम नहीं है</target>
         <note>Why New Item's Create is greyed.</note>
       </trans-unit>
       <trans-unit id="NotNamespace">
         <source>{name} is not a namespace</source>
-        <target state="new">{name} is not a namespace</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} नेमस्पेस नहीं है</target>
         <note>Why New Item's Create is greyed.</note>
       </trans-unit>
       <trans-unit id="AlreadyThere">
         <source>{file} is already there</source>
-        <target state="new">{file} is already there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} पहले से मौजूद है</target>
         <note>Why New Item's Create is greyed.</note>
       </trans-unit>
       <trans-unit id="GodotDotnet">
         <source>{editor} builds and runs a game here on .NET {major} at most, that of {root}, older than Passenger's .NET {own}</source>
-        <target state="new">{editor} builds and runs a game here on .NET {major} at most, that of {root}, older than Passenger's .NET {own}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{editor} यहाँ गेम को अधिकतम .NET {major} पर बिल्ड करता और चलाता है, {root} वाला, जो Passenger के .NET {own} से पुराना है</target>
         <note>Under a C# Godot game's framework; {editor} is Godot's editor, {root} the .NET folder.</note>
       </trans-unit>
       <trans-unit id="WindowsOnlyNote">
         <source>{app} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows</source>
-        <target state="new">{app} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">{app} केवल Windows पर चलता है: Passenger इसकी कोड सहायता के लिए प्रोजेक्ट यहाँ बिल्ड करता है, और रन, डीबग और प्रोफ़ाइल के लिए Windows चाहिए</target>
         <note>Under a Windows-only template off Windows; {app} is its kind (WPF, Windows Forms).</note>
       </trans-unit>
       <trans-unit id="NoContainers">
         <source>{why}: Docker and Docker Compose are not offered</source>
-        <target state="new">{why}: Docker and Docker Compose are not offered</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}: Docker और Docker Compose उपलब्ध नहीं हैं</target>
         <note>Under the set-up chooser; {why} is why no container can be set up here.</note>
       </trans-unit>
       <trans-unit id="NoAspire">
         <source>Aspire's templates are not installed: Aspire is not offered</source>
-        <target state="new">Aspire's templates are not installed: Aspire is not offered</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire के टेम्पलेट इंस्टॉल नहीं हैं: Aspire उपलब्ध नहीं है</target>
         <note>Under the set-up chooser.</note>
       </trans-unit>
       <trans-unit id="InstallPack">
         <source>Install {id}</source>
-        <target state="new">Install {id}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} इंस्टॉल करें</target>
         <note>The link installing what a greyed set-up needs; {id} is its package.</note>
       </trans-unit>
       <trans-unit id="SetupNone">
@@ -434,282 +434,282 @@
       </trans-unit>
       <trans-unit id="SetupDockerfile">
         <source>Container: Dockerfile</source>
-        <target state="new">Container: Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर: Dockerfile</target>
         <note>A set-up.</note>
       </trans-unit>
       <trans-unit id="SetupSdkContainer">
         <source>Container: .NET SDK</source>
-        <target state="new">Container: .NET SDK</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर: .NET SDK</target>
         <note>A set-up: the .NET SDK makes the container's image.</note>
       </trans-unit>
       <trans-unit id="SetupCompose">
         <source>Docker Compose</source>
-        <target state="new">Docker Compose</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Compose</target>
         <note>A set-up.</note>
       </trans-unit>
       <trans-unit id="SetupAspire">
         <source>Aspire</source>
-        <target state="new">Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire</target>
         <note>A set-up.</note>
       </trans-unit>
       <trans-unit id="DockerfileMakes">
         <source>A Dockerfile beside the project and a Docker launch profile, chosen, so Run and Debug run it in its container</source>
-        <target state="new">A Dockerfile beside the project and a Docker launch profile, chosen, so Run and Debug run it in its container</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट के पास एक Dockerfile और एक चुनी हुई Docker लॉन्च प्रोफ़ाइल, ताकि रन और डीबग इसे इसके कंटेनर में चलाएँ</target>
         <note>What a set-up makes.</note>
       </trans-unit>
       <trans-unit id="SdkContainerMakes">
         <source>The .NET SDK makes its image, and an SdkContainer launch profile is chosen, so Run and Debug run it in its container</source>
-        <target state="new">The .NET SDK makes its image, and an SdkContainer launch profile is chosen, so Run and Debug run it in its container</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK इसकी इमेज बनाता है, और एक SdkContainer लॉन्च प्रोफ़ाइल चुनी जाती है, ताकि रन और डीबग इसे इसके कंटेनर में चलाएँ</target>
         <note>What a set-up makes.</note>
       </trans-unit>
       <trans-unit id="ComposeMakes">
         <source>compose.yaml at the solution's folder with it as a service, chosen, so Run and Debug bring it up with Compose</source>
-        <target state="new">compose.yaml at the solution's folder with it as a service, chosen, so Run and Debug bring it up with Compose</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन के फ़ोल्डर में compose.yaml, इसे सर्विस बनाकर, चुनी हुई, ताकि रन और डीबग इसे Compose से चलाएँ</target>
         <note>What a set-up makes in a new solution.</note>
       </trans-unit>
       <trans-unit id="ComposeJoins">
         <source>It joins the solution's compose.yaml as a service (one made if there is none), chosen, so Run and Debug bring it up with Compose</source>
-        <target state="new">It joins the solution's compose.yaml as a service (one made if there is none), chosen, so Run and Debug bring it up with Compose</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह सॉल्यूशन की compose.yaml में सर्विस के रूप में जुड़ता है (न हो तो एक बनती है), चुनी हुई, ताकि रन और डीबग इसे Compose से चलाएँ</target>
         <note>What a set-up makes of a project added to a solution.</note>
       </trans-unit>
       <trans-unit id="AspireJoins">
         <source>It joins {host} as a resource, the AppHost chosen, so Run and Debug start it under Aspire</source>
-        <target state="new">It joins {host} as a resource, the AppHost chosen, so Run and Debug start it under Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह {host} में संसाधन के रूप में जुड़ता है, AppHost चुना हुआ, ताकि रन और डीबग इसे Aspire में शुरू करें</target>
         <note>What a set-up makes; {host} is the solution's AppHost.</note>
       </trans-unit>
       <trans-unit id="AspireMakes">
         <source>An AppHost and ServiceDefaults made with it as a resource, the AppHost chosen, so Run and Debug start it under Aspire</source>
-        <target state="new">An AppHost and ServiceDefaults made with it as a resource, the AppHost chosen, so Run and Debug start it under Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक AppHost और ServiceDefaults, इसे संसाधन बनाकर, AppHost चुना हुआ, ताकि रन और डीबग इसे Aspire में शुरू करें</target>
         <note>What a set-up makes.</note>
       </trans-unit>
       <trans-unit id="InBrowser">
         <source>{template} runs in the browser, served by its development server: containers and Aspire are set up for services, which run on a server</source>
-        <target state="new">{template} runs in the browser, served by its development server: containers and Aspire are set up for services, which run on a server</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} ब्राउज़र में चलता है, अपने डेवलपमेंट सर्वर से: कंटेनर और Aspire सेवाओं के लिए सेट होते हैं, जो सर्वर पर चलती हैं</target>
         <note>Why no set-up is offered.</note>
       </trans-unit>
       <trans-unit id="NotAService">
         <source>{template} is not a service: containers and Aspire are set up for web, API, worker, Blazor and gRPC projects</source>
-        <target state="new">{template} is not a service: containers and Aspire are set up for web, API, worker, Blazor and gRPC projects</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} सेवा नहीं है: कंटेनर और Aspire वेब, API, worker, Blazor और gRPC प्रोजेक्ट के लिए सेट होते हैं</target>
         <note>Why no set-up is offered.</note>
       </trans-unit>
       <trans-unit id="LibraryNotAService">
         <source>{template} is not a service: its project is a class library, which makes no program to run in a container or under Aspire</source>
-        <target state="new">{template} is not a service: its project is a class library, which makes no program to run in a container or under Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} सेवा नहीं है: इसका प्रोजेक्ट एक क्लास लाइब्रेरी है, जो कंटेनर में या Aspire में चलाने के लिए कोई प्रोग्राम नहीं बनाती</target>
         <note>Why no set-up is offered.</note>
       </trans-unit>
       <trans-unit id="GameWrites">
         <source>Passenger writes {files}</source>
-        <target state="new">Passenger writes {files}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {files} लिखता है</target>
         <note>The line saying what Create does for a GDScript Godot game; {files} lists its files.</note>
       </trans-unit>
       <trans-unit id="GameWritesSdk">
         <source>Passenger writes {files}, the project on Godot.NET.Sdk/{version}</source>
-        <target state="new">Passenger writes {files}, the project on Godot.NET.Sdk/{version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {files} लिखता है, प्रोजेक्ट Godot.NET.Sdk/{version} पर</target>
         <note>The line saying what Create does for a C# Godot game.</note>
       </trans-unit>
       <trans-unit id="GameWritesSolution">
         <source>Passenger writes {files}, the project on Godot.NET.Sdk/{version}, and {name}.sln, the solution Godot exports its C# from</source>
-        <target state="new">Passenger writes {files}, the project on Godot.NET.Sdk/{version}, and {name}.sln, the solution Godot exports its C# from</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {files} लिखता है, प्रोजेक्ट Godot.NET.Sdk/{version} पर, और {name}.sln, वह सॉल्यूशन जिससे Godot अपना C# एक्सपोर्ट करता है</target>
         <note>The line saying what Create does for a C# Godot game with a solution of its own.</note>
       </trans-unit>
       <trans-unit id="GodotFoundVersion">
         <source>the Godot found's version</source>
-        <target state="new">the Godot found's version</target>
+        <target state="translated" state-qualifier="leveraged-mt">मिले Godot का संस्करण</target>
         <note>Stands for the Godot's version while it is still looked for.</note>
       </trans-unit>
       <trans-unit id="WinUIWrites">
         <source>Passenger writes {name}.csproj on the Windows App SDK {sdk}, App.xaml, MainWindow.xaml and their code, app.manifest and its launch profile</source>
-        <target state="new">Passenger writes {name}.csproj on the Windows App SDK {sdk}, App.xaml, MainWindow.xaml and their code, app.manifest and its launch profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger Windows App SDK {sdk} पर {name}.csproj, App.xaml, MainWindow.xaml और उनका कोड, app.manifest और उसकी लॉन्च प्रोफ़ाइल लिखता है</target>
         <note>The line saying what Create does for an unpackaged WinUI app.</note>
       </trans-unit>
       <trans-unit id="WinUIWritesPackaged">
         <source>Passenger writes {name}.csproj on the Windows App SDK {sdk}, App.xaml, MainWindow.xaml and their code, app.manifest and its launch profile, Package.appxmanifest and its logos</source>
-        <target state="new">Passenger writes {name}.csproj on the Windows App SDK {sdk}, App.xaml, MainWindow.xaml and their code, app.manifest and its launch profile, Package.appxmanifest and its logos</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger Windows App SDK {sdk} पर {name}.csproj, App.xaml, MainWindow.xaml और उनका कोड, app.manifest और उसकी लॉन्च प्रोफ़ाइल, Package.appxmanifest और उसके लोगो लिखता है</target>
         <note>The line saying what Create does for a packaged WinUI app.</note>
       </trans-unit>
       <trans-unit id="PassengerMakes">
         <source>Passenger makes {file}</source>
-        <target state="new">Passenger makes {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {file} बनाता है</target>
         <note>New Item's line saying what Create does for a template Passenger makes itself.</note>
       </trans-unit>
       <trans-unit id="SolutionWhere">
         <source>The solution will be created in {root}</source>
-        <target state="new">The solution will be created in {root}</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन {root} में बनाया जाएगा</target>
         <note>Under the directory.</note>
       </trans-unit>
       <trans-unit id="ProjectWhere">
         <source>The project will be created in {root} and added to {into}</source>
-        <target state="new">The project will be created in {root} and added to {into}</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट {root} में बनाया जाएगा और {into} में जोड़ा जाएगा</target>
         <note>Under the directory; {into} is the solution or its folder.</note>
       </trans-unit>
       <trans-unit id="IntoFolder">
         <source>the solution folder {folder}</source>
-        <target state="new">the solution folder {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन फ़ोल्डर {folder}</target>
         <note>Where a project is added.</note>
       </trans-unit>
       <trans-unit id="IntoSolution">
         <source>the solution {name}</source>
-        <target state="new">the solution {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन {name}</target>
         <note>Where a project is added.</note>
       </trans-unit>
       <trans-unit id="ItemWhere">
         <source>It will be made in {folder}</source>
-        <target state="new">It will be made in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह {folder} में बनाया जाएगा</target>
         <note>New Item's words under its fields.</note>
       </trans-unit>
       <trans-unit id="NoOffer">
         <source>{pack} is not installed, and Passenger offers no install of it here.</source>
-        <target state="new">{pack} is not installed, and Passenger offers no install of it here.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} इंस्टॉल नहीं है, और Passenger यहाँ इसका इंस्टॉल नहीं देता।</target>
         <note>Where a template's package is not installed and cannot be here; {pack} begins the sentence.</note>
       </trans-unit>
       <trans-unit id="WorkloadOffer">
         <source>{pack} is not installed. Install runs {command}, which installs it from NuGet.</source>
-        <target state="new">{pack} is not installed. Install runs {command}, which installs it from NuGet.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} इंस्टॉल नहीं है। “इंस्टॉल करें” {command} चलाता है, जो इसे NuGet से इंस्टॉल करता है।</target>
         <note>Where a template's workload is not installed; {pack} begins the sentence.</note>
       </trans-unit>
       <trans-unit id="WorkloadOfferInto">
         <source>{pack} is not installed. Install runs {command}, which installs it from NuGet {into}.</source>
-        <target state="new">{pack} is not installed. Install runs {command}, which installs it from NuGet {into}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} इंस्टॉल नहीं है। “इंस्टॉल करें” {command} चलाता है, जो इसे NuGet से {into} इंस्टॉल करता है।</target>
         <note>Where a template's workload is not installed; {into} is where it goes (into the .NET in /usr/share/dotnet).</note>
       </trans-unit>
       <trans-unit id="PackageOffer">
         <source>{id} is not installed. Install runs {command}, which takes it from the NuGet feeds this directory uses.</source>
-        <target state="new">{id} is not installed. Install runs {command}, which takes it from the NuGet feeds this directory uses.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} इंस्टॉल नहीं है। “इंस्टॉल करें” {command} चलाता है, जो इसे इस डायरेक्टरी की NuGet फ़ीड से लेता है।</target>
         <note>Where a template's package is not installed.</note>
       </trans-unit>
       <trans-unit id="Workload">
         <source>the .NET {id} workload</source>
-        <target state="new">the .NET {id} workload</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET {id} वर्कलोड</target>
         <note>A .NET workload a template comes with, by its id (maui).</note>
       </trans-unit>
       <trans-unit id="InRepository">
         <source>The solution goes into the Git repository at {top}: no second one is made in it</source>
-        <target state="new">The solution goes into the Git repository at {top}: no second one is made in it</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन {top} की Git रिपॉज़िटरी में जाता है: इसमें दूसरी नहीं बनाई जाती</target>
         <note>Why Create Git repository is greyed.</note>
       </trans-unit>
       <trans-unit id="NoTemplateHere">
         <source>dotnet new has no {shortName} template here</source>
-        <target state="new">dotnet new has no {shortName} template here</target>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ dotnet new में कोई {shortName} टेम्पलेट नहीं है</target>
         <note>Why a repository's file is greyed.</note>
       </trans-unit>
       <trans-unit id="GitIgnoreDetail">
         <source>dotnet new gitignore's, with what Passenger's runs leave</source>
-        <target state="new">dotnet new gitignore's, with what Passenger's runs leave</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new gitignore वाली, Passenger के रन जो छोड़ते हैं उसके साथ</target>
         <note>What a new repository's .gitignore holds.</note>
       </trans-unit>
       <trans-unit id="GitAttributesDetail">
         <source>LF line breaks on every system, binary files marked</source>
-        <target state="new">LF line breaks on every system, binary files marked</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर सिस्टम पर LF लाइन ब्रेक, बाइनरी फ़ाइलें चिह्नित</target>
         <note>What a new repository's .gitattributes holds.</note>
       </trans-unit>
       <trans-unit id="EditorConfigDetail">
         <source>dotnet new editorconfig's, with LF line breaks and UTF-8</source>
-        <target state="new">dotnet new editorconfig's, with LF line breaks and UTF-8</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new editorconfig वाली, LF लाइन ब्रेक और UTF-8 के साथ</target>
         <note>What a new repository's .editorconfig holds.</note>
       </trans-unit>
       <trans-unit id="SdkMakesNoSlnx">
         <source>SDK {sdk} makes no .slnx: SDK 9.0.200 and later do</source>
-        <target state="new">SDK {sdk} makes no .slnx: SDK 9.0.200 and later do</target>
+        <target state="translated" state-qualifier="leveraged-mt">SDK {sdk} कोई .slnx नहीं बनाता: SDK 9.0.200 और बाद के बनाते हैं</target>
         <note>Under the solution format where it is .sln alone.</note>
       </trans-unit>
       <trans-unit id="SlnOffersNoSlnx">
         <source>dotnet new sln of SDK {sdk} offers no .slnx here: its solution template takes no format</source>
-        <target state="new">dotnet new sln of SDK {sdk} offers no .slnx here: its solution template takes no format</target>
+        <target state="translated" state-qualifier="leveraged-mt">SDK {sdk} का dotnet new sln यहाँ कोई .slnx नहीं देता: इसका सॉल्यूशन टेम्पलेट कोई फ़ॉर्मेट नहीं लेता</target>
         <note>Under the solution format where it is .sln alone.</note>
       </trans-unit>
       <trans-unit id="OfferMaui">
         <source>Install the .NET MAUI workload for creating apps for Android, iOS, Mac Catalyst and Windows from one project</source>
-        <target state="new">Install the .NET MAUI workload for creating apps for Android, iOS, Mac Catalyst and Windows from one project</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक ही प्रोजेक्ट से Android, iOS, Mac Catalyst और Windows ऐप बनाने के लिए .NET MAUI वर्कलोड इंस्टॉल करें</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferAndroid">
         <source>Install the .NET android workload for creating Android apps</source>
-        <target state="new">Install the .NET android workload for creating Android apps</target>
+        <target state="translated" state-qualifier="leveraged-mt">Android ऐप बनाने के लिए .NET android वर्कलोड इंस्टॉल करें</target>
         <note>What a package's offer says it is for; android is the workload's id.</note>
       </trans-unit>
       <trans-unit id="OfferIos">
         <source>Install the .NET ios workload for creating iOS apps</source>
-        <target state="new">Install the .NET ios workload for creating iOS apps</target>
+        <target state="translated" state-qualifier="leveraged-mt">iOS ऐप बनाने के लिए .NET ios वर्कलोड इंस्टॉल करें</target>
         <note>What a package's offer says it is for; ios is the workload's id.</note>
       </trans-unit>
       <trans-unit id="OfferMacCatalyst">
         <source>Install the .NET maccatalyst workload for creating Mac Catalyst apps</source>
-        <target state="new">Install the .NET maccatalyst workload for creating Mac Catalyst apps</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mac Catalyst ऐप बनाने के लिए .NET maccatalyst वर्कलोड इंस्टॉल करें</target>
         <note>What a package's offer says it is for; maccatalyst is the workload's id.</note>
       </trans-unit>
       <trans-unit id="OfferAvalonia">
         <source>Install Avalonia templates for creating cross-platform desktop, mobile and browser apps</source>
-        <target state="new">Install Avalonia templates for creating cross-platform desktop, mobile and browser apps</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्रॉस-प्लेटफ़ॉर्म डेस्कटॉप, मोबाइल और ब्राउज़र ऐप बनाने के लिए Avalonia टेम्पलेट इंस्टॉल करें</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferAspire">
         <source>Install Aspire templates for creating cloud-native apps</source>
-        <target state="new">Install Aspire templates for creating cloud-native apps</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्लाउड-नेटिव ऐप बनाने के लिए Aspire टेम्पलेट इंस्टॉल करें</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferFunctions">
         <source>Install Azure Functions templates for creating serverless apps</source>
-        <target state="new">Install Azure Functions templates for creating serverless apps</target>
+        <target state="translated" state-qualifier="leveraged-mt">सर्वरलेस ऐप बनाने के लिए Azure Functions टेम्पलेट इंस्टॉल करें</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferAi">
         <source>Install Microsoft AI Extensions templates for creating and integrating AI services</source>
-        <target state="new">Install Microsoft AI Extensions templates for creating and integrating AI services</target>
+        <target state="translated" state-qualifier="leveraged-mt">AI सेवाएँ बनाने और जोड़ने के लिए Microsoft AI Extensions टेम्पलेट इंस्टॉल करें</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="GodotCSharpDescription">
         <source>A Godot 4 game in C#: project.godot, a main scene, the script on its root, and its project on the Godot.NET.Sdk of the Godot found, restored from that Godot's own packages</source>
-        <target state="new">A Godot 4 game in C#: project.godot, a main scene, the script on its root, and its project on the Godot.NET.Sdk of the Godot found, restored from that Godot's own packages</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# में एक Godot 4 गेम: project.godot, एक मुख्य सीन, उसके रूट पर स्क्रिप्ट, और मिले Godot के Godot.NET.Sdk पर उसका प्रोजेक्ट, उसी Godot के अपने पैकेज से रीस्टोर किया हुआ</target>
         <note>Passenger's own template's description.</note>
       </trans-unit>
       <trans-unit id="GodotScriptDescription">
         <source>A Godot 4 game in GDScript: project.godot, a main scene and the script on its root</source>
-        <target state="new">A Godot 4 game in GDScript: project.godot, a main scene and the script on its root</target>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript में एक Godot 4 गेम: project.godot, एक मुख्य सीन और उसके रूट पर स्क्रिप्ट</target>
         <note>Passenger's own template's description.</note>
       </trans-unit>
       <trans-unit id="WinUIDescription">
         <source>A WinUI 3 app on the Windows App SDK {sdk}: App.xaml, a window with a button, an app manifest and a launch profile, and, packaged, its package's manifest and logos</source>
-        <target state="new">A WinUI 3 app on the Windows App SDK {sdk}: App.xaml, a window with a button, an app manifest and a launch profile, and, packaged, its package's manifest and logos</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows App SDK {sdk} पर एक WinUI 3 ऐप: App.xaml, एक बटन वाली विंडो, एक ऐप मेनिफ़ेस्ट और एक लॉन्च प्रोफ़ाइल, और पैकेज होने पर, उसके पैकेज का मेनिफ़ेस्ट और लोगो</target>
         <note>Passenger's own template's description.</note>
       </trans-unit>
       <trans-unit id="TypeDescription">
         <source>A C# {kind, select, Interface {interface} Record {record} Struct {struct} Enum {enum} other {class}} in a file of its own, in the namespace of its folder</source>
-        <target state="new">A C# {kind, select, Interface {interface} Record {record} Struct {struct} Enum {enum} other {class}} in a file of its own, in the namespace of its folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">अपनी अलग फ़ाइल में, अपने फ़ोल्डर के नेमस्पेस में एक C# {kind, select, Interface {interface} Record {record} Struct {struct} Enum {enum} other {class}}</target>
         <note>Passenger's own item template's description; interface, record, struct, enum and class are C#'s own words.</note>
       </trans-unit>
       <trans-unit id="TextFileDescription">
         <source>An empty text file</source>
-        <target state="new">An empty text file</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक ख़ाली टेक्स्ट फ़ाइल</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
       <trans-unit id="ListFailed">
         <source>dotnet new list failed: {why}</source>
-        <target state="new">dotnet new list failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new list विफल: {why}</target>
         <note>Why the templates could not be read; {why} is dotnet's words.</note>
       </trans-unit>
       <trans-unit id="NoTemplateHome">
         <source>Neither DOTNET_CLI_HOME nor the home folder is set, so dotnet new keeps no templates to read</source>
-        <target state="new">Neither DOTNET_CLI_HOME nor the home folder is set, so dotnet new keeps no templates to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">न DOTNET_CLI_HOME सेट है न होम फ़ोल्डर, इसलिए dotnet new पढ़ने के लिए कोई टेम्पलेट नहीं रखता</target>
         <note>Why the templates could not be read.</note>
       </trans-unit>
       <trans-unit id="NoTemplateCache">
         <source>dotnet new keeps no templates at {path}</source>
-        <target state="new">dotnet new keeps no templates at {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new {path} पर कोई टेम्पलेट नहीं रखता</target>
         <note>Why the templates could not be read; {path} is where dotnet new would keep its cache.</note>
       </trans-unit>
       <trans-unit id="CacheListsNone">
         <source>dotnet new's template cache {path} lists no templates</source>
-        <target state="new">dotnet new's template cache {path} lists no templates</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new का टेम्पलेट कैश {path} कोई टेम्पलेट सूचीबद्ध नहीं करता</target>
         <note>Why the templates could not be read.</note>
       </trans-unit>
       <trans-unit id="StageUnderWay">
         <source>{stage}…</source>
-        <target state="new">{stage}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
         <note>Under New Project's template list while a workload installs: the stage it is at.</note>
       </trans-unit>
       <trans-unit id="WinUIPackagingDescription">
         <source>How Windows runs the app</source>
-        <target state="new">How Windows runs the app</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows ऐप को कैसे चलाता है</target>
         <note>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</note>
       </trans-unit>
     </body>

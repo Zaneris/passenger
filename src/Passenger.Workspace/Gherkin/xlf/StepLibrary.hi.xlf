@@ -4,52 +4,52 @@
     <body>
       <trans-unit id="HookBeforeTestRun">
         <source>Before the test run</source>
-        <target state="new">Before the test run</target>
+        <target state="translated" state-qualifier="leveraged-mt">टेस्ट रन से पहले</target>
         <note>When a Reqnroll hook runs, as the Step Library lists it: [BeforeTestRun].</note>
       </trans-unit>
       <trans-unit id="HookBeforeFeature">
         <source>Before each feature</source>
-        <target state="new">Before each feature</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर फ़ीचर से पहले</target>
         <note>When a Reqnroll hook runs: [BeforeFeature].</note>
       </trans-unit>
       <trans-unit id="HookBeforeScenario">
         <source>Before each scenario</source>
-        <target state="new">Before each scenario</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर परिदृश्य से पहले</target>
         <note>When a Reqnroll hook runs: [BeforeScenario].</note>
       </trans-unit>
       <trans-unit id="HookBeforeScenarioBlock">
         <source>Before each block of steps</source>
-        <target state="new">Before each block of steps</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्टेप के हर ब्लॉक से पहले</target>
         <note>When a Reqnroll hook runs: [BeforeScenarioBlock], before each run of Given, When or Then steps.</note>
       </trans-unit>
       <trans-unit id="HookBeforeStep">
         <source>Before each step</source>
-        <target state="new">Before each step</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर स्टेप से पहले</target>
         <note>When a Reqnroll hook runs: [BeforeStep].</note>
       </trans-unit>
       <trans-unit id="HookAfterStep">
         <source>After each step</source>
-        <target state="new">After each step</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर स्टेप के बाद</target>
         <note>When a Reqnroll hook runs: [AfterStep].</note>
       </trans-unit>
       <trans-unit id="HookAfterScenarioBlock">
         <source>After each block of steps</source>
-        <target state="new">After each block of steps</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्टेप के हर ब्लॉक के बाद</target>
         <note>When a Reqnroll hook runs: [AfterScenarioBlock].</note>
       </trans-unit>
       <trans-unit id="HookAfterScenario">
         <source>After each scenario</source>
-        <target state="new">After each scenario</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर परिदृश्य के बाद</target>
         <note>When a Reqnroll hook runs: [AfterScenario].</note>
       </trans-unit>
       <trans-unit id="HookAfterFeature">
         <source>After each feature</source>
-        <target state="new">After each feature</target>
+        <target state="translated" state-qualifier="leveraged-mt">हर फ़ीचर के बाद</target>
         <note>When a Reqnroll hook runs: [AfterFeature].</note>
       </trans-unit>
       <trans-unit id="HookAfterTestRun">
         <source>After the test run</source>
-        <target state="new">After the test run</target>
+        <target state="translated" state-qualifier="leveraged-mt">टेस्ट रन के बाद</target>
         <note>When a Reqnroll hook runs: [AfterTestRun].</note>
       </trans-unit>
     </body>
