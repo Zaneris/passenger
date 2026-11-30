@@ -7,7 +7,7 @@ description of what the code does.
 
 ## What this is
 
-**Passenger** is an IDE for C# and modern .NET (CoreCLR only: no .NET Framework, Mono or Unity; the one exception,
+**Passenger** is an IDE for C# and modern .NET (CoreCLR only: no .NET Framework or Mono, Unity's Mono included; Unity on CoreCLR, Unity 7's editor and its players, is in; the one exception,
 Blazor's WebAssembly half debugged through the runtime's browser debug proxy, #586), written in C# on .NET 11 with an
 Avalonia 12 UI, for Windows, macOS and Linux. v0.3.0 shipped; the Backlog
 (https://github.com/Zaneris/passenger/milestone/2) holds what's next. Each issue says **Now:**, **The aim:** and **Done when:**; read it before anything larger than a fix,
