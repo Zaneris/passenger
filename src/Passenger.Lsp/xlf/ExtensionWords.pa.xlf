@@ -69,7 +69,7 @@
       </trans-unit>
       <trans-unit id="MethodUnnamed">
         <source>Method name cannot be empty</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਮੈਥਡ ਦਾ ਨਾਂ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਥਡ ਦਾ ਨਾਂ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given no method name.</note>
       </trans-unit>
       <trans-unit id="NotAMethodName">
@@ -119,7 +119,7 @@
       </trans-unit>
       <trans-unit id="ParameterUnnamed">
         <source>Parameter name cannot be empty</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਪੈਰਾਮੀਟਰ ਦਾ ਨਾਂ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੈਰਾਮੀਟਰ ਦਾ ਨਾਂ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ</target>
         <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with no name.</note>
       </trans-unit>
       <trans-unit id="ParameterNameInvalid">
