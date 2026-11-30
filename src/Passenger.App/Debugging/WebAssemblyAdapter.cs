@@ -381,15 +381,18 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     }
 
     /// <summary>An object's members as the proxy reads them, fields and properties alike; a property it reads only by its
-    /// getter is read as its row is opened. <paramref name="expression"/> names the object, null for a frame's locals.</summary>
+    /// getter is read as its row is opened; a RootHidden collection's elements by their indices, as an array's are, a long
+    /// run's in ranges. <paramref name="expression"/> names the object, null for a frame's locals.</summary>
     private async Task<IReadOnlyList<DapVariable>> PropertiesAsync(string objectId, string? expression, WebAssemblyFrame frame)
     {
         JsonElement read = await browser!.Page.SendAsync(CdpCommands.GetProperties, new { objectId, ownProperties = false });
         List<DapVariable> rows = [];
-        foreach (JsonElement property in JsonMembers.Items(read, "result").Concat(JsonMembers.Items(read, "privateProperties")).Concat(JsonMembers.Items(read, "internalProperties")))
+        foreach ((string member, JsonElement property, IReadOnlyList<WebAssemblyElement>? run) in WebAssemblyValues.Members(read))
         {
-            if (JsonMembers.Text(property, "name") is not { } member || rows.Any(r => r.Name == member))
+            if (run is not null)
             {
+                rows.AddRange(InRanges(0, run.Count, at => run[at].Index,
+                    at => Row($"[{run[at].Index}]", expression is null ? null : $"{expression}.{run[at].Member}", run[at].Value, frame)));
                 continue;
             }
             string named = expression is null ? member : $"{expression}.{member}";
@@ -397,7 +400,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             {
                 rows.Add(Row(member, named, value, frame));
             }
-            else if (JsonMembers.Object(property, "get") is not null)
+            else
             {
                 rows.Add(new DapVariable
                 {

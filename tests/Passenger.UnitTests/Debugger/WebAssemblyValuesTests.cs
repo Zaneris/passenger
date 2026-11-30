@@ -1,13 +1,14 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.App.Debugging;
+using Passenger.Core;
 using Passenger.Dap;
 
 namespace Passenger.UnitTests.Debugger;
 
 /// <summary>What .NET's browser debug proxy says of a stop and of values, as the Debug window shows them: a stop's .NET frames
-/// alone, the browser's own passed over; values in C#'s words and types, an array's elements by their indices; a breakpoint's file
-/// matched whole by its pattern.</summary>
+/// alone, the browser's own passed over; values in C#'s words and types, an array's elements by their indices, a RootHidden
+/// collection's gathered as one; a breakpoint's file matched whole by its pattern.</summary>
 public sealed class WebAssemblyValuesTests
 {
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
@@ -54,6 +55,26 @@ public sealed class WebAssemblyValuesTests
                   {"name":"1, 2","value":{"type":"number","value":5,"description":"5","className":"Int32"}},{"name":"broken"}]}
                 """);
             Assert.Equal(["0 = 4", "1, 2 = 5"], WebAssemblyValues.Elements(read).Select(element => $"{element.Index} = {WebAssemblyValues.Shown(element.Value)}"));
+        }),
+        ("a RootHidden collection's elements the proxy lifts into an object's members gather by their indices where the first stood, to open in ranges", () =>
+        {
+            string items = string.Join(",", Enumerable.Range(0, 250).Select(i => $$$"""{"name":"Items[{{{i}}}]","value":{"type":"number","value":{{{i}}},"description":"{{{i}}}","className":"Int32"}}"""));
+            JsonElement read = Json($$$"""
+                {"result":[{"name":"Count","value":{"type":"number","value":250,"description":"250","className":"Int32"}},{{{items}}},
+                  {"name":"Grid (Base)[1, 2]","value":{"type":"number","value":7,"description":"7","className":"Int32"}},{"name":"Capacity","get":{"type":"function"}},{"name":"Gone"}],
+                 "privateProperties":[{"name":"Count","value":{"type":"number","value":0,"description":"0","className":"Int32"}}]}
+                """);
+            IReadOnlyList<WebAssemblyMember> members = WebAssemblyValues.Members(read);
+            Assert.Equal(["Count", "Items", "Grid (Base)", "Capacity"], members.Select(member => member.Name));
+            Assert.True(members[0].Run is null && members[3].Run is null, "An object's own member was taken for a lifted element");
+            Assert.Equal("250", WebAssemblyValues.Shown(JsonMembers.Object(members[0].Property, "value")!.Value));
+            IReadOnlyList<WebAssemblyElement> run = members[1].Run!;
+            Assert.Equal(Enumerable.Range(0, 250).Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)), run.Select(element => element.Index));
+            Assert.Equal(("Items[249]", "249"), (run[^1].Member, WebAssemblyValues.Shown(run[^1].Value)));
+            Assert.Equal([(0UL, 100UL), (100UL, 100UL), (200UL, 50UL)], ValueRanges.Of(0, (ulong)run.Count));
+            Assert.Equal(("1, 2", "Grid (Base)[1, 2]"), (members[2].Run!.Single().Index, members[2].Run!.Single().Member));
+            Assert.True(WebAssemblyValues.Lifted("Items[]") is null && WebAssemblyValues.Lifted("[4]") is null && WebAssemblyValues.Lifted("Name[x]") is null,
+                "A name that is no member's lifted element was read as one");
         }),
         ("a breakpoint's pattern matches its file whole by either separator and in any case only where asked", () =>
         {
