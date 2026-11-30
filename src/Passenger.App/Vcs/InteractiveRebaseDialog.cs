@@ -561,7 +561,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         TextBlock subject = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         // The tag of a stop for conflicts, in the conflicted files' colour, after the others.
         Border stops = Tags.Of(null, TokenKeys.Vcs_File_Conflicted);
-        StackPanel tags = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0), Children = { stops } };
+        ShrinkingRow tags = new() { Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0), Children = { stops } };
         DockPanel top = new();
         DockPanel.SetDock(tags, Dock.Right);
         top.Children.Add(tags);

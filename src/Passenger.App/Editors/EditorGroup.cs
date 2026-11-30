@@ -1030,6 +1030,10 @@ public sealed class EditorGroup : DockPanel
         Border readOnly = Tags.Said(Database.DatabaseWords.ReadOnlyTag);
         Panel ends = new() { Width = 16, Height = 16, Children = { modified, close } };
         bool down = tabsPlace != EditorTabsPlace.Top;
+        foreach (Control kept in (Control[])[production, readOnly, pin])
+        {
+            ShrinkingRow.SetKeepsWidth(kept, true);
+        }
         Border border = new() { Classes = { StyleClasses.Tab } };
         // Down a side, the name takes the column's width left over, its close at the column's edge.
         ChosenMark.Hold(border, down
@@ -1042,9 +1046,8 @@ public sealed class EditorGroup : DockPanel
                     Docked(readOnly, Dock.Right, 6), Docked(name, Dock.Left, 6),
                 },
             }
-            : new StackPanel
+            : new ShrinkingRow
             {
-                Orientation = Orientation.Horizontal,
                 Spacing = Gaps.Small,
                 VerticalAlignment = VerticalAlignment.Center,
                 Children = { icon, name, production, readOnly, pin, ends },

@@ -345,7 +345,7 @@ public sealed class FormProperties : DockPanel
             HorizontalAlignment = HorizontalAlignment.Left,
             IsVisible = false,
             Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { swatch, named } },
+            Content = new ShrinkingRow { Spacing = Gaps.Small, Children = { swatch, named } },
         };
         ShownWords.Set(colour, ToolTip.TipProperty, FormWords.PickColour);
         colour.Click += (_, _) =>

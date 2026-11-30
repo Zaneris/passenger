@@ -309,7 +309,7 @@ public sealed class MigrationsView : DockPanel
             ProjectLabel shown = new();
             TextBlock note = MutedText.Of(string.Empty);
             note.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-            StackPanel row = new() { Orientation = Orientation.Horizontal, Children = { shown, note } };
+            ShrinkingRow row = new() { Children = { shown, note } };
             AutomationProperties.SetLabeledBy(row, shown);
             return row.Showing<object>(item =>
             {

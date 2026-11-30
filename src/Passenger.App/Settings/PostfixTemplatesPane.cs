@@ -124,9 +124,8 @@ public sealed class PostfixTemplatesPane : ListPane
     private Control RowView()
     {
         CheckBox all = new() { VerticalAlignment = VerticalAlignment.Center };
-        StackPanel language = new()
+        ShrinkingRow language = new()
         {
-            Orientation = Orientation.Horizontal,
             Spacing = Gaps.Small,
             Children = { all, new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = Words.Verbatim(Language), VerticalAlignment = VerticalAlignment.Center } },
         };

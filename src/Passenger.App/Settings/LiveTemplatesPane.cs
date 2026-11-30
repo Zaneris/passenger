@@ -411,7 +411,7 @@ public sealed class LiveTemplatesPane : ListPane
     {
         CheckBox enabled = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        StackPanel line = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { enabled, name } };
+        ShrinkingRow line = new() { Spacing = Gaps.Small, Children = { enabled, name } };
         bool setting = false;
         enabled.IsCheckedChanged += (_, _) =>
         {
