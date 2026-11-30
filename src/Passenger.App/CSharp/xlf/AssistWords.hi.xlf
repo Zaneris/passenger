@@ -3543,42 +3543,42 @@ Click to toggle the increments at the ends of lines</source>
       </trans-unit>
       <trans-unit id="GDScriptAutoload">
         <source>{name}, an autoload</source>
-        <target state="new">{name}, an autoload</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, एक ऑटोलोड</target>
         <note>A GDScript completion item's or card's first line: an autoload, by its name.</note>
       </trans-unit>
       <trans-unit id="GDScriptBuiltInType">
         <source>{name}, a built-in type</source>
-        <target state="new">{name}, a built-in type</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, एक बिल्ट-इन टाइप</target>
         <note>A GDScript completion item's or card's first line: one of Godot's built-in types (Vector2), by its name.</note>
       </trans-unit>
       <trans-unit id="GDScriptAnnotation">
         <source>{name}, an annotation</source>
-        <target state="new">{name}, an annotation</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, एक एनोटेशन</target>
         <note>A GDScript completion item's card: an annotation (@export), by its name.</note>
       </trans-unit>
       <trans-unit id="GDScriptKeyword">
         <source>{name}, a GDScript keyword</source>
-        <target state="new">{name}, a GDScript keyword</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, एक GDScript कीवर्ड</target>
         <note>A GDScript completion item's card: a keyword (func), as written.</note>
       </trans-unit>
       <trans-unit id="GDScriptVoid">
         <source>void: the function returns nothing</source>
-        <target state="new">void: the function returns nothing</target>
+        <target state="translated" state-qualifier="leveraged-mt">void: फ़ंक्शन कुछ नहीं लौटाता</target>
         <note>A GDScript completion item's card for void, after a function's arrow; void as written.</note>
       </trans-unit>
       <trans-unit id="RestoreFailed">
         <source>Restore failed: {said}</source>
-        <target state="new">Restore failed: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">रीस्टोर विफल: {said}</target>
         <note>A project load problem: the C# language server's restore of the project failed; {said} what NuGet or MSBuild said of it, in their words, or why nothing was said.</note>
       </trans-unit>
       <trans-unit id="RestoreEndedUnsaid">
         <source>dotnet restore ended with an error; the C# language server's log has what it said</source>
-        <target state="new">dotnet restore ended with an error; the C# language server's log has what it said</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet restore त्रुटि के साथ ख़त्म हुआ; इसने जो कहा वह C# लैंग्वेज सर्वर के लॉग में है</target>
         <note>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</note>
       </trans-unit>
       <trans-unit id="FolderUnwritable">
         <source>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</source>
-        <target state="new">{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} केवल पढ़ने योग्य है, इसलिए MSBuild वे फ़ाइलें नहीं लिख सकता जिनके साथ प्रोजेक्ट लोड होता है: इसे लिखने योग्य बनाएँ, या इसकी कॉपी कहीं और खोलें ({error})</target>
         <note>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</note>
       </trans-unit>
     </body>

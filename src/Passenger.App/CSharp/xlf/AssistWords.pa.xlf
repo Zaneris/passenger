@@ -1461,7 +1461,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="SafeDeleteLeft">
         <source>Safe Delete left {declared} where it is</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਮਿਟਾਓ ਨੇ {declared} ਨੂੰ ਜਿੱਥੇ ਹੈ ਉੱਥੇ ਹੀ ਛੱਡਿਆ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ ਨੇ {declared} ਨੂੰ ਜਿੱਥੇ ਹੈ ਉੱਥੇ ਹੀ ਛੱਡਿਆ</target>
         <note>What Safe Delete said once the person kept what is still used: {declared} names it (the method 'Save').</note>
       </trans-unit>
       <trans-unit id="NothingToDeleteHere">
@@ -1471,22 +1471,22 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="DeclaredInPlaces">
         <source>Safe Delete cannot delete a symbol declared in {count, plural, one {# place} other {# places}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਮਿਟਾਓ {count, plural, one {# ਥਾਂ} other {# ਥਾਵਾਂ}} ਵਿੱਚ ਡਿਕਲੇਅਰ ਕੀਤਾ ਸਿੰਬਲ ਨਹੀਂ ਮਿਟਾ ਸਕਦਾ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ {count, plural, one {# ਥਾਂ} other {# ਥਾਵਾਂ}} ਵਿੱਚ ਡਿਕਲੇਅਰ ਕੀਤਾ ਸਿੰਬਲ ਨਹੀਂ ਮਿਟਾ ਸਕਦਾ</target>
         <note>Why Safe Delete does nothing: the name at the caret is declared in {count} places.</note>
       </trans-unit>
       <trans-unit id="DeletesOnlyOwnCode">
         <source>Safe Delete deletes only what this folder''s own code declares</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਮਿਟਾਓ ਸਿਰਫ਼ ਉਹੀ ਮਿਟਾਉਂਦਾ ਹੈ ਜੋ ਇਸ ਫੋਲਡਰ ਦਾ ਆਪਣਾ ਕੋਡ ਡਿਕਲੇਅਰ ਕਰਦਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ ਸਿਰਫ਼ ਉਹੀ ਮਿਟਾਉਂਦਾ ਹੈ ਜੋ ਇਸ ਫੋਲਡਰ ਦਾ ਆਪਣਾ ਕੋਡ ਡਿਕਲੇਅਰ ਕਰਦਾ ਹੈ</target>
         <note>Why Safe Delete does nothing: the name is declared outside the open folder's C# (a package, generated code).</note>
       </trans-unit>
       <trans-unit id="SafeDeleteCannotRead">
         <source>Safe Delete cannot read {file} as text</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਮਿਟਾਓ {file} ਨੂੰ ਟੈਕਸਟ ਵਜੋਂ ਨਹੀਂ ਪੜ੍ਹ ਸਕਦਾ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ {file} ਨੂੰ ਟੈਕਸਟ ਵਜੋਂ ਨਹੀਂ ਪੜ੍ਹ ਸਕਦਾ</target>
         <note>Why Safe Delete does nothing: the file declaring the name cannot be read.</note>
       </trans-unit>
       <trans-unit id="NoneDeclaredHere">
         <source>Safe Delete removes a type, a member or a local, and none is declared here</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਮਿਟਾਓ ਟਾਈਪ, ਮੈਂਬਰ ਜਾਂ ਲੋਕਲ ਮਿਟਾਉਂਦਾ ਹੈ, ਅਤੇ ਇੱਥੇ ਕੋਈ ਡਿਕਲੇਅਰ ਨਹੀਂ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ ਟਾਈਪ, ਮੈਂਬਰ ਜਾਂ ਲੋਕਲ ਮਿਟਾਉਂਦਾ ਹੈ, ਅਤੇ ਇੱਥੇ ਕੋਈ ਡਿਕਲੇਅਰ ਨਹੀਂ ਹੈ</target>
         <note>Why Safe Delete does nothing: no type, member or local is declared at the name.</note>
       </trans-unit>
       <trans-unit id="UsagesWouldBreak">
@@ -3543,42 +3543,42 @@ Click to toggle the increments at the ends of lines</source>
       </trans-unit>
       <trans-unit id="GDScriptAutoload">
         <source>{name}, an autoload</source>
-        <target state="new">{name}, an autoload</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, ਇੱਕ ਆਟੋਲੋਡ</target>
         <note>A GDScript completion item's or card's first line: an autoload, by its name.</note>
       </trans-unit>
       <trans-unit id="GDScriptBuiltInType">
         <source>{name}, a built-in type</source>
-        <target state="new">{name}, a built-in type</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, ਇੱਕ ਬਿਲਟ-ਇਨ ਟਾਈਪ</target>
         <note>A GDScript completion item's or card's first line: one of Godot's built-in types (Vector2), by its name.</note>
       </trans-unit>
       <trans-unit id="GDScriptAnnotation">
         <source>{name}, an annotation</source>
-        <target state="new">{name}, an annotation</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, ਇੱਕ ਐਨੋਟੇਸ਼ਨ</target>
         <note>A GDScript completion item's card: an annotation (@export), by its name.</note>
       </trans-unit>
       <trans-unit id="GDScriptKeyword">
         <source>{name}, a GDScript keyword</source>
-        <target state="new">{name}, a GDScript keyword</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, ਇੱਕ GDScript ਕੀਵਰਡ</target>
         <note>A GDScript completion item's card: a keyword (func), as written.</note>
       </trans-unit>
       <trans-unit id="GDScriptVoid">
         <source>void: the function returns nothing</source>
-        <target state="new">void: the function returns nothing</target>
+        <target state="translated" state-qualifier="leveraged-mt">void: ਫੰਕਸ਼ਨ ਕੁਝ ਵਾਪਸ ਨਹੀਂ ਕਰਦਾ</target>
         <note>A GDScript completion item's card for void, after a function's arrow; void as written.</note>
       </trans-unit>
       <trans-unit id="RestoreFailed">
         <source>Restore failed: {said}</source>
-        <target state="new">Restore failed: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੀਸਟੋਰ ਫੇਲ੍ਹ: {said}</target>
         <note>A project load problem: the C# language server's restore of the project failed; {said} what NuGet or MSBuild said of it, in their words, or why nothing was said.</note>
       </trans-unit>
       <trans-unit id="RestoreEndedUnsaid">
         <source>dotnet restore ended with an error; the C# language server's log has what it said</source>
-        <target state="new">dotnet restore ended with an error; the C# language server's log has what it said</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet restore ਗਲਤੀ ਨਾਲ ਖਤਮ ਹੋਇਆ; ਇਸ ਨੇ ਜੋ ਕਿਹਾ ਉਹ C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਦੇ ਲੌਗ ਵਿੱਚ ਹੈ</target>
         <note>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</note>
       </trans-unit>
       <trans-unit id="FolderUnwritable">
         <source>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</source>
-        <target state="new">{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਸਿਰਫ਼ ਪੜ੍ਹਨਯੋਗ ਹੈ, ਇਸ ਲਈ MSBuild ਉਹ ਫ਼ਾਈਲਾਂ ਨਹੀਂ ਲਿਖ ਸਕਦਾ ਜਿਨ੍ਹਾਂ ਨਾਲ ਪ੍ਰੋਜੈਕਟ ਲੋਡ ਹੁੰਦਾ ਹੈ: ਇਸ ਨੂੰ ਲਿਖਣਯੋਗ ਬਣਾਓ, ਜਾਂ ਇਸ ਦੀ ਕਾਪੀ ਕਿਤੇ ਹੋਰ ਖੋਲ੍ਹੋ ({error})</target>
         <note>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</note>
       </trans-unit>
     </body>

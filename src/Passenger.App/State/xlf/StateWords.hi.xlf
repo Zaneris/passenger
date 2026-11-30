@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="AtLine">
         <source>{why}, at line {line}</source>
-        <target state="new">{why}, at line {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}, पंक्ति {line} पर</target>
         <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
       </trans-unit>
     </body>

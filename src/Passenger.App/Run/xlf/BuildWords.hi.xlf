@@ -4,117 +4,117 @@
     <body>
       <trans-unit id="AllUnloaded">
         <source>Nothing to build: every project is unloaded</source>
-        <target state="new">Nothing to build: every project is unloaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड करने को कुछ नहीं: हर प्रोजेक्ट अनलोड है</target>
         <note>Why Build has nothing to build.</note>
       </trans-unit>
       <trans-unit id="Doing">
         <source>{kind, select, rebuild {Rebuilding {what}…} clean {Cleaning {what}…} publish {Publishing {what}…} other {Building {what}…}}</source>
-        <target state="new">{kind, select, rebuild {Rebuilding {what}…} clean {Cleaning {what}…} publish {Publishing {what}…} other {Building {what}…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{what} रीबिल्ड हो रहा है…} clean {{what} क्लीन हो रहा है…} publish {{what} पब्लिश हो रहा है…} other {{what} बिल्ड हो रहा है…}}</target>
         <note>A build under way (a build, rebuild, clean or publish) of what it builds.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>{kind, select, rebuild {Rebuild stopped} clean {Clean stopped} publish {Publish stopped} other {Build stopped}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild stopped} clean {Clean stopped} publish {Publish stopped} other {Build stopped}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {रीबिल्ड रोका गया} clean {क्लीन रोका गया} publish {पब्लिश रोका गया} other {बिल्ड रोका गया}}</target>
         <note>A build (a build, rebuild, clean or publish) stopped.</note>
       </trans-unit>
       <trans-unit id="Succeeded">
         <source>{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild succeeded} clean {Clean succeeded} publish {Publish succeeded} other {Build succeeded}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {रीबिल्ड सफल} clean {क्लीन सफल} publish {पब्लिश सफल} other {बिल्ड सफल}}</target>
         <note>A build (a build, rebuild, clean or publish) that succeeded.</note>
       </trans-unit>
       <trans-unit id="SucceededWarned">
         <source>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {रीबिल्ड सफल, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}} clean {क्लीन सफल, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}} publish {पब्लिश सफल, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}} other {बिल्ड सफल, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}}}</target>
         <note>A build that succeeded, with how many warnings it gave.</note>
       </trans-unit>
       <trans-unit id="FailedBecause">
         <source>{kind, select, rebuild {Rebuild failed: {why}} clean {Clean failed: {why}} publish {Publish failed: {why}} other {Build failed: {why}}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {why}} clean {Clean failed: {why}} publish {Publish failed: {why}} other {Build failed: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {रीबिल्ड विफल: {why}} clean {क्लीन विफल: {why}} publish {पब्लिश विफल: {why}} other {बिल्ड विफल: {why}}}</target>
         <note>A build that failed, and the SDK's words why.</note>
       </trans-unit>
       <trans-unit id="FailedListed">
         <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {रीबिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है} clean {क्लीन विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है} publish {पब्लिश विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है} other {बिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है}}</target>
         <note>A build that failed, with its errors and warnings, which Problems lists.</note>
       </trans-unit>
       <trans-unit id="FailedEnded">
         <source>{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {रीबिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है} clean {क्लीन विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है} publish {पब्लिश विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है} other {बिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है}}</target>
         <note>A build that failed with no error to list: how dotnet ended ({exit}, as "exit code 1").</note>
       </trans-unit>
       <trans-unit id="FailedInListed">
         <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; Problems lists them}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{projects} में रीबिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है} clean {{projects} में क्लीन विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है} publish {{projects} में पब्लिश विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है} other {{projects} में बिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; समस्याएँ इन्हें सूचीबद्ध करता है}}</target>
         <note>A build of several projects side by side that failed, the projects whose errors it named, with its errors and warnings.</note>
       </trans-unit>
       <trans-unit id="FailedInEnded">
         <source>{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</source>
-        <target state="new">{kind, select, rebuild {Rebuild failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} clean {Clean failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} publish {Publish failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why} other {Build failed in {projects}: {errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}; dotnet ended with {exit}, the Build window says why}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {{projects} में रीबिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है} clean {{projects} में क्लीन विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है} publish {{projects} में पब्लिश विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है} other {{projects} में बिल्ड विफल: {errors, plural, one {# त्रुटि} other {# त्रुटियाँ}}, {warnings, plural, one {# चेतावनी} other {# चेतावनियाँ}}; dotnet {exit} के साथ बंद हुआ, बिल्ड विंडो कारण बताती है}}</target>
         <note>A build of several projects side by side that failed with no error to list, and how dotnet ended.</note>
       </trans-unit>
       <trans-unit id="WaitingForDesignTime">
         <source>Waiting for the design-time build of {project} to end…</source>
-        <target state="new">Waiting for the design-time build of {project} to end…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} के डिज़ाइन-टाइम बिल्ड के ख़त्म होने की प्रतीक्षा…</target>
         <note>A build waiting for the design-time build of a project, which writes what it would write.</note>
       </trans-unit>
       <trans-unit id="WaitingForDesignTimes">
         <source>{count, plural, one {Waiting for the design-time builds of # project to end…} other {Waiting for the design-time builds of # projects to end…}}</source>
-        <target state="new">{count, plural, one {Waiting for the design-time builds of # project to end…} other {Waiting for the design-time builds of # projects to end…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# प्रोजेक्ट के डिज़ाइन-टाइम बिल्ड के ख़त्म होने की प्रतीक्षा…} other {# प्रोजेक्ट के डिज़ाइन-टाइम बिल्ड के ख़त्म होने की प्रतीक्षा…}}</target>
         <note>A build waiting for the design-time builds of several projects.</note>
       </trans-unit>
       <trans-unit id="WaitingForBuild">
         <source>Waiting for the build under way to end…</source>
-        <target state="new">Waiting for the build under way to end…</target>
+        <target state="translated" state-qualifier="leveraged-mt">चल रहे बिल्ड के ख़त्म होने की प्रतीक्षा…</target>
         <note>A start's build waiting for the build under way.</note>
       </trans-unit>
       <trans-unit id="UpToDate">
         <source>{project} is up to date: nothing its build reads has changed since it was built, so it was not built again</source>
-        <target state="new">{project} is up to date: nothing its build reads has changed since it was built, so it was not built again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} अप टू डेट है: इसके बिल्ड का पढ़ा कुछ भी इसके बिल्ड होने के बाद नहीं बदला, इसलिए इसे फिर से बिल्ड नहीं किया गया</target>
         <note>A start that did not build its project, which stands as last built.</note>
       </trans-unit>
       <trans-unit id="AllUpToDate">
         <source>{projects} are up to date: nothing their builds read has changed since they were built, so they were not built again</source>
-        <target state="new">{projects} are up to date: nothing their builds read has changed since they were built, so they were not built again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} अप टू डेट हैं: उनके बिल्ड का पढ़ा कुछ भी उनके बिल्ड होने के बाद नहीं बदला, इसलिए उन्हें फिर से बिल्ड नहीं किया गया</target>
         <note>A start that built none of its projects, each standing as last built.</note>
       </trans-unit>
       <trans-unit id="OpenFolderIn">
         <source>open {folder} in {fileManager}</source>
-        <target state="new">open {folder} in {fileManager}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} को {fileManager} में खोलें</target>
         <note>What a click on a publish's words in the status bar does, after "Click to": the folder it published to shown in the file manager (Finder, Explorer).</note>
       </trans-unit>
       <trans-unit id="OpenFile">
         <source>open {file}</source>
-        <target state="new">open {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} खोलें</target>
         <note>What a click on a failed build's words in the status bar does, after "Click to": the file that chose the SDK opened.</note>
       </trans-unit>
       <trans-unit id="ReadingPublish">
         <source>Reading how {what} publishes…</source>
-        <target state="new">Reading how {what} publishes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} कैसे पब्लिश होता है यह पढ़ा जा रहा है…</target>
         <note>A publish reading the project's profile for where and how it publishes.</note>
       </trans-unit>
       <trans-unit id="LookingForLogin">
         <source>Looking for a login for {registry}…</source>
-        <target state="new">Looking for a login for {registry}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} के लिए लॉगिन ढूँढा जा रहा है…</target>
         <note>A container publish looking for a login the SDK would find for the registry it pushes to.</note>
       </trans-unit>
       <trans-unit id="AskingForLogin">
         <source>Asking {registry} whether it wants a login…</source>
-        <target state="new">Asking {registry} whether it wants a login…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} से पूछा जा रहा है कि क्या इसे लॉगिन चाहिए…</target>
         <note>A container publish asking the registry whether a push needs a login.</note>
       </trans-unit>
       <trans-unit id="NotPushed">
         <source>{what} was not pushed: {why}</source>
-        <target state="new">{what} was not pushed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} पुश नहीं हुआ: {why}</target>
         <note>A container publish refused before it started: the registry wants a login none was found for.</note>
       </trans-unit>
       <trans-unit id="NotIntoEngine">
         <source>{what} cannot be published into the engine: {why}</source>
-        <target state="new">{what} cannot be published into the engine: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} इंजन में पब्लिश नहीं हो सकता: {why}</target>
         <note>A container publish into this machine's engine, refused as the engine cannot take it, and why.</note>
       </trans-unit>
       <trans-unit id="RunningStep">
         <source>Running {step} of {name}…</source>
-        <target state="new">Running {step} of {name}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} का {step} चल रहा है…</target>
         <note>An AppHost's deploy step running.</note>
       </trans-unit>
       <trans-unit id="PublishingThrough">
@@ -349,7 +349,7 @@
       </trans-unit>
       <trans-unit id="PublishCommand">
         <source>Publish {name}</source>
-        <target state="new">Publish {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} पब्लिश करें</target>
         <note>The name Undo and Local History give the files an AppHost's publish wrote into the open folder; {name} is the AppHost's.</note>
       </trans-unit>
       <trans-unit id="WindowWritesNoFiles">

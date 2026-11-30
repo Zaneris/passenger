@@ -234,7 +234,7 @@
       </trans-unit>
       <trans-unit id="NothingChosen">
         <source>Nothing is chosen in the Explorer</source>
-        <target state="new">Nothing is chosen in the Explorer</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪਲੋਰਰ ਵਿੱਚ ਕੁਝ ਚੁਣਿਆ ਨਹੀਂ ਗਿਆ</target>
         <note>Why an Explorer action is greyed: no row of the Explorer is chosen.</note>
       </trans-unit>
     </body>

@@ -4,182 +4,182 @@
     <body>
       <trans-unit id="Scope">
         <source>Scope</source>
-        <target state="new">Scope</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्कोप</target>
         <note>The title of the Code Metrics window's first column: the solution, a project, a namespace, a type or a member.</note>
       </trans-unit>
       <trans-unit id="Maintainability">
         <source>Maintainability</source>
-        <target state="new">Maintainability</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेंटेनेबिलिटी</target>
         <note>The title of the Code Metrics window's column of the Maintainability Index, from 0 to 100.</note>
       </trans-unit>
       <trans-unit id="CyclomaticComplexity">
         <source>Cyclomatic complexity</source>
-        <target state="new">Cyclomatic complexity</target>
+        <target state="translated" state-qualifier="leveraged-mt">साइक्लोमैटिक कॉम्प्लेक्सिटी</target>
         <note>The title of the Code Metrics window's column of cyclomatic complexity.</note>
       </trans-unit>
       <trans-unit id="InheritanceDepth">
         <source>Inheritance depth</source>
-        <target state="new">Inheritance depth</target>
+        <target state="translated" state-qualifier="leveraged-mt">इनहेरिटेंस गहराई</target>
         <note>The title of the Code Metrics window's column of the depth of inheritance.</note>
       </trans-unit>
       <trans-unit id="ClassCoupling">
         <source>Class coupling</source>
-        <target state="new">Class coupling</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्लास कपलिंग</target>
         <note>The title of the Code Metrics window's column of class coupling.</note>
       </trans-unit>
       <trans-unit id="SourceLines">
         <source>Source lines</source>
-        <target state="new">Source lines</target>
+        <target state="translated" state-qualifier="leveraged-mt">सोर्स पंक्तियाँ</target>
         <note>The title of the Code Metrics window's column of the lines of source code in declarations.</note>
       </trans-unit>
       <trans-unit id="ExecutableLines">
         <source>Executable lines</source>
-        <target state="new">Executable lines</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्ज़ीक्यूटेबल पंक्तियाँ</target>
         <note>The title of the Code Metrics window's column of the lines of executable code.</note>
       </trans-unit>
       <trans-unit id="Code">
         <source>Code</source>
-        <target state="new">Code</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोड</target>
         <note>The title of the Code Metrics window's column of physical lines holding code.</note>
       </trans-unit>
       <trans-unit id="Comments">
         <source>Comments</source>
-        <target state="new">Comments</target>
+        <target state="translated" state-qualifier="leveraged-mt">टिप्पणियाँ</target>
         <note>The title of the Code Metrics window's column of physical lines holding only comments.</note>
       </trans-unit>
       <trans-unit id="Blank">
         <source>Blank</source>
-        <target state="new">Blank</target>
+        <target state="translated" state-qualifier="leveraged-mt">खाली</target>
         <note>The title of the Code Metrics window's column of blank physical lines.</note>
       </trans-unit>
       <trans-unit id="PhysicalTotal">
         <source>Physical total</source>
-        <target state="new">Physical total</target>
+        <target state="translated" state-qualifier="leveraged-mt">कुल भौतिक</target>
         <note>The title of the Code Metrics window's column of all physical lines: code, comments and blank.</note>
       </trans-unit>
       <trans-unit id="MaintainabilityTip">
         <source>Maintainability Index (0–100). Higher scores indicate code that is easier to maintain. Roslyn uses code size, control flow, and the use of operators and operands.</source>
-        <target state="new">Maintainability Index (0–100). Higher scores indicate code that is easier to maintain. Roslyn uses code size, control flow, and the use of operators and operands.</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेंटेनेबिलिटी इंडेक्स (0–100)। ज़्यादा स्कोर का मतलब है ऐसा कोड जिसे मेंटेन करना आसान है। Roslyn कोड का आकार, कंट्रोल फ़्लो, और ऑपरेटर व ऑपरेंड का उपयोग देखता है।</target>
         <note>The tip of the Code Metrics window's Maintainability column, saying what it measures.</note>
       </trans-unit>
       <trans-unit id="CyclomaticComplexityTip">
         <source>Counts independent paths through code. Branches and loops add paths, so larger values generally mean more cases to cover in tests.</source>
-        <target state="new">Counts independent paths through code. Branches and loops add paths, so larger values generally mean more cases to cover in tests.</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोड से होकर जाने वाले स्वतंत्र रास्ते गिनता है। ब्रांच और लूप रास्ते जोड़ते हैं, इसलिए बड़े मान का आम तौर पर मतलब है टेस्ट में कवर करने को ज़्यादा केस।</target>
         <note>The tip of the Code Metrics window's Cyclomatic complexity column, saying what it measures.</note>
       </trans-unit>
       <trans-unit id="InheritanceDepthTip">
         <source>The longest chain of base classes. A deeper chain means more levels of inherited behavior to consider when making a change.</source>
-        <target state="new">The longest chain of base classes. A deeper chain means more levels of inherited behavior to consider when making a change.</target>
+        <target state="translated" state-qualifier="leveraged-mt">बेस क्लास की सबसे लंबी श्रृंखला। गहरी श्रृंखला का मतलब है बदलाव करते समय विचार करने के लिए इनहेरिट किए व्यवहार के ज़्यादा स्तर।</target>
         <note>The tip of the Code Metrics window's Inheritance depth column, saying what it measures.</note>
       </trans-unit>
       <trans-unit id="ClassCouplingTip">
         <source>Counts distinct types the code depends on through signatures, calls, and other references. Each distinct type is counted once in the solution summary.</source>
-        <target state="new">Counts distinct types the code depends on through signatures, calls, and other references. Each distinct type is counted once in the solution summary.</target>
+        <target state="translated" state-qualifier="leveraged-mt">उन अलग-अलग टाइप को गिनता है जिन पर कोड सिग्नेचर, कॉल और अन्य संदर्भों के ज़रिए निर्भर है। सॉल्यूशन सारांश में हर अलग टाइप एक बार गिना जाता है।</target>
         <note>The tip of the Code Metrics window's Class coupling column, saying what it measures.</note>
       </trans-unit>
       <trans-unit id="SourceLinesTip">
         <source>Roslyn's count of source lines in declarations, including comments and blank lines within them. Use Physical total to see the full line count of the included source files.</source>
-        <target state="new">Roslyn's count of source lines in declarations, including comments and blank lines within them. Use Physical total to see the full line count of the included source files.</target>
+        <target state="translated" state-qualifier="leveraged-mt">डिक्लेरेशन में सोर्स पंक्तियों की Roslyn की गिनती, उनके अंदर की टिप्पणियों और खाली पंक्तियों सहित। शामिल सोर्स फ़ाइलों की पूरी पंक्ति गिनती देखने के लिए कुल भौतिक उपयोग करें।</target>
         <note>The tip of the Code Metrics window's Source lines column, saying what it measures; the Physical total it names is that column's title.</note>
       </trans-unit>
       <trans-unit id="ExecutableLinesTip">
         <source>Estimates executable lines from the operations Roslyn finds in the code. One physical line can contain multiple operations.</source>
-        <target state="new">Estimates executable lines from the operations Roslyn finds in the code. One physical line can contain multiple operations.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Roslyn को कोड में मिले ऑपरेशन से एक्ज़ीक्यूटेबल पंक्तियों का अनुमान लगाता है। एक भौतिक पंक्ति में कई ऑपरेशन हो सकते हैं।</target>
         <note>The tip of the Code Metrics window's Executable lines column, saying what it measures.</note>
       </trans-unit>
       <trans-unit id="CodeTip">
         <source>Physical lines containing code, including lines with a trailing comment. Shown for projects and the solution.</source>
-        <target state="new">Physical lines containing code, including lines with a trailing comment. Shown for projects and the solution.</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोड वाली भौतिक पंक्तियाँ, अंत में टिप्पणी वाली पंक्तियों सहित। प्रोजेक्ट और सॉल्यूशन के लिए दिखाया जाता है।</target>
         <note>The tip of the Code Metrics window's Code column, saying what it counts.</note>
       </trans-unit>
       <trans-unit id="CommentsTip">
         <source>Nonblank lines containing only comments, including block and documentation comments. Shown for projects and the solution.</source>
-        <target state="new">Nonblank lines containing only comments, including block and documentation comments. Shown for projects and the solution.</target>
+        <target state="translated" state-qualifier="leveraged-mt">केवल टिप्पणियों वाली गैर-खाली पंक्तियाँ, ब्लॉक और डॉक्यूमेंटेशन टिप्पणियों सहित। प्रोजेक्ट और सॉल्यूशन के लिए दिखाया जाता है।</target>
         <note>The tip of the Code Metrics window's Comments column, saying what it counts.</note>
       </trans-unit>
       <trans-unit id="BlankTip">
         <source>Lines that are empty or contain only whitespace. Shown for projects and the solution.</source>
-        <target state="new">Lines that are empty or contain only whitespace. Shown for projects and the solution.</target>
+        <target state="translated" state-qualifier="leveraged-mt">खाली या केवल व्हाइटस्पेस वाली पंक्तियाँ। प्रोजेक्ट और सॉल्यूशन के लिए दिखाया जाता है।</target>
         <note>The tip of the Code Metrics window's Blank column, saying what it counts.</note>
       </trans-unit>
       <trans-unit id="PhysicalTotalTip">
         <source>The sum of code, comment-only, and blank lines in the included source files. The solution total counts a linked file once, even when several projects include it.</source>
-        <target state="new">The sum of code, comment-only, and blank lines in the included source files. The solution total counts a linked file once, even when several projects include it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">शामिल सोर्स फ़ाइलों में कोड, केवल-टिप्पणी और खाली पंक्तियों का योग। सॉल्यूशन का कुल किसी लिंक की गई फ़ाइल को एक बार गिनता है, चाहे कई प्रोजेक्ट उसे शामिल करें।</target>
         <note>The tip of the Code Metrics window's Physical total column, saying what it counts.</note>
       </trans-unit>
       <trans-unit id="ListedHere">
         <source>{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</source>
-        <target state="new">{calculate} lists here how large, complex and maintainable the solution's code is, by project, namespace, type and member</target>
+        <target state="translated" state-qualifier="leveraged-mt">{calculate} यहाँ सूची देता है कि सॉल्यूशन का कोड कितना बड़ा, जटिल और मेंटेन करने योग्य है, प्रोजेक्ट, नेमस्पेस, टाइप और मेंबर के अनुसार</target>
         <note>The Code Metrics window before any report; {calculate} is the action Calculate Code Metrics with its keys.</note>
       </trans-unit>
       <trans-unit id="FilterMetrics">
         <source>Filter metrics</source>
-        <target state="new">Filter metrics</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेट्रिक्स फ़िल्टर करें</target>
         <note>The name of the Code Metrics window's search field, which narrows its rows to those whose name holds the words.</note>
       </trans-unit>
       <trans-unit id="NothingFits">
         <source>No project, namespace, type or member measured fits the filter</source>
-        <target state="new">No project, namespace, type or member measured fits the filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">मापा गया कोई प्रोजेक्ट, नेमस्पेस, टाइप या मेंबर फ़िल्टर से मेल नहीं खाता</target>
         <note>The Code Metrics window where its filter leaves no row.</note>
       </trans-unit>
       <trans-unit id="NoProjects">
         <source>No C# project was found to measure</source>
-        <target state="new">No C# project was found to measure</target>
+        <target state="translated" state-qualifier="leveraged-mt">मापने के लिए कोई C# प्रोजेक्ट नहीं मिला</target>
         <note>The Code Metrics window and the status bar when the solution has no C# project to measure.</note>
       </trans-unit>
       <trans-unit id="Unavailable">
         <source>No project was measured: {projects} could not be</source>
-        <target state="new">No project was measured: {projects} could not be</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई प्रोजेक्ट नहीं मापा गया: {projects} नहीं मापे जा सके</target>
         <note>The Code Metrics window and the status bar when every project asked was skipped; {projects} lists their names.</note>
       </trans-unit>
       <trans-unit id="Analyzed">
         <source>{count, plural, one {# project analyzed} other {# projects analyzed}}</source>
-        <target state="new">{count, plural, one {# project analyzed} other {# projects analyzed}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# प्रोजेक्ट का विश्लेषण हुआ} other {# प्रोजेक्ट का विश्लेषण हुआ}}</target>
         <note>The Code Metrics window's summary and the status bar once a report is shown; {count} is how many projects it measured.</note>
       </trans-unit>
       <trans-unit id="Project">
         <source>Project</source>
-        <target state="new">Project</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट</target>
         <note>The Code Metrics window's summary over a report of one project.</note>
       </trans-unit>
       <trans-unit id="Partial">
         <source>Every project measured but {projects}</source>
-        <target state="new">Every project measured but {projects}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} को छोड़कर हर प्रोजेक्ट मापा गया</target>
         <note>The Code Metrics window's summary and the status bar when some projects were skipped (unloaded or not C#); {projects} lists their names.</note>
       </trans-unit>
       <trans-unit id="SolutionSummary">
         <source>Solution summary</source>
-        <target state="new">Solution summary</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन सारांश</target>
         <note>The Code Metrics window's first row: the whole solution's values.</note>
       </trans-unit>
       <trans-unit id="Solution">
         <source>Solution</source>
-        <target state="new">Solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन</target>
         <note>The scope Code Metrics names when the solution and its folder have no name.</note>
       </trans-unit>
       <trans-unit id="Calculating">
         <source>Calculating code metrics for {scope}…</source>
-        <target state="new">Calculating code metrics for {scope}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{scope} के लिए कोड मेट्रिक्स की गणना हो रही है…</target>
         <note>Calculate Code Metrics' work while the language server measures; {scope} is the solution's or the project's name.</note>
       </trans-unit>
       <trans-unit id="GlobalNamespace">
         <source>Global namespace</source>
-        <target state="new">Global namespace</target>
+        <target state="translated" state-qualifier="leveraged-mt">ग्लोबल नेमस्पेस</target>
         <note>A Code Metrics row for the types declared in no namespace.</note>
       </trans-unit>
       <trans-unit id="Presenting">
         <source>Showing code metrics…</source>
-        <target state="new">Showing code metrics…</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोड मेट्रिक्स दिखाए जा रहे हैं…</target>
         <note>Calculate Code Metrics' work as the window lists what the server measured.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>Calculate Code Metrics stopped</source>
-        <target state="new">Calculate Code Metrics stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोड मेट्रिक्स की गणना करें रुक गया</target>
         <note>The Code Metrics window and the status bar as Calculate Code Metrics is stopped.</note>
       </trans-unit>
       <trans-unit id="WorkspaceChanged">
         <source>Calculate Code Metrics ended as the folder it measured was closed</source>
-        <target state="new">Calculate Code Metrics ended as the folder it measured was closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोड मेट्रिक्स की गणना करें ख़त्म हुआ क्योंकि जिस फ़ोल्डर को यह माप रहा था वह बंद हो गया</target>
         <note>What Calculate Code Metrics came to when the window opened another folder or closed while it worked.</note>
       </trans-unit>
     </body>

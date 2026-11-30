@@ -389,7 +389,7 @@
       </trans-unit>
       <trans-unit id="DetailsImage">
         <source>Image</source>
-        <target state="new">Image</target>
+        <target state="translated" state-qualifier="leveraged-mt">इमेज</target>
         <note>A row of a container's Details tab: its image; and the Details tab's heading over an image's.</note>
       </trans-unit>
       <trans-unit id="DetailsRestarts">
@@ -524,7 +524,7 @@
       </trans-unit>
       <trans-unit id="DetailsName">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">नाम</target>
         <note>A row of an image's Details tab: its name.</note>
       </trans-unit>
       <trans-unit id="DetailsId">

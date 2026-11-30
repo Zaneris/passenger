@@ -369,7 +369,7 @@
       </trans-unit>
       <trans-unit id="NoEnvironmentChosen">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ</target>
         <note>The environment list's words while none is listed.</note>
       </trans-unit>
       <trans-unit id="NoEnvironment">
@@ -554,7 +554,7 @@
       </trans-unit>
       <trans-unit id="Value">
         <source>Value</source>
-        <target state="new">Value</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁੱਲ</target>
         <note>A table's column of values, and its empty row's hint.</note>
       </trans-unit>
       <trans-unit id="Header">

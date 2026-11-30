@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="ParameterLeftToChangeSignature">
         <source>Safe Delete removes a type, a member or a local; a parameter is left to Change Signature</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਮਿਟਾਓ ਟਾਈਪ, ਮੈਂਬਰ ਜਾਂ ਲੋਕਲ ਮਿਟਾਉਂਦਾ ਹੈ; ਪੈਰਾਮੀਟਰ ਸਿਗਨੇਚਰ ਬਦਲੋ 'ਤੇ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ ਟਾਈਪ, ਮੈਂਬਰ ਜਾਂ ਲੋਕਲ ਮਿਟਾਉਂਦਾ ਹੈ; ਪੈਰਾਮੀਟਰ ਸਿਗਨੇਚਰ ਬਦਲੋ 'ਤੇ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ</target>
         <note>Why Safe Delete does nothing on a parameter.</note>
       </trans-unit>
     </body>

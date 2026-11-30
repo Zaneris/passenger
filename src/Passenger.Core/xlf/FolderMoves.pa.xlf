@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="NotPutBack">
         <source>{why}; it could not be put back ({error}): its files are in {beside} and {copy}</source>
-        <target state="new">{why}; it could not be put back ({error}): its files are in {beside} and {copy}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}; ਇਸ ਨੂੰ ਵਾਪਸ ਨਹੀਂ ਰੱਖਿਆ ਜਾ ਸਕਿਆ ({error}): ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ {beside} ਅਤੇ {copy} ਵਿੱਚ ਹਨ</target>
         <note>Why moving a folder to another disk failed, and that it could not be put back; {why} and {error} the system's words, {beside} and {copy} the two folders holding its files.</note>
       </trans-unit>
       <trans-unit id="CopyLeft">
         <source>{why}; a copy of it is left in {copy} ({error})</source>
-        <target state="new">{why}; a copy of it is left in {copy} ({error})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}; ਇਸ ਦੀ ਇੱਕ ਕਾਪੀ {copy} ਵਿੱਚ ਛੱਡੀ ਗਈ ਹੈ ({error})</target>
         <note>Why moving a folder to another disk failed, the folder put back but its copy left; {why} and {error} the system's words, {copy} the copy's folder.</note>
       </trans-unit>
     </body>
