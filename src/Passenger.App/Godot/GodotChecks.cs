@@ -324,19 +324,19 @@ internal static class GodotChecks
         foreach (Connected connected in all.Where(OfIt))
         {
             int line = scenes.Files[connected.Scene].Text[..connected.Connection.Section.Start].Count(c => c == '\n') + 1;
-            GDScriptPlace at = new($"{Path.GetFileName(scenes.FileOf(connected.Scene) ?? connected.Scene)}:{line}", 0, 0, "a scene's connection names it");
+            GDScriptPlace at = new($"{Path.GetFileName(scenes.FileOf(connected.Scene) ?? connected.Scene)}:{line}", 0, 0, GodotWording.SceneConnectionNamesIt);
             string method = connected.Connection.Method;
             if (connected.Connection.Bound > 0 || connected.Connection.Unbinds > 0)
             {
-                unfollowed.Add(at with { What = "a scene's connection binds values to its handler" });
+                unfollowed.Add(at with { What = GodotWording.ConnectionBindsValues });
             }
             else if (connected.To?.Script is not { } handlerScript || !GodotFileKinds.IsScript(handlerScript))
             {
-                unfollowed.Add(at with { What = $"a scene's connection calls {method} on a node no GDScript runs" });
+                unfollowed.Add(at with { What = GodotWording.ConnectionCallsUnscripted(Words.Verbatim(method)) });
             }
             else if (all.Any(other => other.Connection.Method == method && other.To?.Script == handlerScript && !OfIt(other)))
             {
-                unfollowed.Add(at with { What = $"its handler {method} is connected to another signal too" });
+                unfollowed.Add(at with { What = GodotWording.HandlerConnectedElsewhere(Words.Verbatim(method)) });
             }
             else
             {

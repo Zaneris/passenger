@@ -23,7 +23,7 @@ public static partial class GDScriptRefactorings
     {
         if (target.Node is not GDScriptSignal signal)
         {
-            return GDScriptRefactored.No("put the caret on a signal");
+            return GDScriptRefactored.No(GDScriptWords.ChooseSignal);
         }
         if ((WhyNotName(name) ?? parameters.Select(p => WhyNotName(p.Name)).FirstOrDefault(w => w is not null)) is { } bad)
         {
@@ -31,11 +31,11 @@ public static partial class GDScriptRefactorings
         }
         if (parameters.GroupBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } twice)
         {
-            return GDScriptRefactored.No($"two parameters are named '{twice.Key}'");
+            return GDScriptRefactored.No(GDScriptWords.ParametersNamedTwice(twice.Key));
         }
         if (parameters.FirstOrDefault(p => p.From < 0 && p.CallValue.Length == 0) is { } unpassed)
         {
-            return GDScriptRefactored.No($"the new parameter '{unpassed.Name}' needs what each emit passes");
+            return GDScriptRefactored.No(GDScriptWords.NewParameterNeedsEmit(unpassed.Name));
         }
         GDScriptRead own = scripts.First(s => s.Script == target.Script);
         IReadOnlyList<GDScriptParameterChange> was = SignalParametersOf(own, target);
@@ -43,7 +43,7 @@ public static partial class GDScriptRefactorings
         bool renamed = name != target.Named;
         if (renamed && own.Tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name))
         {
-            return GDScriptRefactored.No($"the script already has a member '{name}'");
+            return GDScriptRefactored.No(GDScriptWords.MemberAlready(name));
         }
         GDScriptUses uses = UsesOf(scripts, target);
         List<GDScriptPlace> blocking = [.. uses.Unsure];
@@ -65,7 +65,7 @@ public static partial class GDScriptRefactorings
             {
                 if (reshaped)
                 {
-                    blocking.Add(GDScriptUses.Place(use.Script, use.Offset, use.Name, "takes it as a value"));
+                    blocking.Add(GDScriptUses.Place(use.Script, use.Offset, use.Name, GDScriptWords.PlaceTakesValue));
                 }
                 continue;
             }
@@ -82,7 +82,7 @@ public static partial class GDScriptRefactorings
                     }
                     else
                     {
-                        blocking.Add(GDScriptUses.Place(use.Script, use.Offset, call, "emits it with fewer arguments than it declares"));
+                        blocking.Add(GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceEmitsFewer));
                     }
                     break;
                 case "connect" when reshaped:
@@ -92,7 +92,7 @@ public static partial class GDScriptRefactorings
                     }
                     else
                     {
-                        blocking.Add(GDScriptUses.Place(use.Script, use.Offset, call, "connects a handler it can't follow"));
+                        blocking.Add(GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceConnectsUnfollowed));
                     }
                     break;
             }
@@ -112,7 +112,7 @@ public static partial class GDScriptRefactorings
                 }
                 else
                 {
-                    blocking.Add(GDScriptUses.Place(named.Script, named.Offset, emitting, "emits it with fewer arguments than it declares"));
+                    blocking.Add(GDScriptUses.Place(named.Script, named.Offset, emitting, GDScriptWords.PlaceEmitsFewer));
                 }
                 continue;
             }
@@ -133,13 +133,13 @@ public static partial class GDScriptRefactorings
                     }
                     else
                     {
-                        blocking.Add(GDScriptUses.Place(named.Script, named.Offset, named.Site, "connects a handler it can't follow"));
+                        blocking.Add(GDScriptUses.Place(named.Script, named.Offset, named.Site, GDScriptWords.PlaceConnectsUnfollowed));
                     }
                     break;
                 case "disconnect" or "has_signal" or "is_connected" or "get_signal_connection_list":
                     break;
                 default:
-                    blocking.Add(GDScriptUses.Place(named.Script, named.Offset, named.Site, "takes it as a value"));
+                    blocking.Add(GDScriptUses.Place(named.Script, named.Offset, named.Site, GDScriptWords.PlaceTakesValue));
                     break;
             }
         }
@@ -155,13 +155,13 @@ public static partial class GDScriptRefactorings
                 }
                 else
                 {
-                    blocking.Add(scened.At with { What = $"connects it to {scened.Name}, which no script it reads declares" });
+                    blocking.Add(scened.At with { What = GDScriptWords.PlaceConnectsUndeclared(scened.Name) });
                 }
             }
         }
         if (blocking.Count > 0)
         {
-            return GDScriptRefactored.No($"Change Signature can't follow every use ({Places(blocking)})", blocking);
+            return GDScriptRefactored.No(GDScriptWords.SignatureCannotFollow(Places(blocking)), blocking);
         }
         // The declaration.
         string text = own.Text;
@@ -188,8 +188,8 @@ public static partial class GDScriptRefactorings
             IReadOnlyList<GDScriptParameterChange> takes = ParametersOf(declaring, function);
             if (takes.Count != was.Count)
             {
-                return GDScriptRefactored.No($"{function.Named} takes {Numbers.Said(takes.Count)} parameters, but the signal gives {Numbers.Said(was.Count)}",
-                    [new GDScriptPlace(function.Script, function.Start, function.Start + function.Named.Length, "handles it")]);
+                return GDScriptRefactored.No(GDScriptWords.HandlerTakes(function.Named, takes.Count, was.Count),
+                    [new GDScriptPlace(function.Script, function.Start, function.Start + function.Named.Length, GDScriptWords.PlaceHandlesIt)]);
             }
             List<GDScriptParameterChange> following = [.. parameters.Select(p => p.From >= 0 ? takes[p.From] with { CallValue = string.Empty }
                 : new GDScriptParameterChange(-1, p.Name, p.Type, string.Empty, p.CallValue))];
@@ -197,7 +197,7 @@ public static partial class GDScriptRefactorings
             GDScriptRefactored made = ChangeSignature(scripts, function, function.Named, following, [], followed);
             if (made.Refused is { } refused)
             {
-                return GDScriptRefactored.No($"its handler {function.Named} can't follow: {refused}", made.Places);
+                return GDScriptRefactored.No(GDScriptWords.HandlerCannotFollow(function.Named, refused), made.Places);
             }
             foreach (GDScriptEdits script in made.Scripts)
             {
@@ -214,7 +214,7 @@ public static partial class GDScriptRefactorings
             {
                 if (sorted[i].Start < sorted[i - 1].Start + sorted[i - 1].Length)
                 {
-                    return GDScriptRefactored.No("its edits overlap", [new GDScriptPlace(script, sorted[i].Start, sorted[i].Start + sorted[i].Length, "emits it inside an emit of it")]);
+                    return GDScriptRefactored.No(GDScriptWords.EditsOverlap, [new GDScriptPlace(script, sorted[i].Start, sorted[i].Start + sorted[i].Length, GDScriptWords.PlaceEmitsInside)]);
                 }
             }
             list.Clear();

@@ -10,7 +10,7 @@ namespace Passenger.Roslyn.Extension;
 /// solution as each file's edits, since a handler may read the server's workspace but never change it.</summary>
 internal static class Changes
 {
-    public static Refactored Refused(string problem) => new(problem, []);
+    public static Refactored Refused(Wording problem) => new(problem, []);
 
     public static async Task<int> OffsetAsync(Document document, Place at, CancellationToken cancel)
     {

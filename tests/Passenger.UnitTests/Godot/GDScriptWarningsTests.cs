@@ -150,7 +150,7 @@ public class GDScriptWarningsTests
             GDScriptFix fix = Assert.Single(GDScriptFixes.Of(analysis, finding));
             if (title is not null)
             {
-                Assert.Equal(title, fix.Title);
+                Assert.Equal(title, fix.Title.English);
             }
             return TextSnapshot.From(script).Apply(fix.Edits).ToString();
         }

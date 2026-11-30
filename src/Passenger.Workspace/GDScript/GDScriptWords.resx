@@ -1,0 +1,567 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Quoted" xml:space="preserve">
+    <value>''{name}''</value>
+    <comment>A name in quotes, as a list of them quotes each.</comment>
+  </data>
+  <data name="ReadInPart" xml:space="preserve">
+    <value>{file} is nested too deeply for Passenger to read whole, so a use of what this changes could go unseen</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {file} the script's file name.</comment>
+  </data>
+  <data name="NotAName" xml:space="preserve">
+    <value>''{name}'' is not a GDScript name</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name asked.</comment>
+  </data>
+  <data name="Keyword" xml:space="preserve">
+    <value>''{name}'' is a GDScript keyword</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name asked.</comment>
+  </data>
+  <data name="ElifCondition" xml:space="preserve">
+    <value>an elif''s condition runs only as the conditions before it say</value>
+    <comment>Why an expression can't move before its statement.</comment>
+  </data>
+  <data name="WhenGuard" xml:space="preserve">
+    <value>a when guard runs only where its pattern matches</value>
+    <comment>Why an expression can't move before its statement.</comment>
+  </data>
+  <data name="AfterCondition" xml:space="preserve">
+    <value>it runs only as the condition before it says</value>
+    <comment>Why an expression can't move before its statement.</comment>
+  </data>
+  <data name="InConditional" xml:space="preserve">
+    <value>it runs only as the conditional''s condition says</value>
+    <comment>Why an expression can't move before its statement.</comment>
+  </data>
+  <data name="InLambda" xml:space="preserve">
+    <value>it lies in a lambda</value>
+    <comment>Why an expression can't move before its statement.</comment>
+  </data>
+  <data name="LoopCondition" xml:space="preserve">
+    <value>the loop''s condition runs every time round</value>
+    <comment>Why an expression can't move before its statement.</comment>
+  </data>
+  <data name="InMatchPattern" xml:space="preserve">
+    <value>it lies in a match pattern</value>
+    <comment>Why an expression can't move before its statement.</comment>
+  </data>
+  <data name="LocalAlready" xml:space="preserve">
+    <value>''{name}'' is already a local there</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new variable's name.</comment>
+  </data>
+  <data name="MemberAlready" xml:space="preserve">
+    <value>the script already has a member ''{name}''</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new name.</comment>
+  </data>
+  <data name="ScriptUnread" xml:space="preserve">
+    <value>the script does not read</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="ChooseExpressionInBody" xml:space="preserve">
+    <value>select an expression in a function''s body</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="ChooseWholeExpression" xml:space="preserve">
+    <value>select a whole expression</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="ChooseExpressionInStatement" xml:space="preserve">
+    <value>select an expression inside a statement</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="CannotMoveBefore" xml:space="preserve">
+    <value>the expression can''t move before its statement: {why}</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {why} why (it lies in a lambda).</comment>
+  </data>
+  <data name="AssignedToStays" xml:space="preserve">
+    <value>what is assigned to can''t become a variable</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="SharesItsLine" xml:space="preserve">
+    <value>the expression can''t move before its statement: it shares its line with what comes before it, and a declaration goes on a line above</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="RunsFirst" xml:space="preserve">
+    <value>the expression can''t move before its statement: ''{earlier}'' runs first</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {earlier} the code that runs before it, as written.</comment>
+  </data>
+  <data name="PlaceRunsFirst" xml:space="preserve">
+    <value>runs first</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="ALambda" xml:space="preserve">
+    <value>a lambda</value>
+    <comment>Where a use of a variable stands, after 'read anew in'.</comment>
+  </data>
+  <data name="ALoop" xml:space="preserve">
+    <value>a loop</value>
+    <comment>Where a use of a variable stands, after 'read anew in'.</comment>
+  </data>
+  <data name="ABranch" xml:space="preserve">
+    <value>a branch</value>
+    <comment>Where a use of a variable stands, after 'read anew in'.</comment>
+  </data>
+  <data name="ChooseLocal" xml:space="preserve">
+    <value>put the caret on a local variable</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="OnlyLocalsInline" xml:space="preserve">
+    <value>only a local variable inlines</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="NoValueToInline" xml:space="preserve">
+    <value>''{name}'' has no value to inline</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable.</comment>
+  </data>
+  <data name="AssignedAgain" xml:space="preserve">
+    <value>''{name}'' is assigned again</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable.</comment>
+  </data>
+  <data name="PlaceAssigned" xml:space="preserve">
+    <value>assigned</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="AssignedBeforeUse" xml:space="preserve">
+    <value>''{name}'', which its value reads, is assigned before a use</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what the value reads.</comment>
+  </data>
+  <data name="ChangedBeforeUse" xml:space="preserve">
+    <value>''{name}'', which its value reads, is changed before a use</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what the value reads.</comment>
+  </data>
+  <data name="MayChangeBeforeUse" xml:space="preserve">
+    <value>what it reads may be changed before a use</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="NeverReadButCalls" xml:space="preserve">
+    <value>''{name}'' is never read, and its value calls</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable.</comment>
+  </data>
+  <data name="CalledTimes" xml:space="preserve">
+    <value>its value calls, and would be called {count, number} times</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {count} how many times.</comment>
+  </data>
+  <data name="NewEachRead" xml:space="preserve">
+    <value>its value makes a new one each time, and its {count, number} reads share one</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {count} how many reads.</comment>
+  </data>
+  <data name="ReadAnew" xml:space="preserve">
+    <value>its value would be read anew in {where}, where it may give another answer</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {where} where (a loop).</comment>
+  </data>
+  <data name="ReadAfterCall" xml:space="preserve">
+    <value>its value would be read after a call that may change what it reads</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="RunsAfterRead" xml:space="preserve">
+    <value>its value calls, and would run after ''{code}'' reads what it may change</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the code as written.</comment>
+  </data>
+  <data name="PlaceCalledFirst" xml:space="preserve">
+    <value>called first</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="TakesRestNoMore" xml:space="preserve">
+    <value>the function takes the rest of its arguments, after which no parameter goes</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="OverriddenElsewhere" xml:space="preserve">
+    <value>{file} overrides ''{name}'', and Godot refuses an override of other parameters</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {file} the overriding script's file name, {name} the function.</comment>
+  </data>
+  <data name="ReadAsCalled" xml:space="preserve">
+    <value>its value would be read as the function is called: choose an expression of constants and literals</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="DefaultCannotRead" xml:space="preserve">
+    <value>it reads ''{name}'', which a default can''t</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what it reads.</comment>
+  </data>
+  <data name="DefaultReadsChanging" xml:space="preserve">
+    <value>it reads ''{code}'', which a default would read as the function is called</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the code as written.</comment>
+  </data>
+  <data name="NewEachTimeRound" xml:space="preserve">
+    <value>it makes a new one each time round, and a default makes one for the call</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="ParameterOrLocalAlready" xml:space="preserve">
+    <value>''{name}'' is already a parameter or local of the function</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new parameter's name.</comment>
+  </data>
+  <data name="ReadWouldReadParameter" xml:space="preserve">
+    <value>''{name}'' is read in the function, and would read the parameter</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new parameter's name.</comment>
+  </data>
+  <data name="PlaceReadsIt" xml:space="preserve">
+    <value>reads it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="GodotsOwnAsDeclared" xml:space="preserve">
+    <value>''{name}'' is Godot''s own, which Godot calls as it declares it</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function.</comment>
+  </data>
+  <data name="ChooseStatementsInBody" xml:space="preserve">
+    <value>select statements in a function''s body</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="ChooseWholeStatements" xml:space="preserve">
+    <value>select whole statements</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="StatementsReturn" xml:space="preserve">
+    <value>the statements return</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="PlaceReturn" xml:space="preserve">
+    <value>return</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …): a return statement.</comment>
+  </data>
+  <data name="StatementsLeaveLoop" xml:space="preserve">
+    <value>the statements leave a loop around them</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="PlaceLoop" xml:space="preserve">
+    <value>loop</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …): a loop's break or continue.</comment>
+  </data>
+  <data name="StatementsCallSuper" xml:space="preserve">
+    <value>the statements call super()</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="StatementsSetMany" xml:space="preserve">
+    <value>the statements set {names}, which are read after them: one function returns one value</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {names} the variables, listed.</comment>
+  </data>
+  <data name="ChooseOwnFunction" xml:space="preserve">
+    <value>put the caret on a function of a script''s own class</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="ChooseAnotherScript" xml:space="preserve">
+    <value>choose another script</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="NotAScript" xml:space="preserve">
+    <value>{script} is not a script of the project</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {script} the script's res:// path.</comment>
+  </data>
+  <data name="GodotsOwnOnNode" xml:space="preserve">
+    <value>''{name}'' is Godot''s own, which Godot calls on the node it is declared for</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function.</comment>
+  </data>
+  <data name="ScriptHasMember" xml:space="preserve">
+    <value>{script} already has a member ''{name}''</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {script} the script's res:// path, {name} the name.</comment>
+  </data>
+  <data name="ReadsSelf" xml:space="preserve">
+    <value>it reads self, which would be another object in its new script</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="PlaceReadsSelf" xml:space="preserve">
+    <value>reads self</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="ReadsLacking" xml:space="preserve">
+    <value>it reads ''{name}'', which {script} lacks</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what it reads, {script} the script's res:// path.</comment>
+  </data>
+  <data name="PlaceNamesOnOwn" xml:space="preserve">
+    <value>names it on an object of its own script</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceUsesOnOwn" xml:space="preserve">
+    <value>uses it on an object of its own script, which {script}''s are not</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {script} the script's res:// path.</comment>
+  </data>
+  <data name="PlaceCallsUnread" xml:space="preserve">
+    <value>calls it on an expression a move would leave unread</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="MoveCannotFollow" xml:space="preserve">
+    <value>Move can''t follow every use ({places})</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {places} the uses (res://hero.gd: calls it).</comment>
+  </data>
+  <data name="NameAlready" xml:space="preserve">
+    <value>''{name}'' is its name already</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name.</comment>
+  </data>
+  <data name="InnerClassDeclares" xml:space="preserve">
+    <value>the inner class {inner} declares a ''{name}'' too, which overrides it or it overrides</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {inner} the inner class, {name} the member.</comment>
+  </data>
+  <data name="InnerClassHasMember" xml:space="preserve">
+    <value>the inner class {inner} already has a member ''{name}''</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {inner} the inner class, {name} the new name.</comment>
+  </data>
+  <data name="DeclaresTooInFamily" xml:space="preserve">
+    <value>{script} declares a ''{name}'' too, in a class built on this one or that this one is built on</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {script} the script's res:// path, {name} the new name.</comment>
+  </data>
+  <data name="PlaceReadsWhereLocal" xml:space="preserve">
+    <value>reads it where a local ''{name}'' stands</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the local's name.</comment>
+  </data>
+  <data name="WouldReadLocal" xml:space="preserve">
+    <value>''{name}'' would read the local, not the member ({places})</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new name, {places} the uses.</comment>
+  </data>
+  <data name="RenameCannotSee" xml:space="preserve">
+    <value>Rename can''t see every use of ''{name}'' ({places})</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the member, {places} the uses.</comment>
+  </data>
+  <data name="FunctionUsesName" xml:space="preserve">
+    <value>the function already uses a ''{name}''</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new name.</comment>
+  </data>
+  <data name="PlaceNamesIt" xml:space="preserve">
+    <value>names it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceTakesValue" xml:space="preserve">
+    <value>takes it as a value</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceCallsIt" xml:space="preserve">
+    <value>calls it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceNamesInString" xml:space="preserve">
+    <value>names it in a string</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceMayName" xml:space="preserve">
+    <value>may name it, on a value whose type is not read</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceNamesProperty" xml:space="preserve">
+    <value>names a property by what it reads at run time</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceOnUnreadScript" xml:space="preserve">
+    <value>its ''{name}'' is on a value whose script is not read</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the member.</comment>
+  </data>
+  <data name="PlaceNamesMethod" xml:space="preserve">
+    <value>names a method by what it reads at run time</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceNamesForGroup" xml:space="preserve">
+    <value>names it for the nodes of a group</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceNamesSignal" xml:space="preserve">
+    <value>names a signal by what it reads at run time</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceMayOverride" xml:space="preserve">
+    <value>declares a ''{name}'' too, which may override it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the member.</comment>
+  </data>
+  <data name="GodotsOwnByName" xml:space="preserve">
+    <value>''{name}'' is Godot''s own, which Godot calls by its name</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function.</comment>
+  </data>
+  <data name="OverridesEngine" xml:space="preserve">
+    <value>''{name}'' overrides {engine}''s own</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function, {engine} the engine class.</comment>
+  </data>
+  <data name="OverridesEngineCalled" xml:space="preserve">
+    <value>''{name}'' overrides {engine}''s own, which Godot calls by its name</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function, {engine} the engine class.</comment>
+  </data>
+  <data name="ValueCallsNoLonger" xml:space="preserve">
+    <value>''{name}''''s value calls, which would no longer run: {code}</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable, {code} its value as written.</comment>
+  </data>
+  <data name="PlaceRunsAsMade" xml:space="preserve">
+    <value>runs as its class is made</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceDeclaresToo" xml:space="preserve">
+    <value>declares it too, which it overrides or that overrides it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="StillUsed" xml:space="preserve">
+    <value>''{name}'' is still used ({places})</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the member, {places} the uses.</comment>
+  </data>
+  <data name="PlaceIn" xml:space="preserve">
+    <value>{script}: {what}</value>
+    <comment>A place a GDScript refactoring names, in its list; {script} the script's res:// path, {what} what is there.</comment>
+  </data>
+  <data name="Apart" xml:space="preserve">
+    <value>{first}; {rest}</value>
+    <comment>Places one after the other; {first} the first, {rest} the rest.</comment>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{first}; and {more, number} more</value>
+    <comment>The first places named, and how many more there are.</comment>
+  </data>
+  <data name="OnlyOneStatementInlines" xml:space="preserve">
+    <value>only a function of one statement inlines</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="ChooseFunction" xml:space="preserve">
+    <value>put the caret on a function</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="OnlyExpressionInlines" xml:space="preserve">
+    <value>only a function returning an expression, or of one call, inlines</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="PlaceCallsOnOther" xml:space="preserve">
+    <value>calls it on another object</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="UsedWhereNotInlined" xml:space="preserve">
+    <value>''{name}'' is used where it can''t be inlined ({places})</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function, {places} the uses.</comment>
+  </data>
+  <data name="CallsNest" xml:space="preserve">
+    <value>its calls nest</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="PlaceCallsInside" xml:space="preserve">
+    <value>calls it inside a call of it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="ReturnsNothing" xml:space="preserve">
+    <value>it returns nothing, and a call reads its value</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="PlaceReadsValue" xml:space="preserve">
+    <value>reads its value</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PassesNo" xml:space="preserve">
+    <value>a call passes no ''{name}''</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</comment>
+  </data>
+  <data name="ReadTimes" xml:space="preserve">
+    <value>''{code}'' would be read {count, number} times</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the argument as written, {count} how many times.</comment>
+  </data>
+  <data name="RunsOnlyAs" xml:space="preserve">
+    <value>''{code}'' would run only as the function''s body says: {why}</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the argument as written, {why} why (it lies in a lambda).</comment>
+  </data>
+  <data name="WouldReadLocalNotMember" xml:space="preserve">
+    <value>''{name}'' would read the local where it is called, not the member</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the member.</comment>
+  </data>
+  <data name="RunsAfterRan" xml:space="preserve">
+    <value>''{code}'' would run after ''{other}'', which ran after it</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} and {other} the arguments as written.</comment>
+  </data>
+  <data name="RunsAfterFunction" xml:space="preserve">
+    <value>''{code}'' would run after ''{other}'', which the function runs after it</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the argument as written, {other} the function's code.</comment>
+  </data>
+  <data name="TakesRest" xml:space="preserve">
+    <value>the function takes the rest of its arguments</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="NoDefaultAfter" xml:space="preserve">
+    <value>''{name}'' has no default after a parameter with one, which GDScript refuses</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</comment>
+  </data>
+  <data name="ParametersNamedTwice" xml:space="preserve">
+    <value>two parameters are named ''{name}''</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name.</comment>
+  </data>
+  <data name="PlaceTakesValueUnfollowed" xml:space="preserve">
+    <value>takes it as a value, whose callers can''t be followed</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceNamesForLater" xml:space="preserve">
+    <value>names it for a later call</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="SignatureCannotFollow" xml:space="preserve">
+    <value>Change Signature can''t follow every use ({places})</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {places} the uses.</comment>
+  </data>
+  <data name="StillRead" xml:space="preserve">
+    <value>''{name}'' is still read in the function</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter taken out.</comment>
+  </data>
+  <data name="NewParameterNeedsCall" xml:space="preserve">
+    <value>the new parameter ''{name}'' needs what each call passes, or a default</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</comment>
+  </data>
+  <data name="PassesNoLongerRuns" xml:space="preserve">
+    <value>passes ''{code}'', which would no longer run</value>
+    <comment>Why a call can't follow a change of signature, after 'a call'; {code} the argument as written.</comment>
+  </data>
+  <data name="PassesOtherWay" xml:space="preserve">
+    <value>passes ''{code}'' and ''{other}'', which would run the other way round</value>
+    <comment>Why a call can't follow a change of signature; {code} and {other} the arguments as written.</comment>
+  </data>
+  <data name="ChooseSignal" xml:space="preserve">
+    <value>put the caret on a signal</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="NewParameterNeedsEmit" xml:space="preserve">
+    <value>the new parameter ''{name}'' needs what each emit passes</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</comment>
+  </data>
+  <data name="PlaceEmitsFewer" xml:space="preserve">
+    <value>emits it with fewer arguments than it declares</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceConnectsUnfollowed" xml:space="preserve">
+    <value>connects a handler it can''t follow</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="PlaceConnectsUndeclared" xml:space="preserve">
+    <value>connects it to {name}, which no script it reads declares</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the handler.</comment>
+  </data>
+  <data name="HandlerTakes" xml:space="preserve">
+    <value>{function} takes {takes, number} parameters, but the signal gives {gives, number}</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {function} the handler, {takes} and {gives} how many.</comment>
+  </data>
+  <data name="PlaceHandlesIt" xml:space="preserve">
+    <value>handles it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="HandlerCannotFollow" xml:space="preserve">
+    <value>its handler {function} can''t follow: {why}</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon; {function} the handler, {why} why.</comment>
+  </data>
+  <data name="EditsOverlap" xml:space="preserve">
+    <value>its edits overlap</value>
+    <comment>Why a GDScript refactoring is refused, as a clause after its name and a colon.</comment>
+  </data>
+  <data name="PlaceEmitsInside" xml:space="preserve">
+    <value>emits it inside an emit of it</value>
+    <comment>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</comment>
+  </data>
+  <data name="FixAddAwait" xml:space="preserve">
+    <value>Add ''await''</value>
+    <comment>A quick fix's title: add await before a call.</comment>
+  </data>
+  <data name="FixPrefixUnderscore" xml:space="preserve">
+    <value>Prefix ''{name}'' with an underscore</value>
+    <comment>A quick fix's title; {name} the unused name.</comment>
+  </data>
+  <data name="FixAddType" xml:space="preserve">
+    <value>Add type annotation '': {type}''</value>
+    <comment>A quick fix's title; {type} the type as written.</comment>
+  </data>
+  <data name="FixAddReturn" xml:space="preserve">
+    <value>Add ''return {value}''</value>
+    <comment>A quick fix's title; {value} the value returned, as written.</comment>
+  </data>
+</root>

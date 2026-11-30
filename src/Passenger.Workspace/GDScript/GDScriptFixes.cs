@@ -1,9 +1,10 @@
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Workspace.GDScript;
 
 /// <summary>A fix of one of Godot's findings: what it is called and the edits it makes, together, in the script's text.</summary>
-public sealed record GDScriptFix(string Title, IReadOnlyList<TextEdit> Edits);
+public sealed record GDScriptFix(Words Title, IReadOnlyList<TextEdit> Edits);
 
 /// <summary>The fixes Passenger offers for Godot's findings in a script, read from its analysis: an unused variable, constant
 /// or parameter prefixed with an underscore (its uses too); a declaration's type written where it is only inferred or none
@@ -25,9 +26,9 @@ public static class GDScriptFixes
             case "UNTYPED_DECLARATION" or "INFERRED_DECLARATION":
                 return Annotated(analysis, finding, text) is { } annotated ? [annotated] : [];
             case "MISSING_AWAIT":
-                return [new GDScriptFix("Add 'await'", [new TextEdit(finding.Start, 0, "await ")])];
+                return [new GDScriptFix(GDScriptWords.FixAddAwait, [new TextEdit(finding.Start, 0, "await ")])];
             case null when finding.Message.EndsWith("so it must be called with \"await\".", StringComparison.Ordinal):
-                return [new GDScriptFix("Add 'await'", [new TextEdit(finding.Start, 0, "await ")])];
+                return [new GDScriptFix(GDScriptWords.FixAddAwait, [new TextEdit(finding.Start, 0, "await ")])];
             case null when finding.Message == "Not all code paths return a value.":
                 return Returned(analysis, finding, text) is { } returned ? [returned] : [];
             default:
@@ -98,7 +99,7 @@ public static class GDScriptFixes
         {
             edits.Add(new TextEdit(declared.Start, 0, "_"));
         }
-        return new GDScriptFix($"Prefix '{name.Name}' with an underscore", [.. edits.DistinctBy(e => e.Start).OrderBy(e => e.Start)]);
+        return new GDScriptFix(GDScriptWords.FixPrefixUnderscore(name.Name), [.. edits.DistinctBy(e => e.Start).OrderBy(e => e.Start)]);
     }
 
     private static GDScriptFix? Annotated(GDScriptAnalysis analysis, GDScriptFinding finding, string text)
@@ -119,11 +120,11 @@ public static class GDScriptFixes
             // Between the name and its value: " := ", " = ", or ": = ".
             if (text.AsSpan(nameEnd, valueStart - nameEnd).Trim().ToString() is ":=" or "=" or ": =")
             {
-                return new GDScriptFix($"Add type annotation ': {written}'", [new TextEdit(nameEnd, valueStart - nameEnd, $": {written} = ")]);
+                return new GDScriptFix(GDScriptWords.FixAddType(written), [new TextEdit(nameEnd, valueStart - nameEnd, $": {written} = ")]);
             }
             return null;
         }
-        return new GDScriptFix($"Add type annotation ': {written}'", [new TextEdit(nameEnd, 0, $": {written}")]);
+        return new GDScriptFix(GDScriptWords.FixAddType(written), [new TextEdit(nameEnd, 0, $": {written}")]);
     }
 
     /// <summary>A type as a script may write it; null for one it cannot name (Variant, an enum or class of a script without
@@ -162,7 +163,7 @@ public static class GDScriptFixes
                     return null;
                 }
                 int end = member.Offset + last.End;
-                return new GDScriptFix($"Add 'return {value}'", [new TextEdit(end, 0, $"\n{indent}return {value}")]);
+                return new GDScriptFix(GDScriptWords.FixAddReturn(value), [new TextEdit(end, 0, $"\n{indent}return {value}")]);
             }
         }
         return null;

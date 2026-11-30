@@ -256,7 +256,7 @@ public sealed class TestDoublesTests
             ["Fakes"], file.Path);
         Assert.True(workspace.TryApplyChanges(with));
         Refactored again = await TestDoubles.CreateAsync(Source(workspace), new FakeAsked(PlaceOf("interface IClock"), Tests), Cancel);
-        Assert.Equal("FakeClock.cs is already in Shop.Tests", again.Problem);
+        Assert.Equal("FakeClock.cs is already in Shop.Tests", again.Problem?.English);
     }
 
     private static async Task OfferedAsync()

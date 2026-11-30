@@ -38,10 +38,10 @@ public sealed record GDScriptUses(IReadOnlyList<GDScriptUses.Use> Names, IReadOn
     }
 
     public IEnumerable<GDScriptPlace> Places =>
-        Names.Select(u => Place(u.Script, u.Offset, u.Call is { } c ? c : u.Name, u.Call is null ? "takes it as a value" : "calls it"))
-            .Concat(Strings.Select(s => Place(s.Script, s.Offset, s.Site, "names it in a string")));
+        Names.Select(u => Place(u.Script, u.Offset, u.Call is { } c ? c : u.Name, u.Call is null ? GDScriptWords.PlaceTakesValue : GDScriptWords.PlaceCallsIt))
+            .Concat(Strings.Select(s => Place(s.Script, s.Offset, s.Site, GDScriptWords.PlaceNamesInString)));
 
-    internal static GDScriptPlace Place(GDScriptRead script, int offset, GDScriptNode node, string what) =>
+    internal static GDScriptPlace Place(GDScriptRead script, int offset, GDScriptNode node, Words what) =>
         new(script.Script, offset + node.Start, offset + node.End, what);
 }
 
@@ -162,7 +162,7 @@ public static partial class GDScriptRefactorings
                 }
                 if (on.IsVariant)
                 {
-                    unsure.Add(GDScriptUses.Place(script, offset, site, "may name it, on a value whose type is not read"));
+                    unsure.Add(GDScriptUses.Place(script, offset, site, GDScriptWords.PlaceMayName));
                 }
                 else
                 {
@@ -171,7 +171,7 @@ public static partial class GDScriptRefactorings
             }
             else if (target.Node is GDScriptVariable && !on.IsVariant && named is not GDScriptLiteral)
             {
-                unsure.Add(GDScriptUses.Place(script, offset, site, "names a property by what it reads at run time"));
+                unsure.Add(GDScriptUses.Place(script, offset, site, GDScriptWords.PlaceNamesProperty));
             }
         }
         foreach (GDScriptRead script in scripts)
@@ -199,7 +199,7 @@ public static partial class GDScriptRefactorings
                         case GDScriptSubscript { IsAttribute: true, Attribute: { } attribute, Base: { } on } when attribute.Name == target.Named
                             && script.Analysis.DeclarationOf(attribute) is null && MayRun(scripts, script.Analysis.TypeOf(on), target):
                             // A value typed as an engine class, or not at all, may hold a node running the script.
-                            unsure.Add(GDScriptUses.Place(script, member.Offset, node, $"its '{target.Named}' is on a value whose script is not read"));
+                            unsure.Add(GDScriptUses.Place(script, member.Offset, node, GDScriptWords.PlaceOnUnreadScript(target.Named)));
                             break;
                         case GDScriptCall { FunctionName: { } function, Arguments: var arguments } call when NamingCalls.TryGetValue(function, out int index) && arguments.Count > index
                             && !OnCallable(call, script) && MayRun(scripts, ReceiverOf(call, script, self), target):
@@ -213,7 +213,7 @@ public static partial class GDScriptRefactorings
                             }
                             else if (target.Node is GDScriptFunction && argument is not GDScriptLiteral)
                             {
-                                unsure.Add(GDScriptUses.Place(script, member.Offset, call, "names a method by what it reads at run time"));
+                                unsure.Add(GDScriptUses.Place(script, member.Offset, call, GDScriptWords.PlaceNamesMethod));
                             }
                             break;
                         case GDScriptCall { FunctionName: { } function, Arguments: var arguments } call when PropertyCalls.TryGetValue(function, out int property) && arguments.Count > property:
@@ -221,7 +221,7 @@ public static partial class GDScriptRefactorings
                             break;
                         case GDScriptCall { FunctionName: { } function, Arguments: var arguments } call when GroupCalls.TryGetValue(function, out int group) && arguments.Count > group
                             && arguments[group] is GDScriptLiteral { Value: string reached } && reached == target.Named:
-                            unsure.Add(GDScriptUses.Place(script, member.Offset, call, "names it for the nodes of a group"));
+                            unsure.Add(GDScriptUses.Place(script, member.Offset, call, GDScriptWords.PlaceNamesForGroup));
                             break;
                         case GDScriptBinary { Operator: GDScriptTokenKind.In, Left: GDScriptLiteral { Value: string } named, Right: { } on } test:
                             ByName(script, member.Offset, test, named, script.Analysis.TypeOf(on));
@@ -240,7 +240,7 @@ public static partial class GDScriptRefactorings
                             break;
                         case GDScriptCall { FunctionName: "emit_signal" or "has_signal", Arguments: [not GDScriptLiteral, ..] } emitting
                             when target.Node is GDScriptSignal && MayRun(scripts, ReceiverOf(emitting, script, self), target):
-                            unsure.Add(GDScriptUses.Place(script, member.Offset, emitting, "names a signal by what it reads at run time"));
+                            unsure.Add(GDScriptUses.Place(script, member.Offset, emitting, GDScriptWords.PlaceNamesSignal));
                             break;
                     }
                 }
@@ -302,7 +302,7 @@ public static partial class GDScriptRefactorings
     /// <summary>The functions of other scripts with the member's name, which may override it or be overridden by it.</summary>
     private static IEnumerable<GDScriptPlace> Namesakes(IReadOnlyList<GDScriptRead> scripts, GDScriptTarget target) =>
         scripts.Where(s => s.Script != target.Script).SelectMany(s => s.Tree.Members.Where(m => m.Node is GDScriptFunction f && f.Identifier?.Name == target.Named)
-            .Select(m => new GDScriptPlace(s.Script, m.Start, m.End, $"declares a '{target.Named}' too, which may override it")));
+            .Select(m => new GDScriptPlace(s.Script, m.Start, m.End, GDScriptWords.PlaceMayOverride(target.Named))));
 
     /// <summary>A member's lines and the blank lines after it (its doc comments and annotations before it with it), as the
     /// range a deletion takes out; for the last member, the blank lines before it instead.</summary>
@@ -338,10 +338,10 @@ public static partial class GDScriptRefactorings
     }
 
     /// <summary>Why Godot itself calls a function by its name, which no use shows; null where it doesn't.</summary>
-    private static string? GodotCalls(GDScriptRead own, GDScriptTarget target) =>
-        target.Node is GDScriptFunction && Virtuals.Contains(target.Named) ? $"'{target.Named}' is Godot's own, which Godot calls by its name"
+    private static Words? GodotCalls(GDScriptRead own, GDScriptTarget target) =>
+        target.Node is GDScriptFunction && Virtuals.Contains(target.Named) ? GDScriptWords.GodotsOwnByName(target.Named)
         : target is { Node: GDScriptFunction, Within: null } && EngineDeclaring(own, target.Named) is ({ } engineClass, bool isVirtual)
-            ? $"'{target.Named}' overrides {engineClass}'s own{(isVirtual ? ", which Godot calls by its name" : string.Empty)}"
+            ? isVirtual ? GDScriptWords.OverridesEngineCalled(target.Named, engineClass) : GDScriptWords.OverridesEngine(target.Named, engineClass)
         : null;
 
     /// <summary>Safe Delete: a member taken out of its script, its lines and doc comments with it, where nothing names it: no
@@ -357,23 +357,26 @@ public static partial class GDScriptRefactorings
         }
         if (target.Node is GDScriptVariable { Initializer: { } value } && own.Analysis.Effects.Of(value) == GDScriptEffect.Acts)
         {
-            return GDScriptRefactored.No($"'{target.Named}''s value calls, which would no longer run: {Written(own.Text, target.Offset, value)}",
-                [new GDScriptPlace(target.Script, target.Offset + value.Start, target.Offset + value.End, "runs as its class is made")]);
+            return GDScriptRefactored.No(GDScriptWords.ValueCallsNoLonger(target.Named, Written(own.Text, target.Offset, value)),
+                [new GDScriptPlace(target.Script, target.Offset + value.Start, target.Offset + value.End, GDScriptWords.PlaceRunsAsMade)]);
         }
         GDScriptUses uses = UsesOf(scripts, target);
         List<GDScriptPlace> blocking = [.. uses.Places, .. uses.Unsure, .. elsewhere, .. FamilyOf(scripts, target).Where(m => m.Script != target.Script)
-            .Select(m => new GDScriptPlace(m.Script, m.Start, m.Start + m.Named.Length, "declares it too, which it overrides or that overrides it"))];
+            .Select(m => new GDScriptPlace(m.Script, m.Start, m.Start + m.Named.Length, GDScriptWords.PlaceDeclaresToo))];
         if (blocking.Count > 0)
         {
-            return GDScriptRefactored.No($"'{target.Named}' is still used ({Places(blocking)})", blocking);
+            return GDScriptRefactored.No(GDScriptWords.StillUsed(target.Named, Places(blocking)), blocking);
         }
         TextRange lines = MemberLines(own.Text, target);
         return GDScriptRefactored.Of(target.Script, [new TextEdit(lines.Start, lines.Length, string.Empty)]);
     }
 
     /// <summary>A short list of places, by script and line.</summary>
-    public static string Places(IReadOnlyList<GDScriptPlace> places) =>
-        string.Join("; ", places.Take(4).Select(p => $"{p.Script}: {p.What}")) + (places.Count > 4 ? $"; and {Numbers.Said(places.Count - 4)} more" : string.Empty);
+    public static Words Places(IReadOnlyList<GDScriptPlace> places)
+    {
+        Words named = places.Take(4).Select(p => GDScriptWords.PlaceIn(p.Script, p.What)).Reverse().Aggregate((rest, first) => GDScriptWords.Apart(first, rest));
+        return places.Count > 4 ? GDScriptWords.AndMore(named, places.Count - 4) : named;
+    }
 
     /// <summary>Inline Function: each call of a function whose body is one statement given that statement, its parameters
     /// read as the arguments passed (a default where none is), the function then taken out. Refused where it is used other
@@ -384,7 +387,7 @@ public static partial class GDScriptRefactorings
     {
         if (target.Node is not GDScriptFunction { Body.Statements: [var only] } function || function.Rest is not null)
         {
-            return GDScriptRefactored.No(target.Node is GDScriptFunction ? "only a function of one statement inlines" : "put the caret on a function");
+            return GDScriptRefactored.No(target.Node is GDScriptFunction ? GDScriptWords.OnlyOneStatementInlines : GDScriptWords.ChooseFunction);
         }
         GDScriptRead own = scripts.First(s => s.Script == target.Script);
         GDScriptExpression? body = only switch
@@ -395,15 +398,15 @@ public static partial class GDScriptRefactorings
         };
         if (body is null || GDScriptNodes.Below(only).Any(n => n is GDScriptAwait or GDScriptLambda or GDScriptAssignment))
         {
-            return GDScriptRefactored.No("only a function returning an expression, or of one call, inlines");
+            return GDScriptRefactored.No(GDScriptWords.OnlyExpressionInlines);
         }
         bool returns = only is GDScriptReturn;
         GDScriptUses uses = UsesOf(scripts, target);
-        List<GDScriptPlace> blocking = [.. uses.Strings.Select(s => GDScriptUses.Place(s.Script, s.Offset, s.Site, "names it in a string")), .. uses.Unsure, .. elsewhere,
-            .. uses.Names.Where(u => u.Call is null || u.Receiver is not (null or GDScriptSelf)).Select(u => GDScriptUses.Place(u.Script, u.Offset, u.Name, u.Call is null ? "takes it as a value" : "calls it on another object"))];
+        List<GDScriptPlace> blocking = [.. uses.Strings.Select(s => GDScriptUses.Place(s.Script, s.Offset, s.Site, GDScriptWords.PlaceNamesInString)), .. uses.Unsure, .. elsewhere,
+            .. uses.Names.Where(u => u.Call is null || u.Receiver is not (null or GDScriptSelf)).Select(u => GDScriptUses.Place(u.Script, u.Offset, u.Name, u.Call is null ? GDScriptWords.PlaceTakesValue : GDScriptWords.PlaceCallsOnOther))];
         if (blocking.Count > 0)
         {
-            return GDScriptRefactored.No($"'{target.Named}' is used where it can't be inlined ({Places(blocking)})", blocking);
+            return GDScriptRefactored.No(GDScriptWords.UsedWhereNotInlined(target.Named, Places(blocking)), blocking);
         }
         // Each parameter's reads in the body.
         Dictionary<int, List<GDScriptIdentifier>> reads = [];
@@ -424,12 +427,12 @@ public static partial class GDScriptRefactorings
             string text = use.Script.Text;
             if (uses.Names.Any(other => other != use && other.Script == use.Script && other.Offset == use.Offset && call.Start < other.Call!.Start && other.Call.End <= call.End))
             {
-                return GDScriptRefactored.No("its calls nest", [GDScriptUses.Place(use.Script, use.Offset, call, "calls it inside a call of it")]);
+                return GDScriptRefactored.No(GDScriptWords.CallsNest, [GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceCallsInside)]);
             }
             Dictionary<GDScriptNode, GDScriptNode?> parents = Parents(use.Within);
             if (!returns && parents.GetValueOrDefault(call) is not GDScriptSuite)
             {
-                return GDScriptRefactored.No("it returns nothing, and a call reads its value", [GDScriptUses.Place(use.Script, use.Offset, call, "reads its value")]);
+                return GDScriptRefactored.No(GDScriptWords.ReturnsNothing, [GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceReadsValue)]);
             }
             // The body's text with each parameter read as its argument, from its end back.
             int bodyStart = target.Offset + body.Start;
@@ -445,7 +448,7 @@ public static partial class GDScriptRefactorings
                     : parameter.Initializer is { } fallback ? own.Text[(target.Offset + fallback.Start)..(target.Offset + fallback.End)] : null;
                 if (given is null)
                 {
-                    return GDScriptRefactored.No($"a call passes no '{parameter.Identifier?.Name}'", [GDScriptUses.Place(use.Script, use.Offset, call, "calls it")]);
+                    return GDScriptRefactored.No(GDScriptWords.PassesNo(parameter.Identifier?.Name ?? string.Empty), [GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceCallsIt)]);
                 }
                 List<GDScriptIdentifier> read = reads.GetValueOrDefault(i) ?? [];
                 GDScriptEffects at = argument is not null ? use.Script.Analysis.Effects : inBody;
@@ -454,11 +457,11 @@ public static partial class GDScriptRefactorings
                 bool simple = argument is GDScriptIdentifier or GDScriptLiteral or GDScriptSelf || argument is null && effect != GDScriptEffect.Acts && !inBody.Makes(value!);
                 if (!simple && read.Count != 1)
                 {
-                    return GDScriptRefactored.No($"'{given}' would be read {Numbers.Said(read.Count)} times", [GDScriptUses.Place(use.Script, use.Offset, call, "calls it")]);
+                    return GDScriptRefactored.No(GDScriptWords.ReadTimes(given, read.Count), [GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceCallsIt)]);
                 }
                 if (effect == GDScriptEffect.Acts && read.FirstOrDefault(r => Conditional(r, only, bodyParents) is not null) is { } sometimes)
                 {
-                    return GDScriptRefactored.No($"'{given}' would run only as the function's body says: {Conditional(sometimes, only, bodyParents)}", [GDScriptUses.Place(use.Script, use.Offset, call, "calls it")]);
+                    return GDScriptRefactored.No(GDScriptWords.RunsOnlyAs(given, Conditional(sometimes, only, bodyParents) ?? Words.Verbatim(string.Empty)), [GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceCallsIt)]);
                 }
                 // Godot reads a plain variable passed as the call runs, after every other argument.
                 bool lateRead = value is not null && at.MayBeLate(value);
@@ -475,11 +478,11 @@ public static partial class GDScriptRefactorings
             }
             if (GDScriptNodes.Below(body).OfType<GDScriptIdentifier>().FirstOrDefault(n => !reads.Values.Any(r => r.Contains(n)) && ReadsAsAName(n, bodyParents) && LocalOver(call, n.Name, parents)) is { } captured)
             {
-                return GDScriptRefactored.No($"'{captured.Name}' would read the local where it is called, not the member", [GDScriptUses.Place(use.Script, use.Offset, call, "calls it")]);
+                return GDScriptRefactored.No(GDScriptWords.WouldReadLocalNotMember(captured.Name), [GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceCallsIt)]);
             }
             if (Disordered(inBody, only, reads, passed, late, own.Text, target.Offset) is { } disordered)
             {
-                return GDScriptRefactored.No(disordered, [GDScriptUses.Place(use.Script, use.Offset, call, "calls it")]);
+                return GDScriptRefactored.No(disordered, [GDScriptUses.Place(use.Script, use.Offset, call, GDScriptWords.PlaceCallsIt)]);
             }
             foreach ((int start, int end, string swapped) in swaps.OrderByDescending(s => s.Start))
             {
@@ -497,7 +500,7 @@ public static partial class GDScriptRefactorings
     /// <summary>Why a call's arguments can't stand where a body reads its parameters: one would run after an argument that
     /// ran after it (<c>Ran</c> their order at the call), or after what the body runs first, where the two can't change
     /// places; null where each can.</summary>
-    private static string? Disordered(GDScriptEffects inBody, GDScriptNode body, Dictionary<int, List<GDScriptIdentifier>> reads, List<(string Text, GDScriptEffect Effect, int Ran)> passed,
+    private static Words? Disordered(GDScriptEffects inBody, GDScriptNode body, Dictionary<int, List<GDScriptIdentifier>> reads, List<(string Text, GDScriptEffect Effect, int Ran)> passed,
         HashSet<GDScriptExpression> late, string text, int offset)
     {
         Dictionary<GDScriptNode, int> parameterOf = [];
@@ -518,11 +521,11 @@ public static partial class GDScriptRefactorings
                     bool other = parameterOf.TryGetValue(earlier, out int read);
                     if (other && passed[read].Ran > passed[reading].Ran && !GDScriptEffects.Commute(passed[read].Effect, passed[reading].Effect))
                     {
-                        return $"'{passed[reading].Text}' would run after '{passed[read].Text}', which ran after it";
+                        return GDScriptWords.RunsAfterRan(passed[reading].Text, passed[read].Text);
                     }
                     if (!other && !GDScriptEffects.Commute(inBody.Own(earlier), passed[reading].Effect))
                     {
-                        return $"'{passed[reading].Text}' would run after '{Written(text, offset, earlier)}', which the function runs after it";
+                        return GDScriptWords.RunsAfterFunction(passed[reading].Text, Written(text, offset, earlier));
                     }
                 }
             }
@@ -558,11 +561,11 @@ public static partial class GDScriptRefactorings
     {
         if (target.Node is not GDScriptFunction { ParametersStart: >= 0, ParametersEnd: > 0 } function || function.IsLambda)
         {
-            return GDScriptRefactored.No("put the caret on a function");
+            return GDScriptRefactored.No(GDScriptWords.ChooseFunction);
         }
         if (function.Rest is not null)
         {
-            return GDScriptRefactored.No("the function takes the rest of its arguments");
+            return GDScriptRefactored.No(GDScriptWords.TakesRest);
         }
         if ((WhyNotName(name) ?? parameters.Select(p => WhyNotName(p.Name)).FirstOrDefault(w => w is not null)) is { } bad)
         {
@@ -570,11 +573,11 @@ public static partial class GDScriptRefactorings
         }
         if (parameters.SkipWhile(p => p.Default.Length == 0).FirstOrDefault(p => p.Default.Length == 0) is { } undefaulted)
         {
-            return GDScriptRefactored.No($"'{undefaulted.Name}' has no default after a parameter with one, which GDScript refuses");
+            return GDScriptRefactored.No(GDScriptWords.NoDefaultAfter(undefaulted.Name));
         }
         if (parameters.GroupBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } twice)
         {
-            return GDScriptRefactored.No($"two parameters are named '{twice.Key}'");
+            return GDScriptRefactored.No(GDScriptWords.ParametersNamedTwice(twice.Key));
         }
         GDScriptRead own = scripts.First(s => s.Script == target.Script);
         IReadOnlyList<GDScriptParameterChange> was = ParametersOf(own, target);
@@ -587,7 +590,7 @@ public static partial class GDScriptRefactorings
         }
         if (renamed && own.Tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name))
         {
-            return GDScriptRefactored.No($"the script already has a member '{name}'");
+            return GDScriptRefactored.No(GDScriptWords.MemberAlready(name));
         }
         GDScriptUses uses = UsesOf(scripts, target);
         List<GDScriptPlace> blocking = [.. Namesakes(scripts, target), .. uses.Unsure];
@@ -595,9 +598,9 @@ public static partial class GDScriptRefactorings
         {
             blocking.AddRange(elsewhere);
             blocking.AddRange(uses.Names.Where(u => u.Call is null && followed?.Contains(u.Name) != true)
-                .Select(u => GDScriptUses.Place(u.Script, u.Offset, u.Name, "takes it as a value, whose callers can't be followed")));
+                .Select(u => GDScriptUses.Place(u.Script, u.Offset, u.Name, GDScriptWords.PlaceTakesValueUnfollowed)));
             blocking.AddRange(uses.Strings.Where(s => s.Call?.FunctionName is not ("call" or "call_deferred" or "rpc" or "rpc_id" or "has_method") && followed?.Contains(s.Literal) != true)
-                .Select(s => GDScriptUses.Place(s.Script, s.Offset, s.Site, "names it for a later call")));
+                .Select(s => GDScriptUses.Place(s.Script, s.Offset, s.Site, GDScriptWords.PlaceNamesForLater)));
             foreach (GDScriptUses.Use use in uses.Names)
             {
                 if (use.Call is { } call && Disarranged(use.Script, use.Offset, call, 0, parameters) is { } why)
@@ -616,7 +619,7 @@ public static partial class GDScriptRefactorings
         }
         if (blocking.Count > 0)
         {
-            return GDScriptRefactored.No($"Change Signature can't follow every use ({Places(blocking)})", blocking);
+            return GDScriptRefactored.No(GDScriptWords.SignatureCannotFollow(Places(blocking)), blocking);
         }
         // A parameter removed must be read no more.
         Dictionary<int, List<GDScriptIdentifier>> reads = [];
@@ -632,12 +635,12 @@ public static partial class GDScriptRefactorings
         {
             if (!parameters.Any(p => p.From == index))
             {
-                return GDScriptRefactored.No($"'{was[index].Name}' is still read in the function", [GDScriptUses.Place(own, target.Offset, read[0], "reads it")]);
+                return GDScriptRefactored.No(GDScriptWords.StillRead(was[index].Name), [GDScriptUses.Place(own, target.Offset, read[0], GDScriptWords.PlaceReadsIt)]);
             }
         }
         if (parameters.FirstOrDefault(p => p.From < 0 && p.CallValue.Length == 0 && p.Default.Length == 0) is { } unpassed)
         {
-            return GDScriptRefactored.No($"the new parameter '{unpassed.Name}' needs what each call passes, or a default");
+            return GDScriptRefactored.No(GDScriptWords.NewParameterNeedsCall(unpassed.Name));
         }
         Dictionary<string, List<TextEdit>> edits = [];
         void Edit(string script, TextEdit edit) => (edits.TryGetValue(script, out List<TextEdit>? list) ? list : edits[script] = []).Add(edit);
@@ -699,7 +702,7 @@ public static partial class GDScriptRefactorings
             {
                 if (sorted[i].Start < sorted[i - 1].Start + sorted[i - 1].Length)
                 {
-                    return GDScriptRefactored.No("its calls nest", [new GDScriptPlace(script, sorted[i].Start, sorted[i].Start + sorted[i].Length, "calls it inside a call of it")]);
+                    return GDScriptRefactored.No(GDScriptWords.CallsNest, [new GDScriptPlace(script, sorted[i].Start, sorted[i].Start + sorted[i].Length, GDScriptWords.PlaceCallsInside)]);
                 }
             }
         }
@@ -709,26 +712,26 @@ public static partial class GDScriptRefactorings
     /// <summary>Why a call's arguments after its first <paramref name="kept"/> can't be put as a signature's change says:
     /// two would run the other way round, or one that calls would go with its parameter. Godot reads a plain variable as the
     /// call runs, so wherever it stands; null where they can.</summary>
-    private static string? Disarranged(GDScriptRead script, int offset, GDScriptCall call, int kept, IReadOnlyList<GDScriptParameterChange> parameters)
+    private static Words? Disarranged(GDScriptRead script, int offset, GDScriptCall call, int kept, IReadOnlyList<GDScriptParameterChange> parameters)
     {
         GDScriptEffects effects = script.Analysis.Effects;
         return Disarranged([.. call.Arguments.Skip(kept).Select(a => (Written(script.Text, offset, a), effects.Late(a) ? GDScriptEffect.None : effects.Of(a)))], parameters);
     }
 
-    private static string? Disarranged(IReadOnlyList<(string Text, GDScriptEffect Effect)> given, IReadOnlyList<GDScriptParameterChange> parameters)
+    private static Words? Disarranged(IReadOnlyList<(string Text, GDScriptEffect Effect)> given, IReadOnlyList<GDScriptParameterChange> parameters)
     {
         int PlaceOf(int from) => parameters.ToList().FindIndex(p => p.From == from);
         for (int i = 0; i < given.Count; i++)
         {
             if (PlaceOf(i) < 0 && given[i].Effect == GDScriptEffect.Acts)
             {
-                return $"passes '{given[i].Text}', which would no longer run";
+                return GDScriptWords.PassesNoLongerRuns(given[i].Text);
             }
             for (int j = i + 1; j < given.Count; j++)
             {
                 if (PlaceOf(j) >= 0 && PlaceOf(j) < PlaceOf(i) && !GDScriptEffects.Commute(given[i].Effect, given[j].Effect))
                 {
-                    return $"passes '{given[i].Text}' and '{given[j].Text}', which would run the other way round";
+                    return GDScriptWords.PassesOtherWay(given[i].Text, given[j].Text);
                 }
             }
         }
@@ -737,7 +740,7 @@ public static partial class GDScriptRefactorings
 
     /// <summary>Why a C# call's arguments, by their text, can't be put as a signature's change says, as for a script's call:
     /// C# runs them as written.</summary>
-    public static string? WhyNotRearranged(IReadOnlyList<string> given, IReadOnlyList<GDScriptParameterChange> parameters) =>
+    public static Words? WhyNotRearranged(IReadOnlyList<string> given, IReadOnlyList<GDScriptParameterChange> parameters) =>
         Disarranged([.. given.Select(a => (a, OfCSharp(a.Trim())))], parameters);
 
     private static GDScriptEffect OfCSharp(string argument) =>

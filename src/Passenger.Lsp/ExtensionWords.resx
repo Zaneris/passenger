@@ -1,0 +1,655 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Quoted" xml:space="preserve">
+    <value>''{name}''</value>
+    <comment>A name in quotes, as the words around it quote one; {name} a type's or member's name.</comment>
+  </data>
+  <data name="InNamespaceAlready" xml:space="preserve">
+    <value>''{type}'' is already in namespace ''{space}''</value>
+    <comment>Why a C# refactoring refuses what it is asked: Move to Namespace given the namespace the type is in; {type} the type's name, {space} the namespace.</comment>
+  </data>
+  <data name="SpecifyNamespace" xml:space="preserve">
+    <value>Specify namespace</value>
+    <comment>Why a C# refactoring refuses what it is asked: Move to Namespace given no namespace.</comment>
+  </data>
+  <data name="NotANamespaceName" xml:space="preserve">
+    <value>''{written}'' is not a valid namespace name</value>
+    <comment>Why a C# refactoring refuses what it is asked: Move to Namespace given a namespace that is no name; {written} as written.</comment>
+  </data>
+  <data name="FileNameEmpty" xml:space="preserve">
+    <value>file name is empty</value>
+    <comment>Why a C# refactoring refuses what it is asked: a new file given no name.</comment>
+  </data>
+  <data name="NotASourceFileName" xml:space="preserve">
+    <value>The new file name extension is not valid for source code files</value>
+    <comment>Why a C# refactoring refuses what it is asked: a new C# file's name not ending in .cs.</comment>
+  </data>
+  <data name="NotAFileName" xml:space="preserve">
+    <value>''{fileName}'' is not a file name</value>
+    <comment>Why a C# refactoring refuses what it is asked: a new file's name that is a path or holds characters no file name may; {fileName} as written.</comment>
+  </data>
+  <data name="InterfaceUnnamed" xml:space="preserve">
+    <value>The interface needs a name</value>
+    <comment>Why a C# refactoring refuses what it is asked: Extract Interface given no name.</comment>
+  </data>
+  <data name="NotAnInterfaceName" xml:space="preserve">
+    <value>''{name}'' is not a valid interface name</value>
+    <comment>Why a C# refactoring refuses what it is asked: Extract Interface given a name C# takes for none; {name} as written.</comment>
+  </data>
+  <data name="ChooseInterfaceMembers" xml:space="preserve">
+    <value>Choose the members the interface is to have</value>
+    <comment>Why a C# refactoring refuses what it is asked: Extract Interface given no member.</comment>
+  </data>
+  <data name="ChooseMembersToPullUp" xml:space="preserve">
+    <value>Select the members to pull up</value>
+    <comment>Why a C# refactoring refuses what it is asked: Pull Members Up given no member.</comment>
+  </data>
+  <data name="ChooseMembersToPushDown" xml:space="preserve">
+    <value>Select the members to push down</value>
+    <comment>Why a C# refactoring refuses what it is asked: Push Members Down given no member.</comment>
+  </data>
+  <data name="ChooseDerivedClasses" xml:space="preserve">
+    <value>Choose the classes derived from ''{type}'' to push members down to</value>
+    <comment>Why a C# refactoring refuses what it is asked: Push Members Down given no class to push to; {type} the class the members leave.</comment>
+  </data>
+  <data name="MethodUnnamed" xml:space="preserve">
+    <value>Method name can not be empty</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given no method name.</comment>
+  </data>
+  <data name="NotAMethodName" xml:space="preserve">
+    <value>''{name}'' is not a valid method name</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a method name C# takes for none; {name} as written.</comment>
+  </data>
+  <data name="ReturnTypeTooDeep" xml:space="preserve">
+    <value>The return type is nested too deeply to read</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a return type nested too deeply to read.</comment>
+  </data>
+  <data name="ReturnTypeInvalid" xml:space="preserve">
+    <value>The return type is invalid</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a return type that is no type.</comment>
+  </data>
+  <data name="ParameterListedTwice" xml:space="preserve">
+    <value>A parameter is listed twice</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given one parameter twice.</comment>
+  </data>
+  <data name="ParamsNotLast" xml:space="preserve">
+    <value>''{name}'' parameter must appear after all other parameters</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a params parameter before others; {name} its name.</comment>
+  </data>
+  <data name="OptionalBeforeRegular" xml:space="preserve">
+    <value>Optional parameters must appear after all regular parameters</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with a default value before one without.</comment>
+  </data>
+  <data name="ExtensionParameterFirst" xml:space="preserve">
+    <value>The first parameter of the extension method ''{method}'' must stay first</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature moving an extension method's first parameter; {method} the method's name.</comment>
+  </data>
+  <data name="ParameterTypeTooDeep" xml:space="preserve">
+    <value>A parameter''s type is nested too deeply to read</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type nested too deeply to read.</comment>
+  </data>
+  <data name="ParameterTypeInvalid" xml:space="preserve">
+    <value>A parameter has an invalid type</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type that is no type.</comment>
+  </data>
+  <data name="ParameterUnnamed" xml:space="preserve">
+    <value>Parameter name can not be empty</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with no name.</comment>
+  </data>
+  <data name="ParameterNameInvalid" xml:space="preserve">
+    <value>A parameter has an invalid name</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's name C# takes for none.</comment>
+  </data>
+  <data name="ParameterNamesSame" xml:space="preserve">
+    <value>Parameters should have different names</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given two parameters of one name.</comment>
+  </data>
+  <data name="NotAModifier" xml:space="preserve">
+    <value>''{modifier}'' is not a parameter modifier</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a modifier C# has none of; {modifier} as written.</comment>
+  </data>
+  <data name="ParameterValueTooDeep" xml:space="preserve">
+    <value>A parameter''s value is nested too deeply to read</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's value nested too deeply to read.</comment>
+  </data>
+  <data name="DefaultValueInvalid" xml:space="preserve">
+    <value>Error in default value expression</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a value that is no expression.</comment>
+  </data>
+  <data name="ParameterTooDeep" xml:space="preserve">
+    <value>A parameter is nested too deeply to read</value>
+    <comment>Why a C# refactoring refuses what it is asked: Change Signature given a parameter nested too deeply to read as its declaration.</comment>
+  </data>
+  <data name="ConstructorNamed" xml:space="preserve">
+    <value>constructor ''{type}''</value>
+    <comment>A constructor as Change Signature's refusals name it; {type} its type's name.</comment>
+  </data>
+  <data name="MethodNamed" xml:space="preserve">
+    <value>method ''{type}.{name}''</value>
+    <comment>A method as Change Signature's refusals name it; {type} its type's name, {name} its own.</comment>
+  </data>
+  <data name="SignatureOfParameters" xml:space="preserve">
+    <value>Unable to change signature of {method}: it is declared as a record''s or a type''s parameters</value>
+    <comment>Why a C# refactoring refuses what it is asked; {method} the method or constructor (constructor 'Point').</comment>
+  </data>
+  <data name="SignatureImplementsOutside" xml:space="preserve">
+    <value>Change Signature is applied to {method} that also implements {other} that will not be converted. Please resolve the conflict manually.</value>
+    <comment>Why a C# refactoring refuses what it is asked; {method} the method, {other} the interface's method outside the solution's code it implements.</comment>
+  </data>
+  <data name="SignatureOverridesOutside" xml:space="preserve">
+    <value>Change Signature is applied to {method} that also overrides {other} that will not be changed. Please resolve the conflict manually.</value>
+    <comment>Why a C# refactoring refuses what it is asked; {method} the method, {other} the method outside the solution's code it overrides.</comment>
+  </data>
+  <data name="NoMethodHere" xml:space="preserve">
+    <value>Change Signature changes a method or a constructor: put the caret on one, or on a call of one</value>
+    <comment>Why a C# refactoring refuses what it is asked: no method or constructor at the caret.</comment>
+  </data>
+  <data name="SignatureOutsideSolution" xml:space="preserve">
+    <value>Unable to change signature of {method}: it is not declared in this solution''s code</value>
+    <comment>Why a C# refactoring refuses what it is asked; {method} the method or constructor (method 'List.Add').</comment>
+  </data>
+  <data name="SameParameterTypes" xml:space="preserve">
+    <value>{type} already has {other} with the parameter types of {method}: Change Signature cannot tell the two apart, so change one by hand first</value>
+    <comment>Why a C# refactoring refuses what it is asked; {type} the type's name, {other} its other member as code names it, {method} the method changed.</comment>
+  </data>
+  <data name="NameTaken" xml:space="preserve">
+    <value>{type} already has the {kind, select, field {field} property {property} event {event} type {type} other {member}} {named}, whose name the new signature of {method} would take</value>
+    <comment>Why a C# refactoring refuses what it is asked; {type} the type's name, {kind} what the member taking the name is, {named} that member as code names it, {method} the method changed.</comment>
+  </data>
+  <data name="ParameterTypesTaken" xml:space="preserve">
+    <value>{type} already has {other}, whose parameter types the new signature of {method} would take</value>
+    <comment>Why a C# refactoring refuses what it is asked: a constructor's new parameters those of another; {type} the type's name, {other} the other constructor as code names it, {method} the constructor changed.</comment>
+  </data>
+  <data name="NameAndParameterTypesTaken" xml:space="preserve">
+    <value>{type} already has {other}, whose name and parameter types the new signature of {method} would take</value>
+    <comment>Why a C# refactoring refuses what it is asked: a method's new name and parameters those of another; {type} the type's name, {other} the other method as code names it, {method} the method changed.</comment>
+  </data>
+  <data name="ConstructorOf" xml:space="preserve">
+    <value>{type}''s constructor</value>
+    <comment>A constructor as a use Change Signature left names it; {type} its type's name.</comment>
+  </data>
+  <data name="CalledUnnamed" xml:space="preserve">
+    <value>{method}, called here without its name, which the new signature no longer fits</value>
+    <comment>A use Change Signature left as it was: a call written with no name (a collection's Add, a deconstruction); {method} the method.</comment>
+  </data>
+  <data name="CallLeft" xml:space="preserve">
+    <value>a call of {method} {why}</value>
+    <comment>A use Change Signature left as it was: a call whose arguments it could not move; {method} the method, {why} why (whose argument x cannot be passed by ref to 'count').</comment>
+  </data>
+  <data name="ArgumentNotPassable" xml:space="preserve">
+    <value>whose argument {argument} cannot be passed {passing} to ''{parameter}''</value>
+    <comment>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {passing} how the parameter takes it (by ref), {parameter} the parameter's name.</comment>
+  </data>
+  <data name="ArgumentUnassigned" xml:space="preserve">
+    <value>whose argument {argument} may have no value yet, which ''{parameter}'' passed {passing} would read</value>
+    <comment>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {parameter} the parameter's name, {passing} how it would take it (by ref).</comment>
+  </data>
+  <data name="PassedByValue" xml:space="preserve">
+    <value>by value</value>
+    <comment>How a parameter takes its argument, after 'passed'.</comment>
+  </data>
+  <data name="PassedAsOut" xml:space="preserve">
+    <value>as out</value>
+    <comment>How a parameter takes its argument, after 'passed': as C#'s out.</comment>
+  </data>
+  <data name="PassedByRef" xml:space="preserve">
+    <value>by ref</value>
+    <comment>How a parameter takes its argument, after 'passed': as C#'s ref.</comment>
+  </data>
+  <data name="PassedAsIn" xml:space="preserve">
+    <value>as in</value>
+    <comment>How a parameter takes its argument, after 'passed': as C#'s in.</comment>
+  </data>
+  <data name="CallDynamic" xml:space="preserve">
+    <value>a call of {method} bound as the program runs, whose arguments are dynamic</value>
+    <comment>A use Change Signature left as it was; {method} the method.</comment>
+  </data>
+  <data name="CallUnmatched" xml:space="preserve">
+    <value>a call of {method} whose arguments do not all match its parameters</value>
+    <comment>A use Change Signature left as it was; {method} the method.</comment>
+  </data>
+  <data name="GroupAs" xml:space="preserve">
+    <value>{method} as {made}</value>
+    <comment>A method named where a delegate is made of it; {method} the method, {made} the delegate (a Func&lt;int&gt;).</comment>
+  </data>
+  <data name="GroupNoLongerFits" xml:space="preserve">
+    <value>{group}, which the new signature no longer fits</value>
+    <comment>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</comment>
+  </data>
+  <data name="GroupMakesOther" xml:space="preserve">
+    <value>{group}, which it now makes {made} instead</value>
+    <comment>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;), {made} the delegate it would make now.</comment>
+  </data>
+  <data name="GroupPassesElsewhere" xml:space="preserve">
+    <value>{group}, whose calls would pass their arguments to other parameters</value>
+    <comment>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</comment>
+  </data>
+  <data name="CrefUnwritten" xml:space="preserve">
+    <value>a documentation comment''s cref of {method}, whose new parameter types it could not write</value>
+    <comment>A use Change Signature left as it was; {method} the method.</comment>
+  </data>
+  <data name="DelegateTyped" xml:space="preserve">
+    <value>{start, select, vowel {an {type}} other {a {type}}}</value>
+    <comment>A delegate by its type (a Func&lt;int&gt;); {type} the type as code names it, {start} vowel where it begins with one.</comment>
+  </data>
+  <data name="AnonymousDelegate" xml:space="preserve">
+    <value>a delegate</value>
+    <comment>A delegate of no type a name is given, made of a method.</comment>
+  </data>
+  <data name="MethodGroup" xml:space="preserve">
+    <value>a method group</value>
+    <comment>A method named where no delegate is made of it.</comment>
+  </data>
+  <data name="NoTypeForInterface" xml:space="preserve">
+    <value>Extract Interface extracts from a class, a struct or a record: put the caret on one</value>
+    <comment>Why a C# refactoring refuses what it is asked: no class, struct or record at the caret.</comment>
+  </data>
+  <data name="TypeInNamespace" xml:space="preserve">
+    <value>A type named ''{type}'' already exists in namespace ''{space}''</value>
+    <comment>Why a C# refactoring refuses what it is asked; {type} the type's name, {space} the namespace.</comment>
+  </data>
+  <data name="TypeInGlobalNamespace" xml:space="preserve">
+    <value>A type named ''{type}'' already exists in the global namespace</value>
+    <comment>Why a C# refactoring refuses what it is asked; {type} the type's name.</comment>
+  </data>
+  <data name="NotAnInterfaceMember" xml:space="preserve">
+    <value>{member} is not a public member of ''{type}'' an interface can have</value>
+    <comment>Why a C# refactoring refuses what it is asked: Extract Interface given a member it cannot take; {member} the member's documentation id, {type} the type's name.</comment>
+  </data>
+  <data name="FileNotOnDisk" xml:space="preserve">
+    <value>The file is not on disk</value>
+    <comment>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</comment>
+  </data>
+  <data name="FileExists" xml:space="preserve">
+    <value>Unable to move {type} because a file with the name ''{fileName}'' already exists</value>
+    <comment>Why a C# refactoring refuses what it is asked; {type} the type's name, {fileName} the new file's name.</comment>
+  </data>
+  <data name="NoInterfaceMembers" xml:space="preserve">
+    <value>''{type}'' has no public members an interface can have</value>
+    <comment>Why a C# refactoring refuses what it is asked; {type} the type's name.</comment>
+  </data>
+  <data name="OnlyTypeInFile" xml:space="preserve">
+    <value>''{type}'' is the only type in {file}: there is nothing to move it away from</value>
+    <comment>Why a C# refactoring refuses what it is asked: Move to Another File; {type} the type's name, {file} its file's name.</comment>
+  </data>
+  <data name="NoTypeToMove" xml:space="preserve">
+    <value>Move moves a type: put the caret on one</value>
+    <comment>Why a C# refactoring refuses what it is asked: no type at the caret.</comment>
+  </data>
+  <data name="NoClassForMembers" xml:space="preserve">
+    <value>Pull Members Up and Push Members Down move a class''s members: put the caret on one</value>
+    <comment>Why a C# refactoring refuses what it is asked: no class at the caret.</comment>
+  </data>
+  <data name="ChooseBaseType" xml:space="preserve">
+    <value>Choose a base type of ''{type}'' in this solution to pull members up to</value>
+    <comment>Why a C# refactoring refuses what it is asked: Pull Members Up given no base type; {type} the class.</comment>
+  </data>
+  <data name="OverridesAsGiven" xml:space="preserve">
+    <value>''{member}'' overrides {overridden} as ''{shown}'' gives it, so it cannot take the place of that declaration in ''{target}''</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the member's name, {overridden} what it overrides as code names it, {shown} the base type as the class names it, {target} the base type's name.</comment>
+  </data>
+  <data name="NotAbstractable" xml:space="preserve">
+    <value>''{member}'' cannot be made abstract</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the member's name.</comment>
+  </data>
+  <data name="PushDownToo" xml:space="preserve">
+    <value>: push it down to {classes} too</value>
+    <comment>What a refusal of Push Members Down adds to say what would do; {classes} the classes, listed.</comment>
+  </data>
+  <data name="KeepAbstractIn" xml:space="preserve">
+    <value>: keep it abstract in ''{type}''</value>
+    <comment>What a refusal of Push Members Down adds to say what would do; {type} the class.</comment>
+  </data>
+  <data name="OverriderLoses" xml:space="preserve">
+    <value>''{holder}'' overrides {member}, which it would no longer have{hint}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {holder} the class, {member} the member as code names it, {hint} what would do, or nothing (: push it down to 'Circle' too).</comment>
+  </data>
+  <data name="ImplementerLoses" xml:space="preserve">
+    <value>''{holder}'' implements {implemented} with {member}, which it would no longer have{hint}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {holder} the class, {implemented} the interface's member, {member} the member as code names it, {hint} what would do, or nothing.</comment>
+  </data>
+  <data name="WouldNotImplement" xml:space="preserve">
+    <value>{classes} would not implement {member}, {how}{hint}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {classes} the classes, listed, {member} the member as code names it, {how} where it is abstract or declared (abstract in 'Shape'), {hint} what would do, or nothing.</comment>
+  </data>
+  <data name="AbstractIn" xml:space="preserve">
+    <value>abstract in ''{type}''</value>
+    <comment>Where a member is abstract; {type} the type.</comment>
+  </data>
+  <data name="KeptAbstractIn" xml:space="preserve">
+    <value>kept abstract in ''{type}''</value>
+    <comment>Where a member would stay abstract; {type} the type.</comment>
+  </data>
+  <data name="DeclaredIn" xml:space="preserve">
+    <value>declared in ''{type}''</value>
+    <comment>Where an interface's member is declared; {type} the interface.</comment>
+  </data>
+  <data name="UseIn" xml:space="preserve">
+    <value>{user} in {file}</value>
+    <comment>A use of a member a refusal names; {user} the member or type using it, {file} its file's name.</comment>
+  </data>
+  <data name="UseThrough" xml:space="preserve">
+    <value>{use}, through ''{type}''</value>
+    <comment>A use of a member a refusal names, made through a type; {use} the use (Shop.Total in Shop.cs), {type} the type.</comment>
+  </data>
+  <data name="SomeCode" xml:space="preserve">
+    <value>code</value>
+    <comment>What uses a member, where it is in no type or member.</comment>
+  </data>
+  <data name="Apart" xml:space="preserve">
+    <value>{first}; {rest}</value>
+    <comment>Uses one after the other; {first} the first, {rest} the rest.</comment>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{uses}; and {count, number} more</value>
+    <comment>Uses a refusal names, and how many more it leaves out; {uses} those named, {count} the rest's number.</comment>
+  </data>
+  <data name="GoneFromCode" xml:space="preserve">
+    <value>''{member}'' would be gone from code still using it: {uses}{hint}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the member's name, {uses} the uses, {hint} what would do, or nothing.</comment>
+  </data>
+  <data name="MadeAbstractButMade" xml:space="preserve">
+    <value>''{type}'' would be made abstract, but code makes one: {places}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {type} the class, {places} the code that makes one.</comment>
+  </data>
+  <data name="FieldInInterface" xml:space="preserve">
+    <value>''{member}'' is a field, which an interface cannot declare</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the field's name.</comment>
+  </data>
+  <data name="NotPublicInstance" xml:space="preserve">
+    <value>''{member}'' is not a public instance member, which an interface could declare</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the member's name.</comment>
+  </data>
+  <data name="BetweenDeclares" xml:space="preserve">
+    <value>''{between}'', between ''{type}'' and ''{target}'', also declares {member}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {between} the class between, {type} the class, {target} the base type, {member} the member as code names it.</comment>
+  </data>
+  <data name="AlreadyDeclares" xml:space="preserve">
+    <value>''{target}'' already declares {member}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {target} the base type, {member} the member as code names it.</comment>
+  </data>
+  <data name="OwnTypeParameter" xml:space="preserve">
+    <value>''{member}'' declares its own {parameter}, which ''{target}'' would read as another type parameter</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the method's name, {parameter} its type parameter's, {target} the base type.</comment>
+  </data>
+  <data name="UsesUnmoved" xml:space="preserve">
+    <value>''{member}'' uses {name}, {whose}, which ''{target}'' does not have</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it uses, {whose} what that is (a type parameter of 'Shop'), {target} the base type.</comment>
+  </data>
+  <data name="TypeParameterOf" xml:space="preserve">
+    <value>a type parameter of ''{type}''</value>
+    <comment>What a member uses; {type} the type.</comment>
+  </data>
+  <data name="PrimaryParameterOf" xml:space="preserve">
+    <value>a parameter of the primary constructor of ''{type}''</value>
+    <comment>What a member uses; {type} the type.</comment>
+  </data>
+  <data name="UsesBase" xml:space="preserve">
+    <value>''{member}'' uses base.{name}, which in ''{target}'' would be another member</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it calls through base, {target} the base type.</comment>
+  </data>
+  <data name="UsesStaying" xml:space="preserve">
+    <value>''{member}'' uses {names}, which {count, plural, one {stays} other {stay}} in {where}{hint}</value>
+    <comment>Why a C# refactoring refuses what it is asked; {member} the member's name, {names} what it uses, listed, {count} how many, {where} where they stay ('Circle', or the classes below 'Shape'), {hint} what would do, or nothing.</comment>
+  </data>
+  <data name="ClassesBelow" xml:space="preserve">
+    <value>the classes below ''{type}''</value>
+    <comment>Where members stay; {type} the base type.</comment>
+  </data>
+  <data name="PullUpWith" xml:space="preserve">
+    <value>: pull {count, plural, one {it} other {them}} up with ''{member}''</value>
+    <comment>What a refusal of Pull Members Up adds to say what would do; {count} how many members it uses, {member} the member's name.</comment>
+  </data>
+  <data name="ToolkitMakesNoProperty" xml:space="preserve">
+    <value>the MVVM Toolkit would make no property of ''{name}'' for {member}''s uses</value>
+    <comment>Why a rename of a field whose property the MVVM Toolkit makes is refused, as a clause; {name} the new name, {member} the field's name.</comment>
+  </data>
+  <data name="AspireFixStale" xml:space="preserve">
+    <value>The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again</value>
+    <comment>Why Aspire's fix of a missing reference was not made.</comment>
+  </data>
+  <data name="AppHostNotLoaded" xml:space="preserve">
+    <value>The AppHost is not loaded in the C# language server</value>
+    <comment>Why an Aspire AppHost's resources cannot be read.</comment>
+  </data>
+  <data name="AppHostResourcesTwice" xml:space="preserve">
+    <value>The AppHost declares multiple project resources with the same name</value>
+    <comment>Why an Aspire AppHost's resources cannot be read.</comment>
+  </data>
+  <data name="ResourceNamedAlready" xml:space="preserve">
+    <value>The AppHost has a resource named {name} already</value>
+    <comment>Why an Aspire resource's rename is refused; {name} the new name.</comment>
+  </data>
+  <data name="ResourceNotPlainlyNamed" xml:space="preserve">
+    <value>{name} is not named by a plain string in the AppHost, so it is renamed by hand</value>
+    <comment>Why an Aspire resource's rename is refused; {name} the resource's name.</comment>
+  </data>
+  <data name="ResourceReadEscaped" xml:space="preserve">
+    <value>{file} reads {name} in a string written with escapes, so it is renamed by hand</value>
+    <comment>Why an Aspire resource's rename is refused; {file} the file's name, {name} the resource's name.</comment>
+  </data>
+  <data name="ResourceNameLength" xml:space="preserve">
+    <value>A resource''s name has 1 to 64 characters</value>
+    <comment>Why an Aspire resource's new name is refused.</comment>
+  </data>
+  <data name="ResourceNameStart" xml:space="preserve">
+    <value>A resource''s name begins with a letter</value>
+    <comment>Why an Aspire resource's new name is refused.</comment>
+  </data>
+  <data name="ResourceNameCharacters" xml:space="preserve">
+    <value>A resource''s name has only letters, digits and dashes</value>
+    <comment>Why an Aspire resource's new name is refused.</comment>
+  </data>
+  <data name="ResourceNameDashes" xml:space="preserve">
+    <value>A resource''s name has no dash at its end and no two together</value>
+    <comment>Why an Aspire resource's new name is refused.</comment>
+  </data>
+  <data name="NotInGodotProject" xml:space="preserve">
+    <value>{file} is in no Godot project the C# language server has loaded</value>
+    <comment>Why a Godot scene's fix in C# is refused; {file} the file's name.</comment>
+  </data>
+  <data name="NoScriptClass" xml:space="preserve">
+    <value>No class of the code is the script {script}</value>
+    <comment>Why a Godot scene's fix in C# is refused; {script} the script's path (res://player.cs).</comment>
+  </data>
+  <data name="NoFileDeclares" xml:space="preserve">
+    <value>No file of the code declares {type}</value>
+    <comment>Why a Godot scene's fix in C# is refused; {type} the class's name.</comment>
+  </data>
+  <data name="NotAMethodNameInCSharp" xml:space="preserve">
+    <value>''{name}'' is not a name C# takes for a method</value>
+    <comment>Why a Godot scene's fix in C# is refused; {name} the handler's name as asked.</comment>
+  </data>
+  <data name="MemberNamedAlready" xml:space="preserve">
+    <value>{type} has a member {name} already</value>
+    <comment>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the handler's.</comment>
+  </data>
+  <data name="NotAPropertyNameInCSharp" xml:space="preserve">
+    <value>''{name}'' is not a name C# takes for a property</value>
+    <comment>Why a Godot scene's fix in C# is refused; {name} the property's name as asked.</comment>
+  </data>
+  <data name="PropertyNamedAlready" xml:space="preserve">
+    <value>{type} has a property {name} already</value>
+    <comment>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the property's.</comment>
+  </data>
+  <data name="GetNodeNotFound" xml:space="preserve">
+    <value>The GetNode call was not found</value>
+    <comment>Why a GetNode call's type was not fixed.</comment>
+  </data>
+  <data name="GetNodeUntyped" xml:space="preserve">
+    <value>The GetNode call no longer asks for a type there</value>
+    <comment>Why a GetNode call's type was not fixed.</comment>
+  </data>
+  <data name="NoTypeNamed" xml:space="preserve">
+    <value>No type of the code is {type}</value>
+    <comment>Why a GetNode call's type was not fixed; {type} the type asked.</comment>
+  </data>
+  <data name="FillArgumentsWhere" xml:space="preserve">
+    <value>Fill Arguments with Doubles fills the missing arguments of the call the caret is in with {library}''s doubles, where its project references it</value>
+    <comment>Why Fill Arguments with Doubles does nothing; {library} the mocking library (NSubstitute).</comment>
+  </data>
+  <data name="CreateFakeWhere" xml:space="preserve">
+    <value>Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name</value>
+    <comment>Why Create Fake does nothing at the caret.</comment>
+  </data>
+  <data name="ProjectDoesNotSee" xml:space="preserve">
+    <value>{project} does not see {type}</value>
+    <comment>Why Create Fake is refused; {project} the test project's name, {type} the type.</comment>
+  </data>
+  <data name="FileAlreadyIn" xml:space="preserve">
+    <value>{file} is already in {project}</value>
+    <comment>Why Create Fake is refused; {file} the fake's file name, {project} the test project's name.</comment>
+  </data>
+  <data name="ClonesTwoOrMore" xml:space="preserve">
+    <value>A group of clones has two or more</value>
+    <comment>Why Extract Method from clones is refused.</comment>
+  </data>
+  <data name="CloneGone" xml:space="preserve">
+    <value>{place} no longer holds the clone''s statements: find the clones again</value>
+    <comment>Why Extract Method from clones is refused; {place} the clone's file and line (Shop.cs:12).</comment>
+  </data>
+  <data name="ClonesUnlike" xml:space="preserve">
+    <value>The clones are no longer alike: find the clones again</value>
+    <comment>Why Extract Method from clones is refused.</comment>
+  </data>
+  <data name="CloneInNoMember" xml:space="preserve">
+    <value>The clone at {place} is in no type''s member, where no method can be added or called from</value>
+    <comment>Why Extract Method from clones is refused; {place} the clone's file and line.</comment>
+  </data>
+  <data name="ClonesInTwoProjects" xml:space="preserve">
+    <value>The clones are in two projects, {first} and {other}: one method can''t serve both</value>
+    <comment>Why Extract Method from clones is refused; {first} and {other} the projects' names.</comment>
+  </data>
+  <data name="ClonesReturnAndSet" xml:space="preserve">
+    <value>The clones return from their method and set {name}, which it passes out too; one method returns one</value>
+    <comment>Why Extract Method from clones is refused; {name} the variable.</comment>
+  </data>
+  <data name="LambdaWrites" xml:space="preserve">
+    <value>A lambda in the clones writes {name}, which a method would take as a copy</value>
+    <comment>Why Extract Method from clones is refused; {name} the variable.</comment>
+  </data>
+  <data name="OwnMembersInStatic" xml:space="preserve">
+    <value>The clones use {type}''s own members, which the clone at {place}, in a static member, can''t reach</value>
+    <comment>Why Extract Method from clones is refused; {type} the type's name, {place} the clone's file and line.</comment>
+  </data>
+  <data name="OwnMembersApart" xml:space="preserve">
+    <value>The clones use {type}''s own members, which the clone in {other} can''t reach through one method</value>
+    <comment>Why Extract Method from clones is refused; {type} and {other} the types' names.</comment>
+  </data>
+  <data name="GenericApart" xml:space="preserve">
+    <value>The clones are in two types, and {type} is generic: a method of it can''t be called from {other} without its type arguments</value>
+    <comment>Why Extract Method from clones is refused; {type} and {other} the types' names.</comment>
+  </data>
+  <data name="TypeUnreached" xml:space="preserve">
+    <value>{type} can''t be reached from the clone in {other}</value>
+    <comment>Why Extract Method from clones is refused; {type} and {other} the types' names.</comment>
+  </data>
+  <data name="FlowUnknown" xml:space="preserve">
+    <value>The C# language server could not tell how the clones'' code flows</value>
+    <comment>Why Extract Method from clones is refused.</comment>
+  </data>
+  <data name="ReturnsPartway" xml:space="preserve">
+    <value>The clone at {place} returns from its method partway, which a method of its code can''t do for it</value>
+    <comment>Why Extract Method from clones is refused; {place} the clone's file and line.</comment>
+  </data>
+  <data name="ReturnUnknown" xml:space="preserve">
+    <value>The C# language server could not tell what the clones return from</value>
+    <comment>Why Extract Method from clones is refused.</comment>
+  </data>
+  <data name="ReturnDifferently" xml:space="preserve">
+    <value>The clones return from {first} and {other}, which return differently</value>
+    <comment>Why Extract Method from clones is refused; {first} and {other} the methods' names.</comment>
+  </data>
+  <data name="JumpsOut" xml:space="preserve">
+    <value>The clones break, continue or go to a label outside them, which a method of their code can''t do for them</value>
+    <comment>Why Extract Method from clones is refused.</comment>
+  </data>
+  <data name="YieldsValues" xml:space="preserve">
+    <value>The clones yield their method''s values, which a method of their code can''t do for them</value>
+    <comment>Why Extract Method from clones is refused.</comment>
+  </data>
+  <data name="HoldsUnsafe" xml:space="preserve">
+    <value>The clones hold unsafe code, which Passenger moves into no method</value>
+    <comment>Why Extract Method from clones is refused.</comment>
+  </data>
+  <data name="CallsLocalFunction" xml:space="preserve">
+    <value>The clones call {name}, a local function only their method sees</value>
+    <comment>Why Extract Method from clones is refused; {name} the local function.</comment>
+  </data>
+  <data name="UsesQueryVariable" xml:space="preserve">
+    <value>The clones use {name}, a query''s variable, which no method takes</value>
+    <comment>Why Extract Method from clones is refused; {name} the variable.</comment>
+  </data>
+  <data name="DeclaredOnlyHere" xml:space="preserve">
+    <value>{name} at {place} is a variable the clone declares, but {theirs} at {other} is not</value>
+    <comment>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</comment>
+  </data>
+  <data name="OutsideOnlyHere" xml:space="preserve">
+    <value>{name} at {place} is a variable from outside it, but {theirs} at {other} is not</value>
+    <comment>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</comment>
+  </data>
+  <data name="StandsForBoth" xml:space="preserve">
+    <value>{name} at {place} stands for both {was} and {matched} at {other}</value>
+    <comment>Why Extract Method from clones is refused; {name} the name, {place} and {other} the clones' files and lines, {was} and {matched} what it stands for.</comment>
+  </data>
+  <data name="TypedApart" xml:space="preserve">
+    <value>{name} at {place} is {type} where {theirs} at {other} is {theirType}</value>
+    <comment>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines, {type} and {theirType} their types.</comment>
+  </data>
+  <data name="RefLocal" xml:space="preserve">
+    <value>{name} at {place} is a ref local, which a method takes only as a copy</value>
+    <comment>Why Extract Method from clones is refused; {name} the variable, {place} the clone's file and line.</comment>
+  </data>
+  <data name="NamesDiffer" xml:space="preserve">
+    <value>The clones name different things: {name} at {place}, {theirs} at {other}; one method can''t take both</value>
+    <comment>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</comment>
+  </data>
+  <data name="StandsForSet" xml:space="preserve">
+    <value>{name} at {place} stands for {names} at {first} and is set there, which one method taking them apart can''t do</value>
+    <comment>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</comment>
+  </data>
+  <data name="StandsForFlowing" xml:space="preserve">
+    <value>{name} at {place} stands for {names} at {first}, and its value flows on</value>
+    <comment>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</comment>
+  </data>
+  <data name="ClonesLeaveMany" xml:space="preserve">
+    <value>The clones leave {names} to the code after them, and one method returns one</value>
+    <comment>Why Extract Method from clones is refused; {names} the variables, listed.</comment>
+  </data>
+  <data name="Unreturnable" xml:space="preserve">
+    <value>{name}''s value, which flows on, is of a type a method can''t return</value>
+    <comment>Why Extract Method from clones is refused; {name} the variable.</comment>
+  </data>
+  <data name="InterpolationDiffers" xml:space="preserve">
+    <value>The clones'' strings differ inside an interpolated string, at {place}, which a parameter can''t stand for</value>
+    <comment>Why Extract Method from clones is refused; {place} the clone's file and line.</comment>
+  </data>
+  <data name="ConstantDiffers" xml:space="preserve">
+    <value>{constant} at {place} is a constant, where another clone writes {other}; a parameter can''t stand for it</value>
+    <comment>Why Extract Method from clones is refused; {constant} and {other} the code as written, {place} the clone's file and line.</comment>
+  </data>
+  <data name="TypesDiffer" xml:space="preserve">
+    <value>{value} at {place} and {theirs} at {other} are of different types, which one parameter can''t take</value>
+    <comment>Why Extract Method from clones is refused; {value} and {theirs} the code as written, {place} and {other} the clones' files and lines.</comment>
+  </data>
+  <data name="NoVariable" xml:space="preserve">
+    <value>{name} is no variable a method can take</value>
+    <comment>Why Extract Method from clones is refused; {name} the name.</comment>
+  </data>
+  <data name="TypeUnnamed" xml:space="preserve">
+    <value>The clones'' code uses a value of {type}, a type the method could not name</value>
+    <comment>Why Extract Method from clones is refused; {type} the type as code names it.</comment>
+  </data>
+</root>

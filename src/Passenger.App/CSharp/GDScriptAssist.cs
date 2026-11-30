@@ -354,7 +354,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
             foreach (GDScriptFix fix in GDScriptFixes.Of(typed.Analysis, finding))
             {
                 TextEdit first = fix.Edits[0];
-                EditorFix made = new(Words.Verbatim(fix.Title), finding.Code is { } code ? AssistWords.GodotsCode(Words.Verbatim(code)) : AssistWords.GodotsError, new TextRange(first.Start, first.Length), first.Text)
+                EditorFix made = new(fix.Title, finding.Code is { } code ? AssistWords.GodotsCode(Words.Verbatim(code)) : AssistWords.GodotsError, new TextRange(first.Start, first.Length), first.Text)
                 {
                     Edits = fix.Edits,
                 };
@@ -413,7 +413,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         int at = Math.Min(asked.MapOffset(offset), text.Length);
         int start = NameStart(text, at);
         string name = text.GetText(start, NameEnd(text, at) - start);
-        Words? note = unsure.Count == 0 ? null : AssistWords.MayUseUnseen(unsure.Count, Words.Verbatim(GDScriptRefactorings.Places(unsure)));
+        Words? note = unsure.Count == 0 ? null : AssistWords.MayUseUnseen(unsure.Count, GDScriptRefactorings.Places(unsure));
         context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, places, inPopup ? asked.MapOffset(offset) : null, note);
         return true;
     }

@@ -641,7 +641,7 @@ public sealed record RefactorOutcome(Words Said, Words? Problem, IReadOnlyList<R
 
 /// <summary>A use a refactoring left as it was, which the change leaves wrong: its file, its line and column from one as
 /// the editor counts the text as it was, and why.</summary>
-public sealed record UnchangedUse(string Path, int Line, int Column, string Why);
+public sealed record UnchangedUse(string Path, int Line, int Column, Words Why);
 
 /// <summary>A file a refactoring changed: created, changed, moved (to <paramref name="To"/>) or deleted, with the lines its
 /// edits start on, from one, as the editor counts the text as it was.</summary>

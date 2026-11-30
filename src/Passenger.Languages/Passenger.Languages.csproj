@@ -19,6 +19,7 @@
        beside the CodeBrackets it reads through. -->
   <ItemGroup>
     <Compile Include="../Passenger.Roslyn.Extension/RefactoringChecks.cs" Link="CSharp/RefactoringChecks.cs" />
+    <Compile Include="../Passenger.Roslyn.Extension/Wordings.cs" Link="CSharp/Wordings.cs" />
   </ItemGroup>
 
   <!-- The services an Aspire AppHost names, one reader for the extension and the window's syntax reads. -->

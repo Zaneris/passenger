@@ -237,7 +237,7 @@ internal sealed partial class CodeActions
                 if (made.Refused is null && folder is not null)
                 {
                     // C#'s calls and emits by the name, their arguments in the new order; then its name where it is renamed.
-                    string? unarranged = null;
+                    Words? unarranged = null;
                     beside.AddRange(await context.Languages.CSharp.GodotScriptCallEditsAsync(document, asked, given =>
                     {
                         unarranged ??= GDScriptRefactorings.WhyNotRearranged(given, asking);
@@ -245,7 +245,7 @@ internal sealed partial class CodeActions
                     }));
                     if (unarranged is not null)
                     {
-                        return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.CallUnfollowed(Words.Verbatim(unarranged))));
+                        return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.CallUnfollowed(unarranged)));
                     }
                     else if (name is not null && name != target.Named)
                     {
@@ -266,7 +266,7 @@ internal sealed partial class CodeActions
     {
         if ((made.Refused ?? GDScriptRefactorings.WhyNotChanged(scripts)) is { } refused)
         {
-            return RefactorOutcome.Refused(Refusals.NotApplied(title, Words.Verbatim(refused)));
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, refused));
         }
         string PathOf(GDScriptRead script) => folder is not null && GodotResPaths.FileOf(folder, script.Script) is { } file ? file : document.Path;
         List<PlacedEdits> placed = [.. beside, .. made.Scripts.Select(e => scripts.First(s => s.Script == e.Script)).Select(s => new PlacedEdits(PathOf(s), [], s.Text))];
@@ -336,7 +336,7 @@ internal sealed partial class CodeActions
             {
                 TextSnapshot asked = document.Text.Snapshot;
                 IReadOnlyList<Words> unseen = Shown(scripts, made.Places);
-                return RefactorOutcome.Refused(Refusals.NotApplied(title, Words.Verbatim(made.Refused ?? string.Empty))) with
+                return RefactorOutcome.Refused(Refusals.NotApplied(title, made.Refused ?? Words.Verbatim(string.Empty))) with
                 {
                     Anyway = new FixConfirmed(
                         () => Task.FromResult(document.Text.Snapshot == asked
@@ -373,9 +373,9 @@ internal sealed partial class CodeActions
     /// <summary>Places in the scripts as a person reads them: each script's path and line, and what is there, a few at most.</summary>
     private static IReadOnlyList<Words> Shown(IReadOnlyList<GDScriptRead> scripts, IReadOnlyList<GDScriptPlace> places)
     {
-        List<Words> shown = [.. places.Take(8).Select(p => Words.Verbatim(scripts.FirstOrDefault(s => s.Script == p.Script) is { } read
-            ? $"{p.Script.Replace(GodotResPaths.Scheme, string.Empty, StringComparison.Ordinal)}:{read.Text.AsSpan(0, Math.Min(p.Start, read.Text.Length)).Count('\n') + 1}: {p.What}"
-            : $"{p.Script}: {p.What}"))];
+        List<Words> shown = [.. places.Take(8).Select(p => GDScriptWords.PlaceIn(Words.Verbatim(scripts.FirstOrDefault(s => s.Script == p.Script) is { } read
+            ? $"{p.Script.Replace(GodotResPaths.Scheme, string.Empty, StringComparison.Ordinal)}:{read.Text.AsSpan(0, Math.Min(p.Start, read.Text.Length)).Count('\n') + 1}"
+            : p.Script), p.What))];
         if (places.Count > 8)
         {
             shown.Add(AssistWords.AndMorePlaces(places.Count - 8));

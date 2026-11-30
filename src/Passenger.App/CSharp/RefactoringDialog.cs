@@ -116,6 +116,6 @@ public abstract class RefactoringDialog : IdeWindow
     protected static TextBox Field(string text) => new() { Text = text };
 
     /// <summary>A check of Passenger's extension (<see cref="Passenger.Roslyn.Extension.RefactoringChecks"/>), by which the
-    /// language server refuses the refactoring too, said as the extension words it.</summary>
-    protected static Words? Checked(string? why) => why is null ? null : Words.Verbatim(why);
+    /// language server refuses the refactoring too, said in the person's language.</summary>
+    protected static Words? Checked(Passenger.Roslyn.Extension.Wording? why) => why?.Said;
 }

@@ -1169,7 +1169,7 @@ public sealed record ToolkitAsked([property: JsonPropertyName("at")] Place At, [
 /// name it takes once that is renamed; and why not, where the new name makes no such member (<paramref name="Problem"/>).</summary>
 public sealed record ToolkitFound(
     [property: JsonPropertyName("uses")] IReadOnlyList<ToolkitUse> Uses,
-    [property: JsonPropertyName("problem")] string? Problem)
+    [property: JsonPropertyName("problem")] Wording? Problem)
 {
     public static readonly ToolkitFound None = new([], null);
 }
@@ -1421,7 +1421,26 @@ public sealed record AspireResourcesRequest(string AppHost);
 public sealed record AspireRunResource(string Name, string Project, string Source, Place At, string SourceHash);
 
 /// <summary>Proven resources, or why the AppHost cannot be read yet.</summary>
-public sealed record AspireRunResourcesResult(IReadOnlyList<AspireRunResource> Resources, string? Problem = null);
+public sealed record AspireRunResourcesResult(IReadOnlyList<AspireRunResource> Resources, Wording? Problem = null);
+
+/// <summary>Words the extension answers for a person to read, made by its Wordings: their English, which any
+/// reader takes as it is (an agent, a log), and what they say as the window's resources keep them (Passenger.Lsp's
+/// ExtensionWords): their key there with its arguments, or words listed as a sentence lists them; neither for words said as
+/// written (a name). The window says them in the person's language (<c>Said</c>), the English where its resources lack
+/// the key or take other arguments.</summary>
+public sealed partial record Wording(
+    [property: JsonPropertyName("english")] string English,
+    [property: JsonPropertyName("key")] string? Key = null,
+    [property: JsonPropertyName("arguments")] IReadOnlyList<WordingArgument>? Arguments = null,
+    [property: JsonPropertyName("listed")] IReadOnlyList<Wording>? Listed = null);
+
+/// <summary>An argument of <see cref="Wording"/> by its name in the words' pattern: words in turn, a number, or text as
+/// written.</summary>
+public sealed record WordingArgument(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("text")] string? Text = null,
+    [property: JsonPropertyName("number")] double? Number = null,
+    [property: JsonPropertyName("words")] Wording? Words = null);
 
 /// <summary>One edit to a file's text, between two places of it as it was.</summary>
 public sealed record Edit(
@@ -1438,7 +1457,7 @@ public sealed record FileChange(
 /// <summary>A refactoring's answer: the files it changes, or why it changes none; and the uses it leaves as they were,
 /// which the change leaves wrong.</summary>
 public sealed record Refactored(
-    [property: JsonPropertyName("problem")] string? Problem,
+    [property: JsonPropertyName("problem")] Wording? Problem,
     [property: JsonPropertyName("changes")] IReadOnlyList<FileChange> Changes,
     [property: JsonPropertyName("left")] IReadOnlyList<UseLeft>? Left = null);
 
@@ -1447,7 +1466,7 @@ public sealed record Refactored(
 public sealed record UseLeft(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("at")] Place At,
-    [property: JsonPropertyName("why")] string Why);
+    [property: JsonPropertyName("why")] Wording Why);
 
 /// <summary>A parameter as a signature has it: its modifier (ref, out, in, params, this, or none), type, name and the
 /// default value its declaration gives (none when empty).</summary>
@@ -1461,7 +1480,7 @@ public sealed record Parameter(
 /// its type's name, its modifiers ("public static"), its name, its return type (empty for a constructor), its parameters,
 /// and whether it extends a type, whose first parameter stays first. A problem instead when there is none to change.</summary>
 public sealed record Signature(
-    [property: JsonPropertyName("problem")] string? Problem,
+    [property: JsonPropertyName("problem")] Wording? Problem,
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("container")] string Container,
     [property: JsonPropertyName("modifiers")] string Modifiers,
@@ -1497,7 +1516,7 @@ public sealed record Member(
 /// <summary>The type at the caret, for Extract Interface: its name, the interface's suggested name and file, its
 /// namespace, and the members it could give the interface. A problem instead when there is none.</summary>
 public sealed record InterfaceSource(
-    [property: JsonPropertyName("problem")] string? Problem,
+    [property: JsonPropertyName("problem")] Wording? Problem,
     [property: JsonPropertyName("type")] string Type,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("fileName")] string FileName,
@@ -1515,7 +1534,7 @@ public sealed record InterfaceExtraction(
 /// <summary>The type at the caret, for Move: its name and kind, its namespace (empty for the global one), the
 /// file it is in, the file it would move to, and how many types that file declares. A problem instead when there is none.</summary>
 public sealed record TypeSource(
-    [property: JsonPropertyName("problem")] string? Problem,
+    [property: JsonPropertyName("problem")] Wording? Problem,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("namespace")] string Namespace,
@@ -1536,7 +1555,7 @@ public sealed record TypeToNamespace(
 /// <summary>A type's place in its hierarchy, for Pull Members Up and Push Members Down: its name, its members that
 /// could move, the base types in the solution they could go up to, and its derived types they could go down to.</summary>
 public sealed record Hierarchy(
-    [property: JsonPropertyName("problem")] string? Problem,
+    [property: JsonPropertyName("problem")] Wording? Problem,
     [property: JsonPropertyName("type")] string Type,
     [property: JsonPropertyName("members")] IReadOnlyList<Member> Members,
     [property: JsonPropertyName("bases")] IReadOnlyList<Member> Bases,

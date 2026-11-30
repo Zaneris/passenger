@@ -23,7 +23,7 @@ public sealed class AspireReferenceFix : IExtensionDocumentMessageHandler<Aspire
         AspireHelp help = await AspireSource.HelpAsync(document, null, false, cancellationToken).ConfigureAwait(false);
         return help.Missing.FirstOrDefault(m => m.Service == message.Service && m.Resource == message.Resource
             && Compare(m.Start, message.At) <= 0 && Compare(message.At, m.End) <= 0)?.Fix
-            ?? new Refactored("The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again", []);
+            ?? new Refactored(Wordings.AspireFixStale, []);
     }
 
     private static int Compare(Place left, Place right) => left.Line == right.Line ? left.Character.CompareTo(right.Character) : left.Line.CompareTo(right.Line);
@@ -76,7 +76,7 @@ internal static class AspireSource
         Project? project = solution.Projects.FirstOrDefault(candidate => SamePath(candidate.FilePath, appHost));
         if (project is null)
         {
-            return new([], "The AppHost is not loaded in the C# language server");
+            return new([], Wordings.AppHostNotLoaded);
         }
         List<AspireRunResource> resources = [];
         foreach (Document document in project.Documents)
@@ -105,7 +105,7 @@ internal static class AspireSource
         }
         if (resources.GroupBy(resource => resource.Name, StringComparer.Ordinal).Any(group => group.Count() > 1))
         {
-            return new([], "The AppHost declares multiple project resources with the same name");
+            return new([], Wordings.AppHostResourcesTwice);
         }
         return new(resources);
     }
@@ -820,11 +820,11 @@ internal static class AspireSource
         }
         if (host.Resources.Any(r => r != resource && string.Equals(r.Name, newName, StringComparison.OrdinalIgnoreCase)))
         {
-            return described with { Made = new Refactored($"The AppHost has a resource named {newName} already", []) };
+            return described with { Made = new Refactored(Wordings.ResourceNamedAlready(newName), []) };
         }
         if (resource.NameExpression is not LiteralExpressionSyntax declared || NameSpan(declared) is not { } declaredName)
         {
-            return described with { Made = new Refactored($"{resource.Name} is not named by a plain string in the AppHost, so it is renamed by hand", []) };
+            return described with { Made = new Refactored(Wordings.ResourceNotPlainlyNamed(resource.Name), []) };
         }
         Dictionary<string, List<Edit>> edits = new(StringComparer.Ordinal) { [host.Document.FilePath!] = [new Edit(PlaceAt(host.Text, declaredName.Start), PlaceAt(host.Text, declaredName.End), newName)] };
         HashSet<string> projects = [.. host.Resources.Select(r => r.ProjectPath).OfType<string>()];
@@ -847,7 +847,7 @@ internal static class AspireSource
                     }
                     if (!use.Exact)
                     {
-                        return described with { Made = new Refactored($"{Path.GetFileName(source.FilePath)} reads {resource.Name} in a string written with escapes, so it is renamed by hand", []) };
+                        return described with { Made = new Refactored(Wordings.ResourceReadEscaped(Path.GetFileName(source.FilePath) ?? string.Empty, resource.Name), []) };
                     }
                     if (!edits.TryGetValue(source.FilePath, out List<Edit>? file))
                     {
@@ -953,10 +953,10 @@ internal static class AspireSource
 
     /// <summary>Why a name is no resource's, by Aspire's rule for them: ASCII letters, digits and single dashes, beginning with
     /// a letter and ending with no dash, at most 64 characters; null for one that is.</summary>
-    private static string? ResourceNameProblem(string name) =>
-        name.Length is 0 or > 64 ? "A resource's name has 1 to 64 characters"
-        : !char.IsAsciiLetter(name[0]) ? "A resource's name begins with a letter"
-        : name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') ? "A resource's name has only letters, digits and dashes"
-        : name.EndsWith('-') || name.Contains("--", StringComparison.Ordinal) ? "A resource's name has no dash at its end and no two together"
+    private static Wording? ResourceNameProblem(string name) =>
+        name.Length is 0 or > 64 ? Wordings.ResourceNameLength
+        : !char.IsAsciiLetter(name[0]) ? Wordings.ResourceNameStart
+        : name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') ? Wordings.ResourceNameCharacters
+        : name.EndsWith('-') || name.Contains("--", StringComparison.Ordinal) ? Wordings.ResourceNameDashes
         : null;
 }

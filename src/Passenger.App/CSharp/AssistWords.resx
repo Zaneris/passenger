@@ -80,6 +80,10 @@
     <value>{done}, but left {count, plural, one {# use as it was} other {# uses as they were}}: {uses}</value>
     <comment>What a refactoring did ({done}), and the uses it left as they were, each its file and line and why.</comment>
   </data>
+  <data name="UseLeftAt" xml:space="preserve">
+    <value>{place}, {why}</value>
+    <comment>A use a refactoring left as it was, in its list; {place} its file and line (Shop.cs:12), {why} why it was left.</comment>
+  </data>
   <data name="FilledWithDoubles" xml:space="preserve">
     <value>Filled the call's missing arguments with {library}'s doubles</value>
     <comment>What Fill Arguments with Doubles did; {library} is the test doubles library.</comment>
@@ -2298,5 +2302,197 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   <data name="AligningTable" xml:space="preserve">
     <value>Aligning the table</value>
     <comment>What a feature file's table alignment as it is typed is called, where it was not applied.</comment>
+  </data>
+  <data name="ConfigurationKeyUngiven" xml:space="preserve">
+    <value>Nothing {programs} runs with gives the configuration key ''{key}'': not {sources}.</value>
+    <comment>A warning on a configuration key the code reads; {programs} the programs that run the code (Api or Worker), {key} the key, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</comment>
+  </data>
+  <data name="ALaunchProfile" xml:space="preserve">
+    <value>a launch profile</value>
+    <comment>Where a configuration key may be given, in a list of them.</comment>
+  </data>
+  <data name="UserSecretsOf" xml:space="preserve">
+    <value>{count, plural, one {its user secrets} other {their user secrets}}</value>
+    <comment>Where a configuration key may be given, in a list of them: the user secrets of the program, or programs ({count}), that run the code.</comment>
+  </data>
+  <data name="AComposeFile" xml:space="preserve">
+    <value>a compose file</value>
+    <comment>Where a configuration key may be given, in a list of them.</comment>
+  </data>
+  <data name="AnAppHost" xml:space="preserve">
+    <value>an AppHost</value>
+    <comment>Where a configuration key may be given, in a list of them: an Aspire AppHost.</comment>
+  </data>
+  <data name="ParameterUnsetSecret" xml:space="preserve">
+    <value>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its user secrets.</value>
+    <comment>A warning on an Aspire AppHost's secret parameter; {name} its name.</comment>
+  </data>
+  <data name="ParameterUnsetSettings" xml:space="preserve">
+    <value>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its appsettings.json.</value>
+    <comment>A warning on an Aspire AppHost's parameter; {name} its name.</comment>
+  </data>
+  <data name="NoResourceNamed" xml:space="preserve">
+    <value>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</value>
+    <comment>A warning on a connection string's name a service reads; {name} the name.</comment>
+  </data>
+  <data name="NoResourceNamedNear" xml:space="preserve">
+    <value>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</value>
+    <comment>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</comment>
+  </data>
+  <data name="CompletionKindLocal" xml:space="preserve">
+    <value>local</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindParameter" xml:space="preserve">
+    <value>parameter</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindNamedArgument" xml:space="preserve">
+    <value>named argument</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindExtensionMethod" xml:space="preserve">
+    <value>extension method</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindMethod" xml:space="preserve">
+    <value>method</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindConstructor" xml:space="preserve">
+    <value>constructor</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindField" xml:space="preserve">
+    <value>field</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindVariable" xml:space="preserve">
+    <value>variable</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindClass" xml:space="preserve">
+    <value>class</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindInterface" xml:space="preserve">
+    <value>interface</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindNamespace" xml:space="preserve">
+    <value>namespace</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindProperty" xml:space="preserve">
+    <value>property</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindUnit" xml:space="preserve">
+    <value>unit</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindValue" xml:space="preserve">
+    <value>value</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindEnum" xml:space="preserve">
+    <value>enum</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindKeyword" xml:space="preserve">
+    <value>keyword</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindTemplate" xml:space="preserve">
+    <value>template</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindColour" xml:space="preserve">
+    <value>colour</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindFile" xml:space="preserve">
+    <value>file</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindReference" xml:space="preserve">
+    <value>reference</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindFolder" xml:space="preserve">
+    <value>folder</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindEnumMember" xml:space="preserve">
+    <value>enum member</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindConstant" xml:space="preserve">
+    <value>constant</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindStruct" xml:space="preserve">
+    <value>struct</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindEvent" xml:space="preserve">
+    <value>event</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindOperator" xml:space="preserve">
+    <value>operator</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionKindTypeParameter" xml:space="preserve">
+    <value>type parameter</value>
+    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+  </data>
+  <data name="CompletionTold" xml:space="preserve">
+    <value>Completion, {chosen}</value>
+    <comment>What a screen reader is told as the completion list opens; {chosen} its chosen item (Add, method, item 1 of 12).</comment>
+  </data>
+  <data name="NoDocumentationFor" xml:space="preserve">
+    <value>No documentation for {name}</value>
+    <comment>What a screen reader is told where a completion item has no documentation to read; {name} the item.</comment>
+  </data>
+  <data name="ChosenItem" xml:space="preserve">
+    <value>{words}, item {at, number} of {count, number}</value>
+    <comment>A list's chosen item as a screen reader is told it; {words} the item, {at} its place from one, {count} how many there are.</comment>
+  </data>
+  <data name="ChosenItemOfKind" xml:space="preserve">
+    <value>{words}, {kind}, item {at, number} of {count, number}</value>
+    <comment>A list's chosen item as a screen reader is told it; {words} the item, {kind} what it is (method), {at} its place from one, {count} how many there are.</comment>
+  </data>
+  <data name="MoreOverloads" xml:space="preserve">
+    <value>{count, plural, one {# more overload} other {# more overloads}}</value>
+    <comment>Under the overloads a card lists, how many more there are.</comment>
+  </data>
+  <data name="OverloadOf" xml:space="preserve">
+    <value>Overload {at, number} of {count, number}</value>
+    <comment>Under Parameter Info's overloads, which is shown; {at} its place from one, {count} how many there are.</comment>
+  </data>
+  <data name="OverloadOfTold" xml:space="preserve">
+    <value>overload {at, number} of {count, number}</value>
+    <comment>Which overload Parameter Info shows, as a screen reader is told it; {at} its place from one, {count} how many there are.</comment>
+  </data>
+  <data name="ParameterInfoSaid" xml:space="preserve">
+    <value>Parameter Info, {signature}</value>
+    <comment>What a screen reader is told as Parameter Info shows; {signature} the signature as code writes it.</comment>
+  </data>
+  <data name="ParameterInfoOf" xml:space="preserve">
+    <value>Parameter Info, {signature}, {overload}</value>
+    <comment>What a screen reader is told as Parameter Info shows; {signature} the signature as code writes it, {overload} which overload it is (overload 2 of 3).</comment>
+  </data>
+  <data name="ParameterInfoWith" xml:space="preserve">
+    <value>Parameter Info, {signature}, parameter {parameter}</value>
+    <comment>What a screen reader is told as Parameter Info shows; {signature} the signature as code writes it, {parameter} the parameter the caret is at (int count).</comment>
+  </data>
+  <data name="ParameterInfoAt" xml:space="preserve">
+    <value>Parameter Info, {signature}, {overload}, parameter {parameter}</value>
+    <comment>What a screen reader is told as Parameter Info shows; {signature} the signature as code writes it, {overload} which overload it is (overload 2 of 3), {parameter} the parameter the caret is at (int count).</comment>
+  </data>
+  <data name="ParameterNamedTold" xml:space="preserve">
+    <value>parameter {parameter}</value>
+    <comment>What a screen reader is told as the caret moves to another of Parameter Info's parameters; {parameter} the parameter (int count).</comment>
   </data>
 </root>

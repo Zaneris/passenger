@@ -57,7 +57,7 @@ public static partial class GDScriptRefactorings
         }
         if (name == target.Named)
         {
-            return GDScriptRefactored.No($"'{name}' is its name already");
+            return GDScriptRefactored.No(GDScriptWords.NameAlready(name));
         }
         GDScriptRead own = scripts.First(s => s.Script == target.Script);
         if (GodotCalls(own, target) is { } called)
@@ -67,7 +67,7 @@ public static partial class GDScriptRefactorings
         if (target is { Node: GDScriptFunction, Within: { } inner } && ClassesOf(own)
             .FirstOrDefault(c => c != inner && (BuiltOn(own, c, inner) || BuiltOn(own, inner, c)) && Scope(c, own).Contains(target.Named)) is { } beside)
         {
-            return GDScriptRefactored.No($"the inner class {beside.Identifier?.Name} declares a '{target.Named}' too, which overrides it or it overrides");
+            return GDScriptRefactored.No(GDScriptWords.InnerClassDeclares(beside.Identifier?.Name ?? string.Empty, target.Named));
         }
         IReadOnlyList<GDScriptTarget> family = FamilyOf(scripts, target);
         foreach (GDScriptTarget member in family)
@@ -79,30 +79,31 @@ public static partial class GDScriptRefactorings
                 : Scope(member.Within ?? declaring.Tree.Class, declaring);
             if (names.Contains(name))
             {
-                return GDScriptRefactored.No(member.Script == target.Script ? $"{(member.Within is { } within ? $"the inner class {within.Identifier?.Name}" : "the script")} already has a member '{name}'"
-                    : $"{member.Script} already has a member '{name}'");
+                return GDScriptRefactored.No(member.Script == target.Script
+                    ? member.Within is { } within ? GDScriptWords.InnerClassHasMember(within.Identifier?.Name ?? string.Empty, name) : GDScriptWords.MemberAlready(name)
+                    : GDScriptWords.ScriptHasMember(member.Script, name));
             }
         }
         bool classWide = target.Within is null && !(target.Node is GDScriptEnum { Identifier: not null } && target.IsEnumValue);
         if (classWide && Related(scripts, scripts.First(s => s.Script == family[0].Script)).FirstOrDefault(s => Scope(s.Tree.Class, s).Contains(name)) is { } taken)
         {
-            return GDScriptRefactored.No($"{taken.Script} declares a '{name}' too, in a class built on this one or that this one is built on");
+            return GDScriptRefactored.No(GDScriptWords.DeclaresTooInFamily(taken.Script, name));
         }
         List<GDScriptUses> found = [.. family.Select(member => UsesOf(scripts, member))];
         List<GDScriptPlace> captured = [.. found.SelectMany(u => u.Names).GroupBy(u => u.Within).SelectMany(within =>
         {
             Dictionary<GDScriptNode, GDScriptNode?> parents = Parents(within.Key);
             return within.Where(u => ReadsAsAName(u.Name, parents) && LocalOver(u.Name, name, parents))
-                .Select(u => GDScriptUses.Place(u.Script, u.Offset, u.Name, $"reads it where a local '{name}' stands"));
+                .Select(u => GDScriptUses.Place(u.Script, u.Offset, u.Name, GDScriptWords.PlaceReadsWhereLocal(name)));
         })];
         if (captured.Count > 0)
         {
-            return GDScriptRefactored.No($"'{name}' would read the local, not the member ({Places(captured)})", captured);
+            return GDScriptRefactored.No(GDScriptWords.WouldReadLocal(name, Places(captured)), captured);
         }
         List<GDScriptPlace> blocking = [.. found.SelectMany(u => u.Unsure).Distinct()];
         if (blocking.Count > 0 && !anyway)
         {
-            return GDScriptRefactored.No($"Rename can't see every use of '{target.Named}' ({Places(blocking)})", blocking) with { Unseen = true };
+            return GDScriptRefactored.No(GDScriptWords.RenameCannotSee(target.Named, Places(blocking)), blocking) with { Unseen = true };
         }
         Dictionary<string, List<TextEdit>> edits = new(StringComparer.Ordinal);
         void Edit(string script, int start, int length) => (edits.TryGetValue(script, out List<TextEdit>? list) ? list : edits[script] = []).Add(new TextEdit(start, length, name));
@@ -271,12 +272,12 @@ public static partial class GDScriptRefactorings
         }
         if (name == old)
         {
-            return GDScriptRefactored.No($"'{name}' is its name already");
+            return GDScriptRefactored.No(GDScriptWords.NameAlready(name));
         }
         List<GDScriptIdentifier> renamed = [.. LocalNames(read, member, declared)];
         if (GDScriptNodes.Below(member.Node).OfType<GDScriptIdentifier>().FirstOrDefault(i => i.Name == name && !renamed.Contains(i)) is { } taken)
         {
-            return GDScriptRefactored.No($"the function already uses a '{name}'", [GDScriptUses.Place(read, member.Offset, taken, "names it")]);
+            return GDScriptRefactored.No(GDScriptWords.FunctionUsesName(name), [GDScriptUses.Place(read, member.Offset, taken, GDScriptWords.PlaceNamesIt)]);
         }
         return GDScriptRefactored.Of(read.Script, [.. renamed.Select(i => new TextEdit(member.Offset + i.Start, i.End - i.Start, name))]);
     }

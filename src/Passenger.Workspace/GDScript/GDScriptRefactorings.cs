@@ -8,16 +8,16 @@ namespace Passenger.Workspace.GDScript;
 public sealed record GDScriptEdits(string Script, IReadOnlyList<TextEdit> Edits);
 
 /// <summary>A place in a script, or beside the scripts (a scene's connection, a C# string), and what is there.</summary>
-public readonly record struct GDScriptPlace(string Script, int Start, int End, string What);
+public readonly record struct GDScriptPlace(string Script, int Start, int End, Words What);
 
 /// <summary>What a refactoring made: each script's edits; or why it made none, with the places that stopped it.</summary>
-public sealed record GDScriptRefactored(IReadOnlyList<GDScriptEdits> Scripts, string? Refused, IReadOnlyList<GDScriptPlace> Places)
+public sealed record GDScriptRefactored(IReadOnlyList<GDScriptEdits> Scripts, Words? Refused, IReadOnlyList<GDScriptPlace> Places)
 {
     /// <summary>Whether it was refused only for the places it names, uses Passenger can't see, which the change made anyway
     /// leaves as they are.</summary>
     public bool Unseen { get; init; }
 
-    public static GDScriptRefactored No(string why, IReadOnlyList<GDScriptPlace>? places = null) => new([], why, places ?? []);
+    public static GDScriptRefactored No(Words why, IReadOnlyList<GDScriptPlace>? places = null) => new([], why, places ?? []);
 
     public static GDScriptRefactored Of(string script, IReadOnlyList<TextEdit> edits) => new([new GDScriptEdits(script, [.. edits.OrderBy(e => e.Start)])], null, []);
 }
@@ -59,13 +59,13 @@ public static partial class GDScriptRefactorings
 
     /// <summary>Why no change across these scripts can be made: one is read only in part, so a use after where reading stopped
     /// would go unseen; null where each is read whole.</summary>
-    public static string? WhyNotChanged(IEnumerable<GDScriptRead> scripts) =>
-        scripts.FirstOrDefault(s => s.Tree.Stopped is not null) is { } unread ? $"{Path.GetFileName(unread.Script)} is nested too deeply for Passenger to read whole, so a use of what this changes could go unseen" : null;
+    public static Words? WhyNotChanged(IEnumerable<GDScriptRead> scripts) =>
+        scripts.FirstOrDefault(s => s.Tree.Stopped is not null) is { } unread ? GDScriptWords.ReadInPart(Path.GetFileName(unread.Script)) : null;
 
     /// <summary>Why a name cannot be one GDScript declares; null where it can.</summary>
-    public static string? WhyNotName(string name) =>
-        !GDScriptTokenizer.IsIdentifier(name) ? $"'{name}' is not a GDScript name"
-        : Keywords.Contains(name) ? $"'{name}' is a GDScript keyword"
+    public static Words? WhyNotName(string name) =>
+        !GDScriptTokenizer.IsIdentifier(name) ? GDScriptWords.NotAName(name)
+        : Keywords.Contains(name) ? GDScriptWords.Keyword(name)
         : null;
 
     /// <summary>A function of a script (its own, or an inner class's) and the offset its positions count from.</summary>
@@ -216,15 +216,15 @@ public static partial class GDScriptRefactorings
 
     /// <summary>Whether a node lies where it may not run every time the statement does, or runs more than once: a
     /// condition's right side, a conditional's branch, a loop's condition, a lambda.</summary>
-    private static string? Conditional(GDScriptNode node, GDScriptNode statement, Dictionary<GDScriptNode, GDScriptNode?> parents)
+    private static Words? Conditional(GDScriptNode node, GDScriptNode statement, Dictionary<GDScriptNode, GDScriptNode?> parents)
     {
         if (statement is GDScriptIf { IsElif: true })
         {
-            return "an elif's condition runs only as the conditions before it say";
+            return GDScriptWords.ElifCondition;
         }
         if (parents.GetValueOrDefault(statement) is GDScriptSuite suite && parents.GetValueOrDefault(suite) is GDScriptMatchBranch { Guard: var guard } && guard == suite)
         {
-            return "a when guard runs only where its pattern matches";
+            return GDScriptWords.WhenGuard;
         }
         GDScriptNode at = node;
         while (at != statement && parents.GetValueOrDefault(at) is { } parent)
@@ -232,15 +232,15 @@ public static partial class GDScriptRefactorings
             switch (parent)
             {
                 case GDScriptBinary { Operator: GDScriptTokenKind.And or GDScriptTokenKind.Or or GDScriptTokenKind.AmpersandAmpersand or GDScriptTokenKind.PipePipe } binary when binary.Right == at:
-                    return "it runs only as the condition before it says";
+                    return GDScriptWords.AfterCondition;
                 case GDScriptTernary ternary when ternary.Condition != at:
-                    return "it runs only as the conditional's condition says";
+                    return GDScriptWords.InConditional;
                 case GDScriptLambda:
-                    return "it lies in a lambda";
+                    return GDScriptWords.InLambda;
                 case GDScriptWhile loop when loop.Condition == at:
-                    return "the loop's condition runs every time round";
+                    return GDScriptWords.LoopCondition;
                 case GDScriptMatchBranch:
-                    return "it lies in a match pattern";
+                    return GDScriptWords.InMatchPattern;
             }
             at = parent;
         }
@@ -249,15 +249,15 @@ public static partial class GDScriptRefactorings
 
     /// <summary>Whether a block of a function declares, or has around it, a local or parameter of a name before an offset;
     /// or the script declares a member so named.</summary>
-    private static string? Taken(GDScriptAnalysis analysis, int offset, string name)
+    private static Words? Taken(GDScriptAnalysis analysis, int offset, string name)
     {
         if (analysis.LocalsAt(offset).Any(l => l.Name == name))
         {
-            return $"'{name}' is already a local there";
+            return GDScriptWords.LocalAlready(name);
         }
         if (analysis.Tree?.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name) == true)
         {
-            return $"the script already has a member '{name}'";
+            return GDScriptWords.MemberAlready(name);
         }
         return null;
     }
@@ -269,7 +269,7 @@ public static partial class GDScriptRefactorings
     {
         if (analysis.Tree is not { } tree)
         {
-            return GDScriptRefactored.No("the script does not read");
+            return GDScriptRefactored.No(GDScriptWords.ScriptUnread);
         }
         if (WhyNotName(name) is { } badName)
         {
@@ -278,40 +278,40 @@ public static partial class GDScriptRefactorings
         string text = tree.Text;
         if (FunctionAt(tree, selection.Start) is not { Function.Body: { } body } located || located.Function.IsLambda)
         {
-            return GDScriptRefactored.No("select an expression in a function's body");
+            return GDScriptRefactored.No(GDScriptWords.ChooseExpressionInBody);
         }
         if (ExpressionOver(body, located.Offset, text, selection) is not { } expression)
         {
-            return GDScriptRefactored.No("select a whole expression");
+            return GDScriptRefactored.No(GDScriptWords.ChooseWholeExpression);
         }
         Dictionary<GDScriptNode, GDScriptNode?> parents = Parents(body);
         if (StatementOf(expression, parents) is not ({ } statement, _))
         {
-            return GDScriptRefactored.No("select an expression inside a statement");
+            return GDScriptRefactored.No(GDScriptWords.ChooseExpressionInStatement);
         }
         if (Conditional(expression, statement, parents) is { } runs)
         {
-            return GDScriptRefactored.No($"the expression can't move before its statement: {runs}");
+            return GDScriptRefactored.No(GDScriptWords.CannotMoveBefore(runs));
         }
         if (statement == expression && expression is not GDScriptCall)
         {
-            return GDScriptRefactored.No("select an expression inside a statement");
+            return GDScriptRefactored.No(GDScriptWords.ChooseExpressionInStatement);
         }
         if (parents.GetValueOrDefault(expression) is GDScriptAssignment { Assignee: var target } && target == expression)
         {
-            return GDScriptRefactored.No("what is assigned to can't become a variable");
+            return GDScriptRefactored.No(GDScriptWords.AssignedToStays);
         }
         int lineStart = TextNavigation.LineStart(text, located.Offset + statement.Start);
         if (!text.AsSpan(lineStart, located.Offset + statement.Start - lineStart).IsWhiteSpace())
         {
-            return GDScriptRefactored.No("the expression can't move before its statement: it shares its line with what comes before it, and a declaration goes on a line above");
+            return GDScriptRefactored.No(GDScriptWords.SharesItsLine);
         }
         GDScriptEffects effects = analysis.Effects;
         if (effects.RunsFirst(expression, statement, effects.Of(expression), effects.MayBeLate(expression)) is { } first)
         {
             string earlier = text[(located.Offset + first.Start)..(located.Offset + first.End)];
-            return GDScriptRefactored.No($"the expression can't move before its statement: '{earlier}' runs first",
-                [new GDScriptPlace(analysis.Path, located.Offset + first.Start, located.Offset + first.End, "runs first")]);
+            return GDScriptRefactored.No(GDScriptWords.RunsFirst(earlier),
+                [new GDScriptPlace(analysis.Path, located.Offset + first.Start, located.Offset + first.End, GDScriptWords.PlaceRunsFirst)]);
         }
         if (Taken(analysis, located.Offset + statement.Start, name) is { } taken)
         {
@@ -330,22 +330,22 @@ public static partial class GDScriptRefactorings
     /// <summary>Where a use of a local stands that its value, read there, would run other than once right after its
     /// declaration: "a loop" (its body, or a while's condition), "a branch" (an if's or a match's block, a conditional's
     /// branch, the right of and/or) or "a lambda"; null where it runs as the declaration did.</summary>
-    private static string? Unsettled(GDScriptNode use, GDScriptNode declaration, Dictionary<GDScriptNode, GDScriptNode?> parents)
+    private static Words? Unsettled(GDScriptNode use, GDScriptNode declaration, Dictionary<GDScriptNode, GDScriptNode?> parents)
     {
         GDScriptNode? stop = parents.GetValueOrDefault(declaration);
         GDScriptNode below = use;
         for (GDScriptNode? at = parents.GetValueOrDefault(use); at is not null && at != stop; below = at, at = parents.GetValueOrDefault(at))
         {
-            string? why = at switch
+            Words? why = at switch
             {
-                GDScriptLambda => "a lambda",
-                GDScriptFor { Loop: { } loop } when loop == below => "a loop",
-                GDScriptWhile => "a loop",
-                GDScriptTernary { Condition: { } condition } when condition != below => "a branch",
+                GDScriptLambda => GDScriptWords.ALambda,
+                GDScriptFor { Loop: { } loop } when loop == below => GDScriptWords.ALoop,
+                GDScriptWhile => GDScriptWords.ALoop,
+                GDScriptTernary { Condition: { } condition } when condition != below => GDScriptWords.ABranch,
                 GDScriptBinary { Operator: GDScriptTokenKind.And or GDScriptTokenKind.Or or GDScriptTokenKind.AmpersandAmpersand or GDScriptTokenKind.PipePipe, Right: { } right }
-                    when right == below => "a branch",
-                GDScriptSuite when parents.GetValueOrDefault(at) is GDScriptFunction => "a lambda",
-                GDScriptSuite when parents.GetValueOrDefault(at) is not GDScriptFor and not GDScriptWhile => "a branch",
+                    when right == below => GDScriptWords.ABranch,
+                GDScriptSuite when parents.GetValueOrDefault(at) is GDScriptFunction => GDScriptWords.ALambda,
+                GDScriptSuite when parents.GetValueOrDefault(at) is not GDScriptFor and not GDScriptWhile => GDScriptWords.ABranch,
                 _ => null,
             };
             if (why is not null)
@@ -376,19 +376,19 @@ public static partial class GDScriptRefactorings
     {
         if (analysis.Tree is not { } tree || FunctionAt(tree, offset) is not { Function.Body: { } body } located)
         {
-            return GDScriptRefactored.No("put the caret on a local variable");
+            return GDScriptRefactored.No(GDScriptWords.ChooseLocal);
         }
         string text = tree.Text;
         GDScriptIdentifier? at = GDScriptNodes.Below(body).OfType<GDScriptIdentifier>().FirstOrDefault(i => offset >= located.Offset + i.Start && offset <= located.Offset + i.End);
         if (at is null || analysis.DeclarationOf(at) is not { } declaration || declaration.Script != analysis.Path)
         {
-            return GDScriptRefactored.No("put the caret on a local variable");
+            return GDScriptRefactored.No(GDScriptWords.ChooseLocal);
         }
         Dictionary<GDScriptNode, GDScriptNode?> parents = Parents(body);
         GDScriptVariable? variable = GDScriptNodes.Below(body).OfType<GDScriptVariable>().FirstOrDefault(v => v.Identifier is { } n && located.Offset + n.Start == declaration.Start);
         if (variable is not { Identifier: { } own, Initializer: { } value } || StatementOf(variable, parents) is not ({ } statement, _) || statement != variable)
         {
-            return GDScriptRefactored.No(variable is null ? "only a local variable inlines" : $"'{declaration.Name}' has no value to inline");
+            return GDScriptRefactored.No(variable is null ? GDScriptWords.OnlyLocalsInline : GDScriptWords.NoValueToInline(declaration.Name));
         }
         List<GDScriptIdentifier> uses = [.. GDScriptNodes.Below(body).OfType<GDScriptIdentifier>().Where(i => i != own && analysis.DeclarationOf(i) is { } d && d.Script == declaration.Script && d.Start == declaration.Start)
             .OrderBy(i => i.Start)];
@@ -396,7 +396,7 @@ public static partial class GDScriptRefactorings
         {
             if (parents.GetValueOrDefault(use) is GDScriptAssignment assignment && assignment.Assignee == use)
             {
-                return GDScriptRefactored.No($"'{own.Name}' is assigned again", [new GDScriptPlace(analysis.Path, located.Offset + use.Start, located.Offset + use.End, "assigned")]);
+                return GDScriptRefactored.No(GDScriptWords.AssignedAgain(own.Name), [new GDScriptPlace(analysis.Path, located.Offset + use.Start, located.Offset + use.End, GDScriptWords.PlaceAssigned)]);
             }
         }
         // What the value reads must stand as it was until the last use.
@@ -413,38 +413,38 @@ public static partial class GDScriptRefactorings
             {
                 written = inside;
             }
-            GDScriptPlace place = new(analysis.Path, located.Offset + assignment.Start, located.Offset + assignment.End, "assigned");
+            GDScriptPlace place = new(analysis.Path, located.Offset + assignment.Start, located.Offset + assignment.End, GDScriptWords.PlaceAssigned);
             if (written is GDScriptIdentifier target && analysis.DeclarationOf(target) is { } changed && read.Contains((changed.Script, changed.Start)))
             {
-                return GDScriptRefactored.No($"'{changed.Name}', which its value reads, is {(written == assignment.Assignee ? "assigned" : "changed")} before a use", [place]);
+                return GDScriptRefactored.No(written == assignment.Assignee ? GDScriptWords.AssignedBeforeUse(changed.Name) : GDScriptWords.ChangedBeforeUse(changed.Name), [place]);
             }
             // Another name may reach what it reads through an array, a dictionary or an object.
             if (!steady && assignment.Assignee is GDScriptSubscript)
             {
-                return GDScriptRefactored.No("what it reads may be changed before a use", [place]);
+                return GDScriptRefactored.No(GDScriptWords.MayChangeBeforeUse, [place]);
             }
         }
         if (calls && uses.Count != 1)
         {
-            return GDScriptRefactored.No(uses.Count == 0 ? $"'{own.Name}' is never read, and its value calls" : $"its value calls, and would be called {Numbers.Said(uses.Count)} times");
+            return GDScriptRefactored.No(uses.Count == 0 ? GDScriptWords.NeverReadButCalls(own.Name) : GDScriptWords.CalledTimes(uses.Count));
         }
         if (uses.Count > 1 && effects.Makes(value))
         {
-            return GDScriptRefactored.No($"its value makes a new one each time, and its {Numbers.Said(uses.Count)} reads share one");
+            return GDScriptRefactored.No(GDScriptWords.NewEachRead(uses.Count));
         }
         // A value read anew may give another answer: each time in a loop, sometimes under a branch, changed by what runs before.
         foreach (GDScriptIdentifier use in uses)
         {
-            if (Unsettled(use, variable, parents) is { } why && (calls || !steady || why == "a loop"))
+            if (Unsettled(use, variable, parents) is { } why && (calls || !steady || why == GDScriptWords.ALoop))
             {
-                return GDScriptRefactored.No($"its value would be read anew in {why}, where it may give another answer",
+                return GDScriptRefactored.No(GDScriptWords.ReadAnew(why),
                     [new GDScriptPlace(analysis.Path, located.Offset + use.Start, located.Offset + use.End, why)]);
             }
             if (!steady && RunsBetween(effects, value, variable, use, body, parents) is { } between)
             {
-                return GDScriptRefactored.No(effects.Own(between) == GDScriptEffect.Acts ? "its value would be read after a call that may change what it reads"
-                    : $"its value calls, and would run after '{text[(located.Offset + between.Start)..(located.Offset + between.End)]}' reads what it may change",
-                    [new GDScriptPlace(analysis.Path, located.Offset + between.Start, located.Offset + between.End, "called first")]);
+                return GDScriptRefactored.No(effects.Own(between) == GDScriptEffect.Acts ? GDScriptWords.ReadAfterCall
+                    : GDScriptWords.RunsAfterRead(text[(located.Offset + between.Start)..(located.Offset + between.End)]),
+                    [new GDScriptPlace(analysis.Path, located.Offset + between.Start, located.Offset + between.End, GDScriptWords.PlaceCalledFirst)]);
             }
         }
         string inlined = text[(located.Offset + value.Start)..(located.Offset + value.End)];
@@ -478,7 +478,7 @@ public static partial class GDScriptRefactorings
     {
         if (analysis.Tree is not { } tree)
         {
-            return GDScriptRefactored.No("the script does not read");
+            return GDScriptRefactored.No(GDScriptWords.ScriptUnread);
         }
         if (WhyNotName(name) is { } badName)
         {
@@ -487,15 +487,15 @@ public static partial class GDScriptRefactorings
         string text = tree.Text;
         if (FunctionAt(tree, selection.Start) is not { Function: { Body: { } body, ParametersEnd: > 0 } function } located || function.IsLambda)
         {
-            return GDScriptRefactored.No("select an expression in a function's body");
+            return GDScriptRefactored.No(GDScriptWords.ChooseExpressionInBody);
         }
         if (ExpressionOver(body, located.Offset, text, selection) is not { } expression)
         {
-            return GDScriptRefactored.No("select a whole expression");
+            return GDScriptRefactored.No(GDScriptWords.ChooseWholeExpression);
         }
         if (function.Rest is not null)
         {
-            return GDScriptRefactored.No("the function takes the rest of its arguments, after which no parameter goes");
+            return GDScriptRefactored.No(GDScriptWords.TakesRestNoMore);
         }
         if (function.Identifier is { } named && GodotDeclares(analysis, named.Name))
         {
@@ -503,40 +503,40 @@ public static partial class GDScriptRefactorings
         }
         if (scripts is not null && OverridesOf(scripts, analysis.Path, tree, located) is [{ } first, ..] overrides)
         {
-            return GDScriptRefactored.No($"{Path.GetFileName(first.Script)} overrides '{first.What}', and Godot refuses an override of other parameters", overrides);
+            return GDScriptRefactored.No(GDScriptWords.OverriddenElsewhere(Path.GetFileName(first.Script), first.What), overrides);
         }
         GDScriptEffects effects = analysis.Effects;
         foreach (GDScriptNode node in GDScriptNodes.Below(expression))
         {
             if (node is GDScriptAwait or GDScriptSelf or GDScriptGetNode or GDScriptLambda || node is GDScriptCall call && effects.Own(call) != GDScriptEffect.None)
             {
-                return GDScriptRefactored.No("its value would be read as the function is called: choose an expression of constants and literals");
+                return GDScriptRefactored.No(GDScriptWords.ReadAsCalled);
             }
             if (node is GDScriptIdentifier identifier && analysis.DeclarationOf(identifier) is { } read && read.Script == analysis.Path
                 && GDScriptNodes.Below(tree.Members.First(m => m.Offset == located.Offset).Node).OfType<GDScriptAssignable>().FirstOrDefault(a => a.Identifier is { } n && located.Offset + n.Start == read.Start) is
                     GDScriptVariable or GDScriptParameter)
             {
-                return GDScriptRefactored.No($"it reads '{identifier.Name}', which a default can't");
+                return GDScriptRefactored.No(GDScriptWords.DefaultCannotRead(identifier.Name));
             }
         }
         if (effects.InOrder(expression).FirstOrDefault(n => effects.Own(n) != GDScriptEffect.None) is { } changing)
         {
-            return GDScriptRefactored.No($"it reads '{text[(located.Offset + changing.Start)..(located.Offset + changing.End)]}', which a default would read as the function is called");
+            return GDScriptRefactored.No(GDScriptWords.DefaultReadsChanging(text[(located.Offset + changing.Start)..(located.Offset + changing.End)]));
         }
         Dictionary<GDScriptNode, GDScriptNode?> parents = Parents(body);
         if (effects.Makes(expression) && Repeats(expression, parents))
         {
-            return GDScriptRefactored.No("it makes a new one each time round, and a default makes one for the call");
+            return GDScriptRefactored.No(GDScriptWords.NewEachTimeRound);
         }
         // Every block of the function has the parameter around it, and Godot refuses a local of its name in any of them.
         if (GDScriptNodes.Below(body).OfType<GDScriptSuite>().Any(block => block.Locals?.ContainsKey(name) == true))
         {
-            return GDScriptRefactored.No($"'{name}' is already a parameter or local of the function");
+            return GDScriptRefactored.No(GDScriptWords.ParameterOrLocalAlready(name));
         }
         if (GDScriptNodes.Below(body).OfType<GDScriptIdentifier>().FirstOrDefault(i => i.Name == name && ReadsAsAName(i, parents)) is { } shadowed)
         {
-            return GDScriptRefactored.No($"'{name}' is read in the function, and would read the parameter",
-                [new GDScriptPlace(analysis.Path, located.Offset + shadowed.Start, located.Offset + shadowed.End, "reads it")]);
+            return GDScriptRefactored.No(GDScriptWords.ReadWouldReadParameter(name),
+                [new GDScriptPlace(analysis.Path, located.Offset + shadowed.Start, located.Offset + shadowed.End, GDScriptWords.PlaceReadsIt)]);
         }
         GDScriptType type = analysis.TypeOf(expression);
         string written = text[(located.Offset + expression.Start)..(located.Offset + expression.End)];
@@ -554,7 +554,7 @@ public static partial class GDScriptRefactorings
     /// caller's to pass.</summary>
     private static bool GodotDeclares(GDScriptAnalysis analysis, string name) => name != "_init" && (Virtuals.Contains(name) || EngineDeclaring(analysis, name) is (_, true));
 
-    private static string GodotsOwn(string name) => $"'{name}' is Godot's own, which Godot calls as it declares it";
+    private static Words GodotsOwn(string name) => GDScriptWords.GodotsOwnAsDeclared(name);
 
     /// <summary>Where other scripts override a function of a script's own class, each place's <see cref="GDScriptPlace.What"/>
     /// its name; none for an inner class's.</summary>
@@ -565,7 +565,7 @@ public static partial class GDScriptRefactorings
             return [];
         }
         return [.. FamilyOf(scripts, new GDScriptTarget(script, located.Function, located.Offset, name)).Where(f => f.Script != script && Extends(scripts, scripts.First(s => s.Script == f.Script), script))
-            .Select(f => new GDScriptPlace(f.Script, f.Start, f.Start + f.Named.Length, f.Named))];
+            .Select(f => new GDScriptPlace(f.Script, f.Start, f.Start + f.Named.Length, Words.Verbatim(f.Named)))];
     }
 
     /// <summary>Extract Function: the whole statements selected moved into a new function after theirs, called where they
@@ -575,7 +575,7 @@ public static partial class GDScriptRefactorings
     {
         if (analysis.Tree is not { } tree)
         {
-            return GDScriptRefactored.No("the script does not read");
+            return GDScriptRefactored.No(GDScriptWords.ScriptUnread);
         }
         if (WhyNotName(name) is { } badName)
         {
@@ -584,11 +584,11 @@ public static partial class GDScriptRefactorings
         string text = tree.Text;
         if (FunctionAt(tree, selection.Start) is not { Function: { Body: { } body } function } located || function.IsLambda)
         {
-            return GDScriptRefactored.No("select statements in a function's body");
+            return GDScriptRefactored.No(GDScriptWords.ChooseStatementsInBody);
         }
         if (tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name))
         {
-            return GDScriptRefactored.No($"the script already has a member '{name}'");
+            return GDScriptRefactored.No(GDScriptWords.MemberAlready(name));
         }
         int offset = located.Offset;
         TextRange selected = TextRange.Trimmed(text, selection);
@@ -600,12 +600,12 @@ public static partial class GDScriptRefactorings
             .OrderBy(s => s.End - s.Start).FirstOrDefault();
         if (suite is null)
         {
-            return GDScriptRefactored.No("select whole statements");
+            return GDScriptRefactored.No(GDScriptWords.ChooseWholeStatements);
         }
         List<GDScriptNode> chosen = [.. suite.Statements.Where(st => offset + st.Start < to && offset + st.End > from)];
         if (chosen.Count == 0 || offset + chosen[0].Start < from || offset + chosen[^1].End > to)
         {
-            return GDScriptRefactored.No("select whole statements");
+            return GDScriptRefactored.No(GDScriptWords.ChooseWholeStatements);
         }
         int firstStart = offset + chosen[0].Start;
         int lastEnd = offset + chosen[^1].End;
@@ -614,11 +614,11 @@ public static partial class GDScriptRefactorings
             switch (node)
             {
                 case GDScriptReturn:
-                    return GDScriptRefactored.No("the statements return", [new GDScriptPlace(analysis.Path, offset + node.Start, offset + node.End, "return")]);
+                    return GDScriptRefactored.No(GDScriptWords.StatementsReturn, [new GDScriptPlace(analysis.Path, offset + node.Start, offset + node.End, GDScriptWords.PlaceReturn)]);
                 case GDScriptBreak or GDScriptContinue when !InsideLoop(node, chosen, parents):
-                    return GDScriptRefactored.No("the statements leave a loop around them", [new GDScriptPlace(analysis.Path, offset + node.Start, offset + node.End, "loop")]);
+                    return GDScriptRefactored.No(GDScriptWords.StatementsLeaveLoop, [new GDScriptPlace(analysis.Path, offset + node.Start, offset + node.End, GDScriptWords.PlaceLoop)]);
                 case GDScriptCall { IsSuper: true, Callee: null }:
-                    return GDScriptRefactored.No("the statements call super()");
+                    return GDScriptRefactored.No(GDScriptWords.StatementsCallSuper);
             }
         }
         // The locals and parameters declared before the statements that they read, in order of first reading.
@@ -664,7 +664,7 @@ public static partial class GDScriptRefactorings
         }
         if (outputs.Count > 1)
         {
-            return GDScriptRefactored.No($"the statements set {Plural.Listed([.. outputs.Select(o => $"'{o.Name}'")])}, which are read after them: one function returns one value");
+            return GDScriptRefactored.No(GDScriptWords.StatementsSetMany(Plural.Listed([.. outputs.Select(o => GDScriptWords.Quoted(o.Name))])));
         }
         bool awaits = chosen.SelectMany(GDScriptNodes.Below).Any(n => n is GDScriptAwait);
         string unit = Unit(tree);
