@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
@@ -6,10 +8,11 @@ using Passenger.Core;
 
 namespace Passenger.Debugger.Decompilation;
 
-/// <summary>Symbols decompiled for assemblies that ship none, kept in the folder the client names: a portable PDB per
-/// assembly version at <c>NAME/MVID/NAME.STAMP.pdb</c>, STAMP the decompiler's version and
-/// <see cref="PortablePdbWriter2"/>'s, either of which moves the lines. Written whole (<see cref="UsedCache"/>), so an
-/// adapter killed mid-write leaves no entry; one that does not load is deleted. Pruned as the adapter starts.</summary>
+/// <summary>Symbols of assemblies that ship none, kept in the folder the client names: a portable PDB per assembly version
+/// at <c>NAME/MVID/NAME.STAMP.pdb</c> where decompiled, STAMP the decompiler's version and <see cref="PortablePdbWriter2"/>'s,
+/// either of which moves the lines, or at <c>NAME/MVID/NAME.pdb</c> as a symbol server gave it. Written whole
+/// (<see cref="UsedCache"/>), so an adapter killed mid-write leaves no entry; one that does not load is deleted. Pruned as
+/// the adapter starts.</summary>
 public sealed class SymbolCache
 {
     /// <summary>An entry unused this long is deleted: .NET's patches come monthly, each runtime's a new CoreLib, so the
@@ -82,6 +85,78 @@ public sealed class SymbolCache
         // Pruned or held a moment ago, the load that follows says which.
         cache.Touch(pdb);
         return pdb;
+    }
+
+    /// <summary>Where an assembly version's PDB a symbol server gave is kept.</summary>
+    public string ServedPathOf(string name, Guid mvid) => Path.Combine(Folder, name, mvid.ToString("N"), $"{name}.pdb");
+
+    /// <summary>An assembly version's PDB a symbol server gave, marked as used now, or null when the cache has none.</summary>
+    public string? FindServed(string name, Guid mvid)
+    {
+        prunedGate.Wait();
+        string pdb = ServedPathOf(name, mvid);
+        if (!File.Exists(pdb))
+        {
+            return null;
+        }
+        cache.Touch(pdb);
+        return pdb;
+    }
+
+    /// <summary>An assembly version's PDB asked of each symbol server in turn, kept once one gives the PDB the assembly
+    /// names; false when none does, or the session ended first (<paramref name="cancel"/>).</summary>
+    public async Task<bool> FetchAsync(IReadOnlyList<Uri> servers, SymbolKey key, string name, Guid mvid, CancellationToken cancel)
+    {
+        await pruned.ConfigureAwait(false);
+        foreach (Uri server in servers)
+        {
+            try
+            {
+                using HttpRequestMessage request = key.RequestAt(server);
+                using HttpResponseMessage response = await Served.SendAsync(request, cancel).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                {
+                    log?.Invoke($"Symbol cache: {server} has no {key.Name} of {name} ({(int)response.StatusCode})");
+                    continue;
+                }
+                byte[] bytes = await response.Content.ReadAsByteArrayAsync(cancel).ConfigureAwait(false);
+                if (!IsNamed(bytes, key))
+                {
+                    log?.Invoke($"Symbol cache: {server} gave a {key.Name} that is not the one {name} names");
+                    continue;
+                }
+                cache.Write(ServedPathOf(name, mvid), bytes);
+                log?.Invoke($"Symbol cache: {key.Name} of {name} fetched from {server}");
+                return true;
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                log?.Invoke($"Symbol cache: fetching {key.Name} of {name} was given up as the session ended");
+                return false;
+            }
+            catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+            {
+                log?.Invoke($"Symbol cache: {key.Name} of {name} was not fetched from {server}: {error.Message}");
+            }
+        }
+        return false;
+    }
+
+    /// <summary>A symbol server's answer may be some tens of megabytes, a slow server's some seconds coming.</summary>
+    private static readonly HttpClient Served = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: 256L << 20);
+
+    /// <summary>Whether bytes are the portable PDB a key names.</summary>
+    private static bool IsNamed(byte[] bytes, SymbolKey key)
+    {
+        try
+        {
+            using MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbImage(ImmutableArray.Create(bytes));
+            return key.Names(provider.GetMetadataReader());
+        }
+        catch (BadImageFormatException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Deletes a PDB that did not load, so the next session asking makes it again rather than refusing it for good.</summary>

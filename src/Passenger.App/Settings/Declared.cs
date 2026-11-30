@@ -566,6 +566,23 @@ public static class Declared
             SettingsWords.JustMyCodeWords,
             SettingsWords.JustMyCodeNote));
 
+    public static readonly ToggleSetting SymbolServers = new(s => s.SymbolServers, (s, v) => s with { SymbolServers = v },
+        new(D.DebuggerPage, SettingsWords.SymbolServersLabel,
+            SettingsWords.SymbolServersWords,
+            SettingsWords.SymbolServersNote));
+
+    public static readonly LinesSetting SymbolServerAddresses = new(s => s.SymbolServerAddresses, (s, v) => s with { SymbolServerAddresses = v },
+        ';', 64, new(D.DebuggerPage, SettingsWords.SymbolServerAddressesLabel, SettingsWords.SymbolServerAddressesWords)
+        {
+            When = new(s => s.SymbolServers, SettingsWords.SymbolServersOff),
+        }, refused: UnreachedSymbolServer);
+
+    /// <summary>Why a symbol server listed will not do: one that is neither HTTPS nor http on this machine.</summary>
+    private static string? UnreachedSymbolServer(AppSettings s) =>
+        s.SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .FirstOrDefault(a => WebAddress.Of(a) is not { } server || !WebAddress.Secure(server)) is { } insecure
+            ? $"lists {insecure}, which is no HTTPS address" : null;
+
     public static readonly ToggleSetting AskBeforeRerun = new(s => s.AskBeforeRerun, (s, v) => s with { AskBeforeRerun = v },
         new(D.RunPage, SettingsWords.AskBeforeRerunLabel,
             SettingsWords.AskBeforeRerunWords,

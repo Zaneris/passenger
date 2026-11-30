@@ -86,26 +86,13 @@ public sealed class SourceLink : ILibraryFiles
     /// <summary>The portable PDB an assembly names in its CodeView entry, downloaded once; null for one with none.</summary>
     private static async Task<string?> PdbAsync(string assembly, string folder, CancellationToken cancel)
     {
-        CodeViewDebugDirectoryData codeView;
-        List<string> checksums = [];
+        SymbolKey? key;
         using (FileStream stream = File.OpenRead(assembly))
         using (PEReader pe = new(stream))
         {
-            IReadOnlyList<DebugDirectoryEntry> entries = pe.ReadDebugDirectory();
-            DebugDirectoryEntry? entry = entries.Where(e => e.Type == DebugDirectoryEntryType.CodeView).Cast<DebugDirectoryEntry?>().FirstOrDefault();
-            if (entry is not { } found)
-            {
-                return null;
-            }
-            codeView = pe.ReadCodeViewDebugDirectoryData(found);
-            foreach (DebugDirectoryEntry checksum in entries.Where(e => e.Type == DebugDirectoryEntryType.PdbChecksum))
-            {
-                PdbChecksumDebugDirectoryData data = pe.ReadPdbChecksumDebugDirectoryData(checksum);
-                checksums.Add($"{data.AlgorithmName}:{Convert.ToHexString(data.Checksum.AsSpan())}");
-            }
+            key = SymbolKey.Of(pe);
         }
-        string name = Path.GetFileName(codeView.Path.Replace('\\', '/'));
-        if (LibrarySources.Inside(folder, name) is not { } pdb)
+        if (key is null || LibrarySources.Inside(folder, key.Name) is not { } pdb)
         {
             return null;
         }
@@ -113,14 +100,7 @@ public sealed class SourceLink : ILibraryFiles
         {
             return pdb;
         }
-        // A portable PDB's key on a symbol server is its id with FFFFFFFF where a Windows PDB's age would be.
-        Uri url = new(Server, $"{Uri.EscapeDataString(name)}/{codeView.Guid:N}FFFFFFFF/{Uri.EscapeDataString(name)}");
-        using HttpRequestMessage request = OutboundHttp.Request(HttpMethod.Get, url);
-        // NuGet's symbol server gives a portable PDB only to a request naming the checksum the assembly holds of it.
-        if (checksums.Count > 0)
-        {
-            request.Headers.Add("SymbolChecksum", string.Join(';', checksums));
-        }
+        using HttpRequestMessage request = key.RequestAt(Server);
         byte[] bytes = await DownloadAsync(request, cancel);
         await BackgroundWork.Run(() => LibrarySources.WriteWhole(pdb, bytes));
         return pdb;

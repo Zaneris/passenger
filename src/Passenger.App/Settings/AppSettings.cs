@@ -263,6 +263,18 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// from its symbols or Source Link or decompiled. On at first; a program debugged takes a change as it runs.</summary>
     public bool JustMyCode { get; init; } = true;
 
+    /// <summary>Whether a library with no symbols of its own has its PDB fetched from <see cref="SymbolServerAddresses"/>
+    /// before it is decompiled, its Source Link then giving its own source. Off at first; each session starts with it.</summary>
+    public bool SymbolServers { get; init; }
+
+    /// <summary>The symbol servers asked in turn while <see cref="SymbolServers"/> is on, by their addresses, apart by ';':
+    /// Microsoft's, for .NET's own, and NuGet.org's at first.</summary>
+    public string SymbolServerAddresses { get; init; } = "https://msdl.microsoft.com/download/symbols; https://symbols.nuget.org/download/symbols";
+
+    /// <summary>The symbol servers in force: those listed while the person allows them, else none.</summary>
+    public IReadOnlyList<string> SymbolServersInForce() =>
+        SymbolServers ? SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [];
+
     /// <summary>Whether Run, Debug or Profile of a configuration that runs asks first, rather than stopping what runs of it
     /// and starting it again at once: Stop and Rerun, Stop alone, or Cancel. On at first; an agent's start, and one in a
     /// window nobody sees, never asks.</summary>

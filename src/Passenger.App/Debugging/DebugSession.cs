@@ -499,7 +499,8 @@ public sealed class DebugSession
     /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine.</summary>
     public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<string> log, Action<OutputEvent> output,
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null, Func<string, int, string?, int?, int?>? columns = null, bool hotReload = false,
-        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true)
+        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
+        IReadOnlyList<string>? symbolServers = null)
     {
         return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host), plan.Built ?? plan.Program, DapCommands.Launch, new LaunchArguments
         {
@@ -509,6 +510,7 @@ public sealed class DebugSession
             Env = runInTerminal is null ? ToolWindows.ConsoleSink.TellColours(plan.Environment) : plan.Environment,
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
             JustMyCode = justMyCode,
+            SymbolServers = symbolServers,
             StopAtEntry = false,
             HotReload = hotReload,
             Presentations = Godot.GodotValues.Presentations,
@@ -525,13 +527,13 @@ public sealed class DebugSession
     /// is not on this machine, and with <paramref name="place"/> the adapter runs where it is (a container's).</summary>
     public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<string> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
-        bool quiet = false, string? x86Host = null, bool justMyCode = true) =>
+        bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
             place is null ? $"process {processId}" : $"process {processId} in {place.Where}", DapCommands.Attach,
             new AttachArguments
             {
-                ProcessId = processId, JustMyCode = justMyCode, HotReload = hotReload ? true : null, Presentations = Godot.GodotValues.Presentations, Carried = Carried,
-                Own = own,
+                ProcessId = processId, JustMyCode = justMyCode, SymbolServers = symbolServers, HotReload = hotReload ? true : null,
+                Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own,
             },
             breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet);
 
@@ -542,11 +544,12 @@ public sealed class DebugSession
     public static Task<DebugSession> AttachThroughRelayAsync(string program, Run.Devices.RelaySession relay, BreakpointStore breakpoints, IReadOnlyList<string> own,
         BuiltLines lines, Action<string> log,
         Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool quiet = false,
-        bool justMyCode = true) =>
+        bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
         StartAsync(OwnAdapter(null, elsewhere: true, x86: false, x86Host: null), program, DapCommands.Attach,
             new AttachArguments
             {
-                Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token, JustMyCode = justMyCode, HotReload = hotReload ? true : null,
+                Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token, JustMyCode = justMyCode, SymbolServers = symbolServers,
+                HotReload = hotReload ? true : null,
                 Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own,
             },
             breakpoints, lines, log, output, null, columns, starting, elsewhere: true, place: null, quiet);
@@ -1407,8 +1410,10 @@ public sealed class DebugSession
             }
         }
         sent[path] = Signature(path);
+        // A library's file kept for a frame is asked for at its document as the library's symbols name it.
+        string asked = Engine == DebugEngine.Managed && LibraryCode.DocumentOf(path) is { } document ? document : ToProgram(path);
         SetBreakpointsResponse response = await connection.RequestAsync<SetBreakpointsResponse>(
-            DapCommands.SetBreakpoints, new SetBreakpointsArguments(new DapSource { Path = ToProgram(path), Name = Path.GetFileName(path) }, requests));
+            DapCommands.SetBreakpoints, new SetBreakpointsArguments(new DapSource { Path = asked, Name = Path.GetFileName(path) }, requests));
         foreach (int id in byId.Where(p => p.Value.Path == path).Select(p => p.Key).ToList())
         {
             byId.Remove(id);

@@ -912,7 +912,7 @@ public sealed partial class DebugController : IDisposable
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, string? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, Own(), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
-            x86Host, JustMyCode),
+            x86Host, JustMyCode, SymbolServers()),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,
             browser: browser, unkept: unkept, copy: copies is not null);
     }
@@ -981,7 +981,7 @@ public sealed partial class DebugController : IDisposable
         return await OpenAsync((built, log, output, starting) =>
         {
             TakeRefusal(name);
-            return DebugSession.AttachAsync(processId, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host, justMyCode: JustMyCode);
+            return DebugSession.AttachAsync(processId, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host, justMyCode: JustMyCode, symbolServers: SymbolServers());
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
             browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null, builds: builds);
@@ -1010,7 +1010,7 @@ public sealed partial class DebugController : IDisposable
             {
                 TakeRefusal(plan.Name);
                 string? x86Host = await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(debuggee), work);
-                return await DebugSession.AttachAsync(debuggee, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host, justMyCode: JustMyCode);
+                return await DebugSession.AttachAsync(debuggee, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host, justMyCode: JustMyCode, symbolServers: SymbolServers());
             }
             catch (Exception failed) when (failed is DapException or IOException or InvalidOperationException or TimeoutException)
             {
@@ -1048,7 +1048,7 @@ public sealed partial class DebugController : IDisposable
         bool hotReloadOn = HotReloadOn();
         string where = plan.Device?.Target.Name ?? (plan.MacCatalyst is not null ? "this Mac" : "its device");
         return OpenAsync((built, log, output, starting) => DebugSession.AttachThroughRelayAsync(plan.Name, relay, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn,
-            justMyCode: JustMyCode),
+            justMyCode: JustMyCode, symbolServers: SymbolServers()),
             plan.Name, launched: false, hotReloadOn: hotReloadOn, plan: plan, edits: edits, app: app, hook: hotReloadOn ? handlers : Unheld(handlers),
             attachedWords: $"{plan.Name} runs on {where}; what it logs there is shown here", inputFrom: $"on {where}");
     }
@@ -1186,7 +1186,7 @@ public sealed partial class DebugController : IDisposable
         UpdateHandlerHook? hook = hotReloadOn ? reload : Unheld(reload);
         return OpenAdditionalAsync(name, tab => OpenAsync(async (built, log, output, starting) =>
             await DebugSession.AttachAsync(pid, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn,
-                x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null), justMyCode: JustMyCode), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab),
+                x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null), justMyCode: JustMyCode, symbolServers: SymbolServers()), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab),
             pid, cancellation, configure);
     }
 

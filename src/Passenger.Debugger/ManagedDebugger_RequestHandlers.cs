@@ -794,7 +794,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>What a frame's module needs decompiled before <see cref="ResolveStackFrame"/> can give it source, or null when
-    /// nothing: read under the engine's lock, for <see cref="DecompileAsync"/> to make off it.</summary>
+    /// nothing: read under the engine's lock, for <see cref="MakeSymbolsAsync"/> to make off it.</summary>
     public SymbolsWanted? SymbolsWantedAt(int frameId)
     {
         if (_frameReferenceManager.GetSyntheticAsyncFrameById(frameId) is { } synthetic)

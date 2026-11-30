@@ -19,6 +19,27 @@ public partial class ManagedDebugger
 
     private int _progressCount;
 
+    /// <summary>The symbol servers the session allows a library's PDB to be fetched from, each a folder's address.</summary>
+    private IReadOnlyList<Uri> _symbolServers = [];
+
+    /// <summary>The symbol servers a library with no symbols of its own has its PDB fetched from in this session, in turn,
+    /// before it is decompiled, given before the program starts: each by its address, one that is neither HTTPS nor http on
+    /// this machine passed over, said in the log.</summary>
+    public void AllowSymbolServers(IReadOnlyList<string> addresses)
+    {
+        List<Uri> allowed = [];
+        foreach (string address in addresses)
+        {
+            if (WebAddress.Of(address) is { } server && WebAddress.Secure(server))
+            {
+                allowed.Add(WebAddress.Folder(server));
+                continue;
+            }
+            _logger?.Invoke($"Symbol server {address} passed over: no HTTPS address, nor http on this machine");
+        }
+        _symbolServers = allowed;
+    }
+
     /// <summary>Long work of the debugger's begins, by an id of its own and in words (an assembly decompiled for a stop's
     /// source); raised on any thread.</summary>
     public event Action<string, Words>? OnProgressStart;
@@ -60,6 +81,38 @@ public partial class ManagedDebugger
         LibrarySource? source = reference is null && link is null ? null : new LibrarySource(reference, link, reader.ChecksumOf(document));
         _librarySources[(module, document)] = source;
         return source;
+    }
+
+    /// <summary>What a breakpoint in a decompiled document needs: its assembly's version, where loaded, takes the symbols the
+    /// cache has of it, else has them decompiled off the engine's lock, its breakpoints bound once they are. Under the
+    /// engine's lock.</summary>
+    private void DecompiledFor(string assembly, Guid mvid, ModuleInfo? loaded)
+    {
+        IEnumerable<ModuleInfo> candidates = loaded is null ? _modules.Values : [loaded];
+        foreach (ModuleInfo module in candidates
+            .Where(m => m.MetadataReader.Mvid == mvid && string.Equals(Path.GetFileNameWithoutExtension(m.ModuleName), assembly, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            if (WantedFor(module) is { } wanted)
+            {
+                Core.UnawaitedWork.Observe(BindOnceDecompiledAsync(wanted, module));
+            }
+        }
+    }
+
+    /// <summary>A module's line breakpoints bound once its symbols are decompiled, as they would be had it loaded with them.</summary>
+    private async Task BindOnceDecompiledAsync(SymbolsWanted wanted, ModuleInfo module)
+    {
+        if (!await MakeSymbolsAsync(wanted).ConfigureAwait(false))
+        {
+            return;
+        }
+        using (await DapRequestAndRuntimeEventLock.LockAsync().ConfigureAwait(false))
+        {
+            if (!_exited.IsSet && _modules.ContainsValue(module) && LoadKeptSymbols(module))
+            {
+                BindLineBreakpoints(module);
+            }
+        }
     }
 
     /// <summary>A document's text by the reference a frame's source gave. Under the engine's lock.</summary>

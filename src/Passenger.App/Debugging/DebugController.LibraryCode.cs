@@ -35,6 +35,10 @@ public sealed partial class DebugController
         }
     } = true;
 
+    /// <summary>The symbol servers, by their addresses, a library with no symbols of its own has its PDB fetched from before
+    /// it is decompiled, the settings' as each session starts: none unless the person allows them.</summary>
+    public Func<IReadOnlyList<string>> SymbolServers { get; init; } = () => [];
+
     /// <summary>Just My Code asked turned on or off from the window (its toggle, Find Action), for the window to put in
     /// the settings, which every window's debugger then follows.</summary>
     public event EventHandler<bool>? JustMyCodeAsked;

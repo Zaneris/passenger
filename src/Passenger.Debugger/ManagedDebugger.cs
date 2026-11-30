@@ -487,7 +487,7 @@ public partial class ManagedDebugger
         }
         int continued = _continued;
         _logger?.Invoke($"{e.GetType().Name} waits for {wanted.Name}'s symbols to be decompiled");
-        Core.UnawaitedWork.Observe(DecompileAsync(wanted).ContinueWith(_ => _runtimeEventChannel.Writer.TryWrite(new AfterDecompiling(e, continued)),
+        Core.UnawaitedWork.Observe(MakeSymbolsAsync(wanted).ContinueWith(_ => _runtimeEventChannel.Writer.TryWrite(new AfterDecompiling(e, continued)),
             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default));
         return true;
     }
@@ -1468,6 +1468,10 @@ public partial class ManagedDebugger
         if (_process is null)
         {
             return false;
+        }
+        if (DecompiledDocuments.Of(bp.FilePath) is { } decompiled)
+        {
+            DecompiledFor(decompiled.Assembly, decompiled.Mvid, loaded);
         }
 
         // Never just a file of the same name (SourcePaths), nor one named less well than a module it is bound in.

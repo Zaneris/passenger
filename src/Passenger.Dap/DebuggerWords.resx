@@ -72,6 +72,10 @@
     <value>Decompiling {assembly}</value>
     <comment>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code; {assembly} its name as written (System.Private.CoreLib).</comment>
   </data>
+  <data name="FetchingSymbols" xml:space="preserve">
+    <value>Downloading the symbols of {assembly}</value>
+    <comment>The debugger's long work, shown while it lasts: an assembly's symbols downloaded from a symbol server the person allows, to show its code; {assembly} its name as written (Newtonsoft.Json).</comment>
+  </data>
   <data name="NoSourceHeld" xml:space="preserve">
     <value>The debugger holds no text of this document: its module was unloaded or its symbols carry none</value>
     <comment>Why a library document's text was not given: the reference the debugger gave no longer names text it holds.</comment>

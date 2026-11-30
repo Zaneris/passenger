@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Dap;
@@ -7,12 +8,16 @@ namespace Passenger.App.Debugging;
 /// <summary>A library's code a frame is in where its document is on no disk Passenger reads (a package built elsewhere, an
 /// assembly that ships no symbols, decompiled for them): written once into the state folder's MetadataAsSource/, which the
 /// editor shows read-only, from the text the debugger holds (the symbols', a decompile's) or downloaded through the
-/// library's Source Link, each version of a document in an entry of its own (<see cref="LibrarySources"/>). Off the
-/// window's thread.</summary>
+/// library's Source Link, each version of a document in an entry of its own (<see cref="LibrarySources"/>), with the
+/// document's name as the symbols give it beside it, which a breakpoint set in the file is asked for at. Off the window's
+/// thread, but <see cref="DocumentOf"/>.</summary>
 public static class LibraryCode
 {
-    /// <summary>The folder a decompile's documents are named under (<c>decompiled/Assembly/Mvid/…</c>).</summary>
-    private const string Decompiled = "decompiled";
+    /// <summary>What the file beside a document's file is named after it, which holds the document's name.</summary>
+    private const string NamedBeside = ".document";
+
+    /// <summary>The document each file kept is of, by the file's path, as read or written this run.</summary>
+    private static readonly ConcurrentDictionary<string, string> documents = new(PathNames.Comparer);
 
     /// <summary>Where a frame's document is kept once written: its entry's folder and its path there; null for a document
     /// the debugger can give no text of and no Source Link maps.</summary>
@@ -25,9 +30,9 @@ public static class LibraryCode
         string[] parts = document.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
         string version = source.Checksums is [var sum, ..] ? sum.Checksum : document + "\n" + source.SourceLink;
         string stamp = FileNames.Hash(version, 16);
-        if (source.SourceReference is > 0 && parts is [Decompiled, var assembly, _, _, ..])
+        if (source.SourceReference is > 0 && DecompiledDocuments.Of(document) is { } decompiled)
         {
-            return ("Decompiled", FileNames.Safe(assembly), stamp, string.Join('/', parts[3..].Select(FileNames.Safe)));
+            return ("Decompiled", FileNames.Safe(decompiled.Assembly), stamp, string.Join('/', decompiled.Below.Select(FileNames.Safe)));
         }
         string folder = parts.Length > 1 ? FileNames.Safe(parts[^2]) : "Library";
         return (source.SourceReference is > 0 ? "Embedded" : "SourceLink", folder, stamp, FileNames.Safe(parts[^1]));
@@ -42,7 +47,7 @@ public static class LibraryCode
             return null;
         }
         LibrarySources.StampedEntry(place.Kind, place.Name, place.Stamp);
-        return path;
+        return Named(path, source);
     }
 
     /// <summary>A frame's document's file, written from the text the debugger holds of it where it was not yet; null where
@@ -56,13 +61,13 @@ public static class LibraryCode
         }
         if (File.Exists(path))
         {
-            return path;
+            return Named(path, source);
         }
         try
         {
             string text = await session.DocumentTextAsync(reference).ConfigureAwait(false);
             LibrarySources.WriteWhole(path, System.Text.Encoding.UTF8.GetBytes(text));
-            return path;
+            return Named(path, source);
         }
         catch (Exception error) when (error is DapException or IOException or UnauthorizedAccessException)
         {
@@ -86,9 +91,56 @@ public static class LibraryCode
         }
         if (await BackgroundWork.Run(() => File.Exists(path)))
         {
-            return (path, null);
+            return (await BackgroundWork.Run(() => Named(path, source)), null);
         }
         Words? why = await SourceLink.DownloadAsync(url, path, Path.GetFileName(path), cancel);
-        return why is null ? (path, null) : (null, why);
+        return why is null ? (await BackgroundWork.Run(() => Named(path, source)), null) : (null, why);
+    }
+
+    /// <summary>A document's file, with the document's name as its frame's source gives it kept beside it.</summary>
+    private static string Named(string path, DapSource source)
+    {
+        string document = source.Path!;
+        if (documents.TryGetValue(path, out string? known) && known == document)
+        {
+            return path;
+        }
+        documents[path] = document;
+        try
+        {
+            string beside = path + NamedBeside;
+            if (!File.Exists(beside) || File.ReadAllText(beside) != document)
+            {
+                LibrarySources.WriteWhole(beside, System.Text.Encoding.UTF8.GetBytes(document));
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            IdeLog.Write(IdeLog.Debugger, $"{document}'s name was not kept beside {path}: {error.Message}");
+        }
+        return path;
+    }
+
+    /// <summary>The document a library's file kept here is of, as the library's symbols name it, which a breakpoint set in
+    /// the file is asked for at, so it binds where the library's code is; null for any other file. Read once a run.</summary>
+    public static string? DocumentOf(string path)
+    {
+        if (documents.TryGetValue(path, out string? known))
+        {
+            return known;
+        }
+        if (!Workspace.OpenDocument.Decompiled(path))
+        {
+            return null;
+        }
+        try
+        {
+            string beside = path + NamedBeside;
+            return File.Exists(beside) && File.ReadAllText(beside) is { Length: > 0 } document ? documents[path] = document : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 }

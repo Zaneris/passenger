@@ -92,6 +92,10 @@ public sealed record LaunchArguments
     /// compiled unoptimized as it loads where the runtime still lets it be, so steps stop in it as in a Debug build.</summary>
     public IReadOnlyList<string>? Own { get; init; }
 
+    /// <summary>Passenger's own: the symbol servers, by their addresses, a library with no symbols of its own has its PDB
+    /// fetched from before it is decompiled; none where the person allows none.</summary>
+    public IReadOnlyList<string>? SymbolServers { get; init; }
+
     /// <summary>Passenger's own: no one is to see the program's windows (an agent's Godot game, drawn for its frames, or a
     /// desktop app a Passenger nobody sees runs): on Windows it runs on a desktop of its own, which nobody switches to.</summary>
     public bool? Unseen { get; init; }
@@ -101,6 +105,9 @@ public sealed record AttachArguments
 {
     public int? ProcessId { get; init; }
     public bool? JustMyCode { get; init; }
+
+    /// <summary>Passenger's own: the symbol servers a library's PDB is fetched from, as <see cref="LaunchArguments.SymbolServers"/>.</summary>
+    public IReadOnlyList<string>? SymbolServers { get; init; }
 
     /// <summary>Passenger's own: the program was started held with DOTNET_MODIFIABLE_ASSEMBLIES=debug, so each of the
     /// user's modules, loading after the attach, gets Edit and Continue (Hot Reload, applyChanges).</summary>

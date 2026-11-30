@@ -117,7 +117,7 @@ public class PortablePdbWriter2
 
         string assemblyName = reader.GetString(reader.GetAssemblyDefinition().Name);
         Guid mvid = reader.GetGuid(reader.GetModuleDefinition().Mvid);
-        string sourceFilePrefix = Path.Combine("decompiled", assemblyName, mvid.ToString());
+        string sourceFilePrefix = Passenger.Dap.DecompiledDocuments.FolderOf(assemblyName, mvid);
 
         string BuildFileNameFromTypeName(TypeDefinitionHandle handle)
         {

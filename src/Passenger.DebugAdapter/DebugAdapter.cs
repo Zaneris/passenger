@@ -131,7 +131,7 @@ public sealed class DebugAdapter
         {
             if (await Read(() => debugger.SymbolsWantedAt(arguments.StackFrameId)) is { } wanted)
             {
-                await debugger.DecompileAsync(wanted).ConfigureAwait(false);
+                await debugger.MakeSymbolsAsync(wanted).ConfigureAwait(false);
             }
             return new ResolveStackFrameResponse(ToProtocol(await Read(() => debugger.ResolveStackFrame(arguments.StackFrameId))));
         });
@@ -466,6 +466,7 @@ public sealed class DebugAdapter
             debugger.Present(arguments.Presentations ?? []);
             debugger.Carry(arguments.Carried ?? []);
             debugger.Own(arguments.Own ?? []);
+            debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
             await Locked(() => debugger.Launch(launch, arguments.JustMyCode ?? true));
         }
         catch (Exception error)
@@ -482,6 +483,7 @@ public sealed class DebugAdapter
             debugger.Present(arguments.Presentations ?? []);
             debugger.Carry(arguments.Carried ?? []);
             debugger.Own(arguments.Own ?? []);
+            debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
             if (arguments.Relay is { } relay)
             {
                 await Locked(() => debugger.AttachThroughRelay(relay, arguments.RelayModules, arguments.RelayToken, justMyCode, arguments.HotReload ?? false));
