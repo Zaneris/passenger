@@ -6,10 +6,11 @@ language's translation, XLIFF 1.2 as Arcade's XliffTasks writes it. This writes 
 a key the English gained comes in untranslated (state "new"), a key whose English changed keeps its translation marked
 "needs-review-translation" (shown until a person reviews it, while its arguments still match), a key the English lost
 goes, and each unit's note is the English's comment. It then says, for each language, how many units are untranslated
-and how many translations are older than their English.
+and how many translations are older than their English. A language added is begun for Passenger's words alone: the unit
+tests' own are in the languages their tests name, which WordsTests holds to the files there.
 
     just words              # every file brought in step
-    just words --add de     # and a file begun for a new language beside every .resx
+    just words --add de     # and a file begun for a new language beside every .resx under src/
 """
 import os
 import re
@@ -17,7 +18,8 @@ import sys
 import xml.etree.ElementTree as ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOLDERS = [os.path.join(ROOT, "src"), os.path.join(ROOT, "tests", "Passenger.UnitTests")]
+SOURCE = os.path.join(ROOT, "src")
+FOLDERS = [SOURCE, os.path.join(ROOT, "tests", "Passenger.UnitTests")]
 XLIFF = "urn:oasis:names:tc:xliff:document:1.2"
 X = "{" + XLIFF + "}"
 REVIEW = "needs-review-translation"
@@ -94,8 +96,9 @@ def main():
         folder, name = os.path.split(resx)
         stem = name[:-len(".resx")]
         xlf = os.path.join(folder, "xlf")
+        begun = set(added) if resx.startswith(SOURCE + os.sep) else set()
         cultures = sorted({f[len(stem) + 1:-len(".xlf")] for f in (os.listdir(xlf) if os.path.isdir(xlf) else [])
-                           if f.startswith(stem + ".") and f.endswith(".xlf")} | set(added))
+                           if f.startswith(stem + ".") and f.endswith(".xlf")} | begun)
         entries = read_resx(resx)
         for culture in cultures:
             path = os.path.join(xlf, f"{stem}.{culture}.xlf")
