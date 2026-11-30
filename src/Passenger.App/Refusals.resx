@@ -1664,7 +1664,7 @@
     <comment>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change.</comment>
   </data>
   <data name="McpServerIsThePersons" xml:space="preserve">
-    <value>Enable MCP Server is the person's to change in Settings, never an agent's</value>
+    <value>Enable MCP server is the person's to change in Settings, never an agent's</value>
     <comment>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</comment>
   </data>
   <data name="AgentFoldersAreThePersons" xml:space="preserve">
