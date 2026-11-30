@@ -2841,7 +2841,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.DoesNotContain("stale-file-id", rejected.ToString(), StringComparison.Ordinal);
 
             PickUploadFile(window, dialog, project.ProjectFile);
-            Ui.WaitFor(() => Equals(((Button)dialog.InputControls["attachment"]).Content, "1 file(s) uploaded"), "the second upload to finish");
+            Ui.WaitFor(() => Equals(((Button)dialog.InputControls["attachment"]).Content, AspireWords.FilesUploaded(1).Shown), "the second upload to finish");
             Assert.Equal(2, backend.Uploads.Length);
             Assert.Equal(File.ReadAllBytes(project.ProjectFile), backend.Uploads[1].SelectMany(chunk => chunk.Data.ToByteArray()).ToArray());
             Ui.Click(dialog.Primary);
