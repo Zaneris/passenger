@@ -20,7 +20,7 @@ public static class RedisCompletions
         if (text.AsSpan(line, start - line).Trim().Length == 0)
         {
             return (start, [.. RedisCommands.Known.Select(c => new SqlCompletions.Candidate(c.Name, c.Name + " ", SqlCompletions.Kind.Keyword,
-                Words.Verbatim(c.Arguments.Length > 0 ? $"{c.Arguments}: {c.Said}" : c.Said)))]);
+                c.Arguments.Length > 0 ? DatabaseWords.RedisCommandDetail(c.Arguments, c.Said) : c.Said))]);
         }
         return (start, [.. (catalog?.Tables ?? []).Select(k => new SqlCompletions.Candidate(k.Name, Quoted(k.Name), SqlCompletions.Kind.Table, k.Schema)),
             .. Options.Select(o => new SqlCompletions.Candidate(o, o, SqlCompletions.Kind.Keyword, DatabaseWords.CompletionOption))]);

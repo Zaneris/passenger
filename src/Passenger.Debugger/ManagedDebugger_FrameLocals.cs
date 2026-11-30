@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.InteropServices;
+using Passenger.Core;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Interop.Extensions;
@@ -15,7 +16,7 @@ public partial class ManagedDebugger
     /// The runtime's, but of a frame its interpreter runs in code an update changed, which it lays out by the build's code
     /// (<see cref="ModuleMetadataReader.VersionOf(ICorDebugFrame)"/>): those are read as the code the frame runs keeps them
     /// (<see cref="RunningLocals"/>).</summary>
-    internal (ICorDebugValue?[]? Locals, string? Why) LocalsOf(ICorDebugILFrame frame)
+    internal (ICorDebugValue?[]? Locals, Words? Why) LocalsOf(ICorDebugILFrame frame)
     {
         try
         {
@@ -24,7 +25,7 @@ public partial class ManagedDebugger
                 return (frame.LocalVariables, null);
             }
             ICorDebugValue?[] locals = new ICorDebugValue?[running.Count];
-            string? why = null;
+            Words? why = null;
             for (int slot = 0; slot < locals.Length; slot++)
             {
                 try
@@ -33,14 +34,14 @@ public partial class ManagedDebugger
                 }
                 catch (Exception error) when (Failures.OfRuntime(error))
                 {
-                    why ??= $"Not read: {error.Message}";
+                    why ??= DebuggerWords.LocalsNotRead(DebuggerException.Of(error));
                 }
             }
             return (locals, why);
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            return (null, $"Not read: {error.Message}");
+            return (null, DebuggerWords.LocalsNotRead(DebuggerException.Of(error)));
         }
     }
 

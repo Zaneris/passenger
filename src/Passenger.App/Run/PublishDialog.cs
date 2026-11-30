@@ -34,7 +34,7 @@ public sealed class PublishDialog : IdeWindow
     private readonly ProjectModel project;
     private readonly string open;
     private readonly bool multi;
-    private readonly Func<string?, string?, string?, string?, CancellationToken, Task<PropertiesAnswer>> read;
+    private readonly Func<string?, string?, string?, string?, CancellationToken, Task<PublishProperties>> read;
     private readonly Func<PublishChoice, Task<Words?>> save;
 
     private readonly ComboBox profileBox = new FormDropDown();
@@ -86,7 +86,7 @@ public sealed class PublishDialog : IdeWindow
     /// <param name="read">The project evaluated with a profile, configuration, framework and runtime as global properties.</param>
     /// <param name="save">Writes a profile, asking first where it changes a file there: null once written (or nothing to write),
     /// else why not.</param>
-    public PublishDialog(ProjectModel project, string open, string? chosen, Func<string?, string?, string?, string?, CancellationToken, Task<PropertiesAnswer>> read,
+    public PublishDialog(ProjectModel project, string open, string? chosen, Func<string?, string?, string?, string?, CancellationToken, Task<PublishProperties>> read,
         Func<PublishChoice, Task<Words?>> save)
     {
         FormRows.Scope(this);
@@ -501,7 +501,7 @@ public sealed class PublishDialog : IdeWindow
         IReadOnlyList<string> declared = PublishProfiles.DeclaredConfigurations(project);
         string? configuration = profile is null || !said.ContainsKey(MSBuildNames.Configuration)
             ? said.GetValueOrDefault(MSBuildNames.LastUsedBuildConfiguration) ?? PublishProfiles.ReleaseOf(declared) : null;
-        PropertiesAnswer answer;
+        PublishProperties answer;
         try
         {
             answer = await read(profile?.Name, configuration, framework, null, cancel.Token);
@@ -634,7 +634,7 @@ public sealed class PublishDialog : IdeWindow
         int mine = ++generation;
         CancellationToken cancel = (reads ??= new CancellationTokenSource()).Token;
         using IDisposable held = BackgroundWork.Scope();
-        PropertiesAnswer answer;
+        PublishProperties answer;
         try
         {
             answer = await read(Chosen?.Name, Configuration, Framework, Runtime, cancel);

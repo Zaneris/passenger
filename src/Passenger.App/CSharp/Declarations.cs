@@ -114,7 +114,7 @@ internal static class Declarations
 
     /// <summary>What a declaration declares, as an outline names each: its name, its kind in words and as a symbol's, where
     /// its name is, and the type it has or returns where it has one.</summary>
-    private readonly record struct Part(string Name, string Kind, SymbolKind Symbol, int At, TypeSyntax? Type = null);
+    private readonly record struct Part([VerbatimWords("a declaration's name as C# writes it")] string Name, string Kind, SymbolKind Symbol, int At, TypeSyntax? Type = null);
 
     /// <summary>What a declaration declares, as an outline names each part: a field's or event's every variable.</summary>
     private static IEnumerable<Part> Parts(SyntaxNode node) => node switch

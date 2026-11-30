@@ -2156,4 +2156,184 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>the databases</value>
     <comment>A MongoDB console's completion item's detail, beside show dbs: what it gives.</comment>
   </data>
+  <data name="RedisGet" xml:space="preserve">
+    <value>a string's value</value>
+    <comment>A Redis console's completion item's detail, beside the GET command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisSet" xml:space="preserve">
+    <value>sets a string</value>
+    <comment>A Redis console's completion item's detail, beside the SET command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisMget" xml:space="preserve">
+    <value>strings' values</value>
+    <comment>A Redis console's completion item's detail, beside the MGET command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisIncr" xml:space="preserve">
+    <value>adds one to a number</value>
+    <comment>A Redis console's completion item's detail, beside the INCR command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisDel" xml:space="preserve">
+    <value>deletes keys</value>
+    <comment>A Redis console's completion item's detail, beside the DEL command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisExists" xml:space="preserve">
+    <value>how many of the keys exist</value>
+    <comment>A Redis console's completion item's detail, beside the EXISTS command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisType" xml:space="preserve">
+    <value>a key's type</value>
+    <comment>A Redis console's completion item's detail, beside the TYPE command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisTtl" xml:space="preserve">
+    <value>a key's time to live in seconds</value>
+    <comment>A Redis console's completion item's detail, beside the TTL command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisExpire" xml:space="preserve">
+    <value>sets a key's time to live</value>
+    <comment>A Redis console's completion item's detail, beside the EXPIRE command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisPersist" xml:space="preserve">
+    <value>takes a key's time to live away</value>
+    <comment>A Redis console's completion item's detail, beside the PERSIST command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisRename" xml:space="preserve">
+    <value>renames a key</value>
+    <comment>A Redis console's completion item's detail, beside the RENAME command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisScan" xml:space="preserve">
+    <value>keys a page at a time</value>
+    <comment>A Redis console's completion item's detail, beside the SCAN command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisKeys" xml:space="preserve">
+    <value>every key a pattern takes</value>
+    <comment>A Redis console's completion item's detail, beside the KEYS command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisDbsize" xml:space="preserve">
+    <value>how many keys the database holds</value>
+    <comment>A Redis console's completion item's detail, beside the DBSIZE command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisHget" xml:space="preserve">
+    <value>a hash's field</value>
+    <comment>A Redis console's completion item's detail, beside the HGET command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisHgetall" xml:space="preserve">
+    <value>a hash's fields and values</value>
+    <comment>A Redis console's completion item's detail, beside the HGETALL command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisHset" xml:space="preserve">
+    <value>sets a hash's fields</value>
+    <comment>A Redis console's completion item's detail, beside the HSET command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisHdel" xml:space="preserve">
+    <value>deletes a hash's fields</value>
+    <comment>A Redis console's completion item's detail, beside the HDEL command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisHkeys" xml:space="preserve">
+    <value>a hash's fields</value>
+    <comment>A Redis console's completion item's detail, beside the HKEYS command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisHlen" xml:space="preserve">
+    <value>how many fields a hash holds</value>
+    <comment>A Redis console's completion item's detail, beside the HLEN command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisLrange" xml:space="preserve">
+    <value>a list's items</value>
+    <comment>A Redis console's completion item's detail, beside the LRANGE command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisLpush" xml:space="preserve">
+    <value>puts items at a list's head</value>
+    <comment>A Redis console's completion item's detail, beside the LPUSH command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisRpush" xml:space="preserve">
+    <value>puts items at a list's tail</value>
+    <comment>A Redis console's completion item's detail, beside the RPUSH command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisLpop" xml:space="preserve">
+    <value>takes a list's first item</value>
+    <comment>A Redis console's completion item's detail, beside the LPOP command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisLset" xml:space="preserve">
+    <value>sets a list's item</value>
+    <comment>A Redis console's completion item's detail, beside the LSET command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisLlen" xml:space="preserve">
+    <value>how many items a list holds</value>
+    <comment>A Redis console's completion item's detail, beside the LLEN command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisSmembers" xml:space="preserve">
+    <value>a set's members</value>
+    <comment>A Redis console's completion item's detail, beside the SMEMBERS command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisSadd" xml:space="preserve">
+    <value>adds a set's members</value>
+    <comment>A Redis console's completion item's detail, beside the SADD command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisSrem" xml:space="preserve">
+    <value>removes a set's members</value>
+    <comment>A Redis console's completion item's detail, beside the SREM command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisSismember" xml:space="preserve">
+    <value>whether a set holds a member</value>
+    <comment>A Redis console's completion item's detail, beside the SISMEMBER command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisScard" xml:space="preserve">
+    <value>how many members a set holds</value>
+    <comment>A Redis console's completion item's detail, beside the SCARD command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisZrange" xml:space="preserve">
+    <value>a sorted set's members</value>
+    <comment>A Redis console's completion item's detail, beside the ZRANGE command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisZadd" xml:space="preserve">
+    <value>adds a sorted set's members</value>
+    <comment>A Redis console's completion item's detail, beside the ZADD command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisZrem" xml:space="preserve">
+    <value>removes a sorted set's members</value>
+    <comment>A Redis console's completion item's detail, beside the ZREM command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisZscore" xml:space="preserve">
+    <value>a sorted set's member's score</value>
+    <comment>A Redis console's completion item's detail, beside the ZSCORE command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisZcard" xml:space="preserve">
+    <value>how many members a sorted set holds</value>
+    <comment>A Redis console's completion item's detail, beside the ZCARD command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisXadd" xml:space="preserve">
+    <value>adds a stream's entry</value>
+    <comment>A Redis console's completion item's detail, beside the XADD command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisXrange" xml:space="preserve">
+    <value>a stream's entries</value>
+    <comment>A Redis console's completion item's detail, beside the XRANGE command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisXlen" xml:space="preserve">
+    <value>how many entries a stream holds</value>
+    <comment>A Redis console's completion item's detail, beside the XLEN command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisXdel" xml:space="preserve">
+    <value>deletes a stream's entries</value>
+    <comment>A Redis console's completion item's detail, beside the XDEL command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisInfo" xml:space="preserve">
+    <value>the server's state</value>
+    <comment>A Redis console's completion item's detail, beside the INFO command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisPing" xml:space="preserve">
+    <value>whether the server answers</value>
+    <comment>A Redis console's completion item's detail, beside the PING command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisFlushdb" xml:space="preserve">
+    <value>deletes every key of the database</value>
+    <comment>A Redis console's completion item's detail, beside the FLUSHDB command and its arguments: what it gives or does.</comment>
+  </data>
+  <data name="RedisCommandDetail" xml:space="preserve">
+    <value>{arguments}: {said}</value>
+    <comment>A Redis console's completion item's detail: a command's arguments as redis-cli's help writes them, then what it gives or does.</comment>
+  </data>
+  <data name="MySqlOrMariaDb" xml:space="preserve">
+    <value>MySQL or MariaDB</value>
+    <comment>A kind of database, as a connection, a refusal or an export names it: either of the two products, whose connections are alike.</comment>
+  </data>
 </root>

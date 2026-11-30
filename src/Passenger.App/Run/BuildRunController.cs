@@ -3397,8 +3397,8 @@ public sealed partial class BuildRunController
         || session.Profiled is { Run.HasExited: false } profiled && profiled.Name == name;
 
     /// <summary>Why Stop cannot run now: nothing it stops is running.</summary>
-    public string? WhyNotStop() => session.Debug.IsDebugging || IsRunning || session.Profiled is not null || session.Builder.IsRunning || parts.Work.CanStop
-        || parts.PlaysInGodotEditor?.Invoke() == true || session.Dashboards.Any(d => d.Kept) ? null : "Nothing is running";
+    public Words? WhyNotStop() => session.Debug.IsDebugging || IsRunning || session.Profiled is not null || session.Builder.IsRunning || parts.Work.CanStop
+        || parts.PlaysInGodotEditor?.Invoke() == true || session.Dashboards.Any(d => d.Kept) ? null : Refusals.NothingRunning;
 }
 
 /// <summary>How a start of a configuration that runs goes on, as the person answered (<see cref="BuildRunParts.AskRunAgain"/>).</summary>

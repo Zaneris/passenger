@@ -114,7 +114,7 @@ public sealed partial record LaunchPlan
 
     /// <summary>What desktop app its project says it is (<see cref="DesktopPrograms.OfProject"/>), for a program no build has
     /// made yet; null for any other project. A project named in its place says for it.</summary>
-    public string? DesktopProject { get; init; }
+    public Words? DesktopProject { get; init; }
 
     /// <summary>The project a named <c>dotnet run</c> runs in place of the plan's (<see cref="DesktopPrograms.NamedProject"/>); null for none.</summary>
     public string? NamedProject { get; init; }

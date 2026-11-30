@@ -67,7 +67,7 @@ public sealed class UnseenAppsTests : IDisposable
     {
         string target = Carrying("Avalonia.Controls.dll", "App.dll");
         LaunchPlan named = Plan(Dotnet.Host()) with { Arguments = ["run"], Target = target };
-        KeptOff(named, DesktopPrograms.Avalonia);
+        KeptOff(named, DesktopPrograms.Avalonia.English);
         Assert.Null(LiveApp.Inspected(named));
     }
 

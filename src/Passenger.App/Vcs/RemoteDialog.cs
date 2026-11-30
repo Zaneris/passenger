@@ -180,6 +180,7 @@ public sealed class RemoteDialog : IdeWindow
     }
 
     /// <summary>The plan in git's own words, a URL's secret masked.</summary>
+    [VerbatimWords("git's command line, as a shell takes it")]
     private string GitSaid(RemotePlan plan)
     {
         string shown = VcsController.UrlShown(plan.Url);

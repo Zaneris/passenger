@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.Testing;
 
 /// <summary>What a VSTest run broken off (its test host crashed, or VSTest could not go on) is said by: why, and the tests
@@ -8,11 +10,11 @@ public static class BrokenRuns
 {
     /// <summary>The words of a run broken off: the error VSTest gave its end (<see cref="Told"/>), else the last error it
     /// logged, and the tests running then by their full names.</summary>
-    public static string? Said(Exception? error, string? logged, IReadOnlyList<string> running)
+    public static Words? Said(Exception? error, string? logged, IReadOnlyList<string> running)
     {
         string? why = Told(error) ?? logged;
-        string? named = running.Count == 0 ? null : $"while {string.Join(", ", running)} ran";
-        return why is null ? named : named is null ? why : $"{why}, {named}";
+        string? named = running.Count == 0 ? null : string.Join(", ", running);
+        return named is null ? why : why is null ? TestingWords.BrokenWhile(named) : TestingWords.BrokenBecauseWhile(why, named);
     }
 
     /// <summary>What an error VSTest gave a run's end says: each inner error's words of an aggregate; nothing of none, or of

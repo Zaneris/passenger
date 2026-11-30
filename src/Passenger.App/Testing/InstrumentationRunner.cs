@@ -115,13 +115,13 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         {
             return telling.Summary(Stopwatch.GetElapsedTime(began), canceled: true, null);
         }
-        string? problem = telling.Lines.Problem();
+        Words? problem = telling.Lines.Problem();
         if (problem is not null && telling.Lines.ResultsPath is null)
         {
             lock (errors)
             {
                 // adb's own words where it never reached the instrumentation (the device gone), but its notices of starting its server.
-                problem = errors.FirstOrDefault(e => e.Trim().Length > 0 && !e.StartsWith("* daemon", StringComparison.Ordinal)) is { } said ? $"adb: {said.Trim()}" : problem;
+                problem = errors.FirstOrDefault(e => e.Trim().Length > 0 && !e.StartsWith("* daemon", StringComparison.Ordinal)) is { } said ? Words.Verbatim($"adb: {said.Trim()}") : problem;
             }
         }
         if (telling.Lines.ResultsPath is { } results && await BroughtAsync(app, assembly, results, log) is { } details)
@@ -134,9 +134,9 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         }
         if (problem is not null)
         {
-            log?.Invoke($"{name}: {problem}");
+            log?.Invoke($"{name}: {problem.English}");
         }
-        return telling.Summary(Stopwatch.GetElapsedTime(began), canceled: false, problem is null ? null : $"{name}: {problem}");
+        return telling.Summary(Stopwatch.GetElapsedTime(began), canceled: false, problem is null ? null : TestingWords.AssemblyProblem(name, problem));
     }
 
     /// <summary>The app's instrumentation run on its device by adb (<paramref name="plan"/>'s program) to its end, each line
@@ -292,7 +292,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
             }
         }
 
-        public RunSummary Summary(TimeSpan elapsed, bool canceled, string? error)
+        public RunSummary Summary(TimeSpan elapsed, bool canceled, Words? error)
         {
             lock (gate)
             {

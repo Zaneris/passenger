@@ -183,7 +183,7 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
         byte[] answer = Ask("a call", body.ToArray());
         if (answer.Length < 4)
         {
-            throw Refused($"it answered a call with {answer.Length} bytes, short of its HRESULT");
+            throw Refused(DebuggerWords.RelayShortOfResult(answer.Length));
         }
         int hr = BinaryPrimitives.ReadInt32LittleEndian(answer);
         int at = 4;
@@ -210,7 +210,7 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
                 int size = Counted(answer, at);
                 if (size != arg.Size || answer.Length - at - 4 < size)
                 {
-                    throw Refused($"it answered a room of {size} bytes, in {answer.Length - at - 4} left of its answer, where {arg.Size} were asked for");
+                    throw Refused(DebuggerWords.RelayRoomMisfit(size, answer.Length - at - 4, arg.Size));
                 }
                 outs.Add(answer.AsSpan(at + 4, size).ToArray());
                 at += 4 + size;
@@ -220,7 +220,7 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
                 int count = Counted(answer, at);
                 if (count < 0 || count > arg.Size || (answer.Length - at - 4) / 16 < count)
                 {
-                    throw Refused($"it answered {Numbers.Said(count)} objects, in {Numbers.Said(answer.Length - at - 4)} bytes left of its answer, where room was made for {Numbers.Said(arg.Size)}");
+                    throw Refused(DebuggerWords.RelayObjectsMisfit(count, answer.Length - at - 4, arg.Size));
                 }
                 at += 4;
                 RemotePointer[] pointers = new RemotePointer[count];
@@ -236,12 +236,12 @@ internal sealed class RelayConnection : IDisposable, IRelayLink
 
     /// <summary>The count at <paramref name="at"/> in an answer, or the refusal of one that ends before it.</summary>
     private int Counted(byte[] answer, int at) =>
-        answer.Length - at >= 4 ? BinaryPrimitives.ReadInt32LittleEndian(answer.AsSpan(at)) : throw Refused($"its answer ends at byte {answer.Length}, short of a count");
+        answer.Length - at >= 4 ? BinaryPrimitives.ReadInt32LittleEndian(answer.AsSpan(at)) : throw Refused(DebuggerWords.RelayShortOfCount(answer.Length));
 
     /// <summary>A call's answer no relay of Passenger's gives: the link ended (<see cref="Broken"/>), and the call failed.</summary>
-    private LinkBrokenException Refused(string why)
+    private LinkBrokenException Refused(Words why)
     {
-        Broken(why);
+        Broken(why.English);
         return new LinkBrokenException(DebuggerWords.RelayBroken(why));
     }
 

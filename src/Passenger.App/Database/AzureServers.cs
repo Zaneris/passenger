@@ -9,7 +9,7 @@ namespace Passenger.App.Database;
 public sealed record AzureServer(string Name, DatabaseKind Kind, string Host, string Subscription, string Tenant)
 {
     /// <summary>As the connection dialog lists it.</summary>
-    public override string ToString() => $"{Name} ({DatabaseKinds.Title(Kind)}, {Subscription})";
+    public override string ToString() => $"{Name} ({DatabaseKinds.Title(Kind).Shown}, {Subscription})";
 }
 
 /// <summary>The Azure database servers a signed-in account reaches, read from Azure Resource Manager: the account's

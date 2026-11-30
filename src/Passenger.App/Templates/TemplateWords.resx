@@ -576,4 +576,8 @@
     <value>{stage}…</value>
     <comment>Under New Project's template list while a workload installs: the stage it is at.</comment>
   </data>
+  <data name="WinUIPackagingDescription" xml:space="preserve">
+    <value>How Windows runs the app</value>
+    <comment>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</comment>
+  </data>
 </root>

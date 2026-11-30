@@ -7,7 +7,7 @@ namespace Passenger.App.Run;
 
 /// <summary>A program run with the Run or Debug window's console whose output said it needs a terminal
 /// (<see cref="TerminalNeeds"/>): its configuration, the call it needs one for, and whether Debug started it.</summary>
-public sealed record TerminalNeed(string Configuration, string Call, bool Debugged)
+public sealed record TerminalNeed(string Configuration, Words Call, bool Debugged)
 {
     /// <summary>Whether Profile started it, writing to the Run window's console.</summary>
     public bool Profiled { get; init; }
@@ -94,7 +94,7 @@ public sealed partial class BuildRunController
 
         /// <summary>The program said it needs a terminal for <paramref name="call"/>: nothing more is heard, and the window
         /// offers one.</summary>
-        public void Heard(string call)
+        public void Heard(Words call)
         {
             LetGo();
             Need = new TerminalNeed(configuration, call, debugged) { Profiled = profiled };

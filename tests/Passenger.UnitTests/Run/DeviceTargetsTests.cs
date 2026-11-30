@@ -256,7 +256,7 @@ public class DeviceTargetsTests
             {
                 read.Read(line);
             }
-            return read.Problem();
+            return read.Problem()?.English;
         }
     }
 

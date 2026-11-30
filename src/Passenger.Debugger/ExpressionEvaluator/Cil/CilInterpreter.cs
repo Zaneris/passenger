@@ -770,7 +770,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
     /// only through one, and refuses to make one as an object.</summary>
     private static ResolvedRuntimeMethod StringMaker(ResolvedRuntimeMethod constructor)
     {
-        string refused = $"Not evaluated: the program's runtime makes a string only through a String.Ctor, and has none taking ({string.Join(", ", constructor.Signature.ParameterTypes)})";
+        Words refused = DebuggerWords.NoStringMaker(string.Join(", ", constructor.Signature.ParameterTypes));
         ResolvedRuntimeMethod maker;
         try
         {
@@ -2126,15 +2126,15 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
     }
 
     /// <summary>A value's type as the debugger names it (System.Version), or "this value" where it cannot be read.</summary>
-    private static string TypeNameOf(CilValue value)
+    private static Words TypeNameOf(CilValue value)
     {
         try
         {
-            return value.CorValue?.UnwrapDebugValue().ExactType is { } type ? ManagedDebugger.GetCorDebugTypeFriendlyName(type) : "this value";
+            return value.CorValue?.UnwrapDebugValue().ExactType is { } type ? Words.Verbatim(ManagedDebugger.GetCorDebugTypeFriendlyName(type)) : DebuggerWords.ThisValue;
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            return "this value";
+            return DebuggerWords.ThisValue;
         }
     }
 

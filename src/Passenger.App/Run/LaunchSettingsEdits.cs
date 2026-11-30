@@ -155,7 +155,7 @@ public static class LaunchSettingsEdits
     /// <summary>Adds a profile to a project's launchSettings.json as a save writes (<see cref="FileText.Save"/>), its text
     /// changed as <see cref="Added"/> changes it; with none there, the file is made, its folder too, as dotnet new makes one
     /// (its schema, then its profiles) with the line breaks and charset its .editorconfig asks. Null once written, else why not.</summary>
-    public static string? Add(string path, string profile, JsonObject values)
+    public static Words? Add(string path, string profile, JsonObject values)
     {
         if (!File.Exists(path))
         {
@@ -163,7 +163,7 @@ public static class LaunchSettingsEdits
             return null;
         }
         FileText file = FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file");
-        (string? text, string? problem) = Added(file.Text, profile, values, Path.GetFileName(path));
+        (string? text, Words? problem) = Added(file.Text, profile, values, Path.GetFileName(path));
         if (text is null)
         {
             return problem;
@@ -175,15 +175,15 @@ public static class LaunchSettingsEdits
     /// <summary>The text with a profile added after its last, laid out as the file lays out its profiles, every other
     /// character as it was (a file with no <c>profiles</c> given them after its last property); null with why when it does
     /// not read as JSON or has a profile of that name, its letter case aside, as dotnet run tells them apart.</summary>
-    public static (string? Text, string? Problem) Added(string text, string profile, JsonObject values, string named)
+    public static (string? Text, Words? Problem) Added(string text, string profile, JsonObject values, string named)
     {
         if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
         {
-            return (null, $"{named} does not read as JSON: {unread}");
+            return (null, LaunchWords.SettingsUnread(named, unread));
         }
         if (root.Kind != JsonText.Kind.Object)
         {
-            return (null, $"{named} does not hold an object");
+            return (null, LaunchWords.SettingsNoObject(named));
         }
         JsonText.Layout layout = new(text, JsonText.Unit(text, root));
         if (root.Member("profiles")?.Value is not { } profiles)
@@ -192,21 +192,21 @@ public static class LaunchSettingsEdits
         }
         if (profiles.Kind != JsonText.Kind.Object)
         {
-            return (null, $"{named}'s profiles are not an object");
+            return (null, LaunchWords.SettingsProfilesNoObject(named));
         }
         if (profiles.Members.FirstOrDefault(m => string.Equals(m.Name, profile, StringComparison.OrdinalIgnoreCase)) is { } taken)
         {
-            return (null, $"{named} has a profile named {taken.Name} already");
+            return (null, LaunchWords.SettingsProfileTaken(named, taken.Name));
         }
         return (layout.Add(profiles, profile, values), null);
     }
 
     /// <summary>Writes the changes into a profile of a launchSettings.json as a save writes (<see cref="FileText.Save"/>):
     /// its encoding, byte order mark and line breaks as they were. Null once written, else why not.</summary>
-    public static string? Write(string path, string profile, IReadOnlyList<Change> changes)
+    public static Words? Write(string path, string profile, IReadOnlyList<Change> changes)
     {
         FileText file = FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file");
-        (string? text, string? problem) = Changed(file.Text, profile, changes, Path.GetFileName(path));
+        (string? text, Words? problem) = Changed(file.Text, profile, changes, Path.GetFileName(path));
         if (text is null)
         {
             return problem;
@@ -220,17 +220,17 @@ public static class LaunchSettingsEdits
 
     /// <summary>The text with the profile's values changed, every other character as it was; null with why when it does not
     /// read as JSON or has no such profile.</summary>
-    public static (string? Text, string? Problem) Changed(string text, string profile, IReadOnlyList<Change> changes, string named)
+    public static (string? Text, Words? Problem) Changed(string text, string profile, IReadOnlyList<Change> changes, string named)
     {
         foreach (Change change in changes)
         {
             if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
             {
-                return (null, $"{named} does not read as JSON: {unread}");
+                return (null, LaunchWords.SettingsUnread(named, unread));
             }
             if (root.Member("profiles")?.Value is not { Kind: JsonText.Kind.Object } profiles || profiles.Member(profile)?.Value is not { Kind: JsonText.Kind.Object } found)
             {
-                return (null, $"{named} has no profile {profile}");
+                return (null, LaunchWords.SettingsNoProfile(named, profile));
             }
             JsonText.Layout layout = new(text, JsonText.Unit(text, root));
             text = change.Entry is null ? layout.Set(found, change.Property, change.Value) : layout.SetEntry(found, change.Property, change.Entry, change.Value);

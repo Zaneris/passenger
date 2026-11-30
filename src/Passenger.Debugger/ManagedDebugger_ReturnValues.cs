@@ -365,7 +365,7 @@ public partial class ManagedDebugger
         (_, ICorDebugType type, byte[] bytes, string typeName, _) = value;
         if (HoldsBoxes)
         {
-            await HoldForInput(thread, "the box");
+            await HoldForInput(thread, DebuggerWords.HeldTheBox);
         }
         ICorDebugClass boxClass = type.Type is CorElementType.VALUETYPE
             ? type.Class
@@ -380,14 +380,14 @@ public partial class ManagedDebugger
 
     /// <summary>A test's hold's wait (<see cref="HoldsBoxes"/>, <see cref="HoldsAsyncSteps"/>), before <paramref name="what"/>
     /// runs code in the program: System.Console's Read run on the thread, which returns only once the program is given input.</summary>
-    internal async Task HoldForInput(ICorDebugThread thread, string what)
+    internal async Task HoldForInput(ICorDebugThread thread, Words what)
     {
         ModuleInfo console = _modules.Values.FirstOrDefault(module => module.ModuleName == "System.Console.dll")
             ?? throw new DebuggerException(DebuggerWords.ConsoleNotLoaded(what));
         IMetaDataImport metadata = console.Module.GetMetaDataInterface<IMetaDataImport>();
         mdTypeDef type = metadata.FindTypeDefByNameOrNull("System.Console", mdToken.Nil) ?? throw new DebuggerException(DebuggerWords.ConsoleTypeMissing);
         ICorDebugFunction read = console.Module.GetFunctionFromToken(metadata.FindMethod(type, "Read", 0, 0));
-        _logger?.Invoke($"Held: {what} on thread {thread.Id} waits for the program's input first");
+        _logger?.Invoke($"Held: {what.English} on thread {thread.Id} waits for the program's input first");
         ICorDebugValue? got = await thread.CreateEval().CallParameterizedFunctionAsync(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, read, 0, null, 0, [], throwOnException: true);
         if (got is ICorDebugHandleValue handle)
         {

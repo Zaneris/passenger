@@ -3,27 +3,29 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
 using Npgsql;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
 /// <summary>Each database's name as a person knows it, its connection strings' builder and its server's usual port.</summary>
 public static partial class DatabaseKinds
 {
-    public static string Title(DatabaseKind kind) => kind switch
+    /// <summary>The kind as a person knows it: a product's name, as written in every language.</summary>
+    public static Words Title(DatabaseKind kind) => kind switch
     {
-        DatabaseKind.Sqlite => "SQLite",
-        DatabaseKind.Postgres => "PostgreSQL",
-        DatabaseKind.SqlServer => "SQL Server",
-        DatabaseKind.MySql => "MySQL or MariaDB",
-        DatabaseKind.DuckDb => "DuckDB",
-        DatabaseKind.ClickHouse => "ClickHouse",
-        DatabaseKind.MongoDb => "MongoDB",
-        DatabaseKind.CosmosDb => "Cosmos DB",
-        DatabaseKind.Redis => "Redis",
-        DatabaseKind.DynamoDb => "DynamoDB",
-        DatabaseKind.Cassandra => "Cassandra",
-        DatabaseKind.Redshift => "Redshift",
-        _ => "Snowflake",
+        DatabaseKind.Sqlite => Words.Verbatim("SQLite"),
+        DatabaseKind.Postgres => Words.Verbatim("PostgreSQL"),
+        DatabaseKind.SqlServer => Words.Verbatim("SQL Server"),
+        DatabaseKind.MySql => DatabaseWords.MySqlOrMariaDb,
+        DatabaseKind.DuckDb => Words.Verbatim("DuckDB"),
+        DatabaseKind.ClickHouse => Words.Verbatim("ClickHouse"),
+        DatabaseKind.MongoDb => Words.Verbatim("MongoDB"),
+        DatabaseKind.CosmosDb => Words.Verbatim("Cosmos DB"),
+        DatabaseKind.Redis => Words.Verbatim("Redis"),
+        DatabaseKind.DynamoDb => Words.Verbatim("DynamoDB"),
+        DatabaseKind.Cassandra => Words.Verbatim("Cassandra"),
+        DatabaseKind.Redshift => Words.Verbatim("Redshift"),
+        _ => Words.Verbatim("Snowflake"),
     };
 
     /// <summary>The kinds as the connection dialog offers them, in <see cref="DatabaseKind"/>'s order.</summary>

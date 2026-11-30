@@ -26,7 +26,7 @@ public class TerminalNeedsTests
     {
         TerminalNeeds whole = new();
         Assert.True(whole.Hear(ReadKey, error: true), "ReadKey's refusal of a pipe was not heard, so the Run window offers no terminal");
-        Assert.Equal("Console.ReadKey", whole.Need);
+        Assert.Equal("Console.ReadKey", whole.Need?.English);
 
         // A piece at a time, across its line's middle, with Windows' line ends.
         TerminalNeeds pieces = new();
@@ -35,7 +35,7 @@ public class TerminalNeedsTests
         {
             pieces.Hear(crlf.AsSpan(at, Math.Min(7, crlf.Length - at)), error: true);
         }
-        Assert.Equal("Console.ReadKey", pieces.Need);
+        Assert.Equal("Console.ReadKey", pieces.Need?.English);
     }
 
     private void The_runtimes_and_Spectre_Consoles_refusals_name_the_call_needing_a_terminal() => Cases.Each<(string written, string need)>(
@@ -55,7 +55,7 @@ public class TerminalNeedsTests
         (string written, string need) = row;
         TerminalNeeds needs = new();
         Assert.True(needs.Hear(written, error: true), $"No need was heard in:\n{written}");
-        Assert.Equal(need, needs.Need);
+        Assert.Equal(need, needs.Need?.English);
     });
 
     private void Other_failures_and_the_words_alone_need_no_terminal() => Cases.Each<string>(
@@ -71,7 +71,7 @@ public class TerminalNeedsTests
     ], written =>
     {
         TerminalNeeds needs = new();
-        Assert.False(needs.Hear(written, error: true), $"A need for {needs.Need} was heard in:\n{written}");
+        Assert.False(needs.Hear(written, error: true), $"A need for {needs.Need?.English} was heard in:\n{written}");
     });
 
     [Fact]
@@ -86,7 +86,7 @@ public class TerminalNeedsTests
         needs.Hear("Unhandled exception. System.IO.IOException: The handle is invalid.\n   at System.ConsolePal.Clear()\n", error: true);
         needs.Hear("tick\n", error: false);
         needs.Hear("   at System.Console.Clear()\n   at Program.<Main>$(String[] args)\n", error: true);
-        Assert.Equal("Console.Clear", needs.Need);
+        Assert.Equal("Console.Clear", needs.Need?.English);
     }
 
     private void An_exception_a_debugger_stopped_at_is_read_as_dotnet_writes_it_its_inner_and_its_frames_among_it()
@@ -98,7 +98,7 @@ public class TerminalNeedsTests
             Message = "Cannot read keys when either application does not have a console or when console input has been redirected. Try Console.Read.",
             StackTrace = "   at System.ConsolePal.ReadKey(Boolean intercept)\n   at Program.<Main>$(String[] args) in /src/Keys/Program.cs:line 2",
         };
-        Assert.Equal("Console.ReadKey", TerminalNeeds.Thrown(readKey));
+        Assert.Equal("Console.ReadKey", TerminalNeeds.Thrown(readKey)?.English);
 
         // Windows' console call on a handle that is no console's, its frames the stop's, and inside another exception.
         DapExceptionDetails clear = new()
@@ -108,14 +108,14 @@ public class TerminalNeedsTests
             Message = "The handle is invalid.",
             StackTrace = "   at System.ConsolePal.GetBufferInfo(Boolean throwOnNoConsole, Boolean& succeeded)\r\n   at System.ConsolePal.Clear()\r\n   at System.Console.Clear()\r\n   at Program.<Main>$(String[] args)",
         };
-        Assert.Equal("Console.Clear", TerminalNeeds.Thrown(clear));
+        Assert.Equal("Console.Clear", TerminalNeeds.Thrown(clear)?.English);
         Assert.Equal("Console.Clear", TerminalNeeds.Thrown(new DapExceptionDetails
         {
             TypeName = "AggregateException",
             FullTypeName = "System.AggregateException",
             Message = "One or more errors occurred. (The handle is invalid.)",
             InnerException = [clear],
-        }));
+        })?.English);
     }
 
     private void An_exception_a_debugger_stopped_at_for_anything_else_needs_no_terminal()

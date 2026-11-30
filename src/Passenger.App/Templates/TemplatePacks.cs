@@ -19,7 +19,8 @@ public sealed record TemplatePack(string Id, Words Offer, string Version, string
     public Words Named => IsWorkload ? TemplateWords.Workload(Id) : Words.Verbatim(Id);
 
     /// <summary>What Install runs, as the dialog says it.</summary>
-    public string Command => IsWorkload ? $"dotnet workload install {Id}" : $"dotnet new install {Id}";
+    [VerbatimWords("a command line, as a shell takes it")]
+    public string Command => IsWorkload ? WorkloadInstalls.Command([Id]) : $"dotnet new install {Id}";
 
     /// <summary>Why no install is offered for <paramref name="kind"/>, one of its kinds by name, in the words the banner over
     /// the window says of a project (<see cref="Unbuilt"/>); null where one is.</summary>
@@ -28,6 +29,7 @@ public sealed record TemplatePack(string Id, Words Offer, string Version, string
 
 /// <summary>A project (or a solution, which only New Solution makes) a template package gives, as its template.json
 /// names it.</summary>
+[VerbatimWords("a template's own name and description, as its template.json writes them, as dotnet new's are once it is installed")]
 public sealed record PackKind(string Name, string ShortName, bool IsSolution, IReadOnlyList<string> Languages, string Description,
     IReadOnlyList<string> Classifications, string DefaultName);
 

@@ -207,7 +207,7 @@ public sealed class PublishTests : IClassFixture<RestoredFolders>, IDisposable
         try
         {
             PublishDialog dialog = Show(window, "Hello");
-            Assert.Equal([("Azure", "ZipDeploy"), ("FolderProfile", null)], dialog.Profiles.Select(p => (p.Name, p.Remote)));
+            Assert.Equal([("Azure", "ZipDeploy"), ("FolderProfile", null)], dialog.Profiles.Select(p => (p.Name, p.Remote?.English)));
             Assert.Equal(("FolderProfile", "Release", $@"bin\Release\{TestProjects.Framework}\publish\portable\"), (dialog.Chosen?.Name, dialog.Configuration, dialog.OutputFolder));
             string portable = PathNames.Canonical(Path.Combine(folder, "src", "Hello", "bin", "Release", TestProjects.Framework, "publish", "portable"));
             Assert.True(dialog.Destination is { } shown && PathNames.Same(shown, portable), $"The dialog says the profile lands in {dialog.Destination}, not in {portable}");

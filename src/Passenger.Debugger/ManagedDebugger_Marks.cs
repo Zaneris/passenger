@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
@@ -100,8 +101,8 @@ public partial class ManagedDebugger
         _marks.FirstOrDefault(m => m.Label == label).Weak is { } weak && Live(weak) is not null ? weak : null;
 
     /// <summary>Why an expression that is a marked object's label alone reads nothing: its object was collected.</summary>
-    private string? CollectedMark(string expression) =>
-        _marks.Any(m => m.Label == expression) && Marked(expression) is null ? $"The object marked {expression} has been collected" : null;
+    private Words? CollectedMark(string expression) =>
+        _marks.Any(m => m.Label == expression) && Marked(expression) is null ? DebuggerWords.MarkCollected(expression) : null;
 
     /// <summary>Each marked object still there, by its label and its type as the compiler is given an alias's.</summary>
     internal IReadOnlyList<(string Name, string Type)> MarkAliases() =>

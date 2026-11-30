@@ -702,7 +702,7 @@ public sealed class VsTestRunner : ITestRunner
             RunSummary summary;
             lock (all)
             {
-                string? why = testRunCompleteArgs.IsAborted && !testRunCompleteArgs.IsCanceled ? BrokenOff(testRunCompleteArgs.Error) : testRunCompleteArgs.Error?.Message;
+                Words? why = testRunCompleteArgs.IsAborted && !testRunCompleteArgs.IsCanceled ? BrokenOff(testRunCompleteArgs.Error) : testRunCompleteArgs.Error?.Message;
                 summary = new RunSummary(testRunCompleteArgs.ElapsedTimeInRunningTests, testRunCompleteArgs.IsCanceled, testRunCompleteArgs.IsAborted, why)
                 {
                     Outcomes = [.. all],
@@ -755,7 +755,7 @@ public sealed class VsTestRunner : ITestRunner
 
         /// <summary>Why a run broke off (<see cref="BrokenRuns.Said"/>): the error VSTest gave its end, else the last it said,
         /// and the test running then, as VSTest last named it, else the one test asked that told nothing; under the lock.</summary>
-        private string? BrokenOff(Exception? error)
+        private Words? BrokenOff(Exception? error)
         {
             HashSet<TestItem> told = new(all.Select(outcome => outcome.Test), ReferenceEqualityComparer.Instance);
             List<TestItem> then = [.. active.Select(test => running.GetValueOrDefault((test.Id, test.Source))).OfType<TestItem>().Where(test => !told.Contains(test))];

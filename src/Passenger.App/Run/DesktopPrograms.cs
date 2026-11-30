@@ -9,7 +9,7 @@ namespace Passenger.App.Run;
 
 /// <summary>A desktop app a start runs: what it is in words, the file it runs from, and what keeps a startup hook given to
 /// the start from reaching it, in words; null where the hook goes in with it.</summary>
-public sealed record DesktopProgram(string Called, string File, string? PastHooks = null);
+public sealed record DesktopProgram(Words Called, string File, Words? PastHooks = null);
 
 /// <summary>What desktop app a program's start runs, read from the start itself: the program it names, the assembly a
 /// <c>dotnet</c> is given, the project a <c>dotnet run</c> builds or its arguments name. A native program reads by a Mac's
@@ -18,15 +18,15 @@ public sealed record DesktopProgram(string Called, string File, string? PastHook
 public static class DesktopPrograms
 {
     /// <summary>An app built with Avalonia, as <see cref="Of"/> names it.</summary>
-    public const string Avalonia = "an Avalonia app";
+    public static Words Avalonia => LaunchWords.AvaloniaApp;
 
-    private const string WindowsDesktop = "a Windows desktop app (WPF or Windows Forms)";
+    private static Words WindowsDesktop => LaunchWords.WindowsDesktopApp;
 
-    private const string Windowed = "a windowed program (OutputType WinExe)";
+    private static Words Windowed => LaunchWords.WindowedProgram;
 
-    private const string MacApp = "a native macOS app";
+    private static Words MacApp => LaunchWords.MacApp;
 
-    private const string Maui = "a .NET MAUI app";
+    private static Words Maui => LaunchWords.MauiApp;
 
     /// <summary>The assembly found beside an Avalonia app: its Application, its windows and their controls, which a program
     /// taking Avalonia.Base alone (Avalonia's geometry, colours, values) has none of.</summary>
@@ -42,17 +42,17 @@ public static class DesktopPrograms
     private static readonly string[] AvaloniaDesktop = ["Avalonia.Desktop", "Avalonia.Controls.Maui.Desktop"];
 
     /// <summary>What a <c>dotnet run</c> of a project no window has loaded is, nothing having been read of it.</summary>
-    public const string UnreadProject = "a project not loaded here, so of no known kind";
+    public static Words UnreadProject => LaunchWords.UnreadProject;
 
     /// <summary>The switch in a program's runtime configuration that turns its startup hooks off (StartupHookSupport).</summary>
     private const string StartupHooksSwitch = "System.StartupHookProvider.IsSupported";
 
     /// <summary>The UI frameworks that make a program a desktop app, with what such an app is called: the assembly found beside
     /// it, and the package a project takes the framework by, or a package named under it.</summary>
-    private static readonly (string File, string Called, string Package)[] Frameworks =
+    private static readonly (string File, Words Called, string Package)[] Frameworks =
     [
-        (AvaloniaAssembly, Avalonia, AvaloniaPackage), (WinUIAssembly, "a WinUI app", "Microsoft.WindowsAppSDK"), ("Microsoft.Maui.dll", Maui, "Microsoft.Maui.Controls"),
-        ("Uno.UI.dll", "an Uno Platform app", "Uno.WinUI"), ("Eto.dll", "an Eto.Forms app", "Eto.Forms"), ("GtkSharp.dll", "a GTK app", "GtkSharp"),
+        (AvaloniaAssembly, Avalonia, AvaloniaPackage), (WinUIAssembly, LaunchWords.WinUIApp, "Microsoft.WindowsAppSDK"), ("Microsoft.Maui.dll", Maui, "Microsoft.Maui.Controls"),
+        ("Uno.UI.dll", LaunchWords.UnoApp, "Uno.WinUI"), ("Eto.dll", LaunchWords.EtoApp, "Eto.Forms"), ("GtkSharp.dll", LaunchWords.GtkApp, "GtkSharp"),
     ];
 
     /// <summary>The libraries that open a macOS program's windows, as each is named or begins, for a program that links one.</summary>
@@ -64,10 +64,10 @@ public static class DesktopPrograms
     /// <summary>What desktop app a program's file is, in words ("an Avalonia app"): one of a UI framework found beside it, a
     /// WindowsDesktop one (WPF, Windows Forms), one in a Mac's app bundle, a Mac's program that links what opens windows or
     /// carries a UI framework inside it, or one built as a windowed program (OutputType WinExe); null for any other.</summary>
-    public static string? Of(string file)
+    public static Words? Of(string file)
     {
         string folder = Path.GetDirectoryName(file)!;
-        foreach ((string framework, string called, _) in Frameworks)
+        foreach ((string framework, Words called, _) in Frameworks)
         {
             if (File.Exists(Path.Combine(folder, framework)))
             {
@@ -117,7 +117,7 @@ public static class DesktopPrograms
     /// <summary>What a program carries inside it, as a single-file publish does, whose list of what it holds names each
     /// assembly: the UI framework found, in words, or null. No hook of Passenger's reads such a program's assemblies, so it
     /// is never <see cref="Avalonia"/>.</summary>
-    private static string? Carried(Stream program)
+    private static Words? Carried(Stream program)
     {
         byte[][] names = [.. Frameworks.Select(f => Encoding.UTF8.GetBytes(f.File))];
         int overlap = names.Max(name => name.Length);
@@ -131,7 +131,7 @@ public static class DesktopPrograms
             {
                 if (held.IndexOf(names[name]) >= 0)
                 {
-                    return $"{Frameworks[name].Called}, published as a single file";
+                    return LaunchWords.PublishedAsOneFile(Frameworks[name].Called);
                 }
             }
             kept = Math.Min(overlap, held.Length);
@@ -142,10 +142,10 @@ public static class DesktopPrograms
 
     /// <summary>What desktop app a project says it is, before any build has made a file to read: by the packages it and the
     /// projects it references take, its Windows desktop framework, or its OutputType; null for any other.</summary>
-    public static string? OfProject(ProjectModel project, IReadOnlyList<ProjectModel> projects)
+    public static Words? OfProject(ProjectModel project, IReadOnlyList<ProjectModel> projects)
     {
         List<string> packages = [.. project.WithReferenced(projects).SelectMany(p => p.Packages).Select(p => p.Name)];
-        foreach ((_, string called, string package) in Frameworks)
+        foreach ((_, Words called, string package) in Frameworks)
         {
             if (packages.Any(taken => taken.Equals(package, StringComparison.OrdinalIgnoreCase) || taken.StartsWith(package + ".", StringComparison.OrdinalIgnoreCase)))
             {
@@ -187,7 +187,7 @@ public static class DesktopPrograms
 
     /// <summary>What desktop app a project named in a plan's project's place is by what the window has loaded: on Linux, where
     /// what it starts finds no display, nothing need be known of one it has not.</summary>
-    public static string? OfNamed(string project, IReadOnlyList<ProjectModel> projects) =>
+    public static Words? OfNamed(string project, IReadOnlyList<ProjectModel> projects) =>
         projects.FirstOrDefault(p => PathNames.Same(p.Path, project) || PathNames.Same(p.Folder, project)) is { } loaded ? OfProject(loaded, projects)
             : OperatingSystem.IsLinux() ? null
             : UnreadProject;
@@ -220,12 +220,12 @@ public static class DesktopPrograms
     /// script may wrap, where another .NET program is what runs; a <c>dotnet run</c> runs what its project builds,
     /// <paramref name="target"/>, or <paramref name="other"/>, a project it names in that one's place. A file no build has
     /// made yet, and a project named, is what the project says it is, <paramref name="declared"/>.</summary>
-    public static DesktopProgram? Started(string program, IReadOnlyList<string> arguments, string folder, string? built, string? target, string? declared, string? other = null)
+    public static DesktopProgram? Started(string program, IReadOnlyList<string> arguments, string folder, string? built, string? target, Words? declared, string? other = null)
     {
         if (IsDotnet(program) && arguments is [("run" or "watch") and var command, ..])
         {
             return (other ?? target) is { } runs && ((other is null ? Of(runs) : null) ?? declared) is { } own
-                ? new DesktopProgram(own, runs, $"dotnet {command} starts it without the inspector that puts it on Avalonia's headless platform, which a configuration naming no program gives it")
+                ? new DesktopProgram(own, runs, LaunchWords.DotnetStartsUninspected(command))
                 : null;
         }
         if (Runs(program, arguments, folder) is { } file)
@@ -264,7 +264,5 @@ public static class DesktopPrograms
 
     /// <summary>What keeps startup hooks out of a program: a build that turned them off in its runtime configuration; null
     /// where they go in.</summary>
-    private static string? HooksOff(string file) => RuntimeConfig.Read(file)?.Switch(StartupHooksSwitch) == false
-        ? "Its build turns startup hooks off (StartupHookSupport), so the inspector that puts it on Avalonia's headless platform cannot go in"
-        : null;
+    private static Words? HooksOff(string file) => RuntimeConfig.Read(file)?.Switch(StartupHooksSwitch) == false ? LaunchWords.HooksOff : null;
 }

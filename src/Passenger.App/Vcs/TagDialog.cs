@@ -301,6 +301,7 @@ public sealed class TagDialog : IdeWindow
     }
 
     /// <summary>The plan in git's own words, a message standing as "…".</summary>
+    [VerbatimWords("git's command line, as a shell takes it")]
     private static string GitSaid(TagPlan plan)
     {
         string force = plan.Moving is null ? string.Empty : " -f";

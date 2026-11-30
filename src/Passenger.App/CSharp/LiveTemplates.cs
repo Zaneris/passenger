@@ -12,7 +12,8 @@ public sealed record TemplateVariable(string Name, string Macro = "", string Par
 /// <summary>A live template: its shortcut, what it says it is, where it may be typed, its text and its variables. One
 /// template may be typed by its shortcut (Generation), offered by Surround With, or both; a built-in one is known by
 /// its <see cref="Key"/>, the shortcut it ships with, however the person changes it.</summary>
-public sealed record LiveTemplate(string Abbreviation, string Description, TemplateScope Scope, string Text, IReadOnlyList<TemplateVariable> Variables)
+public sealed record LiveTemplate(string Abbreviation, string Description, TemplateScope Scope, [VerbatimWords("the code a template writes")] string Text,
+    IReadOnlyList<TemplateVariable> Variables)
 {
     /// <summary>A built-in one, its description the words it ships with, said in the person's language until they change it.</summary>
     public LiveTemplate(string abbreviation, Words description, TemplateScope scope, string text, IReadOnlyList<TemplateVariable> variables)

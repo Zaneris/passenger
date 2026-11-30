@@ -8,7 +8,7 @@ public class PublishOptionsTests
 {
     private static readonly PublishOptions Project = new("Release", null, null, false, false, false, false, null);
 
-    private static string? WhyNotPlatform(string runtimes, string? registry) => new ContainerImage("web", "latest", registry, runtimes).WhyNotPlatform();
+    private static string? WhyNotPlatform(string runtimes, string? registry) => new ContainerImage("web", "latest", registry, runtimes).WhyNotPlatform()?.English;
 
     [Fact]
     public void A_container_publish_goes_only_where_its_platform_can_run() => Cases.All(

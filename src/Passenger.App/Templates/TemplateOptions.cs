@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Templates;
 
@@ -51,7 +52,7 @@ public sealed class TemplateOptions
                 ? kept : option.Default;
             values[option.Name] = value;
             // One of the rest says what it is under its field, where its switch or name alone may not.
-            TextBlock[] said = !option.Picked && option.Description is { Length: > 0 } description ? [FormRows.Note(Words.Verbatim(description))] : [];
+            TextBlock[] said = !option.Picked && option.Description is { IsEmpty: false } description ? [FormRows.Note(description)] : [];
             // A template's option says what its template says of it, in every language.
             Words label = Words.Verbatim(option.Label);
             Control editor;
@@ -84,9 +85,9 @@ public sealed class TemplateOptions
                     row = Row(label, text, said);
                     break;
             }
-            if (said.Length == 0 && option.Description is { Length: > 0 } tip)
+            if (said.Length == 0 && option.Description is { IsEmpty: false } tip)
             {
-                ToolTip.SetTip(row, tip);
+                ShownWords.Set(row, ToolTip.TipProperty, tip);
             }
             (option.More ? more.Rows : Panel).Children.Add(row);
             shown.Add((option, row, editor));

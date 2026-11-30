@@ -2712,4 +2712,132 @@
     <value>dotnet dev-certs https -ep did not end within {limit} (the system's certificate store may be asking for a password)</value>
     <comment>Why the HTTPS development certificate was not exported for a container: the command, as typed, ran past {limit}.</comment>
   </data>
+  <data name="AvaloniaApp" xml:space="preserve">
+    <value>an Avalonia app</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one built with Avalonia.</comment>
+  </data>
+  <data name="WindowsDesktopApp" xml:space="preserve">
+    <value>a Windows desktop app (WPF or Windows Forms)</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one of Windows' own desktop frameworks.</comment>
+  </data>
+  <data name="WindowedProgram" xml:space="preserve">
+    <value>a windowed program (OutputType WinExe)</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one built as a windowed program.</comment>
+  </data>
+  <data name="MacApp" xml:space="preserve">
+    <value>a native macOS app</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: a Mac's own app.</comment>
+  </data>
+  <data name="MauiApp" xml:space="preserve">
+    <value>a .NET MAUI app</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one built with .NET MAUI.</comment>
+  </data>
+  <data name="WinUIApp" xml:space="preserve">
+    <value>a WinUI app</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one built with WinUI.</comment>
+  </data>
+  <data name="UnoApp" xml:space="preserve">
+    <value>an Uno Platform app</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one built with the Uno Platform.</comment>
+  </data>
+  <data name="EtoApp" xml:space="preserve">
+    <value>an Eto.Forms app</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one built with Eto.Forms.</comment>
+  </data>
+  <data name="GtkApp" xml:space="preserve">
+    <value>a GTK app</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one built with GTK.</comment>
+  </data>
+  <data name="UnreadProject" xml:space="preserve">
+    <value>a project not loaded here, so of no known kind</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: a project the window has not loaded, so nothing is known of it.</comment>
+  </data>
+  <data name="PublishedAsOneFile" xml:space="preserve">
+    <value>{app}, published as a single file</value>
+    <comment>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: {app} one of the kinds above, the program published as a single file that carries its framework inside it.</comment>
+  </data>
+  <data name="DotnetStartsUninspected" xml:space="preserve">
+    <value>dotnet {command} starts it without the inspector that puts it on Avalonia's headless platform, which a configuration naming no program gives it</value>
+    <comment>Why an Avalonia app cannot start where nobody sees it: a configuration's program is dotnet run or dotnet watch ({command}), which starts it past Passenger's inspector.</comment>
+  </data>
+  <data name="HooksOff" xml:space="preserve">
+    <value>Its build turns startup hooks off (StartupHookSupport), so the inspector that puts it on Avalonia's headless platform cannot go in</value>
+    <comment>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</comment>
+  </data>
+  <data name="WatchStartsUninspected" xml:space="preserve">
+    <value>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</value>
+    <comment>Why an Avalonia app run with Hot Reload cannot start where nobody sees it: dotnet watch starts it past Passenger's inspector.</comment>
+  </data>
+  <data name="UnseenOnOwnDesktop" xml:space="preserve">
+    <value>Its configuration's Run console, not the Terminal, starts it on a desktop of its own, where nobody sees it</value>
+    <comment>On Windows, what would start a desktop app where nobody sees it: its run in the Run window rather than the Terminal.</comment>
+  </data>
+  <data name="NoInspectorCarried" xml:space="preserve">
+    <value>This build of Passenger carries no inspector to start it on Avalonia's headless platform</value>
+    <comment>Why an Avalonia app cannot start where nobody sees it: this build of Passenger lacks its inspector.</comment>
+  </data>
+  <data name="UnseenOnlyOnWindows" xml:space="preserve">
+    <value>Such an app runs where nobody sees it only on Windows, on a desktop of its own; an Avalonia {major, number} app runs so everywhere, on Avalonia's headless platform</value>
+    <comment>Where a desktop app can start where nobody sees it; {major} the major version of Avalonia whose apps Passenger's inspector puts on Avalonia's headless platform.</comment>
+  </data>
+  <data name="CouldNotUnseen" xml:space="preserve">
+    <value>{verb, select, debug {Could not debug {program} where nobody sees it: it is {app}, whose windows would open on the person's screen, and a Passenger nobody sees opens none there. {unseen}; a person's Passenger (--mcp-attach) runs it on their screen} profile {Could not profile {program} where nobody sees it: it is {app}, whose windows would open on the person's screen, and a Passenger nobody sees opens none there. {unseen}; a person's Passenger (--mcp-attach) runs it on their screen} other {Could not run {program} where nobody sees it: it is {app}, whose windows would open on the person's screen, and a Passenger nobody sees opens none there. {unseen}; a person's Passenger (--mcp-attach) runs it on their screen}}</value>
+    <comment>Run, Debug or Profile ({verb}: run, debug, profile) of a desktop app by a Passenger nobody sees (an agent's), which opens no window on the person's screen: {app} what app it is, {unseen} what would let it start, a sentence of its own.</comment>
+  </data>
+  <data name="SettingsUnread" xml:space="preserve">
+    <value>{file} does not read as JSON: {why}</value>
+    <comment>Why a launch profile could not be added or changed: the project's launchSettings.json ({file}) does not read as JSON; {why} the JSON reader's own words.</comment>
+  </data>
+  <data name="SettingsNoObject" xml:space="preserve">
+    <value>{file} does not hold an object</value>
+    <comment>Why a launch profile could not be added: the project's launchSettings.json ({file}) holds no JSON object.</comment>
+  </data>
+  <data name="SettingsProfilesNoObject" xml:space="preserve">
+    <value>{file}'s profiles are not an object</value>
+    <comment>Why a launch profile could not be added: the profiles of the project's launchSettings.json ({file}) are no JSON object.</comment>
+  </data>
+  <data name="SettingsProfileTaken" xml:space="preserve">
+    <value>{file} has a profile named {profile} already</value>
+    <comment>Why a launch profile could not be added: the project's launchSettings.json ({file}) has one of its name, its letter case aside.</comment>
+  </data>
+  <data name="SettingsNoProfile" xml:space="preserve">
+    <value>{file} has no profile {profile}</value>
+    <comment>Why a launch profile could not be changed: the project's launchSettings.json ({file}) no longer has it.</comment>
+  </data>
+  <data name="ProfileFileUnread" xml:space="preserve">
+    <value>a file that does not read</value>
+    <comment>What a publish profile publishes by, said beside its name where its .pubxml does not read as XML, so it is offered as one Passenger does not publish by.</comment>
+  </data>
+  <data name="MSBuildUnread" xml:space="preserve">
+    <value>MSBuild could not read the project: {why}</value>
+    <comment>Why a project's publish could not be worked out: its project host did not answer; {why} why, a clause.</comment>
+  </data>
+  <data name="PublishUnread" xml:space="preserve">
+    <value>{name} could not be read: {why}</value>
+    <comment>Why a publish could not start: MSBuild could not evaluate the project ({name}); {why} MSBuild's or the host's words.</comment>
+  </data>
+  <data name="PublishProfileGone" xml:space="preserve">
+    <value>{name} has no publish profile {profile}: {file} is not there</value>
+    <comment>Why a publish could not start: the publish profile chosen ({profile}) of the project ({name}) has no .pubxml ({file}) any more.</comment>
+  </data>
+  <data name="PublishProfileUnread" xml:space="preserve">
+    <value>{name}'s publish profile {profile} does not read: {why}</value>
+    <comment>Why a publish could not start: the publish profile chosen ({profile}) of the project ({name}) does not read; {why} the reader's own words.</comment>
+  </data>
+  <data name="NoContainerPlatform" xml:space="preserve">
+    <value>{runtime} is no platform of a container (linux-x64, linux-arm64, win-x64…)</value>
+    <comment>Why a container publish cannot go ahead: a runtime identifier chosen ({runtime}) is neither Linux's nor Windows'.</comment>
+  </data>
+  <data name="WindowsImagePushedOnly" xml:space="preserve">
+    <value>The engine runs Linux containers: an image for {runtime} can only be pushed to a registry</value>
+    <comment>Why a container publish cannot go ahead: an image for Windows ({runtime}) goes into no engine here, so a registry must be named.</comment>
+  </data>
+  <data name="SpectreInput" xml:space="preserve">
+    <value>Spectre.Console's input</value>
+    <comment>What a program run with a console of pipes needs a terminal for, as the offer to run it in the Terminal names it: Spectre.Console reading the keys.</comment>
+  </data>
+  <data name="SpectreShown" xml:space="preserve">
+    <value>Spectre.Console's {what}</value>
+    <comment>What a program run with a console of pipes needs a terminal for, as the offer to run it in the Terminal names it: something of Spectre.Console's ({what}, in its own words: selection prompt, live display) that cannot show without one.</comment>
+  </data>
 </root>

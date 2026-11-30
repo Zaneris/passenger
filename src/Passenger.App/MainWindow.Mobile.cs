@@ -443,7 +443,7 @@ public partial class MainWindow
                 lines?.Invoke(line);
             }
             WorkloadFolders folders = await WorkloadFoldersAsync();
-            string command = $"dotnet workload install {string.Join(' ', ids)}";
+            string command = WorkloadInstalls.Command(ids);
             if (folders.UserLocal is null && !await BackgroundWork.Run(() => Writable(folders.Root)))
             {
                 string asAdministrator = WorkloadInstalls.AsAdministrator(folders.Root, ids);

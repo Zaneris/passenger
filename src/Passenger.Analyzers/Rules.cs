@@ -207,7 +207,7 @@ internal static class Rules
     public static readonly DiagnosticDescriptor WordsThroughString = new(
         "PSG0017",
         "Words a person reads reach their words through a string",
-        "\"{0}\" reaches words a person reads by way of {1}: say it through a resource's Words (a .resx beside its home class), kept as Words on the way",
+        "\"{0}\" reaches words a person reads by way of {1}: say it through a resource's Words (a .resx beside its home class), kept as Words on the way; another program's own words, said as written, are kept in a place marked [VerbatimWords]",
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
@@ -215,7 +215,8 @@ internal static class Rules
             + "element, a variable, a parameter, a method's return) and made Words or given to a control further on pass it, "
             + "and stay English. This follows such a string through the compilation to where it becomes a person's words, and "
             + "reports the words where they are written. Text with no space in it (a name, a path, an identifier) is no "
-            + "sentence and passes. Turned on in .editorconfig as PSG0012 is.",
+            + "sentence and passes, as do words kept in a place marked [VerbatimWords]: another program's own, which it says "
+            + "as written in every language (Godot's parser's errors, ported). Turned on in .editorconfig as PSG0012 is.",
         customTags: [WellKnownDiagnosticTags.CompilationEnd]);
 
     public static readonly DiagnosticDescriptor KeysUnread = new(

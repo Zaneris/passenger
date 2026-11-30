@@ -125,10 +125,10 @@ public enum TemplateOptionKind
     Float,
 }
 
-/// <summary>One of a template's options, as an IDE shows it: its label, kind, default and choices, the command line's
-/// name for it, whether the checkbox means its opposite (ide.host.json's <c>invertBoolean</c>), and when it is
-/// enabled.</summary>
-public sealed record TemplateOption(string Name, string Option, string Label, string? Description, TemplateOptionKind Kind, string Default,
+/// <summary>One of a template's options, as an IDE shows it: its label, what it is for (the template's own words, or
+/// Passenger's for a template of its own), kind, default and choices, the command line's name for it, whether the checkbox
+/// means its opposite (ide.host.json's <c>invertBoolean</c>), and when it is enabled.</summary>
+public sealed record TemplateOption(string Name, string Option, string Label, Words? Description, TemplateOptionKind Kind, string Default,
     IReadOnlyList<TemplateChoice> Choices, bool Inverted, bool Required, string? EnabledWhen)
 {
     /// <summary>Whether the template's ide.host.json shows it (HTTPS too), as against one of the rest of its parameters,

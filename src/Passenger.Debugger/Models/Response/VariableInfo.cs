@@ -16,7 +16,8 @@ public class VariableInfo
     /// <summary>The value as shown, or, for a row whose value could not be read, why in English: <see cref="Failure"/>'s.</summary>
     public required string Value { get; set; }
 
-    /// <summary>Why the row's value could not be read, as words; null for a value read.</summary>
+    /// <summary>Why the row's value could not be read, or what a row standing for others says of them, as words; null for a
+    /// value read.</summary>
     public Core.Words? Failure { get; set; }
     public required string? Type { get; set; }
     public required int VariablesReference { get; set; }

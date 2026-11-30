@@ -362,6 +362,8 @@ internal static class RedisClient
     /// <summary>A key's time to live as the explorer says it.</summary>
     public static Words LifeSaid(TimeSpan? life) => life is { } left ? DatabaseWords.ExpiresIn(Durations.Words(left)) : DatabaseWords.NoExpiry;
 
+    /// <summary>A key's type as Redis's documentation names it.</summary>
+    [VerbatimWords("a key's type as Redis's documentation names it, in English")]
     private static string TypeName(RedisType type) => type switch
     {
         RedisType.SortedSet => "sorted set",

@@ -11,8 +11,9 @@ namespace Passenger.Analyzers;
 /// whose value, however many such steps on, is made Words or given to a control's words, where PSG0012 sees only the
 /// string itself. Followed through the compilation by assignment, initializer, argument, return, out parameter, a positional
 /// record's property and a pattern's or deconstruction's variable, never into another assembly, through an exception's
-/// message or into a delegate. Text with no space (a name, a path, an identifier) is not words here. Off until .editorconfig
-/// turns it on, as PSG0012 is.</summary>
+/// message or into a delegate, nor into a place marked [VerbatimWords], whose words are another program's own, said as
+/// written. Text with no space (a name, a path, an identifier) is not words here. Off until .editorconfig turns it on, as
+/// PSG0012 is.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WordsThroughStrings : DiagnosticAnalyzer
 {
@@ -189,7 +190,7 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             // Each place reaching words, with the place after it on the way (itself where it is words).
             Dictionary<Node, Node> reaching = [];
             Queue<Node> next = new();
-            foreach (Node sink in said.Keys)
+            foreach (Node sink in said.Keys.Where(s => !Verbatim(s)))
             {
                 reaching[sink] = sink;
                 next.Enqueue(sink);
@@ -203,7 +204,7 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                 }
                 foreach (Node before in befores)
                 {
-                    if (!reaching.ContainsKey(before))
+                    if (!reaching.ContainsKey(before) && !Verbatim(before))
                     {
                         reaching[before] = at;
                         next.Enqueue(before);
@@ -217,6 +218,21 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                     context.ReportDiagnostic(Diagnostic.Create(Rules.WordsThroughString, at, text.Length > 60 ? text.Substring(0, 60) + "…" : text, Way(into, reaching)));
                 }
             }
+        }
+
+        /// <summary>Whether a place keeps verbatim words, [VerbatimWords] on it or on what holds it (a positional record's
+        /// type, a parameter's method): a name, another program's own words, a command line or code, through which no words
+        /// written here are said.</summary>
+        private static bool Verbatim(Node node)
+        {
+            for (ISymbol? at = node.Symbol; at is not null and not INamespaceSymbol; at = at.ContainingSymbol)
+            {
+                if (at.GetAttributes().Any(a => a.AttributeClass?.Name == WordsAttributes.Verbatim))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>Whether the rule is on where the words are written: as the file's .editorconfig says, else as the compilation's

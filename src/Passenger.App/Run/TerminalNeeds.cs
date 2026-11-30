@@ -1,4 +1,5 @@
 using System.Text;
+using Passenger.Core;
 using Passenger.Dap;
 
 namespace Passenger.App.Run;
@@ -28,7 +29,7 @@ public sealed class TerminalNeeds
 
     /// <summary>The call the program needs a terminal for ("Console.ReadKey", "Spectre.Console's selection prompt"), once
     /// heard; null until then.</summary>
-    public string? Need { get; private set; }
+    public Words? Need { get; private set; }
 
     /// <summary>Takes in a piece of what the program wrote to its standard error (<paramref name="error"/>) or output; true
     /// once a need is heard.</summary>
@@ -61,7 +62,7 @@ public sealed class TerminalNeeds
 
     /// <summary>The call an exception a debugger stopped at says the program needs a terminal for, read as .NET writes the
     /// exception (its type and message, each inner one's, then its frames); null for any other.</summary>
-    public static string? Thrown(DapExceptionDetails thrown)
+    public static Words? Thrown(DapExceptionDetails thrown)
     {
         StringBuilder written = new();
         Write(written, thrown, depth: 0);
@@ -99,7 +100,7 @@ public sealed class TerminalNeeds
             ReadOnlySpan<char> frame = Frame(line);
             if (waiting == Waiting.SpectreInput)
             {
-                Need = frame.StartsWith(SpectreFrame, StringComparison.Ordinal) ? "Spectre.Console's input" : null;
+                Need = frame.StartsWith(SpectreFrame, StringComparison.Ordinal) ? LaunchWords.SpectreInput : null;
                 stream.Waiting = null;
                 return;
             }
@@ -109,7 +110,7 @@ public sealed class TerminalNeeds
                 stream.Called = member;
                 return;
             }
-            Need = stream.Called is { } called ? $"Console.{called}" : null;
+            Need = stream.Called is { } called ? Words.Verbatim($"Console.{called}") : null;
             stream.Waiting = null;
             stream.Called = null;
             if (Need is not null)
@@ -119,15 +120,15 @@ public sealed class TerminalNeeds
         }
         if (line.Contains(ReadKey, StringComparison.Ordinal))
         {
-            Need = "Console.ReadKey";
+            Need = Words.Verbatim("Console.ReadKey");
         }
         else if (line.Contains(KeyAvailable, StringComparison.Ordinal))
         {
-            Need = "Console.KeyAvailable";
+            Need = Words.Verbatim("Console.KeyAvailable");
         }
         else if (Shown(line) is { } shown)
         {
-            Need = $"Spectre.Console's {shown}";
+            Need = LaunchWords.SpectreShown(shown);
         }
         else if (line.Contains(SpectreInput, StringComparison.Ordinal))
         {
