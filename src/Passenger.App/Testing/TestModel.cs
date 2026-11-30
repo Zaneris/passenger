@@ -311,6 +311,12 @@ public sealed record TestOutcome(TestItem Test, TestState State, TimeSpan Durati
     /// <summary>What the test wrote.</summary>
     public string? Output { get; init; }
 
+    /// <summary>How many characters of its stack trace, at its end, and of its output, at its start, are left out: those of
+    /// a result kept from an earlier session past its bounds (<see cref="TestResultsState.Bounded"/>).</summary>
+    public int StackTraceLeftOut { get; init; }
+
+    public int OutputLeftOut { get; init; }
+
     /// <summary>The files its result carries: what the test attached (xunit's AddAttachment, MSTest's AddResultFile, NUnit's
     /// AddTestAttachment), and the frames of a failing headless test's windows (<see cref="TestFrames"/>).</summary>
     public IReadOnlyList<TestAttachment> Attachments { get; init; } = [];

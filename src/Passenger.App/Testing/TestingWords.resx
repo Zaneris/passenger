@@ -547,4 +547,14 @@
 {rest}</value>
     <comment>A test's output cut to its last lines, as an agent's answer gives a failed test's: a note of what came before, then {rest}, the lines kept, as the test wrote them.</comment>
   </data>
+  <data name="MoreLeftOut" xml:space="preserve">
+    <value>{text}
+[{count, number} more characters left out]</value>
+    <comment>A test's message or stack trace kept from an earlier session, cut to its first characters: the text as kept, then how many characters were left out.</comment>
+  </data>
+  <data name="EarlierLeftOut" xml:space="preserve">
+    <value>[{count, number} earlier characters left out]
+{text}</value>
+    <comment>A test's output kept from an earlier session, cut to its last characters: how many characters were left out before it, then the text as kept.</comment>
+  </data>
 </root>
