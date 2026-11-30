@@ -604,6 +604,10 @@
     <value>{count, plural, one {Live · # resource} other {Live · # resources}}</value>
     <comment>The Aspire window's status while it hears the chosen AppHost's resources as they change: how many it lists.</comment>
   </data>
+  <data name="CodeHelpOfCSharp" xml:space="preserve">
+    <value>{said} · Aspire's code help (resource names, references, parameters) is a C# AppHost's alone</value>
+    <comment>The Aspire window's status ({said}: its resources) where the chosen AppHost is of another language (Go, TypeScript, Python), whose code Passenger helps with as that language's alone.</comment>
+  </data>
   <data name="SnapshotResources" xml:space="preserve">
     <value>{count, plural, one {Snapshot · # resource · {at, time, medium} · Refresh to update} other {Snapshot · # resources · {at, time, medium} · Refresh to update}}</value>
     <comment>The Aspire window's status where it read the chosen AppHost's resources once: how many, when, and that Refresh reads them again.</comment>

@@ -440,7 +440,7 @@ public sealed class AspireModel : IDisposable
                 resources = found;
                 Fill(selectedName);
                 liveResources = live;
-                Say(live ? AspireWords.LiveResources(resources.Count) : AspireWords.SnapshotResources(resources.Count, DateTimeOffset.Now));
+                Say(OfItsLanguage(live ? AspireWords.LiveResources(resources.Count) : AspireWords.SnapshotResources(resources.Count, DateTimeOffset.Now)));
                 StreamsDue?.Invoke(this, EventArgs.Empty);
                 ResourceSelectionChanged?.Invoke(this, Selection);
             });
@@ -513,7 +513,7 @@ public sealed class AspireModel : IDisposable
         Fill(old?.Name);
         liveResources = true;
         resourceUpdateVersion++;
-        Say(AspireWords.LiveResources(resources.Count));
+        Say(OfItsLanguage(AspireWords.LiveResources(resources.Count)));
         AspireResource? selected = SelectedResource;
         if (old?.Name != selected?.Name || old?.Generation != selected?.Generation)
         {
@@ -581,6 +581,11 @@ public sealed class AspireModel : IDisposable
         AppReset?.Invoke(this, EventArgs.Empty);
         Say(SelectedApp is null ? AspireWords.NoAppHostChosen : AspireWords.AppHostChosen);
     }
+
+    /// <summary>What the window says of the chosen AppHost's resources, and of one in another language than C#
+    /// (<see cref="AspireAppHosts.RunsThroughCli"/>), that Aspire's code help in Passenger is a C# AppHost's alone.</summary>
+    private Words OfItsLanguage(Words said) =>
+        SelectedApp is { } app && AspireAppHosts.RunsThroughCli(app.AppHostPath) ? AspireWords.CodeHelpOfCSharp(said) : said;
 
     private void Say(Words words)
     {

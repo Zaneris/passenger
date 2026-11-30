@@ -3045,8 +3045,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>An AppHost of another language (a Go AppHost, as its aspire.config.json names it) has its configuration as its
     /// file comes after the config, and Debug runs it as aspire run starts it, through the window's aspire CLI in its folder with the IDE's
     /// debug session and the environment its config's https profile gives; the .NET service its orchestrator asks the IDE to
-    /// start runs debugged, and an edit made as it runs reaches it through Hot Reload, as a C# AppHost's service's does. The
-    /// stand-in CLI runs the stand-in AppHost, built here, as aspire run would run the AppHost.</summary>
+    /// start runs debugged, and an edit made as it runs reaches it through Hot Reload, as a C# AppHost's service's does; the
+    /// Aspire window says its code help is a C# AppHost's alone. The stand-in CLI runs the stand-in AppHost, built here.</summary>
     private void A_Go_AppHost_runs_through_the_aspire_CLI_and_its_NET_service_is_debugged_and_takes_Hot_Reload()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in aspire CLI is a shell script, and Windows runs no shell script as a program");
@@ -3097,6 +3097,9 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => backend.Connected.Task.IsCompleted && window.AspireRuntime.Apps.Count == 1, $"the Go AppHost to come up through the aspire CLI ({window.Status}){project.StartSaid()}");
             Assert.Equal([Path.GetDirectoryName(appHost)!, "run", "--apphost", appHost, "--non-interactive", "--nologo"],
                 File.ReadAllLines(Path.Combine(Path.GetDirectoryName(cli)!, "ran")).Select((line, index) => index == 0 ? PathNames.Canonical(line) : line));
+            string helpNote = Passenger.App.Aspire.AspireWords.CodeHelpOfCSharp(string.Empty).English;
+            Ui.WaitFor(() => window.Aspire.Status.English.EndsWith(helpNote, StringComparison.Ordinal),
+                () => $"the Aspire window to say Aspire's code help is a C# AppHost's alone beside the Go AppHost's resources, not \"{window.Aspire.Status.English}\"");
 
             (started, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice", "Debug");
             Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the Go AppHost's .NET service: {answer} ({window.Status})");
