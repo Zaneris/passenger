@@ -578,7 +578,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 return ByFile(inside, from, null, await Places(scriptUses, cancel)) with
                 {
-                    Note = unsure.Count > 0 ? $"May use it where Passenger can't see whose member is read: {Passenger.Workspace.GDScript.GDScriptRefactorings.Places(unsure)}" : null,
+                    Note = unsure.Count > 0 ? $"May use it where Passenger can't see whose member is read: {Passenger.Workspace.GDScript.GDScriptRefactorings.Places(unsure).English}" : null,
                 };
             }
         }

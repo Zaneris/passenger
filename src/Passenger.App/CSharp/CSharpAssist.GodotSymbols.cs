@@ -173,10 +173,10 @@ internal sealed partial class CSharpAssist
         {
             return [];
         }
-        static Passenger.Workspace.GDScript.GDScriptPlace Placed(LspLocation at, string what) =>
+        static Passenger.Workspace.GDScript.GDScriptPlace Placed(LspLocation at, Words what) =>
             new($"{Path.GetFileName(DocumentUris.ToPath(at.Uri))}:{at.Range.Start.Line + 1}", 0, 0, what);
-        return [.. named.Scenes.Where(_ => withScenes).Select(s => Placed(s, "a scene's connection names it")),
-            .. named.Code.Where((_, i) => !followingCalls || named.Calls[i].Rest is null).Select(c => Placed(c, "C# names it in a string"))];
+        return [.. named.Scenes.Where(_ => withScenes).Select(s => Placed(s, GodotWording.SceneConnectionNamesIt)),
+            .. named.Code.Where((_, i) => !followingCalls || named.Calls[i].Rest is null).Select(c => Placed(c, GodotWording.CSharpStringNamesIt))];
     }
 
     /// <summary>The edits a GDScript member's C# calls by its name take as its signature changes: each call's arguments after
@@ -214,13 +214,13 @@ internal sealed partial class CSharpAssist
                     }
                     foreach ((string written, Passenger.Workspace.GodotNode at) in node.Written.Where(w => w.Node.Section.Properties.Any(p => p.Key == property)))
                     {
-                        sets.Add(new($"{Path.GetFileName(scenes.FileOf(written) ?? written)}:{at.Section.Line + 1}", 0, 0, $"a scene sets it on {node.Name}"));
+                        sets.Add(new($"{Path.GetFileName(scenes.FileOf(written) ?? written)}:{at.Section.Line + 1}", 0, 0, GodotWording.SceneSetsItOn(Words.Verbatim(node.Name))));
                     }
                 }
             }
             foreach ((string res, GodotEntry key) in scenes.ResourceKeys(s => TakesIn(scenes, s, script), property))
             {
-                sets.Add(new($"{Path.GetFileName(scenes.FileOf(res) ?? res)}:{scenes.Files[res].LineOf(key.KeyStart) + 1}", 0, 0, "a resource sets it"));
+                sets.Add(new($"{Path.GetFileName(scenes.FileOf(res) ?? res)}:{scenes.Files[res].LineOf(key.KeyStart) + 1}", 0, 0, GodotWording.ResourceSetsIt));
             }
             return (IReadOnlyList<Passenger.Workspace.GDScript.GDScriptPlace>)[.. sets.Distinct()];
         });

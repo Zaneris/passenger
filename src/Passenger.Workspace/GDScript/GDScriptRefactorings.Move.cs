@@ -15,19 +15,19 @@ public static partial class GDScriptRefactorings
     {
         if (target.Node is not GDScriptFunction { IsLambda: false } function || !scripts.First(s => s.Script == target.Script).Tree.Members.Any(m => m.Node == function))
         {
-            return GDScriptRefactored.No("put the caret on a function of a script's own class");
+            return GDScriptRefactored.No(GDScriptWords.ChooseOwnFunction);
         }
         if (destination == target.Script || scripts.FirstOrDefault(s => s.Script == destination) is not { } to)
         {
-            return GDScriptRefactored.No(destination == target.Script ? "choose another script" : $"{destination} is not a script of the project");
+            return GDScriptRefactored.No(destination == target.Script ? GDScriptWords.ChooseAnotherScript : GDScriptWords.NotAScript(destination));
         }
         if (Virtuals.Contains(target.Named))
         {
-            return GDScriptRefactored.No($"'{target.Named}' is Godot's own, which Godot calls on the node it is declared for");
+            return GDScriptRefactored.No(GDScriptWords.GodotsOwnOnNode(target.Named));
         }
         if (to.Tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == target.Named))
         {
-            return GDScriptRefactored.No($"{destination} already has a member '{target.Named}'");
+            return GDScriptRefactored.No(GDScriptWords.ScriptHasMember(destination, target.Named));
         }
         GDScriptRead own = scripts.First(s => s.Script == target.Script);
         bool inherited = Ancestors(scripts, target.Script).Contains(destination);
@@ -42,14 +42,14 @@ public static partial class GDScriptRefactorings
         {
             if (node is GDScriptSelf && !inherited)
             {
-                return GDScriptRefactored.No("it reads self, which would be another object in its new script",
-                    [new GDScriptPlace(target.Script, target.Offset + node.Start, target.Offset + node.End, "reads self")]);
+                return GDScriptRefactored.No(GDScriptWords.ReadsSelf,
+                    [new GDScriptPlace(target.Script, target.Offset + node.Start, target.Offset + node.End, GDScriptWords.PlaceReadsSelf)]);
             }
             if (node is GDScriptIdentifier read && own.Analysis.DeclarationOf(read) is { } declared && declared.Script == target.Script && declared.Start != target.Start
                 && members.Contains(declared.Start) && (inherited || !theirs.Contains(read.Name)))
             {
-                return GDScriptRefactored.No($"it reads '{read.Name}', which {destination} lacks",
-                    [new GDScriptPlace(target.Script, target.Offset + read.Start, target.Offset + read.End, "reads it")]);
+                return GDScriptRefactored.No(GDScriptWords.ReadsLacking(read.Name, destination),
+                    [new GDScriptPlace(target.Script, target.Offset + read.Start, target.Offset + read.End, GDScriptWords.PlaceReadsIt)]);
             }
         }
         GDScriptUses uses = UsesOf(scripts, target);
@@ -59,7 +59,7 @@ public static partial class GDScriptRefactorings
         if (!inherited)
         {
             blocking.AddRange(elsewhere);
-            blocking.AddRange(uses.Strings.Select(s => GDScriptUses.Place(s.Script, s.Offset, s.Site, "names it on an object of its own script")));
+            blocking.AddRange(uses.Strings.Select(s => GDScriptUses.Place(s.Script, s.Offset, s.Site, GDScriptWords.PlaceNamesOnOwn)));
             foreach (GDScriptUses.Use use in uses.Names)
             {
                 bool inside = use.Script.Script == target.Script && use.Offset == target.Offset && use.Name.Start >= function.Start && use.Name.End <= function.End;
@@ -69,7 +69,7 @@ public static partial class GDScriptRefactorings
                 }
                 if (receiver is null)
                 {
-                    blocking.Add(GDScriptUses.Place(use.Script, use.Offset, use.Name, $"uses it on an object of its own script, which {destination}'s are not"));
+                    blocking.Add(GDScriptUses.Place(use.Script, use.Offset, use.Name, GDScriptWords.PlaceUsesOnOwn(destination)));
                     continue;
                 }
                 Dictionary<GDScriptNode, GDScriptNode?> parents = Parents(use.Within);
@@ -77,7 +77,7 @@ public static partial class GDScriptRefactorings
                 {
                     if (owner is not (GDScriptSelf or GDScriptIdentifier))
                     {
-                        blocking.Add(GDScriptUses.Place(use.Script, use.Offset, attribute, "calls it on an expression a move would leave unread"));
+                        blocking.Add(GDScriptUses.Place(use.Script, use.Offset, attribute, GDScriptWords.PlaceCallsUnread));
                         continue;
                     }
                     Edit(use.Script.Script, new TextEdit(use.Offset + attribute.Start, attribute.End - attribute.Start, $"{receiver}.{target.Named}"));
@@ -90,7 +90,7 @@ public static partial class GDScriptRefactorings
         }
         if (blocking.Count > 0)
         {
-            return GDScriptRefactored.No($"Move can't follow every use ({Places(blocking)})", blocking);
+            return GDScriptRefactored.No(GDScriptWords.MoveCannotFollow(Places(blocking)), blocking);
         }
         // Taken out of its script with its doc comments, and put last in the other.
         TextRange lines = MemberLines(own.Text, target);

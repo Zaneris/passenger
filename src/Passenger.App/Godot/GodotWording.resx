@@ -1960,4 +1960,32 @@
     <value>Opened {name} in Godot's shading reference: {page}</value>
     <comment>What Context Help came to in a Godot shader: the built-in and the page it opened.</comment>
   </data>
+  <data name="SceneConnectionNamesIt" xml:space="preserve">
+    <value>a scene''s connection names it</value>
+    <comment>What is at a place a GDScript refactoring can't follow, after the place (main.tscn:12: …): a scene's signal connection names the member.</comment>
+  </data>
+  <data name="CSharpStringNamesIt" xml:space="preserve">
+    <value>C# names it in a string</value>
+    <comment>What is at a place a GDScript refactoring can't follow, after the place (Hero.cs:12: …): a C# string names the member.</comment>
+  </data>
+  <data name="SceneSetsItOn" xml:space="preserve">
+    <value>a scene sets it on {node}</value>
+    <comment>What is at a place Safe Delete of an exported variable can't follow, after the place (main.tscn:12: …); {node} the node's name.</comment>
+  </data>
+  <data name="ResourceSetsIt" xml:space="preserve">
+    <value>a resource sets it</value>
+    <comment>What is at a place Safe Delete of an exported variable can't follow, after the place (stats.tres:4: …).</comment>
+  </data>
+  <data name="ConnectionBindsValues" xml:space="preserve">
+    <value>a scene''s connection binds values to its handler</value>
+    <comment>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …).</comment>
+  </data>
+  <data name="ConnectionCallsUnscripted" xml:space="preserve">
+    <value>a scene''s connection calls {method} on a node no GDScript runs</value>
+    <comment>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …); {method} the handler's name.</comment>
+  </data>
+  <data name="HandlerConnectedElsewhere" xml:space="preserve">
+    <value>its handler {method} is connected to another signal too</value>
+    <comment>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …); {method} the handler's name.</comment>
+  </data>
 </root>

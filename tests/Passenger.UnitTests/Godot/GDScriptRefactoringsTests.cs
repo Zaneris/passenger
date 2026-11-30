@@ -134,7 +134,7 @@ public class GDScriptRefactoringsTests
         GDScriptTarget greet = GDScriptRefactorings.MemberAt(scripts, scripts[0], Text.IndexOf("greet", StringComparison.Ordinal))!;
         Assert.Contains("\tनमस्ते()\n", After(GDScriptRefactorings.Rename(scripts, greet, "नमस्ते"), "res://main.gd", Text));
         Assert.Contains("\ta‌b()\n", After(GDScriptRefactorings.Rename(scripts, greet, "a‌b"), "res://main.gd", Text));
-        Assert.Equal("'aⸯ' is not a GDScript name", GDScriptRefactorings.Rename(scripts, greet, "aⸯ").Refused);
+        Assert.Equal("'aⸯ' is not a GDScript name", GDScriptRefactorings.Rename(scripts, greet, "aⸯ").Refused?.English);
     }
 
     private void A_call_by_a_name_holds_back_a_rename_only_where_its_object_may_run_the_functions_class()
@@ -175,10 +175,10 @@ public class GDScriptRefactoringsTests
         Assert.Equal(text.Replace("score", "points"), renamed);
         Assert.Equal(text.Replace("done", "finished"), After(GDScriptRefactorings.Rename(scripts, done, "finished"), "res://main.gd", text));
         Assert.Equal(9, GDScriptRefactorings.PlacesOf(scripts, score).Places.Count);
-        Assert.Contains("names it in a string", GDScriptRefactorings.SafeDelete(scripts, score, []).Refused);
-        Assert.Contains("names it in a string", GDScriptRefactorings.SafeDelete(scripts, done, []).Refused);
+        Assert.Contains("names it in a string", GDScriptRefactorings.SafeDelete(scripts, score, []).Refused?.English);
+        Assert.Contains("names it in a string", GDScriptRefactorings.SafeDelete(scripts, done, []).Refused?.English);
         // A signal taken as a value can't follow a change of what it passes; one only asked about can.
-        Assert.Contains("takes it as a value", GDScriptRefactorings.ChangeSignalSignature(scripts, done, "done", [new GDScriptParameterChange(-1, "n", string.Empty, string.Empty, "1")], [], []).Refused);
+        Assert.Contains("takes it as a value", GDScriptRefactorings.ChangeSignalSignature(scripts, done, "done", [new GDScriptParameterChange(-1, "n", string.Empty, string.Empty, "1")], [], []).Refused?.English);
     }
 
     private void Renaming_an_override_renames_the_function_it_overrides_and_every_override_of_that_but_never_an_engines()
@@ -202,9 +202,9 @@ public class GDScriptRefactoringsTests
 
         IReadOnlyList<GDScriptRead> taken = ReadWith(Engine, [.. project, ("res://bucket.gd", "extends Tool\n\n\nfunc move_to() -> void:\n\tpass\n")]);
         Assert.Contains("res://bucket.gd declares a 'move_to' too",
-            GDScriptRefactorings.Rename(taken, GDScriptRefactorings.MemberAt(taken, taken[1], Pencil.IndexOf("draw_move", StringComparison.Ordinal))!, "move_to").Refused);
+            GDScriptRefactorings.Rename(taken, GDScriptRefactorings.MemberAt(taken, taken[1], Pencil.IndexOf("draw_move", StringComparison.Ordinal))!, "move_to").Refused?.English);
         Assert.Contains("overrides Node2D's own, which Godot calls by its name",
-            GDScriptRefactorings.Rename(scripts, GDScriptRefactorings.MemberAt(scripts, scripts[0], Base.IndexOf("_draw_shape", StringComparison.Ordinal))!, "shape").Refused);
+            GDScriptRefactorings.Rename(scripts, GDScriptRefactorings.MemberAt(scripts, scripts[0], Base.IndexOf("_draw_shape", StringComparison.Ordinal))!, "shape").Refused?.English);
     }
 
     private void Renaming_a_member_is_refused_where_a_use_would_read_a_local_of_the_new_name()
@@ -213,7 +213,7 @@ public class GDScriptRefactoringsTests
         {
             string text = $"var hp := 5\n\n\nfunc go(list):\n{body}";
             IReadOnlyList<GDScriptRead> scripts = Read(("res://main.gd", text));
-            return GDScriptRefactorings.Rename(scripts, GDScriptRefactorings.MemberAt(scripts, scripts[0], text.IndexOf("hp", StringComparison.Ordinal))!, to).Refused;
+            return GDScriptRefactorings.Rename(scripts, GDScriptRefactorings.MemberAt(scripts, scripts[0], text.IndexOf("hp", StringComparison.Ordinal))!, to).Refused?.English;
         }
         Assert.Contains("'health' would read the local, not the member", Renamed("\tvar health := 9\n\tprint(hp)\n"));
         Assert.Contains("reads it where a local 'health' stands", Renamed("\tvar health := 9\n\thp = 1\n"));
@@ -237,10 +237,10 @@ public class GDScriptRefactoringsTests
         const string Base = "class_name Base\nextends Node\n\nvar hp := 5\n";
         const string Child = "extends Base\n\n\nfunc go():\n\tvar health := 9\n\tprint(hp, health)\n";
         IReadOnlyList<GDScriptRead> family = Read(("res://base.gd", Base), ("res://child.gd", Child));
-        Assert.Contains("res://child.gd", GDScriptRefactorings.Rename(family, GDScriptRefactorings.MemberAt(family, family[0], Base.IndexOf("hp", StringComparison.Ordinal))!, "health").Refused);
+        Assert.Contains("res://child.gd", GDScriptRefactorings.Rename(family, GDScriptRefactorings.MemberAt(family, family[0], Base.IndexOf("hp", StringComparison.Ordinal))!, "health").Refused?.English);
         const string Setter = "var hp := 5:\n\tset(value):\n\t\thp = value\n";
         IReadOnlyList<GDScriptRead> set = Read(("res://main.gd", Setter));
-        Assert.Contains("would read the local", GDScriptRefactorings.Rename(set, GDScriptRefactorings.MemberAt(set, set[0], 4)!, "value").Refused);
+        Assert.Contains("would read the local", GDScriptRefactorings.Rename(set, GDScriptRefactorings.MemberAt(set, set[0], 4)!, "value").Refused?.English);
     }
 
     private void Extract_variable_declares_the_expression_before_its_statement_and_reads_it_there()
@@ -258,9 +258,9 @@ public class GDScriptRefactoringsTests
     private void Extract_variable_is_refused_where_the_expression_would_run_another_number_of_times()
     {
         string text = "func f(a):\n\twhile a.next():\n\t\tpass\n\tif a and a.ok():\n\t\tpass\n";
-        Assert.Contains("loop's condition", GDScriptRefactorings.ExtractVariable(One(text), Over(text, "a.next()"), "n").Refused);
-        Assert.Contains("condition before it", GDScriptRefactorings.ExtractVariable(One(text), Over(text, "a.ok()"), "n").Refused);
-        Assert.Contains("keyword", GDScriptRefactorings.ExtractVariable(One(text), Over(text, "a.ok()"), "class").Refused);
+        Assert.Contains("loop's condition", GDScriptRefactorings.ExtractVariable(One(text), Over(text, "a.next()"), "n").Refused?.English);
+        Assert.Contains("condition before it", GDScriptRefactorings.ExtractVariable(One(text), Over(text, "a.ok()"), "n").Refused?.English);
+        Assert.Contains("keyword", GDScriptRefactorings.ExtractVariable(One(text), Over(text, "a.ok()"), "class").Refused?.English);
     }
 
     private void Inline_variable_puts_its_value_at_each_read_in_parentheses_where_it_needs_them()
@@ -272,10 +272,10 @@ public class GDScriptRefactoringsTests
     private void Inline_variable_is_refused_where_it_is_assigned_again_or_what_it_reads_changes()
     {
         string again = "func f(a):\n\tvar b = a\n\tb = 3\n\tprint(b)\n";
-        Assert.Contains("assigned again", GDScriptRefactorings.InlineVariable(One(again), again.IndexOf("b =", StringComparison.Ordinal)).Refused);
+        Assert.Contains("assigned again", GDScriptRefactorings.InlineVariable(One(again), again.IndexOf("b =", StringComparison.Ordinal)).Refused?.English);
         string changed = "func f(a):\n\tvar b = a\n\ta = 3\n\tprint(b)\n";
         GDScriptRefactored refused = GDScriptRefactorings.InlineVariable(One(changed), changed.IndexOf("b =", StringComparison.Ordinal));
-        Assert.Contains("'a', which its value reads, is assigned", refused.Refused);
+        Assert.Contains("'a', which its value reads, is assigned", refused.Refused?.English);
         Assert.Single(refused.Places);
     }
 
@@ -292,8 +292,8 @@ public class GDScriptRefactoringsTests
     private void Extract_function_is_refused_where_the_statements_return_or_set_two_locals_read_after()
     {
         string text = "func f(a):\n\tvar b = a + 1\n\tvar c = b * 2\n\tprint(c)\n\tprint(b)\n\treturn b\n";
-        Assert.Contains("'c' and 'b'", GDScriptRefactorings.ExtractFunction(One(text), Over(text, "var b = a + 1\n\tvar c = b * 2"), "two").Refused?.Replace("'b' and 'c'", "'c' and 'b'"));
-        Assert.Contains("return", GDScriptRefactorings.ExtractFunction(One(text), Over(text, "print(b)\n\treturn b"), "out").Refused);
+        Assert.Contains("'c' and 'b'", GDScriptRefactorings.ExtractFunction(One(text), Over(text, "var b = a + 1\n\tvar c = b * 2"), "two").Refused?.English.Replace("'b' and 'c'", "'c' and 'b'"));
+        Assert.Contains("return", GDScriptRefactorings.ExtractFunction(One(text), Over(text, "print(b)\n\treturn b"), "out").Refused?.English);
     }
 
     private void Introduce_parameter_makes_the_expression_a_parameter_with_it_as_the_default()
@@ -301,7 +301,7 @@ public class GDScriptRefactoringsTests
         string text = "func f(a):\n\treturn a + 10\n";
         Assert.Equal("func f(a, step := 10):\n\treturn a + step\n", After(GDScriptRefactorings.IntroduceParameter(One(text), Over(text, "10"), "step"), "res://main.gd", text));
         string local = "func f(a):\n\tvar b = 2\n\treturn a + b\n";
-        Assert.Contains("reads 'b'", GDScriptRefactorings.IntroduceParameter(One(local), Over(local, "a + b"), "sum").Refused);
+        Assert.Contains("reads 'b'", GDScriptRefactorings.IntroduceParameter(One(local), Over(local, "a + b"), "sum").Refused?.English);
     }
 
     private const string Helper = "class_name Helper\nextends Node\n\n\nfunc twice(x):\n\treturn x * 2\n\n\nfunc run():\n\tprint(twice(3) + 1)\n";
@@ -323,7 +323,7 @@ public class GDScriptRefactoringsTests
             string text = $"var hp = 5\n\n\nfunc first():\n\thp = 1\n\treturn 1\n\n\nfunc second():\n\treturn 2\n\n\n{function}\n\n\nfunc go(n):\n\tprint({call})\n";
             IReadOnlyList<GDScriptRead> scripts = Read(("res://main.gd", text));
             GDScriptRefactored made = GDScriptRefactorings.InlineFunction(scripts, GDScriptRefactorings.MemberAt(scripts, scripts[0], text.IndexOf("func subject", StringComparison.Ordinal) + 5)!, []);
-            return made.Refused ?? After(made, "res://main.gd", text)[text.IndexOf("func subject", StringComparison.Ordinal)..];
+            return made.Refused?.English ?? After(made, "res://main.gd", text)[text.IndexOf("func subject", StringComparison.Ordinal)..];
         }
         const string Subtract = "func subject(a, b):\n\treturn b - a";
         Assert.Contains("'first()' would run after 'second()'", Inlined(Subtract, "subject(first(), second())"));
@@ -350,8 +350,8 @@ public class GDScriptRefactoringsTests
         Assert.Equal("extends Node\n\n\nfunc used():\n\tpass\n\n\nfunc _ready():\n\tused()\n\tcall(\"used\")\n", After(deleted, "res://main.gd", text));
         GDScriptRefactored refused = GDScriptRefactorings.SafeDelete(scripts, GDScriptRefactorings.MemberAt(scripts, scripts[0], text.IndexOf("func used", StringComparison.Ordinal) + 5)!,
             [new GDScriptPlace("res://main.tscn", 10, 14, "a connection calls it")]);
-        Assert.Contains("still used", refused.Refused);
-        Assert.Equal(["a connection calls it", "calls it", "names it in a string"], refused.Places.Select(p => p.What).Order(StringComparer.Ordinal));
+        Assert.Contains("still used", refused.Refused?.English);
+        Assert.Equal(["a connection calls it", "calls it", "names it in a string"], refused.Places.Select(p => p.What.English).Order(StringComparer.Ordinal));
     }
 
     private const string Hitter = "extends Node\n\n\nfunc hit(target, amount = 1):\n\tprint(target, amount)\n\n\nfunc run():\n\thit(\"a\")\n\thit(\"b\", 3)\n\tcall(\"hit\", \"c\", 4)\n";
@@ -378,7 +378,7 @@ public class GDScriptRefactoringsTests
             string text = $"{Subtract}func go(n):\n\t{call}\n";
             IReadOnlyList<GDScriptRead> scripts = Read(("res://main.gd", text));
             GDScriptRefactored made = GDScriptRefactorings.ChangeSignature(scripts, GDScriptRefactorings.MemberAt(scripts, scripts[0], text.IndexOf("func subtract", StringComparison.Ordinal) + 5)!, "subtract", parameters, []);
-            return made.Refused ?? After(made, "res://main.gd", text);
+            return made.Refused?.English ?? After(made, "res://main.gd", text);
         }
         Assert.Contains("passes 'first()' and 'second()', which would run the other way round", Changed("subtract(first(), second())", b, a));
         Assert.Contains("passes 'first()' and 'second()', which would run the other way round", Changed("call(\"subtract\", first(), second())", b, a));
@@ -389,13 +389,13 @@ public class GDScriptRefactoringsTests
         Assert.Contains("\tsubtract(first(), hp)\n", Changed("subtract(hp, first())", b, a));
         string dropped = "func f(a, b):\n\tprint(a)\n\n\nfunc make():\n\treturn 1\n\n\nfunc go(n):\n\tf(n, make())\n";
         IReadOnlyList<GDScriptRead> dropping = Read(("res://main.gd", dropped));
-        Assert.Contains("passes 'make()', which would no longer run", GDScriptRefactorings.ChangeSignature(dropping, GDScriptRefactorings.MemberAt(dropping, dropping[0], 5)!, "f", [a], []).Refused);
+        Assert.Contains("passes 'make()', which would no longer run", GDScriptRefactorings.ChangeSignature(dropping, GDScriptRefactorings.MemberAt(dropping, dropping[0], 5)!, "f", [a], []).Refused?.English);
         string emits = "signal hit(a, b)\n\n\nfunc first():\n\treturn 1\n\n\nfunc second():\n\treturn 2\n\n\nfunc go():\n\thit.emit(first(), second())\n";
         IReadOnlyList<GDScriptRead> emitting = Read(("res://main.gd", emits));
-        Assert.Contains("which would run the other way round", GDScriptRefactorings.ChangeSignalSignature(emitting, GDScriptRefactorings.MemberAt(emitting, emitting[0], 8)!, "hit", [b, a], [], []).Refused);
+        Assert.Contains("which would run the other way round", GDScriptRefactorings.ChangeSignalSignature(emitting, GDScriptRefactorings.MemberAt(emitting, emitting[0], 8)!, "hit", [b, a], [], []).Refused?.English);
         // A C# call's arguments, read by their text.
-        Assert.Contains("passes 'First()' and 'Second()'", GDScriptRefactorings.WhyNotRearranged(["First()", "Second()"], [b, a]));
-        Assert.Contains("passes 'hp' and 'Second()'", GDScriptRefactorings.WhyNotRearranged(["hp", "Second()"], [b, a]));
+        Assert.Contains("passes 'First()' and 'Second()'", GDScriptRefactorings.WhyNotRearranged(["First()", "Second()"], [b, a])?.English);
+        Assert.Contains("passes 'hp' and 'Second()'", GDScriptRefactorings.WhyNotRearranged(["hp", "Second()"], [b, a])?.English);
         Assert.Null(GDScriptRefactorings.WhyNotRearranged(["1", "Second()"], [b, a]));
         Assert.Null(GDScriptRefactorings.WhyNotRearranged(["\"a(b)\"", "Second()"], [b, a]));
         Assert.Null(GDScriptRefactorings.WhyNotRearranged(["First()", "Second()"], [a, b]));
@@ -438,6 +438,6 @@ public class GDScriptRefactoringsTests
         GDScriptRead whole = Read("res://whole.gd", "var a = 1\n");
         GDScriptRead part = Read("res://part.gd", "var deep = " + new string('(', 2_000) + "1" + new string(')', 2_000) + "\nvar uses = a\n");
         Assert.Null(GDScriptRefactorings.WhyNotChanged([whole]));
-        Assert.StartsWith("part.gd is nested too deeply", GDScriptRefactorings.WhyNotChanged([whole, part]), StringComparison.Ordinal);
+        Assert.StartsWith("part.gd is nested too deeply", GDScriptRefactorings.WhyNotChanged([whole, part])?.English, StringComparison.Ordinal);
     }
 }
