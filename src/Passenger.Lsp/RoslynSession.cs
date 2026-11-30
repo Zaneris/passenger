@@ -504,11 +504,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             : null;
 
     /// <summary>The members source generators add to the types of the projects named by their files and to those the C# files
-    /// named declare (Passenger's extension's <see cref="Roslyn.Extension.GeneratedMembersAsked"/>), as the compilation has them
-    /// now; null when the server has no extension to ask.</summary>
-    public async Task<IReadOnlyList<Roslyn.Extension.GeneratedType>?> GeneratedMembersAsync(IReadOnlyList<string> projects, IReadOnlyList<string> files, CancellationToken cancel = default) =>
+    /// named declare, as the code of the project <paramref name="asking"/> reaches them, with the files the projects give
+    /// their generators (Passenger's extension's <see cref="Roslyn.Extension.GeneratedMembersAsked"/>), as the compilation has
+    /// them now; null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.GeneratedMembersFound?> GeneratedMembersAsync(IReadOnlyList<string> projects, IReadOnlyList<string> files, string asking,
+        CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? (await ExtensionAsync<Roslyn.Extension.GeneratedMembersFound>(Roslyn.Extension.Handlers.GeneratedMembers, new Roslyn.Extension.GeneratedMembersAsked(projects, files), cancel).ConfigureAwait(false)).Types
+            ? await ExtensionAsync<Roslyn.Extension.GeneratedMembersFound>(Roslyn.Extension.Handlers.GeneratedMembers, new Roslyn.Extension.GeneratedMembersAsked(projects, files, asking), cancel).ConfigureAwait(false)
             : null;
 
     /// <summary>Whether each document the server names is generated code as Roslyn's own check tells it (Passenger's
@@ -574,6 +576,24 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     public async Task<string?> XamlCodeHoverAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
             ? (await ExtensionAsync<Roslyn.Extension.MauiHover>(Roslyn.Extension.Handlers.XamlCodeHover, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false)).Markdown
+            : null;
+
+    /// <summary>Where a XAML page's x:Code names a C# symbol, by its documentation id, as offsets of the file, and with
+    /// <paramref name="elsewhere"/> where the solution's own files name it (Passenger's extension's
+    /// <see cref="Roslyn.Extension.XamlCodeUses"/>); null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCodeUsesFound?> XamlCodeUsesAsync(string path, Roslyn.Extension.XamlCode code, string id, bool elsewhere = false,
+        CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeUsesFound>(Roslyn.Extension.Handlers.XamlCodeUses, new Roslyn.Extension.XamlCodeUsesAsked(path, code, id, elsewhere), cancel).ConfigureAwait(false)
+            : null;
+
+    /// <summary>The symbol at a place in a XAML page's x:Code renamed to <paramref name="name"/>: its edits in the x:Code and in
+    /// the solution's files (Passenger's extension's <see cref="Roslyn.Extension.XamlCodeRename"/>); null when the server has
+    /// no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCodeRenamed?> XamlCodeRenameAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, string name, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeRenamed>(Roslyn.Extension.Handlers.XamlCodeRename,
+                new Roslyn.Extension.XamlCodeRenameAsked(new Roslyn.Extension.XamlCodeAsked(path, text, code, at), name), cancel).ConfigureAwait(false)
             : null;
 
     /// <summary>The problems C# finds in a XAML page's x:Code, and its colours (Passenger's extension's <see cref="Roslyn.Extension.XamlCodeChecks"/>);

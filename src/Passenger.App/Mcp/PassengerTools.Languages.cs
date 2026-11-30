@@ -267,7 +267,7 @@ public sealed partial class PassengerTools
         await BackgroundWork.Run(() => XamlNavigation.At(xaml.File, offset)) is { Targets.Count: > 0 } symbol ? symbol : null;
 
     /// <summary>Find Usages in XAML: an element's name in its file, its code-behind and a MAUI page's expressions, a resource
-    /// key in the project's XAML, and from a name in an expression what the C# it reads is, as Find Usages finds them.</summary>
+    /// key in the project's XAML, and from a name in an expression or x:Code what the C# it reads is, as Find Usages finds them.</summary>
     private async Task<IReadOnlyList<Place>> XamlUsages(XamlServed xaml, int offset, CancellationToken cancel)
     {
         if (XamlExpressions.At(xaml.File, offset) is ({ } expression, _) && XamlExpressions.Is(xaml.File, expression.Attribute))
@@ -276,6 +276,15 @@ public sealed partial class PassengerTools
             if (await window.Assist.Languages.Xaml.ExpressionUsesAsync(xaml.Xaml, offset) is { } read)
             {
                 return read.Uses.Count > 0 ? await Places(read.Uses, cancel) : read.None is { } none ? throw new InvalidOperationException(none.English) : [];
+            }
+        }
+        if (XamlCodeBlocks.At(xaml.File, offset) is not null)
+        {
+            await CodeBehindRead(cancel);
+            await ServerSettledAsync(xaml.Document.Path, _ => true, cancel);
+            if (await window.Assist.Languages.Xaml.CodeUsesAsync(xaml.Xaml, offset) is { } coded)
+            {
+                return coded.Uses.Count > 0 ? await Places(coded.Uses, cancel) : coded.None is { } none ? throw new InvalidOperationException(none.English) : [];
             }
         }
         if (await XamlSymbolAt(xaml, offset) is not { } symbol)
@@ -329,6 +338,12 @@ public sealed partial class PassengerTools
             return declared is null ? await ElementRenamed(xaml, read, newName, patience, cancel)
                 : read == newName ? $"{newName} is its name already"
                 : await SymbolRenamed(await window.Assist.Actions.RenameDeclaredAsync(declared, read, newName, renameFiles, patience), cancel);
+        }
+        if (XamlCodeBlocks.At(xaml.File, offset) is not null && await window.Assist.Languages.Xaml.CodeRenamedAsync(xaml.Xaml, offset) is ({ } coded, var declaring))
+        {
+            return coded == newName ? $"{newName} is its name already"
+                : await SymbolRenamed(declaring is not null ? await window.Assist.Actions.RenameDeclaredAsync(declaring, coded, newName, renameFiles, patience)
+                    : await window.Assist.Languages.Xaml.CodeRenameAsync(xaml.Xaml, offset, coded, newName), cancel);
         }
         XamlFile file = await xaml.Xaml.FileAsync() ?? xaml.File;
         XamlSymbol? symbol = await BackgroundWork.Run(() => XamlNavigation.At(file, offset));

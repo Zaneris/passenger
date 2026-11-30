@@ -509,8 +509,10 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
     }
 
-    /// <summary>Where a XAML name leads: a place in the project's source, a range of a file, a library's type decompiled (a
-    /// file to open read-only), or the theme's own XAML from its Source Link; with what to say of it, or why there is none.</summary>
+    /// <summary>Where a XAML name leads: a place in the project's source, a range of a file, a source generator's code (its
+    /// read-only copy) for a type or member of the project's own that only generated code declares, a library's type
+    /// decompiled (a file to open read-only), or the theme's own XAML from its Source Link; with what to say of it, or why
+    /// there is none.</summary>
     internal async Task<((string Path, TextPosition Position)? Place, Words? Said)> XamlPlaceAsync(XamlTarget target, XamlFile? file)
     {
         if (target.Kind == XamlTargetKind.Theme && file is not null)
@@ -527,10 +529,59 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         if (target.Type is { } type)
         {
+            // The project's own types: those its C# declares, those generated code alone declares, and its build's.
+            if ((type.Origin.AssemblyPath is null || type.Origin.AssemblyName == file?.Types.AssemblyName) && await GeneratedPlaceAsync(type, target.Member) is { } generated)
+            {
+                return (generated, null);
+            }
+            if (type.Origin.Place is { } declared)
+            {
+                return ((declared.Path, ServerPlaces.PositionOf(context.Editors, declared.Path, new LspPosition(declared.Line, declared.Column))), null);
+            }
             (string Path, TextPosition Position)? opened = await BackgroundWork.Run(() => LibrarySources.Decompile(type, target.Member));
             return opened is { } decompiled ? (decompiled, null) : (null, AssistWords.NotDecompiled(Words.Verbatim(type.FullName), Words.Verbatim(type.Origin.AssemblyName)));
         }
         return (null, null);
+    }
+
+    /// <summary>Where a source generator's code declares a type of the project's own, or a member of it (<paramref name="member"/>),
+    /// as the server's compilation has it: in the code's read-only copy (<see cref="GeneratedCode"/>). Null where no generator
+    /// declares it, or no server can say.</summary>
+    private async Task<(string Path, TextPosition Position)?> GeneratedPlaceAsync(ClrType type, ClrMember? member)
+    {
+        if (context.CSharp is not { Session: { IsLoaded: true, Server.ExtensionProblem: null } session } csharp)
+        {
+            return null;
+        }
+        // A type and a property, field or event by their documentation ids; a method by its name, of whichever overload.
+        string declaring = type.FullName.Replace('+', '.');
+        string named = member switch
+        {
+            null or { Kind: MemberKind.Constructor } => $"T:{declaring}",
+            { Kind: MemberKind.Property } => $"P:{declaring}.{member.Name}",
+            { Kind: MemberKind.Field } => $"F:{declaring}.{member.Name}",
+            { Kind: MemberKind.Event } => $"E:{declaring}.{member.Name}",
+            _ => $"{declaring}.{member.Name}",
+        };
+        try
+        {
+            if ((await session.SymbolsNamedAsync(named, 5)).Symbols.FirstOrDefault(s => s.Generated is not null && s.At is not null) is not { Generated: { } uri, At: { } at })
+            {
+                return null;
+            }
+            LspPosition start = new(at.Line, at.Character);
+            LspLocation copied = (await csharp.Generated.CopiedAsync(await session.WrittenAsync([new LspLocation(uri, new LspRange(start, start))])))[0];
+            if (DocumentUris.GeneratedName(copied.Uri) is not null)
+            {
+                return null;
+            }
+            string path = DocumentUris.ToPath(copied.Uri);
+            return (path, ServerPlaces.PositionOf(context.Editors, path, copied.Range.Start));
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
     }
 
     /// <summary>Where an offset of a file is: in its open text, else its text on disk.</summary>
@@ -552,7 +603,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// folder's C# where its C# and XAML use it.</summary>
     private async Task XamlUsages(XamlDocument xaml, int offset, bool inPopup)
     {
-        if (await ExpressionUsagesAsync(xaml, offset, inPopup))
+        if (await ExpressionUsagesAsync(xaml, offset, inPopup) || await CodeUsagesAsync(xaml, offset, inPopup))
         {
             return;
         }
@@ -672,7 +723,8 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return [];
         }
-        return [.. (await xaml.UsesAsync(projects, symbol)).Concat(await xaml.ExpressionUsesAsync(projects, symbol, id)).SelectMany(file =>
+        return [.. (await xaml.UsesAsync(projects, symbol)).Concat(await xaml.ExpressionUsesAsync(projects, symbol, id)).Concat(await xaml.CodeBlockUsesAsync(projects, symbol, id))
+            .SelectMany(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);
             string uri = DocumentUris.FromPath(file.Path);
@@ -712,7 +764,10 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return ([], unfollowed);
         }
-        return ([.. files.Concat(reads).GroupBy(f => f.Path, PathNames.Comparer).Select(file =>
+        // An x:Code block's uses and declaration are C#'s own names, renamed as written.
+        IEnumerable<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> blocks = (await xaml.CodeBlockUsesAsync(projects, symbol, id, Texts))
+            .Select(f => (f.Path, f.Text, (IReadOnlyList<TextEdit>)[.. f.Uses.Select(u => new TextEdit(u.Start, u.Length, name))]));
+        return ([.. files.Concat(reads).Concat(blocks).GroupBy(f => f.Path, PathNames.Comparer).Select(file =>
         {
             ServerLines lines = ServerLines.Of(file.First().Text);
             IEnumerable<TextEdit> edits = file.SelectMany(f => f.Edits).DistinctBy(e => e.Start);
@@ -858,6 +913,13 @@ internal sealed partial class XamlAssist : LanguageAssist
             actions.AskRename(xaml.Document, context.WordStart(caret), read, async (_, name, patience) => declared is not null
                 ? await actions.RenameDeclaredAsync(declared, read, name, actions.RenameSettings.RenameFiles, patience)
                 : await XamlRenameAsync(xaml.Document.Path, read, name, patience) ?? RefactorOutcome.Refused(Unread(xaml.Document.Path)));
+            return;
+        }
+        if (await CodeRenamedAsync(xaml, caret) is ({ } coded, var declaring))
+        {
+            actions.AskRename(xaml.Document, context.WordStart(caret), coded, async (at, name, patience) => declaring is not null
+                ? await actions.RenameDeclaredAsync(declaring, coded, name, actions.RenameSettings.RenameFiles, patience)
+                : await CodeRenameAsync(xaml, at.Offset, coded, name));
             return;
         }
         if (await XamlSymbolAt(xaml, caret, XamlRenamesWhat) is not { } found)

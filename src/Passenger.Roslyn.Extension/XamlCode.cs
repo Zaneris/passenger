@@ -6,7 +6,9 @@ using Microsoft.CodeAnalysis.Classification;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
+using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.LanguageServer.Handler.SemanticTokens;
+using Microsoft.CodeAnalysis.Rename;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
@@ -69,6 +71,69 @@ public sealed class XamlCodeHover : IExtensionWorkspaceMessageHandler<XamlCodeAs
             && made.DocumentAt(message.At) is int position
             ? new MauiHover(await MauiExpressionHover.CardAsync(made.Document, position, cancellationToken).ConfigureAwait(false))
             : new MauiHover(null);
+}
+
+/// <summary>Where a XAML page's x:Code names a C# symbol, by its documentation id: each name bound to it, or declaring it, at
+/// its place in the XAML.</summary>
+public sealed class XamlCodeUses : IExtensionWorkspaceMessageHandler<XamlCodeUsesAsked, XamlCodeUsesFound>
+{
+    public async Task<XamlCodeUsesFound> ExecuteAsync(XamlCodeUsesAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        if (await XamlCodeDocument.MakeAsync(context.Solution, message.Path, message.Code, cancellationToken).ConfigureAwait(false) is not { } made)
+        {
+            return new XamlCodeUsesFound([]);
+        }
+        IReadOnlyList<XamlCodeEdit> uses = await made.NamingAsync(message.Id, cancellationToken).ConfigureAwait(false);
+        if (!message.Elsewhere || await made.Document.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation
+            || DocumentationCommentId.GetFirstSymbolForDeclarationId(message.Id, compilation) is not { } symbol)
+        {
+            return new XamlCodeUsesFound(uses);
+        }
+        List<CodePlace> elsewhere = [];
+        foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(symbol, made.Document.Project.Solution, cancellationToken).ConfigureAwait(false))
+        {
+            foreach (ReferenceLocation location in referenced.Locations)
+            {
+                if (location.Document.Id != made.Document.Id && location.Document is not SourceGeneratedDocument && location.Document.FilePath is { } path
+                    && !made.Copied.Contains(path))
+                {
+                    LinePositionSpan span = location.Location.GetLineSpan().Span;
+                    elsewhere.Add(new CodePlace(path, SyntaxReads.PlaceOf(span.Start), SyntaxReads.PlaceOf(span.End)));
+                }
+            }
+        }
+        return new XamlCodeUsesFound(uses, [.. elsewhere.DistinctBy(p => (p.Path, p.Start))]);
+    }
+}
+
+/// <summary>The symbol named at a place in a XAML page's x:Code renamed as C#'s Rename renames it, over the page's class with
+/// the blocks written in: in the blocks, at their places in the XAML, and in the solution's own files, as edits of each;
+/// nothing where the place names no symbol the solution's own code declares.</summary>
+public sealed class XamlCodeRename : IExtensionWorkspaceMessageHandler<XamlCodeRenameAsked, XamlCodeRenamed>
+{
+    public async Task<XamlCodeRenamed> ExecuteAsync(XamlCodeRenameAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        XamlCodeAsked asked = message.Asked;
+        if (await XamlCodeDocument.MakeAsync(context.Solution, asked.Path, asked.Code, cancellationToken).ConfigureAwait(false) is not { } made
+            || made.DocumentAt(asked.At) is not int position
+            || await SymbolNames.AtOrBeforeAsync(made.Document, position, cancellationToken).ConfigureAwait(false) is not { } symbol
+            || !symbol.Locations.Any(l => l.IsInSource))
+        {
+            return new XamlCodeRenamed([], []);
+        }
+        Solution before = made.Document.Project.Solution;
+        Solution after = await Renamer.RenameSymbolAsync(before, symbol, new SymbolRenameOptions(), message.Name, cancellationToken).ConfigureAwait(false);
+        List<XamlCodeEdit> written = [];
+        foreach (TextChange change in await after.GetDocument(made.Document.Id)!.GetTextChangesAsync(made.Document, cancellationToken).ConfigureAwait(false))
+        {
+            if (made.WrittenAt(change.Span.Start) is int start && made.WrittenAt(change.Span.End) is int end)
+            {
+                written.Add(new XamlCodeEdit(start, end, change.NewText ?? string.Empty));
+            }
+        }
+        // The blocks' own document has no file, and a file a build's copy of them was taken out of is not as the disk has it.
+        return new XamlCodeRenamed(written, [.. (await Changes.BetweenAsync(before, after, cancellationToken).ConfigureAwait(false)).Changes.Where(c => !made.Copied.Contains(c.Path))]);
+    }
 }
 
 /// <summary>The problems C# finds in a XAML page's x:Code, at their places in the XAML, and its colours there as C# gives them.</summary>
@@ -174,17 +239,42 @@ internal sealed class XamlCodeDocument
     /// length in its code.</summary>
     private readonly (int Start, XamlCodeBlock Block, int From, int Length)[] hoisted;
 
-    private XamlCodeDocument(Document document, (int, XamlCodeBlock)[] placed, (int, XamlCodeBlock, int, int)[] hoisted)
+    private XamlCodeDocument(Document document, (int, XamlCodeBlock)[] placed, (int, XamlCodeBlock, int, int)[] hoisted, IReadOnlySet<string> copied)
     {
         Document = document;
         this.placed = placed;
         this.hoisted = hoisted;
+        Copied = copied;
     }
 
     public Document Document { get; }
 
+    /// <summary>The files a build's copy of the blocks was taken out of (<see cref="WithoutCopiesAsync"/>), whose text in the
+    /// document's solution is not their own.</summary>
+    public IReadOnlySet<string> Copied { get; }
+
     /// <summary>Where the blocks' code is in the document: each block's, and each block's usings at the file's top.</summary>
     public IEnumerable<TextSpan> Spans => [.. placed.Select(p => new TextSpan(p.Start, p.Block.Code.Length)), .. hoisted.Select(h => new TextSpan(h.Start, h.Length))];
+
+    /// <summary>Where the blocks name a symbol, by its documentation id (<see cref="MauiExpressionUses.Named"/>), as offsets of
+    /// the XAML: each name bound to it and each declaring it, in order.</summary>
+    public async Task<IReadOnlyList<XamlCodeEdit>> NamingAsync(string id, CancellationToken cancel)
+    {
+        SyntaxNode root = (await Document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
+        List<XamlCodeEdit> found = [];
+        foreach (TextSpan span in Spans)
+        {
+            foreach (SyntaxToken token in root.DescendantTokens(span).Where(t => t.IsKind(SyntaxKind.IdentifierToken) && span.Contains(t.Span)))
+            {
+                if (await SymbolFinder.FindSymbolAtPositionAsync(Document, token.SpanStart, cancel).ConfigureAwait(false) is { } symbol
+                    && MauiExpressionUses.Named(symbol, id) && WrittenAt(token.SpanStart) is int start && WrittenAt(token.Span.End) is int end)
+                {
+                    found.Add(new XamlCodeEdit(start, end, string.Empty));
+                }
+            }
+        }
+        return [.. found.OrderBy(f => f.Start)];
+    }
 
     /// <summary>Where in the document an offset of the XAML is; null outside every block.</summary>
     public int? DocumentAt(int written)
@@ -237,8 +327,11 @@ internal sealed class XamlCodeDocument
         {
             return null;
         }
+        Solution given = solution;
         solution = await WithoutCopiesAsync(project, path, cancel).ConfigureAwait(false);
         project = solution.GetProject(project.Id)!;
+        HashSet<string> copied = new(solution.GetChanges(given).GetProjectChanges().SelectMany(p => p.GetChangedDocuments())
+            .Select(id => solution.GetDocument(id)?.FilePath).OfType<string>(), StringComparer.Ordinal);
         const string Nullable = "#nullable enable\n";
         StringBuilder usings = new();
         StringBuilder members = new();
@@ -267,7 +360,7 @@ internal sealed class XamlCodeDocument
         }
         string head = $"{Nullable}{usings}{space}partial class {page.Name}\n{{\n";
         Document document = project.AddDocument("__PassengerXamlCode.cs", SourceText.From(head + members + "}\n", Encoding.UTF8));
-        return new XamlCodeDocument(document, [.. blocks.Select(b => (b.Item1 + head.Length, b.Item2))], [.. hoisted]);
+        return new XamlCodeDocument(document, [.. blocks.Select(b => (b.Item1 + head.Length, b.Item2))], [.. hoisted], copied);
     }
 
     /// <summary>The project whose compilation has the page's class, of those holding the XAML file (an additional file of

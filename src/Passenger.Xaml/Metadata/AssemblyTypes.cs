@@ -130,41 +130,114 @@ public sealed class AssemblyTypes
     /// <summary>The kind of a PDB's custom debug information that names the documents of a type with no method body.</summary>
     private static readonly Guid TypeDefinitionDocuments = new("932E74BC-DBA9-4478-8D46-0F32A7BAB3D3");
 
-    /// <summary>Its types whose code its portable PDB beside it places only in documents <paramref name="written"/> says are
-    /// none of a project's own (a source generator's, a build step's): what the compilation held beyond the files it was
-    /// given. None where it has no such PDB, or one of another build; a type the PDB places nowhere is not among them.</summary>
-    public IReadOnlyList<ClrType> MadeOutside(Func<string, bool> written)
+    /// <summary>What its portable PDB beside it places only in documents <paramref name="written"/> says are none of a project's
+    /// own (a source generator's, a build step's), what the compilation held beyond the files it was given: each type whose
+    /// code it places there alone, and each member whose code it places there alone of a type the project's own files declare
+    /// too (a property by its accessors, an event by its adder), as a part of that type. None where it has no such PDB, or one
+    /// of another build; a type or member the PDB places nowhere (a field) is not among them.</summary>
+    public MadeOutsideCode MadeOutside(Func<string, bool> written)
     {
         string pdb = System.IO.Path.ChangeExtension(Path, ".pdb");
+        List<ClrType> made = [];
+        List<(ClrType Type, HashSet<(MemberKind, string)> Members)> added = [];
         try
         {
             using FileStream stream = new(pdb, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbStream(stream, MetadataStreamOptions.PrefetchMetadata);
             MetadataReader debug = provider.GetMetadataReader();
             Dictionary<DocumentHandle, bool> own = [];
-            List<ClrType> made = [];
+            bool Own(DocumentHandle document) => own.TryGetValue(document, out bool known) ? known : own[document] = written(debug.GetString(debug.GetDocument(document).Name));
             lock (gate)
             {
                 // A PDB of another build of it (one being written beside it) says nothing of this one's methods.
                 if (debug.GetTableRowCount(TableIndex.MethodDebugInformation) != reader.GetTableRowCount(TableIndex.MethodDef))
                 {
-                    return [];
+                    return MadeOutsideCode.None;
                 }
                 for (int i = 0; i < Types.Count; i++)
                 {
                     HashSet<DocumentHandle> documents = DocumentsOf(handles[i], debug);
-                    if (documents.Count > 0 && !documents.Any(d => own.TryGetValue(d, out bool known) ? known : own[d] = written(debug.GetString(debug.GetDocument(d).Name))))
+                    if (documents.Count > 0 && !documents.Any(Own))
                     {
                         made.Add(Types[i]);
                     }
+                    else if (documents.Count > 0 && !documents.All(Own) && MembersMadeOutside(handles[i], debug, Own) is { Count: > 0 } members)
+                    {
+                        added.Add((Types[i], members));
+                    }
                 }
             }
-            return made;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
         {
-            return [];
+            return MadeOutsideCode.None;
         }
+        // Read outside the lock: a type's members are read under it, perhaps on another thread already.
+        return new MadeOutsideCode(made, [.. added.Select(a => new GeneratedPart(a.Type.FullName, [], [.. a.Type.Members.Where(m => a.Members.Contains((m.Kind, m.Name)))
+            .Select(m => new GeneratedMember(m.Name, m.Kind, m.Type, m.IsStatic, m.CanWrite, m.Parameters, m.ParameterNames, m.Attributes, null))]))
+            .Where(p => p.Members.Count > 0)]);
+    }
+
+    /// <summary>The members of a type, by kind and name, whose methods a PDB places only in documents none of a project's own
+    /// (<paramref name="own"/> false): a property whose accessor, an event whose adder, a method that is placed so.</summary>
+    private HashSet<(MemberKind, string)> MembersMadeOutside(TypeDefinitionHandle type, MetadataReader debug, Func<DocumentHandle, bool> own)
+    {
+        TypeDefinition definition = reader.GetTypeDefinition(type);
+        HashSet<MethodDefinitionHandle> outside = [];
+        foreach (MethodDefinitionHandle method in definition.GetMethods())
+        {
+            HashSet<DocumentHandle> documents = DocumentsOf(method, debug);
+            if (documents.Count > 0 && !documents.Any(own))
+            {
+                outside.Add(method);
+            }
+        }
+        HashSet<(MemberKind, string)> members = [];
+        if (outside.Count == 0)
+        {
+            return members;
+        }
+        foreach (PropertyDefinitionHandle handle in definition.GetProperties())
+        {
+            PropertyDefinition property = reader.GetPropertyDefinition(handle);
+            PropertyAccessors accessors = property.GetAccessors();
+            if (outside.Contains(accessors.Getter) || outside.Contains(accessors.Setter))
+            {
+                members.Add((MemberKind.Property, reader.GetString(property.Name)));
+            }
+        }
+        foreach (EventDefinitionHandle handle in definition.GetEvents())
+        {
+            EventDefinition @event = reader.GetEventDefinition(handle);
+            if (outside.Contains(@event.GetAccessors().Adder))
+            {
+                members.Add((MemberKind.Event, reader.GetString(@event.Name)));
+            }
+        }
+        foreach (MethodDefinitionHandle method in outside)
+        {
+            members.Add((MemberKind.Method, reader.GetString(reader.GetMethodDefinition(method).Name)));
+        }
+        return members;
+    }
+
+    /// <summary>The documents a PDB places a method's code in, by its sequence points.</summary>
+    private static HashSet<DocumentHandle> DocumentsOf(MethodDefinitionHandle method, MetadataReader debug)
+    {
+        HashSet<DocumentHandle> documents = [];
+        MethodDebugInformation information = debug.GetMethodDebugInformation(method);
+        if (!information.Document.IsNil)
+        {
+            documents.Add(information.Document);
+        }
+        else if (!information.SequencePointsBlob.IsNil)
+        {
+            foreach (SequencePoint point in information.GetSequencePoints())
+            {
+                documents.Add(point.Document);
+            }
+        }
+        return documents;
     }
 
     /// <summary>The documents a PDB places a type's code in: its methods' sequence points', else those it names for a type
@@ -174,18 +247,7 @@ public sealed class AssemblyTypes
         HashSet<DocumentHandle> documents = [];
         foreach (MethodDefinitionHandle method in reader.GetTypeDefinition(type).GetMethods())
         {
-            MethodDebugInformation information = debug.GetMethodDebugInformation(method);
-            if (!information.Document.IsNil)
-            {
-                documents.Add(information.Document);
-            }
-            else if (!information.SequencePointsBlob.IsNil)
-            {
-                foreach (SequencePoint point in information.GetSequencePoints())
-                {
-                    documents.Add(point.Document);
-                }
-            }
+            documents.UnionWith(DocumentsOf(method, debug));
         }
         foreach (CustomDebugInformationHandle handle in debug.GetCustomDebugInformation(type))
         {
@@ -628,4 +690,11 @@ public sealed class AssemblyTypes
 
         public bool IsSystemType(TypeRef type) => type.Name == "System.Type";
     }
+}
+
+/// <summary>What a build holds beyond a project's own files (<see cref="AssemblyTypes.MadeOutside"/>): the types made there
+/// alone, and the members made there of types the project's own files declare.</summary>
+public sealed record MadeOutsideCode(IReadOnlyList<ClrType> Types, IReadOnlyList<GeneratedPart> Parts)
+{
+    public static readonly MadeOutsideCode None = new([], []);
 }
