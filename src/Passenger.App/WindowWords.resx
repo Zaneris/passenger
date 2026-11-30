@@ -130,4 +130,568 @@
     <value>Nothing replaced</value>
     <comment>The status bar after Replace in Files replaced nothing.</comment>
   </data>
+  <data name="SeeInErrors" xml:space="preserve">
+    <value>see it in IDE Internal Errors</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: IDE Internal Errors, the latest error chosen.</comment>
+  </data>
+  <data name="ShowInFileManager" xml:space="preserve">
+    <value>show {file} in {fileManager}</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: a state file set aside, chosen in the file manager; {fileManager} is Finder, Explorer or File Manager.</comment>
+  </data>
+  <data name="OpenWhereItStops" xml:space="preserve">
+    <value>open {file} where it stops reading</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: a solution that does not read, opened where its reader stopped.</comment>
+  </data>
+  <data name="ShowLogIn" xml:space="preserve">
+    <value>show the log in {fileManager}</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: Passenger's log chosen in the file manager; {fileManager} is Finder, Explorer or File Manager.</comment>
+  </data>
+  <data name="DownloadSdk" xml:space="preserve">
+    <value>download the .NET SDK</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: the download page of the .NET SDK the folder wants, no version named.</comment>
+  </data>
+  <data name="DownloadSdkVersion" xml:space="preserve">
+    <value>download the .NET SDK {version}</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: the download page of the .NET SDK version the folder asks for.</comment>
+  </data>
+  <data name="DownloadThisComputers" xml:space="preserve">
+    <value>download the Passenger built for this computer</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: the latest Passenger for this computer's own processor.</comment>
+  </data>
+  <data name="RestartWithoutDebugger" xml:space="preserve">
+    <value>restart {service} without the debugger</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: a run's service Detach could not let go of (Hot Reload changed it), restarted without the debugger.</comment>
+  </data>
+  <data name="StartItAgain" xml:space="preserve">
+    <value>start it again</value>
+    <comment>Where a click on the status bar's words goes, as its tip says after Click to: a language server left stopped, started again.</comment>
+  </data>
+  <data name="ClickTo" xml:space="preserve">
+    <value>{said}
+
+Click to {place}</value>
+    <comment>The tip of the status bar's words while a click on them goes somewhere: the words whole, then a paragraph naming where the click goes ({place}, as see it in Problems or start it again).</comment>
+  </data>
+  <data name="FontLargest" xml:space="preserve">
+    <value>The editor's font is as large as it goes</value>
+    <comment>Why Increase Font Size is greyed: the code's size is the largest Settings allows.</comment>
+  </data>
+  <data name="FontSmallest" xml:space="preserve">
+    <value>The editor's font is as small as it goes</value>
+    <comment>Why Decrease Font Size is greyed: the code's size is the smallest Settings allows.</comment>
+  </data>
+  <data name="PrefixPressed" xml:space="preserve">
+    <value>Prefix key pressed: {actions}</value>
+    <comment>The status bar while a chord's first key waits for its second: {actions} lists each action the second key runs, with that key (Comment (C), Uncomment (U)).</comment>
+  </data>
+  <data name="QuitAsked" xml:space="preserve">
+    <value>{quit} Passenger</value>
+    <comment>The title of the question before Passenger quits; {quit} is the quit's own word here, Quit on macOS and Exit elsewhere.</comment>
+  </data>
+  <data name="QuitEnds" xml:space="preserve">
+    <value>Passenger's windows close, and the programs, builds and terminals they run end with them.</value>
+    <comment>The question before Passenger quits: what quitting ends.</comment>
+  </data>
+  <data name="Quit" xml:space="preserve">
+    <value>Quit</value>
+    <comment>The answer that quits Passenger, on macOS, as the question before it quits offers it and its title names it.</comment>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Exit</value>
+    <comment>The answer that exits Passenger, on Windows and Linux, as the question before it exits offers it and its title names it.</comment>
+  </data>
+  <data name="CloseWindowAsked" xml:space="preserve">
+    <value>Close Window</value>
+    <comment>The title of the question before a window closes.</comment>
+  </data>
+  <data name="WindowCloses" xml:space="preserve">
+    <value>This window closes.</value>
+    <comment>The question before a window with no folder open closes.</comment>
+  </data>
+  <data name="WindowOnCloses" xml:space="preserve">
+    <value>The window on {solution} closes, and the programs, builds and terminals it runs end with it.</value>
+    <comment>The question before a window closes: what closing it ends; {solution} is the solution or folder it has open.</comment>
+  </data>
+  <data name="CloseAnswer" xml:space="preserve">
+    <value>Close</value>
+    <comment>The answer that closes the window, in the question before it closes.</comment>
+  </data>
+  <data name="IdeError" xml:space="preserve">
+    <value>IDE error: {message}</value>
+    <comment>The status bar as Passenger catches an error of its own and keeps running: the error's own message, as the runtime words it.</comment>
+  </data>
+  <data name="FolderItemsFollowed" xml:space="preserve">
+    <value>Folder Items Followed</value>
+    <comment>The name Undo and Local History give the command that follows files and folders come or gone in a folder the solution keeps as one item.</comment>
+  </data>
+  <data name="LinkNamesMissing" xml:space="preserve">
+    <value>The program's link names {path}, which is not there</value>
+    <comment>The status bar as a link a program wrote in its output (OSC 8) is clicked and names a file that is not there.</comment>
+  </data>
+  <data name="FileClean" xml:space="preserve">
+    <value>No errors or warnings in {file}: click to open Problems</value>
+    <comment>The tip of the status bar's counts of the file shown, which has no error or warning.</comment>
+  </data>
+  <data name="FileWarnings" xml:space="preserve">
+    <value>{count, plural, one {# warning} other {# warnings}} in {file}: click to go to the next and open Problems</value>
+    <comment>The tip of the status bar's counts of the file shown, which has warnings and no error: a click goes to the next one and opens Problems.</comment>
+  </data>
+  <data name="FileErrors" xml:space="preserve">
+    <value>{count, plural, one {# error} other {# errors}} in {file}: click to go to the next and open Problems</value>
+    <comment>The tip of the status bar's counts of the file shown, which has errors and no warning: a click goes to the next one and opens Problems.</comment>
+  </data>
+  <data name="FileErrorsAndWarnings" xml:space="preserve">
+    <value>{errors, plural, one {# error} other {# errors}} and {warnings, plural, one {# warning} other {# warnings}} in {file}: click to go to the next and open Problems</value>
+    <comment>The tip of the status bar's counts of the file shown, which has errors and warnings: a click goes to the next one and opens Problems.</comment>
+  </data>
+  <data name="SendRoute" xml:space="preserve">
+    <value>Send {route}</value>
+    <comment>An item of the menu of a route's icon in the editor's gutter, which sends a request to it; {route} is the route as its method and path (GET /weather).</comment>
+  </data>
+  <data name="SolutionNotClosed" xml:space="preserve">
+    <value>The solution was not closed: an open file could not be saved</value>
+    <comment>The status bar as Close Solution stops: a file open with changes could not be saved first.</comment>
+  </data>
+  <data name="NoSolution" xml:space="preserve">
+    <value>No solution</value>
+    <comment>What the toolbar's solution name and the status bar say while the window has no folder or solution open.</comment>
+  </data>
+  <data name="OneTargetFramework" xml:space="preserve">
+    <value>{file} is compiled for one target framework only</value>
+    <comment>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as.</comment>
+  </data>
+  <data name="Restore" xml:space="preserve">
+    <value>Restore</value>
+    <comment>The accessible name of the window's maximize button while the window is maximized, where a click restores it.</comment>
+  </data>
+  <data name="Maximize" xml:space="preserve">
+    <value>Maximize</value>
+    <comment>The accessible name of the window's maximize button while the window is not maximized.</comment>
+  </data>
+  <data name="NoToolTabChosen" xml:space="preserve">
+    <value>No tool window's tab is chosen</value>
+    <comment>Why Dock Tool Window is greyed: no tool window shown as an editor tab is chosen.</comment>
+  </data>
+  <data name="VimMappingsPassedOver" xml:space="preserve">
+    <value>Vim mode passed over {count, plural, one {# line} other {# lines}} of {file}, {first}</value>
+    <comment>The status bar once Vim mode read its mappings file and could not take every line: how many, the file's name, and the first line's number and why (line 3: no such option).</comment>
+  </data>
+  <data name="VimMappingsPassedOverMore" xml:space="preserve">
+    <value>Vim mode passed over {count, plural, one {# line} other {# lines}} of {file}, {first} (and more: see the IDE log)</value>
+    <comment>The status bar once Vim mode read its mappings file and could not take several lines: how many, the file's name, the first line's number and why, and that the log has the rest.</comment>
+  </data>
+  <data name="VimMappingLine" xml:space="preserve">
+    <value>line {line}: {why}</value>
+    <comment>One line of Vim mode's mappings file it passed over: its number and why.</comment>
+  </data>
+  <data name="ClosesOnceLetGoAnswered" xml:space="preserve">
+    <value>The solution closes once you answer whether to stop the containers of the runs Detach let go of</value>
+    <comment>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</comment>
+  </data>
+  <data name="ClosesOnceDatabaseAnswered" xml:space="preserve">
+    <value>The solution closes once you answer whether to write or drop its database changes not yet written</value>
+    <comment>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</comment>
+  </data>
+  <data name="SolutionNotClosedUnsaved" xml:space="preserve">
+    <value>The solution was not closed: a changed file could not be saved</value>
+    <comment>The status bar as Close Solution stops: a changed file could not be saved first.</comment>
+  </data>
+  <data name="HeldStops" xml:space="preserve">
+    <value>{count, plural, one {Hot Reload changed the code of {names}, after which its runtime lets no debugger go, so {leaving, select, solution {closing the solution} window {closing the window} quit {quitting} other {opening {folder}}} would stop it rather than leave it frozen} other {Hot Reload changed the code of {names}, after which their runtimes let no debugger go, so {leaving, select, solution {closing the solution} window {closing the window} quit {quitting} other {opening {folder}}} would stop them rather than leave them frozen}}</value>
+    <comment>Why leaving the folder asks first: programs it debugs were changed by Hot Reload, which the debugger cannot let go; {names} lists their Debug tabs; {leaving} is how the folder is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</comment>
+  </data>
+  <data name="HeldAskedTitle" xml:space="preserve">
+    <value>{count, plural, one {Program Changed by Hot Reload} other {Programs Changed by Hot Reload}}</value>
+    <comment>The title of the question before leaving the folder stops programs Hot Reload changed.</comment>
+  </data>
+  <data name="HeldAsked" xml:space="preserve">
+    <value>{held}.
+
+{count, plural, one {Stop it, or Cancel to go on debugging it.} other {Stop them, or Cancel to go on debugging them.}}</value>
+    <comment>The question before leaving the folder stops programs Hot Reload changed: {held} says why it would stop them, then what each answer does.</comment>
+  </data>
+  <data name="StopAndClose" xml:space="preserve">
+    <value>Stop and Close</value>
+    <comment>The answer that stops programs Hot Reload changed and then closes the solution or the window.</comment>
+  </data>
+  <data name="StopAndQuit" xml:space="preserve">
+    <value>Stop and Quit</value>
+    <comment>The answer that stops programs Hot Reload changed and then quits Passenger.</comment>
+  </data>
+  <data name="StopAndOpen" xml:space="preserve">
+    <value>Stop and Open</value>
+    <comment>The answer that stops programs Hot Reload changed and then opens another folder in the window.</comment>
+  </data>
+  <data name="ContainersLeftRunning" xml:space="preserve">
+    <value>Containers Left Running</value>
+    <comment>The title of the question, as the folder is left, of the containers of runs Detach let go of that still run.</comment>
+  </data>
+  <data name="LetGoAsked" xml:space="preserve">
+    <value>{count, plural, one {Detach let go of {names}, and its containers still run.} other {Detach let go of {names}, and their containers still run.}}
+
+Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the window closes} solution {as the solution closes} other {as {folder} opens here}}, as Passenger takes down all it started. Leave Running leaves them running as yours, beyond Passenger, until you stop them (the Containers window lists them).</value>
+    <comment>The question, as the folder is left, of the containers of runs Detach let go of: {names} lists the runs; {leaving} is how the folder is left (quit: Passenger quitting, window: the window closing, solution: Close Solution, other: another folder, {folder}, opened in the window).</comment>
+  </data>
+  <data name="StopContainers" xml:space="preserve">
+    <value>Stop</value>
+    <comment>The answer that stops the containers of runs Detach let go of as the folder is left.</comment>
+  </data>
+  <data name="LeaveRunning" xml:space="preserve">
+    <value>Leave Running</value>
+    <comment>The answer that leaves the containers of runs Detach let go of running as the person's own as the folder is left.</comment>
+  </data>
+  <data name="WorkingTip" xml:space="preserve">
+    <value>{tip}: {stage}</value>
+    <comment>The tip of a toolbar's or tool window's button while its action works: the button's own tip, then the stage the work is at.</comment>
+  </data>
+  <data name="IdeInternalErrors" xml:space="preserve">
+    <value>IDE Internal Errors</value>
+    <comment>The title of the popup listing the errors Passenger caught of its own and kept running.</comment>
+  </data>
+  <data name="ErrorsCaught" xml:space="preserve">
+    <value>Passenger caught these and kept running. Each is in the log with its details.</value>
+    <comment>What the popup of IDE Internal Errors says over its list.</comment>
+  </data>
+  <data name="ErrorsCaughtMore" xml:space="preserve">
+    <value>Passenger caught these and kept running. Each is in the log with its details, as are {more, number} more that came after the first {limit, number}.</value>
+    <comment>What the popup of IDE Internal Errors says over its list once more came than it lists: {more} how many only the log has, {limit} how many it lists.</comment>
+  </data>
+  <data name="ClearAll" xml:space="preserve">
+    <value>Clear All</value>
+    <comment>The button of the popup of IDE Internal Errors that forgets them all.</comment>
+  </data>
+  <data name="ErrorTimes" xml:space="preserve">
+    <value>{count, plural, one {# time} other {# times}}</value>
+    <comment>Beside an error in the popup of IDE Internal Errors: how many times it came, shown only once it came more than once.</comment>
+  </data>
+  <data name="ErrorRow" xml:space="preserve">
+    <value>{at, time, medium}  {kind}: {message}</value>
+    <comment>An error in the popup of IDE Internal Errors: when it first came, its kind (the exception's type) and its message.</comment>
+  </data>
+  <data name="OccurredOnce" xml:space="preserve">
+    <value>Occurred once, at {at, time, medium}</value>
+    <comment>Over an error's details in the popup of IDE Internal Errors: it came once, at that time.</comment>
+  </data>
+  <data name="OccurredTimes" xml:space="preserve">
+    <value>{count, plural, one {Occurred # time, from {at, time, medium} to {last, time, medium}} other {Occurred # times, from {at, time, medium} to {last, time, medium}}}</value>
+    <comment>Over an error's details in the popup of IDE Internal Errors: how many times it came, between its first and its last.</comment>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>Browse…</value>
+    <comment>The button after a form's field of a folder or file that opens the system's dialog to pick one.</comment>
+  </data>
+  <data name="CopyAll" xml:space="preserve">
+    <value>Copy All</value>
+    <comment>The button of Read as Text that puts its whole text on the clipboard.</comment>
+  </data>
+  <data name="OpenSolutionAsked" xml:space="preserve">
+    <value>Open Solution</value>
+    <comment>The title of the question of where to open a solution while another is open.</comment>
+  </data>
+  <data name="WhereToOpen" xml:space="preserve">
+    <value>Where would you like to open the solution ''{name}''?</value>
+    <comment>The question of where to open a solution while another is open; {name} is the solution's.</comment>
+  </data>
+  <data name="ThisWindow" xml:space="preserve">
+    <value>This Window</value>
+    <comment>The answer that opens a solution in the window asking, in place of the one open there.</comment>
+  </data>
+  <data name="NewWindow" xml:space="preserve">
+    <value>New Window</value>
+    <comment>The answer that opens a solution in a new window.</comment>
+  </data>
+  <data name="AnalysedAs" xml:space="preserve">
+    <value>{file} is analysed as {context}: click to choose another target framework</value>
+    <comment>The tip of the status bar's widget of the context a file in several projects is analysed in; {context} is the project and target framework (Lib (net10.0)).</comment>
+  </data>
+  <data name="TargetFrameworkNamed" xml:space="preserve">
+    <value>Target framework: {context}</value>
+    <comment>The accessible name of the status bar's widget of the context a file in several projects is analysed in.</comment>
+  </data>
+  <data name="Carets" xml:space="preserve">
+    <value>{count, plural, one {# caret} other {# carets}}</value>
+    <comment>The status bar's caret widget while the editor has several carets.</comment>
+  </data>
+  <data name="CaretSelected" xml:space="preserve">
+    <value>{line}:{column} ({count, plural, other {# chars}})</value>
+    <comment>The status bar's caret widget while text is selected: the caret's line and column, then how many characters are selected.</comment>
+  </data>
+  <data name="TrustAsked" xml:space="preserve">
+    <value>Trust the code in {name}?</value>
+    <comment>The title of the question a folder opened untrusted asks; {name} is the folder's.</comment>
+  </data>
+  <data name="UntrustedReads" xml:space="preserve">
+    <value>Untrusted, you read and edit its files, and none of its code runs until you trust it.</value>
+    <comment>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</comment>
+  </data>
+  <data name="UntrustedReadsParent" xml:space="preserve">
+    <value>Untrusted, you read and edit its files, and none of its code runs until you trust it. {trustParent} trusts every folder in {parent} too.</value>
+    <comment>The question a folder opened untrusted asks: what Open Without Trusting leaves you, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</comment>
+  </data>
+  <data name="TrustInRepository" xml:space="preserve">
+    <value>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</value>
+    <comment>The question a folder opened untrusted below the top of a Git repository asks: why Trust trusts the repository; {folder} is the folder's path in it, {name} its name.</comment>
+  </data>
+  <data name="Trust" xml:space="preserve">
+    <value>Trust</value>
+    <comment>The answer that trusts a folder's code, in the question a folder opened untrusted asks.</comment>
+  </data>
+  <data name="TrustParent" xml:space="preserve">
+    <value>Trust Parent Folder</value>
+    <comment>The answer that trusts the folder a folder is in, and every folder in it, in the question a folder opened untrusted asks.</comment>
+  </data>
+  <data name="OpenWithoutTrusting" xml:space="preserve">
+    <value>Open Without Trusting</value>
+    <comment>The answer that opens a folder with none of its code run, in the question a folder opened untrusted asks.</comment>
+  </data>
+  <data name="ReadTerminal" xml:space="preserve">
+    <value>Terminal: last command and its output</value>
+    <comment>What Read as Text reads in the terminal, as its view names it.</comment>
+  </data>
+  <data name="ReadChanges" xml:space="preserve">
+    <value>Changes: {subject}</value>
+    <comment>What Read as Text reads in a diff, as its view names it; {subject} is what the diff compares.</comment>
+  </data>
+  <data name="ReadProblem" xml:space="preserve">
+    <value>Problem: {where}</value>
+    <comment>What Read as Text reads in Problems, as its view names it; {where} is the chosen problem's place.</comment>
+  </data>
+  <data name="ReadAtCaret" xml:space="preserve">
+    <value>{file}, line {line}, column {column}</value>
+    <comment>What Read as Text reads in the editor (the problems and card at the caret), as its view names it.</comment>
+  </data>
+  <data name="ReadLastMessage" xml:space="preserve">
+    <value>Last message</value>
+    <comment>What Read as Text reads in the status bar, as its view names it: the status bar's last message.</comment>
+  </data>
+  <data name="ReadError" xml:space="preserve">
+    <value>Error: {message}</value>
+    <comment>The status bar's last error, as Read as Text reads it.</comment>
+  </data>
+  <data name="ReadWarning" xml:space="preserve">
+    <value>Warning: {message}</value>
+    <comment>The status bar's last warning, as Read as Text reads it.</comment>
+  </data>
+  <data name="ReadProblemKind" xml:space="preserve">
+    <value>{severity, select, error {Error} warning {Warning} other {Note}}: {message}</value>
+    <comment>A problem's first line as Read as Text reads it: its kind and message.</comment>
+  </data>
+  <data name="ReadProblemCoded" xml:space="preserve">
+    <value>{severity, select, error {Error} warning {Warning} other {Note}} {code}: {message}</value>
+    <comment>A problem's first line as Read as Text reads it: its kind, its code (CS0103) and message.</comment>
+  </data>
+  <data name="ReadProblemAt" xml:space="preserve">
+    <value>At line {line}, column {column} of {path}</value>
+    <comment>Where a problem is, as Read as Text reads it.</comment>
+  </data>
+  <data name="ReadProblemIn" xml:space="preserve">
+    <value>In {project}</value>
+    <comment>The project a problem is of, as Read as Text reads it.</comment>
+  </data>
+  <data name="AboutVersion" xml:space="preserve">
+    <value>Passenger {version}</value>
+    <comment>About's first line: Passenger's version.</comment>
+  </data>
+  <data name="AboutCommit" xml:space="preserve">
+    <value>Commit {hash}</value>
+    <comment>About's line naming the commit Passenger was built from, its first characters.</comment>
+  </data>
+  <data name="AboutOutsideGit" xml:space="preserve">
+    <value>Built outside a Git repository</value>
+    <comment>About's line where Passenger was built from no Git repository, so no commit is known.</comment>
+  </data>
+  <data name="AboutRuntime" xml:space="preserve">
+    <value>Runtime version: {runtime}</value>
+    <comment>About's line naming the .NET runtime Passenger runs on (.NET 11.0.0).</comment>
+  </data>
+  <data name="PoweredBy" xml:space="preserve">
+    <value>Powered by {software}</value>
+    <comment>About's line linking to the notices of the open-source software Passenger carries; {software} is the link, whose words are OpenSourceSoftware's.</comment>
+  </data>
+  <data name="OpenSourceSoftware" xml:space="preserve">
+    <value>open-source software</value>
+    <comment>The link in About's Powered by line that opens the notices of the open-source software Passenger carries.</comment>
+  </data>
+  <data name="LicensedUnder" xml:space="preserve">
+    <value>Licensed under the {license}</value>
+    <comment>About's line linking to Passenger's licence; {license} is the link, the licence's name (MIT License).</comment>
+  </data>
+  <data name="CopyAndClose" xml:space="preserve">
+    <value>Copy and Close</value>
+    <comment>About's button that copies its facts for a bug report and closes it.</comment>
+  </data>
+  <data name="BuildConfigurationTip" xml:space="preserve">
+    <value>Build configuration: {configuration}</value>
+    <comment>The tip of the toolbar's build configuration widget: the configuration chosen and its platform (Release (Any CPU)).</comment>
+  </data>
+  <data name="ReadingBuildsAs" xml:space="preserve">
+    <value>Reading what {solution} builds as {configuration}…</value>
+    <comment>Choose Build Configuration's work while the projects are read again as the configuration chosen.</comment>
+  </data>
+  <data name="BuildsAs" xml:space="preserve">
+    <value>Builds, runs and tests build as {configuration} from the next build on; the editor and Problems follow it as the projects are read again</value>
+    <comment>What Choose Build Configuration came to: the configuration chosen and its platform (Release (Any CPU)).</comment>
+  </data>
+  <data name="InNoProject" xml:space="preserve">
+    <value>{file} is in no project</value>
+    <comment>Why Manage User Secrets is greyed: the file shown is of no project of the folder's.</comment>
+  </data>
+  <data name="SecretsUnmade" xml:space="preserve">
+    <value>{project}'s user secrets could not be made: {why}</value>
+    <comment>The status bar as Manage User Secrets could not make the project's secrets.json or give it a UserSecretsId: why, as the system or the command words it.</comment>
+  </data>
+  <data name="SecretsGiven" xml:space="preserve">
+    <value>Gave {project} the UserSecretsId {id}; its secrets.json is open, kept out of its files</value>
+    <comment>What Manage User Secrets came to where it gave the project a UserSecretsId first.</comment>
+  </data>
+  <data name="SecretsOpen" xml:space="preserve">
+    <value>{project}'s secrets.json is open, kept out of its files</value>
+    <comment>What Manage User Secrets came to.</comment>
+  </data>
+  <data name="SvgOnly" xml:space="preserve">
+    <value>The picture is for SVG files</value>
+    <comment>Why SVG Preview is greyed: the file shown is no SVG file.</comment>
+  </data>
+  <data name="HtmlOnly" xml:space="preserve">
+    <value>The preview is for HTML files</value>
+    <comment>Why HTML Preview is greyed: the file shown is no HTML file.</comment>
+  </data>
+  <data name="MarkdownOnly" xml:space="preserve">
+    <value>The preview is for Markdown files</value>
+    <comment>Why the Markdown preview's actions are greyed: the file shown is no Markdown file.</comment>
+  </data>
+  <data name="XamlPreviewOnly" xml:space="preserve">
+    <value>The previewer is for the XAML of an Avalonia, WPF or .NET MAUI project</value>
+    <comment>Why XAML Preview and Build for Preview are greyed: the file shown is no XAML of a project Passenger previews.</comment>
+  </data>
+  <data name="BuildingForNoPlatform" xml:space="preserve">
+    <value>Building {project} for no platform, which its preview draws…</value>
+    <comment>Build for Preview's work on a .NET MAUI project of platforms alone, built for none, as its preview draws it.</comment>
+  </data>
+  <data name="BuildingForPreview" xml:space="preserve">
+    <value>Building {project} for its preview…</value>
+    <comment>Build for Preview's work.</comment>
+  </data>
+  <data name="BuildingForFramework" xml:space="preserve">
+    <value>Building {project} for {framework}, which its preview draws…</value>
+    <comment>Build for Preview's work on a project of several target frameworks: the one its preview draws.</comment>
+  </data>
+  <data name="UnwrapNamed" xml:space="preserve">
+    <value>Unwrap ''{name}''</value>
+    <comment>One of Unwrap's choices where the caret is inside several statements it can unwrap: the one named (if, try, a block).</comment>
+  </data>
+  <data name="Unwrapped" xml:space="preserve">
+    <value>Unwrapped {name}</value>
+    <comment>The status bar once Unwrap took a statement away and kept what it held: the statement's kind (if, try, a block).</comment>
+  </data>
+  <data name="IndentingLines" xml:space="preserve">
+    <value>Indenting lines of {file}…</value>
+    <comment>Auto-Indent Lines' work.</comment>
+  </data>
+  <data name="IndentedLines" xml:space="preserve">
+    <value>Indented {count, plural, one {# line} other {# lines}} of {file}</value>
+    <comment>What Auto-Indent Lines came to.</comment>
+  </data>
+  <data name="WaitingToLoadSolution" xml:space="preserve">
+    <value>Waiting for the C# language server to load the solution…</value>
+    <comment>Find Code Clones' work while the C# language server loads the solution.</comment>
+  </data>
+  <data name="FindingClones" xml:space="preserve">
+    <value>Finding code clones in {searched}…</value>
+    <comment>Find Code Clones' work; {searched} is what it searches (the solution, a project, a folder, a file or the selection).</comment>
+  </data>
+  <data name="FindClonesStopped" xml:space="preserve">
+    <value>Find Code Clones stopped</value>
+    <comment>The status bar as Find Code Clones is stopped.</comment>
+  </data>
+  <data name="ExtractingFromClones" xml:space="preserve">
+    <value>Extracting a method from {count, plural, one {# clone} other {# clones}}…</value>
+    <comment>Extract Method from Clones' work.</comment>
+  </data>
+  <data name="ExtractedFromClones" xml:space="preserve">
+    <value>Extracted a method from {count, plural, one {# clone} other {# clones}} in {files, plural, one {# file} other {# files}}</value>
+    <comment>What Extract Method from Clones came to.</comment>
+  </data>
+  <data name="ExtractFromClones" xml:space="preserve">
+    <value>Extract Method from Clones</value>
+    <comment>The name Undo and Local History give Extract Method from Clones' change.</comment>
+  </data>
+  <data name="ClonesCompared" xml:space="preserve">
+    <value>{left}:{leftLine} vs {right}:{rightLine}</value>
+    <comment>The title of a diff comparing two clones side by side: each clone's file and first line.</comment>
+  </data>
+  <data name="NewItemTitle" xml:space="preserve">
+    <value>New {kind}</value>
+    <comment>The title of the box naming an item New Item makes from a template; {kind} is the template's name (Razor Component).</comment>
+  </data>
+  <data name="ItemNotMade" xml:space="preserve">
+    <value>{name} was not made</value>
+    <comment>Why New Item made nothing: the box was closed while dotnet new ran.</comment>
+  </data>
+  <data name="NewClassTitle" xml:space="preserve">
+    <value>New Class/Interface</value>
+    <comment>The title of the box naming a C# type Add, Class/Interface makes, its kind chosen under it.</comment>
+  </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Rename</value>
+    <comment>The title of the box renaming a file or folder.</comment>
+  </data>
+  <data name="RenameTypeToMatch" xml:space="preserve">
+    <value>Rename type ''{type}'' to match the new file name</value>
+    <comment>The check box under a C# file's Rename box: the type it declares takes the file's new name too.</comment>
+  </data>
+  <data name="DotnetNewMaking" xml:space="preserve">
+    <value>dotnet new {template} is making {name}…</value>
+    <comment>Under New Item's box while dotnet new makes the item: the template's short name and the item's name.</comment>
+  </data>
+  <data name="SetAnswer" xml:space="preserve">
+    <value>Set</value>
+    <comment>The answer of the question asking a value a fix sets (an AppHost parameter's) that sets it.</comment>
+  </data>
+  <data name="ColourNotSet" xml:space="preserve">
+    <value>The colour could not be set: {why}</value>
+    <comment>The status bar as a colour picked in the editor could not be written: why.</comment>
+  </data>
+  <data name="NoReleaseNotes" xml:space="preserve">
+    <value>Passenger {version} carries no release notes</value>
+    <comment>Why What's New is greyed, or what it says: this Passenger has no release notes.</comment>
+  </data>
+  <data name="OpenSolutions" xml:space="preserve">
+    <value>Open Solutions</value>
+    <comment>The heading, in the dock's or taskbar's menu, of the solution windows open.</comment>
+  </data>
+  <data name="BrushColourFixed" xml:space="preserve">
+    <value>A brush's own colour cannot be changed here</value>
+    <comment>The status bar as a colour picked in the editor belongs to a brush whose colour its text does not write.</comment>
+  </data>
+  <data name="ColourEditedMeanwhile" xml:space="preserve">
+    <value>The colour was edited meanwhile: choose it again</value>
+    <comment>The status bar as a colour picked in the editor could not be written: its text changed while the picker was open.</comment>
+  </data>
+  <data name="ClearReadOnlyTitle" xml:space="preserve">
+    <value>Clear Read-Only Status</value>
+    <comment>The title of the question before read-only files are made writable.</comment>
+  </data>
+  <data name="MakeWritableAsked" xml:space="preserve">
+    <value>{file} is read-only, so its changes cannot be saved. Make it writable?</value>
+    <comment>The question before a read-only file is made writable.</comment>
+  </data>
+  <data name="MakeWritableManyAsked" xml:space="preserve">
+    <value>These files are read-only, so their changes cannot be saved:
+{files}
+Make them writable?</value>
+    <comment>The question before read-only files are made writable; {files} lists them, one a line.</comment>
+  </data>
+  <data name="MakeWritable" xml:space="preserve">
+    <value>Make Writable</value>
+    <comment>The answer that makes read-only files writable.</comment>
+  </data>
+  <data name="ReadOnlyNotSaved" xml:space="preserve">
+    <value>{file} is read-only: its changes are not saved</value>
+    <comment>The status bar where the person kept a file read-only.</comment>
+  </data>
+  <data name="ReadOnlyFilesNotSaved" xml:space="preserve">
+    <value>Read-only files' changes are not saved</value>
+    <comment>The status bar where the person kept several files read-only.</comment>
+  </data>
 </root>

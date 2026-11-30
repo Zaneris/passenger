@@ -19,7 +19,7 @@ public partial class MainWindow
     {
         VcsController vcs = session.Vcs;
         TagStart start;
-        using (Working? reading = BeginWork(AppActions.NewTag, "Reading the remotes and how tags are signed…"))
+        using (Working? reading = BeginWork(AppActions.NewTag, VcsWords.ReadingRemotesAndSigning))
         {
             if (reading is null)
             {
@@ -41,14 +41,13 @@ public partial class MainWindow
     public async Task PushTagAsync(BranchInfo tag)
     {
         VcsController vcs = session.Vcs;
-        if (await vcs.TagRemoteAsync(tag.Name, $"Push tag {tag.Name} to") is not { } remote)
+        if (await vcs.TagRemoteAsync(tag.Name, VcsWords.PushTagTo(tag.Name)) is not { } remote)
         {
             return;
         }
         TagPush pushed = await vcs.PushTagAsync(tag.Name, remote);
-        if (pushed.RemoteHasAnother && await Confirm($"Replace {remote}'s Tag {tag.Name}",
-            $"{remote} has its own tag {tag.Name}, naming another commit. Push this one in its place? Whoever fetches from {remote} gets this one from then on; "
-            + $"whoever fetched {remote}'s keeps it until they fetch tags again with --force.", "Replace"))
+        if (pushed.RemoteHasAnother && await ConfirmAsync(VcsWords.ReplaceRemoteTagTitle(remote, tag.Name), VcsWords.ReplaceRemoteTagAsked(remote, tag.Name),
+            VcsWords.ReplaceAnswer, null))
         {
             await vcs.PushTagAsync(tag.Name, remote, replace: true);
         }
@@ -58,12 +57,11 @@ public partial class MainWindow
     public async Task DeleteRemoteTagAsync(BranchInfo tag)
     {
         VcsController vcs = session.Vcs;
-        if (await vcs.TagRemoteAsync(tag.Name, $"Delete tag {tag.Name} on") is not { } remote)
+        if (await vcs.TagRemoteAsync(tag.Name, VcsWords.DeleteTagOn(tag.Name)) is not { } remote)
         {
             return;
         }
-        if (await Confirm("Delete Tag on Remote", $"Delete tag {tag.Name} on {remote}? Whoever fetches from {remote} gets it no more; "
-            + "a repository that fetched it, this one too, keeps its own until it is deleted there.", "Delete"))
+        if (await ConfirmAsync(VcsWords.DeleteRemoteTagTitle, VcsWords.DeleteRemoteTagAsked(tag.Name, remote), VcsWords.DeleteAnswer, null))
         {
             await vcs.DeleteRemoteTagAsync(tag.Name, remote);
         }

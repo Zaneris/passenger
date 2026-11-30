@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DownloadPage" xml:space="preserve">
+    <value>Download Page</value>
+    <comment>A link of the banner over the window saying what .NET the machine or folder lacks: the download page of the .NET SDK it wants.</comment>
+  </data>
+  <data name="DownloadForAppleSilicon" xml:space="preserve">
+    <value>Download Passenger for Apple Silicon</value>
+    <comment>A link of the banner over the window on a Mac whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Apple Silicon.</comment>
+  </data>
+  <data name="DownloadForArm64" xml:space="preserve">
+    <value>Download Passenger for Arm64</value>
+    <comment>A link of the banner over the window on a Windows on Arm machine whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Arm64.</comment>
+  </data>
+  <data name="OpenGlobalJson" xml:space="preserve">
+    <value>Open global.json</value>
+    <comment>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</comment>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Hide</value>
+    <comment>A link of the banner over the window saying the .NET SDK found is on no shell's PATH: hides that word for that installation.</comment>
+  </data>
+  <data name="AskingWhichSdk" xml:space="preserve">
+    <value>Asking Microsoft which .NET SDK to install</value>
+    <comment>Install .NET SDK's work while it reads Microsoft's metadata for the SDK that mends what the folder or machine lacks.</comment>
+  </data>
+  <data name="NoSdkInstalledWhy" xml:space="preserve">
+    <value>No .NET SDK was installed: {why}</value>
+    <comment>What Install .NET SDK came to where Microsoft's metadata named no SDK to install: why.</comment>
+  </data>
+  <data name="NoSdkInstalledStopped" xml:space="preserve">
+    <value>No .NET SDK was installed: stopped</value>
+    <comment>What Install .NET SDK came to where it was stopped before it chose an SDK.</comment>
+  </data>
+  <data name="NoSdkInstalled" xml:space="preserve">
+    <value>No .NET SDK was installed</value>
+    <comment>What Install .NET SDK came to where the person said no to its question.</comment>
+  </data>
+  <data name="AlsoAddToPath" xml:space="preserve">
+    <value>Also add it to your shell's PATH: Passenger {change}</value>
+    <comment>The check box under Install .NET SDK's question that also puts the SDK on the shell's PATH; {change} says the change (adds a line to the end of ~/.zprofile).</comment>
+  </data>
+  <data name="AskingToInstallSdk" xml:space="preserve">
+    <value>Asking to install the .NET SDK {version}</value>
+    <comment>Install .NET SDK's work while its question waits for the person.</comment>
+  </data>
+  <data name="InstallSdkAsked" xml:space="preserve">
+    <value>Install the .NET SDK {version}?</value>
+    <comment>The title of Install .NET SDK's question.</comment>
+  </data>
+  <data name="InstallSdkSays" xml:space="preserve">
+    <value>Passenger downloads the .NET SDK {version}{withRuntime, select, true { (with the .NET runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} from Microsoft ({host}), checks it against the SHA-512 Microsoft publishes, and installs it into {folder}, for you alone: no administrator rights are needed. Passenger, its terminal and the programs it starts use it at once{replacing, select, true { in place of the one in {found}} other {}}.</value>
+    <comment>Install .NET SDK's question: the SDK, the runtime it carries (withRuntime true) and its download's size (sized true), the host it comes from, the folder it goes into, and the installation it takes the place of (replacing true, {found} its folder).</comment>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Install</value>
+    <comment>The answer of Install .NET SDK's question that installs the SDK.</comment>
+  </data>
+  <data name="DontInstall" xml:space="preserve">
+    <value>Don't Install</value>
+    <comment>The answer of an agent's question to install a .NET SDK that installs nothing.</comment>
+  </data>
+  <data name="SdkNotInstalledStopped" xml:space="preserve">
+    <value>The .NET SDK {version} was not installed: stopped, nothing of it left</value>
+    <comment>What Install .NET SDK came to where it was stopped while it downloaded or installed the SDK.</comment>
+  </data>
+  <data name="SdkInstalled" xml:space="preserve">
+    <value>The .NET SDK {version} is installed in {folder}: Passenger uses it now</value>
+    <comment>What Install .NET SDK came to.</comment>
+  </data>
+  <data name="SdkInstalledOnPath" xml:space="preserve">
+    <value>The .NET SDK {version} is installed in {folder}: Passenger uses it now; {path}</value>
+    <comment>What Install .NET SDK came to where it also put the SDK on the shell's PATH: {path} says how (~/.zprofile puts it on the PATH of shells started from now on).</comment>
+  </data>
+  <data name="AnAgent" xml:space="preserve">
+    <value>an agent</value>
+    <comment>An agent connected through Passenger's MCP server whose name is not known, as a question names it.</comment>
+  </data>
+  <data name="AgentInstallAsked" xml:space="preserve">
+    <value>Let {agent} install the .NET SDK {version}?</value>
+    <comment>The title of an agent's question to install a .NET SDK, put to the person at the window.</comment>
+  </data>
+  <data name="AgentInstallSays" xml:space="preserve">
+    <value>{agent}, connected through Passenger's MCP server, asks to install it. {text}</value>
+    <comment>An agent's question to install a .NET SDK: who asks, then Install .NET SDK's question's words.</comment>
+  </data>
+  <data name="WaitingToAllowInstall" xml:space="preserve">
+    <value>Waiting for the person to allow installing the .NET SDK {version}</value>
+    <comment>Install .NET SDK's work while an agent's question waits for the person.</comment>
+  </data>
+  <data name="WaitsToInstall" xml:space="preserve">
+    <value>{agent} waits for you: install the .NET SDK {version}?</value>
+    <comment>The status bar while an agent's question to install a .NET SDK waits for the person.</comment>
+  </data>
+  <data name="InstallNotAllowed" xml:space="preserve">
+    <value>The person did not allow installing the .NET SDK {version}, so nothing was installed</value>
+    <comment>What an agent's Install .NET SDK came to where the person said no.</comment>
+  </data>
+  <data name="InstallUnanswered" xml:space="preserve">
+    <value>Nobody at the window answered within {limit} whether to install the .NET SDK {version}, so nothing was installed</value>
+    <comment>What an agent's Install .NET SDK came to where nobody answered its question in time.</comment>
+  </data>
+  <data name="AskingToAddToPath" xml:space="preserve">
+    <value>Asking to add .NET to your shell's PATH</value>
+    <comment>Add .NET to the Shell's PATH's work while its question waits.</comment>
+  </data>
+  <data name="AddToPathAsked" xml:space="preserve">
+    <value>Add .NET to your shell's PATH?</value>
+    <comment>The title of Add .NET to the Shell's PATH's question.</comment>
+  </data>
+  <data name="AddToPathSays" xml:space="preserve">
+    <value>Passenger {change}.</value>
+    <comment>Add .NET to the Shell's PATH's question: the change it makes (adds a line to the end of ~/.zprofile).</comment>
+  </data>
+  <data name="AddToPath" xml:space="preserve">
+    <value>Add to PATH</value>
+    <comment>The answer of Add .NET to the Shell's PATH's question that makes the change.</comment>
+  </data>
+  <data name="PathLeft" xml:space="preserve">
+    <value>Your shell's PATH was left as it was</value>
+    <comment>What Add .NET to the Shell's PATH came to where the person said no, or the change failed.</comment>
+  </data>
+  <data name="OnPath" xml:space="preserve">
+    <value>{folder} is on your shell's PATH; {path}</value>
+    <comment>What Add .NET to the Shell's PATH came to: the installation's folder, and how it is on the PATH.</comment>
+  </data>
+  <data name="PathUnchanged" xml:space="preserve">
+    <value>Your shell's PATH could not be changed: {why}</value>
+    <comment>The status bar where the change putting .NET on the shell's PATH failed: why, as the system words it.</comment>
+  </data>
+  <data name="PathByFile" xml:space="preserve">
+    <value>{file} puts it on the PATH of shells started from now on</value>
+    <comment>How .NET is on the shell's PATH: the startup file that puts it there.</comment>
+  </data>
+  <data name="PathByUser" xml:space="preserve">
+    <value>programs started from now on find it on your Path</value>
+    <comment>How .NET is on the PATH on Windows: the user's own Path.</comment>
+  </data>
+  <data name="AskingToAddCommand" xml:space="preserve">
+    <value>Asking to add the {command} command</value>
+    <comment>Add the passenger-ide Command's work while its question waits.</comment>
+  </data>
+  <data name="AddCommandAsked" xml:space="preserve">
+    <value>Add the {command} command?</value>
+    <comment>The title of Add the passenger-ide Command's question.</comment>
+  </data>
+  <data name="AddCommandSays" xml:space="preserve">
+    <value>Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; Tools, Remove the {command} Command… takes it away.</value>
+    <comment>Add the passenger-ide Command's question: the link it makes, whether it replaces another Passenger's (replacing true), and how its folder is on the shell's PATH ({path}).</comment>
+  </data>
+  <data name="CommandPathThen" xml:space="preserve">
+    <value>It then {change}: a terminal open now finds the command once it reads that file again.</value>
+    <comment>In Add the passenger-ide Command's question, how its folder comes on the shell's PATH: the change it makes (adds a line to the end of ~/.zprofile).</comment>
+  </data>
+  <data name="CommandPathAlready" xml:space="preserve">
+    <value>{folder} is on your shell's PATH already.</value>
+    <comment>In Add the passenger-ide Command's question: its folder is on the shell's PATH already.</comment>
+  </data>
+  <data name="AddCommand" xml:space="preserve">
+    <value>Add Command</value>
+    <comment>The answer of Add the passenger-ide Command's question that makes the link.</comment>
+  </data>
+  <data name="CommandNotAdded" xml:space="preserve">
+    <value>The {command} command was not added</value>
+    <comment>What Add the passenger-ide Command came to where the person said no.</comment>
+  </data>
+  <data name="CommandNotAddedWhy" xml:space="preserve">
+    <value>The {command} command was not added: {why}</value>
+    <comment>What Add the passenger-ide Command came to where the link could not be made: why, as the system words it.</comment>
+  </data>
+  <data name="CommandAdded" xml:space="preserve">
+    <value>{link} leads to this Passenger</value>
+    <comment>What Add the passenger-ide Command came to.</comment>
+  </data>
+  <data name="CommandAddedOnPath" xml:space="preserve">
+    <value>{link} leads to this Passenger; {file} puts {folder} on the PATH of shells started from now on</value>
+    <comment>What Add the passenger-ide Command came to where it also put its folder on the shell's PATH through a startup file.</comment>
+  </data>
+  <data name="AskingToRemoveCommand" xml:space="preserve">
+    <value>Asking to remove the {command} command</value>
+    <comment>Remove the passenger-ide Command's work while its question waits.</comment>
+  </data>
+  <data name="RemoveCommandAsked" xml:space="preserve">
+    <value>Remove the {command} command?</value>
+    <comment>The title of Remove the passenger-ide Command's question.</comment>
+  </data>
+  <data name="RemoveCommandSays" xml:space="preserve">
+    <value>Passenger removes {link}, which leads to {leads, select, this {this Passenger} other {another Passenger}}. {folder} stays on your shell's PATH, where other programs' commands may be.</value>
+    <comment>Remove the passenger-ide Command's question: the link it removes, whether it leads to this Passenger (this) or another, and the folder it leaves on the PATH.</comment>
+  </data>
+  <data name="RemoveCommand" xml:space="preserve">
+    <value>Remove Command</value>
+    <comment>The answer of Remove the passenger-ide Command's question that removes the link.</comment>
+  </data>
+  <data name="CommandLeft" xml:space="preserve">
+    <value>The {command} command was left as it was</value>
+    <comment>What Remove the passenger-ide Command came to where the person said no.</comment>
+  </data>
+  <data name="CommandNotRemoved" xml:space="preserve">
+    <value>The {command} command was not removed: {why}</value>
+    <comment>What Remove the passenger-ide Command came to where the link could not be removed: why, as the system words it.</comment>
+  </data>
+  <data name="CommandRemoved" xml:space="preserve">
+    <value>{link} is removed</value>
+    <comment>What Remove the passenger-ide Command came to.</comment>
+  </data>
+</root>

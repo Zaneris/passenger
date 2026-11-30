@@ -131,7 +131,7 @@ public partial class MainWindow
         }
         else
         {
-            Say($"The program's link names {path}, which is not there");
+            Say(WindowWords.LinkNamesMissing(path));
         }
     }
 

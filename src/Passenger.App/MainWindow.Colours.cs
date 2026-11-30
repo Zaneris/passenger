@@ -33,7 +33,7 @@ public partial class MainWindow
         }
         if (use.WriteRange is null)
         {
-            status.Text = "A brush's own colour cannot be changed here";
+            status.Text = WindowWords.BrushColourFixed.Shown;
             return true;
         }
         ClosePicker();
@@ -111,7 +111,7 @@ public partial class MainWindow
         string? written = range.End <= text.Length ? text[range.Start..range.End] : null;
         if (written is null || written != swatch.Was || (use.Form == ColourForm.Text && KnownColours.Parse(written) != use.Colour))
         {
-            status.Text = "The colour was edited meanwhile: choose it again";
+            status.Text = WindowWords.ColourEditedMeanwhile.Shown;
             return;
         }
         string replacement = Colours.Written(use, colour, written);
@@ -137,7 +137,7 @@ public partial class MainWindow
             }
             if (await recording.LandedAsync(waiting => status.Text = waiting.Shown) is [(string unwritten, Exception refused), ..])
             {
-                status.Text = $"The colour could not be set: {WorkspaceEdits.Unwritten(unwritten, refused)}";
+                status.Text = WindowWords.ColourNotSet(WorkspaceEdits.Unwritten(unwritten, refused)).Shown;
                 return;
             }
         }

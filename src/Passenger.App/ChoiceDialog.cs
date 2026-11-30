@@ -24,8 +24,10 @@ public sealed class ChoiceDialog : IdeWindow
 
     /// <summary>Asks in words said in the person's language, closing with the Words of the button chosen, or null.</summary>
     /// <param name="chosen">The choice Enter takes, or null for Cancel.</param>
-    public ChoiceDialog(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen, bool offersNotAgain = false, IReadOnlyList<Control>? detail = null)
-        : this(title, text, [.. choices.Select(c => (c, (object)c, (Words?)null))], chosen, offersNotAgain, detail)
+    /// <param name="refused">Why each way that cannot be taken cannot, by its words.</param>
+    public ChoiceDialog(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen, bool offersNotAgain = false, IReadOnlyList<Control>? detail = null,
+        IReadOnlyDictionary<Words, Words>? refused = null)
+        : this(title, text, [.. choices.Select(c => (c, (object)c, refused?.GetValueOrDefault(c)))], chosen, offersNotAgain, detail)
     {
     }
 

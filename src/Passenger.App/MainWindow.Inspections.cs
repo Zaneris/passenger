@@ -66,7 +66,7 @@ public partial class MainWindow
     {
         // Held, so what comes next in the window finds the rule's places listed.
         using IDisposable held = BackgroundWork.Scope();
-        using Working? running = BeginWork(AppActions.RunInspectionByName, $"Running {rule.Id} over the solution…");
+        using Working? running = BeginWork(AppActions.RunInspectionByName, CSharp.AssistWords.RunningRuleOver(rule.Id));
         if (running is null)
         {
             return;

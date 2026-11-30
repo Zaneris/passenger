@@ -26,7 +26,7 @@ public partial class MainWindow
     {
         actions!.Add(new IdeAction(AppActions.WhatsNew, ActionTitles.WhatsNew, ActionGroups.Help, _ => ShowWhatsNew())
         {
-            WhyNot = _ => Notes.Exists ? null : $"Passenger {Notes.Version} carries no release notes",
+            WhyNot = _ => Notes.Exists ? null : WindowWords.NoReleaseNotes(Notes.Version),
             Menus = [new MenuPlace("Help", 3, 0)],
             Words = ["Release Notes"],
         });
@@ -38,8 +38,9 @@ public partial class MainWindow
     {
         if (!Notes.Exists)
         {
-            status.Text = $"Passenger {Notes.Version} carries no release notes";
-            return status.Text;
+            Words none = WindowWords.NoReleaseNotes(Notes.Version);
+            status.Text = none.Shown;
+            return none.English;
         }
         return OpenFile(Notes.File)?.English;
     }

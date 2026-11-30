@@ -6,6 +6,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Vcs;
 
@@ -21,8 +22,8 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
     private readonly ListBox? kinds;
     private readonly CheckBox? option;
     private readonly IReadOnlyList<string> kindNames;
-    private readonly Func<string, Task<string?>> attempt;
-    private readonly Func<string, string>? working;
+    private readonly Func<string, Task<Words?>> attempt;
+    private readonly Func<string, Words>? working;
     private bool trying;
 
     /// <param name="attempt">Tries the name: null when it worked, else why not.</param>
@@ -30,15 +31,15 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
     /// <param name="option">A check box's words and whether it starts checked; none for no option.</param>
     /// <param name="selected">How much of the initial name starts selected, from its start; all of it when null.</param>
     /// <param name="working">What is being done with a name while it is tried, in words; none to say nothing.</param>
-    public NamePopup(string title, string initial, Func<string, Task<string?>> attempt, IReadOnlyList<(string Name, Control Icon)>? kinds = null,
-        (Words Text, bool On)? option = null, int? selected = null, Func<string, string>? working = null)
+    public NamePopup(Words title, string initial, Func<string, Task<Words?>> attempt, IReadOnlyList<(string Name, Control Icon)>? kinds = null,
+        (Words Text, bool On)? option = null, int? selected = null, Func<string, Words>? working = null)
     {
         this.attempt = attempt;
         this.working = working;
         Width = PopupFrame.Narrow;
         name = new TextBox { Text = initial };
         problem = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, IsVisible = false, TextWrapping = TextWrapping.Wrap };
-        StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = title }, name } };
+        StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title }, name } };
         if (option is { } asked)
         {
             this.option = PopupFrame.Option(asked.Text, asked.On);
@@ -115,13 +116,13 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
         }
         string typed = Text.Trim();
         trying = true;
-        string? failed;
+        Words? failed;
         try
         {
-            Task<string?> tried = typed.Length == 0 ? Task.FromResult<string?>(VcsWords.NameNeeded.Shown) : attempt(typed);
+            Task<Words?> tried = typed.Length == 0 ? Task.FromResult<Words?>(VcsWords.NameNeeded) : attempt(typed);
             if (!tried.IsCompleted && working is not null)
             {
-                problem.Text = working(typed);
+                problem[ShownWords.TextProperty] = working(typed);
                 problem.IsVisible = true;
             }
             failed = await tried;
@@ -136,7 +137,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
             Done?.Invoke(this, true);
             return;
         }
-        problem.Text = failed;
+        problem[ShownWords.TextProperty] = failed;
         problem.IsVisible = true;
     }
 

@@ -1,8 +1,8 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -20,9 +20,9 @@ public sealed class PlainTextView : UserControl
     /// <param name="title">What the text is, said over it and as the editor's name.</param>
     /// <param name="text">The text, its lines as they are read.</param>
     /// <param name="close">Close pressed.</param>
-    public PlainTextView(string title, string text, Action close)
+    public PlainTextView(Words title, string text, Action close)
     {
-        Title = title;
+        Title = title.Shown;
         Width = PopupFrame.Widest;
         Editor = new CodeEditor
         {
@@ -36,9 +36,9 @@ public sealed class PlainTextView : UserControl
             FontSize = TypeRamp.Code,
             MaxHeight = TextHeight,
         };
-        AutomationProperties.SetName(Editor, title);
-        CopyButton copy = new("Copy All") { Text = text };
-        Button shut = new() { Content = "Close" };
+        Editor[ShownWords.NameProperty] = title;
+        CopyButton copy = new(WindowWords.CopyAll) { Text = text };
+        Button shut = new() { [ShownWords.ContentProperty] = SharedWords.Close };
         shut.Click += (_, _) => close();
         Content = new Border
         {
@@ -51,7 +51,7 @@ public sealed class PlainTextView : UserControl
                     new TextBlock
                     {
                         Classes = { StyleClasses.PaneTitle },
-                        Text = title,
+                        [ShownWords.TextProperty] = title,
                         TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
                         Margin = new Thickness(0, 0, 0, Gaps.Normal),
                         [DockPanel.DockProperty] = Dock.Top,
@@ -73,7 +73,7 @@ public sealed class PlainTextView : UserControl
         Dispatcher.UIThread.Post(() => Editor.Focus(), DispatcherPriority.Loaded);
     }
 
-    /// <summary>What the text is.</summary>
+    /// <summary>What the text is, as the view names it.</summary>
     public string Title { get; }
 
     /// <summary>The text's editor, which has the keys as the view opens.</summary>

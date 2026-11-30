@@ -300,4 +300,8 @@
     <value>{name} could not be set aside: {why}</value>
     <comment>Why Undo could not set a new service's folder aside; {why} is the system's words.</comment>
   </data>
+  <data name="ComposeNeedsSolution" xml:space="preserve">
+    <value>Add Docker Compose needs a solution: open one, and its projects become the compose file's services</value>
+    <comment>The status bar as Add Docker Compose is asked with no solution open.</comment>
+  </data>
 </root>

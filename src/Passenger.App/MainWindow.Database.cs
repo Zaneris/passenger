@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Passenger.App.Database;
 using Passenger.Core;
 using Passenger.Text;
@@ -194,7 +195,7 @@ public partial class MainWindow
                 AppActions.CopyAsTsv => ActionTitles.CopyAsTsv,
                 AppActions.CopyAsJson => ActionTitles.CopyAsJson,
                 AppActions.CopyAsInserts => ActionTitles.CopyAsInserts,
-                _ => throw new InvalidOperationException($"No title for the copy {id}"),
+                _ => throw new UnreachableException($"No title for the copy {id}"),
             };
             actions!.Add(new IdeAction(id, title, ActionGroups.Edit, context =>
             {

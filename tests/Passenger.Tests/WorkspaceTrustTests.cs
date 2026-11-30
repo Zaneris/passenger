@@ -193,7 +193,7 @@ public sealed class WorkspaceTrustTests
             DialogButtonsTests.Check(question);
             Assert.Equal((app, repository), (question.Folder, question.Trusting));
             Assert.Equal($"Trust the code in {Path.GetFileName(repository)}?", question.Title);
-            Assert.Contains(WorkspaceTrustDialog.InRepository(app, repository), Avalonia.Automation.AutomationProperties.GetHelpText(question), StringComparison.Ordinal);
+            Assert.Contains(WorkspaceTrustDialog.InRepository(app, repository).Shown, Avalonia.Automation.AutomationProperties.GetHelpText(question), StringComparison.Ordinal);
             Ui.ClickButton(question, WorkspaceTrustDialog.Untrusted);
             Ui.Settle();
             Assert.Equal(Refusals.UntrustedInRepository(repository).Shown, window.TrustSaid);

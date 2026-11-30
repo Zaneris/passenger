@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -19,9 +21,9 @@ public sealed class WorkspaceTrustDialog : IdeWindow
         Folder = folder;
         Trusting = Passenger.Core.WorkspaceTrust.FolderToTrust(folder);
         Above = ParentOf(Trusting);
-        Button trust = new() { Content = Trust, Classes = { StyleClasses.Primary } };
-        Button parent = new() { Content = TrustParent, IsVisible = Above is not null };
-        Button untrusted = new() { Content = Untrusted, IsCancel = true };
+        Button trust = new() { [ShownWords.ContentProperty] = WindowWords.Trust, Classes = { StyleClasses.Primary } };
+        Button parent = new() { [ShownWords.ContentProperty] = WindowWords.TrustParent, IsVisible = Above is not null };
+        Button untrusted = new() { [ShownWords.ContentProperty] = WindowWords.OpenWithoutTrusting, IsCancel = true };
         trust.Click += (_, _) => Answer(TrustAnswer.Trusted);
         parent.Click += (_, _) => Answer(TrustAnswer.ParentTrusted);
         untrusted.Click += (_, _) => Answer(TrustAnswer.Untrusted);
@@ -33,15 +35,14 @@ public sealed class WorkspaceTrustDialog : IdeWindow
         }
         said.Add(DialogFooter.Paragraph(Refusals.TrustLets));
         said.Add(DialogFooter.Paragraph(Above is not null
-            ? $"Untrusted, you read and edit its files, and none of its code runs until you trust it. {TrustParent} trusts every folder in {Path.GetFileName(Above)} too."
-            : "Untrusted, you read and edit its files, and none of its code runs until you trust it."));
-        DialogFooter.Question(this, $"Trust the code in {name}?", said, DialogFooter.Answers(trust, parent, untrusted));
+            ? WindowWords.UntrustedReadsParent(WindowWords.TrustParent, Path.GetFileName(Above))
+            : WindowWords.UntrustedReads));
+        DialogFooter.Question(this, WindowWords.TrustAsked(name), said, DialogFooter.Answers(trust, parent, untrusted));
     }
 
     /// <summary>What the question says of a folder opened below the top of the Git repository it trusts.</summary>
-    public static string InRepository(string folder, string repository) =>
-        $"You opened {NameOf(repository)}/{Passenger.Core.PathNames.Relative(folder, repository)}: trusting it trusts the Git repository it is in, "
-        + $"{NameOf(repository)}, whose build files (Directory.Build.props, Directory.Packages.props) {NameOf(folder)}'s projects take in.";
+    public static Words InRepository(string folder, string repository) =>
+        WindowWords.TrustInRepository(NameOf(repository), Passenger.Core.PathNames.Relative(folder, repository) ?? string.Empty, NameOf(folder));
 
     /// <summary>The folder a folder's Trust Parent Folder trusts: the one it is in, but never a whole disk.</summary>
     private static string? ParentOf(string folder) =>

@@ -192,7 +192,7 @@ public sealed class StatusBar
         StatusPlace? place = Place;
         message.Classes.Set(StyleClasses.Place, place is not null);
         string? said = text.Text;
-        ToolTip.SetTip(message, string.IsNullOrEmpty(said) ? null : place is null ? said : $"{said}\n\nClick to {place.Name.Shown}");
+        message[ShownWords.TipProperty] = string.IsNullOrEmpty(said) ? null : place is null ? Words.Verbatim(said) : WindowWords.ClickTo(Words.Verbatim(said), place.Name);
     }
 
     /// <summary>An action's work begun, at a new stage, or ended: its stage said beside the turning ring while it is under
@@ -216,7 +216,7 @@ public sealed class StatusBar
         if (shownFile != (active, folder))
         {
             shownFile = (active, folder);
-            text.Text = active is not null ? string.Empty : folder is null ? "No solution" : Path.GetFileName(folder);
+            text.Text = active is not null ? string.Empty : folder is null ? WindowWords.NoSolution.Shown : Path.GetFileName(folder);
         }
         ShowStorage(active);
         OpenDocument? textual = Textual(active);
@@ -253,15 +253,15 @@ public sealed class StatusBar
         {
             framework.IsVisible = false;
             frameworkText.Text = string.Empty;
-            ToolTip.SetTip(framework, null);
+            framework[ShownWords.TipProperty] = null;
             return;
         }
         string shown = textual.ProjectContexts.Select(ProjectContext.ProjectOf).Distinct(StringComparer.Ordinal).Count() == 1
             && ProjectContext.FrameworkOf(chosen) is { } only ? only : chosen;
         framework.IsVisible = true;
         frameworkText.Text = shown;
-        ToolTip.SetTip(framework, $"{textual.Name} is analysed as {chosen}: click to choose another target framework");
-        Avalonia.Automation.AutomationProperties.SetName(framework, $"Target framework: {shown}");
+        framework[ShownWords.TipProperty] = WindowWords.AnalysedAs(textual.Name, chosen);
+        framework[ShownWords.NameProperty] = WindowWords.TargetFrameworkNamed(shown);
     }
 
     /// <summary>The context the file shown is analysed in, as its widget says it; null while it shows none.</summary>
@@ -290,8 +290,9 @@ public sealed class StatusBar
             return;
         }
         shownCaret = (at, carets, selected);
-        string position = $"{at.Line + 1}:{at.Column + 1}";
-        caret.Text = carets > 1 ? $"{Numbers.Said(carets)} carets" : selected > 0 ? $"{position} ({Numbers.Said(selected)} chars)" : position;
+        string line = (at.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string column = (at.Column + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        caret.Text = carets > 1 ? WindowWords.Carets(carets).Shown : selected > 0 ? WindowWords.CaretSelected(line, column, selected).Shown : $"{line}:{column}";
     }
 
     /// <summary>Vim's mode in the editor shown, with the keys of a command typed so far ("NORMAL 2d"); nothing with Vim mode

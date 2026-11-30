@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Passenger.App.Settings;
 using Passenger.App.Vcs;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App;
@@ -12,7 +13,7 @@ namespace Passenger.App;
 /// asked, unstashed as the branch it left is checked out again.</summary>
 public partial class MainWindow
 {
-    /// <summary>The ways the question of a checkout's uncommitted changes offers, by their buttons' words.</summary>
+    /// <summary>The ways the question of a checkout's uncommitted changes offers, by their buttons' words in English.</summary>
     public const string BringChanges = "Bring";
     public const string StashChanges = "Stash";
     public const string DiscardUncommitted = "Discard…";
@@ -59,17 +60,16 @@ public partial class MainWindow
         string? from = vcs.Branch;
         if (way == CheckoutChanges.Ask)
         {
-            (string? answer, bool back) = await AskChangesAsync(to, from, changes, inTheWay);
-            switch (answer)
+            (Words? answer, bool back) = await AskChangesAsync(to, from, changes, inTheWay);
+            if (answer is null)
             {
-                case null:
-                    return null;
-                case DiscardUncommitted:
-                    return await DiscardThenAsync(to, changes, checkout);
-                default:
-                    way = answer == BringChanges ? CheckoutChanges.Bring : back ? CheckoutChanges.StashAndReturn : CheckoutChanges.Stash;
-                    break;
+                return null;
             }
+            if (answer == VcsWords.DiscardAnswer)
+            {
+                return await DiscardThenAsync(to, changes, checkout);
+            }
+            way = answer == VcsWords.Bring ? CheckoutChanges.Bring : back ? CheckoutChanges.StashAndReturn : CheckoutChanges.Stash;
         }
         if (way == CheckoutChanges.Bring)
         {
@@ -87,30 +87,29 @@ public partial class MainWindow
     /// where git cannot bring them, the files listed, a box asking that a stash be unstashed on returning to
     /// <paramref name="from"/>, and Don't ask again, which keeps Bring or Stash in Settings. The answer's words, null for
     /// Cancel, and whether the box was ticked.</summary>
-    private async Task<(string? Answer, bool Back)> AskChangesAsync(string to, string? from, IReadOnlyList<FileChange> changes, ChangesInTheWay? inTheWay)
+    private async Task<(Words? Answer, bool Back)> AskChangesAsync(string to, string? from, IReadOnlyList<FileChange> changes, ChangesInTheWay? inTheWay)
     {
-        string what = changes.Count == 1 ? changes[0].Name : $"these {Numbers.Said(changes.Count)} files";
-        string? cannot = (inTheWay is null ? null : Refusals.CannotBring(to, [.. inTheWay.Files.Select(Path.GetFileName).OfType<string>()], inTheWay.Said))?.Shown;
-        CheckBox back = new() { Content = $"Unstash them as {from} is checked out again", IsChecked = settings.ChangesAtCheckout != CheckoutChanges.Stash, IsVisible = from is not null };
+        Words? cannot = inTheWay is null ? null : Refusals.CannotBring(to, [.. inTheWay.Files.Select(Path.GetFileName).OfType<string>()], inTheWay.Said);
+        CheckBox back = new() { [ShownWords.ContentProperty] = VcsWords.UnstashOnReturn(from ?? string.Empty), IsChecked = settings.ChangesAtCheckout != CheckoutChanges.Stash, IsVisible = from is not null };
         List<Control> detail = [ToolWindows.CommitView.FileList(changes, session.Vcs.Repository)];
         if (cannot is not null)
         {
-            detail.Add(DialogFooter.Paragraph($"{cannot}."));
+            detail.Add(DialogFooter.Paragraph(VcsWords.CannotBringSentence(cannot)));
         }
         detail.Add(back);
-        ChoiceDialog question = new("Uncommitted Changes", $"Your changes to {what} are not committed. Bring them to {to}, stash them, or discard them?",
-            [BringChanges, StashChanges, DiscardUncommitted], cannot is null ? BringChanges : StashChanges, offersNotAgain: true, detail,
-            cannot is null ? null : new Dictionary<string, string> { [BringChanges] = cannot });
+        ChoiceDialog question = new(VcsWords.UncommittedChanges, VcsWords.UncommittedAsked(changes.Count, changes[0].Name, to),
+            [VcsWords.Bring, VcsWords.StashAnswer, VcsWords.DiscardAnswer], cannot is null ? VcsWords.Bring : VcsWords.StashAnswer, offersNotAgain: true, detail,
+            cannot is null ? null : new Dictionary<Words, Words> { [VcsWords.Bring] = cannot });
         ChangesQuestion = question;
         try
         {
-            string? answer = await question.ShowDialog<string?>(this);
+            Words? answer = await question.ShowDialog<Words?>(this);
             bool returning = from is not null && back.IsChecked == true;
-            if (question.NotAgain && answer is BringChanges or StashChanges)
+            if (question.NotAgain && (answer == VcsWords.Bring || answer == VcsWords.StashAnswer))
             {
                 ApplySettings(settings with
                 {
-                    ChangesAtCheckout = answer == BringChanges ? CheckoutChanges.Bring : returning ? CheckoutChanges.StashAndReturn : CheckoutChanges.Stash,
+                    ChangesAtCheckout = answer == VcsWords.Bring ? CheckoutChanges.Bring : returning ? CheckoutChanges.StashAndReturn : CheckoutChanges.Stash,
                 });
             }
             return (answer, returning);
@@ -134,9 +133,8 @@ public partial class MainWindow
             status.Text = refused.Shown;
             return new VcsOutcome(false, refused);
         }
-        string what = changes.Count == 1 ? changes[0].Name : $"these {Numbers.Said(changes.Count)} files";
-        if (!await ConfirmAsync("Discard Changes", $"Discard the changes to {what} and check out {to}?{LostWords(changes)}", "Discard",
-            ToolWindows.CommitView.FileList(changes, vcs.Repository), Refusals.DiscardIsThePersons.Shown))
+        if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes).Aggregate(VcsWords.DiscardAsked(changes.Count, changes[0].Name, to), Clauses.Apart),
+            VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs.Repository), Refusals.DiscardIsThePersons))
         {
             return null;
         }
@@ -146,13 +144,21 @@ public partial class MainWindow
 
     /// <summary>What a rollback of <paramref name="changes"/> loses, as its question says it: files added to Git stay on disk,
     /// new files go to the Trash, which Undo brings back, and the rest cannot be undone.</summary>
-    private static string LostWords(IReadOnlyList<FileChange> changes)
+    private static IEnumerable<Words> LostWords(IReadOnlyList<FileChange> changes)
     {
-        string kept = changes.Any(c => c.Kind is ChangeKind.Added) ? " Files added to Git stay on disk, unversioned." : string.Empty;
         bool unversioned = changes.Any(c => c.Kind is ChangeKind.Unversioned);
-        bool tracked = changes.Any(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added));
-        return kept + (unversioned ? " Unversioned files are deleted to the Trash, and Undo brings them back." : string.Empty)
-            + (!tracked ? string.Empty : unversioned ? " The other changes cannot be undone." : " This cannot be undone.");
+        if (changes.Any(c => c.Kind is ChangeKind.Added))
+        {
+            yield return VcsWords.AddedStayUnversioned;
+        }
+        if (unversioned)
+        {
+            yield return VcsWords.UnversionedToTrash;
+        }
+        if (changes.Any(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added)))
+        {
+            yield return unversioned ? VcsWords.OthersCannotBeUndone : VcsWords.CannotBeUndone;
+        }
     }
 
     /// <summary>A checkout's outcome, after which a stash made as the branch now checked out was left, as the person asked,
@@ -166,8 +172,10 @@ public partial class MainWindow
         VcsOutcome unstashed = await session.Vcs.UnstashAsync(stash, pop: true);
         if (unstashed.Succeeded)
         {
-            status.Text = $"{switched.Message}, and the changes left on it were unstashed";
+            Words said = VcsWords.UnstashedOnReturn(switched.Said);
+            status.Text = said.Shown;
+            return new VcsOutcome(true, said);
         }
-        return unstashed.Succeeded ? new VcsOutcome(true, status.Text ?? switched.Message) : unstashed;
+        return unstashed;
     }
 }

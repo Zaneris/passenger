@@ -944,4 +944,8 @@
     <value>{file} could not be written: {why}</value>
     <comment>Why a change was not made, as a clause: {file} is a file the disk would not take, {why} the system's words.</comment>
   </data>
+  <data name="RunningRuleOver" xml:space="preserve">
+    <value>Running {rule} over the solution…</value>
+    <comment>Run Inspection by Name's work: the analyzer rule's id (CA1822).</comment>
+  </data>
 </root>

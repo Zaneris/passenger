@@ -32,7 +32,7 @@ public partial class MainWindow
         {
             if (new FileInfo(path).LinkTarget is not null)
             {
-                return Told(false, $"{Path.GetFileName(path)} is a symbolic link here: Get from Branch takes a text file's version alone");
+                return Told(false, VcsWords.LinkHere(Path.GetFileName(path)));
             }
             string at = then;
             FileVersion? was = await vcs.VersionAsync(revision, then, path);
@@ -43,11 +43,11 @@ public partial class MainWindow
             }
             if (was is not null && await vcs.IsLinkAtAsync(revision, at))
             {
-                return Told(false, $"{Path.GetFileName(path)} is a symbolic link in {version}: Get from Branch takes a text file's version alone");
+                return Told(false, VcsWords.LinkInVersion(Path.GetFileName(path), version));
             }
             if (was is { Stored: null })
             {
-                return Told(false, $"{Path.GetFileName(path)} is binary in {version}: Get from Branch takes a text file's version alone");
+                return Told(false, VcsWords.BinaryInVersionTaken(Path.GetFileName(path), version));
             }
             if (was?.Stored is { } stored)
             {
@@ -58,13 +58,12 @@ public partial class MainWindow
                 deletes.Add(path);
             }
         }
-        string[] names = [.. files.Select(f => Path.GetFileName(f.Path))];
-        string what = Plural.Listed(names);
+        Words what = Plural.Listed(Words.Names(files.Select(f => Path.GetFileName(f.Path))));
         if (vcs != session.Vcs)
         {
-            return new VcsOutcome(false, "The window left the folder");
+            return new VcsOutcome(false, VcsWords.WindowLeftFolder);
         }
-        using CommandHistory.Recording made = Editors.Commands.Record($"Get {what} from {version}");
+        using CommandHistory.Recording made = Editors.Commands.Record(VcsWords.GetFrom(what, version));
         if (writes.Count > 0 && await ChangeFileAsync([.. writes.Select(w => w.Path)], () =>
         {
             foreach ((string path, FileText text) in writes)
@@ -74,20 +73,20 @@ public partial class MainWindow
             return null;
         }, made) is { } problem)
         {
-            return Told(false, $"{what} did not take {version}'s version: {await made.TakenBackAsync(problem)}");
+            return Told(false, VcsWords.DidNotTakeVersion(what, version, await made.TakenBackAsync(problem)));
         }
         if (deletes.Count > 0 && await TrashAsync(deletes, made) is not [])
         {
-            return Told(false, $"{what} did not take {version}'s version: {await made.TakenBackAsync(status.Text ?? "a file could not be moved to the Trash")}");
+            return Told(false, VcsWords.DidNotTakeVersion(what, version, await made.TakenBackAsync(status.Text is { } shown ? Words.Verbatim(shown) : VcsWords.NoTrashMove)));
         }
-        string[] taken = [.. writes.Select(w => Path.GetFileName(w.Path))];
-        string[] trashed = [.. deletes.Select(Path.GetFileName).OfType<string>()];
-        string[] said =
+        IReadOnlyList<Words> taken = Words.Names(writes.Select(w => Path.GetFileName(w.Path)));
+        IReadOnlyList<Words> trashed = Words.Names(deletes.Select(Path.GetFileName).OfType<string>());
+        Words[] said =
         [
-            .. taken.Length == 0 ? [] : new[] { $"{Plural.Listed(taken)} now {Plural.Agreeing(taken.Length, "has", "have")} {version}'s version" },
-            .. trashed.Length == 0 ? [] : new[] { $"{Plural.Listed(trashed)}, which {version} has not, went to the Trash" },
+            .. taken.Count == 0 ? [] : new[] { VcsWords.TookVersion(taken.Count, Plural.Listed(taken), version) },
+            .. trashed.Count == 0 ? [] : new[] { VcsWords.TrashedNotInVersion(Plural.Listed(trashed), version) },
         ];
-        return Told(true, $"{string.Join("; ", said)}: Undo puts yours back");
+        return Told(true, VcsWords.UndoPutsYoursBack(said.Length == 0 ? Words.Verbatim(string.Empty) : said.Aggregate(Clauses.Then)));
 
         VcsOutcome Told(bool succeeded, Words message)
         {

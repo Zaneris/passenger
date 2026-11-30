@@ -1944,4 +1944,20 @@
     <value>Godot's editor named another project</value>
     <comment>Why Passenger ended its connection with Godot's editor.</comment>
   </data>
+  <data name="FindingInClassReference" xml:space="preserve">
+    <value>Finding the caret's class or member in Godot's class reference</value>
+    <comment>Context Help's work in a GDScript or C# file of a Godot project.</comment>
+  </data>
+  <data name="OpenedInClassReference" xml:space="preserve">
+    <value>Opened {name} in Godot's class reference: {page}</value>
+    <comment>What Context Help came to: the class or member (Node.add_child) and the page it opened.</comment>
+  </data>
+  <data name="FindingInShadingReference" xml:space="preserve">
+    <value>Finding the caret's built-in in Godot's shading reference</value>
+    <comment>Context Help's work in a Godot shader.</comment>
+  </data>
+  <data name="OpenedInShadingReference" xml:space="preserve">
+    <value>Opened {name} in Godot's shading reference: {page}</value>
+    <comment>What Context Help came to in a Godot shader: the built-in and the page it opened.</comment>
+  </data>
 </root>

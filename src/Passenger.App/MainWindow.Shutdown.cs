@@ -1,5 +1,6 @@
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -20,7 +21,10 @@ public partial class MainWindow
     /// wait: macOS ends the process, after the programs' and builds' kills.</summary>
     public Task? Ended { get; private set; }
 
-    private const string ClosingSolution = "closing the solution";
+    /// <summary>How the folder is left, as the questions of what leaving it stops name it (a select's value in
+    /// <see cref="WindowWords.HeldStops"/> and <see cref="WindowWords.LetGoAsked"/>): Close Solution, the window's close,
+    /// a quit, or another folder opened here.</summary>
+    private const string LeavingSolution = "solution", LeavingWindow = "window", Quitting = "quit", Opening = "open";
 
     /// <summary>Whether the window asks the person, closed, whether to stop the programs its close would stop.</summary>
     private bool askingHeld;
@@ -77,32 +81,32 @@ public partial class MainWindow
     /// program Hot Reload changed that this would stop is asked about first, the solution closed once it has stopped
     /// (<see cref="StopHeldAskedAsync"/>), as are the containers of runs Detach let go of (<see cref="LetGoAskedAsync"/>).
     /// Null once it is closed, else why not.</summary>
-    public string? CloseSolution()
+    public Words? CloseSolution()
     {
         UiThread.Check();
         if (Folder is null)
         {
-            return Refusals.NoFolder.Shown;
+            return Refusals.NoFolder;
         }
         if (HeldByLeaving() is { Count: > 0 } held)
         {
             IdeErrors.Observe(CloseSolutionAskedAsync(held));
-            return HeldWords(held, ClosingSolution);
+            return HeldWords(held, LeavingSolution);
         }
         if (AsksOfLetGo)
         {
             IdeErrors.Observe(CloseSolutionLetGoAsync());
-            return "The solution closes once you answer whether to stop the containers of the runs Detach let go of";
+            return WindowWords.ClosesOnceLetGoAnswered;
         }
         if (AsksOfDatabase)
         {
             IdeErrors.Observe(CloseSolutionDatabaseAsync());
-            return "The solution closes once you answer whether to write or drop its database changes not yet written";
+            return WindowWords.ClosesOnceDatabaseAnswered;
         }
         if (!Autosave())
         {
-            const string unsaved = "The solution was not closed: a changed file could not be saved";
-            status.Text = unsaved;
+            Words unsaved = WindowWords.SolutionNotClosedUnsaved;
+            status.Text = unsaved.Shown;
             return unsaved;
         }
         Remember(AskedAt());
@@ -113,13 +117,13 @@ public partial class MainWindow
         }
         if (!LeaveFolder())
         {
-            const string open = "The solution was not closed: an open file could not be saved";
-            status.Text = open;
+            Words open = WindowWords.SolutionNotClosed;
+            status.Text = open.Shown;
             return open;
         }
         EndSession();
         AgentsGoTo(null, null);
-        ProjectName.Text = "No solution";
+        ProjectName[ShownWords.TextProperty] = WindowWords.NoSolution;
         ProjectBadge.IsVisible = false;
         SayOnWelcome(null);
         Editors.ShowWelcome(Welcome);
@@ -134,30 +138,25 @@ public partial class MainWindow
     /// and none of a run of services, which ends with the folder anyway.</summary>
     private List<DebugTab> HeldByLeaving() => [.. session.Debug.AttachedChanged.Where(t => t.Session is { } held && buildRun.ServiceDebuggedBy(held) is null)];
 
-    /// <summary>What <paramref name="leaving"/> would do to programs Hot Reload changed (<see cref="HeldByLeaving"/>).</summary>
-    private static string HeldWords(IReadOnlyList<DebugTab> held, string leaving)
-    {
-        string names = Plural.Listed([.. held.Select(t => t.Name)]);
-        return held.Count == 1
-            ? $"Hot Reload changed the code of {names}, after which its runtime lets no debugger go, so {leaving} would stop it rather than leave it frozen"
-            : $"Hot Reload changed the code of {names}, after which their runtimes let no debugger go, so {leaving} would stop them rather than leave them frozen";
-    }
+    /// <summary>What leaving the folder (<paramref name="leaving"/>, one of <see cref="LeavingSolution"/> and its kin, the
+    /// folder <paramref name="opening"/> where it opens another) would do to programs Hot Reload changed
+    /// (<see cref="HeldByLeaving"/>).</summary>
+    private static Words HeldWords(IReadOnlyList<DebugTab> held, string leaving, string? opening = null) =>
+        WindowWords.HeldStops(held.Count, Plural.Listed(Words.Names(held.Select(t => t.Name))), leaving, opening ?? string.Empty);
 
-    /// <summary>Why an agent may not leave the folder now (<paramref name="leaving"/> it), or null: it would stop a program
-    /// Hot Reload changed, which is the person's to choose, so the agent stops it first itself.</summary>
-    public string? WhyNotLeave(string leaving) => HeldByLeaving() is { Count: > 0 } held
-        ? $"{HeldWords(held, leaving)}; {Mcp.McpTools.Stop} {Plural.Agreeing(held.Count, "it", "them")} first to go on (session {string.Join(", ", held.Select(t => t.Name))})"
+    /// <summary>Why an agent may not open <paramref name="opening"/> now, leaving the folder, or null: it would stop a program
+    /// Hot Reload changed, which is the person's to choose, so the agent stops it first itself. In English, as an agent reads it.</summary>
+    public string? WhyNotLeave(string opening) => HeldByLeaving() is { Count: > 0 } held
+        ? $"{HeldWords(held, Opening, opening).English}; {Mcp.McpTools.Stop} {Plural.Agreeing(held.Count, "it", "them")} first to go on (session {string.Join(", ", held.Select(t => t.Name))})"
         : null;
 
-    /// <summary>Asks the person whether to stop programs Hot Reload changed that <paramref name="leaving"/> would stop
-    /// (<see cref="HeldByLeaving"/>), as letting them go would leave them frozen: <paramref name="stopAnd"/> stops them,
-    /// true once they have; Cancel keeps them debugged, the folder open.</summary>
-    private async Task<bool> StopHeldAskedAsync(IReadOnlyList<DebugTab> held, string leaving, string stopAnd)
+    /// <summary>Asks the person whether to stop programs Hot Reload changed that leaving the folder would stop
+    /// (<see cref="HeldByLeaving"/>, <see cref="HeldWords"/>), as letting them go would leave them frozen:
+    /// <paramref name="stopAnd"/> stops them, true once they have; Cancel keeps them debugged, the folder open.</summary>
+    private async Task<bool> StopHeldAskedAsync(IReadOnlyList<DebugTab> held, Words stopAnd, string leaving, string? opening = null)
     {
         ProjectSession asked = session;
-        string them = Plural.Agreeing(held.Count, "it", "them");
-        string? answer = await Choose($"{Plural.Noun(held.Count, "Program")} Changed by Hot Reload",
-            $"{HeldWords(held, leaving)}.\n\nStop {them}, or Cancel to go on debugging {them}.", [stopAnd], null);
+        Words? answer = await AskAsync(WindowWords.HeldAskedTitle(held.Count), WindowWords.HeldAsked(HeldWords(held, leaving, opening), held.Count), [stopAnd], null);
         if (answer != stopAnd || session != asked)
         {
             return false;
@@ -169,7 +168,7 @@ public partial class MainWindow
     /// <summary>Close Solution once the programs it would stop have stopped, as the person answered.</summary>
     private async Task CloseSolutionAskedAsync(IReadOnlyList<DebugTab> held)
     {
-        if (await StopHeldAskedAsync(held, ClosingSolution, "Stop and Close"))
+        if (await StopHeldAskedAsync(held, WindowWords.StopAndClose, LeavingSolution))
         {
             CloseSolution();
         }
@@ -189,7 +188,7 @@ public partial class MainWindow
         bool stopped;
         try
         {
-            stopped = await StopHeldAskedAsync(held, quit ? "quitting" : "closing the window", quit ? "Stop and Quit" : "Stop and Close");
+            stopped = await StopHeldAskedAsync(held, quit ? WindowWords.StopAndQuit : WindowWords.StopAndClose, quit ? Quitting : LeavingWindow);
         }
         finally
         {
@@ -210,7 +209,7 @@ public partial class MainWindow
     /// have stopped, else not at all.</summary>
     private async Task OpenHeldAsync(IReadOnlyList<DebugTab> held, string path, string folder, Action? opened)
     {
-        if (await StopHeldAskedAsync(held, $"opening {Path.GetFileName(folder)}", "Stop and Open"))
+        if (await StopHeldAskedAsync(held, WindowWords.StopAndOpen, Opening, Path.GetFileName(folder)))
         {
             await OpenFolder(path, opened: opened);
         }

@@ -54,7 +54,7 @@ public partial class MainWindow
     {
         VcsController vcs = session.Vcs;
         RemoteStart start;
-        using (Working? reading = BeginWork(AppActions.ManageRemotes, "Reading the remotes…"))
+        using (Working? reading = BeginWork(AppActions.ManageRemotes, VcsWords.ReadingRemotes))
         {
             if (reading is null)
             {
@@ -84,7 +84,7 @@ public partial class MainWindow
         }
         else
         {
-            status.Text = $"There is no remote {name} now";
+            status.Text = VcsWords.NoRemoteNow(name).Shown;
         }
     }
 
@@ -95,8 +95,8 @@ public partial class MainWindow
         VcsController vcs = session.Vcs;
         int branches = (await vcs.BranchTreeAsync()).Branches.Count(b => b.Kind == RefKind.Remote && b.Name.StartsWith(remote.Name + "/", StringComparison.Ordinal));
         IReadOnlyList<string> tracking = await vcs.TrackingAsync(remote.Name);
-        string text = VcsWords.RemoveRemoteAsks(remote.Name, branches, tracking.Count, Plural.Listed(Words.Names(tracking)), VcsController.UrlShown(remote.Url)).Shown;
-        if (await ConfirmAsync("Remove Remote", text, "Remove", null) && vcs == session.Vcs)
+        Words text = VcsWords.RemoveRemoteAsks(remote.Name, branches, tracking.Count, Plural.Listed(Words.Names(tracking)), VcsController.UrlShown(remote.Url));
+        if (await ConfirmAsync(VcsWords.RemoveRemoteTitle, text, VcsWords.RemoveRemoteAnswer, null) && vcs == session.Vcs)
         {
             await vcs.RemoveRemoteAsync(remote.Name);
         }
@@ -111,7 +111,7 @@ public partial class MainWindow
         VcsController vcs = of ?? session.Vcs;
         PushStart start;
         PushPreview? first;
-        using (Working? reading = BeginWork(elsewhere ? AppActions.PushTo : AppActions.Push, "Reading what Push sends…"))
+        using (Working? reading = BeginWork(elsewhere ? AppActions.PushTo : AppActions.Push, VcsWords.ReadingPush))
         {
             if (reading is null)
             {
@@ -136,8 +136,7 @@ public partial class MainWindow
             return;
         }
         string there = $"{plan.Remote}/{plan.RemoteBranch}";
-        if (plan.Force && !await Confirm("Force Push", $"Force push {plan.Branch} to {there}? The commits there that {plan.Branch} lacks are replaced. "
-            + $"Git replaces only what {plan.Branch} once held, as {there} was last fetched: where someone pushed there since, it refuses and nothing is replaced.", "Force Push"))
+        if (plan.Force && !await ConfirmAsync(VcsWords.ForcePushTitle, VcsWords.ForcePushAsked(plan.Branch, there), VcsWords.ForcePushTitle, null))
         {
             return;
         }

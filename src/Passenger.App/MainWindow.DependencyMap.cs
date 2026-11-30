@@ -68,7 +68,7 @@ public partial class MainWindow
         ShowToolWindow(ToolWindowIds.DependencyMap);
         if (!csharp.IsReady)
         {
-            DependencyMapWindow.Say(csharp.Unready("The dependency map"));
+            DependencyMapWindow.Say(csharp.Unready(DependencyMap.MapWords.TheDependencyMap));
             FollowServerForMap(csharp, path);
             return null;
         }
@@ -99,7 +99,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { IsReady: true } csharp)
         {
-            throw new RefusedException(session.CSharp?.Unready("The dependency map") ?? Refusals.CSharpNotRunningSentence);
+            throw new RefusedException(session.CSharp?.Unready(DependencyMap.MapWords.TheDependencyMap) ?? Refusals.CSharpNotRunningSentence);
         }
         return await csharp.DependenciesAsync(of);
     }

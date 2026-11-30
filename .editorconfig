@@ -217,6 +217,7 @@ dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/{Database/**.cs,MainWindow.Database.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
+dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/Web/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
@@ -235,3 +236,10 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Templates/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+# The App's root files, but those whose words are still to move into resources, which the section after it lists.
+[src/Passenger.App/*.cs]
+dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/{MainWindow.Actions,MainWindow.axaml,MainWindow.Endpoints,MainWindow.ExplorerActions,MainWindow.FileMoves,MainWindow.FileProperties,MainWindow.Files,MainWindow.Hierarchy,MainWindow.Mobile,MainWindow.NewItem,MainWindow.NewProject,MainWindow.OpenApi,MainWindow.References,MainWindow.RepositoryFiles,MainWindow.Requests,MainWindow.Search,MainWindow.SharedProjects,MainWindow.Solution,MainWindow.Tabs}.cs]
+dotnet_diagnostic.PSG0012.severity = none

@@ -83,7 +83,7 @@ public partial class MainWindow
                 NavigateTo(numbered.Path, new TextPosition(numbered.Line, 0));
             })
             {
-                WhyNot = _ => session.Bookmarks.Numbered(digit) is null ? $"No bookmark {digit}" : null,
+                WhyNot = _ => session.Bookmarks.Numbered(digit) is null ? Navigation.NavigationWords.NoNumberedBookmark(digit.ToString()) : null,
             });
         }
 
@@ -93,7 +93,7 @@ public partial class MainWindow
             NavigateTo(next.Path, new TextPosition(next.Line, 0));
         })
         {
-            WhyNot = _ => session.Bookmarks.All.Count == 0 ? "No bookmarks" : null,
+            WhyNot = _ => session.Bookmarks.All.Count == 0 ? Navigation.NavigationWords.NoBookmarks : null,
             Menus = [new MenuPlace("Navigate/Bookmarks", 0, step > 0 ? 1 : 2)],
         });
     }

@@ -108,4 +108,20 @@
     <value>There are no changes</value>
     <comment>Recent Changes where Local History kept none.</comment>
   </data>
+  <data name="PutLabelTitle" xml:space="preserve">
+    <value>Put Label</value>
+    <comment>The title of Put Label's box, which takes the label's name.</comment>
+  </data>
+  <data name="LabelNeedsName" xml:space="preserve">
+    <value>A label needs a name</value>
+    <comment>Why Put Label made no label: its name is empty.</comment>
+  </data>
+  <data name="LabelCreated" xml:space="preserve">
+    <value>Label {label} created</value>
+    <comment>The status bar once Put Label made a label in Local History.</comment>
+  </data>
+  <data name="ReadingRecentChanges" xml:space="preserve">
+    <value>Reading the recent changes…</value>
+    <comment>Recent Changes' work while it reads Local History.</comment>
+  </data>
 </root>

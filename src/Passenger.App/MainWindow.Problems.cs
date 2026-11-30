@@ -307,11 +307,10 @@ public partial class MainWindow
         FileErrorsText.Text = Numbers.Said(errors);
         FileWarnings.IsVisible = warnings > 0;
         FileWarningsText.Text = Numbers.Said(warnings);
-        string counted = errors + warnings == 0 ? "No errors or warnings"
-            : errors == 0 ? Plural.Of(warnings, "warning")
-            : warnings == 0 ? Plural.Of(errors, "error")
-            : $"{Plural.Of(errors, "error")} and {Plural.Of(warnings, "warning")}";
-        ToolButtons.Tip(FileProblemsButton, $"{counted} in {file.Name}: click to {(errors + warnings == 0 ? "open Problems" : "go to the next and open Problems")}");
+        ToolButtons.Tip(FileProblemsButton, errors + warnings == 0 ? WindowWords.FileClean(file.Name)
+            : errors == 0 ? WindowWords.FileWarnings(warnings, file.Name)
+            : warnings == 0 ? WindowWords.FileErrors(errors, file.Name)
+            : WindowWords.FileErrorsAndWarnings(errors, warnings, file.Name));
         FileProblemsButton.IsVisible = ProblemsWidget.IsVisible = true;
     }
 

@@ -34,7 +34,7 @@ public partial class MainWindow
         {
             WhyNot = c => SecretsProjectOf(c) is not null ? null
                 : RowOf(c) is { } row ? Refusals.NotAProject(row.Name)
-                : c.File is null ? Refusals.NoFile : $"{c.File.Name} is in no project",
+                : c.File is null ? Refusals.NoFile : WindowWords.InNoProject(c.File.Name),
         });
         Editors.Opened += (_, document) =>
         {
@@ -68,14 +68,14 @@ public partial class MainWindow
     {
         if (SolutionProject(project) is not { } model)
         {
-            return SecretsSaid(Refusals.NotOfFolder(Path.GetFileName(project)).Shown);
+            return SecretsSaid(Refusals.NotOfFolder(Path.GetFileName(project)));
         }
         string name = Path.GetFileNameWithoutExtension(model.Path);
         (UserSecretsFile? secrets, Words? problem) = UserSecrets.Ensure(model.Path, model.Property(Passenger.Host.CarriedProperties.UserSecretsId),
             Editors.Texts().Text);
         if (secrets is null)
         {
-            return SecretsSaid(problem?.Shown);
+            return SecretsSaid(problem);
         }
         List<XamlFileChange> changes = [.. secrets.Given is { } given ? [given] : Array.Empty<XamlFileChange>()];
         if (!File.Exists(secrets.File))
@@ -90,21 +90,21 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return SecretsSaid($"{name}'s user secrets could not be made: {error.Message}");
+                return SecretsSaid(WindowWords.SecretsUnmade(name, error.Message));
             }
-            if (await Assist.ApplyFileChangesAsync("Manage User Secrets", changes) is { } refused)
+            if (await Assist.ApplyFileChangesAsync(ActionTitles.ManageUserSecrets, changes) is { } refused)
             {
-                return SecretsSaid($"{name}'s user secrets could not be made: {refused}");
+                return SecretsSaid(WindowWords.SecretsUnmade(name, refused));
             }
         }
         OpenFile(secrets.File);
-        return SecretsSaid(null, secrets.Given is not null ? $"Gave {name} the UserSecretsId {secrets.Id}; its secrets.json is open, kept out of its files"
-            : $"{name}'s secrets.json is open, kept out of its files");
+        return SecretsSaid(null, secrets.Given is not null ? WindowWords.SecretsGiven(name, secrets.Id) : WindowWords.SecretsOpen(name));
     }
 
-    private string? SecretsSaid(string? problem, string? done = null)
+    /// <summary>What Manage User Secrets came to, said in the status bar: why not, in English for its caller, or null once done.</summary>
+    private string? SecretsSaid(Words? problem, Words? done = null)
     {
-        status.Text = problem ?? done ?? string.Empty;
-        return problem;
+        status.Text = (problem ?? done)?.Shown ?? string.Empty;
+        return problem?.English;
     }
 }

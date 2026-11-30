@@ -20,7 +20,7 @@ public partial class MainWindow
         Editors.ToolTabDragging += (_, dragging) => Dock.Dragging(dragging);
         actions!.Add(new IdeAction(A.DockToolWindow, ActionTitles.DockToolWindow, ActionGroups.ToolWindows, c => Dock.SetMode(ToolTabOf(c)!.Window, ToolMode.Docked))
         {
-            WhyNot = c => ToolTabOf(c) is null ? "No tool window's tab is chosen" : null,
+            WhyNot = c => ToolTabOf(c) is null ? WindowWords.NoToolTabChosen : null,
             TitleIn = c => ToolTabOf(c) is { } tool ? ActionTitles.DockToolWindowIn(tool.Window.Title, ToolWindow.Name(tool.Window.Anchor)) : ActionTitles.DockToolWindow,
         });
     }

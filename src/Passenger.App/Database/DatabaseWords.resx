@@ -1917,7 +1917,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>A mark on a console's SQL where it names what its connection's schema does not hold; {name} is the name as the SQL writes it, {table} the statement's one table.</comment>
   </data>
   <data name="SqlUnknownColumnInNone" xml:space="preserve">
-    <value>Unknown column {name}: none of the tables here has no column of this name</value>
+    <value>Unknown column {name}: none of the tables here has a column of this name</value>
     <comment>A mark on a console's SQL where it names what its connection's schema does not hold; {name} is the name as the SQL writes it, where the statement reads several tables.</comment>
   </data>
   <data name="QueryPlan" xml:space="preserve">

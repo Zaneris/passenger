@@ -63,10 +63,10 @@ public partial class MainWindow
         _ => null,
     };
 
-    private static string? WhyNoTarget(ActionContext context, bool fileOnly) =>
-        (Target(context, fileOnly) is not null ? null
+    private static Words? WhyNoTarget(ActionContext context, bool fileOnly) =>
+        Target(context, fileOnly) is not null ? null
         : context.ToolWindow?.Id != ToolWindowIds.Explorer ? Refusals.NoFile
-        : fileOnly ? "Choose a file in the Explorer" : "Choose a file or folder in the Explorer")?.Shown;
+        : fileOnly ? VcsWords.ChooseFileInExplorer : VcsWords.ChooseFileOrFolderInExplorer;
 
     /// <summary>The lines a selection covers (the caret's alone with none), less the line it ends at the start of.</summary>
     private static (int First, int Last) SelectedLines(CodeEditor editor)
@@ -100,8 +100,9 @@ public partial class MainWindow
             return null;
         }
         ShowToolWindow(ToolWindowIds.Git);
-        string lines = first == last ? $"line {first + 1}" : $"lines {first + 1}–{last + 1}";
-        return GitWindow.ShowHistory(scope, Words.Verbatim($"{Path.GetFileName(path)}, {lines}"));
+        string file = Path.GetFileName(path);
+        string Line(int line) => (line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return GitWindow.ShowHistory(scope, first == last ? VcsWords.HistoryOfLine(file, Line(first)) : VcsWords.HistoryOfLines(file, Line(first), Line(last)));
     }
 
     /// <summary>The history to read for a path, or null with the reason why there is none in the status bar.</summary>
@@ -113,7 +114,7 @@ public partial class MainWindow
         }
         catch (InvalidOperationException none)
         {
-            status.Text = none.Message;
+            status.Text = RefusedException.Of(none).Shown;
             return null;
         }
     }
@@ -130,7 +131,7 @@ public partial class MainWindow
         path = PathNames.Canonical(path);
         if (!repository.IsInside(path))
         {
-            throw new InvalidOperationException($"{Path.GetFileName(path)} is not in the Git repository");
+            throw new RefusedException(VcsWords.NotInRepository(Path.GetFileName(path)));
         }
         bool folder = Directory.Exists(path);
         // A file renamed or moved since the last commit has its history where that commit has it.
@@ -141,7 +142,7 @@ public partial class MainWindow
         }
         if (folder)
         {
-            throw new InvalidOperationException("Show History for Selection needs a file, not a folder");
+            throw new RefusedException(VcsWords.SelectionHistoryNeedsFile);
         }
         // The editor's lines are the last commit's once the changes above them are taken back.
         OpenDocument? open = Editors.Find(path) is { HoldsText: true } held ? held : null;
@@ -154,7 +155,7 @@ public partial class MainWindow
         (int First, int Last)? committed = diff is null ? (Math.Min(chosen.First, chosen.Last), Math.Max(chosen.First, chosen.Last)) : diff.HeadLines(chosen.First, chosen.Last);
         if (committed is not { } range)
         {
-            throw new InvalidOperationException("The lines chosen are not committed yet");
+            throw new RefusedException(VcsWords.LinesNotCommitted);
         }
         return new HistoryScope(path, FirstLine: range.First, LastLine: range.Last, From: from);
     }
@@ -168,22 +169,22 @@ public partial class MainWindow
             status.Text = session.Vcs.NoRepository.Shown;
             return null;
         }
-        using Working? reading = BeginWork(AppActions.CompareWithBranch, "Reading the branches and tags…");
+        using Working? reading = BeginWork(AppActions.CompareWithBranch, VcsWords.ReadingBranchesAndTags);
         if (reading is null)
         {
             return null;
         }
         IReadOnlyList<GitRef> refs = await repository.RefNamesAsync();
         string? current = session.Vcs.Branch;
-        ChoicePopup popup = new($"Compare {Path.GetFileName(path)} with Branch or Tag", "Search for branches and tags",
+        ChoicePopup popup = new(VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), VcsWords.SearchBranchesAndTags,
             [.. refs.Select(r => new Choice(r.Name, r.Kind switch
             {
-                RefKind.Local when r.Name == current => "current branch",
-                RefKind.Local => "local branch",
-                RefKind.Remote => "remote branch",
-                _ => "tag",
+                RefKind.Local when r.Name == current => VcsWords.CurrentBranch,
+                RefKind.Local => VcsWords.LocalBranch,
+                RefKind.Remote => VcsWords.RemoteBranch,
+                _ => VcsWords.TagKind,
             }, r))],
-            "No branch or tag matches");
+            VcsWords.NoBranchOrTagMatches);
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is GitRef named)
@@ -203,21 +204,21 @@ public partial class MainWindow
             status.Text = session.Vcs.NoRepository.Shown;
             return null;
         }
-        using Working? reading = BeginWork(AppActions.GetFromBranch, "Reading the branches and tags…");
+        using Working? reading = BeginWork(AppActions.GetFromBranch, VcsWords.ReadingBranchesAndTags);
         if (reading is null)
         {
             return null;
         }
         IReadOnlyList<GitRef> refs = await repository.RefNamesAsync();
         string? current = session.Vcs.Branch;
-        ChoicePopup popup = new($"Get {Path.GetFileName(path)} from Branch or Tag", "Search for branches and tags",
+        ChoicePopup popup = new(VcsWords.GetFromBranchTitle(Path.GetFileName(path)), VcsWords.SearchBranchesAndTags,
             [.. refs.Where(r => r.Name != current).Select(r => new Choice(r.Name, r.Kind switch
             {
-                RefKind.Local => "local branch",
-                RefKind.Remote => "remote branch",
-                _ => "tag",
+                RefKind.Local => VcsWords.LocalBranch,
+                RefKind.Remote => VcsWords.RemoteBranch,
+                _ => VcsWords.TagKind,
             }, r))],
-            "No branch or tag matches");
+            VcsWords.NoBranchOrTagMatches);
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is GitRef named)
@@ -232,15 +233,15 @@ public partial class MainWindow
     /// opens its text of the file, under the name it had then, beside the file's.</summary>
     public async Task<ChoicePopup?> ShowCompareWithRevisionAsync(string path)
     {
-        using Working? reading = BeginWork(AppActions.CompareWithRevision, $"Reading the history of {Path.GetFileName(path)}…");
+        using Working? reading = BeginWork(AppActions.CompareWithRevision, VcsWords.ReadingHistoryOf(Path.GetFileName(path)));
         if (reading is null || await ScopeOrSayAsync(path, null) is not { IsFolder: false } scope)
         {
             return null;
         }
         IReadOnlyList<HistoryCommit> history = await session.Vcs.Repository!.HistoryAsync(scope);
-        ChoicePopup popup = new($"Compare {Path.GetFileName(path)} with Revision", "Search by message, author or hash",
-            [.. history.Select(h => new Choice(h.Commit.Subject, $"{h.Commit.Short}  {h.Commit.Author}  {ToolWindows.GitLogView.When(h.Commit.Time)}", h))],
-            history.Count == 0 ? $"Git has no history of {Path.GetFileName(path)}" : "No revision matches");
+        ChoicePopup popup = new(VcsWords.CompareWithRevisionTitle(Path.GetFileName(path)), VcsWords.SearchRevisions,
+            [.. history.Select(h => new Choice(h.Commit.Subject, VcsWords.RevisionDetail(h.Commit.Short, h.Commit.Author, ToolWindows.GitLogView.When(h.Commit.Time)), h))],
+            history.Count == 0 ? VcsWords.NoHistoryOf(Path.GetFileName(path)) : VcsWords.NoRevisionMatches);
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is HistoryCommit revision)
@@ -270,7 +271,7 @@ public partial class MainWindow
         }
         if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)
         {
-            status.Text = was is null ? $"{Path.GetFileName(then)} is not in {version}" : $"{Path.GetFileName(then)} is binary in {version}, so it has no lines to compare";
+            status.Text = (was is null ? VcsWords.NotInVersion(Path.GetFileName(then), version) : VcsWords.BinaryInVersion(Path.GetFileName(then), version)).Shown;
             return null;
         }
         // A file not open is borrowed for the diff, so what is taken from the version or typed there is the file's own edit.

@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App;
@@ -27,7 +28,7 @@ public partial class MainWindow
         if (keys.Pending is { } first)
         {
             beforeChord = status.Said;
-            chordMessage = ChordMessage(first);
+            chordMessage = ChordMessage(first).Shown;
             status.Text = chordMessage;
             chordWait.Start();
             return;
@@ -41,7 +42,8 @@ public partial class MainWindow
 
     /// <summary>"Prefix key pressed: Comment (C), Uncomment (U)": each action the second key can run, with the first
     /// key it was given.</summary>
-    private string ChordMessage(Keystroke first) => "Prefix key pressed: " + string.Join(", ", keys.Keymap.ChordsFrom(first)
+    private Words ChordMessage(Keystroke first) => WindowWords.PrefixPressed(keys.Keymap.ChordsFrom(first)
         .DistinctBy(chord => chord.Action)
-        .Select(chord => $"{actions![chord.Action]?.Title ?? chord.Action} ({KeyWords.Of(chord.Second)})"));
+        .Select(chord => SharedWords.WithKeys(actions![chord.Action]?.Title ?? Words.Verbatim(chord.Action), KeyWords.Of(chord.Second)))
+        .Aggregate(Passenger.Core.Clauses.Beside));
 }

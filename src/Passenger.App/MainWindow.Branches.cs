@@ -64,8 +64,8 @@ public partial class MainWindow
             RefKind.Remote => from.Name[(from.Name.IndexOf('/', StringComparison.Ordinal) + 1)..],
             _ => string.Empty,
         };
-        NamePopup popup = new($"Create Branch from {from.Name}", initial,
-            async name => (await SwitchWithChangesAsync(name.Trim(), from.Ref.FullName, () => session.Vcs.NewBranchFromAsync(name.Trim(), from)))?.Problem?.Shown);
+        NamePopup popup = new(VcsWords.CreateBranchFrom(from.Name), initial,
+            async name => (await SwitchWithChangesAsync(name.Trim(), from.Ref.FullName, () => session.Vcs.NewBranchFromAsync(name.Trim(), from)))?.Problem);
         popups.Show(popup, _ => { });
         return popup;
     }
@@ -73,7 +73,7 @@ public partial class MainWindow
     /// <summary>Rename of a local branch; a log filtered to it follows it to its new name.</summary>
     public NamePopup ShowRenameBranch(BranchInfo branch)
     {
-        NamePopup popup = new($"Rename Branch {branch.Name}", branch.Name, async name =>
+        NamePopup popup = new(VcsWords.RenameBranchNamed(branch.Name), branch.Name, async name =>
         {
             string renamed = name.Trim();
             bool followed = GitLog.BranchFilter == branch.Ref.FullName;
@@ -82,7 +82,7 @@ public partial class MainWindow
             {
                 GitLog.FilterBranch(branch with { Ref = branch.Ref with { FullName = $"refs/heads/{renamed}", Name = renamed } });
             }
-            return outcome.Problem?.Shown;
+            return outcome.Problem;
         });
         popups.Show(popup, _ => { });
         return popup;
@@ -95,14 +95,13 @@ public partial class MainWindow
         bool force = false;
         if (branch.Kind == RefKind.Local && !await session.Vcs.IsMergedAsync(branch))
         {
-            if (!await Confirm("Branch Was Not Fully Merged",
-                $"The branch {branch.Name} was not fully merged to {session.Vcs.Branch ?? "HEAD"}. Delete it and its unmerged commits?", "Delete"))
+            if (!await ConfirmAsync(VcsWords.NotFullyMergedTitle, VcsWords.NotFullyMergedAsked(branch.Name, session.Vcs.Branch ?? Head), VcsWords.DeleteAnswer, null))
             {
                 return null;
             }
             force = true;
         }
-        else if (branch.Kind == RefKind.Remote && !await Confirm("Delete Remote Branch", $"Delete remote branch {branch.Name}?", "Delete"))
+        else if (branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null))
         {
             return null;
         }

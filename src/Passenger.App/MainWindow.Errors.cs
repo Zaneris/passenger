@@ -25,7 +25,7 @@ public partial class MainWindow
         ShowErrorCount();
         if (PassengerApp.Front is not { IsVisible: true } front || front == this)
         {
-            Say($"IDE error: {error.Message}", ErrorsPlace);
+            Say(WindowWords.IdeError(error.Message), ErrorsPlace);
         }
     }
 

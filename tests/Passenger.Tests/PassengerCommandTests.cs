@@ -127,7 +127,7 @@ public sealed class PassengerCommandTests : IDisposable
 
         Assert.Equal(Refusals.CommandOthers(Link).Shown, window.Actions.WhyNot(AppActions.AddCommand, window.Actions.Context())?.Shown);
         Assert.Equal(Refusals.CommandOthers(Link).Shown, window.Actions.WhyNot(AppActions.RemoveCommand, window.Actions.Context())?.Shown);
-        Assert.Throws<IOException>(() => PassengerCommand.Add());
+        Assert.ThrowsAny<IOException>(() => PassengerCommand.Add());
         Assert.Equal("#!/bin/sh\necho 'Phusion Passenger(R) 6.0.27'\n", File.ReadAllText(Link));
 
         File.Delete(Link);

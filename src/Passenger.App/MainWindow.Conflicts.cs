@@ -20,19 +20,19 @@ public partial class MainWindow
     private void AddMergeConflicts()
     {
         Add(AppActions.ResolveConflicts, ActionTitles.ResolveConflicts, _ => ShowConflicts(), 7,
-            () => session.Vcs.Conflicts.Count == 0 ? "No conflicts found" : null);
+            () => session.Vcs.Conflicts.Count == 0 ? VcsWords.NoConflictsFound : null);
         Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 8,
             () => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null));
         Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 9, () => session.Vcs.WhyNotSkip);
-        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync("Abort Rebase", $"Abort rebase in {Path.GetFileName(session.Vcs.Repository?.Root)}?")), 10, NoRebase);
-        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync("Abort Merge", "Abort merge?")), 11,
-            () => session.Vcs.Merge.Operation is MergeOperation.Merge ? null : "No merge in progress");
-        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync("Abort Cherry-Pick", "Abort cherry-pick?")), 12,
-            () => session.Vcs.Merge.Operation is MergeOperation.CherryPick ? null : "No cherry-pick in progress");
-        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync("Abort Revert", "Abort revert?")), 13,
-            () => session.Vcs.Merge.Operation is MergeOperation.Revert ? null : "No revert in progress");
+        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 10, NoRebase);
+        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 11,
+            () => session.Vcs.Merge.Operation is MergeOperation.Merge ? null : VcsWords.NoMergeInProgress);
+        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortCherryPickTitle, VcsWords.AbortCherryPickAsked)), 12,
+            () => session.Vcs.Merge.Operation is MergeOperation.CherryPick ? null : VcsWords.NoCherryPickInProgress);
+        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRevertTitle, VcsWords.AbortRevertAsked)), 13,
+            () => session.Vcs.Merge.Operation is MergeOperation.Revert ? null : VcsWords.NoRevertInProgress);
 
-        Words? NoRebase() => session.Vcs.Merge.Operation is MergeOperation.Rebase ? null : "No rebase in progress";
+        Words? NoRebase() => session.Vcs.Merge.Operation is MergeOperation.Rebase ? null : VcsWords.NoRebaseInProgressNow;
 
         Editors.Opened += (_, document) => FollowConflict(document, Conflicted());
         Editors.MergeRequested += (_, document) => IdeErrors.Observe(MergeAsync(document.Path));
@@ -67,7 +67,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null || session.Vcs.Conflicts.Count == 0)
         {
-            status.Text = session.Vcs.Repository is null ? session.Vcs.NoRepository.Shown : "No conflicts found";
+            status.Text = (session.Vcs.Repository is null ? session.Vcs.NoRepository : VcsWords.NoConflictsFound).Shown;
             return null;
         }
         if (conflictsDialog is { } open)
@@ -93,7 +93,7 @@ public partial class MainWindow
         // Closed as the last file was resolved, while that is still being read.
         await session.Vcs.Idle;
         if (session.Vcs.Merge.Operation is MergeOperation.Rebase && session.Vcs.Conflicts.Count == 0
-            && await Confirm("Resolve Conflicts", "All conflicts have been resolved. Do you want to continue rebase?", "Continue Rebase"))
+            && await ConfirmAsync(VcsWords.ResolveConflictsTitle, VcsWords.ContinueRebaseAsked, VcsWords.ContinueRebaseAnswer, null))
         {
             await session.Vcs.ContinueRebaseAsync();
         }
@@ -131,8 +131,8 @@ public partial class MainWindow
         }
         MergeView view = DiffPanes.ForMerge(texts, path);
         MergeWindow window = null!;
-        window = new MergeWindow($"Merge Revisions for {repository.Relative(path)}", view, async text => (await session.Vcs.ResolveAsync(path, text)).Succeeded,
-            (title, text, yes, no) => AskAsync(window, title.Shown, text.Shown, yes.Shown, no.Shown));
+        window = new MergeWindow(VcsWords.MergeRevisionsFor(repository.Relative(path)).Shown, view, async text => (await session.Vcs.ResolveAsync(path, text)).Succeeded,
+            (title, text, yes, no) => AskAsync(window, title, text, yes, no));
         // A dialog, yet an editor of the IDE's: its keymap runs there as in a diff's window.
         windowKeys.Attach(window);
         Window owner = over is { IsVisible: true } ? over : this;
@@ -147,25 +147,24 @@ public partial class MainWindow
         ConflictSides sides = session.Vcs.Sides;
         bool yours = sides.YoursHas(conflict);
         bool theirs = sides.TheirsHas(conflict);
-        string why = conflict.IsBinary && yours && theirs
-            ? $"{conflict.Name} is binary, so it has no lines to merge: Accept Yours or Accept Theirs keeps that side's file whole"
-            : yours || theirs
-            ? $"{conflict.Name} is only in {(yours ? "yours" : "theirs")}, so there is nothing to merge: Accept {(yours ? "Yours" : "Theirs")} keeps it, Accept {(yours ? "Theirs" : "Yours")} deletes it"
-            : $"{conflict.Name} is in neither side, so there is nothing to merge: Accept Yours or Accept Theirs deletes it";
+        Words why = conflict.IsBinary && yours && theirs ? VcsWords.BinaryNoLinesToMerge(conflict.Name)
+            : yours ? VcsWords.OnlyInYours(conflict.Name)
+            : theirs ? VcsWords.OnlyInTheirs(conflict.Name)
+            : VcsWords.InNeitherSide(conflict.Name);
         if (ShowConflicts() is { } dialog)
         {
             dialog.Chosen = [.. dialog.Rows.Where(r => r.Conflict.Path == conflict.Path)];
         }
-        status.Text = why;
+        status.Text = why.Shown;
     }
 
     /// <summary>Asks as <see cref="Confirm"/> does, over the window asking, with its own answer for no.</summary>
-    private Task<bool> AskAsync(Window over, string title, string text, string yes, string no) =>
-        confirm is { } answer ? answer(title, text, yes) : new ConfirmDialog(title, text, yes, no).ShowDialog<bool>(over);
+    private Task<bool> AskAsync(Window over, Words title, Words text, Words yes, Words no) =>
+        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no).ShowDialog<bool>(over);
 
-    private async Task AbortAsync(string title, string question)
+    private async Task AbortAsync(Words title, Words question)
     {
-        if (await Confirm(title, question, "Abort"))
+        if (await ConfirmAsync(title, question, VcsWords.AbortAnswer, null))
         {
             await session.Vcs.AbortAsync();
         }

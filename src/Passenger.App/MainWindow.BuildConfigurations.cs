@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 using A = Passenger.App.AppActions;
 
@@ -55,7 +56,7 @@ public partial class MainWindow
             return;
         }
         BuildConfigName.Text = chosen.Shown(offered);
-        ToolTip.SetTip(BuildConfigButton, $"Build configuration: {Named(chosen)}");
+        BuildConfigButton[ShownWords.TipProperty] = WindowWords.BuildConfigurationTip(Named(chosen));
     }
 
     /// <summary>A configuration as a choice and the widget's tip say it: Release (Any CPU).</summary>
@@ -86,17 +87,17 @@ public partial class MainWindow
         {
             throw new RefusedException(Refusals.NoFolderTo("build"));
         }
-        using Working? work = actions!.Work.Begin(A.ChooseBuildConfiguration, $"Reading what {Path.GetFileName(workspace.Solution?.Path ?? folder)} builds as {configuration.Shown(session.BuildChoices.Offered)}…");
+        using Working? work = actions!.Work.Begin(A.ChooseBuildConfiguration, WindowWords.ReadingBuildsAs(Path.GetFileName(workspace.Solution?.Path ?? folder), configuration.Shown(session.BuildChoices.Offered)));
         if (await session.BuildChoices.ChooseAsync(folder, workspace, configuration) is { } why)
         {
             work?.Tell(false, why);
             Say(why);
             throw new RefusedException(why);
         }
-        string said = $"Builds, runs and tests build as {Named(configuration)} from the next build on; the editor and Problems follow it as the projects are read again";
+        Words said = WindowWords.BuildsAs(Named(configuration));
         work?.Tell(true, said);
         Say(said);
-        return said;
+        return said.English;
     }
 
     /// <summary>Choose Build Configuration for an agent, which no menu reaches: <paramref name="input"/> names a configuration

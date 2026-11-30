@@ -46,7 +46,7 @@ public partial class MainWindow
     /// first <paramref name="selected"/> characters of the initial name selected (all of them when null).</summary>
     private void AskName(string title, string initial, Func<string, Task<string?>> attempt, int? selected = null)
     {
-        Vcs.NamePopup popup = new(title, initial, attempt, selected: selected);
+        Vcs.NamePopup popup = new(title, initial, async name => await attempt(name), selected: selected);
         popups.Show(popup, _ => { });
     }
 
@@ -60,7 +60,7 @@ public partial class MainWindow
         {
             string? why = refuse(name);
             taken = why is null ? name : null;
-            return Task.FromResult(why);
+            return Task.FromResult<Words?>(why);
         }, selected: selected);
         popup.DetachedFromVisualTree += (_, _) => answer.TrySetResult(taken);
         popups.Show(popup, _ => { });
@@ -74,7 +74,7 @@ public partial class MainWindow
     private void AskType(string into)
     {
         Vcs.NamePopup? popup = null;
-        popup = new Vcs.NamePopup("New Class/Interface", string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
+        popup = new Vcs.NamePopup(WindowWords.NewClassTitle, string.Empty, name => Task.FromResult<Words?>(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
             [.. TypeKinds.Select(kind => (kind, TypeBadge(kind)))]);
         popups.Show(popup, _ => { });
     }
@@ -252,8 +252,8 @@ public partial class MainWindow
         Anchor? held = declaring?.Text.AnchorAt(type.Offset, AnchorGravity.After);
         Vcs.NamePopup? popup = null;
         // The type's name selected, so what is typed over it keeps what follows (Main.xaml.cs's .xaml.cs).
-        popup = new Vcs.NamePopup("Rename", Path.GetFileName(path), Attempt,
-            option: ($"Rename type '{type.Name}' to match the new file name", assist.RenameSettings.RenameType), selected: TypeRename.Stem(path).Length);
+        popup = new Vcs.NamePopup(WindowWords.RenameTitle, Path.GetFileName(path), async name => await Attempt(name),
+            option: (WindowWords.RenameTypeToMatch(type.Name), assist.RenameSettings.RenameType), selected: TypeRename.Stem(path).Length);
         popup.OptionChanged += (_, on) => assist.RenameSettings = assist.RenameSettings with { RenameType = on };
         popup.DetachedFromVisualTree += (_, _) => held?.Remove();
         popups.Show(popup, _ => { });

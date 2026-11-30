@@ -31,10 +31,10 @@ public partial class MainWindow
             Menus = [new MenuPlace("View/Active Editor", 1, 0)],
         });
         Add(A.IncreaseFontSize, ActionTitles.IncreaseFontSize, ActionGroups.Editor, _ => Zoom(settings.CodeSize() + 1),
-            context => Refusals.NeedsFile(context) ?? (settings.CodeSize() >= AppSettings.MaxFontSize ? "The editor's font is as large as it goes" : null),
+            context => Refusals.NeedsFile(context) ?? (settings.CodeSize() >= AppSettings.MaxFontSize ? WindowWords.FontLargest : null),
             ("View/Active Editor", 2, 0));
         Add(A.DecreaseFontSize, ActionTitles.DecreaseFontSize, ActionGroups.Editor, _ => Zoom(settings.CodeSize() - 1),
-            context => Refusals.NeedsFile(context) ?? (settings.CodeSize() <= AppSettings.MinFontSize ? "The editor's font is as small as it goes" : null),
+            context => Refusals.NeedsFile(context) ?? (settings.CodeSize() <= AppSettings.MinFontSize ? WindowWords.FontSmallest : null),
             ("View/Active Editor", 2, 1));
         // Back to the size the theme gives, or Passenger's own: set by nobody.
         Add(A.ResetFontSize, ActionTitles.ResetFontSize, ActionGroups.Editor, _ => ApplySettings(settings with { EditorFontSize = null }), Refusals.NeedsFile, ("View/Active Editor", 2, 2));

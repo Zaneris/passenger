@@ -50,12 +50,11 @@ public partial class MainWindow
         askingWritable = true;
         try
         {
-            string text = files.Count == 1
-                ? $"{files[0].Name} is read-only, so its changes cannot be saved. Make it writable?"
-                : $"These files are read-only, so their changes cannot be saved:\n{string.Join('\n', files.Select(f => f.Name))}\nMake them writable?";
-            if (!await Confirm("Clear Read-Only Status", text, "Make Writable"))
+            Words text = files.Count == 1 ? WindowWords.MakeWritableAsked(files[0].Name)
+                : WindowWords.MakeWritableManyAsked(files.Select(f => Words.Verbatim(f.Name)).Aggregate(Clauses.Below));
+            if (!await ConfirmAsync(WindowWords.ClearReadOnlyTitle, text, WindowWords.MakeWritable, null))
             {
-                status.Text = files.Count == 1 ? $"{files[0].Name} is read-only: its changes are not saved" : "Read-only files' changes are not saved";
+                status.Text = (files.Count == 1 ? WindowWords.ReadOnlyNotSaved(files[0].Name) : WindowWords.ReadOnlyFilesNotSaved).Shown;
                 return false;
             }
             return MakeWritable(files);

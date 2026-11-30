@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -14,13 +15,13 @@ public sealed class OpenProjectDialog : IdeWindow
 
     public OpenProjectDialog(string name)
     {
-        Question = $"Where would you like to open the solution '{name}'?";
-        Button here = DialogFooter.Default(ThisWindow);
-        Button apart = new() { Content = NewWindow };
+        Question = WindowWords.WhereToOpen(name).Shown;
+        Button here = DialogFooter.Default(WindowWords.ThisWindow);
+        Button apart = new() { [ShownWords.ContentProperty] = WindowWords.NewWindow };
         Button cancel = DialogFooter.Cancel(Close);
         here.Click += (_, _) => Choose(OpenTarget.ThisWindow);
         apart.Click += (_, _) => Choose(OpenTarget.NewWindow);
-        DialogFooter.Question(this, "Open Solution", [DialogFooter.Paragraph(Question)], DialogFooter.Answers(here, apart, cancel), remember);
+        DialogFooter.Question(this, WindowWords.OpenSolutionAsked, [DialogFooter.Paragraph(WindowWords.WhereToOpen(name))], DialogFooter.Answers(here, apart, cancel), remember);
     }
 
     /// <summary>What it asks.</summary>

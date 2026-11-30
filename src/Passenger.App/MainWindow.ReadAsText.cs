@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Passenger.App.Vcs;
 using Passenger.App.Run;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -13,7 +14,7 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>A thing's text to read: what it is, how it is read, and what is said where it says nothing.</summary>
-    private sealed record Readable(string Title, Func<CancellationToken, Task<string>> Text, string None);
+    private sealed record Readable(Words Title, Func<CancellationToken, Task<string>> Text, Words None);
 
     private void AddReadAsText()
     {
@@ -51,7 +52,7 @@ public partial class MainWindow
     }
 
     /// <summary>Text shown in the view to read, which has the keys until Escape or Close gives them back.</summary>
-    public PlainTextView ShowAsText(string title, string text)
+    public PlainTextView ShowAsText(Words title, string text)
     {
         UiThread.Check();
         PlainTextView view = new(title, text, () => popups.Close());
@@ -70,19 +71,19 @@ public partial class MainWindow
         Visual? focused = context.Focused as Visual;
         if (focused?.FindAncestorOfType<Terminal.TerminalView>(includeSelf: true) is { Session: { } session })
         {
-            return new("Terminal: last command and its output", _ => Task.FromResult(session.LastCommandText()), Refusals.NothingToRead.Shown);
+            return new(WindowWords.ReadTerminal, _ => Task.FromResult(session.LastCommandText()), Refusals.NothingToRead);
         }
         if (focused?.FindAncestorOfType<DiffView>(includeSelf: true) is { } diff)
         {
-            return new($"Changes: {diff.Subject}", _ => Task.FromResult(diff.ChangesAsText()), Refusals.NothingToRead.Shown);
+            return new(WindowWords.ReadChanges(diff.Subject), _ => Task.FromResult(diff.ChangesAsText()), Refusals.NothingToRead);
         }
         if (context.ToolWindow?.Id == ToolWindowIds.Tests || (focused is not null && Bottom.Tests.IsVisualAncestorOf(focused)))
         {
-            return Bottom.Tests.ChosenAsText() is { } chosen ? new(chosen.Title, _ => Task.FromResult(chosen.Text), Refusals.NothingToRead.Shown) : null;
+            return Bottom.Tests.ChosenAsText() is { } chosen ? new(chosen.Title, _ => Task.FromResult(chosen.Text), Refusals.NothingToRead) : null;
         }
         if (context.ToolWindow?.Id == ToolWindowIds.Problems)
         {
-            return Bottom.Problems.ChosenRow?.Problem is { } problem ? new($"Problem: {problem.Where}", _ => Task.FromResult(ProblemText(problem)), Refusals.NothingToRead.Shown) : null;
+            return Bottom.Problems.ChosenRow?.Problem is { } problem ? new(WindowWords.ReadProblem(problem.Where), _ => Task.FromResult(ProblemText(problem)), Refusals.NothingToRead) : null;
         }
         Border statusBar = StatusBarFrame;
         if (focused is not null && (focused == statusBar || statusBar.IsVisualAncestorOf(focused)))
@@ -92,7 +93,7 @@ public partial class MainWindow
         if (Editors.Active is { } file && (focused is null || focused == Editors.CodeEditor))
         {
             Passenger.Text.TextPosition caret = Editors.CodeEditor.CaretPosition;
-            return new($"{file.Title}, line {caret.Line + 1}, column {caret.Column + 1}", assist.WordsAtCaretAsync, Refusals.NothingAtCaret.Shown);
+            return new(WindowWords.ReadAtCaret(file.Title, Invariant(caret.Line + 1), Invariant(caret.Column + 1)), assist.WordsAtCaretAsync, Refusals.NothingAtCaret);
         }
         return LastMessage();
     }
@@ -102,14 +103,18 @@ public partial class MainWindow
     {
         string kind = problem.Severity switch
         {
-            ProblemSeverity.Error => "Error",
-            ProblemSeverity.Warning => "Warning",
-            _ => "Note",
+            ProblemSeverity.Error => "error",
+            ProblemSeverity.Warning => "warning",
+            _ => "note",
         };
-        string where = problem.Path is { } path ? $"At line {problem.Position.Line + 1}, column {problem.Position.Column + 1} of {path}" : string.Empty;
-        string project = problem.Project is { } named ? $"In {named}" : string.Empty;
-        return string.Join('\n', new[] { $"{kind}{(problem.Code is { Length: > 0 } code ? $" {code}" : string.Empty)}: {problem.Message}", where, project }.Where(l => l.Length > 0));
+        Words first = problem.Code is { Length: > 0 } code ? WindowWords.ReadProblemCoded(kind, code, problem.Message) : WindowWords.ReadProblemKind(kind, problem.Message);
+        Words? where = problem.Path is { } path ? WindowWords.ReadProblemAt(Invariant(problem.Position.Line + 1), Invariant(problem.Position.Column + 1), path) : null;
+        Words? project = problem.Project is { } named ? WindowWords.ReadProblemIn(named) : null;
+        return string.Join('\n', new[] { first, where, project }.OfType<Words>().Select(l => l.Shown));
     }
+
+    /// <summary>A line's or column's number as the editor shows it, counted from one.</summary>
+    private static string Invariant(int number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The status bar's last message, with its kind where it is an error or a warning; null while it says nothing.</summary>
     private Readable? LastMessage()
@@ -121,10 +126,10 @@ public partial class MainWindow
         }
         string said = severity switch
         {
-            ProblemSeverity.Error => $"Error: {text}",
-            ProblemSeverity.Warning => $"Warning: {text}",
+            ProblemSeverity.Error => WindowWords.ReadError(text).Shown,
+            ProblemSeverity.Warning => WindowWords.ReadWarning(text).Shown,
             _ => text,
         };
-        return new("Last message", _ => Task.FromResult(said), Refusals.NothingToRead.Shown);
+        return new(WindowWords.ReadLastMessage, _ => Task.FromResult(said), Refusals.NothingToRead);
     }
 }
