@@ -585,19 +585,21 @@ public sealed class AspireView : DockPanel, IDisposable
     private static RunRow Row(AspireRow row)
     {
         AspireResource resource = row.Resource;
-        return new RunRow(row.Depth, resource.DisplayName)
+        return new RunRow(row.Depth, Words.Verbatim(resource.DisplayName))
         {
             Expands = row.Expands,
             Expanded = row.Expanded,
             State = row.LeftUnstarted ? RunState.Stopped : StateOf(resource),
-            StateTip = row.LeftUnstarted ? $"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy.Shown}"
-                : resource.State == AspireStates.ValueMissing ? $"Value missing. {AspireDetailsPane.ValueMissingWhy.Shown}"
-                : resource.IsUnsetParameter ? $"{resource.State}. {AspireDetailsPane.UnsetWhy.Shown}" : resource.State ?? "Unknown state",
+            StateTip = row.LeftUnstarted ? AspireWords.NotStartedTip(AspireAppRun.NotStartedWhy)
+                : resource.State == AspireStates.ValueMissing ? AspireWords.ValueMissingTip(AspireDetailsPane.ValueMissingWhy)
+                : resource.IsUnsetParameter ? AspireWords.StateTip(Words.Verbatim(resource.State ?? string.Empty), AspireDetailsPane.UnsetWhy)
+                : resource.State is { } state ? Words.Verbatim(state) : AspireWords.UnknownState,
             Health = AspireDetailsPane.Health(resource),
             Links = [.. AspireModel.Links(resource).Take(3).Select(url => new RunLink(url.Authority, url, url.AbsoluteUri))],
-            Detail = resource.Source is { } source ? Path.IsPathFullyQualified(source) ? Path.GetFileName(source) : source
-                : resource.TypeShown,
-            Tip = resource.ToString(),
+            Detail = Words.Verbatim(resource.Source is { } source ? Path.IsPathFullyQualified(source) ? Path.GetFileName(source) : source
+                : resource.TypeShown ?? string.Empty),
+            Tip = AspireWords.ResourceTip(Words.Verbatim(resource.DisplayName), resource.State is { } at ? Words.Verbatim(at) : AspireWords.DetailsUnknown,
+                resource.HealthStatus is { } health ? Words.Verbatim(health) : AspireWords.NoHealthReport),
         };
     }
 

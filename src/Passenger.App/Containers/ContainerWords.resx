@@ -660,4 +660,46 @@
     <value>to a value you fill in</value>
     <comment>What a compose file's fix sets a connection string's variable to: a value the person types.</comment>
   </data>
+  <data name="ProjectsCount" xml:space="preserve">
+    <value>{count, plural, one {# project} other {# projects}}</value>
+    <comment>The count at the right of the Containers window's Compose heading: how many Compose projects it lists.</comment>
+  </data>
+  <data name="AppHostsCount" xml:space="preserve">
+    <value>{count, plural, one {# AppHost} other {# AppHosts}}</value>
+    <comment>The count at the right of the Containers window's Aspire heading: how many AppHosts it lists (AppHost is Aspire's name).</comment>
+  </data>
+  <data name="ContainersCount" xml:space="preserve">
+    <value>{count, plural, one {# container} other {# containers}}</value>
+    <comment>The muted words after a Compose service's name in the Containers window where it runs several containers.</comment>
+  </data>
+  <data name="NotStarted" xml:space="preserve">
+    <value>Not started</value>
+    <comment>The muted words after a .NET service's name in the Containers window where its run left it unstarted (its configuration says Don't start).</comment>
+  </data>
+  <data name="NamedStatus" xml:space="preserve">
+    <value>{name}: {status}</value>
+    <comment>A container in the tip on a row's state mark in the Containers window: its name, then its status as the engine says it (Up 2 minutes); several are listed one after another.</comment>
+  </data>
+  <data name="ContainerTip" xml:space="preserve">
+    <value>{name} ({id})
+{image}
+{status}</value>
+    <comment>The tip on a container's row in the Containers window: its name and id, its image, and its status as the engine says it, each on a line of its own.</comment>
+  </data>
+  <data name="ContainersHeading" xml:space="preserve">
+    <value>Containers</value>
+    <comment>A heading of the Containers window: the containers no Compose project, AppHost or test made.</comment>
+  </data>
+  <data name="ImagesHeading" xml:space="preserve">
+    <value>Images</value>
+    <comment>A heading of the Containers window: the engine's images.</comment>
+  </data>
+  <data name="VolumesHeading" xml:space="preserve">
+    <value>Volumes</value>
+    <comment>A heading of the Containers window: the engine's volumes.</comment>
+  </data>
+  <data name="NetworksHeading" xml:space="preserve">
+    <value>Networks</value>
+    <comment>A heading of the Containers window: the engine's networks.</comment>
+  </data>
 </root>

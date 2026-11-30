@@ -30,8 +30,8 @@ public sealed class ContainerRow(ContainerRowKind kind, int depth, string key, s
 
     public string Label { get; } = label;
 
-    /// <summary>The muted words after the label: an image, a status, a size.</summary>
-    public string? Detail { get; init; }
+    /// <summary>The muted words after the label: an image, a status, a size, a heading's count.</summary>
+    public Words? Detail { get; init; }
 
     /// <summary>Whether it has rows under it, and so a chevron.</summary>
     public bool Expands { get; init; }

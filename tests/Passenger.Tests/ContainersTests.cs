@@ -1337,7 +1337,7 @@ public sealed class ContainersTests
             File.WriteAllText(state, "up");
             Ui.WaitFor(() => view.State?.Status == EngineStatus.NoCompose && view.Rows.Any(r => r.Kind == ContainerRowKind.Service && r.Project?.Name == "shop" && r.Service == "web"),
                 $"the started engine's Compose project listed, not [{string.Join(", ", view.Rows.Select(r => r.Label))}] ({view.State?.Status})", TimeSpan.FromSeconds(60));
-            Assert.Equal("running(1)", view.Rows.Single(r => r.Kind == ContainerRowKind.Project && r.Label == "shop").Detail);
+            Assert.Equal("running(1)", view.Rows.Single(r => r.Kind == ContainerRowKind.Project && r.Label == "shop").Detail?.English);
             Assert.StartsWith("Docker Compose v2 (docker compose) is not installed", window.Status, StringComparison.Ordinal);
 
             File.WriteAllText(state, "down");
@@ -1855,7 +1855,7 @@ public sealed class ContainersTests
                 ("crashy", TokenKeys.Error, "Restarting (1) 3 seconds ago"), ("broken", TokenKeys.Error, "Exited (1) 2 minutes ago"),
                 ("halted", TokenKeys.TextMuted, "Exited (137) 1 minute ago"), ("solo", TokenKeys.TextMuted, "Exited (0) 2 minutes ago")])
             {
-                RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label == name);
+                RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == name);
                 Ui.Click(row.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == name));
                 Assert.Equal(name, view.Chosen?.Label);
                 RowIcon dot = row.StateMark;
@@ -1863,7 +1863,7 @@ public sealed class ContainersTests
                 Assert.Equal($"{name}: {said}", ToolTip.GetTip(dot));
             }
 
-            TextBlock crashy = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label == "crashy")
+            TextBlock crashy = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == "crashy")
                 .GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "crashy");
             Ui.Click(crashy);
             Ui.RightClick(crashy);

@@ -536,4 +536,28 @@
     <value>No value</value>
     <comment>A variable's or property's value in a resource's Details tab where it has none.</comment>
   </data>
+  <data name="NotStartedTip" xml:space="preserve">
+    <value>Not started. {why}</value>
+    <comment>The tip on the state mark of a resource its run left unstarted (its configuration says Don't start): then why, and what starts it.</comment>
+  </data>
+  <data name="ValueMissingTip" xml:space="preserve">
+    <value>Value missing. {why}</value>
+    <comment>The tip on the state mark of a parameter resource whose value is missing: then why.</comment>
+  </data>
+  <data name="StateTip" xml:space="preserve">
+    <value>{state}. {why}</value>
+    <comment>The tip on the state mark of a parameter resource that is not set: its state as Aspire names it, then why.</comment>
+  </data>
+  <data name="UnknownState" xml:space="preserve">
+    <value>Unknown state</value>
+    <comment>The tip on a resource's state mark where Aspire gives it no state.</comment>
+  </data>
+  <data name="ResourceTip" xml:space="preserve">
+    <value>{name} · {state} · {health}</value>
+    <comment>The tip on a resource's row in the Aspire window: its name, its state as Aspire names it (or Unknown), its health as Aspire names it (or No health report).</comment>
+  </data>
+  <data name="NoHealthReport" xml:space="preserve">
+    <value>No health report</value>
+    <comment>A resource's health in its row's tip where Aspire reports none.</comment>
+  </data>
 </root>

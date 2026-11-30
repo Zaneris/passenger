@@ -2231,7 +2231,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => window.Aspire.Rows.Any(row => row.Resource.Name == "apiservice"), "the refused service's row");
             Control row = Row(window, "apiservice");
             RowIcon dot = row.GetSelfAndVisualDescendants().OfType<RunRowView>().Single().StateMark;
-            Assert.Equal($"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy.English}", ToolTip.GetTip(dot));
+            Assert.Equal(AspireWords.NotStartedTip(AspireAppRun.NotStartedWhy).Shown, ToolTip.GetTip(dot));
             Assert.True(dot.ForegroundKey == TokenKeys.TextMuted && dot.DataKey == RunRows.ShapeOf(RunState.Stopped),
                 $"A service left unstarted is marked {dot.DataKey} in {dot.ForegroundKey}, not as stopped");
             Ui.Click(Words(row, "apiservice"));
@@ -3352,7 +3352,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Passenger.App.Containers.ContainersView view = window.ContainersWindow;
             Ui.WaitFor(() => view.Rows.Any(row => row.Kind == Passenger.App.Containers.ContainerRowKind.AppHost && row.Containers.Count == 2),
                 $"the AppHost's row over its two containers, not [{string.Join(", ", view.Rows.Select(row => $"{row.Kind} {row.Label}"))}]");
-            Ui.Click(view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.RunRowView>().Single(row => row.Shown?.Label == StandInAppHost.Configuration)
+            Ui.Click(view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.RunRowView>().Single(row => row.Shown?.Label.English == StandInAppHost.Configuration)
                 .GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == StandInAppHost.Configuration));
             Assert.Equal(Passenger.App.Containers.ContainerRowKind.AppHost, view.Chosen?.Kind);
 
@@ -3664,7 +3664,7 @@ public sealed class AspireConsoleBytesTests(StandInAppHost project) : IClassFixt
             Passenger.App.Containers.ContainersView view = window.ContainersWindow;
             Ui.WaitFor(() => view.Rows.Any(row => row.Kind == Passenger.App.Containers.ContainerRowKind.AppHost && row.Containers.Count == 2),
                 $"the AppHost's row over its two containers, not [{string.Join(", ", view.Rows.Select(row => $"{row.Kind} {row.Label}"))}]");
-            Ui.Click(view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.RunRowView>().Single(row => row.Shown?.Label == StandInAppHost.Configuration)
+            Ui.Click(view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.RunRowView>().Single(row => row.Shown?.Label.English == StandInAppHost.Configuration)
                 .GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == StandInAppHost.Configuration));
             Assert.Equal("Log", view.ShownTab);
             Avalonia.Controls.Primitives.ToggleButton timestamps = view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button => button.Name == "containerTimestamps");

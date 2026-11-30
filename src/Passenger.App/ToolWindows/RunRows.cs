@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -26,8 +28,9 @@ public sealed record RunLink(string Words, Uri? Target, string? Tip = null);
 
 /// <summary>A row of a list of what runs (the Containers window's projects, services and containers, the Aspire window's
 /// resources): its depth, a chevron when rows go under it, its state's mark, its name with muted words after it, and at its
-/// right its health's tag, its addresses and muted words of its own. A heading is its words in bold, its count at its right.</summary>
-public sealed record RunRow(int Depth, string Label)
+/// right its health's tag, its addresses and muted words of its own. A heading is its words in bold, its count at its right.
+/// Each part's words are said in the language in force, a name as verbatim words.</summary>
+public sealed record RunRow(int Depth, Words Label)
 {
     public bool Heading { get; init; }
 
@@ -37,7 +40,7 @@ public sealed record RunRow(int Depth, string Label)
 
     public RunState State { get; init; }
 
-    public string? StateTip { get; init; }
+    public Words? StateTip { get; init; }
 
     /// <summary>A health check's state (healthy, unhealthy, starting, degraded), shown as its tag.</summary>
     public string? Health { get; init; }
@@ -45,12 +48,12 @@ public sealed record RunRow(int Depth, string Label)
     public IReadOnlyList<RunLink> Links { get; init; } = [];
 
     /// <summary>Muted words after the name: an image, a resource's type.</summary>
-    public string? Detail { get; init; }
+    public Words? Detail { get; init; }
 
     /// <summary>Muted words at the row's right: a project's status, a heading's count.</summary>
-    public string? Trailing { get; init; }
+    public Words? Trailing { get; init; }
 
-    public string? Tip { get; init; }
+    public Words? Tip { get; init; }
 }
 
 /// <summary>A row of a list of what runs as the list holds it, kept by its key while the list is read again (a resource's
@@ -178,9 +181,9 @@ public static class RunRows
         _ => TokenKeys.TextMuted,
     };
 
-    internal static TextBlock Words(string text, bool muted, Dock? dock)
+    internal static TextBlock Said(Words text, bool muted, Dock? dock)
     {
-        TextBlock words = new() { Text = text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock words = new() { [ShownWords.TextProperty] = text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         if (muted)
         {
             words.Classes.Add(StyleClasses.Muted);
@@ -206,9 +209,9 @@ public sealed class RunRowView : DockPanel
     // Where the row is narrower than its parts at its right, they give way from the last, their words ending in an ellipsis.
     private readonly ShrinkingRow right = new() { Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, [TextBlock.TextTrimmingProperty] = TextTrimming.CharacterEllipsis };
     private readonly ShrinkingRow links = new() { Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock trailing = RunRows.Words(string.Empty, muted: true, dock: null);
-    private readonly TextBlock name = RunRows.Words(string.Empty, muted: false, dock: Dock.Left);
-    private readonly TextBlock detail = RunRows.Words(string.Empty, muted: true, dock: null);
+    private readonly TextBlock trailing = RunRows.Said(Words.Verbatim(string.Empty), muted: true, dock: null);
+    private readonly TextBlock name = RunRows.Said(Words.Verbatim(string.Empty), muted: false, dock: Dock.Left);
+    private readonly TextBlock detail = RunRows.Said(Words.Verbatim(string.Empty), muted: true, dock: null);
     private Control? healthTag;
     private string? tagged;
     private RunRow? shown;
@@ -256,8 +259,8 @@ public sealed class RunRowView : DockPanel
             dot.DataKey = RunRows.ShapeOf(row.State);
             dot.ForegroundKey = RunRows.Colour(row.State);
         }
-        ToolTip.SetTip(dot, row.StateTip);
-        AutomationProperties.SetName(dot, row.StateTip);
+        ShownWords.Set(dot, ToolTip.TipProperty, row.StateTip);
+        ShownWords.Set(dot, AutomationProperties.NameProperty, row.StateTip);
         string? health = row.Heading ? null : row.Health;
         if (health != tagged)
         {
@@ -282,24 +285,24 @@ public sealed class RunRowView : DockPanel
             }
         }
         links.IsVisible = links.Children.Count > 0;
-        trailing.Text = row.Trailing ?? string.Empty;
+        ShownWords.Set(trailing, TextBlock.TextProperty, row.Trailing ?? Words.Verbatim(string.Empty));
         trailing.IsVisible = row.Trailing is not null;
-        name.Text = row.Label;
+        ShownWords.Set(name, TextBlock.TextProperty, row.Label);
         name.Classes.Set(StyleClasses.Strong, row.Heading);
         name.MaxWidth = row.Heading ? double.PositiveInfinity : 260;
-        detail.Text = row.Detail ?? string.Empty;
-        detail.IsVisible = !row.Heading && row.Detail is { Length: > 0 };
-        ToolTip.SetTip(this, row.Heading ? null : row.Tip ?? row.Label);
+        ShownWords.Set(detail, TextBlock.TextProperty, row.Detail ?? Words.Verbatim(string.Empty));
+        detail.IsVisible = !row.Heading && row.Detail is { IsEmpty: false };
+        ShownWords.Set(this, ToolTip.TipProperty, row.Heading ? null : row.Tip ?? row.Label);
     }
 
     private Control Link(RunLink link)
     {
         if (link.Target is not { } target)
         {
-            return RunRows.Words(link.Words, muted: true, dock: null);
+            return RunRows.Said(Words.Verbatim(link.Words), muted: true, dock: null);
         }
-        Button open = new() { Classes = { StyleClasses.Link }, Content = link.Words, VerticalAlignment = VerticalAlignment.Center, Name = linkName };
-        ToolTip.SetTip(open, link.Tip ?? target.ToString());
+        Button open = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = Words.Verbatim(link.Words), VerticalAlignment = VerticalAlignment.Center, Name = linkName };
+        ShownWords.Set(open, ToolTip.TipProperty, Words.Verbatim(link.Tip ?? target.ToString()));
         open.Click += (_, _) => browse(target);
         return open;
     }

@@ -382,7 +382,7 @@ public sealed class ContainerServicesTests(ContainerRunDebuggingTests.Tools tool
             ContainersView view = Shown(window);
             foreach (string service in (string[])["web", "api"])
             {
-                Ui.WaitFor(() => view.Rows.Any(r => r.Project?.Name == project && r.Service == service && r.LeftUnstarted && r.Detail == "Not started"), $"{service}'s row, not started");
+                Ui.WaitFor(() => view.Rows.Any(r => r.Project?.Name == project && r.Service == service && r.LeftUnstarted && r.Detail == ContainerWords.NotStarted), $"{service}'s row, not started");
             }
             Assert.True(view.Choose(r => r.Project?.Name == project && r.Service == "web" && r.LeftUnstarted), "web's row could not be chosen");
             Ui.Settle();
